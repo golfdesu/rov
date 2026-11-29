@@ -55,3 +55,13 @@ Distilled lessons from `CHANGELOG.md` and `docs/PRODUCTION_RELEASES.md` covering
 - **Measured Outcomes (`dist-prod` + Python Microbenchmarks + Live VM):**
   - Frontend bundles: `createLucideIcon` `210.0 kB -> 5.34 kB` (`englishMessages` split to `201.92 kB` lazy EN chunk), core `index` `483.5 kB -> 224.54 kB` + cached `react-vendor` `218.79 kB`, `ScrimDashboardView` `197.4 kB -> 158.30 kB`, `PracticeDraftView` `46.9 kB -> 38.13 kB`.
   - Backend inference & DB: `predict()` repeated-state latency `5.87 ms -> 0.069 ms` (`~85x` via thread-safe LRU `maxsize=512` with `model_copy(deep=True)` isolation), `72/72` golden snapshot parity untouched (`100%`), `/auth/me` & `/billing` consolidated to `<= 2` DB connections, live `minidraft.app` serving `Cache-Control` `immutable` on `/assets/*`, `86400s` on `/avatars/*`, `3600s` on `/heroes`.
+
+## 6. In-App Inbox and Post-Draft Game Plan (2026-11-29, development)
+
+- The first-visit feedback dialog interrupted mobile drafting. The app now loads the inbox after resolving the active session and displays the unread count in navigation. Feedback remains available through the inbox. Indexed, bounded queries merge guest broadcasts and account messages. Owner-only sends bind replies to the feedback author's account.
+- The previous result prompt opened shortly after the final pick and would cover post-draft guidance. The hero area now displays the game plan after the last pick. The result dialog opens when the user chooses to save. Undo restores hero selection and cancels any pending game-plan request.
+
+## 7. Automated Inbox Notices and Optional Coach Brief (2026-11-29, development)
+
+- Stripe webhook retries reuse the order deduplication key. Team invite updates keep the existing notification while the invite remains active. A new invite after revocation or expiry receives a new notice. Expiry reminders recheck the pass under a SQLite write lock before inserting.
+- Coach Brief admission reserves usage and the cache key in one SQLite transaction. A failed request clears the lease and retains its usage charge because the provider may have completed the request. The Phase 1 renderer remains usable even when the provider fails.

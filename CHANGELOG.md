@@ -27,6 +27,94 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-11-29 21:52 (UTC+7) — Verify Inbox and Draft Coaching for Commit
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Prepared the inbox and draft coaching changes for a standalone commit. The in-progress Share Card changes remain in the working tree.
+- Updated the Roadmap Section 13 total to reflect the four completed feature items.
+
+### 🧪 Verification
+- Passed all 195 Python tests with a sandbox fixture. Built the staged snapshot and verified its lint, copy, asset, security, architecture, metadata, and browser checks. Confirmed Coach Brief restoration after reload on desktop and mobile.
+
+---
+
+## 📅 2026-11-29 21:12 (UTC+7) — Keep Coach Brief Visible When the Draft View Reloads
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Preserved completed briefs in the current browser tab and scoped them to the account, lineups, lane assignments, side, and language.
+- Normalized lane assignment order so equivalent draft snapshots keep the same brief. Restoring a brief does not call Gemini.
+
+### 🧪 Verification
+- Reproduced the lost brief on reload before the fix. Verified restoration after reload and an auth refresh, and verified side, lane, and account changes at 1366 × 768 and 390 × 844.
+- Passed frontend lint, build, copy, asset, and browser audits. Verified the current build at localhost:8000.
+
+---
+
+## 📅 2026-11-29 20:38 (UTC+7) — Switch Coach Brief to Gemini 3.5 Flash-Lite
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Updated the backend, Compose, and environment example defaults to `gemini-3.5-flash-lite` after Gemini rejected generation with 2.5 Flash-Lite for the new project.
+- Set the 3.5 Flash-Lite thinking level to minimal for short structured briefs.
+
+### 🧪 Verification
+- Passed 22 focused tests and Ruff. A live Thai Coach Brief request returned valid structured output, and the repeat used the cache without consuming additional quota.
+
+---
+
+## 📅 2026-11-29 20:01 (UTC+7) — Activate Coach Brief on the Local Backend
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Restarted the local Uvicorn backend on port 8000 after the Gemini credential was configured.
+
+### 🧪 Verification
+- Verified backend health and confirmed that the Game Plan response exposes Coach Brief availability.
+
+---
+
+## 📅 2026-11-29 19:57 (UTC+7) — Prepare Local Gemini Configuration
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Added an empty `ROV_GEMINI_API_KEY` entry to the ignored local `.env` file.
+
+### 🧪 Verification
+- Verified that the entry appears once, parses as empty, and preserves the existing file contents.
+
+---
+
+## 📅 2026-11-29 19:53 (UTC+7) — Add Automated Inbox Notices and the Pro Coach Brief
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Added bilingual private inbox notices for settled PromptPay orders, new team invites, and passes expiring within 72 hours, including Free Pro. Billing and invite notices commit with their source event. Expiry reminders are created when the feed loads.
+- Added the manual Gemini Coach Brief to the completed draft. SQLite enforces per-account and global daily attempt limits, a 20-second cooldown, and a shared cache with cross-worker request leases.
+- Added server configuration in `env.example` and Docker Compose. The brief is hidden when no Gemini key is configured. The regular Game Plan remains available on timeout or provider failure.
+- Updated Roadmap Section 13 and the WikiSkill architecture and traces.
+
+### 🧪 Verification
+- Passed 195 Python tests, Ruff, frontend lint and build, copy and asset checks, security and architecture audits, metadata checks, and WikiSkill preflight.
+- Playwright confirmed localized payment notices, manual generation, quota updates, unchanged usage on Undo and cache hits, side switching, and Phase 1 fallback at 1366 × 768 and 390 × 844. All provider and billing fixtures used isolated local data. A live Gemini request still requires a configured key.
+
+---
+
+## 📅 2026-11-29 19:23 (UTC+7) — Add the In-App Inbox and Post-Draft Game Plan
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Replaced the first-visit Feedback popup with an inbox in the desktop header and mobile menu. Added owner broadcasts, direct messages, member feedback replies with quotes, recent sends, and persistent read state.
+- Added a bilingual Game Plan that replaces the hero grid at step 18. Blue and Red views cover game tempo, teamfights, combos, lane matchups, and counterplay. Undo immediately restores the hero grid. Saving the result opens from the existing save button.
+- Updated Roadmap Section 13 and the WikiSkill architecture and trace. The optional Pro Coach Brief and automated system notifications remain on the roadmap.
+
+### 🧪 Verification
+- Passed 187 Python tests, Ruff, frontend lint and build, the i18n and asset checks, the architecture audit, the metadata check, and WikiSkill preflight.
+- Playwright verified the inbox, guest read state, manual Feedback access, the final pick, side switching, scrolling, and Undo at 1366 × 768 and 390 × 844 with zero console errors. It also verified an admin reply, a direct send by username, and the member read state using a temporary database.
+
+---
+
 ## 📅 2026-11-28 18:48 (UTC+7) — Route Admin Stats Directly to the Admin Dashboard (`1c2d147`)
 **Agent:** Codex / GPT-6
 

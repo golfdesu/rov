@@ -30,6 +30,11 @@ function buildSyncHeaders(url: string, extra?: Record<string, string>): Record<s
     expectedAuthUser &&
     (url.startsWith("/draft/session") ||
       url.startsWith("/draft/practice-history") ||
+      url === "/draft/game-plan" ||
+      url === "/draft/coach-brief" ||
+      url === "/inbox" ||
+      url.startsWith("/inbox/") ||
+      url.startsWith("/admin/inbox/") ||
       url === "/billing" ||
       url.startsWith("/billing/"))
   ) {
@@ -63,7 +68,9 @@ export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> 
 }
 
 export async function postJson<T>(url: string, payload: unknown, signal?: AbortSignal): Promise<T> {
-  const headers = url.startsWith("/billing/team")
+  const checkedSession = url === "/inbox/read" || url.startsWith("/admin/inbox/") ||
+    url === "/draft/game-plan" || url === "/draft/coach-brief";
+  const headers = url.startsWith("/billing/team") || checkedSession
     ? buildSyncHeaders(url, { "Content-Type": "application/json" })
     : { "Content-Type": "application/json" };
   if (url.startsWith("/predict")) {
@@ -76,7 +83,7 @@ export async function postJson<T>(url: string, payload: unknown, signal?: AbortS
     body: JSON.stringify(payload),
     signal,
   });
-  return parseResponse<T>(res, false);
+  return parseResponse<T>(res, checkedSession && Boolean(headers["X-Expected-User"]));
 }
 
 export async function putJson<T>(url: string, payload: unknown, signal?: AbortSignal): Promise<T> {

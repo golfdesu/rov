@@ -1,0 +1,118 @@
+import { type FormEvent, useState } from "react";
+import { ApiError, postJson } from "../api/client";
+import { useLanguage } from "../i18n/language";
+import { INBOX_CATEGORY_LABEL, type InboxCategory, type SentInboxMessage } from "../types/inbox";
+
+interface ReplyTarget {
+  id: number;
+  userId: number;
+  username: string;
+}
+
+interface AdminInboxComposerProps {
+  reply?: ReplyTarget;
+  onCancel?: () => void;
+  onSent: (item: SentInboxMessage) => void;
+}
+
+const FIELD_CLASS = "min-h-9 w-full min-w-0 border border-line-strong bg-bg px-2.5 py-1.5 text-sm text-ink focus-visible:outline-gold";
+const GLOBAL_CATEGORIES: InboxCategory[] = ["update", "promo", "billing"];
+const PERSONAL_CATEGORIES: InboxCategory[] = ["direct", ...GLOBAL_CATEGORIES];
+
+export function AdminInboxComposer({ reply, onCancel, onSent }: AdminInboxComposerProps) {
+  const { t } = useLanguage();
+  const [mode, setMode] = useState<"global" | "personal">(reply ? "personal" : "global");
+  const [username, setUsername] = useState("");
+  const [category, setCategory] = useState<InboxCategory>(reply ? "direct" : "update");
+  const [title, setTitle] = useState(() => reply ? t("ตอบกลับความคิดเห็น") : "");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<"sent" | "failed" | "missing" | null>(null);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy || !title.trim() || !body.trim() || (!reply && mode === "personal" && !username.trim())) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const item = await postJson<SentInboxMessage>("/admin/inbox/messages", {
+        target_user_id: reply?.userId,
+        target_username: !reply && mode === "personal" ? username.trim() : undefined,
+        reply_to_feedback_id: reply?.id,
+        category,
+        title: title.trim(),
+        body: body.trim(),
+      });
+      onSent(item);
+      setBody("");
+      if (!reply) setTitle("");
+      setNotice("sent");
+    } catch (err) {
+      setNotice(err instanceof ApiError && err.detail === "inbox_recipient_not_found" ? "missing" : "failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={(event) => void submit(event)} className="grid min-w-0 gap-2.5">
+      {reply ? (
+        <p className="text-xs font-bold text-gold wrap-anywhere">{t("ตอบกลับถึง @{0}", reply.username)}</p>
+      ) : (
+        <div className="grid min-w-0 gap-2.5 sm:grid-cols-2">
+          <label className="grid min-w-0 gap-1 text-xs font-semibold text-muted">
+            {t("ผู้รับ")}
+            <select value={mode} disabled={busy} className={FIELD_CLASS} onChange={(event) => {
+              const next = event.target.value as typeof mode;
+              setMode(next);
+              setCategory(next === "global" ? "update" : "direct");
+            }}>
+              <option value="global">{t("ทุกคน รวมผู้เล่นแบบ Guest")}</option>
+              <option value="personal">{t("สมาชิกหนึ่งคน")}</option>
+            </select>
+          </label>
+          <label className="grid min-w-0 gap-1 text-xs font-semibold text-muted">
+            {t("ประเภทข้อความ")}
+            <select value={category} disabled={busy} className={FIELD_CLASS} onChange={(event) => setCategory(event.target.value as InboxCategory)}>
+              {(mode === "global" ? GLOBAL_CATEGORIES : PERSONAL_CATEGORIES).map((kind) => (
+                <option key={kind} value={kind}>{t(INBOX_CATEGORY_LABEL[kind])}</option>
+              ))}
+            </select>
+          </label>
+          {mode === "personal" && (
+            <label className="grid min-w-0 gap-1 text-xs font-semibold text-muted sm:col-span-2">
+              {t("ชื่อผู้ใช้ของผู้รับ")}
+              <input required maxLength={33} value={username} disabled={busy} placeholder="@username"
+                onChange={(event) => setUsername(event.target.value)} className={FIELD_CLASS} />
+            </label>
+          )}
+        </div>
+      )}
+      <label className="grid min-w-0 gap-1 text-xs font-semibold text-muted">
+        {t("หัวข้อข้อความ")}
+        <input required maxLength={160} value={title} disabled={busy} onChange={(event) => setTitle(event.target.value)} className={FIELD_CLASS} />
+      </label>
+      <label className="grid min-w-0 gap-1 text-xs font-semibold text-muted">
+        {t("ข้อความ")}
+        <textarea required maxLength={2000} rows={3} value={body} disabled={busy} onChange={(event) => setBody(event.target.value)}
+          className={`${FIELD_CLASS} resize-y`} />
+      </label>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {notice && (
+          <p role="status" className={`mr-auto text-xs ${notice === "sent" ? "text-good" : "text-red"}`}>
+            {t(notice === "sent" ? "ส่งข้อความแล้ว" : notice === "missing" ? "ไม่พบชื่อผู้ใช้นี้" : "ส่งข้อความไม่สำเร็จ ลองอีกครั้ง")}
+          </p>
+        )}
+        {onCancel && (
+          <button type="button" onClick={onCancel} disabled={busy} className="min-h-8 border border-line-strong px-3 text-xs font-bold text-ink">
+            {t("ยกเลิก")}
+          </button>
+        )}
+        <button type="submit" disabled={busy || !title.trim() || !body.trim() || (!reply && mode === "personal" && !username.trim())}
+          className="min-h-8 border border-gold bg-gold px-3 text-xs font-bold text-bg disabled:opacity-45">
+          {t(busy ? "กำลังส่งข้อความ…" : mode === "global" ? "ส่งประกาศถึงทุกคน" : "ส่งข้อความ")}
+        </button>
+      </div>
+    </form>
+  );
+}

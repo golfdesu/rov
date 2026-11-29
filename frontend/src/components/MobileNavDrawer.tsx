@@ -1,7 +1,7 @@
 import { StableButtonLabel } from "./StableButtonLabel";
 import { useLanguage } from "../i18n/language";
 import { LanguageSwitch } from "../i18n/LanguageProvider";
-import { BarChart3, BookOpen, Coffee, Crown, Download, LogIn, LogOut, Megaphone, Share, User, Users, X } from "lucide-react";
+import { BarChart3, Bell, BookOpen, Coffee, Crown, Download, LogIn, LogOut, Share, User, Users, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
@@ -22,11 +22,10 @@ interface MobileNavDrawerProps<T extends string> {
   authUser: AuthUser | null;
   isAdmin?: boolean;
   sandboxBilling?: boolean;
-  announcementSeen: boolean;
-  feedbackSent?: boolean;
+  unreadInbox: number;
   onSelectTab: (tab: T) => void;
   onOpenGuide: () => void;
-  onOpenSurvey: () => void;
+  onOpenInbox: () => void;
   onOpenDonate: () => void;
   onOpenAdminDashboard?: () => void;
   onOpenHeroPools?: () => void;
@@ -44,11 +43,10 @@ export function MobileNavDrawer<T extends string>({
   authUser,
   isAdmin = false,
   sandboxBilling = false,
-  announcementSeen,
-  feedbackSent = false,
+  unreadInbox,
   onSelectTab,
   onOpenGuide,
-  onOpenSurvey,
+  onOpenInbox,
   onOpenDonate,
   onOpenAdminDashboard,
   onOpenHeroPools,
@@ -136,13 +134,6 @@ export function MobileNavDrawer<T extends string>({
       previouslyFocused?.focus();
     };
   }, [requestClose]);
-
-  const announcementTooltipMessage = feedbackSent
-    ? "ดูประกาศอัปเดตหรือส่ง Feedback เพิ่มเติม"
-    : announcementSeen
-      ? "อ่านประกาศอัปเดตและส่ง Feedback"
-      : "มีอัปเดตใหม่ รออ่านและส่ง Feedback";
-  const announcementStatusMessage = feedbackSent ? "ส่งแล้ว" : announcementSeen ? "อ่านแล้ว" : "ใหม่";
 
   return (
     <div
@@ -290,25 +281,19 @@ export function MobileNavDrawer<T extends string>({
             </button>
             <button
               type="button"
-              title={t(announcementTooltipMessage)}
-              onClick={() => requestClose(onOpenSurvey)}
+              aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : undefined}
+              onClick={() => requestClose(onOpenInbox)}
               className="flex min-h-10 w-full items-center justify-between gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
             >
               <span className="flex min-w-0 items-center gap-2">
-                <Megaphone className="h-4 w-4 shrink-0 text-gold" />
-                <StableButtonLabel message="อัปเดตใหม่ & Feedback" className="inline-grid items-center text-left whitespace-nowrap" />
+                <Bell className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+                <StableButtonLabel message="กล่องข้อความ" className="inline-grid items-center text-left" />
               </span>
-              <span
-                className={`shrink-0 font-mono text-[10px] whitespace-nowrap ${
-                  feedbackSent ? "text-good" : announcementSeen ? "text-muted" : "text-gold"
-                }`}
-              >
-                <StableButtonLabel
-                  message={announcementStatusMessage}
-                  alternatives={["ใหม่", "อ่านแล้ว", "ส่งแล้ว"]}
-                  className="inline-grid items-center whitespace-nowrap text-right"
-                />
-              </span>
+              {unreadInbox > 0 && (
+                <span aria-hidden="true" className="min-w-5 shrink-0 rounded-full bg-red px-1 text-center font-mono text-[11px] leading-5 font-bold text-bg">
+                  {unreadInbox}
+                </span>
+              )}
             </button>
 
             {(canInstall || canInstallIos) && (

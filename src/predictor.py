@@ -449,6 +449,16 @@ class RoVDraftPredictor:
                 raise ValueError(f"Unknown hero name: '{raw}'")
         return resolved
 
+    def draft_pair_edges(self, hero: str, other: str) -> tuple[float, float]:
+        """Read the draft graph's co-pick and directional counter edges without inference."""
+        a, b = self.hero_to_id[hero], self.hero_to_id[other]
+        synergy = float(self._synergy_mat[a, b])
+        counter = float(self._counter_mat[a, b] - self._counter_mat[b, a]) / 2
+        return synergy, counter
+
+    def draft_primary_lane(self, hero: str) -> str:
+        return self._lane_key[self.hero_to_id[hero]]
+
     def _model_input(
         self,
         ally_picks: list[str],

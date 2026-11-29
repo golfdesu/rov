@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from src.schemas import MAX_EPOCH_MS, RecordedDraftGameSchema
 
@@ -39,6 +39,24 @@ FREE_HERO_POOL_LIMIT = 2
 PAID_HERO_POOL_LIMIT = 50
 TEAM_HERO_POOL_LIMIT = 50
 HERO_POOL_LANES = ("DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam")
+INBOX_LIMIT = 30
+INBOX_CATEGORIES = ("update", "direct", "billing", "promo")
+PASS_TIER_NAME = {"pro": "Pro", "duo": "Duo", "team_pro": "Business"}
+PASS_REMINDER_SECONDS = 72 * 60 * 60
+COACH_BRIEF_COOLDOWN_SECONDS = 20
+COACH_BRIEF_LEASE_SECONDS = 30
+_VISIBLE_INBOX = """
+    WITH broadcasts AS (
+        SELECT * FROM inbox_messages WHERE target_user_id IS NULL
+        ORDER BY created_at DESC, id DESC LIMIT :limit
+    ), personal AS (
+        SELECT * FROM inbox_messages WHERE target_user_id = :user_id
+        ORDER BY created_at DESC, id DESC LIMIT :limit
+    ), visible AS (
+        SELECT * FROM broadcasts UNION ALL SELECT * FROM personal
+        ORDER BY created_at DESC, id DESC LIMIT :limit
+    )
+"""
 BILLING_TABLES = {
     "billing_passes": """
         user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -79,6 +97,16 @@ def normalize_username(username: str) -> str:
     if not USERNAME_RE.fullmatch(cleaned):
         raise ValueError("Username must be 3-32 characters using only letters, numbers, '_', '-', or '.'")
     return cleaned.lower()
+
+
+@dataclass(frozen=True)
+class CoachBriefAdmission:
+    status: Literal["reserved", "cached", "in_progress", "cooldown", "user_limit", "global_limit"]
+    remaining: int
+    reset_at: int
+    retry_after: int | None = None
+    brief_json: str | None = None
+    reserved_at: int | None = None
 
 
 def hash_password(password: str) -> str:
@@ -374,6 +402,54 @@ class UserDatabase:
                     CREATE INDEX IF NOT EXISTS idx_user_feedback_user
                         ON user_feedback(user_id, created_at DESC) WHERE user_id IS NOT NULL;
 
+                    CREATE TABLE IF NOT EXISTS inbox_messages (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        target_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                        reply_to_feedback_id INTEGER REFERENCES user_feedback(id) ON DELETE SET NULL,
+                        category TEXT NOT NULL DEFAULT 'update'
+                            CHECK (category IN ('update', 'direct', 'billing', 'promo')),
+                        title TEXT NOT NULL,
+                        body TEXT NOT NULL,
+                        title_th TEXT,
+                        body_th TEXT,
+                        dedupe_key TEXT,
+                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        created_at TEXT NOT NULL
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_inbox_target_created
+                        ON inbox_messages(target_user_id, created_at DESC, id DESC);
+
+                    CREATE INDEX IF NOT EXISTS idx_inbox_feedback_reply
+                        ON inbox_messages(reply_to_feedback_id, created_at DESC)
+                        WHERE reply_to_feedback_id IS NOT NULL;
+
+                    CREATE TABLE IF NOT EXISTS inbox_reads (
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,
+                        read_at TEXT NOT NULL,
+                        PRIMARY KEY (user_id, message_id)
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_inbox_reads_message ON inbox_reads(message_id);
+
+                    CREATE TABLE IF NOT EXISTS coach_brief_usage_daily (
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        day_utc TEXT NOT NULL,
+                        calls INTEGER NOT NULL,
+                        last_requested_at INTEGER NOT NULL,
+                        PRIMARY KEY (user_id, day_utc)
+                    );
+                    CREATE TABLE IF NOT EXISTS coach_brief_global_daily (
+                        day_utc TEXT PRIMARY KEY,
+                        calls INTEGER NOT NULL
+                    );
+                    CREATE TABLE IF NOT EXISTS coach_brief_cache (
+                        cache_key TEXT PRIMARY KEY,
+                        brief_json TEXT,
+                        reserved_at INTEGER NOT NULL
+                    );
+
                     CREATE TABLE IF NOT EXISTS daily_visits (
                         client_id TEXT NOT NULL,
                         visit_date TEXT NOT NULL,
@@ -453,6 +529,16 @@ class UserDatabase:
                 )
                 conn.execute("BEGIN IMMEDIATE")
                 self._ensure_billing_schema(conn)
+                inbox_cols = {row["name"] for row in conn.execute("PRAGMA table_info(inbox_messages)")}
+                for column in ("title_th", "body_th", "dedupe_key"):
+                    if column not in inbox_cols:
+                        conn.execute(f"ALTER TABLE inbox_messages ADD COLUMN {column} TEXT")
+                conn.execute(
+                    """
+                    CREATE UNIQUE INDEX IF NOT EXISTS idx_inbox_dedupe
+                    ON inbox_messages(target_user_id, dedupe_key) WHERE dedupe_key IS NOT NULL
+                    """
+                )
                 conn.execute("DROP INDEX IF EXISTS idx_hero_pools_owner")
                 cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(users)").fetchall()}
                 if "google_sub" not in cols:
@@ -841,6 +927,18 @@ class UserDatabase:
                 """,
                 (order["user_id"], tier, expires_at),
             )
+            name = PASS_TIER_NAME[tier]
+            days = order["days"]
+            expiry = self._inbox_expiry_label(expires_at)
+            self._insert_system_inbox_message(
+                conn,
+                order["user_id"],
+                "billing",
+                f"billing_settled:{order_id}",
+                now,
+                ("PromptPay payment confirmed", f"Your {days}-day {name} pass is active. It expires on {expiry}."),
+                ("ชำระเงินผ่าน PromptPay สำเร็จ", f"เปิดใช้แพ็ก {name} {days} วันแล้ว หมดอายุวันที่ {expiry}"),
+            )
 
     @staticmethod
     def _active_team(conn: sqlite3.Connection, user_id: int, now: int) -> sqlite3.Row | None:
@@ -1009,6 +1107,10 @@ class UserDatabase:
             ).fetchone()[0]
             if self._team_member_count(conn, team) + pending >= GROUP_CAPACITY[tier]:
                 raise ValueError("team_full")
+            existing = conn.execute(
+                "SELECT 1 FROM team_invites WHERE owner_id = ? AND user_id = ? AND tier = ? AND expires_at > ?",
+                (owner_id, member_id, tier, now),
+            ).fetchone()
             conn.execute(
                 """
                 INSERT INTO team_invites(owner_id, user_id, tier, expires_at) VALUES (?, ?, ?, ?)
@@ -1017,6 +1119,21 @@ class UserDatabase:
                 """,
                 (owner_id, member_id, tier, team["expires_at"]),
             )
+            if existing is None:
+                owner = team["owner_username"]
+                name = PASS_TIER_NAME[tier]
+                self._insert_system_inbox_message(
+                    conn,
+                    member_id,
+                    "direct",
+                    f"team_invite:{owner_id}:{member_id}:{time.time_ns()}",
+                    now,
+                    (
+                        "Team invitation",
+                        f"@{owner} invited you to join their {name} team. Open Profile → Manage Team to accept.",
+                    ),
+                    ("คำเชิญเข้าทีม", f"@{owner} เชิญคุณเข้าทีม {name} ไปที่โปรไฟล์ → จัดการทีม เพื่อตอบรับ"),
+                )
 
     def respond_to_team_invite(self, user_id: int, owner_id: int, accept: bool) -> None:
         self.ensure_schema()
@@ -2197,6 +2314,257 @@ class UserDatabase:
             "created_at_th": created_at_th,
         }
 
+    @staticmethod
+    def _inbox_expiry_label(expires_at: int) -> str:
+        return datetime.fromtimestamp(expires_at, timezone(timedelta(hours=7))).strftime("%Y-%m-%d %H:%M (UTC+7)")
+
+    @staticmethod
+    def _insert_system_inbox_message(
+        conn: sqlite3.Connection,
+        user_id: int,
+        category: str,
+        dedupe_key: str,
+        now: int,
+        english: tuple[str, str],
+        thai: tuple[str, str],
+    ) -> None:
+        conn.execute(
+            """
+            INSERT INTO inbox_messages (target_user_id, category, dedupe_key, title, body, title_th, body_th, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(target_user_id, dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
+            """,
+            (
+                user_id,
+                category,
+                dedupe_key,
+                *english,
+                *thai,
+                datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="microseconds"),
+            ),
+        )
+
+    def _maybe_remind_pass_expiry(self, conn: sqlite3.Connection, user_id: int) -> None:
+        now = int(time.time())
+        sql = """
+            SELECT b.tier, b.expires_at, p.promo_key IS NOT NULL AS is_promo
+            FROM billing_passes b
+            LEFT JOIN promo_claims p ON p.user_id = b.user_id AND p.promo_key = 'free_pro_' || b.expires_at
+            WHERE b.user_id = ? AND b.expires_at > ? AND b.expires_at <= ?
+            AND NOT EXISTS (
+                SELECT 1 FROM inbox_messages m
+                WHERE m.target_user_id = b.user_id AND m.dedupe_key = 'pass_expiry:' || b.expires_at
+            )
+        """
+        args = (user_id, now, now + PASS_REMINDER_SECONDS)
+        if conn.execute(sql, args).fetchone() is None:
+            return
+        # Recheck after acquiring the write lock in case another request sent it or renewed the pass.
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute(sql, args).fetchone()
+        if row is None:
+            return
+        name = PASS_TIER_NAME[row["tier"]]
+        expiry = self._inbox_expiry_label(row["expires_at"])
+        self._insert_system_inbox_message(
+            conn,
+            user_id,
+            "promo" if row["is_promo"] else "billing",
+            f"pass_expiry:{row['expires_at']}",
+            now,
+            ("Your pass expires soon", f"Your {name} pass expires on {expiry}. View your pass in Profile."),
+            ("แพ็กของคุณใกล้หมดอายุ", f"แพ็ก {name} หมดอายุวันที่ {expiry} ดูรายละเอียดได้ในโปรไฟล์"),
+        )
+
+    def get_inbox_messages(self, user_id: int | None, limit: int = INBOX_LIMIT) -> dict[str, Any]:
+        self.ensure_schema()
+        with self._connect() as conn:
+            if user_id is not None:
+                self._maybe_remind_pass_expiry(conn, user_id)
+            rows = conn.execute(
+                _VISIBLE_INBOX
+                + """
+                SELECT m.id, m.category, m.title, m.body, m.title_th, m.body_th, m.created_at, m.reply_to_feedback_id,
+                       f.message AS quoted_feedback, r.message_id IS NOT NULL AS is_read
+                FROM visible m
+                LEFT JOIN user_feedback f ON f.id = m.reply_to_feedback_id AND f.user_id = :user_id
+                LEFT JOIN inbox_reads r ON r.message_id = m.id AND r.user_id = :user_id
+                ORDER BY m.created_at DESC, m.id DESC
+                """,
+                {"user_id": user_id, "limit": max(1, min(INBOX_LIMIT, limit))},
+            ).fetchall()
+        return {"messages": [dict(row) for row in rows], "unread_count": sum(not row["is_read"] for row in rows)}
+
+    def mark_inbox_read(self, user_id: int, message_ids: list[int] | None) -> None:
+        self.ensure_schema()
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                _VISIBLE_INBOX
+                + """
+                INSERT OR IGNORE INTO inbox_reads (user_id, message_id, read_at)
+                SELECT :user_id, id, :read_at FROM visible
+                WHERE :ids IS NULL OR id IN (SELECT value FROM json_each(:ids))
+                """,
+                {
+                    "user_id": user_id,
+                    "limit": INBOX_LIMIT,
+                    "read_at": datetime.now(timezone.utc).isoformat(),
+                    "ids": None if message_ids is None else json.dumps(message_ids),
+                },
+            )
+
+    def create_inbox_message(
+        self,
+        *,
+        created_by_user_id: int | None,
+        category: str,
+        title: str,
+        body: str,
+        target_user_id: int | None = None,
+        target_username: str | None = None,
+        reply_to_feedback_id: int | None = None,
+    ) -> dict[str, Any]:
+        title, body = title.strip(), body.strip()
+        if category not in INBOX_CATEGORIES or not (1 <= len(title) <= 160 and 1 <= len(body) <= 2000):
+            raise ValueError("Invalid message category, title or body")
+        if target_user_id is not None and target_username is not None:
+            raise ValueError("Specify a single recipient")
+        self.ensure_schema()
+        with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            if target_username is not None:
+                normalized = normalize_username(target_username.removeprefix("@"))
+                target = conn.execute("SELECT id, username FROM users WHERE username = ?", (normalized,)).fetchone()
+            elif target_user_id is not None:
+                target = conn.execute("SELECT id, username FROM users WHERE id = ?", (target_user_id,)).fetchone()
+            else:
+                target = None
+            if target is None and (target_user_id is not None or target_username is not None):
+                raise ValueError("inbox_recipient_not_found")
+            user_id = target["id"] if target is not None else None
+            if user_id is None and (category == "direct" or reply_to_feedback_id is not None):
+                raise ValueError("A direct message or reply requires a recipient")
+            if (
+                reply_to_feedback_id is not None
+                and not conn.execute(
+                    "SELECT 1 FROM user_feedback WHERE id = ? AND user_id = ? AND is_guest = 0",
+                    (reply_to_feedback_id, user_id),
+                ).fetchone()
+            ):
+                raise ValueError("inbox_feedback_recipient_mismatch")
+            created_at = datetime.now(timezone.utc).isoformat()
+            cursor = conn.execute(
+                """
+                INSERT INTO inbox_messages
+                    (target_user_id, reply_to_feedback_id, category, title, body, created_by_user_id, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (user_id, reply_to_feedback_id, category, title, body, created_by_user_id, created_at),
+            )
+            return {
+                "id": cursor.lastrowid,
+                "target_user_id": user_id,
+                "target_username": target["username"] if target else None,
+                "reply_to_feedback_id": reply_to_feedback_id,
+                "category": category,
+                "title": title,
+                "body": body,
+                "created_at": created_at,
+            }
+
+    def get_admin_inbox_messages(self, limit: int = INBOX_LIMIT) -> list[dict[str, Any]]:
+        self.ensure_schema()
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT m.id, m.target_user_id, u.username AS target_username, m.reply_to_feedback_id,
+                       m.category, m.title, m.body, m.created_at
+                FROM inbox_messages m LEFT JOIN users u ON u.id = m.target_user_id
+                ORDER BY m.id DESC LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def get_coach_brief_quota(self, user_id: int, daily_limit: int, now: int) -> tuple[int, int]:
+        self.ensure_schema()
+        day = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT calls FROM coach_brief_usage_daily WHERE user_id = ? AND day_utc = ?", (user_id, day)
+            ).fetchone()
+        return max(0, daily_limit - (row["calls"] if row else 0)), (now // 86400 + 1) * 86400
+
+    def reserve_coach_brief(
+        self, user_id: int, cache_key: str, daily_limit: int, global_limit: int, now: int
+    ) -> CoachBriefAdmission:
+        """Count each provider attempt once and lease the cache key across API workers."""
+        self.ensure_schema()
+        day = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
+        cooldown_day = datetime.fromtimestamp(now - COACH_BRIEF_COOLDOWN_SECONDS, timezone.utc).date().isoformat()
+        reset_at = (now // 86400 + 1) * 86400
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            usage = conn.execute(
+                """
+                SELECT day_utc, calls, last_requested_at FROM coach_brief_usage_daily
+                WHERE user_id = ? AND day_utc >= ? ORDER BY day_utc DESC LIMIT 1
+                """,
+                (user_id, cooldown_day),
+            ).fetchone()
+            used = usage["calls"] if usage and usage["day_utc"] == day else 0
+            remaining = max(0, daily_limit - used)
+            cached = conn.execute(
+                "SELECT brief_json, reserved_at FROM coach_brief_cache WHERE cache_key = ?", (cache_key,)
+            ).fetchone()
+            if cached and cached["brief_json"] is not None:
+                return CoachBriefAdmission("cached", remaining, reset_at, brief_json=cached["brief_json"])
+            if cached and cached["reserved_at"] + COACH_BRIEF_LEASE_SECONDS > now:
+                return CoachBriefAdmission("in_progress", remaining, reset_at, retry_after=3)
+            if remaining == 0:
+                return CoachBriefAdmission("user_limit", remaining, reset_at, retry_after=reset_at - now)
+            if usage and (wait := usage["last_requested_at"] + COACH_BRIEF_COOLDOWN_SECONDS - now) > 0:
+                return CoachBriefAdmission("cooldown", remaining, reset_at, retry_after=wait)
+            global_usage = conn.execute(
+                "SELECT calls FROM coach_brief_global_daily WHERE day_utc = ?", (day,)
+            ).fetchone()
+            if (global_usage["calls"] if global_usage else 0) >= global_limit:
+                return CoachBriefAdmission("global_limit", remaining, reset_at, retry_after=reset_at - now)
+            conn.execute(
+                """
+                INSERT INTO coach_brief_usage_daily (user_id, day_utc, calls, last_requested_at)
+                VALUES (?, ?, 1, ?)
+                ON CONFLICT(user_id, day_utc) DO UPDATE SET calls = calls + 1, last_requested_at = excluded.last_requested_at
+                """,
+                (user_id, day, now),
+            )
+            conn.execute(
+                """
+                INSERT INTO coach_brief_global_daily (day_utc, calls) VALUES (?, 1)
+                ON CONFLICT(day_utc) DO UPDATE SET calls = calls + 1
+                """,
+                (day,),
+            )
+            conn.execute(
+                """
+                INSERT INTO coach_brief_cache (cache_key, reserved_at) VALUES (?, ?)
+                ON CONFLICT(cache_key) DO UPDATE SET reserved_at = excluded.reserved_at
+                """,
+                (cache_key, now),
+            )
+            return CoachBriefAdmission("reserved", remaining - 1, reset_at, reserved_at=now)
+
+    def finish_coach_brief(self, cache_key: str, reserved_at: int, brief_json: str | None) -> None:
+        # A stale request cannot complete or clear a newer lease for this key.
+        where = "WHERE cache_key = ? AND reserved_at = ? AND brief_json IS NULL"
+        with self._connect() as conn:
+            if brief_json is None:
+                conn.execute(f"DELETE FROM coach_brief_cache {where}", (cache_key, reserved_at))
+            else:
+                conn.execute(
+                    f"UPDATE coach_brief_cache SET brief_json = ? {where}", (brief_json, cache_key, reserved_at)
+                )
+
     def get_admin_feedback(self, limit: int = 300) -> dict[str, Any]:
         """Return written user/guest feedback entries newest-first for owner inspection."""
         safe_limit = max(1, min(500, int(limit)))
@@ -2221,6 +2589,7 @@ class UserDatabase:
                 """
                 SELECT
                     f.id,
+                    f.user_id,
                     f.message,
                     f.is_guest,
                     f.client_id,
@@ -2228,7 +2597,9 @@ class UserDatabase:
                     f.created_at,
                     u.username,
                     u.display_name,
-                    u.email
+                    u.email,
+                    (SELECT COUNT(*) FROM inbox_messages WHERE reply_to_feedback_id = f.id) AS reply_count,
+                    (SELECT MAX(created_at) FROM inbox_messages WHERE reply_to_feedback_id = f.id) AS last_replied_at
                 FROM user_feedback f
                 LEFT JOIN users u ON u.id = f.user_id
                 ORDER BY f.created_at DESC, f.id DESC
@@ -2239,6 +2610,9 @@ class UserDatabase:
         items = [
             {
                 "id": int(r["id"]),
+                "user_id": r["user_id"],
+                "reply_count": r["reply_count"],
+                "last_replied_at": r["last_replied_at"],
                 "message": str(r["message"]),
                 "is_guest": bool(r["is_guest"]),
                 "username": str(r["username"]) if r["username"] else None,

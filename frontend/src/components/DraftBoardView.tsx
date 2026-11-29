@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  ClipboardList,
   History,
   LayoutGrid,
   Lock,
@@ -65,6 +66,9 @@ import { TeamColumn } from "./TeamColumn";
 const DraftHistoryModal = lazy(() =>
   import("./DraftHistoryModal").then((m) => ({ default: m.DraftHistoryModal })),
 );
+const DraftGamePlanPanel = lazy(() =>
+  import("./DraftGamePlanPanel").then((m) => ({ default: m.DraftGamePlanPanel })),
+);
 const FinishGameModal = lazy(() =>
   import("./FinishGameModal").then((m) => ({ default: m.FinishGameModal })),
 );
@@ -111,6 +115,7 @@ export interface DraftBoardViewProps {
   disableShortcuts?: boolean;
   assistantEnabled?: boolean;
   onToggleAssistant?: () => void;
+  coachAccountId?: number;
   teamHistoryUsername?: string;
   isPaidUser?: boolean;
   isAuthenticated?: boolean;
@@ -130,6 +135,7 @@ export function DraftBoardView({
   disableShortcuts = false,
   assistantEnabled = true,
   onToggleAssistant,
+  coachAccountId,
   teamHistoryUsername,
   isPaidUser = false,
   isAuthenticated = false,
@@ -495,6 +501,7 @@ export function DraftBoardView({
       if (assistantEnabled && recommendations.length > 0) {
         trackTelemetryEvent(aiAdoptionMetricForRank(recommendedRanks.get(heroName)));
       }
+      if (currentStepIndex === totalSteps - 1) setMobileView("draft");
       lockHero(heroName);
     },
     [
@@ -512,6 +519,8 @@ export function DraftBoardView({
       timer.enabled,
       timer.isExpired,
       currentGameKey,
+      currentStepIndex,
+      totalSteps,
       lockHero,
     ],
   );
@@ -618,7 +627,6 @@ export function DraftBoardView({
   const hasAnyAction = bluePicks.length + redPicks.length + blueBans.length + redBans.length > 0;
   const isDraftComplete = currentStep === null;
   const prevDraftCompleteRef = useRef(isDraftComplete);
-  const completePromptTimerRef = useRef<number | null>(null);
   const game7PromptTimerRef = useRef<number | null>(null);
   const conflictCount = globalBanConflicts.length;
   const conflictCountLabel = conflictCount === 1 ? t("เหลือ 1 ช่อง") : t("เหลือ {0} ช่อง", conflictCount);
@@ -628,6 +636,8 @@ export function DraftBoardView({
       : "{0} ติด Global Ban แล้ว แก้ Ban {1} ก่อนดราฟต์ต่อ",
       displayName(globalBanConflict.hero), globalBanConflict.slot.index + 1)
     : null;
+  const showGamePlan = isDraftComplete && !editingSlot && !conflictMessage &&
+    bluePicks.length === 5 && redPicks.length === 5;
   const activeBoardHeroes = useMemo(
     () => new Set([...bluePicks, ...redPicks, ...blueBans, ...redBans]),
     [bluePicks, redPicks, blueBans, redBans],
@@ -667,65 +677,11 @@ export function DraftBoardView({
   useEffect(() => {
     const justCompleted = !prevDraftCompleteRef.current && isDraftComplete;
     prevDraftCompleteRef.current = isDraftComplete;
-    if (!justCompleted) return;
-    trackTelemetryEvent("draft_completed_18");
-    if (isResultSaved || conflictMessage || fromTeamHistory || isCurrentGameLocked) {
-      return;
-    }
-    if (completePromptTimerRef.current !== null) {
-      window.clearTimeout(completePromptTimerRef.current);
-    }
-    completePromptTimerRef.current = window.setTimeout(() => {
-      completePromptTimerRef.current = null;
-      if (isPersonalHistoryBlocked) {
-        setHistoryUpgradeOpen(true);
-      } else {
-        setIsFinishGameModalOpen(true);
-      }
-    }, 1800);
-  }, [
-    isDraftComplete,
-    isResultSaved,
-    conflictMessage,
-    fromTeamHistory,
-    isCurrentGameLocked,
-    isPersonalHistoryBlocked,
-  ]);
-
-  useEffect(() => {
-    if (
-      !isDraftComplete ||
-      isResultSaved ||
-      Boolean(conflictMessage) ||
-      isFinishGameModalOpen ||
-      isHistoryModalOpen ||
-      isNewSeriesModalOpen ||
-      isPoolsModalOpen ||
-      confirmState !== null ||
-      globalBanModalCat !== null
-    ) {
-      if (completePromptTimerRef.current !== null) {
-        window.clearTimeout(completePromptTimerRef.current);
-        completePromptTimerRef.current = null;
-      }
-    }
-  }, [
-    isDraftComplete,
-    isResultSaved,
-    conflictMessage,
-    isFinishGameModalOpen,
-    isHistoryModalOpen,
-    isNewSeriesModalOpen,
-    isPoolsModalOpen,
-    confirmState,
-    globalBanModalCat,
-  ]);
+    if (justCompleted) trackTelemetryEvent("draft_completed_18");
+  }, [isDraftComplete]);
 
   useEffect(
     () => () => {
-      if (completePromptTimerRef.current !== null) {
-        window.clearTimeout(completePromptTimerRef.current);
-      }
       if (game7PromptTimerRef.current !== null) {
         window.clearTimeout(game7PromptTimerRef.current);
       }
@@ -1829,9 +1785,9 @@ export function DraftBoardView({
           </div>
 
           {/* Center / Split-View Workspace: AI Suggestions + Hero Grid */}
-          <div className="flex min-h-0 flex-1 flex-col gap-1.5 md:col-span-12 md:grid md:grid-cols-12 md:gap-2.5 lg:order-2 lg:col-span-1 lg:flex lg:flex-col lg:gap-2">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 md:col-span-12 md:grid md:grid-cols-12 md:gap-2.5 lg:order-2 lg:col-span-1 lg:flex lg:flex-col lg:gap-2">
             {/* Mobile live AI ribbon & draft completion summary */}
-            {mobileView === "draft" && assistantEnabled && (
+            {mobileView === "draft" && assistantEnabled && !showGamePlan && (
               <div
                 aria-hidden={Boolean(editingSlot)}
                 className={`shrink-0 transition-opacity md:hidden ${
@@ -1910,14 +1866,26 @@ export function DraftBoardView({
               )
             )}
 
-            {/* Hero Grid: Shown on Mobile 'draft' view, iPad right pane (7/12 cols), and Laptop bottom pane */}
+            {/* The pick area becomes the game plan once both lineups are set. */}
             <div
               ref={heroGridSpotlightRef}
-              className={`min-h-0 flex-1 flex-col md:flex ${assistantEnabled ? "md:col-span-7" : "md:col-span-12"} ${
+              className={`min-h-0 min-w-0 flex-1 flex-col md:flex ${assistantEnabled ? "md:col-span-7" : "md:col-span-12"} ${
                 mobileView === "draft" ? "flex" : "hidden"
               } ${editingSlot ? "relative z-40" : ""}`}
             >
-              <HeroGrid
+              {showGamePlan ? (
+                <Suspense fallback={<p role="status" className="p-3 text-sm text-muted">{t("กำลังเตรียมแผนการเล่น…")}</p>}>
+                  <DraftGamePlanPanel
+                    bluePicks={bluePicks}
+                    redPicks={redPicks}
+                    blueBans={blueBans}
+                    redBans={redBans}
+                    pickLanes={pickLanes}
+                    coachAccountId={coachAccountId}
+                    onOpenAuthModal={isAuthenticated ? undefined : onOpenAuthModal}
+                  />
+                </Suspense>
+              ) : <HeroGrid
                 ref={searchRef}
                 heroes={heroes}
                 unavailableHeroes={activeUnavailableHeroes}
@@ -2000,7 +1968,7 @@ export function DraftBoardView({
                   ) : null
                 }
                 onLockHero={handleSelectOrLockHero}
-              />
+              />}
             </div>
           </div>
         </div>
@@ -2020,9 +1988,11 @@ export function DraftBoardView({
               : "border-t-2 border-transparent text-muted hover:text-ink"
           }`}
         >
-          <LayoutGrid className="h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5" />
+          {showGamePlan ? (
+            <ClipboardList className="h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
+          ) : <LayoutGrid className="h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5" aria-hidden="true" />}
           <span className="min-w-0 truncate text-center sm:w-full">
-            <StableButtonLabel message="ฮีโร่" /> ({heroes.length})
+            {showGamePlan ? t("แผนการเล่น") : <><StableButtonLabel message="ฮีโร่" /> ({heroes.length})</>}
           </span>
         </button>
 

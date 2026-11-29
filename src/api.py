@@ -65,19 +65,23 @@ from src.billing import (
 from src.combat_calculator import DEFAULT_ITEM_ALIASES, Build, get_engine
 from src.config import config
 from src.db import (
+    COACH_BRIEF_COOLDOWN_SECONDS,
     SESSION_COOKIE_NAME,
     SESSION_TTL_SECONDS,
     AuthUser,
+    CoachBriefAdmission,
     DisplayNameCooldownError,
     RateLimiter,
     UserDatabase,
     billing_purchase_block,
 )
+from src.game_plan import CoachProviderError, build_game_plan, coach_brief_facts, generate_coach_brief
 from src.predictor import RoVDraftPredictor
 from src.sample_analytics import get_sample_analytics
 from src.schemas import (
     AdminAnalyticsResponse,
     AdminFeedbackResponse,
+    AdminInboxMessageSchema,
     AdminStatsResponse,
     AdminUsersResponse,
     AuthLoginRequest,
@@ -85,6 +89,9 @@ from src.schemas import (
     AuthRegisterRequest,
     AuthStatusResponse,
     AuthUserSchema,
+    CoachBrief,
+    CoachBriefQuota,
+    CoachBriefResponse,
     CombatBuildsSyncSchema,
     CombatCatalogResponse,
     CombatDuelRequest,
@@ -99,7 +106,12 @@ from src.schemas import (
     DraftStateRequest,
     FeedbackSubmitRequest,
     FeedbackSubmitResponse,
+    GamePlanRequest,
+    GamePlanViewResponse,
     HealthResponse,
+    InboxMessageCreate,
+    InboxReadRequest,
+    InboxResponse,
     PracticeHistorySyncSchema,
     PricingSurveyRequest,
     PricingSurveyResponse,
@@ -346,10 +358,13 @@ async def security_and_lockdown_middleware(request: Request, call_next):
             "/auth/",
             "/draft/session",
             "/draft/practice-history",
+            "/draft/game-plan",
+            "/draft/coach-brief",
             "/predict",
             "/combat/",
             "/survey/",
             "/feedback",
+            "/inbox",
             "/telemetry/",
             "/admin/",
             "/billing",
@@ -604,6 +619,7 @@ _global_reg_limiter = RateLimiter(max_attempts=40, window_seconds=3600)
 _predict_rate_limiter = RateLimiter(max_attempts=120, window_seconds=60)
 _survey_rate_limiter = RateLimiter(max_attempts=10, window_seconds=60)
 _feedback_rate_limiter = RateLimiter(max_attempts=6, window_seconds=60)
+_game_plan_rate_limiter = RateLimiter(max_attempts=120, window_seconds=60)
 _billing_rate_limiter = RateLimiter(max_attempts=12, window_seconds=60)
 _team_rate_limiter = RateLimiter(max_attempts=40, window_seconds=60)
 _sample_analytics_limiter = RateLimiter(max_attempts=60, window_seconds=60)
@@ -758,6 +774,12 @@ def get_optional_user(
 def get_required_user(user: AuthUser | None = Depends(get_optional_user)) -> AuthUser:
     if user is None:
         raise HTTPException(status_code=401, detail="Authentication required")
+    return user
+
+
+def get_admin_user(user: AuthUser | None = Depends(get_optional_user)) -> AuthUser:
+    if user is None or not config.is_admin_username(user.username):
+        raise HTTPException(status_code=404, detail="Not Found")
     return user
 
 
@@ -1286,6 +1308,26 @@ def _verify_expected_user(user: AuthUser | None, expected_user: str | None) -> N
         raise HTTPException(status_code=401, detail="Session expired or logged out")
     if user.username.lower() != expected:
         raise HTTPException(status_code=409, detail="Active account changed in another session")
+
+
+@app.get("/inbox", response_model=InboxResponse)
+def get_inbox(
+    guest: bool = False,
+    user: AuthUser | None = Depends(get_optional_user),
+    x_expected_user: str | None = Header(default=None),
+):
+    _verify_expected_user(user, x_expected_user)
+    return get_user_db().get_inbox_messages(user.id if user and not guest else None)
+
+
+@app.post("/inbox/read", status_code=204)
+def mark_inbox_read(
+    payload: InboxReadRequest,
+    user: AuthUser = Depends(get_required_user),
+    x_expected_user: str | None = Header(default=None),
+):
+    _verify_expected_user(user, x_expected_user)
+    get_user_db().mark_inbox_read(user.id, payload.message_ids)
 
 
 def require_billing_enabled() -> None:
@@ -2088,12 +2130,34 @@ def get_admin_stats(user: AuthUser | None = Depends(get_optional_user)):
 @app.get("/admin/feedback", response_model=AdminFeedbackResponse)
 def get_admin_feedback(
     limit: int = Query(default=300, ge=1, le=500),
-    user: AuthUser | None = Depends(get_optional_user),
+    _admin: AuthUser = Depends(get_admin_user),
 ):
     """Owner-only user feedback inbox endpoint (404 for non-admins)."""
-    if user is None or not config.is_admin_username(user.username):
-        raise HTTPException(status_code=404, detail="Not Found")
     return AdminFeedbackResponse.model_validate(get_user_db().get_admin_feedback(limit=limit))
+
+
+@app.get("/admin/inbox/messages", response_model=list[AdminInboxMessageSchema])
+def list_admin_inbox_messages(
+    limit: int = Query(default=30, ge=1, le=100),
+    user: AuthUser = Depends(get_admin_user),
+    x_expected_user: str | None = Header(default=None),
+):
+    _verify_expected_user(user, x_expected_user)
+    return get_user_db().get_admin_inbox_messages(limit)
+
+
+@app.post("/admin/inbox/messages", status_code=201, response_model=AdminInboxMessageSchema)
+def send_admin_inbox_message(
+    payload: InboxMessageCreate,
+    user: AuthUser = Depends(get_admin_user),
+    x_expected_user: str | None = Header(default=None),
+):
+    _verify_expected_user(user, x_expected_user)
+    try:
+        return get_user_db().create_inbox_message(created_by_user_id=user.id, **payload.model_dump())
+    except ValueError as exc:
+        status = 404 if str(exc) == "inbox_recipient_not_found" else 422
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
 
 
 @app.get("/admin/users", response_model=AdminUsersResponse)
@@ -2110,6 +2174,104 @@ def get_admin_analytics(user: AuthUser | None = Depends(get_optional_user)):
     if user is None or not config.is_admin_username(user.username):
         raise HTTPException(status_code=404, detail="Not Found")
     return AdminAnalyticsResponse.model_validate(get_user_db().get_admin_statistical_analytics())
+
+
+def _coach_daily_limit(db: UserDatabase, user: AuthUser) -> int:
+    pass_status = db.user_pass_status(user.id)
+    if pass_status and pass_status[0] == "team_pro":
+        return 25
+    return 15 if pass_status or config.is_admin_username(user.username) else 0
+
+
+@app.post("/draft/game-plan", response_model=GamePlanViewResponse)
+def get_draft_game_plan(
+    payload: GamePlanRequest,
+    request: Request,
+    user: AuthUser | None = Depends(get_optional_user),
+    x_expected_user: str | None = Header(default=None),
+):
+    _verify_expected_user(user, x_expected_user)
+    if not _game_plan_rate_limiter.check_and_record(_client_ip(request)):
+        raise HTTPException(status_code=429, detail="Too many requests")
+    try:
+        facts = build_game_plan(payload, predictor, config.paths.heroes_json_path, config.paths.hero_skills_json_path)
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="Invalid hero or lane in the finalized draft") from exc
+    quota = None
+    if config.coach_brief_enabled:
+        now = int(time.time())
+        quota = CoachBriefQuota(daily_limit=0, remaining_today=0, reset_at=(now // 86400 + 1) * 86400)
+        if user is not None:
+            db = get_user_db()
+            limit = _coach_daily_limit(db, user)
+            if limit:
+                remaining, reset_at = db.get_coach_brief_quota(user.id, limit, now)
+                quota = CoachBriefQuota(daily_limit=limit, remaining_today=remaining, reset_at=reset_at)
+    return GamePlanViewResponse(**facts.model_dump(), coach_brief=quota)
+
+
+def _coach_error(
+    status: int, code: str, admission: CoachBriefAdmission, limit: int, retry_after: int | None = None
+) -> HTTPException:
+    return HTTPException(
+        status_code=status,
+        detail={
+            "code": code,
+            "remaining_today": admission.remaining,
+            "daily_limit": limit,
+            "reset_at": admission.reset_at,
+            "retry_after_seconds": retry_after,
+        },
+        headers={"Retry-After": str(retry_after)} if retry_after else None,
+    )
+
+
+@app.post("/draft/coach-brief", response_model=CoachBriefResponse)
+async def get_coach_brief(
+    payload: GamePlanRequest,
+    user: AuthUser = Depends(get_required_user),
+    x_expected_user: str | None = Header(default=None),
+):
+    _verify_expected_user(user, x_expected_user)
+    db = await run_in_threadpool(get_user_db)
+    limit = await run_in_threadpool(_coach_daily_limit, db, user)
+    if limit == 0:
+        raise HTTPException(status_code=403, detail={"code": "pro_required"})
+    if not config.coach_brief_enabled:
+        raise HTTPException(status_code=503, detail={"code": "coach_disabled"})
+    try:
+        cache_key, facts = await run_in_threadpool(
+            coach_brief_facts,
+            payload,
+            predictor,
+            config.paths.heroes_json_path,
+            config.paths.hero_skills_json_path,
+            config.gemini_model,
+        )
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="Invalid hero or lane in the finalized draft") from exc
+    admission = await run_in_threadpool(
+        db.reserve_coach_brief, user.id, cache_key, limit, config.coach_brief_global_daily_cap, int(time.time())
+    )
+    quota = CoachBriefQuota(daily_limit=limit, remaining_today=admission.remaining, reset_at=admission.reset_at)
+    if admission.brief_json is not None:
+        return CoachBriefResponse(
+            brief=CoachBrief.model_validate_json(admission.brief_json), cached=True, **quota.model_dump()
+        )
+    if admission.reserved_at is None:
+        status = 503 if admission.status == "global_limit" else 429
+        raise _coach_error(status, admission.status, admission, limit, admission.retry_after)
+
+    brief = None
+    try:
+        brief = await generate_coach_brief(facts, payload.lang, config.gemini_model, config.gemini_api_key)
+    except CoachProviderError as exc:
+        raise _coach_error(503, str(exc), admission, limit, COACH_BRIEF_COOLDOWN_SECONDS) from None
+    finally:
+        await run_in_threadpool(
+            db.finish_coach_brief, cache_key, admission.reserved_at, brief.model_dump_json() if brief else None
+        )
+    return CoachBriefResponse(brief=brief, cached=False, **quota.model_dump())
 
 
 @app.post("/predict", response_model=DraftPredictionResponse)

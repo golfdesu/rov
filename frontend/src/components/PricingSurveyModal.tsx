@@ -37,7 +37,7 @@ const UPDATE_HIGHLIGHTS = [
   },
 ] as const;
 
-/** Update announcement and direct text feedback modal shown on first visit to this release or via Drawer. */
+/** Update announcement and direct text feedback form opened from the inbox. */
 export function PricingSurveyModal({
   busy,
   error,

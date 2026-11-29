@@ -52,6 +52,9 @@ export interface FeedbackSubmitResponse {
 
 export interface AdminFeedbackItem {
   id: number;
+  user_id: number | null;
+  reply_count: number;
+  last_replied_at: string | null;
   message: string;
   is_guest: boolean;
   username: string | null;

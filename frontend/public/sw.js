@@ -12,6 +12,7 @@ const NETWORK_ONLY_PREFIXES = [
   "/telemetry",
   "/survey",
   "/feedback",
+  "/inbox",
   "/health",
   "/analytics/",
   "/privacy",

@@ -1,4 +1,5 @@
 import os
+import re
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -147,6 +148,13 @@ class Config:
         }
         self.free_promo_until: str = os.environ.get("ROV_FREE_PROMO_UNTIL", "2026-12-07T00:00:00+07:00").strip()
 
+        self.gemini_api_key = os.environ.get("ROV_GEMINI_API_KEY", "").strip()
+        self.gemini_model = os.environ.get("ROV_GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
+        try:
+            self.coach_brief_global_daily_cap = max(0, int(os.environ.get("ROV_COACH_BRIEF_GLOBAL_DAILY_CAP", "500")))
+        except ValueError:
+            self.coach_brief_global_daily_cap = 0
+
         raw_admins = os.environ.get("ROV_ADMIN_USERNAMES", "").strip()
         self.admin_usernames: tuple[str, ...] = tuple(u.strip().lower() for u in raw_admins.split(",") if u.strip())
         self.cf_api_token: str = os.environ.get("ROV_CF_API_TOKEN", "").strip()
@@ -155,6 +163,14 @@ class Config:
 
     def is_admin_username(self, username: str | None) -> bool:
         return bool(username and username.strip().lower() in self.admin_usernames)
+
+    @property
+    def coach_brief_enabled(self) -> bool:
+        return bool(
+            self.gemini_api_key
+            and self.coach_brief_global_daily_cap > 0
+            and re.fullmatch(r"gemini-[A-Za-z0-9][A-Za-z0-9._-]{0,95}", self.gemini_model)
+        )
 
     @property
     def google_oauth_enabled(self) -> bool:

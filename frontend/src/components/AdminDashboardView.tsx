@@ -19,6 +19,8 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, getJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
+import { INBOX_CATEGORY_LABEL, type SentInboxMessage } from "../types/inbox";
+import { AdminInboxComposer } from "./AdminInboxComposer";
 import type {
   AdminAnalyticsResponse,
   AdminFeedbackResponse,
@@ -227,11 +229,16 @@ function KaplanMeierChart({ member, guest }: { member: KaplanMeierPoint[]; guest
 }
 
 export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const inboxDates = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok",
+  });
   const [stats, setStats] = useState<AdminStatsResponse | null>(null);
   const [usersReport, setUsersReport] = useState<AdminUsersResponse | null>(null);
   const [analytics, setAnalytics] = useState<AdminAnalyticsResponse | null>(null);
   const [feedbackReport, setFeedbackReport] = useState<AdminFeedbackResponse | null>(null);
+  const [sentMessages, setSentMessages] = useState<SentInboxMessage[]>([]);
+  const [replyId, setReplyId] = useState<number | null>(null);
   const [feedbackQuery, setFeedbackQuery] = useState("");
   const [feedbackFilter, setFeedbackFilter] = useState<"all" | "member" | "guest">("all");
   const [loading, setLoading] = useState(true);
@@ -253,6 +260,8 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
         setUsersReport(null);
         setAnalytics(null);
         setFeedbackReport(null);
+        setSentMessages([]);
+        setReplyId(null);
       }
       setError((prev) => prev ?? (err instanceof Error ? err.message : "ไม่สามารถโหลดข้อมูล Dashboard ได้"));
     };
@@ -279,6 +288,14 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
             if (!signal?.aborted) setFeedbackReport(res);
           })
           .catch(handleFailure),
+        getJson<SentInboxMessage[]>("/admin/inbox/messages", signal)
+          .then((res) => {
+            if (!signal?.aborted) setSentMessages((prev) => [
+              ...prev.filter((item) => item.id > (res[0]?.id ?? 0)),
+              ...res,
+            ].slice(0, 30));
+          })
+          .catch(handleFailure),
       ]);
     } finally {
       if (!signal?.aborted) setLoading(false);
@@ -290,6 +307,20 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
     setError(null);
     void fetchAll();
   }, [fetchAll]);
+
+  const handleInboxSent = (sent: SentInboxMessage) => {
+    setSentMessages((prev) => [sent, ...prev.filter((item) => item.id !== sent.id)].slice(0, 30));
+    if (sent.reply_to_feedback_id === null) return;
+    setReplyId(null);
+    setFeedbackReport((prev) => prev && {
+      ...prev,
+      items: prev.items.map((item) => item.id === sent.reply_to_feedback_id ? {
+        ...item,
+        reply_count: item.reply_count + 1,
+        last_replied_at: sent.created_at,
+      } : item),
+    });
+  };
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -753,6 +784,29 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
         </section>
       )}
 
+      <section className="grid min-w-0 gap-3 border border-line bg-panel p-4 sm:p-5">
+        <h2 className="font-display text-base font-bold text-ink">{t("ส่งประกาศหรือข้อความส่วนตัว")}</h2>
+        <AdminInboxComposer onSent={handleInboxSent} />
+        <details className="min-w-0 border-t border-line pt-2">
+          <summary className="min-h-8 cursor-pointer text-sm font-semibold text-ink">{t("ข้อความที่ส่งล่าสุด")}</summary>
+          {sentMessages.length > 0 ? (
+            <ol className="max-h-72 divide-y divide-line overflow-y-auto">
+              {sentMessages.map((item) => (
+                <li key={item.id} className="min-w-0 py-2">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                    <span>{t(INBOX_CATEGORY_LABEL[item.category])}</span>
+                    <span className="wrap-anywhere">{item.target_username ? `@${item.target_username}` : t("ทุกคน")}</span>
+                    <time dateTime={item.created_at}>{inboxDates.format(new Date(item.created_at))}</time>
+                  </div>
+                  <p className="text-sm font-bold text-ink wrap-anywhere">{item.title}</p>
+                  <p className="text-sm whitespace-pre-wrap wrap-anywhere text-muted">{item.body}</p>
+                </li>
+              ))}
+            </ol>
+          ) : <p className="text-sm text-muted">{t("ยังไม่มีข้อความที่ส่ง")}</p>}
+        </details>
+      </section>
+
       {/* Written User Feedback Inbox */}
       {feedbackReport && (
       <section className="flex flex-col gap-3.5 border border-gold/35 bg-panel p-4 sm:p-5">
@@ -760,8 +814,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
           <div className="flex items-center gap-2">
             <MessageSquare className="h-5 w-5 text-gold" />
             <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">
-              ข้อความ Feedback จากผู้ใช้ ({filteredFeedbacks.length.toLocaleString()} /{" "}
-              {feedbackReport.total.toLocaleString()})
+              {t("ความคิดเห็นจากผู้ใช้")} ({filteredFeedbacks.length.toLocaleString()} / {feedbackReport.total.toLocaleString()})
             </h2>
           </div>
 
@@ -772,7 +825,8 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                 type="search"
                 value={feedbackQuery}
                 onChange={(e) => setFeedbackQuery(e.target.value)}
-                placeholder="ค้นหาข้อความ, @username, ชื่อ..."
+                placeholder={t("ค้นหาข้อความหรือชื่อผู้ใช้")}
+                aria-label={t("ค้นหาข้อความหรือชื่อผู้ใช้")}
                 className="h-9 w-full border border-line-strong bg-bg pr-3 pl-9 font-mono text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
               />
             </div>
@@ -780,7 +834,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
               [
                 ["all", "ทั้งหมด"],
                 ["member", "เฉพาะสมาชิก"],
-                ["guest", "Guest"],
+                ["guest", "ผู้เล่นแบบ Guest"],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -793,7 +847,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                     : "border-line-strong bg-bg text-muted hover:text-ink"
                 }`}
               >
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
@@ -801,7 +855,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
 
         {filteredFeedbacks.length === 0 ? (
           <div className="border border-line bg-bg/50 px-4 py-8 text-center font-mono text-xs text-dim sm:text-sm">
-            {loading ? "กำลังโหลดข้อความ Feedback..." : "ยังไม่มีข้อความ Feedback ตามตัวกรองที่เลือก"}
+            {t(loading ? "กำลังโหลดข้อความ…" : "ไม่มีข้อความตามตัวกรองนี้")}
           </div>
         ) : (
           <div className="max-h-96 divide-y divide-line overflow-y-auto border border-line bg-bg/50">
@@ -814,17 +868,17 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                       <>
                         <span className="font-bold text-gold">@{item.username}</span>
                         {item.display_name && item.display_name !== item.username && (
-                          <span className="text-ink">({item.display_name})</span>
+                          <span className="text-ink wrap-anywhere">({item.display_name})</span>
                         )}
-                        {item.email && <span className="text-dim">{item.email}</span>}
+                        {item.email && <span className="text-dim wrap-anywhere">{item.email}</span>}
                       </>
                     ) : item.is_guest ? (
                       <span className="border border-line-strong bg-panel-2 px-1.5 py-0.5 text-[11px] text-muted">
-                        Guest
+                        {t("ผู้เล่นแบบ Guest")}
                       </span>
                     ) : (
                       <span className="border border-line-strong bg-panel-2 px-1.5 py-0.5 text-[11px] text-muted">
-                        สมาชิกที่ลบบัญชี
+                        {t("สมาชิกที่ลบบัญชี")}
                       </span>
                     )}
                     {item.page_context && (
@@ -838,6 +892,33 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                 <p className="text-sm leading-relaxed whitespace-pre-wrap break-words text-ink">
                   {item.message}
                 </p>
+                {item.user_id !== null && item.username && (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button type="button" aria-expanded={replyId === item.id}
+                        onClick={() => setReplyId((id) => id === item.id ? null : item.id)}
+                        className="min-h-8 border border-line-strong px-2 text-xs font-bold text-ink hover:border-gold hover:text-gold">
+                        {t("ตอบกลับทางข้อความ")}
+                      </button>
+                      {item.reply_count > 0 && item.last_replied_at && (
+                        <span className="flex flex-wrap items-center gap-1 text-xs text-good">
+                          {t("ตอบกลับแล้ว")}
+                          <time dateTime={item.last_replied_at}>{inboxDates.format(new Date(item.last_replied_at))}</time>
+                        </span>
+                      )}
+                    </div>
+                    {replyId === item.id && (
+                      <div className="min-w-0 border border-line bg-panel p-3">
+                        <AdminInboxComposer
+                          key={item.id}
+                          reply={{ id: item.id, userId: item.user_id, username: item.username }}
+                          onCancel={() => setReplyId(null)}
+                          onSent={handleInboxSent}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             ))}
           </div>

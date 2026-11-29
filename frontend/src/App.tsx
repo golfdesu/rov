@@ -1,6 +1,6 @@
 import { StableButtonLabel } from "./components/StableButtonLabel";
 import { type Message, translateMessage, useLanguage } from "./i18n/language";
-import { ChevronDown, Crown, Gift, HelpCircle, LogIn, Menu, User, X } from "lucide-react";
+import { Bell, ChevronDown, Crown, Gift, HelpCircle, LogIn, Menu, User, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { ApiError, getJson, postJson, putJson, setExpectedAuthUser, setSessionMismatchHandler } from "./api/client";
 import { DraftBoardView } from "./components/DraftBoardView";
@@ -22,6 +22,9 @@ const MobileNavDrawer = lazy(() =>
 );
 const PricingSurveyModal = lazy(() =>
   import("./components/PricingSurveyModal").then((m) => ({ default: m.PricingSurveyModal })),
+);
+const InboxModal = lazy(() =>
+  import("./components/InboxModal").then((m) => ({ default: m.InboxModal })),
 );
 const UserGuideModal = lazy(() =>
   import("./components/UserGuideModal").then((m) => ({ default: m.UserGuideModal })),
@@ -47,6 +50,7 @@ import {
   normalizeSessionPayload,
   useDraft,
 } from "./hooks/useDraft";
+import { useInbox } from "./hooks/useInbox";
 import type {
   AuthStatusResponse,
   AuthUser,
@@ -96,7 +100,8 @@ interface WorkspaceProps {
   onDismissWillingNudge: () => void;
   activeDraftTool: DraftToolModal | null;
   onCloseDraftTool: () => void;
-  announcementSeen: boolean;
+  unreadInbox: number;
+  onOpenInbox: () => void;
   disableShortcuts: boolean;
   onOpenAuthModal: () => void;
   onOpenGuide: () => void;
@@ -117,7 +122,8 @@ function Workspace({
   onDismissWillingNudge,
   activeDraftTool,
   onCloseDraftTool,
-  announcementSeen,
+  unreadInbox,
+  onOpenInbox,
   disableShortcuts,
   onOpenAuthModal,
   onOpenGuide,
@@ -314,16 +320,30 @@ function Workspace({
             </button>
             <button
               type="button"
+              onClick={onOpenInbox}
+              aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : t("กล่องข้อความ")}
+              title={t("กล่องข้อความ")}
+              className="relative hidden size-8 place-items-center border border-line-strong bg-panel-2 text-ink transition-colors hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold lg:grid"
+            >
+              <Bell className="size-4" aria-hidden="true" />
+              {unreadInbox > 0 && (
+                <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-4 rounded-full bg-red px-0.5 text-center font-mono text-[10px] leading-4 font-bold text-bg">
+                  {unreadInbox}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={onOpenMobileDrawer}
-              aria-label={t("เปิดเมนูเพิ่มเติม")}
+              aria-label={unreadInbox > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
               title={t("เมนูเพิ่มเติม")}
               className="relative inline-flex h-8 w-8 items-center justify-center border border-line-strong bg-panel-2 text-ink transition-colors hover:border-gold/60 hover:text-gold"
             >
               <Menu className="h-4 w-4" />
-              {!announcementSeen && (
+              {unreadInbox > 0 && (
                 <span
                   aria-hidden="true"
-                  className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-gold"
+                  className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-red lg:hidden"
                 />
               )}
             </button>
@@ -410,6 +430,7 @@ function Workspace({
           <DraftBoardView
             key={`draft:${scope}`}
             draft={draft}
+            coachAccountId={authUser?.id}
             teamHistoryUsername={authUser?.stripe_sandbox_enabled ? authUser.username : undefined}
             isPaidUser={Boolean(authUser?.is_paid)}
             isAuthenticated={isAuthenticated}
@@ -664,44 +685,16 @@ export function App() {
   const [pendingMigration, setPendingMigration] = useState<{ user: AuthUser; draft: PendingGuestDraft } | null>(null);
   const [migrationBusy, setMigrationBusy] = useState(false);
   const [migrationError, setMigrationError] = useState<Message | null>(null);
-  const [otherModalOpen, setOtherModalOpen] = useState(false);
   const migrationTitleId = useId();
 
+  const inboxScope = authLoading ? null : authUser?.id ?? "guest";
+  const inbox = useInbox(inboxScope);
+  const [openInboxScope, setOpenInboxScope] = useState<typeof inboxScope>(null);
+  const inboxOpen = inboxScope !== null && openInboxScope === inboxScope;
+  const openInbox = () => setOpenInboxScope(inboxScope);
   const surveyScope = authUser ? `user:${authUser.username.toLowerCase()}` : "guest";
   const announcementState = announcementByScope[surveyScope] ?? loadAnnouncementState(surveyScope);
-  const todayDateKey = getLocalDateKey();
-  const announcementSeen =
-    announcementState.status === "seen" && announcementState.version === ANNOUNCEMENT_VERSION;
   const feedbackSent = Boolean(announcementState.feedbackSent);
-  const autoSurveyOpen =
-    tab === "draft" &&
-    !announcementSeen &&
-    announcementState.snoozedDate !== todayDateKey;
-  const shouldWatchOtherDialogs =
-    !authLoading &&
-    Boolean(authUser || guestEntered) &&
-    !manualSurveyOpen &&
-    autoSurveyOpen &&
-    !authModalOpen &&
-    pendingMigration === null &&
-    !donateModalOpen &&
-    !guideModalOpen &&
-    !mobileDrawerOpen &&
-    activeDraftTool === null;
-
-  useEffect(() => {
-    if (!shouldWatchOtherDialogs) return;
-    const checkDialogs = () => {
-      const hasOtherDialog = Array.from(
-        document.querySelectorAll('[role="dialog"][aria-modal="true"]'),
-      ).some((el) => !el.classList.contains("pricing-survey-modal"));
-      setOtherModalOpen(hasOtherDialog);
-    };
-    checkDialogs();
-    const observer = new MutationObserver(checkDialogs);
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [shouldWatchOtherDialogs]);
 
   const updateGuestEntered = useCallback((enabled: boolean) => {
     saveGuestEntered(enabled);
@@ -1011,6 +1004,7 @@ export function App() {
     setExpectedAuthUser(null);
     setAuthUser(null);
     setMobileDrawerOpen(false);
+    setOpenInboxScope(null);
     setManualSurveyOpen(false);
     setActiveDraftTool(null);
     setIsAdminUser(false);
@@ -1196,7 +1190,7 @@ export function App() {
     !guideModalOpen &&
     !mobileDrawerOpen &&
     activeDraftTool === null &&
-    (manualSurveyOpen || (autoSurveyOpen && !(shouldWatchOtherDialogs && otherModalOpen)));
+    manualSurveyOpen;
 
   const openDraftTool = (tool: DraftToolModal) => {
     if (tool === "pools") trackTelemetryEvent("feat_hero_pools");
@@ -1229,13 +1223,15 @@ export function App() {
         }}
         activeDraftTool={activeDraftTool}
         onCloseDraftTool={() => setActiveDraftTool(null)}
-        announcementSeen={announcementSeen}
+        unreadInbox={inbox.unread}
+        onOpenInbox={openInbox}
         disableShortcuts={
           authModalOpen ||
           pendingMigration !== null ||
           donateModalOpen ||
           guideModalOpen ||
           mobileDrawerOpen ||
+          inboxOpen ||
           pricingSurveyOpen
         }
         onOpenAuthModal={() => setAuthModalOpen(true)}
@@ -1251,14 +1247,10 @@ export function App() {
             authUser={authUser}
             isAdmin={isAdminUser}
             sandboxBilling={sandboxBilling}
-            announcementSeen={announcementSeen}
-            feedbackSent={feedbackSent}
+            unreadInbox={inbox.unread}
             onSelectTab={(next) => selectTab(next as Tab)}
             onOpenGuide={() => setGuideModalOpen(true)}
-            onOpenSurvey={() => {
-              setSurveyError(null);
-              setManualSurveyOpen(true);
-            }}
+            onOpenInbox={openInbox}
             onOpenDonate={() => setDonateModalOpen(true)}
             onOpenAdminDashboard={() => selectTab("admin")}
             onOpenHeroPools={() => openDraftTool("pools")}
@@ -1267,6 +1259,18 @@ export function App() {
             onOpenProfile={() => selectTab("profile")}
             onLogout={() => void handleLogout()}
             onClose={() => setMobileDrawerOpen(false)}
+          />
+        </Suspense>
+      )}
+      {inboxOpen && (
+        <Suspense fallback={null}>
+          <InboxModal
+            {...inbox}
+            onClose={() => setOpenInboxScope(null)}
+            onOpenFeedback={() => {
+              setSurveyError(null);
+              setManualSurveyOpen(true);
+            }}
           />
         </Suspense>
       )}

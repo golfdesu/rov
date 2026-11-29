@@ -721,6 +721,9 @@ class AdminFeedbackItemSchema(BaseModel):
     client_id: str | None = None
     page_context: str | None = None
     created_at_th: str
+    user_id: int | None = None
+    reply_count: int = 0
+    last_replied_at: str | None = None
 
 
 class AdminFeedbackResponse(BaseModel):
@@ -730,6 +733,140 @@ class AdminFeedbackResponse(BaseModel):
     member_total: int
     guest_total: int
     items: list[AdminFeedbackItemSchema]
+
+
+InboxCategory = Literal["update", "direct", "billing", "promo"]
+InboxTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+InboxBody = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+class InboxMessageCreate(BaseModel):
+    target_user_id: int | None = Field(default=None, gt=0, le=2**63 - 1)
+    target_username: str | None = Field(default=None, max_length=33, pattern=r"^@?[a-zA-Z0-9_.-]{3,32}$")
+    reply_to_feedback_id: int | None = Field(default=None, gt=0, le=2**63 - 1)
+    category: InboxCategory = "update"
+    title: InboxTitle
+    body: InboxBody
+
+    @model_validator(mode="after")
+    def validate_target(self) -> "InboxMessageCreate":
+        if self.target_user_id is not None and self.target_username is not None:
+            raise ValueError("Specify a single recipient")
+        has_target = self.target_user_id is not None or self.target_username is not None
+        if not has_target and (self.category == "direct" or self.reply_to_feedback_id is not None):
+            raise ValueError("A direct message or reply requires a recipient")
+        return self
+
+
+class InboxMessageSchema(BaseModel):
+    id: int
+    category: InboxCategory
+    title: str
+    body: str
+    title_th: str | None = None
+    body_th: str | None = None
+    created_at: str
+    reply_to_feedback_id: int | None = None
+    quoted_feedback: str | None = None
+    is_read: bool = False
+
+
+class AdminInboxMessageSchema(BaseModel):
+    id: int
+    target_user_id: int | None
+    target_username: str | None
+    reply_to_feedback_id: int | None
+    category: InboxCategory
+    title: str
+    body: str
+    created_at: str
+
+
+class InboxResponse(BaseModel):
+    messages: list[InboxMessageSchema]
+    unread_count: int
+
+
+class InboxReadRequest(BaseModel):
+    message_ids: list[Annotated[StrictInt, Field(gt=0, le=2**63 - 1)]] | None = Field(default=None, max_length=30)
+
+
+DraftSide = Literal["blue", "red"]
+GamePlanPhase = Literal["early", "mid", "late"]
+GamePlanArchetype = Literal["wombo_combo", "dive_mobility", "poke_siege", "hyper_sustain", "balanced"]
+
+
+class GamePlanRequest(BaseModel):
+    blue_picks: list[HeroStr] = Field(min_length=5, max_length=5)
+    red_picks: list[HeroStr] = Field(min_length=5, max_length=5)
+    blue_bans: list[HeroStr] = Field(default_factory=list, max_length=4)
+    red_bans: list[HeroStr] = Field(default_factory=list, max_length=4)
+    pick_lanes: PickLaneAssignments = Field(default_factory=dict)
+    perspective: DraftSide = "blue"
+    lang: Literal["th", "en"] = "th"
+
+
+class GamePlanTempo(BaseModel):
+    phase: GamePlanPhase
+    advantage: Literal["ally", "enemy", "even"]
+
+
+class GamePlanCombo(BaseModel):
+    heroes: tuple[str, str]
+    kind: Literal["chain_control", "follow_up", "protect_carry", "coordinate"]
+
+
+class GamePlanLane(BaseModel):
+    lane: LaneKey
+    ally: str | None
+    enemy: str | None
+    edge: Literal["strong", "weak", "even", "unassigned"]
+
+
+class GamePlanAlert(BaseModel):
+    kind: Literal["anti_heal", "cleanse", "suppress", "physical_defense", "magic_defense"]
+    heroes: list[str] = Field(default_factory=list)
+
+
+class GamePlanResponse(BaseModel):
+    perspective: DraftSide
+    tempo: list[GamePlanTempo]
+    timing_advice: str
+    ally_archetype: GamePlanArchetype
+    enemy_archetype: GamePlanArchetype
+    teamfight_plan: str
+    combos: list[GamePlanCombo]
+    lanes: list[GamePlanLane]
+    alerts: list[GamePlanAlert]
+
+
+class CoachBriefQuota(BaseModel):
+    daily_limit: int
+    remaining_today: int
+    reset_at: int
+
+
+class GamePlanViewResponse(GamePlanResponse):
+    coach_brief: CoachBriefQuota | None = None
+
+
+CoachBriefText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=350)]
+
+
+class CoachBrief(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    headline: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    win_condition: CoachBriefText
+    early_game: CoachBriefText
+    mid_late_game: CoachBriefText
+    teamfight_plan: CoachBriefText
+    counter_items: CoachBriefText
+
+
+class CoachBriefResponse(CoachBriefQuota):
+    brief: CoachBrief
+    cached: bool
 
 
 class CombatBuildsSyncSchema(BaseModel):

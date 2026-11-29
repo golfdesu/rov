@@ -14,7 +14,7 @@
 - [x] **Section 10:** Hero Pools & Team-Name Auto-Sync (personal & shared team pools)
 - [x] **Section 11:** Scrim Analytics & A4 PDF Scouting Report (`ScrimDashboardView.tsx`)
 - [ ] **Section 12:** Screenshot Draft Import *(on hold — awaiting in-game Ban/Pick screenshot dataset; see `docs/archive/screenshot_draft_import/`)*
-- [ ] **Section 13:** Future Product & Growth Backlog (`1 / 17` completed — see below)
+- [ ] **Section 13:** Future Product & Growth Backlog (`5 / 21` completed — see below)
 
 ---
 
@@ -211,12 +211,16 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 - [x] **Mobile PWA:** Add web app manifest, home-screen install prompt, icons, and offline-shell caching for the 60%+ mobile audience.
 - [ ] **Shareable Draft Image / Match Card:** 1-click PNG export of the completed 18-slot draft board, estimated win rate, and subtle `minidraft.app` watermark to drive organic discovery when shared in Discord, LINE, Facebook, or TikTok.
 - [ ] **Shareable Draft vs AI Score / Grade Card:** 1-click PNG summary card showing Draft vs AI grade/win-rate score with subtle MiniDraft attribution to turn high Practice-mode engagement (>2x Draft Board completions) into a social sharing loop.
+- [x] **In-App Updates & Direct Message Inbox (dev):** The desktop bell and mobile menu show unread messages without opening Feedback at startup. The inbox loads once per active account or guest session and shows the latest 30 visible messages. Guests see broadcasts and keep read state in their browser. Members also receive private messages and sync read state across devices. The admin dashboard sends broadcasts or messages by username, lists recent sends, and replies to member feedback with a quote and reply status. The backend serves `GET /inbox`, `POST /inbox/read`, and owner-only `GET` and `POST /admin/inbox/messages`.
+- [x] **Automated System Notifications (dev):** The inbox receives a private confirmation when PromptPay settles, a notice when a new team invite is created, and one reminder per pass expiry when the feed loads within 72 hours of expiry. The Free Pro promo follows the same reminder rule.
 - [ ] **Public SEO Meta & Counter-Pick Pages:** Indexable public pages for patch-current Pro Tier Lists and hero counter-pick guides (backed by our 130-hero & 4,352-match dataset) to capture recurring organic Google Search traffic every patch/tournament.
 - [ ] **Team Pro Onboarding Wizard:** Trigger a 3-step setup flow right after Team Pro activation (set team name -> copy invite link -> configure 5-lane Hero Pool) to unlock unused group collaboration.
 - [ ] **1-Click Demo / Interactive Onboarding Tour:** Guided 3-step walkthrough for first-time visitors covering AI recommendations, saving games, and Scrim Analytics.
 - [ ] **Referral Program:** Invite friends via referral links to grant +7 free Pro days to both the referrer and invitee upon signup/verification.
 
 ### Draft Intelligence & Coach Analytics
+- [x] **Post-Draft Game Plan, Phase 1 (dev):** Finishing step 18 opens the Game Plan in place of the hero grid so teams can read it before saving. Blue and Red views show separate plans. Undo restores the hero grid. `POST /draft/game-plan` runs locally on the backend using the hero skill catalog and the existing 130-hero draft graph. It covers early, mid, and late tempo, teamfight approach, up to two synergy combos, lane matchups, and counterplay or item advice.
+- [x] **Optional Pro Coach Brief, Phase 2 (dev):** The Game Plan can request a short Gemini brief by button. Eligible users get 15 provider attempts per UTC day, or 25 on Business. A 20-second cooldown and a 500-attempt global daily cap apply to uncached requests. The cache accounts for lineups, evaluated facts, side, language, model, and prompt version. The regular Game Plan is available when Gemini is disabled or unavailable. Set a server-side key in `.env` using the values in `env.example` to enable the brief.
 - [ ] **Team Comp Radar / Win Condition Bar:** Side-by-side indicators on the Draft Board for early/mid/late power curve, engage, waveclear, physical vs magic damage split, and CC density.
 - [ ] **Ban Priority & "If We Don't Pick Now" Alert:** Warn when high-contest or flex heroes are likely to be stolen in the opponent's immediate next turn.
 - [ ] **Opponent Scouting Profile:** Automated per-opponent scouting summary built from saved scrim records (favorite B1 openings, frequent bans, and matchup weaknesses).

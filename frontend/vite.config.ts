@@ -43,7 +43,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       // Every FastAPI route; /admin and /analytics SPA entry pages stay on Vite unless followed by a sub-path
-      "^/(auth|heroes(?:-media)?|predict|draft|health|combat|items-media|privacy|telemetry|survey|feedback|billing)(?:/|$|\\?)|^/(admin|analytics)/": "http://127.0.0.1:8000",
+      "^/(auth|heroes(?:-media)?|predict|draft|health|combat|items-media|privacy|telemetry|survey|feedback|inbox|billing)(?:/|$|\\?)|^/(admin|analytics)/": "http://127.0.0.1:8000",
     },
   },
   build: {
