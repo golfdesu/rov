@@ -691,7 +691,10 @@ export function App() {
   const inbox = useInbox(inboxScope);
   const [openInboxScope, setOpenInboxScope] = useState<typeof inboxScope>(null);
   const inboxOpen = inboxScope !== null && openInboxScope === inboxScope;
-  const openInbox = () => setOpenInboxScope(inboxScope);
+  const openInbox = () => {
+    if (!inbox.loading) inbox.retry();
+    setOpenInboxScope(inboxScope);
+  };
   const surveyScope = authUser ? `user:${authUser.username.toLowerCase()}` : "guest";
   const announcementState = announcementByScope[surveyScope] ?? loadAnnouncementState(surveyScope);
   const feedbackSent = Boolean(announcementState.feedbackSent);

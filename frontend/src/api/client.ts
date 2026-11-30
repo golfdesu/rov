@@ -52,10 +52,10 @@ async function parseResponse<T>(res: Response, checkedSyncAuth: boolean): Promis
     // non-JSON body, keep raw text for the error message
   }
   if (!res.ok) {
-    if (checkedSyncAuth && (res.status === 401 || res.status === 409)) {
+    const detail = (body as { detail?: unknown } | null)?.detail;
+    if (checkedSyncAuth && (res.status === 401 || (res.status === 409 && detail === "Active account changed in another session"))) {
       sessionMismatchHandler?.(res.status);
     }
-    const detail = (body as { detail?: unknown } | null)?.detail;
     const message = typeof detail === "string" ? detail : detail ? JSON.stringify(detail) : text || res.statusText;
     throw new ApiError(res.status, `Server returned ${res.status}: ${message}`, detail);
   }
@@ -83,7 +83,7 @@ export async function postJson<T>(url: string, payload: unknown, signal?: AbortS
     body: JSON.stringify(payload),
     signal,
   });
-  return parseResponse<T>(res, checkedSession && Boolean(headers["X-Expected-User"]));
+  return parseResponse<T>(res, Boolean(headers["X-Expected-User"]));
 }
 
 export async function putJson<T>(url: string, payload: unknown, signal?: AbortSignal): Promise<T> {

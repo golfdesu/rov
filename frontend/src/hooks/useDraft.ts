@@ -987,7 +987,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     lastProcessedSyncStateRef.current = serializedSyncState;
     if (localSnapshot && fullSnapshotKey !== lastLocalSnapshotKeyRef.current) {
       lastLocalSnapshotKeyRef.current = fullSnapshotKey;
-      const now = Date.now();
+      const now = Math.max(Date.now(), lastSavedAtRef.current + 1);
       lastSavedAtRef.current = now;
       if (storageKey !== null) saveLocalSession({ ...localSnapshot, updatedAt: now }, storageKey);
     }
@@ -1537,7 +1537,7 @@ export function useDraft(options: UseDraftOptions = {}) {
   );
 
   const recordGameToSeries = useCallback(
-    (swapAfter = false, winner?: TeamId) => {
+    ({ advance = true, swapAfter = false, winner }: { advance?: boolean; swapAfter?: boolean; winner?: TeamId } = {}) => {
       if (conflictingHero || bluePicks.length < 5 || redPicks.length < 5) return false;
 
       const currentGroup = resolveSeriesKey(globalBans);
@@ -1557,13 +1557,13 @@ export function useDraft(options: UseDraftOptions = {}) {
       setSeriesGames(nextSeriesGames);
       setFromTeamHistory(false);
 
-      if (globalBans.gameNumber >= 7) {
+      if (!advance || globalBans.gameNumber >= 7) {
         setGlobalBans((prev) => {
-          const synced = syncSeriesGlobalBans(prev, nextSeriesGames, 7, overwrittenGames);
+          const synced = syncSeriesGlobalBans(prev, nextSeriesGames, prev.gameNumber, overwrittenGames);
           return {
             ...prev,
             ...synced,
-            blueSideTeam: swapAfter ? (prev.blueSideTeam === "A" ? "B" : "A") : prev.blueSideTeam,
+            blueSideTeam: advance && swapAfter ? (prev.blueSideTeam === "A" ? "B" : "A") : prev.blueSideTeam,
           };
         });
         return true;
@@ -2020,8 +2020,23 @@ export function useDraft(options: UseDraftOptions = {}) {
     ],
   );
 
-  const clearAllHistory = useCallback(() => {
-    if (seriesGames.some((g) => g.locked)) return;
+  const clearAllHistory = useCallback(async (): Promise<boolean> => {
+    if (seriesGames.some((g) => g.locked)) return false;
+
+    if (persistSession) {
+      try {
+        const cleared = await deleteJson<DraftSessionPayload>("/draft/session");
+        unsavedDraftsRef.current = {};
+        lastPredictedKeyRef.current = "";
+        applyRemoteSession({ ...cleared, league, useLookahead });
+        setPredictError(null);
+        setSyncError(null);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
     isHydratingRemoteRef.current = true;
     unsavedDraftsRef.current = {};
     lastPredictedKeyRef.current = "";
@@ -2037,12 +2052,8 @@ export function useDraft(options: UseDraftOptions = {}) {
     } catch {
       // ignore
     }
-    if (persistSession) {
-      deleteJson("/draft/session").catch(() => {
-        // ignore
-      });
-    }
-  }, [seriesGames, persistSession, storageKey]);
+    return true;
+  }, [seriesGames, persistSession, storageKey, applyRemoteSession, league, useLookahead]);
 
   const importDraft = useCallback(
     (draft: {

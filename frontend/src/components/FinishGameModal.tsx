@@ -1,7 +1,6 @@
-import { StableButtonLabel } from "./StableButtonLabel";
+import { ArrowRight, CheckCircle2, Trophy, X } from "lucide-react";
+import { useId, useState } from "react";
 import { useLanguage } from "../i18n/language";
-import { AlertTriangle, CheckCircle2, ShieldAlert, Trophy, X } from "lucide-react";
-import { useId } from "react";
 import type { TeamId } from "../types/draft";
 import { Modal } from "./Modal";
 
@@ -13,14 +12,10 @@ interface FinishGameModalProps {
   blueSideTeam: TeamId;
   blueWins: number;
   redWins: number;
-  bluePickCount: number;
-  redPickCount: number;
-  isDraftComplete: boolean;
-  onConfirmWinner: (winner?: TeamId) => void;
+  onSave: (winner: TeamId, advance: boolean) => boolean;
   onClose: () => void;
 }
 
-/** Popup dialog for choosing which team won when ending the current draft game. */
 export function FinishGameModal({
   gameNumber,
   seriesName,
@@ -29,127 +24,100 @@ export function FinishGameModal({
   blueSideTeam,
   blueWins,
   redWins,
-  bluePickCount,
-  redPickCount,
-  isDraftComplete,
-  onConfirmWinner,
+  onSave,
   onClose,
 }: FinishGameModalProps) {
   const { t } = useLanguage();
   const titleId = useId();
-  const redSideTeam: TeamId = blueSideTeam === "A" ? "B" : "A";
-  const totalPicks = bluePickCount + redPickCount;
-  const isUltimateGame = gameNumber >= 7;
+  const [winner, setWinner] = useState<TeamId | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const sides = [
+    { id: blueSideTeam, side: t("ฝั่งน้ำเงิน"), name: blueTeamName, wins: blueWins, blue: true },
+    { id: blueSideTeam === "A" ? "B" : "A", side: t("ฝั่งแดง"), name: redTeamName, wins: redWins, blue: false },
+  ] as const;
+
+  const save = (advance: boolean) => {
+    if (winner !== null && !onSave(winner, advance)) setSaveFailed(true);
+  };
 
   return (
     <Modal labelledBy={titleId} className="max-w-lg" onClose={onClose}>
       {(requestClose) => (
         <>
-      <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-3.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Trophy className="h-5 w-5 shrink-0 text-gold" />
-          <div className="min-w-0">
-            <h2 id={titleId} className="font-display text-base font-bold text-ink">
-              {t("บันทึกดราฟต์ Game")} {gameNumber}
-            </h2>
-            <p className="truncate font-mono text-[11px] text-muted">
-              {seriesName} {t("· สกอร์ซีรีส์")} {blueTeamName} {blueWins} - {redWins} {redTeamName}
-            </p>
+          <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Trophy className="size-5 shrink-0 text-gold" aria-hidden="true" />
+              <div className="min-w-0">
+                <h2 id={titleId} className="font-display text-base font-bold text-ink">
+                  {t("เลือกผู้ชนะเกมนี้")}
+                </h2>
+                <p className="truncate text-xs text-muted">{t("เกม {0}", gameNumber)} · {seriesName}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => requestClose()}
+              aria-label={t("ปิดหน้าต่าง")}
+              className="grid size-8 shrink-0 place-items-center text-muted transition-colors hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </header>
+
+          <div className="grid grid-cols-2 gap-2 p-4 sm:gap-3 sm:p-5">
+            {sides.map(({ id, side, name, wins, blue }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={winner === id}
+                onClick={() => { setWinner(id); setSaveFailed(false); }}
+                className={`grid min-w-0 gap-1.5 border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
+                  blue
+                    ? "border-blue/35 bg-blue/5 text-blue hover:border-blue/70 aria-pressed:border-blue aria-pressed:bg-blue/20"
+                    : "border-red/35 bg-red/5 text-red hover:border-red/70 aria-pressed:border-red aria-pressed:bg-red/20"
+                }`}
+              >
+                <span className="flex min-w-0 items-center justify-between gap-1 text-xs font-bold">
+                  {side}
+                  <CheckCircle2 className={`size-4 shrink-0 ${winner === id ? "" : "invisible"}`} aria-hidden="true" />
+                </span>
+                <span className="truncate font-display text-base font-bold text-ink" title={name}>{name}</span>
+                <span className="text-xs text-muted">{t("ชนะแล้ว")} {wins} {t("เกม")}</span>
+              </button>
+            ))}
           </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => requestClose()}
-          aria-label={t("ปิดหน้าต่าง")}
-          className="shrink-0 p-1.5 text-muted transition-colors hover:bg-panel-2 hover:text-ink"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
 
-      <div className="space-y-4 p-5">
-        {!isDraftComplete && (
-          <div className="flex items-start gap-2.5 border border-warn/50 bg-warn/10 px-3 py-2.5 text-xs text-warn">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <div>
-              <p className="font-display font-bold">
-                Game {gameNumber} {t("ยังดราฟต์ไม่ครบ 10 ตัว (")}{totalPicks}/10)
-              </p>
-              <p className="mt-0.5 text-[11px] text-warn/90">
-                {t("เลือกผู้ชนะเพื่อบันทึกเท่าที่ดราฟต์ไว้ได้")}
-              </p>
+          <footer className="grid gap-2 border-t border-line bg-bg/60 px-4 py-3 sm:px-5">
+            {saveFailed && <p role="alert" className="mb-1 text-xs text-warn">{t("บันทึกผลไม่สำเร็จ ลองอีกครั้ง")}</p>}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={winner === null}
+                onClick={() => save(false)}
+                className="min-h-10 min-w-0 flex-1 border border-gold bg-gold px-2 font-display text-sm font-bold text-bg transition-colors enabled:hover:bg-gold/85 focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40"
+              >
+                {t("บันทึก")}
+              </button>
+              {gameNumber < 7 && (
+                <button
+                  type="button"
+                  disabled={winner === null}
+                  onClick={() => save(true)}
+                  className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 border border-line-strong bg-panel px-2 font-display text-sm font-bold text-ink transition-colors enabled:hover:border-gold/60 enabled:hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40"
+                >
+                  {t("บันทึกแล้วไปต่อ")}
+                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </button>
+              )}
             </div>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => onConfirmWinner(blueSideTeam)}
-            className="group flex min-w-0 flex-col items-start gap-2 border border-blue/50 bg-blue/10 p-3.5 text-left transition-all hover:border-blue hover:bg-blue/20"
-          >
-            <div className="flex w-full items-center justify-between gap-2">
-              <span className="border border-blue/40 bg-blue/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-blue">
-                Blue Side
-              </span>
-              <span className="font-mono text-[11px] text-muted"><StableButtonLabel message="ชนะแล้ว" /> {blueWins} <StableButtonLabel message="เกม" /></span>
-            </div>
-            <div className="flex w-full min-w-0 items-center justify-between gap-2">
-              <span className="flex min-w-0 flex-1 items-baseline gap-1 font-display text-lg font-extrabold text-ink group-hover:text-blue">
-                <span className="truncate">{blueTeamName}</span>{" "}
-                <span className="shrink-0"><StableButtonLabel message="ชนะ" /></span>
-              </span>
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-blue opacity-70 transition-opacity group-hover:opacity-100" />
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onConfirmWinner(redSideTeam)}
-            className="group flex min-w-0 flex-col items-start gap-2 border border-red/50 bg-red/10 p-3.5 text-left transition-all hover:border-red hover:bg-red/20"
-          >
-            <div className="flex w-full items-center justify-between gap-2">
-              <span className="border border-red/40 bg-red/15 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-red">
-                Red Side
-              </span>
-              <span className="font-mono text-[11px] text-muted"><StableButtonLabel message="ชนะแล้ว" /> {redWins} <StableButtonLabel message="เกม" /></span>
-            </div>
-            <div className="flex w-full min-w-0 items-center justify-between gap-2">
-              <span className="flex min-w-0 flex-1 items-baseline gap-1 font-display text-lg font-extrabold text-ink group-hover:text-red">
-                <span className="truncate">{redTeamName}</span>{" "}
-                <span className="shrink-0"><StableButtonLabel message="ชนะ" /></span>
-              </span>
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-red opacity-70 transition-opacity group-hover:opacity-100" />
-            </div>
-          </button>
-        </div>
-
-        <div className="flex items-start gap-2 border border-line bg-bg/70 px-3 py-2 text-[11px] text-muted">
-          <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
-          <span>
-            {isUltimateGame
-              ? t("Game 7 (Ultimate Battle): บันทึกสกอร์โดยไม่ติด Global Ban")
-              : t("เพิ่มตัวที่เลือก ({0} Blue / {1} Red) เข้า Global Ban และเริ่ม Game {2}", bluePickCount, redPickCount, gameNumber + 1)}
-          </span>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-bg/60 px-5 py-3">
-        <button
-          type="button"
-          onClick={() => onConfirmWinner(undefined)}
-          className="border border-gold/50 bg-gold/10 px-3 py-1.5 font-display text-xs font-semibold text-gold transition-colors hover:bg-gold hover:text-bg"
-        >
-          <StableButtonLabel message="บันทึกไว้ก่อน (ยังไม่ระบุผล)" />
-        </button>
-        <button
-          type="button"
-          onClick={() => requestClose()}
-          className="border border-line bg-panel-2 px-3.5 py-1.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-panel"
-        >
-          <StableButtonLabel message="ดูบอร์ดก่อน" />
-        </button>
-      </div>
+            <button
+              type="button"
+              onClick={() => requestClose()}
+              className="min-h-10 w-full border border-line-strong bg-panel-2 px-3 text-center font-display text-sm font-semibold text-ink transition-colors hover:border-gold/60 focus-visible:outline-2 focus-visible:outline-gold"
+            >
+              {t("ไว้ทีหลัง")}
+            </button>
+          </footer>
         </>
       )}
     </Modal>

@@ -83,6 +83,42 @@ def test_claim_promo_source_and_team_pass_precedence(tmp_path: Path) -> None:
     assert owner_status is not None and owner_status[:2] == ("team_pro", "manual")
 
 
+def test_pass_source_uses_current_promo_after_paid_pass_expires(tmp_path: Path) -> None:
+    db = UserDatabase(tmp_path / "app.db")
+    uid = _create_user(db, "returning_pro")
+    order = db.reserve_billing_order(uid, "pro", 30, 5900, "http://localhost:8000")
+    db.settle_billing_order(order["id"], "cs_test_expired_pass", 5900, "pi_test_expired_pass")
+    with db._connect() as conn:
+        conn.execute("UPDATE billing_passes SET expires_at = ? WHERE user_id = ?", (int(time.time()) - 1, uid))
+
+    expiry = int(time.time()) + 86400
+    db.claim_free_pro_promo(uid, expiry)
+    expected = ("pro", "promo_free", expiry)
+    assert db.get_auth_user_context(uid, expiry, True)["pass_status"] == expected
+    assert db.get_billing_snapshot(uid, expiry)[2] == expected
+
+    # A later purchase must not inherit the earlier promo source.
+    with db._connect() as conn:
+        conn.execute("UPDATE billing_passes SET expires_at = ? WHERE user_id = ?", (int(time.time()) - 1, uid))
+    order = db.reserve_billing_order(uid, "pro", 30, 5900, "http://localhost:8000")
+    db.settle_billing_order(order["id"], "cs_test_current_pass", 5900, "pi_test_current_pass")
+    renewed = db.user_pass_status(uid)
+    assert renewed is not None and renewed[:2] == ("pro", "paid") and renewed[2] > expiry
+    assert db.get_auth_user_context(uid, expiry, True)["pass_status"] == renewed
+    assert db.get_billing_snapshot(uid, expiry)[2] == renewed
+
+
+def test_closed_uncreated_checkout_does_not_accept_new_session(tmp_path: Path) -> None:
+    db = UserDatabase(tmp_path / "app.db")
+    uid = _create_user(db, "checkout_cancelled")
+    order = db.reserve_billing_order(uid, "pro", 30, 5900, "http://localhost:8000")
+    assert db.close_uncreated_billing_order(order["id"])
+    with pytest.raises(ValueError, match="checkout_closed"):
+        db.attach_billing_session(order["id"], "cs_test_closed")
+    closed = db.get_billing_order(uid, order["id"])
+    assert closed is not None and closed["status"] == "closed" and closed["stripe_session_id"] is None
+
+
 def test_predict_before_visit_preserves_first_seen_and_device_count(tmp_path: Path) -> None:
     db = UserDatabase(tmp_path / "app.db")
     cid = "guest_client_123456"

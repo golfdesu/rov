@@ -10,6 +10,7 @@ import {
   LayoutGrid,
   Lock,
   PlusCircle,
+  Share2,
   Sparkles,
   Trophy,
   Users,
@@ -69,6 +70,9 @@ const DraftHistoryModal = lazy(() =>
 const DraftGamePlanPanel = lazy(() =>
   import("./DraftGamePlanPanel").then((m) => ({ default: m.DraftGamePlanPanel })),
 );
+const DraftShareModal = lazy(() =>
+  import("./DraftShareModal").then((m) => ({ default: m.DraftShareModal })),
+);
 const FinishGameModal = lazy(() =>
   import("./FinishGameModal").then((m) => ({ default: m.FinishGameModal })),
 );
@@ -91,6 +95,7 @@ const HeroPickerModal = lazy(() =>
 const EMPTY_RECOMMENDED_RANKS = new Map<string, number>();
 const EMPTY_MISSING_LANES: string[] = [];
 const RESULT_MESSAGES = { save: "บันทึกผล", saved: "บันทึกแล้ว", update: "อัปเดตผล", locked: "ล็อกอยู่" };
+const FINISH_GAME_DELAY_MS = 1800;
 const MOBILE_MEDIA_QUERY = "(max-width: 767px)";
 
 function subscribeMobileViewport(onStoreChange: () => void) {
@@ -227,6 +232,8 @@ export function DraftBoardView({
   const [newSeriesContext, setNewSeriesContext] = useState<{ tournament: TournamentRef | null; options?: TournamentRef[] } | null>(null);
   const isNewSeriesModalOpen = newSeriesContext !== null;
   const [isFinishGameModalOpen, setIsFinishGameModalOpen] = useState(false);
+  const finishPromptGameRef = useRef<string | null>(null);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [historyUpgradeOpen, setHistoryUpgradeOpen] = useState(false);
   const historyUpgradeTitleId = useId();
   const isPoolsModalOpen = activeDraftTool === "pools";
@@ -310,6 +317,21 @@ export function DraftBoardView({
     });
   }, [editingSlot]);
 
+  const effectiveHistoryLimit = personalHistoryLimit ?? MAX_SERIES_GAMES;
+  const currentSeriesKey = resolveSeriesKey(globalBans);
+  const isUpdatingSavedGame = seriesGames.some(
+    (game) => getGameSeriesKey(game) === currentSeriesKey && game.gameNumber === globalBans.gameNumber,
+  );
+  const isPersonalHistoryBlocked =
+    !isPaidUser && personalHistoryLimit !== undefined && seriesGames.length >= effectiveHistoryLimit && !isUpdatingSavedGame;
+  const lockDraftHero = useCallback((heroName: string) => {
+    lockHero(heroName, currentStepIndex);
+    if (currentStepIndex === totalSteps - 1) {
+      setMobileView("draft");
+      finishPromptGameRef.current = currentGameKey;
+    }
+  }, [currentGameKey, currentStepIndex, lockHero, totalSteps]);
+
   const fallbackTimerHero = useMemo(
     () =>
       (assistantEnabled ? recommendations.find((r) => !unavailableHeroes.has(r.hero_name))?.hero_name : undefined) ??
@@ -325,9 +347,9 @@ export function DraftBoardView({
         ...prev,
         [heroName]: { gameKey: currentGameKey, reason: "autolock" },
       }));
-      lockHero(heroName);
+      lockDraftHero(heroName);
     },
-    [conflictingHero, unavailableHeroes, currentGameKey, lockHero],
+    [conflictingHero, unavailableHeroes, currentGameKey, lockDraftHero],
   );
 
   const timer = useDraftTimer({
@@ -348,6 +370,7 @@ export function DraftBoardView({
         isHistoryModalOpen ||
         isNewSeriesModalOpen ||
         isFinishGameModalOpen ||
+        isShareModalOpen ||
         historyUpgradeOpen ||
         isPoolsModalOpen ||
         confirmState !== null,
@@ -411,14 +434,6 @@ export function DraftBoardView({
   const rUsed = useMemo(() => redUsedHeroes(globalBans), [globalBans]);
   const bName = blueTeamName(globalBans);
   const rName = redTeamName(globalBans);
-  const effectiveHistoryLimit = personalHistoryLimit ?? MAX_SERIES_GAMES;
-  const currentSeriesKey = resolveSeriesKey(globalBans);
-  const isUpdatingSavedGame = seriesGames.some(
-    (game) => getGameSeriesKey(game) === currentSeriesKey && game.gameNumber === globalBans.gameNumber,
-  );
-  const isPersonalHistoryBlocked =
-    !isPaidUser && personalHistoryLimit !== undefined && seriesGames.length >= effectiveHistoryLimit && !isUpdatingSavedGame;
-
   useEffect(() => {
     if (!teamHistoryUsername) return;
     const ctrl = new AbortController();
@@ -501,8 +516,7 @@ export function DraftBoardView({
       if (assistantEnabled && recommendations.length > 0) {
         trackTelemetryEvent(aiAdoptionMetricForRank(recommendedRanks.get(heroName)));
       }
-      if (currentStepIndex === totalSteps - 1) setMobileView("draft");
-      lockHero(heroName);
+      lockDraftHero(heroName);
     },
     [
       isCurrentGameLocked,
@@ -519,9 +533,7 @@ export function DraftBoardView({
       timer.enabled,
       timer.isExpired,
       currentGameKey,
-      currentStepIndex,
-      totalSteps,
-      lockHero,
+      lockDraftHero,
     ],
   );
 
@@ -680,6 +692,19 @@ export function DraftBoardView({
     if (justCompleted) trackTelemetryEvent("draft_completed_18");
   }, [isDraftComplete]);
 
+  const canAutoPromptResult = isDraftComplete && isActiveTab && !isResultSaved && !conflictMessage &&
+    !fromTeamHistory && !isCurrentGameLocked && !isPersonalHistoryBlocked && !activeSlotEditor &&
+    !isFinishGameModalOpen && !isHistoryModalOpen && !isNewSeriesModalOpen && !isShareModalOpen &&
+    !isPoolsModalOpen && !timerSettingsOpen && !historyUpgradeOpen && !confirmState && globalBanModalCat === null;
+  useEffect(() => {
+    const promptedGame = finishPromptGameRef.current;
+    finishPromptGameRef.current = null;
+    if (!canAutoPromptResult || promptedGame !== currentGameKey) return;
+
+    const timeout = window.setTimeout(() => setIsFinishGameModalOpen(true), FINISH_GAME_DELAY_MS);
+    return () => window.clearTimeout(timeout);
+  }, [canAutoPromptResult, currentGameKey]);
+
   useEffect(
     () => () => {
       if (game7PromptTimerRef.current !== null) {
@@ -707,6 +732,7 @@ export function DraftBoardView({
       isHistoryModalOpen ||
       isNewSeriesModalOpen ||
       isFinishGameModalOpen ||
+      isShareModalOpen ||
       historyUpgradeOpen ||
       isPoolsModalOpen ||
       activeSlotEditor?.view === "lane" ||
@@ -801,6 +827,7 @@ export function DraftBoardView({
     isHistoryModalOpen,
     isNewSeriesModalOpen,
     isFinishGameModalOpen,
+    isShareModalOpen,
     historyUpgradeOpen,
     isPoolsModalOpen,
     slotEditor,
@@ -993,6 +1020,33 @@ export function DraftBoardView({
     ],
   );
 
+  const shareEstimate = winHistory[currentStepIndex] ?? null;
+  const shareWinner = isResultSaved && !fromTeamHistory ? savedCurrentGame?.winner : undefined;
+  const shareWinnerSide: "blue" | "red" | undefined = shareWinner
+    ? shareWinner === globalBans.blueSideTeam ? "blue" : "red"
+    : undefined;
+  const shareCardData = useMemo(
+    () => ({
+      mode: "draft" as const,
+      blueTeamName: bName,
+      redTeamName: rName,
+      blueBans,
+      redBans,
+      bluePicks,
+      redPicks,
+      pickLanes,
+      blueWinRate: shareEstimate,
+      winnerSide: shareWinnerSide,
+      inProgress: !isDraftComplete,
+      isTeamHistory: fromTeamHistory,
+      gameLabel: t("เกม {0}", globalBans.gameNumber),
+      contextLabel: resolveSeriesName(globalBans),
+      heroMap,
+      language,
+    }),
+    [bName, blueBans, bluePicks, fromTeamHistory, globalBans, heroMap, isDraftComplete, language, pickLanes, rName, redBans, redPicks, shareEstimate, shareWinnerSide, t],
+  );
+
   const promptNewMatchAfterGame7 = () => {
     setConfirmState({
       title: t("บันทึกเกมที่ 7 เรียบร้อยแล้ว"),
@@ -1044,7 +1098,7 @@ export function DraftBoardView({
                   onClick={() => setNewSeriesContext({ tournament: globalBans.tournament ?? null })}
                   aria-label={t("เริ่มแมตช์ / ซีรีส์ใหม่")}
                   title={t("เริ่มแมตช์ / ซีรีส์ใหม่ (แยกประวัติออกจากแมตช์เดิม)")}
-                  className="flex h-8 shrink-0 items-center gap-1.5 border border-line-strong bg-panel-2 px-2 font-display text-xs font-semibold tracking-wide whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7"
+                  className="flex h-8 shrink-0 items-center gap-1 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold tracking-wide whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7 sm:gap-1.5 sm:px-2"
                 >
                   <PlusCircle className="h-3.5 w-3.5 shrink-0 text-gold" />
                   <span className="sm:hidden">{t("ใหม่")}</span>
@@ -1066,7 +1120,7 @@ export function DraftBoardView({
                       setIsFinishGameModalOpen(false);
                       selectGameNumber(g);
                     }}
-                    className="h-8 w-[78px] truncate border border-line-strong bg-panel px-1.5 font-mono text-xs font-bold text-ink cursor-pointer focus:border-gold/60 focus:outline-none sm:h-7 sm:w-32 sm:px-2"
+                    className="h-8 w-[68px] truncate border border-line-strong bg-panel px-1 font-mono text-xs font-bold text-ink cursor-pointer focus:border-gold/60 focus:outline-none sm:h-7 sm:w-32 sm:px-2"
                   >
                     {[1, 2, 3, 4, 5, 6, 7].map((g, idx) => {
                       const unlockStatus = gameUnlockStatuses[idx];
@@ -1149,7 +1203,7 @@ export function DraftBoardView({
                         ? t("สลับฝั่ง ({0} ⇄ {1}) — เลือกสลับเฉพาะทีมหรือสลับพร้อมฮีโร่บนกระดาน", bName, rName)
                         : t("สลับฝั่งทีม ({0} ⇄ {1}) — ฮีโร่ที่แต่ละทีมเคยใช้จะย้ายฝั่งตามทีมไปอัตโนมัติ", bName, rName)
                   }
-                  className={`flex h-8 shrink-0 items-center gap-1.5 border px-2 font-display text-xs font-semibold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-35 sm:h-7 ${
+                  className={`flex h-8 shrink-0 items-center gap-1 border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-35 sm:h-7 sm:gap-1.5 sm:px-2 ${
                     isSwapMenuOpen
                       ? "border-gold/70 bg-gold/10 text-gold"
                       : "border-line-strong bg-panel-2 text-ink hover:border-gold/60 hover:text-gold"
@@ -1209,17 +1263,29 @@ export function DraftBoardView({
                 onClick={() => setIsHistoryModalOpen(true)}
                 aria-label={t("ประวัติซีรีส์")}
                 title={t("ดูประวัติการดราฟต์แยกตามกลุ่มซีรีส์ (บันทึกสูงสุด {0} เกมล่าสุด)", personalHistoryLimit ?? MAX_SERIES_GAMES)}
-                className="flex h-8 shrink-0 items-center gap-1.5 border border-line-strong bg-panel-2 px-2 font-display text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7"
+                className="flex h-8 shrink-0 items-center gap-1 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7 sm:gap-1.5 sm:px-2"
               >
                 <History className="h-3.5 w-3.5 shrink-0 text-muted" />
                 <span className="hidden md:inline"><StableButtonLabel message="ประวัติ" /></span>
                 <span
-                  className={`min-w-[calc(7ch+0.5rem+2px)] border px-1 py-0.5 text-center font-mono text-[10px] font-bold leading-none tabular-nums sm:min-w-[calc(7ch+0.75rem+2px)] sm:px-1.5 ${
+                  className={`min-w-0 border px-1 py-0.5 text-center font-mono text-[10px] font-bold leading-none tabular-nums sm:min-w-[calc(7ch+0.75rem+2px)] sm:px-1.5 ${
                     seriesGames.length > 0 ? "border-ink/40 bg-bg text-ink" : "border-line-strong bg-bg text-muted"
                   }`}
                 >
                   {seriesGames.length}/{personalHistoryLimit ?? MAX_SERIES_GAMES}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={bluePicks.length + redPicks.length + blueBans.length + redBans.length === 0}
+                onClick={() => setIsShareModalOpen(true)}
+                aria-label={t("แชร์รูปการ์ดดราฟต์")}
+                title={t("แชร์รูปการ์ดดราฟต์")}
+                className="flex h-8 shrink-0 items-center gap-1 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold disabled:pointer-events-none disabled:opacity-35 sm:h-7 sm:gap-1.5 sm:px-2"
+              >
+                <Share2 className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
+                <span className="hidden lg:inline"><StableButtonLabel message="แชร์รูป" /></span>
               </button>
 
               {isCurrentGameLocked && currentSavedGameId ? (
@@ -1228,7 +1294,7 @@ export function DraftBoardView({
                   onClick={() => toggleRecordedGameLock(currentSavedGameId)}
                   aria-label={t("ปลดล็อกเกมนี้")}
                   title={t("เกมนี้ล็อกอยู่ — คลิกเพื่อปลดล็อก")}
-                  className="flex h-8 shrink-0 items-center gap-1.5 border border-gold/60 bg-gold/15 px-2 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold hover:text-bg sm:h-7"
+                  className="flex h-8 shrink-0 items-center gap-1 border border-gold/60 bg-gold/15 px-1.5 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold hover:text-bg sm:h-7 sm:gap-1.5 sm:px-2"
                 >
                   <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span className="sm:hidden">{t("ล็อก")}</span>
@@ -1258,10 +1324,10 @@ export function DraftBoardView({
                     isResultSaved
                       ? t("บันทึกผลแล้ว (เปลี่ยนผู้ชนะได้ที่หน้าประวัติ)")
                       : isDraftComplete
-                        ? t("บันทึกผลและเพิ่มฮีโร่เข้า Global Ban")
+                        ? t("เลือกผู้ชนะเกมนี้")
                         : t("เลือกให้ครบ 10 ตัวก่อนจบเกม ({0}/10)", bluePicks.length + redPicks.length)
                   )}
-                  className={`flex h-8 shrink-0 items-center gap-1.5 border px-2 font-display text-xs font-bold whitespace-nowrap transition-colors disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:opacity-35 sm:h-7 ${
+                  className={`flex h-8 shrink-0 items-center gap-1 border px-1.5 font-display text-xs font-bold whitespace-nowrap transition-colors disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:opacity-35 sm:h-7 sm:gap-1.5 sm:px-2 ${
                     isResultSaved
                       ? "border-good/50 bg-good/15 text-good disabled:opacity-75"
                       : isDraftComplete
@@ -1427,9 +1493,10 @@ export function DraftBoardView({
             setIsFinishGameModalOpen(false);
             deleteSeriesGroup(...args);
           }}
-          onClearAllSeries={() => {
-            setIsFinishGameModalOpen(false);
-            clearAllHistory();
+          onClearAllSeries={async () => {
+            const cleared = await clearAllHistory();
+            if (cleared) setIsFinishGameModalOpen(false);
+            return cleared;
           }}
           onClose={() => setIsHistoryModalOpen(false)}
         />
@@ -1524,28 +1591,21 @@ export function DraftBoardView({
           blueSideTeam={globalBans.blueSideTeam}
           blueWins={globalBans.blueSideTeam === "A" ? seriesScore.aWins : seriesScore.bWins}
           redWins={globalBans.blueSideTeam === "A" ? seriesScore.bWins : seriesScore.aWins}
-          bluePickCount={bluePicks.length}
-          redPickCount={redPicks.length}
-          isDraftComplete={isDraftComplete}
-          onConfirmWinner={(winner) => {
-            timer.setEnabled(false);
-            const saved = recordGameToSeries(false, winner);
-            setIsFinishGameModalOpen(false);
-            if (!saved && isPersonalHistoryBlocked) {
-              setHistoryUpgradeOpen(true);
-              return;
+          onSave={(winner, advance) => {
+            const saved = recordGameToSeries({ winner, advance });
+            if (saved) {
+              timer.setEnabled(false);
+              setIsFinishGameModalOpen(false);
             }
-            if (saved && globalBans.gameNumber >= 7) {
-              if (game7PromptTimerRef.current !== null) {
-                window.clearTimeout(game7PromptTimerRef.current);
-              }
-              game7PromptTimerRef.current = window.setTimeout(() => {
-                game7PromptTimerRef.current = null;
-                promptNewMatchAfterGame7();
-              }, 900);
-            }
+            return saved;
           }}
           onClose={() => setIsFinishGameModalOpen(false)}
+        />
+      )}
+      {isShareModalOpen && (
+        <DraftShareModal
+          data={shareCardData}
+          onClose={() => setIsShareModalOpen(false)}
         />
       )}
       </Suspense>

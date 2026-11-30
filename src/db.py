@@ -764,19 +764,7 @@ class UserDatabase:
                     int(team["expires_at"]),
                 )
             elif own is not None:
-                has_paid = conn.execute(
-                    "SELECT 1 FROM billing_orders WHERE user_id = ? AND status = 'paid' LIMIT 1",
-                    (user_id,),
-                ).fetchone()
-                if has_paid is not None:
-                    source = "paid"
-                else:
-                    has_promo = conn.execute(
-                        "SELECT 1 FROM promo_claims WHERE user_id = ? LIMIT 1",
-                        (user_id,),
-                    ).fetchone()
-                    source = "promo_free" if has_promo is not None else "manual"
-                pass_status = (str(own["tier"]), source, int(own["expires_at"]))
+                pass_status = self._own_pass_status(conn, user_id, own)
             elif team is not None:
                 pass_status = (str(team["tier"]), "team_member", int(team["expires_at"]))
             else:
@@ -859,22 +847,34 @@ class UserDatabase:
                 "SELECT * FROM billing_orders WHERE id = ? AND user_id = ?", (order_id, user_id)
             ).fetchone()
 
-    def attach_billing_session(self, order_id: str, session_id: str) -> None:
+    def attach_billing_session(self, order_id: str, session_id: str) -> str:
         with self._connect() as conn:
-            if not conn.execute(
+            attached = conn.execute(
                 """
                 UPDATE billing_orders SET stripe_session_id = ?
-                WHERE id = ? AND (stripe_session_id IS NULL OR stripe_session_id = ?)
+                WHERE id = ? AND (
+                    (status = 'pending' AND stripe_session_id IS NULL)
+                    OR (status IN ('pending', 'paid') AND stripe_session_id = ?)
+                )
+                RETURNING status
                 """,
                 (session_id, order_id, session_id),
-            ).rowcount:
-                raise ValueError("checkout_session_mismatch")
+            ).fetchone()
+            if attached is not None:
+                return str(attached["status"])
+            order = conn.execute("SELECT status FROM billing_orders WHERE id = ?", (order_id,)).fetchone()
+            if order is not None and order["status"] == "closed":
+                raise ValueError("checkout_closed")
+            raise ValueError("checkout_session_mismatch")
 
-    def close_uncreated_billing_order(self, order_id: str) -> None:
+    def close_uncreated_billing_order(self, order_id: str) -> bool:
         with self._connect() as conn:
-            conn.execute(
-                "UPDATE billing_orders SET status = 'closed' WHERE id = ? AND status = 'pending' AND stripe_session_id IS NULL",
-                (order_id,),
+            return (
+                conn.execute(
+                    "UPDATE billing_orders SET status = 'closed' WHERE id = ? AND status = 'pending' AND stripe_session_id IS NULL",
+                    (order_id,),
+                ).rowcount
+                > 0
             )
 
     def settle_billing_order(self, order_id: str, session_id: str, amount: int, payment_id: str | None) -> None:
@@ -982,6 +982,24 @@ class UserDatabase:
         with self._connect() as conn:
             return self._personal_history_limit(conn, user_id)
 
+    @staticmethod
+    def _own_pass_status(conn: sqlite3.Connection, user_id: int, own: sqlite3.Row) -> tuple[str, str, int]:
+        tier = str(own["tier"])
+        expires_at = int(own["expires_at"])
+        source = conn.execute(
+            """
+            SELECT CASE
+                WHEN ? = 'pro' AND EXISTS (
+                    SELECT 1 FROM promo_claims WHERE user_id = ? AND promo_key = ?
+                ) THEN 'promo_free'
+                WHEN EXISTS (SELECT 1 FROM billing_orders WHERE user_id = ? AND status = 'paid') THEN 'paid'
+                ELSE 'manual'
+            END
+            """,
+            (tier, user_id, f"free_pro_{expires_at}", user_id),
+        ).fetchone()[0]
+        return (tier, source, expires_at)
+
     @classmethod
     def _user_pass_status(cls, conn: sqlite3.Connection, user_id: int, now: int) -> tuple[str, str, int] | None:
         team = cls._active_team(conn, user_id, now)
@@ -992,19 +1010,7 @@ class UserDatabase:
             (user_id, now),
         ).fetchone()
         if own is not None:
-            has_paid = conn.execute(
-                "SELECT 1 FROM billing_orders WHERE user_id = ? AND status = 'paid' LIMIT 1",
-                (user_id,),
-            ).fetchone()
-            if has_paid is not None:
-                source = "paid"
-            else:
-                has_promo = conn.execute(
-                    "SELECT 1 FROM promo_claims WHERE user_id = ? LIMIT 1",
-                    (user_id,),
-                ).fetchone()
-                source = "promo_free" if has_promo is not None else "manual"
-            return (str(own["tier"]), source, int(own["expires_at"]))
+            return cls._own_pass_status(conn, user_id, own)
         if team is not None:
             return (str(team["tier"]), "team_member", int(team["expires_at"]))
         return None

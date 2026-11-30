@@ -273,7 +273,18 @@ def checkout_session(
         if error.code != "idempotency_key_in_use":
             db.close_uncreated_billing_order(order["id"])
         raise
-    db.attach_billing_session(order["id"], session.id)
+    try:
+        order_status = db.attach_billing_session(order["id"], session.id)
+    except ValueError as error:
+        if str(error) == "checkout_closed" and session.status == "open":
+            try:
+                sessions.expire(session.id)
+            except stripe.StripeError:
+                # An unlinked session will expire on its own even if Stripe is unavailable.
+                pass
+        raise
+    if order_status == "paid" and session.status == "open":
+        return sessions.retrieve(session.id)
     return session
 
 

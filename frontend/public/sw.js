@@ -106,8 +106,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  if (pathname.startsWith("/assets/")) {
+    event.respondWith(cacheFirst(request, STATIC_CACHE));
+    return;
+  }
+
   if (
-    pathname.startsWith("/assets/") ||
     pathname === "/favicon.svg" ||
     pathname === "/icon-192.png" ||
     pathname === "/logo.png" ||

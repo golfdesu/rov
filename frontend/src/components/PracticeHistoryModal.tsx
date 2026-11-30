@@ -1,13 +1,19 @@
-import { History, Play, Trash2, Trophy, X } from "lucide-react";
-import { useId, useMemo, useRef, useState } from "react";
+import { History, Play, Share2, Trash2, Trophy, X } from "lucide-react";
+import { lazy, Suspense, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLanguage } from "../i18n/language";
 import type { Hero } from "../types/draft";
+import type { DraftShareCardData } from "../utils/draftShareCard";
 import { displayName } from "../utils/heroNames";
 import { MAX_PRACTICE_HISTORY, type PracticeHistoryEntry } from "../utils/practiceHistory";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HeroPortrait } from "./HeroPortrait";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
+
+const DraftShareModal = lazy(() =>
+  import("./DraftShareModal").then((m) => ({ default: m.DraftShareModal })),
+);
 
 interface PracticeHistoryModalProps {
   entries: PracticeHistoryEntry[];
@@ -36,6 +42,29 @@ export function PracticeHistoryModal({
     message: string;
     onConfirm: () => void;
   } | null>(null);
+  const [shareCardData, setShareCardData] = useState<DraftShareCardData | null>(null);
+
+  function openShareCard(entry: PracticeHistoryEntry) {
+    const hasEstimate = Number.isFinite(entry.playerEstimate);
+    const blueWinRate = hasEstimate
+      ? entry.playerSide === "blue"
+        ? entry.playerEstimate
+        : 100 - entry.playerEstimate
+      : null;
+    setShareCardData({
+      mode: "practice",
+      blueTeamName: entry.playerSide === "blue" ? t("คุณ") : "AI",
+      redTeamName: entry.playerSide === "red" ? t("คุณ") : "AI",
+      blueBans: entry.blueBans,
+      redBans: entry.redBans,
+      bluePicks: entry.bluePicks,
+      redPicks: entry.redPicks,
+      blueWinRate,
+      gameLabel: t("เกม {0} จาก {1}", entry.gameNumber, entry.gameCount),
+      heroMap,
+      language,
+    });
+  }
 
   const stats = useMemo(() => {
     if (entries.length === 0) {
@@ -205,6 +234,15 @@ export function PracticeHistoryModal({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => openShareCard(entry)}
+                          title={t("แชร์รูปการ์ดดราฟต์")}
+                          className="inline-flex h-7 items-center gap-1 border border-line-strong bg-panel-2 px-2 font-display text-[11px] font-bold text-ink transition-colors hover:border-gold/50 hover:text-gold"
+                        >
+                          <Share2 className="size-3 shrink-0" aria-hidden="true" />
+                          <StableButtonLabel message="แชร์รูป" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => requestClose(() => onLoadEntry(entry))}
                           title={t("โหลดเกมนี้เข้ากระดานเพื่อทบทวนหรือลองแก้ Pick 1–5 ใหม่")}
                           className="inline-flex h-7 items-center gap-1 border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg transition-colors hover:bg-gold/90"
@@ -304,6 +342,16 @@ export function PracticeHistoryModal({
               onCancel={() => setConfirmState(null)}
             />
           )}
+          {shareCardData &&
+            createPortal(
+              <Suspense fallback={null}>
+                <DraftShareModal
+                  data={shareCardData}
+                  onClose={() => setShareCardData(null)}
+                />
+              </Suspense>,
+              document.body,
+            )}
         </>
       )}
     </Modal>

@@ -1439,8 +1439,11 @@ def cancel_billing_checkout(
     if order["status"] != "pending":
         return
     if not order["stripe_session_id"]:
-        db.close_uncreated_billing_order(order["id"])
-        return
+        if db.close_uncreated_billing_order(order["id"]):
+            return
+        order = db.get_billing_order(user.id, order_id)
+        if order is None or order["status"] != "pending":
+            return
     client = make_stripe_client(config.stripe_secret_key)
     livemode = config.stripe_livemode
     try:

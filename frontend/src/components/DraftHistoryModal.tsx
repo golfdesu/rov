@@ -14,6 +14,7 @@ import {
   PlusCircle,
   RotateCcw,
   Search,
+  Share2,
   Trash2,
   Trophy,
   Unlock,
@@ -22,13 +23,14 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { type ChangeEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { deleteJson, getJson } from "../api/client";
 import { assignTeamSeriesTournament, assignTeamSeriesTournaments, editTeamHistorySeries, getTeam, renameTeamHistoryTournament, shareTeamGame, shareTeamSeries, teamErrorMessage, teamPath, type Team, type TeamGame } from "../api/team";
 import { MAX_SERIES_GAMES, parseImportedDraftGames } from "../hooks/useDraft";
 import type { Hero, HistorySeriesEdit, RecordedDraftGame, TeamId, TournamentRef } from "../types/draft";
 import { getGameSeriesGroup, getGameSeriesKey, getRecordedTeamNames, listTournaments, normalizeTournament } from "../utils/draft";
+import type { DraftShareCardData } from "../utils/draftShareCard";
 import { displayName } from "../utils/heroNames";
 import { Alert } from "./Alert";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -37,6 +39,10 @@ import { HeroPortrait } from "./HeroPortrait";
 import { Modal } from "./Modal";
 import { type HistoryNameEditor, RenameHistoryButton, RenameHistoryItemDialog } from "./RenameHistoryItemDialog";
 import { TournamentField } from "./TournamentField";
+
+const DraftShareModal = lazy(() =>
+  import("./DraftShareModal").then((m) => ({ default: m.DraftShareModal })),
+);
 
 const UNKNOWN_UPLOADER = "?";
 const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024;
@@ -64,7 +70,7 @@ interface DraftHistoryModalProps {
   ) => { imported: number; skipped: number; remaining?: number; error?: "history_full" };
   onDeleteGame: (id: string) => void;
   onDeleteGroup: (groupName: string) => void;
-  onClearAllSeries: () => void;
+  onClearAllSeries: () => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -359,11 +365,14 @@ export function DraftHistoryModal({
   onClearAllSeries,
   onClose,
 }: DraftHistoryModalProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const titleId = useId();
   const exportTitleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const [shareCardData, setShareCardData] = useState<DraftShareCardData | null>(null);
+  const [clearStatus, setClearStatus] = useState<"idle" | "pending" | "failed">("idle");
+  const clearing = clearStatus === "pending";
   const [selectedGroup, setSelectedGroup] = useState<string>("ALL");
   const [tournamentFilter, setTournamentFilter] = useState(ALL_TOURNAMENTS);
   const [createTournamentOpen, setCreateTournamentOpen] = useState(false);
@@ -412,6 +421,35 @@ export function DraftHistoryModal({
       toastTimerRef.current = null;
       setToast(null);
     }, 4000);
+  }
+
+  function openShareCard(game: RecordedDraftGame, seriesLabel?: string, isTeamHistory = false) {
+    const contextParts = [
+      seriesLabel?.trim() || getGameSeriesGroup(game),
+      game.gameName?.trim(),
+    ].filter((part): part is string => Boolean(part));
+    const winnerSide = game.winner
+      ? game.winner === game.blueSideTeam ? "blue" : "red"
+      : undefined;
+
+    setShareCardData({
+      mode: "draft",
+      blueTeamName: game.blueTeamName,
+      redTeamName: game.redTeamName,
+      blueBans: game.blueBans,
+      redBans: game.redBans,
+      bluePicks: game.bluePicks,
+      redPicks: game.redPicks,
+      pickLanes: game.pickLanes,
+      blueWinRate: null,
+      gameLabel: t("เกม {0}", game.gameNumber),
+      contextLabel: contextParts.join(" · "),
+      winnerSide,
+      inProgress: !game.winner && (game.bluePicks.length < 5 || game.redPicks.length < 5),
+      isTeamHistory,
+      heroMap,
+      language,
+    });
   }
   const showTeamHistory = team !== null && destination === "team";
   const uploaders = useMemo(() => {
@@ -801,12 +839,13 @@ export function DraftHistoryModal({
     <Modal
       labelledBy={titleId}
       className="max-w-4xl overflow-hidden lg:max-w-5xl"
+      dismissDisabled={clearing}
       onClose={onClose}
     >
       {(requestClose) => (
         <>
       {/* Header */}
-      <div className="flex shrink-0 flex-col gap-2 border-b border-line px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
+      <div inert={clearing} className="flex shrink-0 flex-col gap-2 border-b border-line px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
         <div className="flex min-w-0 items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <History className="h-4 w-4 shrink-0 text-gold lg:h-5 lg:w-5" />
@@ -909,10 +948,12 @@ export function DraftHistoryModal({
                 title: t("รีเซ็ตประวัติทั้งซีรีส์?"),
                 message: t("ล้างประวัติซีรีส์, Global Ban และกระดานปัจจุบันทั้งหมดเพื่อเริ่มซีรีส์ใหม่? (ไม่สามารถย้อนกลับได้)"),
                 confirmLabel: "ล้างทั้งหมด",
-                onConfirm: () => {
+                onConfirm: async () => {
                   setConfirmState(null);
-                  onClearAllSeries();
-                  requestClose();
+                  setClearStatus("pending");
+                  const cleared = await onClearAllSeries();
+                  setClearStatus(cleared ? "idle" : "failed");
+                  if (cleared) requestClose();
                 },
               })
             }
@@ -933,7 +974,12 @@ export function DraftHistoryModal({
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:overflow-hidden">
+      {clearStatus !== "idle" && (
+        <p role="status" className={`border-b border-line px-3 py-2 text-xs sm:px-4 ${clearing ? "text-muted" : "text-warn"}`}>
+          {t(clearing ? "กำลังล้างประวัติ…" : "ล้างประวัติไม่สำเร็จ กรุณาลองอีกครั้ง")}
+        </p>
+      )}
+      <div inert={clearing} className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:overflow-hidden">
       {(team || tournaments.length > 0 || tournamentChoices.length > 0) && (
         <div className="flex shrink-0 flex-col gap-2 border-b border-line bg-panel/70 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:flex-1 sm:justify-start">
@@ -1190,6 +1236,10 @@ export function DraftHistoryModal({
                                   </div>
                                 </div>
                                 <div className="ml-auto flex shrink-0 gap-1.5">
+                                  <button type="button" title={t("แชร์รูปการ์ดดราฟต์")} className="inline-flex min-h-8 items-center gap-1.5 border border-line-strong bg-panel-2 px-2 font-display text-xs font-bold text-ink hover:border-gold/50 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold" onClick={() => openShareCard(game, group.name, true)}>
+                                    <Share2 className="size-3.5" aria-hidden="true" />
+                                    <StableButtonLabel message="แชร์รูป" />
+                                  </button>
                                   <button type="button" className="inline-flex min-h-8 items-center gap-1.5 border border-gold/50 bg-gold/10 px-2 font-display text-xs font-bold text-gold hover:bg-gold/20 focus-visible:outline-2 focus-visible:outline-gold" onClick={() => {
                                     onLoadGame(game, "team");
                                     requestClose();
@@ -1558,6 +1608,15 @@ export function DraftHistoryModal({
                                           )}
                                           <button
                                             type="button"
+                                            onClick={() => openShareCard(g, grp.name)}
+                                            title={t("แชร์รูปการ์ดดราฟต์")}
+                                            className="flex h-7 items-center gap-1 border border-line-strong bg-bg px-2 font-display text-[11px] font-bold text-ink transition-colors hover:border-gold/50 hover:text-gold lg:h-8 lg:px-2.5 lg:text-xs"
+                                          >
+                                            <Share2 className="h-3 w-3 lg:h-3.5 lg:w-3.5" aria-hidden="true" />
+                                            <span><StableButtonLabel message="แชร์รูป" /></span>
+                                          </button>
+                                          <button
+                                            type="button"
                                             onClick={() => {
                                               onLoadGame(g, "personal");
                                               requestClose();
@@ -1618,7 +1677,7 @@ export function DraftHistoryModal({
       </div>
 
       {/* Footer */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line bg-bg px-3 py-2 sm:px-4 sm:py-2.5">
+      <div inert={clearing} className="flex shrink-0 items-center justify-between gap-2 border-t border-line bg-bg px-3 py-2 sm:px-4 sm:py-2.5">
         <span className="min-w-0 truncate font-mono text-[11px] text-muted sm:text-xs">
           {showTeamHistory ? (
             <>
@@ -1843,6 +1902,16 @@ export function DraftHistoryModal({
               <X className="size-4" />
             </button>
           </div>,
+          document.body,
+        )}
+      {shareCardData &&
+        createPortal(
+          <Suspense fallback={null}>
+            <DraftShareModal
+              data={shareCardData}
+              onClose={() => setShareCardData(null)}
+            />
+          </Suspense>,
           document.body,
         )}
         </>

@@ -27,6 +27,121 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-11-30 15:34 (UTC+7) — Prepare the Draft and Share Card Commit
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Staged the updated draft result flow, Share Card exports and portrait catalog, Game Plan improvements, and the verified bug fixes.
+- Updated the WikiSkill entry and development trace for the draft result and export flows.
+
+### 🧪 Verification
+- Confirmed all 130 portrait manifest entries resolve to staged assets and checked staged text for credential patterns.
+- Verified metadata synchronization and WikiSkill preflight on the staged changes.
+- Passed all 14 full-stack audit checks, including 199 Python tests and the updated winner dialog browser flow.
+
+## 📅 2026-11-30 15:29 (UTC+7) — Make the Later Action Easier to See
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Made Later a full-width, bordered button with brighter 14 px text and a 40 px tap area in the winner dialog.
+
+### 🧪 Verification
+- Verified the button size and dismissal behavior in Thai on mobile and English on desktop. Frontend lint, build, copy, asset, and UX checks passed.
+
+## 📅 2026-11-30 15:26 (UTC+7) — Restore the Winner Dialog Delay
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Restored the 1.8-second delay after the final live pick so players can see the completed draft before the winner dialog opens.
+- Kept manual result opening immediate and canceled the pending prompt if the player leaves the game, reverses completion, or opens another dialog.
+
+### 🧪 Verification
+- Verified the delayed automatic prompt on mobile, immediate manual opening, and dismissal and cancellation on desktop.
+- Passed frontend lint, build, copy, asset, and Playwright UX checks.
+
+## 📅 2026-11-30 15:22 (UTC+7) — Separate Saving a Draft Result from Advancing
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Opened the winner selection dialog after the last live draft slot. Selecting a side highlights it and enables the two save actions.
+- Added Save to keep the completed board, Save & Next to advance with the recorded result and Global Bans, and Later to dismiss and return to the current board. Game 7 offers Save and Later.
+- Kept the existing practice draft progression and the mapping from board sides to series teams.
+- Updated the frontend UX audit and its mirrored skill to cover the changed draft flow.
+
+### 🧪 Verification
+- Verified the three actions, automatic opening after the final pick, side mapping on a flipped board, Global Ban carryover, and the Game 7 save on a 375 px viewport.
+- Passed frontend lint, build, copy, asset, and Playwright UX checks, plus Ruff and skill mirror tests.
+
+## 📅 2026-11-30 15:09 (UTC+7) — Full-Stack Bug Fix and Performance Audit
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Handled both Stripe Checkout creation and cancellation race orders. A closed order cannot return a payment link, and cancellation reloads the order if a session was attached concurrently.
+- Identified an active Free Pro claim by its current expiry, even when the user has older paid orders.
+- Preserved the signed-in workspace on business conflicts such as duplicate Hero Pool names. Kept session expiry and account-switch handling for authentication failures.
+- Waited for the server to acknowledge a draft history clear. A failed clear keeps the history visible with a retry message.
+- Refreshed the inbox when reopened and prevented Analysis exports with an empty filtered scope.
+- Preserved a real 50% practice estimate and loaded ban portraits independently of the hero catalog request for Draft Share Cards.
+- Used cache-first handling for immutable Vite assets. In a service worker test, 100 warm asset reads triggered 0 fetch calls, down from 100. The built entry bundle measured 230.44 KiB against a 260 KiB budget.
+
+### 🧪 Verification
+- Passed all 14 full-stack audit checks, including 199 Python tests. Checkout race tests used a mocked Stripe client.
+- Verified inbox reopening, history clear failure and success, and practice card rendering in Chromium. Verified authentication error handling and the asset request count in Node.
+
+## 📅 2026-11-30 14:55 (UTC+7) — Enlarge Game Plan Text
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Increased Game Plan and Coach Brief body text to 14 px and headings to 16 px. Enlarged the side selector labels and button heights.
+- Kept the larger text wrapping inside the scrollable panel on narrow screens.
+
+### 📁 Modified Files
+- `frontend/src/components/DraftGamePlanPanel.tsx`
+
+### 🧪 Verification
+- Checked the rendered plan and a test Coach Brief in Thai and English at 375, 390, and 1280 px. Verified font sizes, side switching, and horizontal overflow.
+- Ran frontend lint, build, copy, asset, and Playwright UX checks.
+
+## 📅 2026-11-30 00:06 (UTC+7) — Add Opponent Results to Team Share Cards
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Replaced the lower panel on team Analysis Share Cards with win–loss records and win rates for the three most-played opponents in the selected scope.
+- Limited the panel to the selected opponent when the opponent filter is active. Disabled card generation while updated sample statistics are loading or unavailable.
+- Retained the lane matchup panel on tournament-wide cards.
+
+### 📁 Modified Files
+- `frontend/src/components/ScrimDashboardView.tsx`
+- `frontend/src/utils/scrimShareCard.ts`
+
+### 🧪 Verification
+- Verified the unfiltered and opponent-filtered cards in Thai and English, the tournament view, and an actual 1200 × 1500 PNG download.
+- Passed frontend lint, build, copy, asset, and Playwright UX checks.
+
+## 📅 2026-11-29 22:15 (UTC+7) — Preview Three Analysis Share Card Panels
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Rendered three standalone PNG mockups covering opponent results, series results, and opening picks, using the same BRU sample from RPL 2026 Winter.
+- Verified the series scores against the archived best-of formats and the opening picks against the verified pick order.
+
+### 🧪 Verification
+- Confirmed all three 1200 × 1500 PNGs differ only inside the lower panel and inspected the side-by-side comparison.
+
+## 📅 2026-11-29 22:11 (UTC+7) — Rework the Analysis Share Card
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Replaced the recent-form strip with game-by-game win rates and moved the tournament-wide blue-side rates to the same position.
+- Added up to three standout lane matchups with hero portraits, lane labels, and recorded win–loss results in the lower panel.
+
+### 📁 Modified Files
+- `frontend/src/utils/scrimShareCard.ts`
+
+### 🧪 Verification
+- Checked 1200 × 1500 PNG downloads in Thai team mode and English tournament mode.
+- Passed frontend lint, build, copy, asset, and Playwright UX checks.
+
 ## 📅 2026-11-29 21:52 (UTC+7) — Verify Inbox and Draft Coaching for Commit
 **Agent:** Codex / GPT-6
 
@@ -112,6 +227,447 @@ Maintains continuity and shared state across disparate sessions and agents.
 ### 🧪 Verification
 - Passed 187 Python tests, Ruff, frontend lint and build, the i18n and asset checks, the architecture audit, the metadata check, and WikiSkill preflight.
 - Playwright verified the inbox, guest read state, manual Feedback access, the final pick, side switching, scrolling, and Undo at 1366 × 768 and 390 × 844 with zero console errors. It also verified an admin reply, a direct send by username, and the member read state using a temporary database.
+
+---
+
+## 📅 2026-11-29 14:27 (UTC+7) — Exclude Third-Party Skins From the Artwork Library
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Removed 19 alternate skin files across 13 heroes for verified crossovers with anime series, SNK, and DC Comics. Updated the local manifest and coverage counts.
+
+### 🧪 Verification
+- Confirmed all 339 remaining files are opaque and match their recorded checksums. The library offers at least three portrait options, including the default, for 115 of 130 heroes.
+
+---
+
+## 📅 2026-11-29 14:17 (UTC+7) — Remove Transparent Skin Files From the Artwork Library
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Deleted all 132 transparent source cutouts from `downloads/hero-card-skins/` and removed their references from the manifest.
+
+### 🧪 Verification
+- Checked the alpha channel before deleting each file. Verified that all 358 full artwork files are opaque and retain their recorded checksums.
+
+---
+
+## 📅 2026-11-29 14:16 (UTC+7) — Replace Transparent Skin Previews With Full Artwork
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Replaced 132 transparent images in the alternate skin catalog with official full splash artwork of the same skins. Archived all 132 transparent originals under `downloads/hero-card-skins/cutouts/` and linked them from the manifest.
+- Confirmed that Liliana's silver-haired umbrella artwork is Mirage. Kumiho's Legacy is the dark-haired red outfit.
+
+### 🧪 Verification
+- Compared artwork features and visually spot-checked matching skins. Confirmed identical hero and skin identifiers, 358 opaque catalog images, and all 132 unchanged source cutouts with matching checksums.
+
+---
+
+## 📅 2026-11-29 14:05 (UTC+7) — Collect Alternate Share Card Skin Artwork
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Collected 358 alternate skin image files from the official Garena Thailand and Vietnam hero galleries. Organized the original artwork by canonical hero in the ignored `downloads/hero-card-skins/` directory.
+- Added a catalog with skin names, official page and image URLs, file paths, dimensions, SHA-256 checksums, and links to the existing default portraits. Marked the shared Eland'orr and Paine artwork and the ten heroes below the three-option target.
+
+### 🧪 Verification
+- Verified the downloaded files against their manifest and decoded each image. The catalog covers all 130 heroes, with 120 offering three or four options when the existing default portrait is included.
+
+---
+
+## 📅 2026-11-29 13:52 (UTC+7) — Compare Official Liliana Portrait Options
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Compared the current Liliana portrait with temporary crops of Kumiho's Legacy and Melody from the official RoV Thailand hero page.
+
+### 🧪 Verification
+- Rendered all three examples through the Draft Share Card at localhost:8000 with the same 3:5 pick frame.
+
+---
+
+## 📅 2026-11-29 13:48 (UTC+7) — Review Remaining Draft Portrait Crops
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Visually reviewed all 130 current Draft Share Card portraits against Heino's framing. Prepared a numbered review sheet with seven candidates for a closer crop and six for head repositioning.
+
+### 🧪 Verification
+- Exported all 130 pick frames from localhost:8000 and verified each served JPEG against its source file.
+
+---
+
+## 📅 2026-11-29 13:45 (UTC+7) — Refine Six Draft Share Portraits
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Zoomed in on Charlotte, Diao Chan, Dirak, Elsu, and Florentino. Reframed Y'bneth to bring the blue head and surrounding branches into view.
+- Recorded all six crop settings in the portrait generator.
+
+### 📁 Modified Files
+- `scripts/fetch_hero_cards.py`, `frontend/public/cards/` (six portraits), and `CHANGELOG.md`
+
+### 🧪 Verification
+- Verified all six JPEGs at localhost:8000 and compared the before and after 1200 × 1500 Draft Share Card exports. Only the six selected pick frames changed.
+- Ruff, frontend lint and build, and the copy and asset audits passed.
+
+---
+
+## 📅 2026-11-29 13:35 (UTC+7) — Apply Heino-Inspired Portrait Framing
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Reviewed all 130 Draft Share Card portraits and reframed 64 from their original splash art. Used Heino's head-and-shoulders composition as the reference, adapting the framing to each hero's pose, mask, and silhouette.
+- Recorded the reviewed 3:5 crops in the portrait generator and refreshed the full overview and five numbered detail sheets.
+
+### 📁 Modified Files
+- `scripts/fetch_hero_cards.py`, `frontend/public/cards/` (64 portraits), and `CHANGELOG.md`
+
+### 🧪 Verification
+- Reproduced every revised JPEG with the updated generator and confirmed that the other 66 image files and catalog retained their original bytes.
+- Verified all 130 JPEGs served by localhost:8000 and rendered all 130 pick frames through the 1200 × 1500 PNG exporter. Ruff, frontend lint and build, and the copy, asset, and UX/UI audits passed.
+
+---
+
+## 📅 2026-11-29 13:28 (UTC+7) — Preview Heino-Inspired Portrait Framing
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Compared five trial crops with their current share frames using Heino's head-and-shoulders composition as a reference. Included the existing Lumburr portrait as an example of framing a large nonhuman hero.
+
+### 🧪 Verification
+- Rendered the comparison through Draft Share Card at localhost:8000 and verified the trial artwork appeared in the five matching slots.
+
+---
+
+## 📅 2026-11-29 13:24 (UTC+7) — Compare Draft Share Portraits With Broadcast Frames
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Created a side-by-side comparison of Astrid, Qi, and Heino from the current Draft Share Card with RPL Winter, AOG Winter, and GCS Summer broadcast examples at a comparable display height.
+
+### 🧪 Verification
+- Rendered the current MiniDraft frames from localhost:8000 and matched the broadcast crops against the local screenshot archive.
+
+---
+
+## 📅 2026-11-29 13:19 (UTC+7) — Revalidate Draft Share Portraits Before Export
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Revalidate the share portrait catalog on first use and revalidate each pick image before generating a PNG. This makes an updated crop available even when the same image URL is still fresh in the browser cache.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts` and `CHANGELOG.md`
+
+### 🧪 Verification
+- Reproduced the stale Astrid image in Chromium with a 24-hour cache entry. Verified that exporting retrieved the revised image and that the next export reused it through an ETag and a 304 response.
+- Rebuilt the frontend and confirmed that localhost:8000 served the new bundle and exported the revised Astrid portrait.
+
+---
+
+## 📅 2026-11-29 13:15 (UTC+7) — Refine Astrid's Draft Share Portrait
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Shifted Astrid left to bring her face closer to center and increased the zoom by 10%. Recorded the 3:5 crop in the portrait generator.
+
+### 📁 Modified Files
+- `scripts/fetch_hero_cards.py`, `frontend/public/cards/Astrid.jpg`, and `CHANGELOG.md`
+
+### 🧪 Verification
+- Verified the new image at localhost:8000 and confirmed in the 1200 × 1500 export that only Astrid's pick frame changed.
+- Ruff check and format, frontend lint and build, and the copy, i18n, and asset audits passed.
+
+---
+
+## 📅 2026-11-29 13:07 (UTC+7) — Apply Nine Reviewed Draft Portrait Crops
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Applied the reviewed crops for Allain, both Flowborn forms, Heino, Lumburr, Mortos, Qi, and Tel'Annas to the development assets.
+- Shifted Zill left by approximately 6% of the frame width at the same zoom. Added reproducible settings for all nine portraits to the portrait generator.
+
+### 📁 Modified Files
+- `scripts/fetch_hero_cards.py`, `frontend/public/cards/` (nine portraits), and `CHANGELOG.md`
+
+### 🧪 Verification
+- Confirmed that only nine image files changed, downloaded the new assets through Vite, and rendered them into 1200 × 1500 Draft Share Cards. Regenerated the 130-hero review with the nine live development crops.
+- Ruff check and format, frontend lint and build, and the copy, i18n, and asset audits passed.
+
+---
+
+## 📅 2026-11-29 13:03 (UTC+7) — Refresh the Draft Portrait Review With Eight Trial Crops
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Updated the 130-hero overview and the numbered detail sheets with the proposed crops for Allain, both Flowborn forms, Heino, Lumburr, Mortos, Qi, and Tel'Annas. Added a separate sheet showing the eight revised frames together.
+
+### 🧪 Verification
+- Rendered the eight trial portraits through the Draft Share Card renderer. Verified the other 122 frames against the previous sheets and confirmed that the application portrait files and manifest matched their original bytes.
+
+---
+
+## 📅 2026-11-29 00:50 (UTC+7) — Generate a 130-Hero Draft Portrait Review
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Generated one overview and five numbered detail sheets from the live 1200 × 1500 Draft Share Card renderer for a visual review of all 130 hero portraits.
+
+### 🧪 Verification
+- Chromium rendered all 130 catalog images in their matching 3:5 pick frames. Verified that every frame used its catalog portrait and that the six review files saved as valid PNGs.
+
+---
+
+## 📅 2026-11-29 00:43 (UTC+7) — Reframe Four Draft Share Card Portraits
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Raised Capheny's face while retaining its original scale. Centered Lauriel and Skud horizontally using reviewed landmarks from their original splash art.
+- Reduced Violet's zoom so the crop shows more of her shoulders and retains the existing face position.
+
+### 📁 Modified Files
+- `scripts/fetch_hero_cards.py`, `frontend/public/cards/{Capheny,Lauriel,Skud,Violet}.jpg`, and `CHANGELOG.md`
+
+### 🧪 Verification
+- Confirmed that Vite served the four updated JPEGs and only their pick frames changed in a 1200 × 1500 export of the same draft. The card manifest is unchanged.
+- Ruff check and format, frontend lint and build, and the i18n and asset audits passed.
+
+---
+
+## 📅 2026-11-29 00:36 (UTC+7) — Unify Share Cards at 1200 × 1500
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Exported draft, practice, and analytics cards as 1200 × 1500 PNGs. Scaled the existing draft composition to retain its portrait sizes, captions, and ban spacing.
+- Reworked the analytics card as a portrait report. Added results by game number, a ten-game recent form strip for team reports, and team win-rate rankings and standout duos for tournament reports. Each report uses the data selected in Analytics.
+- Updated the analytics preview to fit the portrait card on short mobile screens and reused the downloaded PNG for previewing.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts`, `frontend/src/utils/scrimShareCard.ts`, `frontend/src/components/scrim/ScrimShareModal.tsx`, and `CHANGELOG.md`
+
+### 🧪 Verification
+- Downloaded Draft, team Analytics, and all-teams Analytics PNGs at a 375 × 667 viewport in Thai and English. Confirmed the 1200 × 1500 file dimensions, expected report sections, and visible download controls.
+- Frontend lint, build, copy, i18n, asset, and UX/UI checks passed.
+
+---
+
+## 📅 2026-11-29 00:21 (UTC+7) — Simplify Ban Portraits on Draft Share Cards
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Removed hero captions and red slashes from the draft and practice share card ban rows. Aligned the chamfered portraits at fixed intervals on both sides and removed the shading over each portrait.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Chromium verified four aligned portraits per side, localized ban labels, and a retained pick caption on the English draft and Thai practice exports. Frontend lint, build, i18n, asset, and UX/UI checks passed.
+
+---
+
+## 📅 2026-11-29 00:17 (UTC+7) — Tighten Ban Spacing on Draft Share Cards
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Sized each ban column using the wider hero name at that position across both teams, then used the same column positions for both rows.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Verified that the short-name example reduced the first-to-last ban span from 654 to 472 pixels. Checked alignment and spacing with four long names per side.
+
+---
+
+## 📅 2026-11-29 00:14 (UTC+7) — Match the Draft Share Card to the Analytics Style
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Restored the original landscape Analytics share renderer and preview after trying a portrait design in development.
+- Used the Analytics card's dark background, two-tone MiniDraft wordmark, gold accent, and bordered panels on the draft and practice exports. Retained the 3:5 hero frames, blue and red estimate bar, and 1080 × 1350 size.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Verified the restored Analytics source and preview files against their original Git blobs. Downloaded 1200 × 630 PNGs in both Analytics modes using a mobile browser viewport.
+- Generated a 1080 × 1350 draft share PNG and verified its chamfer, hero frame, and split estimate bar.
+
+---
+
+## 📅 2026-11-29 00:00 (UTC+7) — Simplify the Share Card Estimate Label
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Changed the center caption to "Draft estimate" in English and the equivalent in Thai.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Confirmed both captions in the PNG renderer. Frontend lint, build, and i18n, asset, and UX/UI checks passed.
+
+---
+
+## 📅 2026-11-28 23:56 (UTC+7) — Show Share Card Win Estimates as a Split Bar
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Replaced the numeric estimate line with a blue and red bar for draft and practice share cards. Each side displays its team name and percentage.
+- Continue to omit the estimate when the draft has no available AI value. Removed the now redundant player side field from the share card input.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts`, `frontend/src/components/PracticeDraftView.tsx`, `frontend/src/components/PracticeHistoryModal.tsx`, and `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, i18n, asset, and UX/UI checks passed. Chromium verified the blue/red split in the exported PNG, the full-width bar for a 100% estimate, and the absence of a bar without an estimate.
+
+---
+
+## 📅 2026-11-28 23:54 (UTC+7) — Apply Report Typography to Draft Share Cards
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Applied the latest report typography to the existing share card. Added the MiniDraft wordmark, simplified the practice title and estimate, aligned hero names and lane labels to the left, and used muted footer labels.
+- Localized the practice game number as "Game X of Y" in English and its equivalent in Thai.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts`, `frontend/src/components/PracticeDraftView.tsx`, `frontend/src/components/PracticeHistoryModal.tsx`, `frontend/src/i18n/englishMessages.ts`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, and i18n, asset, and UX/UI audits passed. Chromium verified English practice and Thai saved game text in the PNG renderer, plus the existing blue pick frame and chamfered PNG corners.
+
+---
+
+## 📅 2026-11-28 19:41 (UTC+7) — Match Face Scale in Six Share Card Portraits
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Added source face height measurements for Allain, Arum, Hayate, Mortos, Violet, and Zuka. The crop now prioritizes a consistent eye-to-chin scale, or the equivalent visible mask area, and then positions the face within the source bounds.
+- Reframed the six 220 × 440 JPEGs from original artwork. Raised Zuka's face by approximately 38 pixels in the 3:5 share frame.
+- Kept backups and generated a side-by-side comparison and an example export.
+
+### 📁 Modified Files
+- `scripts/fetch_hero_cards.py`, `frontend/public/cards/{Allain,Arum,Hayate,Mortos,Violet,Zuka}.jpg`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Verified JPEG dimensions, crop bounds, face scale, and byte-for-byte delivery of all six images from Vite. Chromium generated a 1080 × 1350 Share Card using the updated images.
+- Ruff check and format, frontend lint, build, and i18n checks passed.
+
+---
+
+## 📅 2026-11-28 19:35 (UTC+7) — Preview 3:5 Hero Frames on Draft Share Cards
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Set pick frames to a 3:5 width-to-height ratio in the 1080 × 1350 PNG.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Generated a practice PNG in Chromium and measured a pick frame at approximately 189 × 315 pixels.
+
+---
+
+## 📅 2026-11-28 19:31 (UTC+7) — Reframe Twelve More Hero Portraits
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Added reviewed crop anchors for Allain, Arum, Baldum, Hayate, Heino, Kil'Groth, Kriknak, Lindis, Lumburr, Mortos, Wiro, and Zuka.
+- Placed the anchors at 50% of card width and 45% of height. Used 35% height for Arum and Baldum to retain more of their armor.
+- Backed up and replaced the twelve development JPEGs with 220 × 440 crops from the original splash art.
+
+### 📁 Modified Files
+- `scripts/fetch_hero_cards.py`, twelve JPEGs under `frontend/public/cards/`, and `CHANGELOG.md`
+
+### 🧪 Verification
+- Reviewed before-and-after images for all twelve heroes and verified that the development server served each new JPEG byte for byte. Ruff check and format passed.
+
+---
+
+## 📅 2026-11-28 19:27 (UTC+7) — Center Faces in Three Hero Portrait Samples
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Cropped the original splash art for Violet, Capheny, and Helen using reviewed face anchors. The widest in-bounds 1:2 crop puts each anchor at 50% of the width and 45% of the height.
+- Replaced the three 220 × 440 development JPEGs after backing up the earlier versions and reviewing a before-and-after comparison.
+
+### 📁 Modified Files
+- `scripts/fetch_hero_cards.py`, `frontend/public/cards/{Violet,Capheny,Helen}.jpg`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Verified crop bounds, anchor coordinates, JPEG dimensions, and byte-for-byte delivery through the Vite development server. Ruff, frontend lint, build, and i18n checks passed.
+
+---
+
+## 📅 2026-11-28 19:18 (UTC+7) — Shorten Hero Portraits on Draft Share Cards
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Reduced pick frames from 378 to 330 pixels high, cropped the bottom of the portrait, and adjusted the spacing between team rows in the 1080 × 1350 export.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Checked the shorter frame and top-aligned portrait in an exported PNG from Chromium. Frontend lint and build passed.
+
+---
+
+## 📅 2026-11-28 19:15 (UTC+7) — Use Full Hero Artwork in Draft Share Cards
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Use the existing portrait artwork from `frontend/public/cards/` for picks, with the original 1:2 image ratio inside the chamfered frames.
+- Fit both rows into the 1080 × 1350 export by compacting the header and overlaying captions at the bottom of the artwork.
+- Use square avatars for bans and as fallbacks when pick artwork cannot load.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, copy, asset, and UX/UI audits passed. Chromium export checks verified the artwork source, image placement, chamfered corners, and avatar fallback for a simulated missing card.
+
+---
+
+## 📅 2026-11-28 19:11 (UTC+7) — Align Draft Share Portraits and Match Site Corners
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Use the Draft Board portraits and the same crop alignment in square image slots for draft and practice exports.
+- Match the site's top-left and bottom-right chamfers on the pick frames, ban portraits, and outer PNG frame.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, copy, asset, and UX/UI audits passed. Chromium exported a 1080 × 1350 practice card, and pixel checks verified avatar placement and transparent cut corners.
+
+---
+
+## 📅 2026-11-28 19:06 (UTC+7) — Portrait Draft Share Cards in Development
+**Agent:** Codex / GPT-6.2
+
+### ✅ Completed Work
+- Reworked Draft Board, draft history, and Draft vs AI exports into 1080 × 1350 PNGs with a row per side, bans under their respective teams, and the recorded lane when present.
+- Show the real winner for saved draft cards and the player's AI win estimate for practice. Omit estimates when their source is unavailable or ambiguous. Removed the practice grade.
+- Keep team and series names hidden by default when exporting from team history. Keep export actions within reach on small screens and preserve native share, clipboard copy, and download fallbacks.
+- Kept the existing Scrim Analytics card available in development and hid it from the production build until its design is ready.
+
+### 📁 Modified Files
+- `frontend/src/utils/draftShareCard.ts`, `frontend/src/components/DraftShareModal.tsx`, `frontend/src/components/DraftBoardView.tsx`, `frontend/src/components/DraftHistoryModal.tsx`
+- `frontend/src/components/PracticeDraftView.tsx`, `frontend/src/components/PracticeHistoryModal.tsx`, `frontend/src/components/ScrimDashboardView.tsx`, `frontend/src/i18n/englishMessages.ts`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, i18n, asset, and UX/UI audits passed. The i18n audit reported two pre-existing copy notices.
+- Chromium at a mobile viewport verified the preview and PNG download. Canvas checks covered the red-side practice estimate, saved winner, a manually assigned Mid lane, and missing avatars.
+- Vite on port 3000 and FastAPI on port 8000 responded successfully, including the frontend health proxy.
+
+### ⚠️ Open Issues / Important Notes
+- Development only. Native sharing to LINE and Discord awaits testing on physical devices.
 
 ---
 

@@ -121,6 +121,43 @@ def test_checkout_uses_server_price_and_keeps_one_open_order(sandbox):
     assert fake.last_params["line_items"][0]["price_data"]["unit_amount"] == 13900
 
 
+def test_cancel_before_checkout_attachment_never_returns_payment_link(sandbox, monkeypatch):
+    client, fake, db, user = sandbox
+    original_create = fake.create
+
+    def create_then_cancel(params, options):
+        session = original_create(params, options)
+        assert db.close_uncreated_billing_order(params["client_reference_id"])
+        return session
+
+    monkeypatch.setattr(fake, "create", create_then_cancel)
+    response = create_checkout(client)
+    assert response.status_code == 409
+    assert response.json() == {"detail": "checkout_closed"}
+    assert fake.by_id["cs_test_example0"]["status"] == "expired"
+    assert db.user_pass_status(user.id) is None
+
+
+def test_cancel_reloads_order_if_checkout_wins_attachment_race(sandbox, monkeypatch):
+    client, fake, db, user = sandbox
+    order = db.reserve_billing_order(user.id, "pro", 30, 5900, "http://localhost:3000")
+    session_id = "cs_test_race"
+    fake.by_id[session_id] = make_session(order["id"], session_id, 5900)
+    original_close = db.close_uncreated_billing_order
+
+    def attach_then_close(order_id):
+        assert db.attach_billing_session(order_id, session_id) == "pending"
+        return original_close(order_id)
+
+    monkeypatch.setattr(db, "close_uncreated_billing_order", attach_then_close)
+    response = client.post(
+        f"/billing/orders/{order['id']}/cancel", headers=ORIGIN, json={"expected_username": USERNAME}
+    )
+    assert response.status_code == 204
+    assert fake.by_id[session_id]["status"] == "expired"
+    assert db.get_billing_order(user.id, order["id"])["status"] == "closed"
+
+
 def test_paid_webhook_validates_payment_and_grants_access_once(sandbox):
     client, fake, db, user = sandbox
     assert create_checkout(client).status_code == 200

@@ -13,6 +13,7 @@ import {
   Layers,
   RotateCcw,
   Search,
+  Share2,
   ShieldBan,
   Sparkles,
   Swords,
@@ -34,6 +35,7 @@ import type { Hero, LaneKey, RecordedDraftGame } from "../types/draft";
 import { getGameSeriesGroup, getGameSeriesKey, LANE_SHORT, listTournaments } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { computePeriodDiff, computeScrimAdvancedStats, splitGamesForPeriodDiff } from "../utils/scrimAdvancedStats";
+import type { ScrimShareCardData } from "../utils/scrimShareCard";
 import {
   computeAllTeamsAnalytics,
   computeScrimAnalytics,
@@ -62,6 +64,9 @@ import { trackTelemetryEvent } from "../utils/telemetry";
 
 const ScoutingReportModal = lazy(() =>
   import("./scrim/ScoutingReportModal").then((m) => ({ default: m.ScoutingReportModal })),
+);
+const ScrimShareModal = lazy(() =>
+  import("./scrim/ScrimShareModal").then((m) => ({ default: m.ScrimShareModal })),
 );
 
 interface ScrimDashboardViewProps {
@@ -843,6 +848,7 @@ export function ScrimDashboardView({
   const [enemyTab, setEnemyTab] = useState<"tough" | "favorable">("tough");
   const [activeTab, setActiveTab] = useState<ScrimDashboardTab>("overview");
   const [reportOpen, setReportOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const isCardExpanded = (key: string) => Boolean(expandedCards[key]);
   const toggleCard = (key: string) => setExpandedCards((prev) => ({ ...prev, [key]: !prev[key] }));
   const [{ team, games: teamGames, status: teamStatus }, setTeamHistory] = useState<TeamHistory>({
@@ -1246,6 +1252,61 @@ export function ScrimDashboardView({
     ? "ข้อมูลยังไม่พอสรุปว่าฝั่งไหนดีกว่า"
     : activeSideTest.diffPct > 0 ? "ฝั่ง Blue ชนะบ่อยกว่าในชุดนี้" : "ฝั่ง Red ชนะบ่อยกว่าในชุดนี้";
 
+  const canShareCard = (allTeamsMode ? displayScopedCount : stats.total) > 0 && !sampleLoading && !sampleError;
+  const shareCardData = useMemo<ScrimShareCardData | null>(() => {
+    if (!shareOpen || !canShareCard) return null;
+    const tournamentLabel = showSampleData
+      ? sampleTournamentOptions.find((item) => item.id === activeSampleDataset)?.name ?? "RPL 2026"
+      : activeTournament !== ALL_TOURNAMENTS
+        ? tournaments.find((item) => item.id === activeTournament)?.name ?? t("ทุกทัวร์นาเมนต์")
+        : t("ทุกทัวร์นาเมนต์");
+
+    if (allStats) {
+      return {
+        mode: "all_teams",
+        title: tournamentLabel,
+        subtitle: `${allStats.total} ${t("เกม")} · ${allStats.seriesCount} ${t("ซีรีส์")}`,
+        stats,
+        allStats,
+        heroMap,
+        language,
+      };
+    }
+
+    const subtitleParts = [
+      tournamentLabel,
+      opponentFilter !== "ALL" ? `vs ${opponentFilter}` : "",
+      `${stats.total} ${t("เกม")}`,
+      `${stats.seriesCount} ${t("ซีรีส์")}`,
+    ].filter(Boolean);
+
+    return {
+      mode: "team",
+      title: focusTeam || t("ทีมของคุณ"),
+      subtitle: subtitleParts.join(" · "),
+      opponent: opponentFilter === "ALL" ? undefined : opponentFilter,
+      stats,
+      allStats: null,
+      heroMap,
+      language,
+    };
+  }, [
+    shareOpen,
+    canShareCard,
+    showSampleData,
+    sampleTournamentOptions,
+    activeSampleDataset,
+    activeTournament,
+    tournaments,
+    t,
+    allStats,
+    stats,
+    opponentFilter,
+    focusTeam,
+    heroMap,
+    language,
+  ]);
+
   return (
     <main className="min-h-0 flex-1 overflow-y-auto bg-bg px-3 py-4 sm:px-6 sm:py-5">
       <div className="mx-auto max-w-[1600px] space-y-5">
@@ -1278,17 +1339,31 @@ export function ScrimDashboardView({
           </div>
 
           {displayScopedCount > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                trackTelemetryEvent("feat_scouting_pdf");
-                setReportOpen(true);
-              }}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 border border-gold/50 bg-gold/10 px-3 font-display text-xs font-bold text-gold hover:bg-gold hover:text-bg"
-            >
-              <FileText className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{t("Scouting Report")}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {!__DRAFT_ONLY__ && (
+                <button
+                  type="button"
+                  onClick={() => setShareOpen(true)}
+                  title={t("แชร์รูปสถิติ")}
+                  disabled={!canShareCard}
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 border border-line-strong bg-panel px-3 font-display text-xs font-bold text-ink transition-colors enabled:hover:border-gold/60 enabled:hover:text-gold disabled:opacity-50"
+                >
+                  <Share2 className="size-3.5 shrink-0" aria-hidden="true" />
+                  <StableButtonLabel message="แชร์รูป" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  trackTelemetryEvent("feat_scouting_pdf");
+                  setReportOpen(true);
+                }}
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 border border-gold/50 bg-gold/10 px-3 font-display text-xs font-bold text-gold hover:bg-gold hover:text-bg"
+              >
+                <FileText className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{t("Scouting Report")}</span>
+              </button>
+            </div>
           )}
         </header>
 
@@ -2850,6 +2925,14 @@ export function ScrimDashboardView({
             advanced={advancedStats}
             periodDiff={modalPeriodDiff}
             heroMap={heroMap}
+          />
+        </Suspense>
+      )}
+      {!__DRAFT_ONLY__ && shareOpen && shareCardData && (
+        <Suspense fallback={null}>
+          <ScrimShareModal
+            data={shareCardData}
+            onClose={() => setShareOpen(false)}
           />
         </Suspense>
       )}

@@ -1,4 +1,4 @@
-import { ArrowRight, Bot, History, PlusCircle, RotateCcw, Shuffle, Sparkles, Trophy, Undo2 } from "lucide-react";
+import { ArrowRight, Bot, History, PlusCircle, RotateCcw, Share2, Shuffle, Sparkles, Trophy, Undo2 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deleteJson, getJson, isAbortError, putJson } from "../api/client";
 import { useDraft } from "../hooks/useDraft";
@@ -47,6 +47,9 @@ import { LaneIcon } from "./LaneIcon";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { TeamColumn } from "./TeamColumn";
 
+const DraftShareModal = lazy(() =>
+  import("./DraftShareModal").then((m) => ({ default: m.DraftShareModal })),
+);
 const PracticeHistoryModal = lazy(() =>
   import("./PracticeHistoryModal").then((m) => ({ default: m.PracticeHistoryModal })),
 );
@@ -534,7 +537,7 @@ function PracticeRound({
       ...prev,
       previousEstimates: { ...prev.previousEstimates, [gameNumber]: playerEstimate },
     }));
-    draft.recordGameToSeries(nextSide !== playerSide);
+    draft.recordGameToSeries({ swapAfter: nextSide !== playerSide });
   }
 
   function handleLoadHistoryEntry(entry: PracticeHistoryEntry) {
@@ -1116,8 +1119,9 @@ function PracticeReview({
   previousEstimates,
   onNextGame,
 }: PracticeReviewProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [nextSide, setNextSide] = useState<Side>(playerSide);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const stepHeroes = heroesByStep(draft);
   const { history } = reconstructDraftHistory(draft);
   const playerPicks = CANONICAL_DRAFT_STEPS.filter((step) => step.side === playerSide && step.action === "pick");
@@ -1128,6 +1132,37 @@ function PracticeReview({
     playerEstimate !== null ? (playerSide === "blue" ? playerEstimate : 100 - playerEstimate) : 50;
   const redWin = 100 - blueWin;
   const playerFavoured = playerEstimate !== null && playerEstimate >= 50;
+  const shareCardData = useMemo(
+    () => ({
+      mode: "practice" as const,
+      blueTeamName: t(playerSide === "blue" ? "คุณ" : "AI"),
+      redTeamName: t(playerSide === "red" ? "คุณ" : "AI"),
+      blueBans: draft.blueBans,
+      redBans: draft.redBans,
+      bluePicks: draft.bluePicks,
+      redPicks: draft.redPicks,
+      pickLanes: draft.pickLanes,
+      blueWinRate: playerEstimate !== null ? blueWin : null,
+      gameLabel: t("เกม {0} จาก {1}", gameNumber, gameCount),
+      heroMap: draft.heroMap,
+      language,
+    }),
+    [
+      blueWin,
+      draft.blueBans,
+      draft.bluePicks,
+      draft.heroMap,
+      draft.pickLanes,
+      draft.redBans,
+      draft.redPicks,
+      gameCount,
+      gameNumber,
+      language,
+      playerEstimate,
+      playerSide,
+      t,
+    ],
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -1164,23 +1199,38 @@ function PracticeReview({
             </div>
           </div>
 
-          {playerEstimate !== null && (
-            <div className="w-full max-w-xs space-y-1 sm:w-64">
-              <div className="flex items-center justify-between font-mono text-xs font-bold tabular-nums">
-                <span className="text-blue">
-                  {t(playerSide === "blue" ? "คุณ" : "AI")} · {blueWin.toFixed(1)}%
-                </span>
-                <span className="text-red">
-                  {redWin.toFixed(1)}% · {t(playerSide === "red" ? "คุณ" : "AI")}
-                </span>
+          <div className="flex flex-wrap items-center gap-3">
+            {playerEstimate !== null && (
+              <div className="w-full max-w-xs space-y-1 sm:w-64">
+                <div className="flex items-center justify-between font-mono text-xs font-bold tabular-nums">
+                  <span className="text-blue">
+                    {t(playerSide === "blue" ? "คุณ" : "AI")} · {blueWin.toFixed(1)}%
+                  </span>
+                  <span className="text-red">
+                    {redWin.toFixed(1)}% · {t(playerSide === "red" ? "คุณ" : "AI")}
+                  </span>
+                </div>
+                <div className="relative flex h-2 w-full overflow-hidden bg-panel-2">
+                  <div className="h-full bg-gradient-to-r from-blue-deep to-blue" style={{ width: `${blueWin}%` }} />
+                  <div className="h-full flex-1 bg-gradient-to-l from-red-deep to-red" />
+                </div>
               </div>
-              <div className="relative flex h-2 w-full overflow-hidden bg-panel-2">
-                <div className="h-full bg-gradient-to-r from-blue-deep to-blue" style={{ width: `${blueWin}%` }} />
-                <div className="h-full flex-1 bg-gradient-to-l from-red-deep to-red" />
-              </div>
-            </div>
-          )}
+            )}
+            <button
+              type="button"
+              onClick={() => setIsShareModalOpen(true)}
+              className={`${BUTTON_CLASS} border-gold/50 bg-gold/10 text-gold hover:bg-gold hover:text-bg`}
+            >
+              <Share2 className="size-3.5 shrink-0" aria-hidden="true" />
+              <StableButtonLabel message="แชร์รูป" />
+            </button>
+          </div>
         </div>
+        {isShareModalOpen && (
+          <Suspense fallback={null}>
+            <DraftShareModal data={shareCardData} onClose={() => setIsShareModalOpen(false)} />
+          </Suspense>
+        )}
 
         {/* Next Game Action Bar */}
         {gameNumber < gameCount && (

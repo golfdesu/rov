@@ -43,6 +43,12 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
 6. **Retired Controls, Telemetry Caveats & Owner Identity**:
    - **No Lookahead UI Toggle (`useLookahead`)**: The frontend UI button/toggle to enable `useLookahead` was retired and removed; there is no `setUseLookahead` control anywhere in the React UI. Remaining `predict_lookahead_count` telemetry events come solely from legacy saved `user_draft_states` sessions that still hold `"useLookahead": true` — **never** suggest adding, moving, or fixing UI discoverability for a Lookahead button.
    - **Owner / Admin Accounts (`@chayanin5392`, `@golfdesu`)**: `@chayanin5392` is the primary admin account and `@golfdesu` is the owner's secondary/test account. Their test orders, promo claims, and feedback rows in SQLite must be excluded from external customer counts.
+7. **Draft Result Dialog (development)**:
+   - The last live pick schedules `FinishGameModal` after 1.8 seconds. Opening the dialog manually cancels the pending timer.
+   - Winner selection tracks the actual series team on the chosen side. Save records the result and keeps the board. Save & Next advances with Global Bans. Later leaves the completed draft available for saving. Game 7 offers Save and Later.
+8. **PNG Share Cards (development)**:
+   - `DraftShareModal` and `draftShareCard.ts` render Draft Board, Draft vs AI, and history cards at 1200 × 1500. `hero_cards.json` maps pick artwork to `/cards/`, and `hero_images.json` supplies avatars while the hero catalog is loading.
+   - `ScrimShareModal` and `scrimShareCard.ts` render the selected Analysis scope. Team cards include game-by-game win rates and opponent records. Tournament cards show blue-side rates and lane matchups.
 
 ---
 

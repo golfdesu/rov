@@ -134,7 +134,7 @@ const THREAT: Record<AlertKind, string> = {
 };
 
 const SECTION = "grid min-w-0 content-start gap-2 border border-line bg-bg px-3 py-2.5";
-const SECTION_TITLE = "font-display text-xs font-bold text-gold";
+const SECTION_TITLE = "font-display text-base leading-snug font-bold text-gold";
 
 function CoachBriefCard({
   request, draftKey, quota, accountId, onOpenAuthModal,
@@ -204,7 +204,7 @@ function CoachBriefCard({
     <section className={`${SECTION} border-gold/35`}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         {brief ? (
-          <h3 aria-live="polite" className="flex min-w-0 items-center gap-1.5 font-display font-bold text-gold">
+          <h3 aria-live="polite" className={`flex min-w-0 items-center gap-1.5 ${SECTION_TITLE}`}>
             <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 wrap-anywhere">{brief.headline}</span>
           </h3>
@@ -218,16 +218,16 @@ function CoachBriefCard({
           <a href="/plans" onClick={(event) => {
             handleSpaLinkClick(event, "/plans");
             if (event.defaultPrevented) onOpenAuthModal?.();
-          }} className="inline-flex min-h-8 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-gold focus-visible:outline-2 focus-visible:outline-gold">
+          }} className="inline-flex min-h-8 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-bold text-gold focus-visible:outline-2 focus-visible:outline-gold">
             {t("ให้โค้ช AI สรุปสั้น")}
-            <span className="border border-gold/50 bg-gold/10 px-1.5 py-0.5 text-[10px]">Pro</span>
+            <span className="border border-gold/50 bg-gold/10 px-1.5 py-0.5 text-xs">Pro</span>
           </a>
         )}
-        {quota.daily_limit > 0 && <span className="text-xs text-muted">{t("เหลือ {0}/{1} ครั้งวันนี้", remaining, quota.daily_limit)}</span>}
+        {quota.daily_limit > 0 && <span className="text-muted">{t("เหลือ {0}/{1} ครั้งวันนี้", remaining, quota.daily_limit)}</span>}
       </div>
-      {error && <p role="status" className="text-xs text-warn">{errorText()}</p>}
+      {error && <p role="status" className="text-warn">{errorText()}</p>}
       {brief && (
-        <dl className="grid min-w-0 gap-2 text-xs leading-relaxed">
+        <dl className="grid min-w-0 gap-2">
           {COACH_BRIEF_FIELDS.map(([field, label]) => (
             <div key={field} className="min-w-0 wrap-anywhere">
               <dt className="font-bold text-muted">{t(label)}</dt>
@@ -281,14 +281,14 @@ export function DraftGamePlanPanel({
     <section aria-labelledby={titleId} aria-busy={active === null}
       className="flex min-h-0 min-w-0 flex-1 flex-col border border-line bg-panel">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-line px-2.5 py-2 sm:px-3">
-        <h2 id={titleId} className="inline-flex items-center gap-1.5 font-display text-sm font-bold text-ink">
+        <h2 id={titleId} className="inline-flex items-center gap-1.5 font-display text-base font-bold text-ink">
           <ClipboardList className="size-4 shrink-0 text-gold" aria-hidden="true" />
           {t("แผนการเล่น")}
         </h2>
         <div role="group" aria-label={t("เลือกฝั่งที่ต้องการดู")} className="inline-flex gap-1">
           {(["blue", "red"] as const).map((value) => (
             <button key={value} type="button" aria-pressed={side === value} onClick={() => setSide(value)}
-              className={`min-h-7 border px-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-gold ${
+              className={`min-h-8 border px-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-gold ${
                 side !== value ? "border-line text-muted hover:text-ink"
                   : value === "blue" ? "border-blue/65 bg-blue/15 text-blue" : "border-red/65 bg-red/15 text-red"
               }`}>
@@ -307,7 +307,7 @@ export function DraftGamePlanPanel({
               className="min-h-8 border border-line-strong px-3 text-ink">{t("ลองอีกครั้ง")}</button>
           </div>
         ) : (
-          <div className="grid min-w-0 gap-2 text-xs leading-relaxed text-ink">
+          <div className="grid min-w-0 gap-2 text-sm leading-relaxed wrap-anywhere text-ink">
             {plan.coach_brief && (
               <CoachBriefCard
                 key={`${coachAccountId}:${plan.coach_brief.daily_limit > 0}:${briefDraftKey}`}

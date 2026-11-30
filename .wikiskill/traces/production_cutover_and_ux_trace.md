@@ -65,3 +65,10 @@ Distilled lessons from `CHANGELOG.md` and `docs/PRODUCTION_RELEASES.md` covering
 
 - Stripe webhook retries reuse the order deduplication key. Team invite updates keep the existing notification while the invite remains active. A new invite after revocation or expiry receives a new notice. Expiry reminders recheck the pass under a SQLite write lock before inserting.
 - Coach Brief admission reserves usage and the cache key in one SQLite transaction. A failed request clears the lease and retains its usage charge because the provider may have completed the request. The Phase 1 renderer remains usable even when the provider fails.
+
+## 8. Draft Results, Share Cards, and Full-Stack Verification (2026-11-30, development)
+
+- Separating winner selection from the save action lets players review their draft and export a card from the completed board. The result prompt waits 1.8 seconds after the final pick, and Save & Next carries the recorded picks forward as Global Bans.
+- PNG exports previously lost ban portraits when opened before the hero catalog loaded. The renderer now falls back to the local avatar manifest. Practice history retains valid 50% estimates, and Analysis exports reflect the selected opponents and date scope.
+- Regression checks reproduced both Checkout cancellation and session attachment orders using a mocked Stripe client. A separate browser test verified that a failed history clear preserves the saved games.
+- A Service Worker test recorded zero fetch calls across 100 warm reads of immutable assets. The previous implementation issued 100 fetch calls for the same reads.

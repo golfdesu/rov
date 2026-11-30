@@ -43,7 +43,7 @@ What each script verifies:
   - **Touch Target Floor (WCAG 2.2 AA)**: Every visible button, link, and `<select>` maintains height/width `>= 24px`.
   - **Mobile Modal Ergonomics**: Opening `GlobalBanModal` on `375x667` never auto-focuses search inputs (`activeElement.tagName !== "INPUT"`) and keeps footer actions inside the viewport.
   - **Portal Confirmations**: Rejects native `window.confirm()`/`alert()` dialogs and confirms `ConfirmDialog` (`createPortal(..., document.body)`) is clickable above blurred headers and chamfered modals.
-  - **Explicit Side Control**: Finishing a completed 10-pick game with a winner advances `gameNumber` without auto-swapping `blueSideTeam`.
+  - **Finish Game Actions**: Verify that choosing a winner leaves history untouched, Later preserves the completed board, and Save keeps the current game. Save & Next advances `gameNumber` without auto-swapping `blueSideTeam`.
 
 ---
 
