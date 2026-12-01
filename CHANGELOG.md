@@ -27,6 +27,115 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-01 08:45 (UTC+7) — Match Share Card Hero Proportions
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Use the same 3:5 hero portrait ratio for series and single-game cards. Expand the series rows to fit the taller portraits while keeping their width and spacing.
+
+### 🧪 Verification
+- Verified Bo7 previews at 1200 × 1849 with series context and 1200 × 1816 with names hidden. The layout remains stable when bans are toggled.
+- Passed frontend lint, build, asset checks, and the English copy audit with zero missing keys.
+
+## 📅 2026-12-01 08:43 (UTC+7) — Redesign Series Share Cards
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Share the single-game splash artwork loader and use chamfered hero portraits with lane captions on series cards.
+- Put compact ban avatars beside each side badge and keep row height fixed when bans are hidden. Add a central game badge, gold winner markers, and a series scoreboard with a leader accent.
+- Keep Team A on the left through side swaps and preserve the default name privacy for Team History.
+
+### 🧪 Verification
+- Rendered 16 combinations across one, three, five, and seven games with and without bans in Personal and Team History modes. Confirmed all expected artwork drew successfully and verified avatar fallback after a failed splash request.
+- Verified the Thai mobile and English desktop Bo7 previews in Playwright. The PNG measures 1200 × 1652 with series context and 1200 × 1619 with names hidden.
+- Compared single-game PNG hashes before and after the loader refactor. The fixture output is byte-identical.
+- Passed 209 Python tests, frontend lint and build, and the copy audit with zero missing keys.
+
+## 📅 2026-12-01 08:23 (UTC+7) — Export Series Share Cards
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Added a Share Series action in Personal and Team Draft History. Export up to seven games into one 1200 px wide PNG with per-game sides, picks, bans, winners, and the series score.
+- Keep Team A on the left through side swaps. Make bans optional and hide team, series, tournament, and game names by default for Team History exports.
+- Share the canvas helpers and preview, clipboard, native share, and download controls with the single-game share card.
+
+### 🧪 Verification
+- Passed 209 Python tests, Ruff, frontend lint and build, and the copy audit with zero missing English keys.
+- Verified Bo7 exports in Personal and Team History at 390 × 844 in Thai and 1366 × 768 in English, including privacy and ban toggles, PNG download, and single-game preview.
+- Verified the renderer for one through seven games with catalog avatars and the extra-game badge on an eight-record fixture.
+
+## 📅 2026-12-01 08:08 (UTC+7) — Add Series to Existing Tournaments
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Let users add multiple series to an existing tournament from Draft History. Exclude series already assigned to the selected tournament from the checklist count.
+- Block case-insensitive duplicate names across bulk assignment, single-series assignment, and new series. Offer a shortcut to reuse the matching tournament.
+
+### 🧪 Verification
+- Passed 209 Python tests, frontend lint and build, and the copy audit with zero missing English keys.
+- Added a Playwright regression covering bulk assignment, duplicate names, and stable button width at 390 × 844 and 1366 × 768. Checked single-series assignment and the new-series form in Chromium.
+
+## 📅 2026-12-01 07:34 (UTC+7) — Fix Coach Brief Quotas and Inbox Refresh
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Increased the Coach Brief token budget and trim long fields before validation. Accept a complete response even when the provider reports its token limit.
+- Refund account quota on provider failures while retaining the cooldown and global spend cap. Reset both quotas at Bangkok midnight and prune brief cache entries after 30 days.
+- Refresh the inbox when the tab returns to view and every five minutes while it stays visible, preserving the current feed and read state.
+- Send team pass expiry reminders and hide revoked or expired invitations. Show only the latest invitation after resending.
+
+### 🧪 Verification
+- Passed 209 Python tests with a mocked Gemini provider, frontend lint and build, and the English copy audit with zero missing keys.
+- Verified refresh throttling, visible-tab polling, and unread state in Chromium.
+
+## 📅 2026-12-01 07:18 (UTC+7) — Clarify RoV Coaching Copy
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- State favorable and unfavorable lane matchups explicitly and name both heroes in crowd-control chains.
+- Use natural Thai RoV terms for teamfights, late game, counters, and the first Dragon or Dark Slayer. Update the matching English copy.
+
+### 🧪 Verification
+- Passed 15 game-plan and inbox tests, Ruff, frontend lint and build, and the English copy audit.
+- Verified both matchup labels flip with team perspective and the combo names render in Thai and English at 390 × 844 and 1366 × 768.
+
+## 📅 2026-12-01 07:08 (UTC+7) — Add Early Macro to the Post-Draft Game Plan
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Added bilingual calls for mid priority, river 3v3s, jungle invades, and the first objective, with status badges and hero portraits.
+- Cache level-one hero profiles in memory from the existing catalogs. Use catalog base stats when the optional status file is absent.
+- Include the four calls in Coach Brief facts and bump the server and browser cache version to 3.
+
+### 🧪 Verification
+- Passed 204 Python tests, Ruff, frontend lint and build, and copy and UX audits. Checked the new section in Thai and English at 390 × 844 and 1366 × 768.
+- Verified all 130 profiles load without the optional status file and that changing perspective flips the early invade and river calls on the regression draft.
+
+## 📅 2026-12-01 06:55 (UTC+7) — Polish the Post-Draft Game Plan
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Updated Thai RoV coaching and threat copy with matching English text. Added 20 px hero portraits to combos, lane matchups, and alerts.
+- Show custom team names on the perspective controls with truncation for narrow layouts.
+- Preserve manual lane assignments, resolve unique primary lanes, and use the predictor's lane probabilities for remaining picks. Conflicting manual assignments in existing drafts remain unresolved.
+- Include both five-hero lineups and alert-specific counter-item hints in Coach Brief requests. Version the server cache and browser brief key for the new context.
+
+### 🧪 Verification
+- Checked the live Game Plan API and panel in Chromium at 390 × 844 in Thai and 1280 × 800 in English. Verified portrait sizing, team-name truncation, perspective switching, and horizontal overflow.
+- Added a flex lane regression and checked Coach Brief requests for both perspectives with a mocked provider.
+- Passed all 14 full-stack audit checks, including the Python test suite, frontend lint and build, and zero missing English translations.
+
+## 📅 2026-12-01 06:55 (UTC+7) — Make Lane and Hero Edits Undoable
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Record manual lane assignments and hero replacements as draft actions. Undo and Redo restore the hero and lane together without advancing the draft.
+- Persist lane assignments in draft history snapshots and support older snapshots without lane data.
+
+### 🧪 Verification
+- Verified lane changes, hero replacements, Undo, Redo, and recovery after a page reload in Chromium.
+- Added a sync schema regression for legacy, empty, and assigned lane snapshots.
+
 ## 📅 2026-11-30 15:34 (UTC+7) — Prepare the Draft and Share Card Commit
 **Agent:** Codex / GPT-6
 

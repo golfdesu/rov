@@ -1,17 +1,24 @@
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from src import api
+from src import api, game_plan
 from src.api import app
 from src.config import config
-from src.db import SESSION_COOKIE_NAME, RateLimiter, UserDatabase
-from src.schemas import GamePlanResponse
+from src.db import (
+    COACH_BRIEF_CACHE_TTL_SECONDS,
+    SESSION_COOKIE_NAME,
+    RateLimiter,
+    UserDatabase,
+    coach_brief_quota_window,
+)
+from src.schemas import GamePlanRequest, GamePlanResponse
 
 
 def test_inbox_broadcasts_private_replies_and_read_state(tmp_path, monkeypatch):
@@ -158,6 +165,106 @@ def test_game_plan_validation_keeps_legacy_bans_and_handles_lane_conflicts():
     assert mid == {"lane": "Mid", "ally": None, "enemy": "Aleister", "edge": "unassigned"}
 
 
+def test_game_plan_assigns_flex_picks_to_open_lanes_and_preserves_manual_picks():
+    client = TestClient(app)
+    payload = {
+        **DRAFT,
+        "blue_picks": ["Airi", "Yena", "Krixi", "Violet", "Lumburr"],
+        "pick_lanes": {hero: DRAFT["pick_lanes"][hero] for hero in DRAFT["red_picks"]},
+    }
+    assert api.predictor.draft_primary_lane("Airi") == api.predictor.draft_primary_lane("Yena") == "DS_Lane"
+    inferred = client.post("/draft/game-plan", json=payload)
+    assert inferred.status_code == 200, inferred.text
+    assert {row["lane"]: row["ally"] for row in inferred.json()["lanes"]} == {
+        "DS_Lane": "Yena",
+        "Jungle": "Airi",
+        "Mid": "Krixi",
+        "Dragon_Lane": "Violet",
+        "Roam": "Lumburr",
+    }
+    reversed_picks = {**payload, "blue_picks": payload["blue_picks"][::-1]}
+    assert client.post("/draft/game-plan", json=reversed_picks).json() == inferred.json()
+
+    manual = client.post(
+        "/draft/game-plan", json={**payload, "pick_lanes": {**payload["pick_lanes"], "Airi": "DS_Lane"}}
+    )
+    assert manual.status_code == 200, manual.text
+    assert [row["ally"] for row in manual.json()["lanes"]] == ["Airi", "Yena", "Krixi", "Violet", "Lumburr"]
+
+
+def test_macro_profile_uses_level_one_stats_and_excludes_ultimate():
+    hero = {
+        "name": "Fixture",
+        "attack_range": "Ranged",
+        "primary_role": "Mage",
+        "base_stats": {"max_hp": 3000, "attack_damage": 160, "armor": 130},
+    }
+    skill = {"slot": "Skill 1", "type": "Magic / AoE", "damage_type": "magic", "base_damage": [400, 1000]}
+    ultimate = {**skill, "slot": "Ultimate", "type": "True / AoE / Stun", "base_damage": [9999]}
+    form_skill = {**ultimate, "slot": "Skill 4", "level_slot": "Ultimate"}
+    fallback = game_plan._score_hero_macro(hero, [skill], {}, {})
+    assert fallback == game_plan._score_hero_macro(hero, [skill, ultimate, form_skill], {}, {})
+    status = {"hp": 3900}
+    profile = game_plan._score_hero_macro(hero, [skill], status, {})
+    assert profile.skirmish_lv1_2 > fallback.skirmish_lv1_2
+    assert profile.waveclear_lv1 == fallback.waveclear_lv1
+    assert all(
+        0 <= score <= 10
+        for score in (profile.waveclear_lv1, profile.skirmish_lv1_2, profile.invade_power, profile.objective_burn)
+    )
+
+
+def test_early_macro_calls_flip_for_a_late_jungle_matchup():
+    blue_picks = ["Airi", "Ryoma", "Krixi", "Violet", "Ormarr"]
+    red_picks = ["Maloch", "Zill", "Aleister", "Hayate", "Helen"]
+    payload = {
+        "blue_picks": blue_picks,
+        "red_picks": red_picks,
+        "pick_lanes": dict(zip(blue_picks + red_picks, game_plan.LANES * 2, strict=True)),
+        "lang": "en",
+    }
+    client = TestClient(app)
+    expected_kinds = ["mid_prio", "river_control", "jungle_invade", "first_objective"]
+    for side, expected in (("blue", "advantage"), ("red", "caution")):
+        result = client.post("/draft/game-plan", json={**payload, "perspective": side})
+        assert result.status_code == 200, result.text
+        calls = result.json()["early_macro"]
+        assert [call["kind"] for call in calls] == expected_kinds
+        for call in calls:
+            assert call["status"] in {"advantage", "caution", "even"}
+            assert call["headline"] and call["detail"]
+            assert call["heroes"] and set(call["heroes"]) <= set(blue_picks + red_picks)
+        assert all(call["status"] == expected for call in calls if call["kind"] in {"river_control", "jungle_invade"})
+        assert calls[1]["heroes"] == (["Krixi", "Ryoma", "Ormarr"] if side == "blue" else ["Aleister", "Zill", "Helen"])
+
+    conflicting = {**payload, "pick_lanes": {**payload["pick_lanes"], "Airi": "Mid"}}
+    result = client.post("/draft/game-plan", json=conflicting)
+    assert result.status_code == 200, result.text
+    assert all(
+        call["status"] == "caution" and "unclear lane" in call["detail"] for call in result.json()["early_macro"]
+    )
+
+
+def test_coach_cache_key_includes_macro_facts_and_prompt_version(monkeypatch):
+    args = (
+        GamePlanRequest(**DRAFT),
+        api.predictor,
+        config.paths.heroes_json_path,
+        config.paths.hero_skills_json_path,
+        "test-model",
+    )
+    key, facts = game_plan.coach_brief_facts(*args)
+    assert len(facts.early_macro) == 4
+    assert game_plan.COACH_PROMPT_VERSION == 4
+    with monkeypatch.context() as patch:
+        patch.setattr(game_plan, "COACH_PROMPT_VERSION", 3)
+        legacy, legacy_facts = game_plan.coach_brief_facts(*args)
+        assert legacy != key and legacy_facts == facts
+    monkeypatch.setattr(game_plan, "_build_early_macro", lambda *_: [])
+    without_macro, updated = game_plan.coach_brief_facts(*args)
+    assert without_macro != key and updated.early_macro == []
+
+
 def _account_client(db: UserDatabase, name: str) -> tuple[int, TestClient]:
     user = db.register_user(name, "test-password")
     client = TestClient(app, cookies={SESSION_COOKIE_NAME: db.create_session(user.id)})
@@ -213,8 +320,17 @@ def test_invite_notifies_once_per_active_invite_and_can_be_resent(tmp_path, monk
     assert "Manage Team" in messages[0]["body"]
     assert owner.get("/inbox").json()["messages"] == []
     db.manage_team_member(owner_id, invitee_id, revoke_invite=True)
+    assert invitee.get("/inbox").json() == {"messages": [], "unread_count": 0}
     db.invite_team_member(owner_id, "inbox_invitee")
-    assert len(invitee.get("/inbox").json()["messages"]) == 2
+    resent = invitee.get("/inbox").json()["messages"]
+    assert len(resent) == 1 and resent[0]["id"] != messages[0]["id"]
+    with db._connect() as conn:
+        conn.execute("UPDATE team_invites SET expires_at = ? WHERE user_id = ?", (int(time.time()) - 1, invitee_id))
+    assert invitee.get("/inbox").json()["messages"] == []
+
+    db.invite_team_member(owner_id, "inbox_invitee")
+    db.respond_to_team_invite(invitee_id, owner_id, True)
+    assert len(invitee.get("/inbox").json()["messages"]) == 1
 
 
 def test_expiry_reminder_window_promo_and_deduplication(tmp_path, monkeypatch):
@@ -236,6 +352,28 @@ def test_expiry_reminder_window_promo_and_deduplication(tmp_path, monkeypatch):
     _set_pass(db, paid_id, "pro", now + 3 * 86400 - 60)
     assert len(paid.get("/inbox").json()["messages"]) == 2
     assert promo.get("/inbox?guest=true").json()["messages"] == []
+
+
+def test_team_member_gets_one_expiry_reminder_for_owners_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "team-expiry-inbox.db")
+    db = api.get_user_db()
+    owner_id, _ = _account_client(db, "inbox_pass_owner")
+    member_id, member = _account_client(db, "inbox_pass_member")
+    now = int(time.time())
+    _set_pass(db, owner_id, "duo", now + 5 * 86400)
+    db.invite_team_member(owner_id, "inbox_pass_member")
+    db.respond_to_team_invite(member_id, owner_id, True)
+    assert [m["category"] for m in member.get("/inbox").json()["messages"]] == ["direct"]
+
+    _set_pass(db, owner_id, "duo", now + 3600)
+    _set_pass(db, member_id, "pro", now + 5 * 86400)
+    assert [m["category"] for m in member.get("/inbox").json()["messages"]] == ["direct"]
+    _set_pass(db, member_id, "pro", now - 1)
+    for _ in range(3):
+        reminders = [m for m in member.get("/inbox").json()["messages"] if m["category"] == "billing"]
+        assert len(reminders) == 1
+        assert "Duo access via @inbox_pass_owner" in reminders[0]["body"]
+        assert "สิทธิ์ทีม Duo จาก @inbox_pass_owner" in reminders[0]["body_th"]
 
 
 def test_inbox_migration_preserves_existing_messages(tmp_path):
@@ -274,15 +412,16 @@ def coach_setup(tmp_path, monkeypatch):
     clock = SimpleNamespace(now=int(time.time()))
     monkeypatch.setattr(api, "time", SimpleNamespace(time=lambda: clock.now))
     http_calls = []
-    mock = SimpleNamespace(timeout=False)
+    mock = SimpleNamespace(timeout=False, finish_reason="STOP", content=json.dumps(MOCK_BRIEF), elapsed=0)
 
     def provider(request):
         http_calls.append(request)
+        clock.now += mock.elapsed
         if mock.timeout:
             raise httpx.ReadTimeout("Mock network timeout", request=request)
         return httpx.Response(
             200,
-            json={"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(MOCK_BRIEF)}]}}]},
+            json={"candidates": [{"finishReason": mock.finish_reason, "content": {"parts": [{"text": mock.content}]}}]},
         )
 
     client_type = httpx.AsyncClient
@@ -328,10 +467,24 @@ def test_coach_access_grounding_and_cache(coach_setup, monkeypatch):
     assert outbound.headers["x-goog-api-key"] == "mock-provider-key"
     body = json.loads(outbound.content)
     assert body["generationConfig"]["responseMimeType"] == "application/json"
+    assert body["generationConfig"]["maxOutputTokens"] == 1024
     assert body["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "minimal"}
     assert "English" in body["systemInstruction"]["parts"][0]["text"]
     sent_facts = json.loads(body["contents"][0]["parts"][0]["text"])
-    assert set(sent_facts) == set(GamePlanResponse.model_fields)
+    assert set(sent_facts) == set(GamePlanResponse.model_fields) | {"ally_heroes", "enemy_heroes", "counter_item_hints"}
+    assert sent_facts["ally_heroes"] == sorted(DRAFT["blue_picks"])
+    assert sent_facts["enemy_heroes"] == sorted(DRAFT["red_picks"])
+    assert [call["kind"] for call in sent_facts["early_macro"]] == [
+        "mid_prio",
+        "river_control",
+        "jungle_invade",
+        "first_objective",
+    ]
+    assert sent_facts["counter_item_hints"] == {
+        "anti_heal": ["Curse of Death", "Tome of the Reaper"],
+        "cleanse": ["Support Cleanse item (team cleanse)", "Purify (self cleanse)"],
+    }
+    assert set(sent_facts["counter_item_hints"]) <= {alert["kind"] for alert in sent_facts["alerts"]}
     assert "coach_pro" not in outbound.content.decode()
 
     swapped_order = {
@@ -346,6 +499,12 @@ def test_coach_access_grounding_and_cache(coach_setup, monkeypatch):
     assert free.post(COACH_URL, json=swapped_order).status_code == 403
     assert len(calls) == 1
 
+    red = duo.post(COACH_URL, json={**DRAFT, "lang": "en", "perspective": "red"})
+    assert red.status_code == 200, red.text
+    sent_facts = json.loads(json.loads(calls[1].content)["contents"][0]["parts"][0]["text"])
+    assert sent_facts["ally_heroes"] == sorted(DRAFT["red_picks"])
+    assert sent_facts["enemy_heroes"] == sorted(DRAFT["blue_picks"])
+
 
 def test_coach_cooldown_caps_timeout_and_fallback(coach_setup, monkeypatch):
     db, clock, calls, mock = coach_setup
@@ -358,8 +517,8 @@ def test_coach_cooldown_caps_timeout_and_fallback(coach_setup, monkeypatch):
     timeout = a.post(COACH_URL, json=DRAFT)
     assert timeout.status_code == 503
     assert timeout.json()["detail"]["code"] == "provider_timeout"
-    assert timeout.json()["detail"]["remaining_today"] == 14
-    assert a.post("/draft/game-plan", json=DRAFT).status_code == 200
+    assert timeout.json()["detail"]["remaining_today"] == 15
+    assert a.post("/draft/game-plan", json=DRAFT).json()["coach_brief"]["remaining_today"] == 15
     cooldown = a.post(COACH_URL, json=DRAFT)
     assert cooldown.status_code == 429 and cooldown.headers["Retry-After"] == "20"
     assert cooldown.json()["detail"]["code"] == "cooldown"
@@ -368,12 +527,66 @@ def test_coach_cooldown_caps_timeout_and_fallback(coach_setup, monkeypatch):
     mock.timeout = False
     clock.now += 20
     retry = a.post(COACH_URL, json=DRAFT)
-    assert retry.status_code == 200 and retry.json()["remaining_today"] == 13
+    assert retry.status_code == 200 and retry.json()["remaining_today"] == 14
     monkeypatch.setattr(config, "coach_brief_global_daily_cap", 2)
     cap = b.post(COACH_URL, json={**DRAFT, "perspective": "red"})
     assert cap.status_code == 503 and cap.json()["detail"]["code"] == "global_limit"
     assert b.post(COACH_URL, json=DRAFT).json()["cached"] is True
     assert len(calls) == 2
+
+
+def test_long_coach_response_is_trimmed_and_complete_max_tokens_is_accepted(coach_setup):
+    db, clock, calls, mock = coach_setup
+    user_id, client = _account_client(db, "coach_long")
+    _set_pass(db, user_id, "pro", clock.now + 86400)
+    mock.finish_reason = "MAX_TOKENS"
+    sentence = "ดันเวฟกลางก่อน แล้วเดินกับโรมเพื่อคุมแม่น้ำ. "
+    mock.content = json.dumps({**MOCK_BRIEF, "headline": "Test headline " * 20, "early_game": sentence * 30})
+
+    response = client.post(COACH_URL, json=DRAFT)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["remaining_today"] == 14
+    brief = result["brief"]
+    assert len(brief["headline"]) <= 160 and brief["headline"].endswith("…")
+    assert len(brief["early_game"]) <= 500 and brief["early_game"].endswith(".")
+    complete_sentences = (len(brief["early_game"]) + 1) // len(sentence)
+    assert brief["early_game"] == (sentence * complete_sentences).strip()
+    assert client.post(COACH_URL, json=DRAFT).json()["brief"] == brief
+    assert len(calls) == 1
+
+
+def test_incomplete_coach_response_refunds_the_reservation_day_across_midnight(coach_setup):
+    db, clock, _, mock = coach_setup
+    user_id, client = _account_client(db, "coach_midnight")
+    reset = coach_brief_quota_window(clock.now)[1]
+    clock.now = reset - 3
+    _set_pass(db, user_id, "pro", reset + 86400)
+    mock.finish_reason = "MAX_TOKENS"
+    mock.content = '{"headline":'
+    mock.elapsed = 4
+
+    response = client.post(COACH_URL, json=DRAFT)
+    assert response.status_code == 503
+    detail = response.json()["detail"]
+    assert detail["code"] == "provider_unavailable"
+    assert detail["remaining_today"] == 15 and detail["reset_at"] == reset + 86400
+    assert db.get_coach_brief_quota(user_id, 15, reset - 3) == (15, reset)
+    assert client.post(COACH_URL, json=DRAFT).json()["detail"]["code"] == "cooldown"
+
+
+def test_coach_quota_windows_reset_at_midnight_bangkok_and_keep_cooldown(tmp_path):
+    db = UserDatabase(tmp_path / "bangkok-quota.db")
+    first = db.register_user("bangkok_first", "worker-password")
+    second = db.register_user("bangkok_second", "worker-password")
+    midnight = int(datetime(2026, 12, 1, 17, tzinfo=timezone.utc).timestamp())
+
+    last = db.reserve_coach_brief(first.id, "before-midnight", 1, 1, midnight - 5)
+    assert last.status == "reserved" and last.reset_at == midnight and last.remaining == 0
+    assert db.get_coach_brief_quota(first.id, 1, midnight) == (1, midnight + 86400)
+    cooldown = db.reserve_coach_brief(first.id, "after-midnight", 1, 1, midnight)
+    assert cooldown.status == "cooldown" and cooldown.retry_after == 15
+    assert db.reserve_coach_brief(second.id, "second-user", 1, 1, midnight).status == "reserved"
 
 
 def test_coach_daily_user_limit_and_expired_cache_leases(coach_setup):
@@ -382,7 +595,8 @@ def test_coach_daily_user_limit_and_expired_cache_leases(coach_setup):
     now = clock.now
     _set_pass(db, user_id, "pro", now + 86400)
     # Seed an existing day's usage through the same atomic reservation path.
-    start = now // 86400 * 86400 + 60
+    reset = coach_brief_quota_window(now)[1]
+    start = reset - 86400 + 60
     for i in range(15):
         reservation = db.reserve_coach_brief(user_id, f"key-{i}", 15, 500, start + i * 20)
         assert reservation.status == "reserved"
@@ -391,10 +605,10 @@ def test_coach_daily_user_limit_and_expired_cache_leases(coach_setup):
     assert capped.status_code == 429
     assert capped.json()["detail"]["code"] == "user_limit"
     assert capped.json()["detail"]["remaining_today"] == 0
-    assert capped.json()["detail"]["reset_at"] == (clock.now // 86400 + 1) * 86400
+    assert capped.json()["detail"]["reset_at"] == reset
     assert calls == []
 
-    next_day = (clock.now // 86400 + 1) * 86400 + 20
+    next_day = reset + 20
     recovered = db.reserve_coach_brief(user_id, "key-0", 15, 500, next_day)
     assert recovered.status == "reserved"
     db.finish_coach_brief("key-0", start, json.dumps(MOCK_BRIEF))
@@ -412,3 +626,29 @@ def test_coach_cache_lease_serializes_across_workers(tmp_path):
         future_b = pool.submit(second.reserve_coach_brief, b.id, "same-draft", 15, 1, now)
     assert {future_a.result().status, future_b.result().status} == {"reserved", "in_progress"}
     assert first.reserve_coach_brief(b.id, "different-draft", 15, 1, now + 20).status == "global_limit"
+
+
+def test_coach_cache_prunes_expired_rows_at_most_hourly(tmp_path):
+    db = UserDatabase(tmp_path / "coach-cache.db")
+    user = db.register_user("coach_cache_owner", "worker-password")
+    now = int(time.time())
+    cutoff = now - COACH_BRIEF_CACHE_TTL_SECONDS
+    with db._connect() as conn:
+        conn.executemany(
+            "INSERT INTO coach_brief_cache (cache_key, brief_json, reserved_at) VALUES (?, ?, ?)",
+            [
+                (key, json.dumps(MOCK_BRIEF), cutoff + skew)
+                for key, skew in (("expired", -1), ("retry", 5), ("aging", 10))
+            ],
+        )
+
+    assert db.reserve_coach_brief(user.id, "retry", 15, 500, now).status == "cached"
+    retry = db.reserve_coach_brief(user.id, "retry", 15, 500, now + 20)
+    assert retry.status == "reserved" and retry.reserved_at == now + 20
+    db.finish_coach_brief("retry", now + 20, json.dumps(MOCK_BRIEF))
+    with db._connect() as conn:
+        assert {row[0] for row in conn.execute("SELECT cache_key FROM coach_brief_cache")} == {"retry", "aging"}
+
+    assert db.reserve_coach_brief(user.id, "retry", 15, 500, now + 3600).status == "cached"
+    with db._connect() as conn:
+        assert {row[0] for row in conn.execute("SELECT cache_key FROM coach_brief_cache")} == {"retry"}

@@ -24,7 +24,7 @@ import urllib.request
 from pathlib import Path
 
 import uvicorn
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Browser, Page, expect, sync_playwright
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 if str(REPO_ROOT) not in sys.path:
@@ -155,6 +155,271 @@ def _audit_menu_and_dom_clipping(page, check_en_leaks: bool = False) -> dict:
     )
 
 
+def _audit_tournament_assignment(page: Page, draft: dict) -> None:
+    session_key = "rov_draft_session_v1:guest"
+    existing = {"id": "qa-rpl-cup", "name": "RPL Cup"}
+    other = {"id": "qa-other-cup", "name": "Other Cup"}
+    games = [
+        {
+            **draft["seriesGames"][0],
+            "id": f"qa-tournament-game-{i}",
+            "seriesId": f"qa-tournament-series-{i}",
+            "seriesTitle": name,
+            "tournament": tournament,
+        }
+        for i, (name, tournament) in enumerate(
+            [("Already assigned", existing), ("Unassigned series", None), ("Series from another cup", other)]
+        )
+    ]
+    labels = {
+        "th": (
+            "ประวัติซีรีส์",
+            "จัดซีรีส์เข้าทัวร์นาเมนต์",
+            "ทัวร์นาเมนต์",
+            "ชื่อทัวร์นาเมนต์",
+            "สร้างทัวร์นาเมนต์",
+            "เพิ่มเข้าทัวร์นี้แทน",
+            "เพิ่มเข้าทัวร์นาเมนต์",
+            "อยู่ในทัวร์นี้แล้ว",
+            "เลือกแล้ว 2 ซีรีส์ (2 เกม)",
+            "ซีรีส์ที่มีทัวร์อยู่แล้วจะย้ายเข้าทัวร์นาเมนต์ที่เลือก",
+        ),
+        "en": (
+            "Series History",
+            "Add series to tournament",
+            "Tournament",
+            "Tournament name",
+            "Create tournament",
+            "Add to this tournament instead",
+            "Add to tournament",
+            "Already in this tournament",
+            "2 series selected (2 games)",
+            "Selected series will move from their current tournaments.",
+        ),
+    }
+    for lang, viewport in (("th", {"width": 390, "height": 844}), ("en", {"width": 1366, "height": 768})):
+        history, title, target, name, create, reuse, add, assigned, count, move = labels[lang]
+        page.set_viewport_size(viewport)
+        page.evaluate(
+            """([key, draft, language]) => {
+                localStorage.setItem(key, JSON.stringify({...draft, updatedAt: Date.now()}));
+                localStorage.setItem('minidraft_language', language);
+            }""",
+            [session_key, {**draft, "seriesGames": games}, lang],
+        )
+        page.reload(wait_until="networkidle")
+        page.get_by_role("button", name=history, exact=True).click()
+        page.get_by_role("button", name=title, exact=True).click()
+        dialog = page.get_by_role("dialog", name=title, exact=True)
+        selector = dialog.get_by_role("combobox", name=target, exact=True)
+
+        selector.select_option(existing["id"])
+        expect(dialog.get_by_role("checkbox", name="Already assigned", exact=False)).to_be_disabled()
+        selector.select_option("+")
+        for name_of_series in ("Already assigned", "Unassigned series", "Series from another cup"):
+            dialog.get_by_role("checkbox", name=name_of_series, exact=False).check()
+        name_input = dialog.get_by_role("textbox", name=name, exact=True)
+        name_input.fill("  rPl cUp  ")
+        expect(name_input).to_have_attribute("aria-invalid", "true")
+        create_button = dialog.get_by_role("button", name=create, exact=True)
+        expect(create_button).to_be_disabled()
+        create_width = create_button.bounding_box()["width"]
+        dialog.get_by_role("button", name=reuse, exact=True).click()
+        expect(selector).to_have_value(existing["id"])
+        expect(dialog.get_by_text(assigned, exact=True)).to_be_visible()
+        expect(dialog.get_by_text(count, exact=True)).to_be_visible()
+        expect(dialog.get_by_text(move, exact=True)).to_be_visible()
+        assert not _audit_viewport_metrics(page)[0], f"Tournament dialog has horizontal overflow ({lang})"
+        assert dialog.evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
+        add_button = dialog.get_by_role("button", name=add, exact=True)
+        assert abs(add_button.bounding_box()["width"] - create_width) < 1
+        add_button.click()
+        dialog.wait_for(state="hidden")
+        page.wait_for_function(
+            """([key, target]) => {
+                const games = JSON.parse(localStorage.getItem(key)).seriesGames;
+                return games.length === 3 && games.every((game) =>
+                    game.tournament?.id === target.id && game.tournament?.name === target.name);
+            }""",
+            arg=[session_key, existing],
+        )
+
+
+def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
+    from src.api import get_user_db
+    from src.db import SESSION_COOKIE_NAME
+
+    db = get_user_db()
+    owner = db.register_user("series_card_owner", "audit-password")
+    member = db.register_user("series_card_member", "audit-password")
+    with db._connect() as conn:
+        conn.execute(
+            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'team_pro', ?)",
+            (owner.id, int(time.time()) + 86400),
+        )
+    db.invite_team_member(owner.id, member.username)
+    db.respond_to_team_invite(member.id, owner.id, True)
+
+    saved = draft["seriesGames"][0]
+    tournament = {"id": "qa-series-cup", "name": "QA Secret Cup"}
+    games = []
+    for number in range(1, 8):
+        side_swapped = number % 2 == 1
+        game = {
+            **saved,
+            "id": f"qa-share-game-{number}",
+            "gameNumber": number,
+            "gameName": f"QA Secret Game {number}",
+            "seriesId": "qa-share-series",
+            "seriesTitle": "QA Secret Series",
+            "tournament": tournament,
+            "blueSideTeam": "B" if side_swapped else "A",
+            "blueTeamName": "QA Secret B" if side_swapped else "QA Secret A",
+            "redTeamName": "QA Secret A" if side_swapped else "QA Secret B",
+            "winner": "A" if side_swapped else "B",
+        }
+        for slot in ("Picks", "Bans"):
+            if side_swapped:
+                game[f"blue{slot}"], game[f"red{slot}"] = saved[f"red{slot}"], saved[f"blue{slot}"]
+        games.append(game)
+
+    assert db.save_team_games(owner.id, owner.id, "team_pro", [game["id"] for game in games], games)["copied"] == 7
+    revision = int(time.time() * 1000)
+    db.save_user_draft_state(member.id, {"seriesGames": games, "updatedAt": revision}, revision)
+    token = db.create_session(member.id)
+    copies = {
+        "th": (
+            "ประวัติซีรีส์",
+            "ประวัติทีม",
+            "แชร์ซีรีส์",
+            "ตัวอย่างการ์ดซีรีส์",
+            "แสดงตัวแบนแต่ละเกม",
+            "แสดงชื่อทีมและซีรีส์",
+            "ปิดหน้าต่าง",
+            "ดาวน์โหลด PNG",
+        ),
+        "en": (
+            "Series History",
+            "Team History",
+            "Share Series",
+            "Series card preview",
+            "Show bans for each game",
+            "Show team and series names",
+            "Close Window",
+            "Download PNG",
+        ),
+    }
+    for lang, viewport in (("th", {"width": 390, "height": 844}), ("en", {"width": 1366, "height": 768})):
+        history, team, share, preview, bans, names, close, download = copies[lang]
+        with browser.new_context(viewport=viewport, service_workers="block") as context:
+            context.add_cookies([{"name": SESSION_COOKIE_NAME, "value": token, "url": base_url}])
+            page = context.new_page()
+            page.set_default_timeout(8000)
+            errors = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+            page.route("**/telemetry/**", lambda route: route.fulfill(status=204))
+            page.add_init_script(f"localStorage.setItem('minidraft_language', {json.dumps(lang)});")
+            page.add_init_script(
+                """(() => {
+                    localStorage.setItem('minidraft_announcement_v2:user:series_card_member',
+                        JSON.stringify({status:'seen', version:'2026-11-25', feedbackSent:true}));
+                    const labels = new WeakMap();
+                    const images = new WeakMap();
+                    const originalText = CanvasRenderingContext2D.prototype.fillText;
+                    const originalDraw = CanvasRenderingContext2D.prototype.drawImage;
+                    const originalEncode = HTMLCanvasElement.prototype.toBlob;
+                    window.shareCardLabels = [];
+                    window.shareCardImages = [];
+                    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
+                        if (!labels.has(this.canvas)) labels.set(this.canvas, []);
+                        labels.get(this.canvas).push({text, x, y});
+                        return originalText.call(this, text, x, y, ...rest);
+                    };
+                    CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
+                        if (!images.has(this.canvas)) images.set(this.canvas, []);
+                        images.get(this.canvas).push(image.src);
+                        return originalDraw.call(this, image, ...args);
+                    };
+                    HTMLCanvasElement.prototype.toBlob = function (...args) {
+                        if (this.width === 1200) {
+                            window.shareCardLabels = labels.get(this) ?? [];
+                            window.shareCardImages = images.get(this) ?? [];
+                        }
+                        return originalEncode.apply(this, args);
+                    };
+                })()"""
+            )
+            page.goto(base_url, wait_until="networkidle")
+            page.get_by_role("button", name=history, exact=True).click()
+            page.get_by_role("button", name=share, exact=True).click()
+            dialog = page.get_by_role("dialog", name=share, exact=True)
+            image = dialog.get_by_role("img", name=preview)
+            expect(dialog.get_by_role("checkbox", name=names)).to_have_count(0)
+            expect(dialog.get_by_role("button", name=download)).to_be_enabled()
+            expect(image).to_have_js_property("naturalWidth", 1200)
+            expect(image).to_have_js_property("naturalHeight", 1849)
+            personal_labels = [item["text"] for item in page.evaluate("window.shareCardLabels")]
+            assert "QA Secret A" in personal_labels and "QA Secret Game 7" in personal_labels
+            dialog.get_by_role("button", name=close).click()
+            expect(dialog).to_be_hidden()
+
+            if lang == "en":
+                page.get_by_role("dialog").get_by_title("Share draft card image").first.click()
+                single = page.get_by_role("dialog", name="Share Draft Card")
+                expect(single.get_by_role("img", name="Draft card preview")).to_have_js_property("naturalHeight", 1500)
+                single.get_by_role("button", name=close).click()
+                expect(single).to_be_hidden()
+
+            page.get_by_role("button", name=team, exact=True).click()
+            page.get_by_role("button", name=share, exact=True).click()
+            expect(image).to_have_js_property("naturalWidth", 1200)
+            expect(image).to_have_js_property("naturalHeight", 1816)
+            expect(dialog.get_by_role("checkbox", name=names)).not_to_be_checked()
+            expect(dialog.get_by_role("checkbox", name=bans)).to_be_checked()
+            labels = page.evaluate("window.shareCardLabels")
+            text = [item["text"] for item in labels]
+            assert all("QA Secret" not in value for value in text)
+            assert [value for value in text if value in {f"G{n}" for n in range(1, 8)}] == [
+                f"G{n}" for n in range(1, 8)
+            ]
+            assert "4 – 3" in text and text.count("WIN") == 7
+            assert "MINI" in text and "DRAFT" in text
+            ban_label = "แบน" if lang == "th" else "Ban"
+            assert text.count(ban_label) == 14
+            drawn_images = page.evaluate("window.shareCardImages")
+            assert sum(src.startswith("blob:") for src in drawn_images) == 70, "Missing splash artwork"
+            assert sum("/avatars/" in src for src in drawn_images) == 56, "Missing ban avatars"
+            red = "แดง" if lang == "th" else "Red"
+            blue = "น้ำเงิน" if lang == "th" else "Blue"
+            assert [item["text"] for item in labels if item["text"] in (red, blue) and item["x"] < 540][:2] == [
+                red,
+                blue,
+            ]
+            assert not _audit_viewport_metrics(page)[0], f"Series share dialog has horizontal overflow ({lang})"
+            assert dialog.evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
+            previous = image.get_attribute("src")
+            dialog.get_by_role("checkbox", name=bans).uncheck()
+            expect(image).not_to_have_attribute("src", previous)
+            expect(image).to_have_js_property("naturalWidth", 1200)
+            expect(image).to_have_js_property("naturalHeight", 1816)
+            assert ban_label not in [item["text"] for item in page.evaluate("window.shareCardLabels")]
+            assert all("/avatars/" not in src for src in page.evaluate("window.shareCardImages"))
+            previous = image.get_attribute("src")
+            dialog.get_by_role("checkbox", name=names).check()
+            expect(image).not_to_have_attribute("src", previous)
+            expect(image).to_have_js_property("naturalWidth", 1200)
+            text = [item["text"] for item in page.evaluate("window.shareCardLabels")]
+            assert "QA Secret Game 7" in text and "QA Secret A" in text and "QA Secret B" in text
+            assert any("QA Secret Cup" in value and "QA Secret Series" in value for value in text)
+            if lang == "en":
+                with page.expect_download() as result:
+                    dialog.get_by_role("button", name=download).click()
+                assert result.value.suggested_filename == "minidraft-series-7g.png"
+                assert result.value.path().read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+            assert not errors, f"Series share console errors ({lang}): {errors}"
+
+
 def main() -> None:
     print("=" * 72)
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
@@ -163,6 +428,9 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmpdir:
         os.environ["ROV_DB_PATH"] = str(Path(tmpdir) / "ux_audit.db")
         os.environ["ROV_COOKIE_SECURE"] = "false"
+        os.environ["ROV_ENV"] = "development"
+        os.environ["STRIPE_SECRET_KEY"] = "sk_test_fixture"
+        os.environ["STRIPE_WEBHOOK_SECRET"] = "whsec_fixture"
 
         from src.api import app
 
@@ -261,7 +529,7 @@ def main() -> None:
                         localStorage.setItem('rov_draft_session_v1:guest', JSON.stringify({
                             stepIndex: 18,
                             blueBans: ['Gildur', 'Kaine', 'Zip', 'Dolia'],
-                            redBans: ['Aya', 'Rouie', 'Ybneth', 'Bonnie'],
+                            redBans: ['Aya', 'Rouie', "Y'bneth", 'Bonnie'],
                             bluePicks: ['Florentino', 'Keera', 'Tulen', 'Capheny', 'Thane'],
                             redPicks: ['Riktor', 'Aoi', 'Krixi', 'Stuart', 'Helen'],
                             pickLanes: {},
@@ -337,6 +605,11 @@ def main() -> None:
                 )
                 assert stored["seriesGames"][0]["winner"] == "A" and stored["stepIndex"] == 0
                 assert set(stored["globalBans"]["teamAUsed"]) == set(stored["seriesGames"][0]["bluePicks"])
+
+                print("[Tournament] Auditing bulk assignment, duplicate names, and layout...")
+                _audit_tournament_assignment(page, stored)
+                print("[Series Share] Auditing PNG exports, side swaps, names, and bans...")
+                _audit_series_share(browser, base_url, stored)
 
                 # 5. Multi-view clipping, overflow & EN localization audit (/analytics)
                 print("[5/5] Auditing Scrim Analytics (th/en clipping & overflow)...")

@@ -48,6 +48,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
    - Winner selection tracks the actual series team on the chosen side. Save records the result and keeps the board. Save & Next advances with Global Bans. Later leaves the completed draft available for saving. Game 7 offers Save and Later.
 8. **PNG Share Cards (development)**:
    - `DraftShareModal` and `draftShareCard.ts` render Draft Board, Draft vs AI, and history cards at 1200 × 1500. `hero_cards.json` maps pick artwork to `/cards/`, and `hero_images.json` supplies avatars while the hero catalog is loading.
+   - `SeriesShareModal` and `seriesShareCard.ts` export up to seven games from Personal or Team Draft History into a 1200 px wide PNG. Rows use the single-game splash artwork loader, inline ban avatars, and a gold marker for each winner. Team A stays on the left through side swaps. Shared history masks team, series, tournament, and game names by default. The modal uses the same preview, copy, download, and native share controls as the single-game card.
    - `ScrimShareModal` and `scrimShareCard.ts` render the selected Analysis scope. Team cards include game-by-game win rates and opponent records. Tournament cards show blue-side rates and lane matchups.
 
 ---

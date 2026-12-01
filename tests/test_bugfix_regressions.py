@@ -37,6 +37,17 @@ def test_sync_schemas_reject_updated_at_above_max_epoch_ms() -> None:
     assert ok_state.updatedAt == MAX_EPOCH_MS
 
 
+def test_draft_session_retains_explicit_undo_lane_overrides() -> None:
+    history = [
+        {"stepIndex": 5, "bluePicks": ["Violet"]},
+        {"stepIndex": 5, "bluePicks": ["Violet"], "pickLanes": {}},
+        {"stepIndex": 5, "bluePicks": ["Violet"], "pickLanes": {"Violet": "Mid"}},
+    ]
+    saved = DraftSessionStateSchema(history=history).model_dump_json()
+    restored = DraftSessionStateSchema.model_validate_json(saved)
+    assert [entry.pickLanes for entry in restored.history] == [None, {}, {"Violet": "Mid"}]
+
+
 def test_fmt_epoch_handles_extreme_timestamps_in_admin_users_report(tmp_path: Path) -> None:
     db = UserDatabase(tmp_path / "app.db")
     uid = _create_user(db, "extreme_ts_user")
