@@ -29,14 +29,20 @@ const isAnnouncementMessage = (message: InboxMessage) =>
 export function InboxModal({ messages, loading, failed, retry, markRead, onOpenFeedback, onClose }: InboxModalProps) {
   const { language, t } = useLanguage();
   const titleId = useId();
-  const [selectedTab, setSelectedTab] = useState<InboxTab | null>(null);
+  const [tabState, setTabState] = useState<{ locked: boolean; value: InboxTab }>(() => ({
+    locked: !loading,
+    value: messages.some((m) => !isAnnouncementMessage(m) && !m.is_read) ? "direct" : "announcements",
+  }));
   const [readFailed, setReadFailed] = useState(false);
   const attempted = useRef<number[]>([]);
   const announcements = messages.filter(isAnnouncementMessage);
   const direct = messages.filter((message) => !isAnnouncementMessage(message));
   const announcementUnread = announcements.filter((message) => !message.is_read).length;
   const directUnread = direct.filter((message) => !message.is_read).length;
-  const activeTab: InboxTab = selectedTab ?? (directUnread > 0 ? "direct" : "announcements");
+  if (!tabState.locked && !loading) {
+    setTabState({ locked: true, value: directUnread > 0 ? "direct" : "announcements" });
+  }
+  const activeTab: InboxTab = tabState.value;
   const visibleMessages = activeTab === "announcements" ? announcements : direct;
   const unreadIds = visibleMessages.filter((message) => !message.is_read).map((message) => message.id);
   const dateFormat = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
@@ -82,7 +88,7 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
                   aria-selected={selected}
                   onClick={() => {
                     setReadFailed(false);
-                    setSelectedTab(tab.id);
+                    setTabState({ locked: true, value: tab.id });
                   }}
                   className={`inline-flex min-h-10 items-center justify-center gap-1.5 border-b-2 px-2 font-display text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:text-sm ${
                     selected
@@ -92,7 +98,7 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
                 >
                   <span>{t(tab.label)}</span>
                   {tab.unread > 0 && (
-                    <span className="min-w-4 rounded-full bg-gold px-1.5 text-center font-mono text-[10px] leading-4 font-bold text-bg">
+                    <span className="min-w-4 rounded-full bg-red px-1.5 text-center font-mono text-[10px] leading-4 font-bold text-white">
                       {tab.unread}
                     </span>
                   )}
