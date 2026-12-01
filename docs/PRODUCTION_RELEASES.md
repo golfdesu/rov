@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `1c2d147` (`main`: Route Admin stats directly to the Admin Dashboard) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-xHU1oPMo.js` (`231.53 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-D5GI6MRi.js` (`208.11 kB`) + `dist-prod/assets/index-C9i2iZ6d.css` (`116.03 kB`), `sw.js`, `icon-192.png` |
+| **Git Base Commit on VM** | `fc159c7` (`main`: Post-Draft Game Plan, Single & Bo1–Bo7 Series Share Cards, In-App Updates/DM Inbox, Multi-Series Tournaments, Draft Save Funnel & Free Pro Shortcut, and Pre-Release Bugfix/Optimization Sweep) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-CdRSmGXw.js` (`243.15 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-Dzn9YaDk.js` (`218.61 kB`) + `dist-prod/assets/index-D8KAgNIn.css` (`119.40 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`7.93 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`74.0 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.81796`, `win_acc = 51.69%`, Trial #31) |
-| **Last Updated** | `2026-11-28 18:49 (UTC+7)` |
+| **Last Updated** | `2026-12-01 18:10 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,16 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-01 18:10 (UTC+7) — Game Plan + Early Macro, Series Share Cards, Inbox, Tournaments & Pre-Release Hardening (`fc159c7`)
+- **Pulled & Rebuilt from `main` (`fc159c7`, fast-forward from `1c2d147`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261201-predeploy` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `fc159c7`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched; `ROV_GEMINI_API_KEY` intentionally unset with the AI Coach Brief UI button removed).
+  - Shipped **Post-Draft Game Plan Phase 1 + Early Macro Lv 1–4**, **Single & Bo1–Bo7 Series Share Cards** (`/cards/*.jpg` + `hero_cards.json` + in-memory decoded cache + iOS/WebKit `decode()` & deferred export revocation), **In-App Updates/DM Inbox & Admin Reply**, **Multi-Series Tournament Assignment & Duplicate Guard**, **Draft Save Funnel PostHog Tracking & Red-Side Practice Fix**, **Free Pro History/Cap Shortcut & Guest Login Redirect**, and **Auth/Billing/Backend Hardening**.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-CdRSmGXw.js` (`243.15 kB`), `DraftGamePlanPanel-BAzmpKYk.js` (`9.39 kB`), `SeriesShareModal-DRjDUMjn.js` (`7.37 kB`), and `dist-prod/assets/index-D8KAgNIn.css` (`119.40 kB`).
+- **Verification:** Pre-release `run_all_audits.py` passed `14 / 14` checks; interactive localhost Playwright QA confirmed `0` bugs across 5 flows; live `https://minidraft.app/health`, `/hero_cards.json`, `/cards/Florentino.jpg`, and `/inbox` returned HTTP `200`; Playwright `390x844` live smoke test verified `index-CdRSmGXw.js` loaded (`has_new_bundle=True`, `overflow=False`, `errors=[]`); SQLite remained intact (`users: 1194`, `billing_orders: 7`, `billing_passes: 109`, `inbox_messages: 0`).
+- **VM Sync Policy Note:** Only production commit `fc159c7` was pulled on the VM; follow-up docs/tests commits (`docs/PRODUCTION_RELEASES.md`, `tests/test_bugfix_regressions.py`, `CHANGELOG.md`) are pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-11-28 18:49 (UTC+7) — Route Admin Stats Directly to the Admin Dashboard (`1c2d147`)
 - **Pulled & Rebuilt from `main` (`1c2d147`, fast-forward from `82da23f`):**

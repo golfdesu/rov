@@ -27,6 +27,20 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-01 17:28 (UTC+7) — Pre-Release Bugfix & Optimization Sweep + Remove AI Coach Brief UI
+**Agent:** Antigravity / Claude Sonnet
+
+### ✅ Completed Work
+- **Game Plan UI Cleanup:** Removed `CoachBriefCard` and unused `coachAccountId` wiring from `DraftGamePlanPanel.tsx`, `DraftBoardView.tsx`, and `App.tsx`, keeping the instant local Phase 1 Game Plan + Early Macro panel clean and zero-cost.
+- **Share Cards & History Reliability + Speed:** Deferred JSON export `URL.revokeObjectURL` (`60_000 ms`) for iOS Safari/in-app browsers; added `image.decode()` before revoking `blob:` URLs, `0x0` image guards, and an in-memory decoded image cache (`/cards/`, `/avatars/`, `/logo.png`) in `shareCardBase.ts`; added grapheme-safe Thai truncation (`Intl.Segmenter`), `ctx.roundRect` fallback in `scrimShareCard.ts`, Retry UX (`role="alert"`) in `ScrimShareModal.tsx`, and option-scoped `copyStatus` reset.
+- **Auth, Billing & Guest UX:** Added `AbortController` cancellation on logout/refresh races and full modal/survey reset in `setSessionMismatchHandler` (`App.tsx`), cross-tab PostHog `reset()` before switching distinct IDs (`analytics.ts`), `activepasschange` dispatch from `/plans` in `BillingSandbox.tsx`, and Auth modal trigger when Guests click `"ดูแพ็ก"` in the history-limit dialog (`DraftBoardView.tsx`).
+- **Backend Hardening:** Added rate limiting, read-only cache-hit fast path in `UserDatabase.reserve_coach_brief()`, and `asyncio.shield()` lease cleanup in `POST /draft/coach-brief` (`src/api.py`, `src/db.py`), plus regression coverage in `tests/test_bugfix_regressions.py`.
+
+### 🧪 Verification
+- Ran `ruff check --fix .`, `ruff format .`, and `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py` (**14 / 14** checks passed).
+
+---
+
 ## 📅 2026-12-01 09:47 (UTC+7) — Standardize Tier Naming from Team Pro to Business
 **Agent:** Antigravity / Claude Sonnet
 

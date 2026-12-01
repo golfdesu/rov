@@ -274,3 +274,95 @@ def test_combat_stasis_blocks_skill_casts_and_rune_recommender_works() -> None:
     assert "recommended_preset" in rec
     assert rec["recommended_preset"]["name"]
     assert len(rec["recommended_preset"]["runes"]) >= 1
+
+
+def test_coach_brief_rate_limit_cache_fast_path_and_cancel_cleanup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import asyncio
+    import json
+
+    from fastapi import Request
+    from fastapi.testclient import TestClient
+
+    from src import api, game_plan
+    from src.config import config
+    from src.db import SESSION_COOKIE_NAME
+    from src.schemas import GamePlanRequest
+
+    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "coach_reg.db")
+    monkeypatch.setattr(config, "gemini_api_key", "mock-provider-key")
+    monkeypatch.setattr(config, "gemini_model", "gemini-3.5-flash-lite")
+
+    db = api.get_user_db()
+    user = db.register_user("coach_reg_pro", "secret1234")
+    now = int(time.time())
+    with db._connect() as conn:
+        conn.execute(
+            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'pro', ?)", (user.id, now + 86400)
+        )
+    token = db.create_session(user.id)
+
+    draft_payload = {
+        "blue_picks": ["Florentino", "Nakroth", "Liliana", "Stuart", "Thane"],
+        "red_picks": ["Omen", "Aoi", "Krixi", "Capheny", "Lumburr"],
+        "blue_bans": ["Aya", "Zip", "Dolia", "Helen"],
+        "red_bans": ["Murad", "Tulen", "Hayate", "Kaine"],
+        "perspective": "blue",
+        "lang": "th",
+    }
+
+    # 1. Verify reserve_coach_brief cache hit fast path skips BEGIN IMMEDIATE when cleanup is not due.
+    t0 = now - 60
+    assert db.reserve_coach_brief(user.id, "cached-key", 15, 500, t0).status == "reserved"
+    db.finish_coach_brief("cached-key", t0, json.dumps({"headline": "ok"}))
+    db._coach_cache_cleanup_after = t0 + 1000
+    statements: list[str] = []
+    orig_connect = db._connect
+
+    def traced_connect():
+        ctx = orig_connect()
+        conn = ctx.__enter__()
+        conn.set_trace_callback(statements.append)
+
+        class Wrapper:
+            def __enter__(self):
+                return conn
+
+            def __exit__(self, *args):
+                conn.set_trace_callback(None)
+                return ctx.__exit__(*args)
+
+        return Wrapper()
+
+    monkeypatch.setattr(db, "_connect", traced_connect)
+    fast = db.reserve_coach_brief(user.id, "cached-key", 15, 500, t0 + 1)
+    assert fast.status == "cached"
+    assert not any("BEGIN IMMEDIATE" in sql for sql in statements)
+    monkeypatch.setattr(db, "_connect", orig_connect)
+
+    # 2. Verify cancellation while awaiting provider releases the coach_brief_cache lease cleanly.
+    async def cancelled_provider(*_args, **_kwargs):
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(api, "generate_coach_brief", cancelled_provider)
+    scope = {
+        "type": "http",
+        "method": "POST",
+        "path": "/draft/coach-brief",
+        "headers": [],
+        "client": ("10.0.0.1", 12345),
+    }
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(api.get_coach_brief(GamePlanRequest(**draft_payload), Request(scope), user, None))
+    with db._connect() as conn:
+        pending_leases = conn.execute("SELECT COUNT(*) FROM coach_brief_cache WHERE brief_json IS NULL").fetchone()[0]
+    assert pending_leases == 0
+
+    # 3. Verify POST /draft/coach-brief enforces _game_plan_rate_limiter -> 429.
+    monkeypatch.setattr(api._game_plan_rate_limiter, "check_and_record", lambda _ip: False)
+    client = TestClient(api.app)
+    client.cookies.set(SESSION_COOKIE_NAME, token)
+    res = client.post("/draft/coach-brief", json=draft_payload, headers={"Origin": "http://localhost:8000"})
+    assert res.status_code == 429
+    assert game_plan is not None
