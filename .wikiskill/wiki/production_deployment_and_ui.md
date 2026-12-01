@@ -76,6 +76,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
    - **Active Limits & Pass Catalog (`PRICE_SATANG`)**:
      - Guest: `3` browser-local Draft Board games, `100` browser-local Draft vs AI games | Free Registered: `14` synced Draft Board games, `100` synced Draft vs AI games, `2` personal Hero Pools.
      - Paid (`500` Draft Board games, `1,000` Draft vs AI games, `50` Hero Pools, Scrim Analytics with real server-side `RPL 2026 Winter` `307`-game and `RPL 2026 Summer` `291`-game sample leagues): **Pro** (`59 THB / 30d`, `139 THB / 90d`), **Duo** (`109 THB / 30d`, `259 THB / 90d`, 2 seats), **Business (`team_pro`)** (`239 THB / 30d`, `569 THB / 90d`, 5 seats + shared Team History & Pools).
+   - **Draft Free Pro shortcut (development):** Personal History displays the offer after a completed draft or two saves. The history-limit dialog also provides a claim action. `frontend/src/api/billing.ts` shares the claim and pass refresh flow with the billing page. The API session determines eligibility and rejects expired or duplicate claims.
 
 ---
 

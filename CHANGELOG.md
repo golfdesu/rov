@@ -27,6 +27,19 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-01 09:27 (UTC+7) — Track Draft Saves and Surface Free Pro
+**Agent:** Codex / GPT-6
+
+### ✅ Completed Work
+- Track successful personal-history saves by source and record quota blocks separately. Game number switches that park a draft leave both the save funnel and personal history unchanged.
+- Count practice starts on the player's first pick or ban, including when the AI opens against a red-side player.
+- Add a dismissible Free Pro offer to personal draft history and a claim action to the history-limit dialog. Both use the existing billing claim flow and honor the offer deadline and paid-pass eligibility.
+
+### 🧪 Verification
+- Verified PostHog capture calls for a new snapshot, finish-result update, series auto-save, quota block, and red-side practice start using a local fixture.
+- Verified the guest sign-in flow, in-place Free Pro claim and quota refresh, and paid-user exclusion at a 360 px viewport.
+- Passed 209 Python tests, frontend lint and build, the asset and Playwright UX audits, and the copy audit with zero missing keys.
+
 ## 📅 2026-12-01 08:45 (UTC+7) — Match Share Card Hero Proportions
 **Agent:** Codex / GPT-6
 

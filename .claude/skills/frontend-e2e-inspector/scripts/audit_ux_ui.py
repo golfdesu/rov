@@ -21,6 +21,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import uvicorn
@@ -420,6 +421,96 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
             assert not errors, f"Series share console errors ({lang}): {errors}"
 
 
+def _audit_draft_promo(browser: Browser, base_url: str, draft: dict) -> None:
+    from src.api import get_user_db
+    from src.db import SESSION_COOKIE_NAME
+
+    db = get_user_db()
+    free_user = db.register_user("draft_promo_free", "audit-password")
+    paid_user = db.register_user("draft_promo_paid", "audit-password")
+    with db._connect() as conn:
+        conn.execute(
+            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'duo', ?)",
+            (paid_user.id, int(time.time()) + 86400),
+        )
+
+    saved = draft["seriesGames"][0]
+    games = [{**saved, "id": f"qa-promo-game-{number}", "seriesId": f"qa-promo-series-{number}"} for number in range(3)]
+
+    def complete_draft(count: int, revision: int) -> dict:
+        return {
+            **draft,
+            **{key: saved[key] for key in ("bluePicks", "redPicks", "blueBans", "redBans", "pickLanes")},
+            "stepIndex": 18,
+            "seriesGames": games[:count],
+            "updatedAt": revision,
+            "globalBans": {
+                **draft["globalBans"],
+                "seriesId": "qa-promo-current",
+                "gameNumber": 1,
+                "teamAUsed": [],
+                "teamBUsed": [],
+                "universalBans": [],
+            },
+        }
+
+    for user, count in ((None, 3), (free_user, 0), (paid_user, 2)):
+        language = "th" if user is None else "en"
+        history = "ประวัติซีรีส์" if user is None else "Series History"
+        region = "แจกสิทธิ์ Pro ฟรี" if user is None else "Free Pro Pass Available"
+        scope = f"user:{user.username}" if user else "guest"
+        revision = int(time.time() * 1000)
+        payload = complete_draft(count, revision)
+        with browser.new_context(viewport={"width": 360, "height": 800}, service_workers="block") as context:
+            if user:
+                db.save_user_draft_state(user.id, payload, revision)
+                token = db.create_session(user.id)
+                context.add_cookies([{"name": SESSION_COOKIE_NAME, "value": token, "url": base_url}])
+            page = context.new_page()
+            page.route("**/telemetry/**", lambda route: route.fulfill(status=204))
+            page.add_init_script(
+                f"localStorage.setItem('minidraft_language', {json.dumps(language)});"
+                f"localStorage.setItem('minidraft_announcement_v2:{scope}', "
+                "JSON.stringify({status:'seen', version:'2026-11-25', feedbackSent:true}));"
+            )
+            if user is None:
+                page.add_init_script(
+                    f"localStorage.setItem('rov_draft_session_v1:guest', JSON.stringify({json.dumps(payload)}));"
+                )
+            page.goto(base_url, wait_until="networkidle")
+            if user is None and not page.get_by_role("button", name=history, exact=True).is_visible():
+                page.get_by_role("button", name="เข้าใช้งานแบบ Guest ทันที").click()
+            page.get_by_role("button", name=history, exact=True).click()
+            history_dialog = page.get_by_role("dialog")
+            nudge = history_dialog.get_by_role("complementary", name=region)
+            if user == paid_user:
+                expect(nudge).to_have_count(0)
+                continue
+            expect(nudge).to_be_visible()
+            assert not _audit_viewport_metrics(page)[0]
+            assert nudge.evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
+            if user is None:
+                nudge.get_by_role("button", name="ซ่อนข้อเสนอ Pro ฟรี").click()
+                expect(nudge).to_have_count(0)
+                assert page.evaluate("localStorage.getItem('minidraft_free_pro_draft_nudge_v1')") == "1"
+                history_dialog.get_by_role("button", name="ปิด", exact=True).first.click()
+                page.get_by_role("button", name="บันทึกผลเกม", exact=True).click()
+                cap_dialog = page.get_by_role("dialog", name="ประวัติเกมเต็มแล้ว")
+                expect(cap_dialog.get_by_role("button", name="เข้าสู่ระบบเพื่อรับ Pro ฟรี")).to_be_visible()
+                expect(cap_dialog.get_by_role("link", name="ดูแพ็ก")).to_have_attribute("href", "/plans")
+                cap_dialog.get_by_role("button", name="เข้าสู่ระบบเพื่อรับ Pro ฟรี").click()
+                expect(cap_dialog).to_be_hidden()
+                expect(page.get_by_role("dialog")).to_be_visible()
+            else:
+                with page.expect_response("**/billing/promo/claim") as claim:
+                    nudge.get_by_role("button", name="Claim Free Pro · 500 games").click()
+                assert claim.value.ok
+                assert claim.value.request.post_data_json == {"expected_username": free_user.username}
+                expect(nudge).to_have_count(0)
+                expect(history_dialog.get_by_role("status").filter(has_text="Free Pro Pass claimed")).to_be_visible()
+                expect(history_dialog.get_by_role("heading").filter(has_text="0/500")).to_be_visible()
+
+
 def main() -> None:
     print("=" * 72)
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
@@ -431,6 +522,7 @@ def main() -> None:
         os.environ["ROV_ENV"] = "development"
         os.environ["STRIPE_SECRET_KEY"] = "sk_test_fixture"
         os.environ["STRIPE_WEBHOOK_SECRET"] = "whsec_fixture"
+        os.environ["ROV_FREE_PROMO_UNTIL"] = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
 
         from src.api import app
 
@@ -610,6 +702,8 @@ def main() -> None:
                 _audit_tournament_assignment(page, stored)
                 print("[Series Share] Auditing PNG exports, side swaps, names, and bans...")
                 _audit_series_share(browser, base_url, stored)
+                print("[Draft Promo] Auditing guest, Free, and paid history offers...")
+                _audit_draft_promo(browser, base_url, stored)
 
                 # 5. Multi-view clipping, overflow & EN localization audit (/analytics)
                 print("[5/5] Auditing Scrim Analytics (th/en clipping & overflow)...")
