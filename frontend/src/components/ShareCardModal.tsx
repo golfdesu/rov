@@ -41,7 +41,13 @@ export function ShareCardModal<T>({
     ? renderState
     : null;
   const rendered = currentRender?.rendered;
-  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [copyState, setCopyState] = useState<{
+    status: "idle" | "copied" | "failed";
+    forData: T;
+    attempt: number;
+  } | null>(null);
+  const copyStatus =
+    copyState?.forData === data && copyState.attempt === renderAttempt ? copyState.status : "idle";
   const [downloadDone, setDownloadDone] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const downloadTimerRef = useRef<number | null>(null);
@@ -95,15 +101,15 @@ export function ShareCardModal<T>({
     if (!rendered) return;
     try {
       await copyCardToClipboard(rendered.blob);
-      setCopyStatus("copied");
+      setCopyState({ status: "copied", forData: data, attempt: renderAttempt });
       onAction("copy");
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => {
         copyTimerRef.current = null;
-        setCopyStatus("idle");
+        setCopyState(null);
       }, 2200);
     } catch {
-      setCopyStatus("failed");
+      setCopyState({ status: "failed", forData: data, attempt: renderAttempt });
     }
   };
 

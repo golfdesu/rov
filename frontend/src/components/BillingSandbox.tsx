@@ -220,10 +220,10 @@ export function BillingSandbox({
 
   useEffect(() => headingRef.current?.focus(), []);
   useEffect(() => {
-    if (view === "profile" && activePass?.tier) {
+    if (activePass?.tier) {
       window.dispatchEvent(new Event("activepasschange"));
     }
-  }, [view, activePass?.tier, activePass?.expires_at]);
+  }, [activePass?.tier, activePass?.expires_at]);
 
   useEffect(() => {
     const controller = new AbortController();

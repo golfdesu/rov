@@ -748,7 +748,7 @@ export function DraftHistoryModal({
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     setExportPickerOpen(false);
     showToast(
       t("ส่งออก JSON สำเร็จ"),

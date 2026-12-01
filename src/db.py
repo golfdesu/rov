@@ -2564,6 +2564,18 @@ class UserDatabase:
         cooldown_day, _ = coach_brief_quota_window(now - COACH_BRIEF_COOLDOWN_SECONDS)
         cache_cutoff = now - COACH_BRIEF_CACHE_TTL_SECONDS
         with self._connect() as conn:
+            if now < self._coach_cache_cleanup_after:
+                fast_cached = conn.execute(
+                    "SELECT brief_json FROM coach_brief_cache WHERE cache_key = ? AND reserved_at >= ?",
+                    (cache_key, cache_cutoff),
+                ).fetchone()
+                if fast_cached and fast_cached["brief_json"] is not None:
+                    usage_row = conn.execute(
+                        "SELECT calls FROM coach_brief_usage_daily WHERE user_id = ? AND day_utc = ?",
+                        (user_id, day),
+                    ).fetchone()
+                    remaining = max(0, daily_limit - (usage_row["calls"] if usage_row else 0))
+                    return CoachBriefAdmission("cached", remaining, reset_at, brief_json=fast_cached["brief_json"])
             conn.execute("BEGIN IMMEDIATE")
             if now >= self._coach_cache_cleanup_after:
                 conn.execute("DELETE FROM coach_brief_cache WHERE reserved_at < ?", (cache_cutoff,))

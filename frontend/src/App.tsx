@@ -436,7 +436,6 @@ function Workspace({
           <DraftBoardView
             key={`draft:${scope}`}
             draft={draft}
-            coachAccountId={authUser?.id}
             teamHistoryUsername={authUser?.stripe_sandbox_enabled ? authUser.username : undefined}
             isPaidUser={Boolean(authUser?.is_paid)}
             isAuthenticated={isAuthenticated}
@@ -658,6 +657,7 @@ export function App() {
   const authUserRef = useRef<AuthUser | null>(null);
   const authRefreshInFlightRef = useRef(false);
   const pendingForceRefreshRef = useRef(false);
+  const authRefreshAbortRef = useRef<AbortController | null>(null);
   const lastAuthCheckAtRef = useRef(0);
   const [authLoading, setAuthLoading] = useState(true);
   const [sandboxBilling, setSandboxBilling] = useState(false);
@@ -778,19 +778,22 @@ export function App() {
   }, []);
 
   const refreshAuthSession = useCallback(
-    async (signal?: AbortSignal, allowGuestMigration = false, force = false) => {
+    async (_signal?: AbortSignal, allowGuestMigration = false, force = false) => {
       const now = Date.now();
       if (authRefreshInFlightRef.current) {
         if (force) pendingForceRefreshRef.current = true;
         return;
       }
       if (!force && now - lastAuthCheckAtRef.current < 30_000) return;
+      const controller = new AbortController();
+      authRefreshAbortRef.current = controller;
       authRefreshInFlightRef.current = true;
       lastAuthCheckAtRef.current = now;
       try {
         do {
           pendingForceRefreshRef.current = false;
-          const res = await getJson<AuthStatusResponse>("/auth/me", signal);
+          const res = await getJson<AuthStatusResponse>("/auth/me", controller.signal);
+          if (controller.signal.aborted) return;
           setSandboxBilling(Boolean(res.stripe_sandbox_enabled));
           setFreePromoUntil(res.free_promo_until ?? null);
           setGoogleLoginEnabled(Boolean(res.google_login_enabled));
@@ -838,10 +841,13 @@ export function App() {
             }
             setAuthUser(null);
           }
-        } while (pendingForceRefreshRef.current && !signal?.aborted);
+        } while (pendingForceRefreshRef.current && !controller.signal.aborted);
       } catch {
         // Keep current client state on transient offline checks during focus refresh
       } finally {
+        if (authRefreshAbortRef.current === controller) {
+          authRefreshAbortRef.current = null;
+        }
         authRefreshInFlightRef.current = false;
       }
     },
@@ -943,7 +949,11 @@ export function App() {
     setSessionMismatchHandler((status) => {
       setExpectedAuthUser(null);
       setAuthUser(null);
+      setMobileDrawerOpen(false);
+      setOpenInboxScope(null);
+      setManualSurveyOpen(false);
       setIsAdminUser(false);
+      setPricingSurveyChoice(null);
       setActiveDraftTool(null);
       setPendingMigration(null);
       setMigrationBusy(false);
@@ -977,6 +987,7 @@ export function App() {
     window.addEventListener("billingchange", onBillingChange);
     window.addEventListener("activepasschange", onBillingChange);
     return () => {
+      authRefreshAbortRef.current?.abort();
       window.removeEventListener("focus", onFocusOrVisible);
       document.removeEventListener("visibilitychange", onFocusOrVisible);
       window.removeEventListener("storage", onStorage);
@@ -1002,6 +1013,8 @@ export function App() {
   };
 
   const handleLogout = async () => {
+    authRefreshAbortRef.current?.abort();
+    pendingForceRefreshRef.current = false;
     try {
       await postJson<AuthStatusResponse>("/auth/logout", {});
     } catch {

@@ -21,14 +21,23 @@ interface ScrimShareModalProps {
 export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
   const { t } = useLanguage();
   const titleId = useId();
+  const [renderAttempt, setRenderAttempt] = useState(0);
   const [renderState, setRenderState] = useState<{
     forData: ScrimShareCardData;
+    attempt: number;
     rendered: { blob: Blob; url: string } | null;
     failed: boolean;
   } | null>(null);
-  const rendered = renderState?.forData === data ? renderState.rendered : null;
-  const renderFailed = renderState?.forData === data ? renderState.failed : false;
-  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const currentRender = renderState?.forData === data && renderState.attempt === renderAttempt ? renderState : null;
+  const rendered = currentRender?.rendered ?? null;
+  const renderFailed = currentRender?.failed ?? false;
+  const [copyState, setCopyState] = useState<{
+    status: "idle" | "copied" | "failed";
+    forData: ScrimShareCardData;
+    attempt: number;
+  } | null>(null);
+  const copyStatus =
+    copyState?.forData === data && copyState.attempt === renderAttempt ? copyState.status : "idle";
   const [downloadDone, setDownloadDone] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const downloadTimerRef = useRef<number | null>(null);
@@ -59,16 +68,16 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
       .then((blob) => {
         if (!active) return;
         previewUrl = URL.createObjectURL(blob);
-        setRenderState({ forData: data, rendered: { blob, url: previewUrl }, failed: false });
+        setRenderState({ forData: data, attempt: renderAttempt, rendered: { blob, url: previewUrl }, failed: false });
       })
       .catch(() => {
-        if (active) setRenderState({ forData: data, rendered: null, failed: true });
+        if (active) setRenderState({ forData: data, attempt: renderAttempt, rendered: null, failed: true });
       });
     return () => {
       active = false;
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
-  }, [data]);
+  }, [data, renderAttempt]);
 
   const handleNativeShare = async () => {
     if (!rendered) return;
@@ -91,15 +100,15 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
     if (!rendered) return;
     try {
       await copyCardToClipboard(rendered.blob);
-      setCopyStatus("copied");
+      setCopyState({ status: "copied", forData: data, attempt: renderAttempt });
       captureAnalyticsEvent("feat_share_scrim_card", { mode: data.mode, action: "copy" });
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => {
         copyTimerRef.current = null;
-        setCopyStatus("idle");
+        setCopyState(null);
       }, 2200);
     } catch {
-      setCopyStatus("failed");
+      setCopyState({ status: "failed", forData: data, attempt: renderAttempt });
     }
   };
 
@@ -150,8 +159,15 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                   className="h-full w-full object-contain"
                 />
               ) : renderFailed ? (
-                <div className="flex h-full items-center justify-center px-4 text-center text-xs text-red sm:text-sm">
-                  {t("สร้างรูปการ์ดไม่สำเร็จ ลองใหม่อีกครั้ง")}
+                <div role="alert" className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-red sm:text-sm">
+                  <p>{t("สร้างรูปการ์ดไม่สำเร็จ ลองใหม่อีกครั้ง")}</p>
+                  <button
+                    type="button"
+                    onClick={() => setRenderAttempt((attempt) => attempt + 1)}
+                    className="min-h-8 border border-line-strong px-3 text-ink hover:border-gold"
+                  >
+                    {t("ลองใหม่")}
+                  </button>
                 </div>
               ) : (
                 <div role="status" className="flex h-full items-center justify-center font-mono text-xs text-muted">

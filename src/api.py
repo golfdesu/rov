@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -2235,10 +2236,13 @@ def _coach_error(
 @app.post("/draft/coach-brief", response_model=CoachBriefResponse)
 async def get_coach_brief(
     payload: GamePlanRequest,
+    request: Request,
     user: AuthUser = Depends(get_required_user),
     x_expected_user: str | None = Header(default=None),
 ):
     _verify_expected_user(user, x_expected_user)
+    if not _game_plan_rate_limiter.check_and_record(_client_ip(request)):
+        raise HTTPException(status_code=429, detail="Too many requests")
     db = await run_in_threadpool(get_user_db)
     limit = await run_in_threadpool(_coach_daily_limit, db, user)
     if limit == 0:
@@ -2280,9 +2284,16 @@ async def get_coach_brief(
         retry_after = max(0, admission.reserved_at + COACH_BRIEF_COOLDOWN_SECONDS - now)
         raise _coach_error(503, str(exc), refunded, limit, retry_after or None) from None
     finally:
-        await run_in_threadpool(
-            db.finish_coach_brief, cache_key, admission.reserved_at, brief.model_dump_json() if brief else None
+        finish_task = asyncio.ensure_future(
+            run_in_threadpool(
+                db.finish_coach_brief, cache_key, admission.reserved_at, brief.model_dump_json() if brief else None
+            )
         )
+        try:
+            await asyncio.shield(finish_task)
+        except asyncio.CancelledError:
+            await finish_task
+            raise
     return CoachBriefResponse(brief=brief, cached=False, **quota.model_dump())
 
 

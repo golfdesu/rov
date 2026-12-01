@@ -82,6 +82,9 @@ export function identifyAnalyticsUser(
 ): void {
   if (!isAnalyticsEnabled() || !distinctId) return;
   if (lastIdentifiedId === distinctId && !properties) return;
+  if (lastIdentifiedId !== null && lastIdentifiedId !== distinctId) {
+    resetAnalyticsUser();
+  }
   lastIdentifiedId = distinctId;
   pendingReset = false;
   if (initialized && posthogInstance) {

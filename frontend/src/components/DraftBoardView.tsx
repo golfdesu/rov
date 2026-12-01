@@ -130,7 +130,6 @@ export interface DraftBoardViewProps {
   disableShortcuts?: boolean;
   assistantEnabled?: boolean;
   onToggleAssistant?: () => void;
-  coachAccountId?: number;
   teamHistoryUsername?: string;
   isPaidUser?: boolean;
   isAuthenticated?: boolean;
@@ -154,7 +153,6 @@ export function DraftBoardView({
   disableShortcuts = false,
   assistantEnabled = true,
   onToggleAssistant,
-  coachAccountId,
   teamHistoryUsername,
   isPaidUser = false,
   isAuthenticated = false,
@@ -1780,6 +1778,11 @@ export function DraftBoardView({
                       <a
                         href="/plans"
                         onClick={(event) => {
+                          if (!isAuthenticated && onOpenAuthModal) {
+                            event.preventDefault();
+                            requestClose(() => onOpenAuthModal());
+                            return;
+                          }
                           handleSpaLinkClick(event, "/plans");
                           requestClose();
                         }}
@@ -2088,8 +2091,6 @@ export function DraftBoardView({
                     heroMap={heroMap}
                     blueName={bName}
                     redName={rName}
-                    coachAccountId={coachAccountId}
-                    onOpenAuthModal={isAuthenticated ? undefined : onOpenAuthModal}
                   />
                 </Suspense>
               ) : <HeroGrid

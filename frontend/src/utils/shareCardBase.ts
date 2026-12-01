@@ -9,6 +9,17 @@ export const INK = "#f6f8fc";
 export const MUTED = "#abb8cc";
 export const ASSET_TIMEOUT_MS = 2000;
 let heroCardPaths: Promise<Record<string, string>> | undefined;
+const cardImageCache = new Map<string, Promise<HTMLImageElement | null>>();
+const staticImageCache = new Map<string, Promise<HTMLImageElement | null>>();
+const graphemeSegmenter =
+  typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter("th", { granularity: "grapheme" })
+    : null;
+
+export function splitGraphemes(text: string): string[] {
+  if (!graphemeSegmenter) return Array.from(text);
+  return Array.from(graphemeSegmenter.segment(text), (part) => part.segment);
+}
 
 export async function fetchImageCatalog(path: string): Promise<Record<string, string>> {
   const controller = new AbortController();
@@ -36,28 +47,46 @@ export function loadHeroCardPaths(): Promise<Record<string, string>> {
   return heroCardPaths;
 }
 
-export async function loadCardImage(path?: string): Promise<HTMLImageElement | null> {
-  if (typeof path !== "string" || !path.startsWith("/cards/")) return null;
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), ASSET_TIMEOUT_MS);
-  let url: string | undefined;
-  try {
-    // The same portrait URL can have a new crop while its HTTP cache entry is fresh.
-    const response = await fetch(path, { cache: "no-cache", signal: controller.signal });
-    if (!response.ok) return null;
-    url = URL.createObjectURL(await response.blob());
-    return await loadImage(url);
-  } catch {
-    return null;
-  } finally {
-    window.clearTimeout(timer);
-    if (url) URL.revokeObjectURL(url);
-  }
+export function loadCardImage(path?: string): Promise<HTMLImageElement | null> {
+  if (typeof path !== "string" || !path.startsWith("/cards/")) return Promise.resolve(null);
+  const cached = cardImageCache.get(path);
+  if (cached) return cached;
+  const pending = (async () => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), ASSET_TIMEOUT_MS);
+    let url: string | undefined;
+    try {
+      // The same portrait URL can have a new crop while its HTTP cache entry is fresh.
+      const response = await fetch(path, { cache: "no-cache", signal: controller.signal });
+      if (!response.ok) return null;
+      url = URL.createObjectURL(await response.blob());
+      const image = await loadImage(url);
+      if (image && typeof image.decode === "function") {
+        await image.decode().catch(() => {});
+      }
+      return image;
+    } catch {
+      return null;
+    } finally {
+      window.clearTimeout(timer);
+      if (url) URL.revokeObjectURL(url);
+    }
+  })().then((image) => {
+    if (!image) cardImageCache.delete(path);
+    return image;
+  });
+  cardImageCache.set(path, pending);
+  return pending;
 }
 
 export function loadImage(src?: string): Promise<HTMLImageElement | null> {
   if (!src) return Promise.resolve(null);
-  return new Promise((resolve) => {
+  const cacheable = src.startsWith("/");
+  if (cacheable) {
+    const cached = staticImageCache.get(src);
+    if (cached) return cached;
+  }
+  const pending = new Promise<HTMLImageElement | null>((resolve) => {
     const image = new Image();
     const timer = window.setTimeout(() => finish(null), ASSET_TIMEOUT_MS);
     function finish(result: HTMLImageElement | null) {
@@ -67,10 +96,15 @@ export function loadImage(src?: string): Promise<HTMLImageElement | null> {
       resolve(result);
     }
     image.crossOrigin = "anonymous";
-    image.onload = () => finish(image);
+    image.onload = () => finish(image.naturalWidth > 0 && image.naturalHeight > 0 ? image : null);
     image.onerror = () => finish(null);
     image.src = src;
+  }).then((image) => {
+    if (cacheable && !image) staticImageCache.delete(src);
+    return image;
   });
+  if (cacheable) staticImageCache.set(src, pending);
+  return pending;
 }
 
 export function drawCover(
@@ -104,7 +138,7 @@ export function label(
   ctx.textBaseline = "middle";
   ctx.textAlign = align;
   if (ctx.measureText(text).width > maxWidth) {
-    const chars = Array.from(text);
+    const chars = splitGraphemes(text);
     while (chars.length > 0 && ctx.measureText(chars.join("") + "…").width > maxWidth) chars.pop();
     text = chars.join("").trimEnd() + "…";
   }
