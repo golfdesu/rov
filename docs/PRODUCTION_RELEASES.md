@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `d88e4cf` (`main`: 2-Tab Inbox Announcements vs Direct Messages, Admin Delete, and Pre-Signup Unread Cap over `ec289d1` Macro Knowledge, Mid–Late Macro & Nov 26 Patch) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-vetIY6Pr.js` (`243.15 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-DCy4jJ37.js` (`219.74 kB`) + `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `180d608` (`main`: Lock initial `InboxModal` tab on open & red unread tab badge over `d88e4cf` 2-Tab Inbox + `ec289d1` Macro Knowledge) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-Da5vGEP7.js` (`243.15 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-DCy4jJ37.js` (`219.74 kB`) + `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`7.93 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`74.0 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.81796`, `win_acc = 51.69%`, Trial #31) |
-| **Last Updated** | `2026-12-01 19:14 (UTC+7)` |
+| **Last Updated** | `2026-12-01 19:28 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,15 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-01 19:28 (UTC+7) — Inbox Tab Latch & Red Unread Tab Badge (`180d608`)
+- **Pulled & Rebuilt from `main` (`180d608`, fast-forward from `d88e4cf`):**
+  - Latched the initial tab selection once on `InboxModal` load so marking Direct Messages as read does not snap the active tab back to Announcements (`frontend/src/components/InboxModal.tsx`), and changed the per-tab unread count badge from `bg-gold` to `bg-red text-white`.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-Da5vGEP7.js` (`243.15 kB`), and `InboxModal-CIeFKJti.js` (`5.41 kB`).
+- **Verification:** Local `oxlint` and `tsc -b && vite build` passed; live `https://minidraft.app/` Playwright `390x844` smoke verified `index-Da5vGEP7.js` loaded (`page_status: 200`, `overflow: False`, `errors: []`, `/health` `200`).
+- **VM Sync Policy Note:** Only `180d608` was pulled on the VM; this docs update (`docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`) is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-01 19:14 (UTC+7) — 2-Tab Inbox (Announcements vs Direct Messages), Admin Delete & Pre-Signup Unread Cap (`d88e4cf`)
 - **Pulled & Rebuilt from `main` (`d88e4cf`, fast-forward from `ec289d1`):**
