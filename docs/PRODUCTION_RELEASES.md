@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `180d608` (`main`: Lock initial `InboxModal` tab on open & red unread tab badge over `d88e4cf` 2-Tab Inbox + `ec289d1` Macro Knowledge) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-Da5vGEP7.js` (`243.15 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-DCy4jJ37.js` (`219.74 kB`) + `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `b852c3b` (`main`: One-time announcement popup for new broadcasts over `180d608` 2-Tab Inbox + `ec289d1` Macro Knowledge) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-D1qkk8Xh.js` (`244.07 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-CsggX4Jv.js` (`219.86 kB`) + `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`7.93 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`74.0 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.81796`, `win_acc = 51.69%`, Trial #31) |
-| **Last Updated** | `2026-12-01 19:28 (UTC+7)` |
+| **Last Updated** | `2026-12-01 19:36 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,16 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-01 19:36 (UTC+7) — One-Time Announcement Popup (`b852c3b`)
+- **Pulled & Rebuilt from `main` (`b852c3b`, fast-forward from `180d608`):**
+  - Added lazy-loaded `AnnouncementPopupModal` (`frontend/src/components/InboxModal.tsx`, `frontend/src/App.tsx`, `frontend/src/i18n/englishMessages.ts`) that shows once per new unread broadcast (`minidraft_announcement_popped_v1:<scope>`) when entering the workspace with no blocking modal open, marking it read on dismiss/open-inbox.
+  - Preserved server-side 1-broadcast unread capping for Guests in `frontend/src/hooks/useInbox.ts`.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-D1qkk8Xh.js` (`244.07 kB`), `InboxModal-CVucjyfa.js` (`7.62 kB`), and `englishMessages-CsggX4Jv.js` (`219.86 kB`).
+- **Verification:** Local `oxlint`, `tsc -b && vite build`, and `audit_copy_i18n.py` passed (`0` errors/warnings); live `https://minidraft.app/` Playwright `390x844` smoke verified `index-D1qkk8Xh.js` loaded (`page_status: 200`, `overflow: False`, `errors: []`, `/health` `200`), and Playwright route verification confirmed the one-time popup opens once, persists `999` on dismiss, and stays suppressed on reload.
+- **VM Sync Policy Note:** Only `b852c3b` was pulled on the VM; this docs update (`docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`) is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-01 19:28 (UTC+7) — Inbox Tab Latch & Red Unread Tab Badge (`180d608`)
 - **Pulled & Rebuilt from `main` (`180d608`, fast-forward from `d88e4cf`):**
