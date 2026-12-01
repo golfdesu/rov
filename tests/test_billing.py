@@ -535,7 +535,7 @@ def test_hero_pools_limits_and_team_sharing(sandbox, monkeypatch):
         == 403
     )
 
-    # Team Pro grants 50 shared team Hero Pools across the team owner and accepted members
+    # Business grants 50 shared team Hero Pools across the team owner and accepted members
     team_owner = db.register_user("team_pool_owner", "test-password", display_name="Team Owner")
     team_member = db.register_user("team_pool_member", "test-password", display_name="Team Member")
     t_order = db.reserve_billing_order(team_owner.id, "team_pro", 30, 23900, ORIGIN["Origin"])

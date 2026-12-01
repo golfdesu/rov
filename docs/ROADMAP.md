@@ -47,15 +47,15 @@ Production remains focused on the **Draft Board** (`VITE_DRAFT_ONLY=true`; Meta 
 
 The 90-day passes target about 20% savings and use prices ending in 9. Both durations include the same tier benefits. After the pass expires, the user can renew with another one-time payment.
 
-The 30-day Team Pro price is designed for four or five active members. Four individual Pro passes cost 236 THB. Team Pro includes shared history at 239 THB, and with all five seats filled it costs 47.80 THB per member.
+The 30-day Business price is designed for four or five active members. Four individual Pro passes cost 236 THB. Business includes shared history at 239 THB, and with all five seats filled it costs 47.80 THB per member.
 
 ---
 
 ## 2. Upgrade, Renewal & Edge-Case Rules [x]
 
 1. **Same-Tier Renewal:** The profile offers another pass once the current pass expires. The server blocks both 30- and 90-day purchases of the current tier while it is active. The next term starts when payment is confirmed.
-2. **Pro -> Team Pro Upgrade:** Converts remaining full Pro days at a 1/3 ratio (`remaining_days // 3`) and adds the purchased Team Pro duration (30 or 90 days) from `now` as `team_pro`.
-3. **Team Pro -> Pro Downgrade Guard:** Blocks purchases of 30- and 90-day Pro passes while `team_pro` is active so the owner retains team access through the end of the paid term.
+2. **Pro -> Business Upgrade:** Converts remaining full Pro days at a 1/3 ratio (`remaining_days // 3`) and adds the purchased Business duration (30 or 90 days) from `now` as `team_pro`.
+3. **Business -> Pro Downgrade Guard:** Blocks purchases of 30- and 90-day Pro passes while `team_pro` is active so the owner retains team access through the end of the paid term.
 4. The **Draft History Capacity** applies across all series within each history. When a history is full, users can keep drafting with the Assistant and can save another game after deleting an entry from that history. Preserve existing history if a plan change puts an account over its limit.
 5. **Guest history** stays in the current browser (up to 3 games — enough for one full Bo3 series). **Free and paid accounts** sync their personal history across devices via `/draft/session` (up to 7 games for Free, 500 games for paid plans).
 
@@ -63,18 +63,18 @@ During Sandbox testing, accounts can buy Duo after their current paid pass expir
 
 ---
 
-## 3. Duo and Team Pro Membership & Shared History [x]
+## 3. Duo and Business Membership & Shared History [x]
 
-1. The owner pays once for the group and occupies one member slot. Duo owners can invite one other account so both receive full personal Pro entitlements (500 personal games, 50 personal Hero Pools, personal Scrim Analytics). Team Pro owners can invite up to four other accounts and unlock shared Team History + shared Team Hero Pools. Owners invite by username and manage removals. Each invitee accepts from their own account.
-2. Personal History is private to each account and holds up to 500 games per member. Team Pro additionally includes Shared Team History (500 games total for the group, visible to active members).
-3. A Team Pro member can use **Copy to Team History** on a saved personal game. A successful copy uses one slot in Team History and leaves the original in Personal History. If Team History is full, the copy is blocked and the original remains available.
-4. If a member leaves or is removed, access to Team History (Team Pro) and group-granted Pro entitlements ends. Their personal drafts remain available under the account's current plan, including the originals of games they copied to the team.
+1. The owner pays once for the group and occupies one member slot. Duo owners can invite one other account so both receive full personal Pro entitlements (500 personal games, 50 personal Hero Pools, personal Scrim Analytics). Business owners can invite up to four other accounts and unlock shared Team History + shared Team Hero Pools. Owners invite by username and manage removals. Each invitee accepts from their own account.
+2. Personal History is private to each account and holds up to 500 games per member. Business additionally includes Shared Team History (500 games total for the group, visible to active members).
+3. A Business member can use **Copy to Team History** on a saved personal game. A successful copy uses one slot in Team History and leaves the original in Personal History. If Team History is full, the copy is blocked and the original remains available.
+4. If a member leaves or is removed, access to Team History (Business) and group-granted Pro entitlements ends. Their personal drafts remain available under the account's current plan, including the originals of games they copied to the team.
 
 ---
 
 ## 4. Simultaneous Pro Use [ ]
 
-1. Pro subscribers and members of Duo or Team Pro can stay signed in on multiple devices. A session occupies one of the account's two slots while it is actively using paid drafting features. Tabs that share the same signed-in session share a slot. Only user-initiated paid drafting activity renews the slot.
+1. Pro subscribers and members of Duo or Business can stay signed in on multiple devices. A session occupies one of the account's two slots while it is actively using paid drafting features. Tabs that share the same signed-in session share a slot. Only user-initiated paid drafting activity renews the slot.
 2. When both slots are occupied, a third session can sign in and receives a message when it tries to use a paid drafting feature. The two active sessions continue their drafts. The third session can retry once a slot is available.
 3. A slot becomes available when the user stops active use on another device or when that session's inactivity timeout expires. The device can stay signed in. Five minutes is the initial timeout proposed for testing.
 
@@ -96,9 +96,9 @@ With the local API running on port 8000, forward Sandbox events to it with the S
 stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired --forward-to http://127.0.0.1:8000/billing/webhook
 ```
 
-Sign in and open **Profile → Plan and payments → View plans** to open `#plans`. The page shows eligible Pro, Duo, and Team Pro cards with a shared 30-day or 90-day selector, the one-time total in THB, and the savings for a 90-day pass. After simulating payment in Stripe Checkout, return to Profile to check the current pass, expiry, and recent orders. An active Pro pass offers the Team Pro upgrade. Active Duo and Team Pro passes offer another purchase after expiry.
+Sign in and open **Profile → Plan and payments → View plans** to open `#plans`. The page shows eligible Pro, Duo, and Business cards with a shared 30-day or 90-day selector, the one-time total in THB, and the savings for a 90-day pass. After simulating payment in Stripe Checkout, return to Profile to check the current pass, expiry, and recent orders. An active Pro pass offers the Business upgrade. Active Duo and Business passes offer another purchase after expiry.
 
-The Sandbox stores orders in `billing_orders` and test entitlements in `billing_passes`. Duo and Team Pro owners can invite accounts from **Profile → Manage team**. Invitees accept in their own Profile. Group members select **Team History** in Draft Board History to save a new draft or browse the team's games, and can copy existing games from **Personal History**. The current Sandbox still uses a 10-game Guest browser limit, a synced 50-game Free history, and separate 500-game limits for paid personal and group histories. The 3-game Guest browser limit and synced 7-game Free limit are planned, along with concurrent active-use limits.
+The Sandbox stores orders in `billing_orders` and test entitlements in `billing_passes`. Duo and Business owners can invite accounts from **Profile → Manage team**. Invitees accept in their own Profile. Group members select **Team History** in Draft Board History to save a new draft or browse the team's games, and can copy existing games from **Personal History**. The current Sandbox still uses a 10-game Guest browser limit, a synced 50-game Free history, and separate 500-game limits for paid personal and group histories. The 3-game Guest browser limit and synced 7-game Free limit are planned, along with concurrent active-use limits.
 
 ---
 
@@ -108,7 +108,7 @@ The Sandbox stores orders in `billing_orders` and test entitlements in `billing_
 2. **`src/db.py`**:
    - Build feature entitlements on the existing `billing_passes` and `billing_orders` records.
    - Preserve the existing exclusion for users with billing history during stale-account pruning.
-   - Reuse the Sandbox `team_invites`, `team_memberships`, and `team_history` tables. Enforce the two-account Duo and five-account Team Pro limits when invitations are accepted.
+   - Reuse the Sandbox `team_invites`, `team_memberships`, and `team_history` tables. Enforce the two-account Duo and five-account Business limits when invitations are accepted.
    - Keep the Free sign-in session limit. Track active Pro usage separately from sign-in sessions and acquire usage slots atomically per account.
    - Enforce history capacity and purchase updates atomically.
    - Store per-account and shared-group Hero Pools keyed by normalized team name and the 5 RoV lanes.
@@ -132,8 +132,8 @@ The Sandbox stores orders in `billing_orders` and test entitlements in `billing_
 6. **Tests & Rollout**:
    - Verify the 3-game Guest browser limit, synced 7-game Free and 500-game paid limits, and cross-device sync for signed-in accounts. Verify that new saves at capacity are blocked and existing games are preserved.
    - Verify that Guest and Free can continue drafting with the Assistant when their histories are full.
-   - In Stripe test mode, verify the exact price and currency, duplicate webhook delivery, payment with the return page closed, blocking a repeat purchase while the same tier is active, purchases after expiry, and Pro-to-Team Pro day conversion.
-   - Verify Duo and Team Pro invitations and member limits, independent history quotas, copy behavior at capacity, and loss of shared access when a member leaves or is removed.
+   - In Stripe test mode, verify the exact price and currency, duplicate webhook delivery, payment with the return page closed, blocking a repeat purchase while the same tier is active, purchases after expiry, and Pro-to-Business day conversion.
+   - Verify Duo and Business invitations and member limits, independent history quotas, copy behavior at capacity, and loss of shared access when a member leaves or is removed.
    - Verify that idle sign-ins leave Pro usage slots available, a third active session leaves the first two running, and an expired slot allows a retry.
    - Verify that Assistant starts on for every tier. Turning it off should hide suggestions and estimates and leave manual drafting available.
    - Verify team-name auto-sync (case-insensitive), pool transfer on side swaps, Global Ban remaining-pool counts, and shared-pool access revocation when a group member leaves or is removed.
@@ -159,7 +159,7 @@ Replace the standalone Lookahead button on the Draft Board with the **Assistant*
 
 ## 9. Interactive Draft Comparison [ ]
 
-Free, Pro, Duo, and Team Pro use the same draft recommendation model. Pro, Duo, and Team Pro are planned to get a separate, on-demand tool for comparing two candidate picks side by side.
+Free, Pro, Duo, and Business use the same draft recommendation model. Pro, Duo, and Business are planned to get a separate, on-demand tool for comparing two candidate picks side by side.
 
 ### First Release
 
@@ -176,14 +176,14 @@ Free, Pro, Duo, and Team Pro use the same draft recommendation model. Pro, Duo, 
 
 ## 10. Hero Pools & Team-Name Auto-Sync [x]
 
-Pro, Duo, and Team Pro share the same Hero Pool capabilities so solo coaches, duo partners, and full rosters get identical drafting depth.
+Pro, Duo, and Business share the same Hero Pool capabilities so solo coaches, duo partners, and full rosters get identical drafting depth.
 
 1. **Team-Name Binding & Auto-Sync:** Users create and save Hero Pools by team name, organized across the 5 RoV lanes (`DS`, `Jungle`, `Mid`, `Dragon`, `Roam`). When entering or editing Team A or Team B names in `+ New Series` or on the Draft Board, an exact case-insensitive match automatically syncs that team's saved Hero Pool to that side (with autocomplete suggestions for saved teams). Swapping sides (`Blue <-> Red`) automatically transfers each team's Hero Pool along with its team name, matching Global Ban behavior.
 2. **AI & Global Ban Integration:**
    - **Ally Pool (Pick Turns):** Supports **Filter mode** (restricting AI recommendations to heroes in the team's pool for remaining open lanes) and **Highlight mode** (showing standard meta recommendations with `POOL` badges so coaches can compare meta picks against comfort picks).
    - **Enemy Pool (Ban Turns & Scouting):** Syncing an opponent's saved team pool flags high-priority opponent signature picks during Ban phases and informs planned Interactive Draft Comparison.
    - **Global Ban Pool Tracker:** Displays the number of remaining unbanned pool heroes per lane across Bo3 / Bo5 / Bo7 games so teams can spot shallow lanes before pool exhaustion.
-3. **Personal vs. Shared Team Pools:** Pro, Duo, and Team Pro can store up to **50 personal/opponent team pools** per account. Team Pro additionally supports up to **50 Shared Team Pools** visible and editable by active group members (following the same membership and access-revocation rules as Team History). Free accounts are limited to **1 own-team pool** (no opponent scouting pools).
+3. **Personal vs. Shared Team Pools:** Pro, Duo, and Business can store up to **50 personal/opponent team pools** per account. Business additionally supports up to **50 Shared Team Pools** visible and editable by active group members (following the same membership and access-revocation rules as Team History). Free accounts are limited to **1 own-team pool** (no opponent scouting pools).
 
 ---
 
@@ -191,7 +191,7 @@ Pro, Duo, and Team Pro share the same Hero Pool capabilities so solo coaches, du
 
 1. **Zero-Friction Calculation:** Computes actionable team and individual analytics directly from saved draft records (`bluePicks`, `redPicks`, `blueBans`, `redBans`, `winner`, `pickLanes`, `gameNumber`, `seriesName`) with no external game-client integration required.
 2. **Core Metrics & Filters:** Overall win rate, Blue vs. Red side win rate, Game 1–7 performance, most-picked heroes and per-lane win rates, most-banned heroes (by and against the team), lowest-win-rate enemy matchups, and opponent/series filters.
-3. **Tier Scope:** Pro and Duo analyze Personal History (up to 500 games per member). Team Pro analyzes both Personal History and Shared Team History (up to 500 games). Live multi-user scrim rooms are intentionally excluded because RoV drafts occur inside the mobile game client.
+3. **Tier Scope:** Pro and Duo analyze Personal History (up to 500 games per member). Business analyzes both Personal History and Shared Team History (up to 500 games). Live multi-user scrim rooms are intentionally excluded because RoV drafts occur inside the mobile game client.
 
 ---
 
@@ -215,7 +215,7 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 - [x] **In-App Updates & Direct Message Inbox (dev):** The desktop bell and mobile menu show unread messages without opening Feedback at startup. The inbox loads once per active account or guest session and shows the latest 30 visible messages. Guests see broadcasts and keep read state in their browser. Members also receive private messages and sync read state across devices. The admin dashboard sends broadcasts or messages by username, lists recent sends, and replies to member feedback with a quote and reply status. The backend serves `GET /inbox`, `POST /inbox/read`, and owner-only `GET` and `POST /admin/inbox/messages`.
 - [x] **Automated System Notifications (dev):** The inbox receives a private confirmation when PromptPay settles, a notice when a new team invite is created, and one reminder per pass expiry when the feed loads within 72 hours of expiry. The Free Pro promo follows the same reminder rule.
 - [ ] **Public SEO Meta & Counter-Pick Pages:** Indexable public pages for patch-current Pro Tier Lists and hero counter-pick guides (backed by our 130-hero & 4,352-match dataset) to capture recurring organic Google Search traffic every patch/tournament.
-- [ ] **Team Pro Onboarding Wizard:** Trigger a 3-step setup flow right after Team Pro activation (set team name -> copy invite link -> configure 5-lane Hero Pool) to unlock unused group collaboration.
+- [ ] **Business Onboarding Wizard:** Trigger a 3-step setup flow right after Business activation (set team name -> copy invite link -> configure 5-lane Hero Pool) to unlock unused group collaboration.
 - [ ] **1-Click Demo / Interactive Onboarding Tour:** Guided 3-step walkthrough for first-time visitors covering AI recommendations, saving games, and Scrim Analytics.
 - [ ] **Referral Program:** Invite friends via referral links to grant +7 free Pro days to both the referrer and invitee upon signup/verification.
 

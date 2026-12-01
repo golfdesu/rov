@@ -27,6 +27,22 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-01 09:47 (UTC+7) — Standardize Tier Naming from Team Pro to Business
+**Agent:** Antigravity / Claude Sonnet
+
+### ✅ Completed Work
+- Updated [AGENTS.md](AGENTS.md) Rule 15 to mandate `Business` across UI, docs, and agent replies (preserving `team_pro` strictly as the internal SQLite/API enum).
+- Replaced remaining active `"Team Pro"` references with `Business` in `docs/ROADMAP.md`, `.wikiskill/wiki/system_architecture_and_data.md`, and `tests/test_billing.py`.
+- Removed 3 unused legacy `"Team Pro"` duplicate keys from `frontend/src/i18n/englishMessages.ts`.
+
+### 📁 Modified Files
+- `AGENTS.md`, `CHANGELOG.md`, `.wikiskill/wiki/system_architecture_and_data.md`, `docs/ROADMAP.md`, `frontend/src/i18n/englishMessages.ts`, `tests/test_billing.py`
+
+### 🧪 Verification
+- Re-verified `0` active `"Team Pro"` occurrences outside historical logs, plus `ruff check .`, `audit_copy_i18n.py`, `preflight_check.py`, `npm run lint && npm run build`, and `pytest -q --tb=short`.
+
+---
+
 ## 📅 2026-12-01 09:27 (UTC+7) — Track Draft Saves and Surface Free Pro
 **Agent:** Codex / GPT-6
 
