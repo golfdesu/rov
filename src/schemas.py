@@ -384,6 +384,7 @@ class DraftHistoryItemSchema(BaseModel):
     redPicks: list[ShortStr] = Field(default_factory=list, max_length=5)
     blueBans: list[ShortStr] = Field(default_factory=list, max_length=4)
     redBans: list[ShortStr] = Field(default_factory=list, max_length=4)
+    pickLanes: PickLaneAssignments | None = None
 
 
 class GlobalBanListsSchema(BaseModel):
@@ -828,6 +829,18 @@ class GamePlanAlert(BaseModel):
     heroes: list[str] = Field(default_factory=list)
 
 
+GamePlanMacroKind = Literal["mid_prio", "river_control", "jungle_invade", "first_objective"]
+GamePlanMacroStatus = Literal["advantage", "caution", "even"]
+
+
+class GamePlanMacroCall(BaseModel):
+    kind: GamePlanMacroKind
+    status: GamePlanMacroStatus
+    headline: str
+    detail: str
+    heroes: list[str]
+
+
 class GamePlanResponse(BaseModel):
     perspective: DraftSide
     tempo: list[GamePlanTempo]
@@ -838,6 +851,7 @@ class GamePlanResponse(BaseModel):
     combos: list[GamePlanCombo]
     lanes: list[GamePlanLane]
     alerts: list[GamePlanAlert]
+    early_macro: list[GamePlanMacroCall] = Field(default_factory=list)
 
 
 class CoachBriefQuota(BaseModel):
@@ -850,13 +864,29 @@ class GamePlanViewResponse(GamePlanResponse):
     coach_brief: CoachBriefQuota | None = None
 
 
-CoachBriefText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=350)]
+COACH_BRIEF_HEADLINE_MAX = 160
+COACH_BRIEF_FIELD_MAX = 500
+CoachBriefDraftText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+CoachBriefText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=COACH_BRIEF_FIELD_MAX)
+]
 
 
-class CoachBrief(BaseModel):
+class CoachBriefDraft(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    headline: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    headline: CoachBriefDraftText
+    win_condition: CoachBriefDraftText
+    early_game: CoachBriefDraftText
+    mid_late_game: CoachBriefDraftText
+    teamfight_plan: CoachBriefDraftText
+    counter_items: CoachBriefDraftText
+
+
+class CoachBrief(CoachBriefDraft):
+    headline: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=COACH_BRIEF_HEADLINE_MAX)
+    ]
     win_condition: CoachBriefText
     early_game: CoachBriefText
     mid_late_game: CoachBriefText

@@ -7,6 +7,7 @@ interface HeroPortraitProps {
   name: string;
   hero?: Hero;
   className?: string;
+  alt?: string;
   /** CSS object-position, splash art usually reads best slightly above center */
   position?: string;
 }
@@ -15,12 +16,13 @@ export const HeroPortrait = memo(function HeroPortrait({
   name,
   hero,
   className = "",
+  alt = displayName(name),
   position = "50% 20%",
 }: HeroPortraitProps) {
   return (
     <img
       src={hero?.image_url || getHeroFallbackImage(displayName(name))}
-      alt={displayName(name)}
+      alt={alt}
       loading="lazy"
       decoding="async"
       draggable={false}

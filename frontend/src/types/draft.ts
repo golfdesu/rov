@@ -65,6 +65,7 @@ export interface DraftHistoryItem {
   redPicks: string[];
   blueBans: string[];
   redBans: string[];
+  pickLanes?: Record<string, LaneKey> | null;
 }
 
 export type TeamId = "A" | "B";

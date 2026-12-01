@@ -2,10 +2,11 @@ import { ClipboardList, Sparkles } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, postJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
-import type { LaneKey } from "../types/draft";
-import { LANE_SHORT } from "../utils/draft";
+import type { Hero, LaneKey } from "../types/draft";
+import { EMPTY_GLOBAL_BANS, LANE_SHORT } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { handleSpaLinkClick } from "../utils/navigation";
+import { HeroPortrait } from "./HeroPortrait";
 
 type Side = "blue" | "red";
 type Phase = "early" | "mid" | "late";
@@ -14,6 +15,15 @@ type Archetype = "wombo_combo" | "dive_mobility" | "poke_siege" | "hyper_sustain
 type ComboKind = "chain_control" | "follow_up" | "protect_carry" | "coordinate";
 type LaneEdge = "strong" | "weak" | "even" | "unassigned";
 type AlertKind = "anti_heal" | "cleanse" | "suppress" | "physical_defense" | "magic_defense";
+type MacroStatus = "advantage" | "caution" | "even";
+
+interface MacroCall {
+  kind: "mid_prio" | "river_control" | "jungle_invade" | "first_objective";
+  status: MacroStatus;
+  headline: string;
+  detail: string;
+  heroes: string[];
+}
 
 interface CoachQuota {
   daily_limit: number;
@@ -36,7 +46,7 @@ interface CoachResponse extends CoachQuota {
 const COACH_BRIEF_FIELDS = [
   ["win_condition", "ทางชนะ"],
   ["early_game", "ต้นเกม"],
-  ["mid_late_game", "กลางถึงท้ายเกม"],
+  ["mid_late_game", "กลางถึงเลทเกม"],
   ["teamfight_plan", "วิธีเล่นทีมไฟต์"],
   ["counter_items", "ไอเทมรับมือ"],
 ] as const;
@@ -44,6 +54,7 @@ const COACH_BRIEF_FIELDS = [
 type CoachBrief = CoachResponse["brief"];
 type StoredBrief = [draftKey: string, brief: CoachBrief];
 const COACH_STORAGE_LIMIT = 8;
+const COACH_BRIEF_VERSION = 4;
 
 function readCoachBriefs(storageKey: string): StoredBrief[] {
   try {
@@ -78,6 +89,7 @@ interface GamePlan {
   combos: { heroes: [string, string]; kind: ComboKind }[];
   lanes: { lane: LaneKey; ally: string | null; enemy: string | null; edge: LaneEdge }[];
   alerts: { kind: AlertKind; heroes: string[] }[];
+  early_macro?: MacroCall[];
   coach_brief?: CoachQuota | null;
 }
 
@@ -87,6 +99,9 @@ interface DraftGamePlanPanelProps {
   blueBans: string[];
   redBans: string[];
   pickLanes: Record<string, LaneKey>;
+  heroMap: Map<string, Hero>;
+  blueName?: string;
+  redName?: string;
   coachAccountId?: number;
   onOpenAuthModal?: () => void;
 }
@@ -94,7 +109,7 @@ interface DraftGamePlanPanelProps {
 const PHASE_LABEL: Record<Phase, string> = {
   early: "ต้นเกม",
   mid: "กลางเกม",
-  late: "ท้ายเกม",
+  late: "เลทเกม",
 };
 
 const ADVANTAGE: Record<Advantage, string> = {
@@ -104,33 +119,44 @@ const ADVANTAGE: Record<Advantage, string> = {
 };
 
 const STYLE: Record<Archetype, string> = {
-  wombo_combo: "เปิดคอมโบ",
+  wombo_combo: "คอมโบไฟต์หมู่",
   dive_mobility: "ล้วงแนวหลัง",
-  poke_siege: "ตอดแล้วดันป้อม",
+  poke_siege: "โป๊ก / ตอดป้อม",
   hyper_sustain: "ยื้อไฟต์",
-  balanced: "เล่นได้หลายแบบ",
+  balanced: "สมดุล",
 };
 
 const COMBO: Record<ComboKind, string> = {
-  chain_control: "ให้คนแรกเปิด แล้วรอจังหวะต่อสกิลหยุดของอีกคน",
+  chain_control: "ให้ {0} เปิด แล้ว {1} ต่อ CC",
   follow_up: "{0} เปิดไฟต์ แล้ว {1} เข้าตาม",
   protect_carry: "{0} เก็บสกิลไว้ช่วย {1} ตอนโดนเข้าถึง",
-  coordinate: "เดินด้วยกันและนัดจังหวะเข้าหาเป้าหมายเดียวกัน",
+  coordinate: "เดินเกมคู่กัน โฟกัสเป้าเดียวกัน",
 };
 
 const EDGE: Record<LaneEdge, string> = {
-  strong: "น่าเข้าไปช่วย",
-  weak: "ควรเล่นเซฟ",
+  strong: "ได้เปรียบ · เล่นบุกได้",
+  weak: "เสียเปรียบ · เล่นเซฟ",
   even: "สูสี",
   unassigned: "เลนยังไม่ชัด",
 };
 
 const THREAT: Record<AlertKind, string> = {
-  anti_heal: "พิจารณาออกไอเทมตัดเลือด",
-  cleanse: "พิจารณาใช้ Purify แก้สกิลหยุดทั่วไป",
-  suppress: "รักษาระยะจากสกิลจับล็อก แล้วรอให้อีกฝั่งใช้ก่อนค่อยเข้า",
-  physical_defense: "พิจารณาเพิ่มเกราะกายภาพ",
-  magic_defense: "พิจารณาเพิ่มต้านเวท",
+  anti_heal: "ควรออกตัดเลือด (Curse of Death / Tome of the Reaper)",
+  cleanse: "โรมเก็บ Cleanse ไว้ล้าง CC",
+  suppress: "ระวังสกิลจับล็อก (Cleanse ล้างไม่ได้) รอให้อีกฝั่งใช้ก่อนค่อยเข้า",
+  physical_defense: "ดาเมจกายภาพหนัก แนวหน้าควรเร่งเกราะกายภาพ",
+  magic_defense: "ดาเมจเวทหนัก แนวหน้าควรเร่งต้านเวท",
+};
+
+const MACRO_STATUS_LABEL: Record<MacroStatus, string> = {
+  advantage: "ได้เปรียบ",
+  caution: "ระวัง",
+  even: "สูสี",
+};
+const MACRO_STATUS_STYLE: Record<MacroStatus, string> = {
+  advantage: "border-good/45 bg-good/10 text-good",
+  caution: "border-red/45 bg-red/10 text-red",
+  even: "border-line text-muted",
 };
 
 const SECTION = "grid min-w-0 content-start gap-2 border border-line bg-bg px-3 py-2.5";
@@ -190,6 +216,7 @@ function CoachBriefCard({
     if (error?.code === "user_limit") {
       const resetAt = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
         timeStyle: "short",
+        timeZone: "Asia/Bangkok",
       }).format((error.resetAt ?? quota.reset_at) * 1000);
       return t("ใช้ครบแล้ว โควต้ารอบใหม่เวลา {0}", resetAt);
     }
@@ -240,8 +267,20 @@ function CoachBriefCard({
   );
 }
 
+function PlanHero({ name, hero, portraitOnly = false }: { name: string; hero?: Hero; portraitOnly?: boolean }) {
+  const label = displayName(name);
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1">
+      <span className="size-5 shrink-0 overflow-hidden" title={portraitOnly ? label : undefined}>
+        <HeroPortrait name={name} hero={hero} alt={portraitOnly ? label : ""} className="border border-line" />
+      </span>
+      {!portraitOnly && <span className="min-w-0 wrap-anywhere">{label}</span>}
+    </span>
+  );
+}
+
 export function DraftGamePlanPanel({
-  bluePicks, redPicks, blueBans, redBans, pickLanes, coachAccountId, onOpenAuthModal,
+  bluePicks, redPicks, blueBans, redBans, pickLanes, heroMap, blueName, redName, coachAccountId, onOpenAuthModal,
 }: DraftGamePlanPanelProps) {
   const { language, t } = useLanguage();
   const titleId = useId();
@@ -251,7 +290,7 @@ export function DraftGamePlanPanel({
   const lanes = Object.entries(pickLanes)
     .filter(([hero]) => bluePicks.includes(hero) || redPicks.includes(hero))
     .sort(([first], [second]) => first.localeCompare(second));
-  const briefDraftKey = JSON.stringify([[...bluePicks].sort(), [...redPicks].sort(), lanes, side, language]);
+  const briefDraftKey = JSON.stringify([COACH_BRIEF_VERSION, [...bluePicks].sort(), [...redPicks].sort(), lanes, side, language]);
   const request = JSON.stringify({
     blue_picks: bluePicks,
     red_picks: redPicks,
@@ -285,16 +324,26 @@ export function DraftGamePlanPanel({
           <ClipboardList className="size-4 shrink-0 text-gold" aria-hidden="true" />
           {t("แผนการเล่น")}
         </h2>
-        <div role="group" aria-label={t("เลือกฝั่งที่ต้องการดู")} className="inline-flex gap-1">
-          {(["blue", "red"] as const).map((value) => (
-            <button key={value} type="button" aria-pressed={side === value} onClick={() => setSide(value)}
-              className={`min-h-8 border px-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-gold ${
-                side !== value ? "border-line text-muted hover:text-ink"
-                  : value === "blue" ? "border-blue/65 bg-blue/15 text-blue" : "border-red/65 bg-red/15 text-red"
-              }`}>
-              {t(value === "blue" ? "ฝั่งน้ำเงิน" : "ฝั่งแดง")}
-            </button>
-          ))}
+        <div role="group" aria-label={t("เลือกฝั่งที่ต้องการดู")} className="inline-flex min-w-0 max-w-full gap-1">
+          {(["blue", "red"] as const).map((value) => {
+            const name = (value === "blue" ? blueName : redName)?.trim();
+            const customName = name && name.toUpperCase() !== EMPTY_GLOBAL_BANS.teamAName &&
+              name.toUpperCase() !== EMPTY_GLOBAL_BANS.teamBName ? name : undefined;
+            const label = customName
+              ? t(value === "blue" ? "น้ำเงิน" : "แดง")
+              : t(value === "blue" ? "ฝั่งน้ำเงิน" : "ฝั่งแดง");
+            return (
+              <button key={value} type="button" aria-pressed={side === value} onClick={() => setSide(value)}
+                aria-label={customName ? `${label} · ${customName}` : undefined} title={customName}
+                className={`inline-flex min-h-8 min-w-0 items-center gap-1 border px-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-gold ${
+                  side !== value ? "border-line text-muted hover:text-ink"
+                    : value === "blue" ? "border-blue/65 bg-blue/15 text-blue" : "border-red/65 bg-red/15 text-red"
+                }`}>
+                <span className="shrink-0">{label}</span>
+                {customName && <span className="min-w-0 max-w-[140px] truncate">· {customName}</span>}
+              </button>
+            );
+          })}
         </div>
       </header>
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:p-3">
@@ -332,6 +381,29 @@ export function DraftGamePlanPanel({
               </div>
               <p>{plan.timing_advice}</p>
             </div>
+            {!!plan.early_macro?.length && (
+              <div className={SECTION}>
+                <h3 className={SECTION_TITLE}>{t("มาโครต้นเกม (Lv 1–4)")}</h3>
+                <ul className="grid min-w-0 gap-1.5">
+                  {plan.early_macro.map(({ kind, status, headline, detail, heroes }) => (
+                    <li key={kind} className="grid min-w-0 gap-1 border border-line px-2 py-1.5">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-xs leading-none font-bold ${MACRO_STATUS_STYLE[status]}`}>
+                          {t(MACRO_STATUS_LABEL[status])}
+                        </span>
+                        <h4 className="min-w-0 wrap-anywhere font-bold">{headline}</h4>
+                        {heroes.length > 0 && (
+                          <div className="flex min-w-0 flex-wrap gap-1">
+                            {heroes.map((hero) => <PlanHero key={hero} name={hero} hero={heroMap.get(hero)} portraitOnly />)}
+                          </div>
+                        )}
+                      </div>
+                      <p className="min-w-0 wrap-anywhere text-muted">{detail}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className={SECTION}>
               <h3 className={SECTION_TITLE}>{t("วิธีเล่นทีมไฟต์")}</h3>
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-muted">
@@ -346,7 +418,11 @@ export function DraftGamePlanPanel({
                 <ul className="grid gap-1.5">
                   {plan.combos.map(({ heroes, kind }) => (
                     <li key={heroes.join("|")} className="min-w-0 wrap-anywhere">
-                      <p className="font-bold">{heroes.map(displayName).join(" + ")}</p>
+                      <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 font-bold">
+                        <PlanHero name={heroes[0]} hero={heroMap.get(heroes[0])} />
+                        <span className="text-muted">+</span>
+                        <PlanHero name={heroes[1]} hero={heroMap.get(heroes[1])} />
+                      </p>
                       <p className="text-muted">{t(COMBO[kind], ...heroes.map(displayName))}</p>
                     </li>
                   ))}
@@ -354,27 +430,35 @@ export function DraftGamePlanPanel({
               </div>
             )}
             <div className={SECTION}>
-              <h3 className={SECTION_TITLE}>{t("จุดที่ควรเล่นรอบเลน")}</h3>
+              <h3 className={SECTION_TITLE}>{t("เทียบความได้เปรียบรายเลน")}</h3>
               <ul className="grid gap-1">
                 {plan.lanes.map(({ lane, ally, enemy, edge }) => (
                   <li key={lane} className="flex min-w-0 flex-wrap justify-between gap-x-2 border-b border-line py-0.5 last:border-b-0">
-                    <span className="min-w-0 wrap-anywhere">
-                      <strong className="mr-2 text-muted">{LANE_SHORT[lane][language]}</strong>
-                      {ally ? displayName(ally) : "–"} / {enemy ? displayName(enemy) : "–"}
+                    <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+                      <strong className="text-muted">{LANE_SHORT[lane][language]}</strong>
+                      {ally ? <PlanHero name={ally} hero={heroMap.get(ally)} /> : "–"}
+                      <span className="text-muted">/</span>
+                      {enemy ? <PlanHero name={enemy} hero={heroMap.get(enemy)} /> : "–"}
                     </span>
-                    <span className={edge === "strong" ? "text-good" : edge === "weak" ? "text-red" : "text-muted"}>{t(EDGE[edge])}</span>
+                    <span className={`min-w-0 wrap-anywhere ${edge === "strong" ? "text-good" : edge === "weak" ? "text-red" : "text-muted"}`}>
+                      {t(EDGE[edge])}
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
             {plan.alerts.length > 0 && (
               <div className={SECTION}>
-                <h3 className={SECTION_TITLE}>{t("สิ่งที่ต้องระวังและไอเทม")}</h3>
+                <h3 className={SECTION_TITLE}>{t("ไอเทมแก้ทาง & จุดระวัง")}</h3>
                 <ul className="grid gap-1.5">
                   {plan.alerts.map(({ kind, heroes }) => (
                     <li key={kind} className="min-w-0 wrap-anywhere">
                       <p>{t(THREAT[kind])}</p>
-                      {heroes.length > 0 && <p className="text-muted">{heroes.map(displayName).join(", ")}</p>}
+                      {heroes.length > 0 && (
+                        <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted">
+                          {heroes.map((hero) => <PlanHero key={hero} name={hero} hero={heroMap.get(hero)} />)}
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ul>

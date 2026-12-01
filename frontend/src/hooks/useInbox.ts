@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getJson, postJson } from "../api/client";
 import type { InboxResponse } from "../types/inbox";
 
 const GUEST_READ_KEY = "minidraft_inbox_guest_reads_v1";
+const MIN_REFRESH_INTERVAL = 60_000;
+const BACKGROUND_REFRESH_INTERVAL = 5 * 60_000;
 
 function readGuestIds(): number[] {
   try {
@@ -15,27 +17,56 @@ function readGuestIds(): number[] {
 
 export function useInbox(scope: number | "guest" | null) {
   const [feed, setFeed] = useState<{ scope: number | "guest"; result: InboxResponse | null } | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const retryRef = useRef<(() => void) | null>(null);
   const current = scope != null && feed?.scope === scope ? feed : null;
   const [guestReads, setGuestReads] = useState(readGuestIds);
 
   useEffect(() => {
     if (scope == null) return;
     const controller = new AbortController();
-    void getJson<InboxResponse>(scope === "guest" ? "/inbox?guest=true" : "/inbox", controller.signal)
-      .then((result) => {
-        if (!controller.signal.aborted) setFeed({ scope, result });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFeed({ scope, result: null });
-      });
-    return () => controller.abort();
-  }, [attempt, scope]);
+    let lastRefresh = -Infinity;
+    let pending = false;
+    const refresh = (manual = false) => {
+      const now = performance.now();
+      if (pending || (!manual && now - lastRefresh < MIN_REFRESH_INTERVAL)) return;
+      lastRefresh = now;
+      pending = true;
+      void getJson<InboxResponse>(scope === "guest" ? "/inbox?guest=true" : "/inbox", controller.signal)
+        .then((result) => {
+          if (controller.signal.aborted) return;
+          setFeed((prev) => {
+            if (prev?.scope !== scope || !prev.result) return { scope, result };
+            // A poll may have started before a successful mark-as-read.
+            const read = new Set(prev.result.messages.filter((message) => message.is_read).map((message) => message.id));
+            const messages = result.messages.map((message) =>
+              !message.is_read && read.has(message.id) ? { ...message, is_read: true } : message,
+            );
+            return { scope, result: { messages, unread_count: messages.filter((message) => !message.is_read).length } };
+          });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setFeed((prev) => prev?.scope === scope && prev.result ? prev : { scope, result: null });
+          }
+        })
+        .finally(() => { pending = false; });
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    retryRef.current = () => refresh(true);
+    refresh();
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    const interval = window.setInterval(refreshWhenVisible, BACKGROUND_REFRESH_INTERVAL);
+    return () => {
+      controller.abort();
+      retryRef.current = null;
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.clearInterval(interval);
+    };
+  }, [scope]);
 
-  const retry = () => {
-    setFeed(null);
-    setAttempt((value) => value + 1);
-  };
+  const retry = useCallback(() => retryRef.current?.(), []);
 
   const markRead = useCallback(async (ids: number[]) => {
     if (scope == null || ids.length === 0) return;

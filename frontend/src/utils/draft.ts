@@ -206,6 +206,7 @@ export interface PredictionState {
 
 export interface DraftMachineState extends DraftState {
   stepIndex: number;
+  pickLanes: Record<string, LaneKey>;
   history: DraftHistoryItem[];
   future?: DraftHistoryItem[];
   prediction: PredictionState;
@@ -217,6 +218,7 @@ export interface DraftMachineState extends DraftState {
 export type DraftAction =
   | { type: "lock"; hero: string; expectedStepIndex?: number }
   | { type: "replace"; slot: DraftSlot; hero: string; globalBans: GlobalBanState }
+  | { type: "set_pick_lane"; hero: string; lane?: LaneKey }
   | { type: "undo" }
   | { type: "redo" }
   | { type: "reset" }
@@ -229,6 +231,7 @@ export type DraftAction =
         redPicks: string[];
         blueBans: string[];
         redBans: string[];
+        pickLanes: Record<string, LaneKey>;
         history: DraftHistoryItem[];
         blueWinRate: number;
         winHistory: number[];
@@ -237,6 +240,7 @@ export type DraftAction =
   | { type: "predicted"; stepIndex: number; prediction: PredictionState; blueWinRate: number | null };
 
 export const DEFAULT_WIN_RATE = 50.0;
+export const MAX_DRAFT_HISTORY = 25;
 
 export const EMPTY_PREDICTION: PredictionState = {
   recommendations: [],
@@ -254,6 +258,7 @@ export const INITIAL_DRAFT_STATE: DraftMachineState = {
   redPicks: [],
   blueBans: [],
   redBans: [],
+  pickLanes: {},
   history: [],
   future: [],
   prediction: EMPTY_PREDICTION,
@@ -357,6 +362,15 @@ export function normalizeTournament(value: unknown): TournamentRef | null {
   const { id, name } = value;
   if (typeof id !== "string" || !DRAFT_GROUP_ID.test(id) || typeof name !== "string" || name.length > 64) return null;
   return name.trim() ? { id, name: name.trim() } : null;
+}
+
+export function findDuplicateTournament(
+  value: TournamentRef | null,
+  options: readonly TournamentRef[],
+): TournamentRef | undefined {
+  if (!value || options.some(({ id }) => id === value.id)) return undefined;
+  const name = value.name.trim().toLowerCase();
+  return name ? options.find((option) => option.name.trim().toLowerCase() === name) : undefined;
 }
 
 export function getGameSeriesKey(game: RecordedDraftGame): string {
@@ -610,7 +624,17 @@ function makeSnapshot(state: DraftMachineState): DraftHistoryItem {
     redPicks: state.redPicks,
     blueBans: state.blueBans,
     redBans: state.redBans,
+    pickLanes: state.pickLanes,
   };
+}
+
+function pushUndoSnapshot(state: DraftMachineState): DraftHistoryItem[] {
+  return [...state.history, makeSnapshot(state)].slice(-MAX_DRAFT_HISTORY);
+}
+
+function restorePickLanes(state: DraftMachineState, snapshot: DraftHistoryItem): Record<string, LaneKey> {
+  // Older saves contain board snapshots without lane overrides.
+  return snapshot.pickLanes ?? pickLaneOverridesFor([...snapshot.bluePicks, ...snapshot.redPicks], state.pickLanes);
 }
 
 export function draftReducer(state: DraftMachineState, action: DraftAction): DraftMachineState {
@@ -625,7 +649,7 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
         ...state,
         [key]: [...state[key], action.hero],
         stepIndex: state.stepIndex + 1,
-        history: [...state.history, makeSnapshot(state)],
+        history: pushUndoSnapshot(state),
         future: [],
         prediction: EMPTY_PREDICTION,
         winHistory: state.winHistory.slice(0, state.stepIndex + 1),
@@ -635,21 +659,37 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
       const { slot, hero, globalBans } = action;
       const step = getDraftSlotStep(slot);
       const key = draftSlotKey(slot);
-      if (!step || !state[key][slot.index] || unavailableSet(state, globalBans, step.step).has(hero)) return state;
+      const oldHero = state[key][slot.index];
+      if (!step || !oldHero || unavailableSet(state, globalBans, step.step).has(hero)) return state;
 
       const heroes = state[key].slice();
       heroes[slot.index] = hero;
-      const draft = { ...state, [key]: heroes };
-      // Keep the actual turn and the later actions, and rebuild Undo snapshots for the edited board.
-      const { history } = reconstructDraftHistory(draft);
+      let pickLanes = state.pickLanes;
+      if (slot.action === "pick" && pickLanes[oldHero]) {
+        pickLanes = { ...pickLanes };
+        delete pickLanes[oldHero];
+      }
       return {
-        ...draft,
-        history,
+        ...state,
+        [key]: heroes,
+        pickLanes,
+        history: pushUndoSnapshot(state),
         future: [],
         prediction: EMPTY_PREDICTION,
         winHistory: state.winHistory.slice(0, step.step + 1),
         blueWinRate: state.winHistory[step.step] ?? DEFAULT_WIN_RATE,
       };
+    }
+    case "set_pick_lane": {
+      const { hero, lane } = action;
+      const team = state.bluePicks.includes(hero) ? state.bluePicks : state.redPicks;
+      if (!team.includes(hero) || state.pickLanes[hero] === lane) return state;
+      if (lane && team.some((teammate) => teammate !== hero && state.pickLanes[teammate] === lane)) return state;
+
+      const pickLanes = { ...state.pickLanes };
+      if (lane) pickLanes[hero] = lane;
+      else delete pickLanes[hero];
+      return { ...state, pickLanes, history: pushUndoSnapshot(state), future: [], prediction: EMPTY_PREDICTION };
     }
     case "undo": {
       const last = state.history.at(-1);
@@ -657,6 +697,7 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
       return {
         ...state,
         ...last,
+        pickLanes: restorePickLanes(state, last),
         history: state.history.slice(0, -1),
         future: [...(state.future ?? []), makeSnapshot(state)],
         // Drop stale derived state; useDraft refetches for the restored step
@@ -670,7 +711,8 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
       return {
         ...state,
         ...next,
-        history: [...state.history, makeSnapshot(state)],
+        pickLanes: restorePickLanes(state, next),
+        history: pushUndoSnapshot(state),
         future: (state.future ?? []).slice(0, -1),
         // Drop stale derived state; useDraft refetches for the advanced step
         prediction: EMPTY_PREDICTION,

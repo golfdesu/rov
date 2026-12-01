@@ -12,6 +12,7 @@ import sqlite3
 import threading
 import time
 import uuid
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -74,6 +75,7 @@ from src.db import (
     RateLimiter,
     UserDatabase,
     billing_purchase_block,
+    coach_brief_quota_window,
 )
 from src.game_plan import CoachProviderError, build_game_plan, coach_brief_facts, generate_coach_brief
 from src.predictor import RoVDraftPredictor
@@ -2203,7 +2205,8 @@ def get_draft_game_plan(
     quota = None
     if config.coach_brief_enabled:
         now = int(time.time())
-        quota = CoachBriefQuota(daily_limit=0, remaining_today=0, reset_at=(now // 86400 + 1) * 86400)
+        _, reset_at = coach_brief_quota_window(now)
+        quota = CoachBriefQuota(daily_limit=0, remaining_today=0, reset_at=reset_at)
         if user is not None:
             db = get_user_db()
             limit = _coach_daily_limit(db, user)
@@ -2269,7 +2272,13 @@ async def get_coach_brief(
     try:
         brief = await generate_coach_brief(facts, payload.lang, config.gemini_model, config.gemini_api_key)
     except CoachProviderError as exc:
-        raise _coach_error(503, str(exc), admission, limit, COACH_BRIEF_COOLDOWN_SECONDS) from None
+        day, _ = coach_brief_quota_window(admission.reserved_at)
+        await run_in_threadpool(db.refund_coach_brief, user.id, day)
+        now = int(time.time())
+        remaining, reset_at = await run_in_threadpool(db.get_coach_brief_quota, user.id, limit, now)
+        refunded = replace(admission, remaining=remaining, reset_at=reset_at)
+        retry_after = max(0, admission.reserved_at + COACH_BRIEF_COOLDOWN_SECONDS - now)
+        raise _coach_error(503, str(exc), refunded, limit, retry_after or None) from None
     finally:
         await run_in_threadpool(
             db.finish_coach_brief, cache_key, admission.reserved_at, brief.model_dump_json() if brief else None

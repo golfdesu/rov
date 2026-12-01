@@ -43,14 +43,43 @@ INBOX_LIMIT = 30
 INBOX_CATEGORIES = ("update", "direct", "billing", "promo")
 PASS_TIER_NAME = {"pro": "Pro", "duo": "Duo", "team_pro": "Business"}
 PASS_REMINDER_SECONDS = 72 * 60 * 60
+THAILAND_TZ = timezone(timedelta(hours=7))
 COACH_BRIEF_COOLDOWN_SECONDS = 20
 COACH_BRIEF_LEASE_SECONDS = 30
+COACH_BRIEF_CACHE_TTL_SECONDS = 30 * 86400
+COACH_BRIEF_CACHE_PRUNE_INTERVAL_SECONDS = 3600
 _VISIBLE_INBOX = """
     WITH broadcasts AS (
         SELECT * FROM inbox_messages WHERE target_user_id IS NULL
         ORDER BY created_at DESC, id DESC LIMIT :limit
     ), personal AS (
-        SELECT * FROM inbox_messages WHERE target_user_id = :user_id
+        SELECT m.* FROM inbox_messages m
+        WHERE m.target_user_id = :user_id
+        AND (
+            m.dedupe_key IS NULL OR m.category <> 'direct' OR m.dedupe_key NOT GLOB 'team_invite:*'
+            OR EXISTS (
+                SELECT 1 FROM billing_passes b
+                WHERE b.user_id = CAST(substr(m.dedupe_key, length('team_invite:') + 1) AS INTEGER)
+                  AND b.expires_at > :now
+                AND (
+                    EXISTS (
+                        SELECT 1 FROM team_invites i
+                        WHERE i.owner_id = b.user_id AND i.user_id = :user_id
+                          AND i.tier = b.tier AND i.expires_at > :now
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM team_memberships t
+                        WHERE t.user_id = :user_id AND t.owner_id = b.user_id AND t.tier = b.tier
+                    )
+                )
+                AND m.id = (
+                    SELECT latest.id FROM inbox_messages latest
+                    WHERE latest.target_user_id = :user_id AND latest.category = 'direct'
+                      AND latest.dedupe_key GLOB 'team_invite:' || b.user_id || ':' || :user_id || ':*'
+                    ORDER BY latest.created_at DESC, latest.id DESC LIMIT 1
+                )
+            )
+        )
         ORDER BY created_at DESC, id DESC LIMIT :limit
     ), visible AS (
         SELECT * FROM broadcasts UNION ALL SELECT * FROM personal
@@ -107,6 +136,13 @@ class CoachBriefAdmission:
     retry_after: int | None = None
     brief_json: str | None = None
     reserved_at: int | None = None
+
+
+def coach_brief_quota_window(now: int) -> tuple[str, int]:
+    """Return the Bangkok calendar date and the next midnight as a Unix timestamp."""
+    local = datetime.fromtimestamp(now, THAILAND_TZ)
+    midnight = local.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    return local.date().isoformat(), int(midnight.timestamp())
 
 
 def hash_password(password: str) -> str:
@@ -285,6 +321,7 @@ class UserDatabase:
         self.max_users = max_users
         self._lock = threading.Lock()
         self._initialized_path: Path | None = None
+        self._coach_cache_cleanup_after = 0
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
 
     @contextmanager
@@ -449,6 +486,7 @@ class UserDatabase:
                         brief_json TEXT,
                         reserved_at INTEGER NOT NULL
                     );
+                    CREATE INDEX IF NOT EXISTS idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at);
 
                     CREATE TABLE IF NOT EXISTS daily_visits (
                         client_id TEXT NOT NULL,
@@ -2322,7 +2360,7 @@ class UserDatabase:
 
     @staticmethod
     def _inbox_expiry_label(expires_at: int) -> str:
-        return datetime.fromtimestamp(expires_at, timezone(timedelta(hours=7))).strftime("%Y-%m-%d %H:%M (UTC+7)")
+        return datetime.fromtimestamp(expires_at, THAILAND_TZ).strftime("%Y-%m-%d %H:%M (UTC+7)")
 
     @staticmethod
     def _insert_system_inbox_message(
@@ -2350,43 +2388,57 @@ class UserDatabase:
             ),
         )
 
-    def _maybe_remind_pass_expiry(self, conn: sqlite3.Connection, user_id: int) -> None:
-        now = int(time.time())
+    def _maybe_remind_pass_expiry(self, conn: sqlite3.Connection, user_id: int, now: int) -> None:
         sql = """
             SELECT b.tier, b.expires_at, p.promo_key IS NOT NULL AS is_promo
             FROM billing_passes b
             LEFT JOIN promo_claims p ON p.user_id = b.user_id AND p.promo_key = 'free_pro_' || b.expires_at
-            WHERE b.user_id = ? AND b.expires_at > ? AND b.expires_at <= ?
-            AND NOT EXISTS (
-                SELECT 1 FROM inbox_messages m
-                WHERE m.target_user_id = b.user_id AND m.dedupe_key = 'pass_expiry:' || b.expires_at
-            )
+            WHERE b.user_id = ? AND b.expires_at > ?
         """
-        args = (user_id, now, now + PASS_REMINDER_SECONDS)
-        if conn.execute(sql, args).fetchone() is None:
+
+        def pending_reminder() -> tuple[sqlite3.Row, str, str | None] | None:
+            row = conn.execute(sql, (user_id, now)).fetchone()
+            owner = None
+            if row is None:
+                row = self._active_team(conn, user_id, now)
+                if row is None or row["is_owner"]:
+                    return None
+                owner = row["owner_username"]
+            expires_at = row["expires_at"]
+            if expires_at > now + PASS_REMINDER_SECONDS:
+                return None
+            key = f"team_pass_expiry:{row['owner_id']}:{expires_at}" if owner else f"pass_expiry:{expires_at}"
+            if conn.execute(
+                "SELECT 1 FROM inbox_messages WHERE target_user_id = ? AND dedupe_key = ?", (user_id, key)
+            ).fetchone():
+                return None
+            return row, key, owner
+
+        if pending_reminder() is None:
             return
         # Recheck after acquiring the write lock in case another request sent it or renewed the pass.
         conn.execute("BEGIN IMMEDIATE")
-        row = conn.execute(sql, args).fetchone()
-        if row is None:
+        reminder = pending_reminder()
+        if reminder is None:
             return
+        row, key, owner = reminder
         name = PASS_TIER_NAME[row["tier"]]
         expiry = self._inbox_expiry_label(row["expires_at"])
-        self._insert_system_inbox_message(
-            conn,
-            user_id,
-            "promo" if row["is_promo"] else "billing",
-            f"pass_expiry:{row['expires_at']}",
-            now,
-            ("Your pass expires soon", f"Your {name} pass expires on {expiry}. View your pass in Profile."),
-            ("แพ็กของคุณใกล้หมดอายุ", f"แพ็ก {name} หมดอายุวันที่ {expiry} ดูรายละเอียดได้ในโปรไฟล์"),
-        )
+        if owner:
+            english = ("Your team pass expires soon", f"Your team's {name} access via @{owner} expires on {expiry}.")
+            thai = ("แพ็กทีมใกล้หมดอายุ", f"สิทธิ์ทีม {name} จาก @{owner} หมดอายุวันที่ {expiry}")
+        else:
+            english = ("Your pass expires soon", f"Your {name} pass expires on {expiry}. View your pass in Profile.")
+            thai = ("แพ็กของคุณใกล้หมดอายุ", f"แพ็ก {name} หมดอายุวันที่ {expiry} ดูรายละเอียดได้ในโปรไฟล์")
+        category = "promo" if owner is None and row["is_promo"] else "billing"
+        self._insert_system_inbox_message(conn, user_id, category, key, now, english, thai)
 
     def get_inbox_messages(self, user_id: int | None, limit: int = INBOX_LIMIT) -> dict[str, Any]:
         self.ensure_schema()
+        now = int(time.time())
         with self._connect() as conn:
             if user_id is not None:
-                self._maybe_remind_pass_expiry(conn, user_id)
+                self._maybe_remind_pass_expiry(conn, user_id, now)
             rows = conn.execute(
                 _VISIBLE_INBOX
                 + """
@@ -2397,7 +2449,7 @@ class UserDatabase:
                 LEFT JOIN inbox_reads r ON r.message_id = m.id AND r.user_id = :user_id
                 ORDER BY m.created_at DESC, m.id DESC
                 """,
-                {"user_id": user_id, "limit": max(1, min(INBOX_LIMIT, limit))},
+                {"user_id": user_id, "now": now, "limit": max(1, min(INBOX_LIMIT, limit))},
             ).fetchall()
         return {"messages": [dict(row) for row in rows], "unread_count": sum(not row["is_read"] for row in rows)}
 
@@ -2413,6 +2465,7 @@ class UserDatabase:
                 """,
                 {
                     "user_id": user_id,
+                    "now": int(time.time()),
                     "limit": INBOX_LIMIT,
                     "read_at": datetime.now(timezone.utc).isoformat(),
                     "ids": None if message_ids is None else json.dumps(message_ids),
@@ -2494,23 +2547,27 @@ class UserDatabase:
 
     def get_coach_brief_quota(self, user_id: int, daily_limit: int, now: int) -> tuple[int, int]:
         self.ensure_schema()
-        day = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
+        day, reset_at = coach_brief_quota_window(now)
+        # Keep the existing day_utc columns for compatibility. New entries use the Bangkok date.
         with self._connect() as conn:
             row = conn.execute(
                 "SELECT calls FROM coach_brief_usage_daily WHERE user_id = ? AND day_utc = ?", (user_id, day)
             ).fetchone()
-        return max(0, daily_limit - (row["calls"] if row else 0)), (now // 86400 + 1) * 86400
+        return max(0, daily_limit - (row["calls"] if row else 0)), reset_at
 
     def reserve_coach_brief(
         self, user_id: int, cache_key: str, daily_limit: int, global_limit: int, now: int
     ) -> CoachBriefAdmission:
         """Count each provider attempt once and lease the cache key across API workers."""
         self.ensure_schema()
-        day = datetime.fromtimestamp(now, timezone.utc).date().isoformat()
-        cooldown_day = datetime.fromtimestamp(now - COACH_BRIEF_COOLDOWN_SECONDS, timezone.utc).date().isoformat()
-        reset_at = (now // 86400 + 1) * 86400
+        day, reset_at = coach_brief_quota_window(now)
+        cooldown_day, _ = coach_brief_quota_window(now - COACH_BRIEF_COOLDOWN_SECONDS)
+        cache_cutoff = now - COACH_BRIEF_CACHE_TTL_SECONDS
         with self._connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
+            if now >= self._coach_cache_cleanup_after:
+                conn.execute("DELETE FROM coach_brief_cache WHERE reserved_at < ?", (cache_cutoff,))
+                self._coach_cache_cleanup_after = now + COACH_BRIEF_CACHE_PRUNE_INTERVAL_SECONDS
             usage = conn.execute(
                 """
                 SELECT day_utc, calls, last_requested_at FROM coach_brief_usage_daily
@@ -2521,7 +2578,8 @@ class UserDatabase:
             used = usage["calls"] if usage and usage["day_utc"] == day else 0
             remaining = max(0, daily_limit - used)
             cached = conn.execute(
-                "SELECT brief_json, reserved_at FROM coach_brief_cache WHERE cache_key = ?", (cache_key,)
+                "SELECT brief_json, reserved_at FROM coach_brief_cache WHERE cache_key = ? AND reserved_at >= ?",
+                (cache_key, cache_cutoff),
             ).fetchone()
             if cached and cached["brief_json"] is not None:
                 return CoachBriefAdmission("cached", remaining, reset_at, brief_json=cached["brief_json"])
@@ -2554,11 +2612,19 @@ class UserDatabase:
             conn.execute(
                 """
                 INSERT INTO coach_brief_cache (cache_key, reserved_at) VALUES (?, ?)
-                ON CONFLICT(cache_key) DO UPDATE SET reserved_at = excluded.reserved_at
+                ON CONFLICT(cache_key) DO UPDATE SET reserved_at = excluded.reserved_at, brief_json = NULL
                 """,
                 (cache_key, now),
             )
             return CoachBriefAdmission("reserved", remaining - 1, reset_at, reserved_at=now)
+
+    def refund_coach_brief(self, user_id: int, day_utc: str) -> None:
+        """Return a user's attempt while retaining provider spend and cooldown."""
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE coach_brief_usage_daily SET calls = MAX(calls - 1, 0) WHERE user_id = ? AND day_utc = ?",
+                (user_id, day_utc),
+            )
 
     def finish_coach_brief(self, cache_key: str, reserved_at: int, brief_json: str | None) -> None:
         # A stale request cannot complete or clear a newer lease for this key.

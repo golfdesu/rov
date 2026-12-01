@@ -42,6 +42,7 @@ import {
   INITIAL_DRAFT_STATE,
   isSameRecordedDraft,
   LANE_CYCLE,
+  MAX_DRAFT_HISTORY,
   MAX_SERIES_ANCHOR_LENGTH,
   normalizeTournament,
   normalizeHistoryName,
@@ -489,13 +490,20 @@ export function normalizeSessionPayload(parsed: Partial<DraftSessionPayload>): D
     redBans: normalizeHeroList(parsed.redBans),
     pickLanes: normalizePickLanes(parsed.pickLanes),
     history: Array.isArray(parsed.history)
-      ? parsed.history.map((entry) => ({
-          ...entry,
-          bluePicks: normalizeHeroList(entry.bluePicks),
-          redPicks: normalizeHeroList(entry.redPicks),
-          blueBans: normalizeHeroList(entry.blueBans),
-          redBans: normalizeHeroList(entry.redBans),
-        }))
+      ? parsed.history.slice(-MAX_DRAFT_HISTORY).map((entry) => {
+          const bluePicks = normalizeHeroList(entry.bluePicks);
+          const redPicks = normalizeHeroList(entry.redPicks);
+          return {
+            ...entry,
+            bluePicks,
+            redPicks,
+            blueBans: normalizeHeroList(entry.blueBans),
+            redBans: normalizeHeroList(entry.redBans),
+            pickLanes: entry.pickLanes == null
+              ? undefined
+              : filterPickLanes(normalizePickLanes(entry.pickLanes), bluePicks, redPicks),
+          };
+        })
       : [],
     winHistory: Array.isArray(parsed.winHistory) ? parsed.winHistory : [],
     blueWinRate: typeof parsed.blueWinRate === "number" ? parsed.blueWinRate : DEFAULT_WIN_RATE,
@@ -593,6 +601,7 @@ function initMachineState(session: DraftSessionPayload | null): DraftMachineStat
     redPicks: session.redPicks,
     blueBans: session.blueBans,
     redBans: session.redBans,
+    pickLanes: session.pickLanes ?? {},
     history: reconstructed.history,
     prediction: EMPTY_PREDICTION,
     blueWinRate: session.blueWinRate ?? DEFAULT_WIN_RATE,
@@ -694,7 +703,6 @@ export function useDraft(options: UseDraftOptions = {}) {
   );
   const [useLookahead, setUseLookahead] = useState<boolean>(() => initialSession?.useLookahead ?? false);
   const [league, setLeague] = useState<LeagueCode>(() => sanitizeLeague(initialSession?.league));
-  const [pickLanes, setPickLanes] = useState<Record<string, LaneKey>>(() => initialSession?.pickLanes ?? {});
   const [fromTeamHistory, setFromTeamHistory] = useState(initialSession?.fromTeamHistory === true);
   const [seriesGames, setSeriesGames] = useState<RecordedDraftGame[]>(
     () => initialSession?.seriesGames ?? [],
@@ -736,7 +744,6 @@ export function useDraft(options: UseDraftOptions = {}) {
   const lastPredictedKeyRef = useRef<string | null>(null);
   const handledRetryKeyRef = useRef<number>(0);
   const unsavedDraftsRef = useRef(initialSession?.parkedDrafts ?? {});
-  const redoPickLanesRef = useRef(new Map<string, LaneKey>());
 
   const lastSavedAtRef = useRef<number>(initialSession?.updatedAt ?? 0);
   const isHydratingRemoteRef = useRef<boolean>(false);
@@ -748,14 +755,10 @@ export function useDraft(options: UseDraftOptions = {}) {
   const hasDirtyLocalChangesRef = useRef<boolean>(false);
   const [initialSyncTick, setInitialSyncTick] = useState(0);
 
-  const { stepIndex, bluePicks, redPicks, blueBans, redBans } = state;
+  const { stepIndex, bluePicks, redPicks, blueBans, redBans, pickLanes } = state;
   const currentStep = getCurrentDraftStep(stepIndex);
   const predictionSide = predictionTeam === undefined ? undefined : predictionTeam === globalBans.blueSideTeam ? "blue" : "red";
   const canPredict = enabled && (!predictionSide || !currentStep || currentStep.side === predictionSide);
-  useEffect(() => {
-    if (!state.future?.length) redoPickLanesRef.current.clear();
-  }, [state.future]);
-
   const globalBanConflicts = useMemo(
     () => findGlobalBanConflicts({ bluePicks, redPicks, blueBans, redBans }, globalBans),
     [bluePicks, redPicks, blueBans, redBans, globalBans],
@@ -787,6 +790,7 @@ export function useDraft(options: UseDraftOptions = {}) {
           redPicks: hydrated.redPicks,
           blueBans: hydrated.blueBans,
           redBans: hydrated.redBans,
+          pickLanes: hydrated.pickLanes,
           history: hydrated.history,
           blueWinRate: hydrated.blueWinRate,
           winHistory: hydrated.winHistory,
@@ -795,7 +799,6 @@ export function useDraft(options: UseDraftOptions = {}) {
       setGlobalBans(remote.globalBans);
       setUseLookahead(Boolean(remote.useLookahead));
       setLeague(sanitizeLeague(remote.league));
-      setPickLanes(remote.pickLanes ?? {});
       setFromTeamHistory(remote.fromTeamHistory === true);
       setSeriesGames(remote.seriesGames);
       if (storageKey !== null) saveLocalSession({ ...remote, parkedDrafts: unsavedDraftsRef.current }, storageKey);
@@ -1214,14 +1217,6 @@ export function useDraft(options: UseDraftOptions = {}) {
 
       activePredictRequestRef.current?.abort();
       dispatch({ type: "replace", slot, hero, globalBans });
-      if (slot.action === "pick") {
-        setPickLanes((prev) => {
-          if (!prev[oldHero]) return prev;
-          const next = { ...prev };
-          delete next[oldHero];
-          return next;
-        });
-      }
       lastPredictedKeyRef.current = null;
       setPredictError(null);
       return true;
@@ -1229,96 +1224,33 @@ export function useDraft(options: UseDraftOptions = {}) {
     [bluePicks, redPicks, blueBans, redBans, heroMap, getUnavailableHeroesForSlot, globalBans],
   );
   const undo = useCallback(() => {
-    const prevEntry = state.history.at(-1);
-    if (prevEntry) {
-      const stillPicked = new Set([...prevEntry.bluePicks, ...prevEntry.redPicks]);
-      for (const hero of [...bluePicks, ...redPicks]) {
-        if (stillPicked.has(hero)) continue;
-        const lane = pickLanes[hero];
-        if (lane) redoPickLanesRef.current.set(hero, lane);
-        else redoPickLanesRef.current.delete(hero);
-      }
-
-      setPickLanes((prev) => {
-        let changed = false;
-        const next: Record<string, LaneKey> = {};
-        for (const [hero, lane] of Object.entries(prev)) {
-          if (stillPicked.has(hero)) {
-            next[hero] = lane;
-          } else {
-            changed = true;
-          }
-        }
-        return changed ? next : prev;
-      });
-    }
+    if (!state.history.length) return;
+    activePredictRequestRef.current?.abort();
+    lastPredictedKeyRef.current = null;
+    setPredictError(null);
     dispatch({ type: "undo" });
-  }, [state.history, bluePicks, redPicks, pickLanes]);
+  }, [state.history.length]);
   const redo = useCallback(() => {
-    if (conflictingHero) return;
     const next = state.future?.at(-1);
-    if (!next) return;
-    const step = getCurrentDraftStep(stepIndex);
-    const restricted = new Set(activeGlobalBansForStep(globalBans, stepIndex));
-    const newlyBluePicks = next.bluePicks.filter((h) => !bluePicks.includes(h));
-    const newlyRedPicks = next.redPicks.filter((h) => !redPicks.includes(h));
-    const newlyBlueBans = next.blueBans.filter((h) => !blueBans.includes(h));
-    const newlyRedBans = next.redBans.filter((h) => !redBans.includes(h));
-    const blocked = [...newlyBluePicks, ...newlyRedPicks, ...newlyBlueBans, ...newlyRedBans].find((h) =>
-      restricted.has(h),
+    if (!next || (conflictingHero && next.stepIndex !== state.stepIndex)) return;
+    const blocked = findGlobalBanConflicts(next, globalBans).find(
+      ({ slot, hero }) => state[draftSlotKey(slot)][slot.index] !== hero,
     );
-    if (blocked && step) {
-      setPredictError(["ไม่สามารถ Redo {0} ได้ เนื่องจากถูกเพิ่มเข้า Global Ban แล้ว", displayName(blocked)]);
+    if (blocked) {
+      setPredictError(["ไม่สามารถ Redo {0} ได้ เนื่องจากถูกเพิ่มเข้า Global Ban แล้ว", displayName(blocked.hero)]);
       return;
     }
 
-    const restoredLanes = { ...pickLanes };
-    for (const [addedPicks, teamPicks] of [[newlyBluePicks, next.bluePicks], [newlyRedPicks, next.redPicks]]) {
-      for (const hero of addedPicks) {
-        const lane = redoPickLanesRef.current.get(hero);
-        redoPickLanesRef.current.delete(hero);
-        if (lane && !teamPicks.some((teammate) => teammate !== hero && restoredLanes[teammate] === lane)) {
-          restoredLanes[hero] = lane;
-        }
-      }
-    }
-    if (newlyBluePicks.length || newlyRedPicks.length) setPickLanes(restoredLanes);
-
+    activePredictRequestRef.current?.abort();
+    lastPredictedKeyRef.current = null;
     setPredictError(null);
     dispatch({ type: "redo" });
-  }, [
-    conflictingHero,
-    state.future,
-    stepIndex,
-    globalBans,
-    bluePicks,
-    redPicks,
-    blueBans,
-    redBans,
-    pickLanes,
-  ]);
+  }, [conflictingHero, globalBans, state]);
   const setPickLane = useCallback(
     (heroName: string, lane?: LaneKey) => {
-      const teamPicks = bluePicks.includes(heroName)
-        ? bluePicks
-        : redPicks.includes(heroName)
-          ? redPicks
-          : [];
-      setPickLanes((prev) => {
-        if (lane) {
-          const conflict = teamPicks.some((teammate) => teammate !== heroName && prev[teammate] === lane);
-          if (conflict) return prev;
-        }
-        const updated = { ...prev };
-        if (lane) {
-          updated[heroName] = lane;
-        } else {
-          delete updated[heroName];
-        }
-        return updated;
-      });
+      dispatch({ type: "set_pick_lane", hero: heroName, lane });
     },
-    [bluePicks, redPicks],
+    [],
   );
 
   const reset = useCallback(() => {
@@ -1326,7 +1258,6 @@ export function useDraft(options: UseDraftOptions = {}) {
     if (!fromTeamHistory) delete unsavedDraftsRef.current[draftKey];
     lastPredictedKeyRef.current = "";
     dispatch({ type: "reset" });
-    setPickLanes({});
     setPredictError(null);
   }, [globalBans, fromTeamHistory]);
 
@@ -1387,13 +1318,12 @@ export function useDraft(options: UseDraftOptions = {}) {
         type: "hydrate",
         payload: {
           stepIndex, bluePicks, redPicks, blueBans, redBans, history, blueWinRate,
+          pickLanes: draft.pickLanes ?? {},
           winHistory: sanitizeWinHistory(winHistory),
         },
       });
-      setPickLanes(draft.pickLanes);
     } else {
       dispatch({ type: "reset" });
-      setPickLanes({});
     }
     setPredictError(null);
   }, []);
@@ -1485,6 +1415,7 @@ export function useDraft(options: UseDraftOptions = {}) {
           redPicks: [...game.redPicks],
           blueBans: [...game.blueBans],
           redBans: [...game.redBans],
+          pickLanes: game.pickLanes ?? {},
           history: reconstructed.history,
           blueWinRate: game.blueWinRate,
           winHistory: [],
@@ -1530,7 +1461,6 @@ export function useDraft(options: UseDraftOptions = {}) {
           blueSideTeam: game.blueSideTeam,
         };
       });
-      setPickLanes(game.pickLanes ?? {});
       setPredictError(null);
     },
     [seriesGames, bluePicks, redPicks, blueBans, redBans, globalBans, draftToRecord, conflictingHero, parkCurrentDraft, createRecordedGame, personalHistoryLimit, fromTeamHistory],
@@ -1817,7 +1747,6 @@ export function useDraft(options: UseDraftOptions = {}) {
         if (isDeletedActiveGame) {
           setFromTeamHistory(false);
           dispatch({ type: "reset" });
-          setPickLanes({});
           setPredictError(null);
           setGlobalBans({
             ...finalState,
@@ -1842,7 +1771,6 @@ export function useDraft(options: UseDraftOptions = {}) {
       if (!fromTeamHistory && resolveSeriesKey(globalBans) === groupName) {
         setFromTeamHistory(false);
         dispatch({ type: "reset" });
-        setPickLanes({});
         setPredictError(null);
         setGlobalBans((prev) => ({
           ...prev,
@@ -1903,7 +1831,6 @@ export function useDraft(options: UseDraftOptions = {}) {
 
       setFromTeamHistory(false);
       dispatch({ type: "reset" });
-      setPickLanes({});
       setPredictError(null);
 
       setGlobalBans({
@@ -2042,7 +1969,6 @@ export function useDraft(options: UseDraftOptions = {}) {
     lastPredictedKeyRef.current = "";
     setFromTeamHistory(false);
     dispatch({ type: "reset" });
-    setPickLanes({});
     setGlobalBans(EMPTY_GLOBAL_BANS);
     setSeriesGames([]);
     setPredictError(null);
@@ -2079,6 +2005,7 @@ export function useDraft(options: UseDraftOptions = {}) {
           redPicks: [...draft.redPicks],
           blueBans: [...draft.blueBans],
           redBans: [...draft.redBans],
+          pickLanes: {},
           history: reconstructed.history,
           blueWinRate: DEFAULT_WIN_RATE,
           winHistory: [],
@@ -2090,7 +2017,6 @@ export function useDraft(options: UseDraftOptions = {}) {
       if (draft.globalBans) {
         setGlobalBans(draft.globalBans);
       }
-      setPickLanes({});
       setPredictError(null);
     },
     [],

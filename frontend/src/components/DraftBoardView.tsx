@@ -1941,6 +1941,9 @@ export function DraftBoardView({
                     blueBans={blueBans}
                     redBans={redBans}
                     pickLanes={pickLanes}
+                    heroMap={heroMap}
+                    blueName={bName}
+                    redName={rName}
                     coachAccountId={coachAccountId}
                     onOpenAuthModal={isAuthenticated ? undefined : onOpenAuthModal}
                   />

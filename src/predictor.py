@@ -459,6 +459,9 @@ class RoVDraftPredictor:
     def draft_primary_lane(self, hero: str) -> str:
         return self._lane_key[self.hero_to_id[hero]]
 
+    def draft_lane_probability(self, hero: str, lane: str) -> float:
+        return float(self._lane_probs[self.hero_to_id[hero], _LANE_INDEX[lane]])
+
     def _model_input(
         self,
         ally_picks: list[str],

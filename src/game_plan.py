@@ -3,22 +3,31 @@
 import asyncio
 import hashlib
 import json
+import re
 from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
-from itertools import combinations
+from itertools import combinations, permutations
+from math import log
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
+from unicodedata import category
 
 import httpx
 
 from src.predictor import RoVDraftPredictor
 from src.schemas import (
+    COACH_BRIEF_FIELD_MAX,
+    COACH_BRIEF_HEADLINE_MAX,
     CoachBrief,
+    CoachBriefDraft,
     GamePlanAlert,
     GamePlanArchetype,
     GamePlanCombo,
     GamePlanLane,
+    GamePlanMacroCall,
+    GamePlanMacroKind,
+    GamePlanMacroStatus,
     GamePlanRequest,
     GamePlanResponse,
     GamePlanTempo,
@@ -29,20 +38,37 @@ from src.skill_mechanics import extract_all_hero_skill_mechanics
 LANES: tuple[LaneKey, ...] = ("DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam")
 DAMAGE_TYPES = ("physical", "magic", "true")
 EDGE_THRESHOLD = 0.02
-COACH_PROMPT_VERSION = 1
+COACH_PROMPT_VERSION = 4
 COACH_PROVIDER_TIMEOUT = 12.0
+COUNTER_ITEM_HINTS = {
+    "anti_heal": ("Curse of Death", "Tome of the Reaper"),
+    "cleanse": ("Support Cleanse item (team cleanse)", "Purify (self cleanse)"),
+}
+
+MACRO_CORE: tuple[LaneKey, ...] = ("Mid", "Jungle", "Roam")
+EARLY_SKILL_SLOTS = {"Passive", "Skill 1", "Skill 2"}
+# Additive coaching adjustments in score points. Base scores still come from the catalog.
+MACRO_OVERRIDES: dict[str, dict[str, float]] = {
+    "Dirak": {"waveclear_lv1": 1.5},
+    "Natalya": {"waveclear_lv1": 1.0},
+    "Ormarr": {"skirmish_lv1_2": 1.4, "invade_power": 1.8},
+    "Ryoma": {"skirmish_lv1_2": 0.6, "invade_power": 1.4},
+    "Murad": {"skirmish_lv1_2": -1.25, "invade_power": -2.4},
+    "Lindis": {"skirmish_lv1_2": -0.9, "invade_power": -1.8},
+    "Zill": {"skirmish_lv1_2": -1.1, "invade_power": -2.0},
+}
 
 TEAMFIGHT = {
     "wombo_combo": (
-        "คุมทางแคบใกล้วัตถุประสงค์ ให้คนเปิดเริ่มก่อน แล้วค่อยลงสกิลวงกว้างตาม",
-        "Control a choke point near the objective. Let your initiator go first, then layer your area skills.",
+        "คุมทางแคบใกล้จุดเกิดมังกร/ดาร์ก ให้คนเปิดไฟต์ก่อน แล้วค่อยลงสกิลวงกว้างตาม",
+        "Control a choke point near the Abyssal Dragon or Dark Slayer. Let your initiator go first, then layer your area skills.",
     ),
     "dive_mobility": (
         "เข้าจากสองมุมพร้อมกัน รอให้แนวหลังใช้สกิลหนีแล้วค่อยตาม เก็บสกิลหนึ่งไว้ถอย",
         "Attack from two angles together. Wait for the backline to use its escape and keep one skill to get out.",
     ),
     "poke_siege": (
-        "ดันครีปแล้วค่อยตอดเลือดจากระยะไกล คุมทางอ้อมก่อนเดินตีป้อม",
+        "ดันครีปแล้วค่อยโป๊ก คุมพุ่มข้างก่อนเดินตีป้อม",
         "Push the wave and chip away from range. Cover the flanks before stepping up to the tower.",
     ),
     "hyper_sustain": (
@@ -50,7 +76,7 @@ TEAMFIGHT = {
         "Stay in range to help each other. Trade in bursts, recover, then re-enter together.",
     ),
     "balanced": (
-        "ดันครีปและคุมพุ่มก่อนเริ่มไฟต์ ให้แนวหน้ายืนบังและเก็บสกิลหยุดคนที่เข้าหาแครี่",
+        "ดันครีปแล้วคุมพุ่มก่อนเปิดไฟต์ ให้แนวหน้าบังแครี่และเก็บสกิล CC ไว้กันตัวล้วง",
         "Push a wave and secure vision before fighting. Let the frontline screen and save control for threats to your carry.",
     ),
 }
@@ -60,7 +86,7 @@ AGAINST = {
         "Spread out and wait for the enemy to spend its engage before committing.",
     ),
     "dive_mobility": (
-        "คุมทางอ้อมและเก็บสกิลหยุดไว้ให้คนที่พุ่งเข้าหาแนวหลัง",
+        "คุมพุ่มข้างแล้วเก็บสกิล CC ไว้กันตัวล้วง",
         "Watch the flanks and hold a control skill for the hero diving your backline.",
     ),
     "poke_siege": (
@@ -68,29 +94,170 @@ AGAINST = {
         "Approach through brush or from the side to avoid taking poke on the way in.",
     ),
     "hyper_sustain": (
-        "โฟกัสเป้าหมายเดียว และลงดาเมจพร้อมกันตอนสกิลฟื้นเลือดของอีกฝั่งติดคูลดาวน์",
+        "โฟกัสเป้าเดียวแล้วลงดาเมจพร้อมกันตอนสกิลฮีลอีกฝั่งติดคูลดาวน์",
         "Focus one target and burst together while the enemy's recovery skills are on cooldown.",
     ),
     "balanced": ("เห็นแนวหลังก่อนค่อยใช้สกิลเปิด", "Locate their backline before using your engage."),
 }
 TIMING = {
     "early": (
-        "ใช้จังหวะต้นเกมช่วยเลนที่ได้เปรียบ ดันครีปก่อนเข้าแม่น้ำ แล้วเปลี่ยนพื้นที่ที่ได้เป็นป้อมหรือวัตถุประสงค์",
+        "ต้นเกมให้ช่วยเลนที่ได้เปรียบ ดันครีปก่อนเข้าแม่น้ำ แล้วใช้พื้นที่ที่คุมได้ไปเอาป้อมหรือออปเจกต์",
         "Play around a favorable lane early. Push the wave before moving into river, then turn that space into a tower or objective.",
     ),
     "mid": (
-        "นัดรวมทีมเมื่ออัลติพร้อม ดันครีปก่อน แล้วค่อยตั้งไฟต์รอบวัตถุประสงค์ช่วงกลางเกม",
-        "Group when ultimates are ready. Push waves first, then set up fights around mid-game objectives.",
+        "กลางเกมให้รวมทีมตอนอัลติพร้อม ดันครีปก่อน แล้วค่อยคุมพื้นที่รอบมังกร/ดาร์ก",
+        "Group when ultimates are ready in the mid game. Push waves first, then set up around the Abyssal Dragon or Dark Slayer.",
     ),
     "late": (
-        "รักษาป้อมและฟาร์มให้ตัวทำดาเมจได้ไอเทมหลัก เลี่ยงไฟต์ยาวก่อนถึงจังหวะนั้น",
+        "รักษาป้อมแล้วฟาร์มรอให้ตัวแบกได้ไอเทมหลัก ระหว่างนี้เลี่ยงไฟต์ยาว",
         "Protect towers and farm toward your damage dealers' core items. Avoid forcing extended fights before then.",
     ),
     "even": (
-        "เลือกไฟต์ตอนครีปดันและสกิลหลักพร้อม ถ้าพื้นที่เสียเปรียบให้แลกวัตถุประสงค์อีกฝั่งของแผนที่",
+        "เลือกไฟต์ตอนครีปดันและสกิลหลักพร้อม ถ้าอีกทีมคุมพื้นที่ได้ก่อน ให้ไปแลกออปเจกต์อีกฝั่งของแผนที่",
         "Fight with pushed waves and key abilities ready. If you lose setup, trade for an objective across the map.",
     ),
 }
+
+MACRO_HEADLINES = {
+    "mid_prio": ("ชิงจังหวะเดินจากเลนกลาง", "Mid priority"),
+    "river_control": ("ไฟต์ 3v3 กลางแม่น้ำ", "River 3v3"),
+    "jungle_invade": ("เวดป่าและกันบัฟแรก", "Jungle invade and defense"),
+    "first_objective": ("มังกร / ดาร์กแรก", "First Dragon / Dark Slayer"),
+}
+MACRO_DETAILS = {
+    "mid_prio": {
+        "advantage": (
+            "มีโอกาสเคลียร์เวฟแรกก่อน ใช้จังหวะนั้นคุมแม่น้ำหรือเดินช่วยเลนข้าง",
+            "Look to clear the first wave faster, then rotate into river or toward a side lane.",
+        ),
+        "caution": (
+            "เมจและโรมอีกฝั่งมีโอกาสเดินก่อน อย่าเดินเช็กพุ่มแม่น้ำคนเดียว",
+            "Their mid and support can move first. Avoid checking river brush alone.",
+        ),
+        "even": (
+            "เลนกลางเคลียร์สูสี ให้โรมช่วยดันเวฟแรกเพื่อชิงจังหวะเดิน",
+            "Mid clear looks close. Have support help push the first wave to move first.",
+        ),
+    },
+    "river_control": {
+        "advantage": (
+            "กลาง ป่า และโรมมีจังหวะบวกช่วงเลเวล 1–2 คุมพุ่มก่อนแย่งพื้นที่แม่น้ำ",
+            "Mid, jungle, and support can contest at levels 1–2. Take brush control before fighting for river.",
+        ),
+        "caution": (
+            "แกนกลางอีกฝั่งมีโอกาสบวกต้นเกมดีกว่า เลี่ยงไฟต์ 3v3 ก่อนเลเวล 4 แล้วฟาร์มแลกพื้นที่",
+            "Their trio has the early edge. Avoid a river 3v3 before level 4 and farm across the map.",
+        ),
+        "even": (
+            "รอให้กลางกับโรมเดินถึงพร้อมป่า แล้วค่อยตัดสินใจเข้าไฟต์",
+            "Let mid, jungle, and support arrive together before committing.",
+        ),
+    },
+    "jungle_invade": {
+        "advantage": (
+            "มีจังหวะกดดันบัฟแรกได้ ถ้าเคลียร์กลางก่อนและเห็นตำแหน่งป่าอีกฝั่ง",
+            "Look to pressure their first buff if mid clears first and you know where their jungler is.",
+        ),
+        "caution": (
+            "ระวังโดนเวด ให้โรมกับเมจช่วยเช็กทางเข้าป่าก่อนเริ่มบัฟแรก",
+            "Watch for an invade. Have support and mid check the jungle entrances before starting your first buff.",
+        ),
+        "even": (
+            "เปิดฟาร์มตามปกติ เช็กตำแหน่งป่าอีกฝั่งก่อนข้ามไปเช็กบัฟ",
+            "Open with a normal clear. Locate their jungler before crossing to check a buff.",
+        ),
+    },
+}
+MACRO_CHECK_LANES = (
+    "เช็กตำแหน่งฮีโร่ในเลนที่ยังไม่ชัดก่อนวางแผนเดิน",
+    "Confirm the unclear lane assignments before planning a rotation.",
+)
+
+
+@dataclass(frozen=True)
+class HeroMacroProfile:
+    waveclear_lv1: float
+    skirmish_lv1_2: float
+    invade_power: float
+    objective_burn: float
+
+
+def _score_hero_macro(
+    hero: dict[str, Any], skills: list[dict], status: dict, effects: dict[tuple[str, str], dict]
+) -> HeroMacroProfile:
+    base = hero.get("base_stats") or {}
+    hp = status.get("hp") or base.get("max_hp") or 3500
+    attack = status.get("attack_damage") or base.get("attack_damage") or 170
+    armor = status.get("armor") or base.get("armor") or 140
+    attack_speed = status.get("attack_speed") or base.get("attack_speed") or 0
+    ranged = hero.get("attack_range") == "Ranged"
+    role = hero.get("primary_role")
+    bulk = (hp / 3500 + armor / 140) / 2
+    waveclear = passive_clear = true_damage = hp_damage = 0.0
+    active_damage = []
+    control = mobility = sustain = speed_buff = False
+    for skill in skills:
+        slot = skill["slot"]
+        # Alternate forms and ultimate-linked skills are not reliably available before level four.
+        if slot not in EARLY_SKILL_SLOTS:
+            continue
+        kind = (skill.get("type") or "").lower()
+        tags = {tag.strip() for tag in kind.split("/")}
+        scaling = skill.get("scaling") or {}
+        effect = effects.get((hero["name"], slot), {})
+        control |= "cc" in tags or any(
+            tag in kind
+            for tag in ("stun", "knock", "airborne", "control", "immobilize", "freeze", "silence", "suppress", "taunt")
+        )
+        mobility |= any(tag in kind for tag in ("mobility", "movement", "dash", "teleport", "speed up", "speed boost"))
+        sustain |= "heal" in kind or "shield" in kind or any(key.startswith(("heal_", "shield_")) for key in effect)
+        speed_buff |= "attack speed" in kind or "as_pct" in effect
+
+        # Some non-damaging skills store a shield or heal in base_damage.
+        if skill.get("damage_type") not in {"physical", "magic", "true", "mixed"}:
+            continue
+        damage = (skill.get("base_damage") or [0])[0] + attack * float(scaling.get("ad_pct", 0)) / 100
+        # Use level-one rank and a cooldown discount. Do not assume all hits land.
+        cooldown = max((skill.get("cooldown") or [8])[0], 3)
+        damage_rate = min(damage / 350 * (8 / cooldown) ** 0.5, 2.0)
+        area = any(tag in kind for tag in ("aoe", "area dmg", "area damage", "bombardment", "piercing attack"))
+        clear = damage_rate * (1 if area else 0.55 if ranged else 0.35)
+        if slot == "Passive":
+            passive_clear = clear
+        else:
+            waveclear = max(waveclear, clear)
+            active_damage.append(damage_rate)
+        if skill["damage_type"] == "true":
+            true_damage = max(true_damage, min(damage_rate, 1.2))
+        for key in ("target_hp_pct", "target_max_hp_pct", "target_current_hp_pct"):
+            hp_damage = max(hp_damage, min(float(scaling.get(key, 0)), 6))
+
+    # The best skill matters most on the first wave. At level two both skills contribute to a fight.
+    strongest = max(active_damage, default=0)
+    burst = strongest + 0.35 * (sum(active_damage) - strongest)
+    scores = {
+        "waveclear_lv1": 1.4 + 2.7 * waveclear + 0.65 * passive_clear + 0.8 * ranged + 0.55 * (role == "Mage"),
+        "skirmish_lv1_2": 1.6 * bulk
+        + 0.65 * attack / 170
+        + 1.55 * burst
+        + 1.1 * control
+        + 0.65 * mobility
+        + 0.65 * sustain,
+        "invade_power": 1.15 * bulk + 1.65 * burst + 1.0 * control + 1.2 * mobility + 0.45 * sustain,
+        "objective_burn": (
+            1.55 * attack / 170
+            + 1.05 * burst
+            + 0.65 * true_damage
+            + 0.24 * hp_damage
+            + 1.1 * (role in {"Carry", "Marksman"})
+            + 0.65 * speed_buff
+            + 0.02 * attack_speed
+        ),
+    }
+    overrides = MACRO_OVERRIDES.get(hero["name"], {})
+    return HeroMacroProfile(
+        **{key: min(10.0, max(0.0, value + overrides.get(key, 0))) for key, value in scores.items()}
+    )
 
 
 @dataclass(frozen=True)
@@ -105,6 +272,7 @@ class HeroFacts:
     suppress: bool
     mobile: bool
     damage: tuple[float, ...]
+    macro: HeroMacroProfile
 
 
 @lru_cache(maxsize=2)
@@ -112,6 +280,11 @@ def _hero_facts(heroes_path: Path, skills_path: Path) -> dict[str, HeroFacts]:
     catalog = json.loads(heroes_path.read_text(encoding="utf-8"))
     skills_by_hero = json.loads(skills_path.read_text(encoding="utf-8"))["heroes"]
     mechanics = extract_all_hero_skill_mechanics(skills_by_hero)
+    try:
+        status_data = json.loads(heroes_path.with_name("hero_status_lv1.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        status_data = {}
+    statuses = status_data.get("heroes", {}) if isinstance(status_data, dict) else {}
     facts = {}
     for hero in catalog:
         name = hero["name"]
@@ -141,6 +314,7 @@ def _hero_facts(heroes_path: Path, skills_path: Path) -> dict[str, HeroFacts]:
             suppress=features["has_suppress"],
             mobile=mobile,
             damage=tuple(sources[d] / total for d in DAMAGE_TYPES),
+            macro=_score_hero_macro(hero, skills, statuses.get(name, {}), mechanics),
         )
     return facts
 
@@ -178,14 +352,36 @@ def _combo(a: str, b: str, facts: dict[str, HeroFacts]) -> GamePlanCombo:
 
 
 def _lanes_for(picks: list[str], assignments: dict[str, LaneKey], predictor: RoVDraftPredictor) -> dict[LaneKey, str]:
-    lanes = {}
+    lanes: dict[LaneKey, str] = {}
+    explicit: dict[LaneKey, list[str]] = {}
+    primary: dict[str, list[str]] = {}
+    ordered_picks = sorted(picks)
+    for hero in ordered_picks:
+        if hero in assignments:
+            explicit.setdefault(assignments[hero], []).append(hero)
+        else:
+            primary.setdefault(predictor.draft_primary_lane(hero), []).append(hero)
+
     for lane in LANES:
-        explicit = [hero for hero in picks if assignments.get(hero) == lane]
-        candidates = explicit or [
-            hero for hero in picks if hero not in assignments and predictor.draft_primary_lane(hero) == lane
-        ]
+        candidates = explicit.get(lane, primary.get(lane, []))
         if len(candidates) == 1:
             lanes[lane] = candidates[0]
+
+    assigned = set(lanes.values())
+    remaining = [hero for hero in ordered_picks if hero not in assignments and hero not in assigned]
+    if remaining:
+        # Preserve explicit choices, including unresolved collisions in legacy drafts.
+        open_lanes = [lane for lane in LANES if lane not in lanes and lane not in explicit]
+        scores = {
+            hero: {lane: log(max(predictor.draft_lane_probability(hero, lane), 1e-6)) for lane in open_lanes}
+            for hero in remaining
+        }
+        # One team has at most five picks, so evaluate at most 5! assignments.
+        best = max(
+            permutations(open_lanes, len(remaining)),
+            key=lambda order: sum(scores[hero][lane] for hero, lane in zip(remaining, order, strict=True)),
+        )
+        lanes.update(zip(best, remaining, strict=True))
     return lanes
 
 
@@ -204,6 +400,109 @@ def _threats(enemies: list[str], facts: dict[str, HeroFacts]) -> list[GamePlanAl
         if total and damage[i] / total > 0.7:
             alerts.append(GamePlanAlert(kind=kind))
     return alerts
+
+
+def _macro_status(margin: float, threshold: float) -> GamePlanMacroStatus:
+    return "advantage" if margin >= threshold else "caution" if margin <= -threshold else "even"
+
+
+def _build_early_macro(lanes: list[GamePlanLane], facts: dict[str, HeroFacts], lang: int) -> list[GamePlanMacroCall]:
+    ally = {row.lane: row.ally for row in lanes if row.ally}
+    enemy = {row.lane: row.enemy for row in lanes if row.enemy}
+    ally_profile = {lane: facts[hero].macro for lane, hero in ally.items()}
+    enemy_profile = {lane: facts[hero].macro for lane, hero in enemy.items()}
+    calls: list[GamePlanMacroCall] = []
+
+    def add(kind: GamePlanMacroKind, status: GamePlanMacroStatus, detail: tuple[str, str], heroes: list[str]) -> None:
+        calls.append(
+            GamePlanMacroCall(
+                kind=kind, status=status, headline=MACRO_HEADLINES[kind][lang], detail=detail[lang], heroes=heroes
+            )
+        )
+
+    mid_heroes = [team["Mid"] for team in (ally, enemy) if "Mid" in team]
+    mid_margin = 0.0
+    if all("Mid" in team and "Roam" in team for team in (ally_profile, enemy_profile)):
+        mid_margin = (
+            ally_profile["Mid"].waveclear_lv1
+            + 0.25 * ally_profile["Roam"].waveclear_lv1
+            - enemy_profile["Mid"].waveclear_lv1
+            - 0.25 * enemy_profile["Roam"].waveclear_lv1
+        )
+        mid_status = _macro_status(mid_margin, 0.75)
+        add("mid_prio", mid_status, MACRO_DETAILS["mid_prio"][mid_status], mid_heroes)
+    else:
+        add("mid_prio", "caution", MACRO_CHECK_LANES, mid_heroes)
+
+    core_heroes = [ally[lane] for lane in MACRO_CORE if lane in ally]
+    objective_heroes = [ally[lane] for lane in ("Jungle", "Dragon_Lane", "Roam") if lane in ally]
+    if any(lane not in team for lane in MACRO_CORE for team in (ally_profile, enemy_profile)):
+        add("river_control", "caution", MACRO_CHECK_LANES, core_heroes)
+        add("jungle_invade", "caution", MACRO_CHECK_LANES, core_heroes)
+        add("first_objective", "caution", MACRO_CHECK_LANES, objective_heroes)
+        return calls
+
+    ally_fight = sum(ally_profile[lane].skirmish_lv1_2 for lane in MACRO_CORE) / 3
+    enemy_fight = sum(enemy_profile[lane].skirmish_lv1_2 for lane in MACRO_CORE) / 3
+    river_margin = ally_fight - enemy_fight
+    river_status = _macro_status(river_margin, 0.7)
+    add("river_control", river_status, MACRO_DETAILS["river_control"][river_status], core_heroes)
+
+    ally_pressure, enemy_pressure = (
+        (2 * team["Jungle"].invade_power + team["Mid"].invade_power + team["Roam"].invade_power) / 4
+        for team in (ally_profile, enemy_profile)
+    )
+    ally_hold = 0.6 * ally_profile["Jungle"].invade_power + 0.4 * ally_fight
+    enemy_hold = 0.6 * enemy_profile["Jungle"].invade_power + 0.4 * enemy_fight
+    ally_invade, enemy_invade = ally_pressure - enemy_hold, enemy_pressure - ally_hold
+    invade_status: GamePlanMacroStatus = "even"
+    # A stronger invade still needs a playable mid wave. Favor opening safely in a close contest.
+    if ally_invade >= 0.8 and ally_invade - enemy_invade >= 0.5 and mid_margin >= -0.75:
+        invade_status = "advantage"
+    elif enemy_invade >= 0.8 and enemy_invade - ally_invade >= 0.5 and mid_margin <= 0.75:
+        invade_status = "caution"
+    add("jungle_invade", invade_status, MACRO_DETAILS["jungle_invade"][invade_status], core_heroes)
+
+    if "Dragon_Lane" not in ally_profile or "Dragon_Lane" not in enemy_profile:
+        add("first_objective", "caution", MACRO_CHECK_LANES, objective_heroes)
+        return calls
+
+    ally_burn, enemy_burn = (
+        (2 * team["Jungle"].objective_burn + 2 * team["Dragon_Lane"].objective_burn + team["Mid"].objective_burn) / 5
+        for team in (ally_profile, enemy_profile)
+    )
+    edges = {row.lane: row.edge for row in lanes}
+    side_priority = {"strong": 1, "weak": -1}.get(edges["Dragon_Lane"], 0) + {"strong": 1, "weak": -1}.get(
+        edges["DS_Lane"], 0
+    )
+    objective_status = _macro_status(0.65 * river_margin + 0.55 * (ally_burn - enemy_burn) + 0.6 * side_priority, 0.65)
+    if river_status == "caution":
+        objective_status = "caution"
+    elif objective_status == "advantage" and edges["Dragon_Lane"] == "weak" and edges["DS_Lane"] != "strong":
+        objective_status = "even"
+    if objective_status == "advantage" and edges["DS_Lane"] == "strong" and edges["Dragon_Lane"] != "strong":
+        detail = (
+            "เล่นรอบฝั่งออฟเลนที่ได้เปรียบ คุมทางเข้าดาร์กก่อนแล้วค่อยเริ่มเมื่อเห็นป่าอีกฝั่ง",
+            "Play around your stronger offlane. Set up near Dark Slayer and start only when you see their jungler.",
+        )
+        objective_heroes = [ally[lane] for lane in ("Jungle", "DS_Lane", "Roam")]
+    elif objective_status == "advantage":
+        detail = (
+            "ดันเวฟข้างและคุมปากแม่น้ำก่อน ลองเล่นมังกรแรกเมื่อป่ากับแครี่เดินถึงพร้อมกัน",
+            "Push the side wave and take river space. Look for first Dragon when jungle and carry arrive together.",
+        )
+    elif objective_status == "caution":
+        detail = (
+            "ถ้าอีกฝั่งลงมังกรก่อน ให้ดันเลนหรือแลกออปเจกต์อีกฝั่งแทนการฝืนแย่ง",
+            "If they set up first for Dragon, push a lane or trade across the map instead of forcing a contest.",
+        )
+    else:
+        detail = (
+            "ดูว่าเลนไหนดันเวฟได้ก่อน แล้วให้ป่ากับโรมเดินไปฝั่งนั้นก่อนเริ่มออปเจกต์",
+            "Play toward the lane that pushes first. Move jungle and support there before starting an objective.",
+        )
+    add("first_objective", objective_status, detail, objective_heroes)
+    return calls
 
 
 def build_game_plan(
@@ -267,24 +566,38 @@ def build_game_plan(
         combos=[combo for _, combo in combos[:2]],
         lanes=lanes,
         alerts=_threats(enemies, facts),
+        early_macro=_build_early_macro(lanes, facts, lang),
     )
+
+
+class CoachBriefFacts(GamePlanResponse):
+    ally_heroes: list[str]
+    enemy_heroes: list[str]
+    counter_item_hints: dict[str, tuple[str, ...]]
 
 
 def coach_brief_facts(
     request: GamePlanRequest, predictor: RoVDraftPredictor, heroes_path: Path, skills_path: Path, model: str
-) -> tuple[str, GamePlanResponse]:
+) -> tuple[str, CoachBriefFacts]:
     blue = sorted(predictor.resolve_heroes(request.blue_picks))
     red = sorted(predictor.resolve_heroes(request.red_picks))
-    facts = build_game_plan(
+    plan = build_game_plan(
         request.model_copy(update={"blue_picks": blue, "red_picks": red}),
         predictor,
         heroes_path,
         skills_path,
     )
-    # The facts are included so a corrected lane or updated data cannot reuse an obsolete brief.
-    identity = json.dumps(
-        [COACH_PROMPT_VERSION, model, blue, red, request.perspective, request.lang, facts.model_dump()]
+    allies, enemies = (blue, red) if request.perspective == "blue" else (red, blue)
+    facts = CoachBriefFacts(
+        **plan.model_dump(),
+        ally_heroes=allies,
+        enemy_heroes=enemies,
+        counter_item_hints={
+            alert.kind: COUNTER_ITEM_HINTS[alert.kind] for alert in plan.alerts if alert.kind in COUNTER_ITEM_HINTS
+        },
     )
+    # The facts are included so a corrected lane or updated data cannot reuse an obsolete brief.
+    identity = json.dumps([COACH_PROMPT_VERSION, model, request.lang, facts.model_dump()])
     return hashlib.sha256(identity.encode("utf-8")).hexdigest(), facts
 
 
@@ -292,20 +605,41 @@ class CoachProviderError(Exception):
     """The optional provider did not return a usable brief."""
 
 
+def _trim_brief_text(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    prefix = text[: limit - 1]
+    sentence_end = max((match.end() for match in re.finditer(r"[!?。！？]|[.]\s|\n", prefix)), default=0)
+    if sentence_end >= limit // 2:
+        return prefix[:sentence_end].rstrip()
+    word_end = max((match.start() for match in re.finditer(r"\s+", prefix)), default=0)
+    if word_end >= limit // 2:
+        return prefix[:word_end].rstrip() + "…"
+    # A line in Thai may have no explicit word breaks. Keep the final combining marks with their base.
+    end = len(prefix)
+    while end > 1 and category(text[end]).startswith("M"):
+        end -= 1
+    return prefix[:end].rstrip() + "…"
+
+
 async def generate_coach_brief(
-    facts: GamePlanResponse, lang: Literal["th", "en"], model: str, api_key: str
+    facts: CoachBriefFacts, lang: Literal["th", "en"], model: str, api_key: str
 ) -> CoachBrief:
     language = "Thai" if lang == "th" else "English"
     instruction = (
         f"You are an Arena of Valor coach. Write a 30-second spoken brief in {language}. "
+        "Keep the headline within 80 characters and each other field within 220 characters and one or two short sentences. "
         "Use only the provided fact JSON. Do not invent hero skills, patch notes, item names, timing, "
         "numbers or lane assignments that are absent from the facts. Use short, actionable sentences. "
+        "Use the counter-item hints only for the matching alert. "
+        "For early_game, use the early_macro calls to prioritize the first rotation, jungle defense or invade, "
+        "and the opening objective. Keep their conditions and uncertainty. "
         "If a field has no supporting facts, say briefly that there is no specific advice for it. "
         "Return a JSON object matching the schema."
     )
     generation = {
         "candidateCount": 1,
-        "maxOutputTokens": 650,
+        "maxOutputTokens": 1024,
         "responseMimeType": "application/json",
         "responseJsonSchema": CoachBrief.model_json_schema(),
     }
@@ -329,12 +663,20 @@ async def generate_coach_brief(
             )
             response.raise_for_status()
             candidate = response.json()["candidates"][0]
-            if candidate["finishReason"] != "STOP":
+            if candidate["finishReason"] not in {"STOP", "MAX_TOKENS"}:
                 raise CoachProviderError("provider_unavailable")
             content = "".join(
                 part["text"] for part in candidate["content"]["parts"] if "text" in part and not part.get("thought")
             )
-            return CoachBrief.model_validate_json(content)
+            draft = CoachBriefDraft.model_validate_json(content)
+            return CoachBrief.model_validate(
+                {
+                    field: _trim_brief_text(
+                        text, COACH_BRIEF_HEADLINE_MAX if field == "headline" else COACH_BRIEF_FIELD_MAX
+                    )
+                    for field, text in draft.model_dump().items()
+                }
+            )
     except (TimeoutError, httpx.TimeoutException):
         raise CoachProviderError("provider_timeout") from None
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, AttributeError):

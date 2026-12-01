@@ -3,7 +3,7 @@ import { useLanguage } from "../i18n/language";
 import { ChevronDown, Info, PlusCircle, Swords, Users, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { TournamentRef } from "../types/draft";
-import { normalizeTournament } from "../utils/draft";
+import { findDuplicateTournament, normalizeTournament } from "../utils/draft";
 import { Modal } from "./Modal";
 import { TournamentField } from "./TournamentField";
 
@@ -210,6 +210,7 @@ export function NewSeriesModal({
   const tournamentOptions = initialTournament && !tournaments.some(({ id }) => id === initialTournament.id)
     ? [initialTournament, ...tournaments]
     : tournaments;
+  const duplicate = findDuplicateTournament(tournament, tournamentOptions);
 
   const allExisting = currentSeriesName ? [...existingSeriesNames, currentSeriesName] : existingSeriesNames;
   const matchedPoolA = savedPoolTeamNames.find(
@@ -226,7 +227,7 @@ export function NewSeriesModal({
       {(requestClose) => {
         const handleSubmit = (e: React.FormEvent) => {
           e.preventDefault();
-          if (submitting) return;
+          if (submitting || duplicate) return;
           const selectedTournament = normalizeTournament(tournament);
           if (tournament && !selectedTournament) {
             setFormError(t("กรุณาระบุชื่อทัวร์นาเมนต์ให้ถูกต้อง"));
@@ -369,7 +370,7 @@ export function NewSeriesModal({
           </button>
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || !!duplicate}
             className="flex min-h-9 items-center gap-1.5 border border-gold bg-gold px-4 font-display text-xs font-bold tracking-wider text-bg shadow-sm transition-colors hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <PlusCircle className="h-4 w-4 shrink-0" />

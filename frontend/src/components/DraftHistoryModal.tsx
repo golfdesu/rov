@@ -29,9 +29,10 @@ import { deleteJson, getJson } from "../api/client";
 import { assignTeamSeriesTournament, assignTeamSeriesTournaments, editTeamHistorySeries, getTeam, renameTeamHistoryTournament, shareTeamGame, shareTeamSeries, teamErrorMessage, teamPath, type Team, type TeamGame } from "../api/team";
 import { MAX_SERIES_GAMES, parseImportedDraftGames } from "../hooks/useDraft";
 import type { Hero, HistorySeriesEdit, RecordedDraftGame, TeamId, TournamentRef } from "../types/draft";
-import { getGameSeriesGroup, getGameSeriesKey, getRecordedTeamNames, listTournaments, normalizeTournament } from "../utils/draft";
+import { findDuplicateTournament, getGameSeriesGroup, getGameSeriesKey, getRecordedTeamNames, listTournaments, normalizeTournament } from "../utils/draft";
 import type { DraftShareCardData } from "../utils/draftShareCard";
 import { displayName } from "../utils/heroNames";
+import type { SeriesShareCardData } from "../utils/seriesShareCard";
 import { Alert } from "./Alert";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CreateTournamentDialog } from "./CreateTournamentDialog";
@@ -42,6 +43,9 @@ import { TournamentField } from "./TournamentField";
 
 const DraftShareModal = lazy(() =>
   import("./DraftShareModal").then((m) => ({ default: m.DraftShareModal })),
+);
+const SeriesShareModal = lazy(() =>
+  import("./SeriesShareModal").then((m) => ({ default: m.SeriesShareModal })),
 );
 
 const UNKNOWN_UPLOADER = "?";
@@ -177,13 +181,14 @@ function AssignTournamentDialog({
   const { t } = useLanguage();
   const titleId = useId();
   const [value, setValue] = useState(tournament);
+  const duplicate = findDuplicateTournament(value, options);
   return (
     <Modal labelledBy={titleId} onClose={onClose} className="max-w-sm">
       {(requestClose) => (
         <form className="space-y-3 p-4" onSubmit={(event) => {
           event.preventDefault();
           const normalized = normalizeTournament(value);
-          if (value && !normalized) return;
+          if (duplicate || (value && !normalized)) return;
           onSave(normalized);
           requestClose();
         }}>
@@ -198,7 +203,7 @@ function AssignTournamentDialog({
             </button>
             <button
               type="submit"
-              disabled={value !== null && !normalizeTournament(value)}
+              disabled={!!duplicate || (value !== null && !normalizeTournament(value))}
               className="min-h-9 border border-gold bg-gold px-3 text-sm font-bold text-bg disabled:cursor-not-allowed disabled:opacity-45"
             >
               <StableButtonLabel message="บันทึกทัวร์นาเมนต์" />
@@ -234,6 +239,23 @@ function AssignTournamentButton({
       <span className="hidden lg:inline">
         <StableButtonLabel message={label} alternatives={["จัดเข้าทัวร์นาเมนต์", "ย้ายทัวร์นาเมนต์"]} />
       </span>
+    </button>
+  );
+}
+
+function ShareSeriesButton({ onClick }: { onClick: () => void }) {
+  const { t } = useLanguage();
+  const label = t("แชร์ซีรีส์");
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+      className="inline-flex h-8 w-8 items-center justify-center gap-1 border border-line bg-bg text-xs font-semibold text-muted hover:border-gold/50 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold lg:w-auto lg:px-2"
+    >
+      <Share2 className="size-3.5 shrink-0" aria-hidden="true" />
+      <span className="hidden lg:inline"><StableButtonLabel message="แชร์ซีรีส์" /></span>
     </button>
   );
 }
@@ -371,6 +393,7 @@ export function DraftHistoryModal({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [shareCardData, setShareCardData] = useState<DraftShareCardData | null>(null);
+  const [seriesShareData, setSeriesShareData] = useState<SeriesShareCardData | null>(null);
   const [clearStatus, setClearStatus] = useState<"idle" | "pending" | "failed">("idle");
   const clearing = clearStatus === "pending";
   const [selectedGroup, setSelectedGroup] = useState<string>("ALL");
@@ -574,6 +597,23 @@ export function DraftHistoryModal({
       setTeamRevision((value) => value + 1);
       setTeamBusy(false);
     }
+  }
+
+  function openSeriesShare(
+    seriesTitle: string, tournament: TournamentRef | null, games: readonly RecordedDraftGame[], isTeamHistory: boolean,
+  ) {
+    const sorted = [...games].sort((a, b) => a.gameNumber - b.gameNumber);
+    if (!sorted.length) return;
+    setSeriesShareData({
+      seriesTitle,
+      tournamentName: tournament?.name,
+      ...getRecordedTeamNames(sorted[0]),
+      games: sorted,
+      showBans: true,
+      isTeamHistory,
+      heroMap,
+      language,
+    });
   }
 
   async function createTournament(keys: ReadonlySet<string>, tournament: TournamentRef) {
@@ -1016,7 +1056,8 @@ export function DraftHistoryModal({
                 className="inline-flex min-h-8 shrink-0 items-center gap-1.5 border border-gold/50 bg-gold/10 px-2.5 font-display text-xs font-semibold text-gold hover:bg-gold hover:text-bg focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50 sm:hidden"
               >
                 <Trophy className="size-3.5 shrink-0" aria-hidden="true" />
-                <StableButtonLabel message="สร้างทัวร์นาเมนต์" />
+                <StableButtonLabel message={tournaments.length ? "จัดซีรีส์เข้าทัวร์นาเมนต์" : "สร้างทัวร์นาเมนต์"}
+                  alternatives={["จัดซีรีส์เข้าทัวร์นาเมนต์", "สร้างทัวร์นาเมนต์"]} />
               </button>
             )}
 
@@ -1104,7 +1145,8 @@ export function DraftHistoryModal({
                 className="hidden min-h-8 items-center gap-1.5 border border-gold/50 bg-gold/10 px-2.5 font-display text-xs font-semibold text-gold hover:bg-gold hover:text-bg focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50 sm:inline-flex"
               >
                 <Trophy className="size-3.5 shrink-0" aria-hidden="true" />
-                <StableButtonLabel message="สร้างทัวร์นาเมนต์" />
+                <StableButtonLabel message={tournaments.length ? "จัดซีรีส์เข้าทัวร์นาเมนต์" : "สร้างทัวร์นาเมนต์"}
+                  alternatives={["จัดซีรีส์เข้าทัวร์นาเมนต์", "สร้างทัวร์นาเมนต์"]} />
               </button>
             )}
           </div>
@@ -1209,21 +1251,24 @@ export function DraftHistoryModal({
                             <div className="min-w-0 break-words">
                               <h4 className="font-display text-sm font-bold text-ink">{group.name}</h4>
                             </div>
-                            {editableTeamSeriesKeys.has(group.key) && (
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <RenameHistoryButton target="series" disabled={teamBusy}
-                                  onClick={() => {
-                                    const anchor = group.items[0];
-                                    openSeriesEditor(group.name, group.commonGameName, anchor.game, (edit) =>
-                                      saveTeamNames(() => editTeamHistorySeries(anchor.id, edit)));
-                                  }} />
-                                <AssignTournamentButton
-                                  inTournament={group.tournament !== null}
-                                  disabled={teamBusy}
-                                  onClick={() => setTournamentAssignment({ scope: "team", gameId: group.items[0].id, name: group.name, tournament: group.tournament })}
-                                />
-                              </div>
-                            )}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <ShareSeriesButton onClick={() => openSeriesShare(group.name, group.tournament, group.items.map(({ game }) => game), true)} />
+                              {editableTeamSeriesKeys.has(group.key) && (
+                                <>
+                                  <RenameHistoryButton target="series" disabled={teamBusy}
+                                    onClick={() => {
+                                      const anchor = group.items[0];
+                                      openSeriesEditor(group.name, group.commonGameName, anchor.game, (edit) =>
+                                        saveTeamNames(() => editTeamHistorySeries(anchor.id, edit)));
+                                    }} />
+                                  <AssignTournamentButton
+                                    inTournament={group.tournament !== null}
+                                    disabled={teamBusy}
+                                    onClick={() => setTournamentAssignment({ scope: "team", gameId: group.items[0].id, name: group.name, tournament: group.tournament })}
+                                  />
+                                </>
+                              )}
+                            </div>
                           </div>
                           <ul className="space-y-2">
                             {group.visibleItems.map(({ id, game, author }) => (
@@ -1462,6 +1507,7 @@ export function DraftHistoryModal({
                                 </button>
 
                                 <div className="flex flex-wrap items-center gap-1">
+                                  <ShareSeriesButton onClick={() => openSeriesShare(grp.name, grp.tournament, grp.items, false)} />
                                   {onEditSeries && (
                                     <RenameHistoryButton target="series"
                                       onClick={() => openSeriesEditor(grp.name, grp.commonGameName, grp.items[0], (edit) => onEditSeries(grp.key, edit))} />
@@ -1728,7 +1774,8 @@ export function DraftHistoryModal({
         document.body,
       )}
       {createTournamentOpen && createPortal(
-        <CreateTournamentDialog series={tournamentChoices} onCreate={createTournament} onClose={() => setCreateTournamentOpen(false)} />,
+        <CreateTournamentDialog series={tournamentChoices} tournaments={tournaments}
+          onCreate={createTournament} onClose={() => setCreateTournamentOpen(false)} />,
         document.body,
       )}
       {nameEdit && createPortal(
@@ -1914,6 +1961,12 @@ export function DraftHistoryModal({
           </Suspense>,
           document.body,
         )}
+      {seriesShareData && createPortal(
+        <Suspense fallback={null}>
+          <SeriesShareModal data={seriesShareData} onClose={() => setSeriesShareData(null)} />
+        </Suspense>,
+        document.body,
+      )}
         </>
       )}
     </Modal>
