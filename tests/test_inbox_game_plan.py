@@ -99,6 +99,61 @@ def test_inbox_broadcasts_private_replies_and_read_state(tmp_path, monkeypatch):
     assert owner_feedback[feedback]["last_replied_at"] == member_feed["messages"][0]["created_at"]
     assert owner_feedback[guest_feedback]["user_id"] is None
     assert owner_feedback[guest_feedback]["reply_count"] == 0
+    assert read_feed["messages"][0]["is_broadcast"] is False
+    assert read_feed["messages"][1]["is_broadcast"] is True
+
+
+def test_inbox_announcement_delete_and_pre_signup_unread_cap(tmp_path, monkeypatch):
+    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "inbox_ann.db")
+    monkeypatch.setattr(config, "admin_usernames", ("ann_owner",))
+    monkeypatch.setattr(api, "_auth_rate_limiter", RateLimiter(max_attempts=20, window_seconds=60))
+    owner, member, late_user, guest = (TestClient(app) for _ in range(4))
+    assert (
+        owner.post("/auth/register", json={"username": "ann_owner", "password": "inbox-test-password"}).status_code
+        < 300
+    )
+    assert (
+        member.post("/auth/register", json={"username": "ann_member", "password": "inbox-test-password"}).status_code
+        < 300
+    )
+
+    first = owner.post(
+        "/admin/inbox/messages", json={"title": "Patch 1", "body": "Older note", "category": "update"}
+    ).json()
+    second = owner.post(
+        "/admin/inbox/messages", json={"title": "Patch 2", "body": "Latest note", "category": "promo"}
+    ).json()
+
+    # Existing member sees both broadcasts as unread.
+    member_feed = member.get("/inbox").json()
+    assert len(member_feed["messages"]) == 2
+    assert member_feed["unread_count"] == 2
+    assert all(m["is_broadcast"] for m in member_feed["messages"])
+
+    # Guest sees both announcements but only 1 unread badge.
+    guest_feed = guest.get("/inbox").json()
+    assert len(guest_feed["messages"]) == 2
+    assert guest_feed["unread_count"] == 1
+    assert guest_feed["messages"][0]["is_read"] is False and guest_feed["messages"][1]["is_read"] is True
+
+    # A user who signs up after announcements sees both pinned announcements, but unread_count is capped at 1.
+    assert (
+        late_user.post("/auth/register", json={"username": "ann_late", "password": "inbox-test-password"}).status_code
+        < 300
+    )
+    late_id = late_user.get("/auth/me").json()["user"]["id"]
+    with api.get_user_db()._connect() as conn:
+        conn.execute("UPDATE users SET created_at = ? WHERE id = ?", (int(time.time()) + 10, late_id))
+    late_feed = late_user.get("/inbox").json()
+    assert [m["id"] for m in late_feed["messages"]] == [second["id"], first["id"]]
+    assert late_feed["unread_count"] == 1
+    assert late_feed["messages"][0]["is_read"] is False and late_feed["messages"][1]["is_read"] is True
+
+    # Non-admin cannot delete; admin can delete an announcement and it disappears from everyone's inbox.
+    assert member.delete(f"/admin/inbox/messages/{first['id']}").status_code == 404
+    assert owner.delete(f"/admin/inbox/messages/{first['id']}").status_code == 200
+    assert owner.delete(f"/admin/inbox/messages/{first['id']}").status_code == 404
+    assert [m["id"] for m in member.get("/inbox").json()["messages"]] == [second["id"]]
 
 
 DRAFT = {

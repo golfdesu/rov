@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `ec289d1` (`main`: Pro Macro Knowledge Base `configs/macro_knowledge.json`, Mid–Late Macro, Sustain/Anti-Heal Fix, `BETA` Game Plan Feedback, Optional Winner Save, Nov 26 Skill Patch, and Refreshed Update Highlights) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-DqZOpXkU.js` (`243.15 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-BscU_6UM.js` (`219.37 kB`) + `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `d88e4cf` (`main`: 2-Tab Inbox Announcements vs Direct Messages, Admin Delete, and Pre-Signup Unread Cap over `ec289d1` Macro Knowledge, Mid–Late Macro & Nov 26 Patch) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-vetIY6Pr.js` (`243.15 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-DCy4jJ37.js` (`219.74 kB`) + `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`7.93 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`74.0 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.81796`, `win_acc = 51.69%`, Trial #31) |
-| **Last Updated** | `2026-12-01 18:57 (UTC+7)` |
+| **Last Updated** | `2026-12-01 19:14 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,17 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-01 19:14 (UTC+7) — 2-Tab Inbox (Announcements vs Direct Messages), Admin Delete & Pre-Signup Unread Cap (`d88e4cf`)
+- **Pulled & Rebuilt from `main` (`d88e4cf`, fast-forward from `ec289d1`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261201-r3` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `d88e4cf`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - Split `InboxModal` into **`ประกาศ` (Announcements)** and **`ข้อความส่วนตัว` (Direct Messages)** tabs with per-tab unread badges, tab-scoped read marking, and automatic focus on unread Direct Messages (`src/schemas.py`, `src/db.py`, `frontend/src/components/InboxModal.tsx`, `frontend/src/types/inbox.ts`).
+  - Added `DELETE /admin/inbox/messages/{message_id}` (`src/api.py`, `src/db.py`) and inline 2-step delete controls in `AdminDashboardView.tsx`, and capped pre-signup/Guest unread broadcast notifications at 1 latest message while keeping all announcements visible until deleted.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-vetIY6Pr.js` (`243.15 kB`), `InboxModal-BYfx9Rfv.js` (`5.27 kB`), `AdminDashboardView-BpTzJ6cI.js` (`70.60 kB`), `englishMessages-DCy4jJ37.js` (`219.74 kB`), and `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`).
+- **Verification:** Local `oxlint`, `tsc -b && vite build`, `audit_copy_i18n.py`, and `pytest -q tests/test_inbox_game_plan.py tests/test_bugfix_regressions.py` (`34 passed`) all passed. Live `https://minidraft.app/health` (`200 {"status":"healthy","model_loaded":true}`), `/inbox` (`200`), and Playwright `390x844` live smoke (`page_status: 200`, `has_new_bundle: True`, `overflow: False`, `errors: []`) all passed; SQLite DB intact (`users: 1194`, `billing_orders: 7`, `billing_passes: 109`, `inbox_messages: 0`).
+- **VM Sync Policy Note:** Only production commit `d88e4cf` was pulled on the VM; follow-up docs/tests commit (`tests/test_inbox_game_plan.py`, `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`) is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-01 18:57 (UTC+7) — Pro Macro Knowledge, Mid–Late Macro, Optional Winner Save & Nov 26 Skill Patch (`ec289d1`)
 - **Pulled & Rebuilt from `main` (`ec289d1`, fast-forward from `fc159c7`):**
