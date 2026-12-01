@@ -23,7 +23,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { type ChangeEvent, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, type ReactNode, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { deleteJson, getJson } from "../api/client";
 import { assignTeamSeriesTournament, assignTeamSeriesTournaments, editTeamHistorySeries, getTeam, renameTeamHistoryTournament, shareTeamGame, shareTeamSeries, teamErrorMessage, teamPath, type Team, type TeamGame } from "../api/team";
@@ -54,6 +54,7 @@ const ALL_TOURNAMENTS = "*";
 
 interface DraftHistoryModalProps {
   games: RecordedDraftGame[];
+  promoContent?: ReactNode;
   heroMap: Map<string, Hero>;
   hasCurrentDraftActions: boolean;
   onSaveCurrentSnapshot: () => boolean;
@@ -367,6 +368,7 @@ function TeamGlobalBanPreview({ game, heroMap }: { game: RecordedDraftGame; hero
 
 export function DraftHistoryModal({
   games,
+  promoContent,
   heroMap,
   hasCurrentDraftActions,
   onSaveCurrentSnapshot,
@@ -1020,6 +1022,7 @@ export function DraftHistoryModal({
         </p>
       )}
       <div inert={clearing} className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:overflow-hidden">
+      {!showTeamHistory && promoContent}
       {(team || tournaments.length > 0 || tournamentChoices.length > 0) && (
         <div className="flex shrink-0 flex-col gap-2 border-b border-line bg-panel/70 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:flex-1 sm:justify-start">

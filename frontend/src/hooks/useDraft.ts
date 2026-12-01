@@ -58,12 +58,14 @@ import {
   unavailableSet,
 } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
+import { captureAnalyticsEvent } from "../utils/analytics";
 
 // Fetch a wider candidate pool so lane-filling and per-lane filtered heroes always have 5+ candidates
 const CANDIDATE_POOL = 50;
 export const MAX_SERIES_GAMES = 100;
 const MAX_IMPORT_GAMES = 500;
 const SESSION_STORAGE_KEY = "rov_draft_session_v1";
+type DraftSaveSource = "finish_modal" | "snapshot" | "auto_switch";
 const VALID_LEAGUES: readonly LeagueCode[] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
 
 type ParkedDraft = Pick<
@@ -683,6 +685,7 @@ export interface UseDraftOptions {
   enabled?: boolean;
   predictionTeam?: TeamId;
   personalHistoryLimit?: number;
+  trackHistorySaves?: boolean;
 }
 
 export function useDraft(options: UseDraftOptions = {}) {
@@ -692,6 +695,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     enabled = true,
     predictionTeam,
     personalHistoryLimit,
+    trackHistorySaves = true,
   } = options;
 
   const catalog = useHeroCatalog();
@@ -1358,6 +1362,39 @@ export function useDraft(options: UseDraftOptions = {}) {
 
   const currentDraftSnapshot = useCallback(() => createRecordedGame(), [createRecordedGame]);
 
+  const reportHistoryLimitBlocked = useCallback(() => {
+    if (trackHistorySaves && personalHistoryLimit !== undefined) {
+      captureAnalyticsEvent("draft_save_limit_blocked", {
+        limit: personalHistoryLimit,
+        is_authenticated: persistSession,
+      });
+    }
+  }, [trackHistorySaves, personalHistoryLimit, persistSession]);
+
+  const commitSeriesGame = useCallback(
+    (snapshot: RecordedDraftGame, seriesKey: string, source: DraftSaveSource, isUpdate: boolean) => {
+      const next = upsertSeriesGame(seriesGames, snapshot, seriesKey, personalHistoryLimit);
+      if (next === seriesGames) {
+        if (!isUpdate && personalHistoryLimit !== undefined && seriesGames.length >= personalHistoryLimit) {
+          reportHistoryLimitBlocked();
+        }
+        return next;
+      }
+      setSeriesGames(next);
+      if (trackHistorySaves) {
+        captureAnalyticsEvent("draft_game_saved", {
+          source,
+          game_number: snapshot.gameNumber,
+          is_update: isUpdate,
+          total_saved: next.length,
+          ...(source === "finish_modal" && { has_winner: Boolean(snapshot.winner) }),
+        });
+      }
+      return next;
+    },
+    [seriesGames, personalHistoryLimit, reportHistoryLimitBlocked, trackHistorySaves],
+  );
+
   const loadRecordedGame = useCallback(
     (
       game: RecordedDraftGame,
@@ -1391,12 +1428,9 @@ export function useDraft(options: UseDraftOptions = {}) {
             if (!previous?.locked) parkCurrentDraft();
           } else if (!isSameRecordedDraft(previous, draftToRecord)) {
             const snapshot = createRecordedGame(previous?.winner);
-            const next = upsertSeriesGame(activeSeriesGames, snapshot, currentGroup, personalHistoryLimit);
+            const next = commitSeriesGame(snapshot, currentGroup, "auto_switch", Boolean(previous));
             if (next === activeSeriesGames) parkCurrentDraft();
-            else {
-              activeSeriesGames = next;
-              setSeriesGames(next);
-            }
+            else activeSeriesGames = next;
           }
         }
       }
@@ -1463,7 +1497,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       });
       setPredictError(null);
     },
-    [seriesGames, bluePicks, redPicks, blueBans, redBans, globalBans, draftToRecord, conflictingHero, parkCurrentDraft, createRecordedGame, personalHistoryLimit, fromTeamHistory],
+    [seriesGames, bluePicks, redPicks, blueBans, redBans, globalBans, draftToRecord, conflictingHero, parkCurrentDraft, createRecordedGame, commitSeriesGame, fromTeamHistory],
   );
 
   const recordGameToSeries = useCallback(
@@ -1478,13 +1512,12 @@ export function useDraft(options: UseDraftOptions = {}) {
       const effectiveWinner = winner ?? overwrittenGames[0]?.winner;
 
       const snapshot = createRecordedGame(effectiveWinner);
-      const nextSeriesGames = upsertSeriesGame(seriesGames, snapshot, currentGroup, personalHistoryLimit);
+      const nextSeriesGames = commitSeriesGame(snapshot, currentGroup, "finish_modal", overwrittenGames.length > 0);
       if (nextSeriesGames === seriesGames) {
         setSyncError("ประวัติส่วนตัวเต็มแล้ว ลบเกมเดิมก่อนบันทึก");
         return false;
       }
       delete unsavedDraftsRef.current[`${currentGroup}::g${globalBans.gameNumber}`];
-      setSeriesGames(nextSeriesGames);
       setFromTeamHistory(false);
 
       if (!advance || globalBans.gameNumber >= 7) {
@@ -1531,7 +1564,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       loadRecordedGame,
       conflictingHero,
       restoreParkedDraft,
-      personalHistoryLimit,
+      commitSeriesGame,
     ],
   );
 
@@ -1596,7 +1629,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     [seriesGames, personalHistoryLimit],
   );
 
-  const saveCurrentDraftSnapshot = useCallback(() => {
+  const saveCurrentDraftSnapshot = useCallback((source: "snapshot" | "auto_switch" = "snapshot") => {
     const hasAnyAction = bluePicks.length + redPicks.length + blueBans.length + redBans.length > 0;
     if (!hasAnyAction || conflictingHero) return false;
     const currentGroup = resolveSeriesKey(globalBans);
@@ -1604,18 +1637,17 @@ export function useDraft(options: UseDraftOptions = {}) {
       (game) => getGameSeriesKey(game) === currentGroup && game.gameNumber === globalBans.gameNumber,
     );
     if (previous?.locked || isSameRecordedDraft(previous, draftToRecord)) return true;
-    const next = upsertSeriesGame(
-      seriesGames, createRecordedGame(previous?.winner), currentGroup, personalHistoryLimit,
+    const next = commitSeriesGame(
+      createRecordedGame(previous?.winner), currentGroup, source, Boolean(previous),
     );
     if (next === seriesGames) {
       setSyncError("ประวัติส่วนตัวเต็มแล้ว ลบเกมเดิมก่อนบันทึก");
       return false;
     }
     delete unsavedDraftsRef.current[`${currentGroup}::g${globalBans.gameNumber}`];
-    setSeriesGames(next);
     setFromTeamHistory(false);
     return true;
-  }, [bluePicks, redPicks, blueBans, redBans, globalBans, draftToRecord, conflictingHero, createRecordedGame, seriesGames, personalHistoryLimit]);
+  }, [bluePicks, redPicks, blueBans, redBans, globalBans, draftToRecord, conflictingHero, createRecordedGame, seriesGames, commitSeriesGame]);
 
   const selectGameNumber = useCallback(
     (nextGameNumber: number, globalBansOverride?: GlobalBanState, skipAutoSave = false) => {
@@ -1821,7 +1853,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       const hasAnyAction = bluePicks.length + redPicks.length + blueBans.length + redBans.length > 0;
       if (conflictingHero) {
         parkCurrentDraft();
-      } else if (hasAnyAction && !fromTeamHistory && !saveCurrentDraftSnapshot()) {
+      } else if (hasAnyAction && !fromTeamHistory && !saveCurrentDraftSnapshot("auto_switch")) {
         parkCurrentDraft();
       }
 
@@ -1864,11 +1896,10 @@ export function useDraft(options: UseDraftOptions = {}) {
         );
         if (!previous?.locked && !isSameRecordedDraft(previous, draftToRecord)) {
           const snapshot = createRecordedGame(previous?.winner);
-          nextSeriesGames = upsertSeriesGame(seriesGames, snapshot, currentGroup, personalHistoryLimit);
+          nextSeriesGames = commitSeriesGame(snapshot, currentGroup, "auto_switch", Boolean(previous));
           if (nextSeriesGames === seriesGames) parkCurrentDraft();
           else {
             delete unsavedDraftsRef.current[`${currentGroup}::g${globalBans.gameNumber}`];
-            setSeriesGames(nextSeriesGames);
           }
         }
       }
@@ -1942,7 +1973,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       loadRecordedGame,
       parkCurrentDraft,
       restoreParkedDraft,
-      personalHistoryLimit,
+      commitSeriesGame,
       fromTeamHistory,
     ],
   );
@@ -2047,6 +2078,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     isCurrentGameLocked,
     globalBanConflicts,
     saveCurrentDraftSnapshot,
+    reportHistoryLimitBlocked,
     currentDraftSnapshot,
     personalHistoryLimit,
     startNewSeries,

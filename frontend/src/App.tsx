@@ -131,7 +131,7 @@ function Workspace({
   onSaveDisplayName,
 }: WorkspaceProps) {
   const { language, t } = useLanguage();
-  const [nowMs] = useState(Date.now);
+  const [nowMs, setNowMs] = useState(Date.now);
   const isAuthenticated = authUser !== null;
   const accountName = isAuthenticated ? accountLabel(authUser) : "";
   const scope = isAuthenticated ? `user:${authUser.username}` : "guest";
@@ -142,6 +142,12 @@ function Workspace({
       freePromoUntil &&
       freePromoUntil * 1000 > nowMs,
   );
+  useEffect(() => {
+    if (!showFreePromoBadge || !freePromoUntil) return;
+    const wait = Math.max(0, freePromoUntil * 1000 - Date.now());
+    const timer = window.setTimeout(() => setNowMs(Date.now()), Math.min(wait, 2_147_483_647));
+    return () => window.clearTimeout(timer);
+  }, [showFreePromoBadge, freePromoUntil, nowMs]);
   const showFreePromoExpiryWarning = Boolean(
     sandboxBilling &&
       !authLoading &&
@@ -434,6 +440,10 @@ function Workspace({
             teamHistoryUsername={authUser?.stripe_sandbox_enabled ? authUser.username : undefined}
             isPaidUser={Boolean(authUser?.is_paid)}
             isAuthenticated={isAuthenticated}
+            sandboxBilling={sandboxBilling}
+            freePromoUntil={showFreePromoBadge ? freePromoUntil : null}
+            freePromoShortDate={freePromoShortDate}
+            promoClaimUsername={showFreePromoBadge ? authUser?.username : undefined}
             onOpenAuthModal={onOpenAuthModal}
             activeDraftTool={activeDraftTool}
             onCloseDraftTool={onCloseDraftTool}

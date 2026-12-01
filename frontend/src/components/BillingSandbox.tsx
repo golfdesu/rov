@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, CreditCard, Crosshair, Gift, Users, UsersRound } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, getJson, postJson } from "../api/client";
+import { claimFreeProPromo, getFreeProPromoError } from "../api/billing";
 import { useLanguage } from "../i18n/language";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { handleSpaLinkClick, navigateTo } from "../utils/navigation";
@@ -314,22 +315,10 @@ export function BillingSandbox({
     setError(null);
     setPromoClaimedUntil(null);
     try {
-      const claimed = await postJson<{ tier: Tier; expires_at: number }>("/billing/promo/claim", {
-        expected_username: username,
-      });
-      captureAnalyticsEvent("promo_claimed", { tier: claimed.tier });
+      const claimed = await claimFreeProPromo(username);
       setPromoClaimedUntil(claimed.expires_at);
-      window.dispatchEvent(new Event("activepasschange"));
     } catch (err) {
-      const detail = err instanceof ApiError ? err.detail : null;
-      const message = detail === "promo_ended"
-        ? "หมดเวลารับสิทธิ์ Pro ฟรีแล้ว"
-        : detail === "promo_already_claimed"
-          ? "บัญชีนี้รับสิทธิ์ Pro ฟรีไปแล้ว"
-          : detail === "pass_active"
-            ? "บัญชีนี้มีแพ็กที่ใช้งานอยู่แล้ว"
-            : "รับสิทธิ์ไม่สำเร็จ ลองอีกครั้ง";
-      setError(message);
+      setError(getFreeProPromoError(err).message);
     } finally {
       setRefresh((value) => value + 1);
       setProcessing(null);

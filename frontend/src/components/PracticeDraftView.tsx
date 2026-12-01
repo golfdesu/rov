@@ -362,11 +362,13 @@ function PracticeRound({
   );
   const [laneResetKey, setLaneResetKey] = useState(0);
   const aiTurnStartedAt = useRef(0);
+  const startedGamesRef = useRef(new Set<string>());
   const handledSignaturesRef = useRef<Set<string>>(new Set(historyEntries.map((item) => item.signature)));
   const playerTeam = startingSide === "blue" ? "A" : "B";
   const aiTeam = playerTeam === "A" ? "B" : "A";
   const draft = useDraft({
     persistSession: false,
+    trackHistorySaves: false,
     storageKey: practiceDraftStorageKey(scope),
     predictionTeam: showHints ? undefined : aiTeam,
   });
@@ -509,18 +511,20 @@ function PracticeRound({
   );
   const hasAnyAction = draft.bluePicks.length + draft.redPicks.length + draft.blueBans.length + draft.redBans.length > 0;
   const canUndoPlayerTurn = Boolean(lastPlayerStep);
+  const practiceGameKey = `${meta.sessionId}::${gameNumber}`;
 
   const handlePlayerLock = useCallback(
     (hero: string): boolean => {
       if (!playerTurn || unavailableHeroes.has(hero)) return false;
-      if (!hasAnyAction && currentStepIndex === 0) {
+      if (!lastPlayerStep && !startedGamesRef.current.has(practiceGameKey)) {
+        startedGamesRef.current.add(practiceGameKey);
         trackTelemetryEvent("practice_started");
       }
       lockHero(hero, currentStepIndex);
       setLaneResetKey((k) => k + 1);
       return true;
     },
-    [playerTurn, unavailableHeroes, hasAnyAction, currentStepIndex, lockHero],
+    [playerTurn, unavailableHeroes, lastPlayerStep, practiceGameKey, currentStepIndex, lockHero],
   );
 
   function handleUndoPlayerTurn() {

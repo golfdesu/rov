@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ClipboardList,
+  Gift,
   History,
   LayoutGrid,
   Lock,
@@ -16,6 +17,8 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { claimFreeProPromo, getFreeProPromoError } from "../api/billing";
+import { captureAnalyticsEvent } from "../utils/analytics";
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   findMatchingHeroPool,
@@ -114,6 +117,13 @@ export type MobileDraftView = "draft" | "ai" | "teams";
 const MOBILE_TAB_CLASS =
   "flex min-h-10 min-w-0 items-center justify-center gap-1 px-1.5 py-2 font-display text-[11px] font-bold tracking-wide transition-colors sm:flex-col sm:gap-0.5 sm:text-xs";
 
+const FREE_PRO_DRAFT_NUDGE_KEY = "minidraft_free_pro_draft_nudge_v1";
+
+type PromoClaimState =
+  | { status: "claiming" }
+  | { status: "claimed"; expiresAt: number }
+  | ({ status: "error" } & ReturnType<typeof getFreeProPromoError>);
+
 export interface DraftBoardViewProps {
   draft: ReturnType<typeof useDraft>;
   isActiveTab: boolean;
@@ -124,6 +134,10 @@ export interface DraftBoardViewProps {
   teamHistoryUsername?: string;
   isPaidUser?: boolean;
   isAuthenticated?: boolean;
+  sandboxBilling?: boolean;
+  freePromoUntil?: number | null;
+  freePromoShortDate?: string;
+  promoClaimUsername?: string;
   onOpenAuthModal?: () => void;
   activeDraftTool?: "pools" | null;
   onCloseDraftTool?: () => void;
@@ -144,6 +158,10 @@ export function DraftBoardView({
   teamHistoryUsername,
   isPaidUser = false,
   isAuthenticated = false,
+  sandboxBilling = false,
+  freePromoUntil = null,
+  freePromoShortDate = "",
+  promoClaimUsername,
   onOpenAuthModal,
   activeDraftTool = null,
   onCloseDraftTool,
@@ -166,6 +184,7 @@ export function DraftBoardView({
     selectGameNumber,
     seriesGames,
     saveCurrentDraftSnapshot,
+    reportHistoryLimitBlocked,
     currentDraftSnapshot,
     personalHistoryLimit,
     startNewSeries,
@@ -235,6 +254,14 @@ export function DraftBoardView({
   const finishPromptGameRef = useRef<string | null>(null);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [historyUpgradeOpen, setHistoryUpgradeOpen] = useState(false);
+  const [promoClaim, setPromoClaim] = useState<PromoClaimState | null>(null);
+  const [promoNudgeDismissed, setPromoNudgeDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(FREE_PRO_DRAFT_NUDGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   const historyUpgradeTitleId = useId();
   const isPoolsModalOpen = activeDraftTool === "pools";
   const [heroPoolOverview, setHeroPoolOverview] = useState<HeroPoolOverview | null>(null);
@@ -324,6 +351,38 @@ export function DraftBoardView({
   );
   const isPersonalHistoryBlocked =
     !isPaidUser && personalHistoryLimit !== undefined && seriesGames.length >= effectiveHistoryLimit && !isUpdatingSavedGame;
+  // App supplies the deadline only while billing is enabled, auth is settled, and the offer is current.
+  const isFreePromoActive = Boolean(sandboxBilling && !isPaidUser && freePromoUntil &&
+    (isAuthenticated ? promoClaimUsername : onOpenAuthModal) &&
+    promoClaim?.status !== "claimed" && !(promoClaim?.status === "error" && promoClaim.terminal));
+  const isClaimingPromo = promoClaim?.status === "claiming";
+  const promoClaimButton: Message = isClaimingPromo
+    ? "กำลังรับสิทธิ์…"
+    : isAuthenticated ? "รับ Pro ฟรี เก็บได้ 500 เกม" : "เข้าสู่ระบบเพื่อรับ Pro ฟรี";
+
+  async function handleDraftPromo(surface: "draft_history" | "history_limit", onAccepted?: () => void) {
+    if (!isFreePromoActive || isClaimingPromo) return;
+    if (!freePromoUntil || freePromoUntil * 1000 <= Date.now()) {
+      setPromoClaim({ status: "error", message: "หมดเวลารับสิทธิ์ Pro ฟรีแล้ว", terminal: true });
+      return;
+    }
+    captureAnalyticsEvent("promo_nudge_clicked", { surface });
+    if (!promoClaimUsername) {
+      onAccepted?.();
+      onOpenAuthModal?.();
+      return;
+    }
+    setPromoClaim({ status: "claiming" });
+    try {
+      const pass = await claimFreeProPromo(promoClaimUsername);
+      setPromoClaim({ status: "claimed", expiresAt: pass.expires_at });
+      onAccepted?.();
+    } catch (error) {
+      const detail = getFreeProPromoError(error);
+      setPromoClaim({ status: "error", ...detail });
+      if (detail.terminal) window.dispatchEvent(new Event("activepasschange"));
+    }
+  }
   const lockDraftHero = useCallback((heroName: string) => {
     lockHero(heroName, currentStepIndex);
     if (currentStepIndex === totalSteps - 1) {
@@ -685,6 +744,55 @@ export function DraftBoardView({
   });
   const isResultSaved = isDraftComplete && isCurrentGameSavedUnchanged;
   const resultMessage = RESULT_MESSAGES[isResultSaved ? "saved" : savedCurrentGame ? "update" : "save"];
+  const showHistoryPromoNudge = isFreePromoActive && !promoNudgeDismissed &&
+    (isDraftComplete || seriesGames.length >= 2);
+  const promoClaimNotice = promoClaim?.status === "claimed" ? (
+    <p role="status" className="text-xs text-good">
+      {t("รับสิทธิ์ Pro ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {0}", new Intl.DateTimeFormat(
+        language === "th" ? "th-TH" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" },
+      ).format(promoClaim.expiresAt * 1000))}
+    </p>
+  ) : promoClaim?.status === "error" ? (
+    <Alert>{translateMessage(t, promoClaim.message)}</Alert>
+  ) : null;
+  const historyPromo = showHistoryPromoNudge || promoClaimNotice ? (
+    <div className="space-y-2 border-b border-line px-3 py-2 sm:px-4">
+      {showHistoryPromoNudge && (
+        <aside aria-label={t("แจกสิทธิ์ Pro ฟรี")} className="flex min-w-0 items-start gap-2 border border-gold/30 bg-gold/5 p-2">
+          <Gift className="mt-1 size-4 shrink-0 text-gold" aria-hidden="true" />
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="min-w-0 flex-1 basis-44 text-xs text-ink">
+              {isAuthenticated
+                ? t("รับ Pro ฟรีถึง {0} เก็บได้ 500 เกม พร้อม Hero Pools และสถิติซ้อมทีม", freePromoShortDate)
+                : t("เข้าสู่ระบบแล้วรับ Pro ฟรีถึง {0} เก็บได้ 500 เกม พร้อม Hero Pools และสถิติซ้อมทีม", freePromoShortDate)}
+            </p>
+            <button
+              type="button"
+              disabled={isClaimingPromo}
+              onClick={() => void handleDraftPromo("draft_history", () => {
+                if (!isAuthenticated) setIsHistoryModalOpen(false);
+              })}
+              className="min-h-8 max-w-full border border-gold/60 bg-gold/10 px-2 font-display text-xs font-bold text-gold hover:bg-gold/20 disabled:opacity-60"
+            >
+              <StableButtonLabel message={promoClaimButton} alternatives={["กำลังรับสิทธิ์…", "รับ Pro ฟรี เก็บได้ 500 เกม", "เข้าสู่ระบบเพื่อรับ Pro ฟรี"]} />
+            </button>
+          </div>
+          <button
+            type="button"
+            aria-label={t("ซ่อนข้อเสนอ Pro ฟรี")}
+            onClick={() => {
+              setPromoNudgeDismissed(true);
+              try { localStorage.setItem(FREE_PRO_DRAFT_NUDGE_KEY, "1"); } catch { /* Session dismissal still applies. */ }
+            }}
+            className="inline-flex size-8 shrink-0 items-center justify-center text-muted hover:bg-panel-2 hover:text-ink"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </aside>
+      )}
+      {promoClaimNotice}
+    </div>
+  ) : null;
 
   useEffect(() => {
     const justCompleted = !prevDraftCompleteRef.current && isDraftComplete;
@@ -1314,6 +1422,7 @@ export function DraftBoardView({
                     if (globalBanConflict) {
                       emphasizeGlobalBanConflict();
                     } else if (isPersonalHistoryBlocked) {
+                      reportHistoryLimitBlocked();
                       setHistoryUpgradeOpen(true);
                     } else {
                       setIsFinishGameModalOpen(true);
@@ -1444,6 +1553,7 @@ export function DraftBoardView({
       {isHistoryModalOpen && (
         <DraftHistoryModal
           games={seriesGames}
+          promoContent={historyPromo}
           heroMap={heroMap}
           hasCurrentDraftActions={hasAnyAction && !isCurrentGameSavedUnchanged && !conflictMessage}
           onSaveCurrentSnapshot={() => {
@@ -1637,17 +1747,48 @@ export function DraftBoardView({
               <div className="space-y-4 p-6 text-center">
                 <Trophy className="mx-auto size-10 text-gold" aria-hidden="true" />
                 <p className="font-display text-base font-bold text-ink">
-                  {!isAuthenticated
+                  {isFreePromoActive
+                    ? t("รับสิทธิ์ Pro ฟรี")
+                    : !isAuthenticated
                     ? t("บันทึกประวัติแบบ Guest ครบ {0} เกมแล้ว", effectiveHistoryLimit)
                     : t("ประวัติส่วนตัวแบบ Free ครบ {0} เกมแล้ว", effectiveHistoryLimit)}
                 </p>
                 <p className="mx-auto max-w-md text-xs text-muted">
-                  {!isAuthenticated
+                  {isFreePromoActive
+                    ? isAuthenticated
+                      ? t("เพิ่มประวัติจาก {0} เป็น 500 เกม ใช้สิทธิ์ได้ถึง {1}", effectiveHistoryLimit, freePromoShortDate)
+                      : t("เข้าสู่ระบบเพื่อรับ Pro ฟรีและเก็บประวัติได้ 500 เกม ใช้สิทธิ์ได้ถึง {0}", freePromoShortDate)
+                    : !isAuthenticated
                     ? t("เข้าสู่ระบบฟรีเพื่อปลดล็อก 14 เกม + ซิงก์ข้ามอุปกรณ์ หรืออัปเกรดเพื่อเก็บ 500 เกม")
                     : t("อัปเกรดเป็น Pro, Duo หรือ Business เพื่อเก็บ 500 เกม, Hero Pools 50 ชุด และ Scrim Analytics")}
                 </p>
+                {promoClaim?.status === "error" && promoClaimNotice}
                 <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                  {!isAuthenticated && onOpenAuthModal ? (
+                  {isFreePromoActive ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={isClaimingPromo}
+                        onClick={() => {
+                          if (isAuthenticated) void handleDraftPromo("history_limit", () => requestClose());
+                          else requestClose(() => void handleDraftPromo("history_limit"));
+                        }}
+                        className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-4 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-60"
+                      >
+                        <StableButtonLabel message={promoClaimButton} alternatives={["กำลังรับสิทธิ์…", "รับ Pro ฟรี เก็บได้ 500 เกม", "เข้าสู่ระบบเพื่อรับ Pro ฟรี"]} />
+                      </button>
+                      <a
+                        href="/plans"
+                        onClick={(event) => {
+                          handleSpaLinkClick(event, "/plans");
+                          requestClose();
+                        }}
+                        className="inline-flex min-h-10 items-center justify-center border border-line-strong bg-panel-2 px-4 font-display text-xs font-semibold text-ink hover:border-gold/60 hover:text-gold"
+                      >
+                        <StableButtonLabel message="ดูแพ็ก" />
+                      </a>
+                    </>
+                  ) : !isAuthenticated && onOpenAuthModal ? (
                     <button
                       type="button"
                       onClick={() => requestClose(() => onOpenAuthModal())}
@@ -1746,6 +1887,9 @@ export function DraftBoardView({
               </div>
             </Alert>
           </div>
+        )}
+        {!isHistoryModalOpen && promoClaim?.status === "claimed" && (
+          <div className="shrink-0 px-2 py-1 sm:px-3">{promoClaimNotice}</div>
         )}
         {syncError && (
           <div className="shrink-0">
