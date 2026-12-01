@@ -713,14 +713,14 @@
           0
         ],
         "base_damage": [
-          60
+          90
         ],
         "scaling": {
-          "bonus_ad_pct": 45.0,
+          "bonus_ad_pct": 50.0,
           "level_scaling": 10
         },
-        "desc_th": "สกิลติดตัว\nทุกครั้งที่ใช้สกิล Aoi จะได้รับ Dragon Mark 1 ครั้ง (สูงสุด 4 ครั้ง) เพื่อจะเปลี่ยนการโจมตีปกติครั้งต่อไปเป็นการพุ่งโจมตี ซึ่งจะเพิ่มระยะ และความเร็วโจมตี 60% รวมถึงสร้างโบนัส ความเสียหายกายภาพ 60 (LV อัพ+10) (+45%โบนัส AD) (ไม่สามารถติดคริ)\nทุกการโจมตีพิเศษครั้งที่ 4 จะติดคริเสมอ และหากโจมตีโดนศัตรูจะลดคูลดาวน์ (รวมถึงการสะสม) ทุกสกิลลง 3 วิ แต่การโจมตีครั้งนี้จะสร้างความเสียหายคริเพียง 150% เท่านั้น\nAoi จะได้รับ 4 Dragon Mark ทันทีเมื่อเริ่มเกม\nหากใช้การโจมตีพิเศษใส่ศัตรูในระยะขณะลอยตัวด้วย Dragon Claw จะทำให้หยุดการลอยตัวทันที",
-        "description": "Each ability cast grants Aoi 1 Dragon Mark (up to 4). Her next normal attack becomes an enhanced lunge with increased range and +60% attack speed, dealing 60 (+10/lv) (+45% bonus AD) bonus physical damage (cannot crit). Every 4th enhanced attack is guaranteed to crit (at 150% crit damage) and reduces all skill cooldowns (including charge time) by 3s on enemy hit. Aoi gains 4 Dragon Marks at match start. Performing an enhanced attack while airborne with Dragon Claw cancels the swing immediately.",
+        "desc_th": "สกิลติดตัว\nทุกครั้งที่ใช้สกิล Aoi จะได้รับ Dragon Mark 1 ครั้ง (สูงสุด 4 ครั้ง) เพื่อจะเปลี่ยนการโจมตีปกติครั้งต่อไปเป็นการพุ่งโจมตี ซึ่งจะเพิ่มระยะ และความเร็วโจมตี 60% รวมถึงสร้างโบนัส ความเสียหายกายภาพ 90 (LV อัพ+10) (+50%โบนัส AD) (ไม่สามารถติดคริ)\nทุกการโจมตีพิเศษครั้งที่ 4 จะติดคริเสมอ และหากโจมตีโดนศัตรูจะลดคูลดาวน์ (รวมถึงการสะสม) ทุกสกิลลง 3 วิ แต่การโจมตีครั้งนี้จะสร้างความเสียหายคริเพียง 150% เท่านั้น\nAoi จะได้รับ 4 Dragon Mark ทันทีเมื่อเริ่มเกม\nหากใช้การโจมตีพิเศษใส่ศัตรูในระยะขณะลอยตัวด้วย Dragon Claw จะทำให้หยุดการลอยตัวทันที",
+        "description": "Each ability cast grants Aoi 1 Dragon Mark (up to 4). Her next normal attack becomes an enhanced lunge with increased range and +60% attack speed, dealing 90 (+10/lv) (+50% bonus AD) bonus physical damage (cannot crit). Every 4th enhanced attack is guaranteed to crit (at 150% crit damage) and reduces all skill cooldowns (including charge time) by 3s on enemy hit. Aoi gains 4 Dragon Marks at match start. Performing an enhanced attack while airborne with Dragon Claw cancels the swing immediately.",
         "icon_url": "/skills/Aoi/0_dragonsblessing.png"
       },
       {
@@ -6208,8 +6208,8 @@
         "scaling": {
           "ap_pct": 15
         },
-        "description": "Hitting abilities marks targets with flame for 3s, granting Ignis +20% attack speed and +6% movement speed (up to 5 stacks). Hitting marked targets enhances abilities, reduces Skill 1 cooldown by 20%, and heals Ignis for 90 (+14% AP). Normal attacks deal bonus 50 (+15% AP) magic damage to marked targets.",
-        "desc_th": "เมื่อใช้สกิลโจมตีถูกเป้าหมาย จะทำให้ศัตรูติดสัญลักษณ์ไฟ รวมถึงทำให้ Ignis โจมตีเร็วขึ้น 20% และวิ่งเร็วขึ้น 6% (สูงสุด 5 ครั้ง) จากนั้นหากใช้สกิลใส่เป้าหมายที่ติดสัญลักษณ์ จะทำให้สกิลได้รับการเพิ่มความสามารถ พร้อมลดคูลดาวน์สกิล 1 ลง 20% และรีเฟรชระยะเวลาสัญลักษณ์ไฟ หากเป้าหมายเป็นฮีโร่ Ignis จะฟื้นฟู HP ให้ตนเอง 90 (+14%AP) นอกจากนี้การโจมตีปกติของ Ignis จะสร้างโบนัส ความเสียหายเวท 50 (+15%AP) แก่ศัตรูที่ติดสัญลักษณ์ไฟ (สัญลักษณ์ไฟจะติดเป็นเวลา 3 วิ)",
+        "description": "Hitting abilities marks targets with flame for 3s, granting Ignis +20% attack speed and +6% movement speed (up to 5 stacks). Hitting marked targets enhances abilities, reduces Skill 1 cooldown by 20%, and heals Ignis for 95 (+15% AP). Normal attacks deal bonus 50 (+15% AP) magic damage to marked targets.",
+        "desc_th": "เมื่อใช้สกิลโจมตีถูกเป้าหมาย จะทำให้ศัตรูติดสัญลักษณ์ไฟ รวมถึงทำให้ Ignis โจมตีเร็วขึ้น 20% และวิ่งเร็วขึ้น 6% (สูงสุด 5 ครั้ง) จากนั้นหากใช้สกิลใส่เป้าหมายที่ติดสัญลักษณ์ จะทำให้สกิลได้รับการเพิ่มความสามารถ พร้อมลดคูลดาวน์สกิล 1 ลง 20% และรีเฟรชระยะเวลาสัญลักษณ์ไฟ หากเป้าหมายเป็นฮีโร่ Ignis จะฟื้นฟู HP ให้ตนเอง 95 (+15%AP) นอกจากนี้การโจมตีปกติของ Ignis จะสร้างโบนัส ความเสียหายเวท 50 (+15%AP) แก่ศัตรูที่ติดสัญลักษณ์ไฟ (สัญลักษณ์ไฟจะติดเป็นเวลา 3 วิ)",
         "icon_url": "/skills/Ignis/0_sacredflame.png"
       },
       {
@@ -6225,17 +6225,17 @@
         ],
         "base_damage": [
           425,
-          475,
-          525,
-          575,
-          625,
-          675
+          510,
+          595,
+          680,
+          765,
+          850
         ],
         "scaling": {
-          "ap_pct": 60
+          "ap_pct": 70
         },
-        "description": "Fires a fireball dealing 425/475/525/575/625/675 (+60% AP) magic damage to the first target and exploding to hit surrounding enemies. If target is marked, grants Ignis a 300/360/420/480/540/600 (+50% AP) shield for 2s.",
-        "desc_th": "Ignis ยิงลูกบอลไฟออกไป สร้าง ความเสียหายเวท 425/475/525/575/625/675 (+60%AP) แก่เป้าหมายแรก จากนั้นลูกบอลไฟจะระเบิดออกสร้างความเสียหายแก่ศัตรูรอบๆ และหากเป้าหมายติดสัญลักษณ์ จะได้รับเกราะ 300/360/420/480/540/600 (+50%AP) เป็นเวลา 2 วิ",
+        "description": "Fires a fireball dealing 425/510/595/680/765/850 (+70% AP) magic damage to the first target and exploding to hit surrounding enemies. If target is marked, grants Ignis a 300/360/420/480/540/600 (+50% AP) shield for 2s.",
+        "desc_th": "Ignis ยิงลูกบอลไฟออกไป สร้าง ความเสียหายเวท 425/510/595/680/765/850 (+70%AP) แก่เป้าหมายแรก จากนั้นลูกบอลไฟจะระเบิดออกสร้างความเสียหายแก่ศัตรูรอบๆ และหากเป้าหมายติดสัญลักษณ์ จะได้รับเกราะ 300/360/420/480/540/600 (+50%AP) เป็นเวลา 2 วิ",
         "icon_url": "/skills/Ignis/1_firecrash.png"
       },
       {
@@ -10114,14 +10114,14 @@
           0
         ],
         "base_damage": [
-          210
+          180
         ],
         "scaling": {
-          "ap_pct": 40.0,
-          "dot_ap_pct": 3.0
+          "ap_pct": 30.0,
+          "dot_ap_pct": 2.5
         },
-        "description": "Preyta's skills and enhanced attacks apply Plague marks to targets for 5s, dealing 16 (+3% AP) magic damage per second. At 3 stacks on heroes or jungle monsters, the plague detonates, dealing 210 (+40% AP) magic damage and spreading marks. Preyta gains 1 Plague Energy per mark applied to heroes or per creep/monster kill. Every 2 Plague Energy permanently increases AP by 1.",
-        "desc_th": "สกิลและการโจมตีพิเศษของ Preyta จะติดสัญญาณโรคระบาดให้เป้าหมายเป็นเวลา 5 วิ และสัญญาณจะสร้างความเสียหายเวท 16(+3%AP) หน่วยต่อวิ เมื่อสัญลักษณ์บนฮีโร่และมอนสเตอร์ป่าครบ 3 ชั้นจะระเบิดพลังงานโรคระบาด สร้างความเสียหายเวท 210(+40%AP) หน่วยและส่งต่อสัญลักษณ์ไปรอบๆ 3 วิแรกหลังจากการระเบิดสัญลักษณ์ จะไม่สามารถสะสมสัญลักษณ์ เมื่อ Preyta ติดสัญลักษณ์โรคระบาดให้ฮีโร่ฝ่ายศัตรูจะได้รับพลังงานโรคระบาด 1 หน่วย การสังหารครีปและมอนสเตอร์ป่าจะได้รับพลังงานโรคระบาด 1 หน่วย พลังงานโรคระบาดทุก 2 หน่วยจะเพิ่มพลังเวท 1 หน่วย",
+        "description": "Preyta's skills and enhanced attacks apply Plague marks to targets for 5s, dealing 12 (+2.5% AP) magic damage per second. At 3 stacks on heroes or jungle monsters, the plague detonates, dealing 180 (+30% AP) magic damage and spreading marks. Preyta gains 1 Plague Energy per mark applied to heroes or per creep/monster kill. Every 2 Plague Energy permanently increases AP by 1.",
+        "desc_th": "สกิลและการโจมตีพิเศษของ Preyta จะติดสัญลักษณ์โรคระบาดให้เป้าหมายเป็นเวลา 5 วิ และสัญลักษณ์จะสร้างความเสียหายเวท 12(+2.5%AP) หน่วยต่อวิ เมื่อสัญลักษณ์บนฮีโร่และมอนสเตอร์ป่าครบ 3 ชั้นจะระเบิดพลังงานโรคระบาด สร้างความเสียหายเวท 180(+30%AP) หน่วยและส่งต่อสัญลักษณ์ไปรอบๆ 3 วิแรกหลังจากการระเบิดสัญลักษณ์ จะไม่สามารถสะสมสัญลักษณ์ เมื่อ Preyta ติดสัญลักษณ์โรคระบาดให้ฮีโร่ฝ่ายศัตรูจะได้รับพลังงานโรคระบาด 1 หน่วย การสังหารครีปและมอนสเตอร์ป่าจะได้รับพลังงานโรคระบาด 1 หน่วย พลังงานโรคระบาดทุก 2 หน่วยจะเพิ่มพลังเวท 1 หน่วย",
         "icon_url": "/skills/Preyta/0_toxicmutation.png"
       },
       {
@@ -10781,10 +10781,11 @@
           1000
         ],
         "scaling": {
-          "ap_pct": 80
+          "ap_pct": 80,
+          "shield_ap_pct": 45
         },
-        "description": "Rouie creates a sacred domain for 8s, dealing 600/800/1000 (+80% AP) magic damage to all enemies. Within 8s, allied heroes can teleport directly to the sacred domain and all allies within gain increased attack speed (+30%/45%/60%).",
-        "desc_th": "Rouie สร้างพื้นที่ศักดิ์สิทธิ์ขึ้นที่พื้นเป็นเวลา 8 วิ สร้าง ความเสียหายเวท 600 (+80%AP) แก่ศัตรูทั้งหมด จากนั้นภายใน 8 วิ ฮีโร่พันธมิตรจะสามารถวาร์ปมายังพื้นที่ศักดิ์สิทธิ์ได้ และทำให้ฮีโร่พันธมิตรทั้งหมดในพื้นที่โจมตีเร็วขึ้น",
+        "description": "Rouie creates a sacred domain for 8s, dealing 600/800/1000 (+80% AP) magic damage to nearby enemies. Within 8s, allied heroes can teleport to the domain once, and allies within gain a 300/450/600 (+45% AP) shield and +30%/45%/60% attack speed.",
+        "desc_th": "Rouie สร้างวงเวทขึ้นบนพื้นที่ที่กำหนด สร้างความเสียหายเวท 600(+80%AP) หน่วยแก่ศัตรูรอบๆ จากนั้นภายใน 8 วิ ฮีโร่พันธมิตรจะสามารถวาร์ปมายังวงเวทได้ 1 ครั้ง วงเวทคงอยู่เป็นเวลา 8 วิ และเพิ่มโล่ 300(+45%AP) หน่วยและความเร็วโจมตี 30% ให้กับฮีโร่พันธมิตรในระยะ",
         "icon_url": "/skills/Rouie/3_sacredground.png"
       }
     ],
@@ -13124,8 +13125,8 @@
         ],
         "base_damage": [],
         "scaling": {},
-        "desc_th": "การโจมตีปกติของ Valhein จะสะสมความเร็วเคลื่อนที่ และสุ่มปาดาวกระจายสีแดง (สร้างความเสียหายกายภาพวงกว้าง) สีฟ้า (ฟื้นฟูมานา) หรือสีเหลือง (สตั๊นเป้าหมาย)",
-        "description": "Passive: Valhein's normal attacks grant stacks of movement speed and randomly fire red (AoE physical), blue (mana restore), or yellow (stun) glaives.",
+        "desc_th": "การโจมตีปกติครั้งที่ 3 ของ Valhein จะถูกแทนที่ด้วยกงจักรพิเศษ การยิงกงจักรพิเศษจะทำให้เขาติดสัญลักษณ์ 1 อัน สัญลักษณ์แต่ละอันจะเพิ่มความเร็วเคลื่อนที่ 6% ให้กับตัวเขาเอง เป็นเวลา 3 วิ สะสมได้สูงสุด 4 อัน (ลดลงทีละอัน) เมื่อสะสมสัญลักษณ์นักล่าครบ 4 อันจะเข้าสู่สถานะนักล่า\nซึ่งการโจมตีปกติแต่ละครั้งจะยิงกระสุนเสริมพลังแทน เป็นเวลา 3 วิ และสามารถรีเฟรชได้ ความเสียหายที่ Valhein สร้างต่อมอนสเตอร์ป่านั้นจะลดลง 50% แต่จะค่อยๆ แรงขึ้นตาม LV (เมื่อ LV เต็มจะกลายเป็น 0%)\nกงจักรสีแดง: สร้างความเสียหายกายภาพเป็นวงกว้าง\nกงจักรสีน้ำเงิน: โจมตีโดนศัตรูจะลดคูลดาวน์สกิลทั้งหมดลง 1 วิ\nกงจักรสีเหลือง: โจมตีโดนศัตรูจะทำให้พวกเขาสตั๊น 0.25 วิ",
+        "description": "Every 3rd normal attack is replaced by a special glaive, granting 1 Hunter stack (+6% movement speed for 3s, up to 4 stacks, decaying one at a time). At 4 stacks, Valhein enters Hunter state for 3s (refreshable), firing empowered glaives on every normal attack. Damage to jungle monsters is reduced by 50% early, scaling down to 0% at max level. Red Glaive: AoE physical damage. Blue Glaive: reduces all skill cooldowns by 1s on hit. Yellow Glaive: stuns target for 0.25s on hit.",
         "icon_url": "/skills/Valhein/0_pocketglaive.png"
       },
       {
@@ -14503,10 +14504,10 @@
         "base_damage": [],
         "scaling": {
           "ad_pct": 140.0,
-          "shield_ad_pct": 140.0
+          "shield_ad_pct": 180.0
         },
-        "desc_th": "เมื่อใช้ดาบคู่ Yena จะวิ่งเร็วขึ้น 40 (+10 ต่อ LV สกิลอัลติ) และจะใส่ Mark of the Blade เป็นเวลา 5 วิ แก่เป้าหมายที่เธอโจมตีใส่ เมื่อสะสมครบ 5 ครั้ง เป้าหมายจะได้รับ ความเสียหายกายภาพ 140%AD พร้อมกับเป็น ใบ้ และ วิ่งช้าลง 80% เป็นเวลา 0.75 วิ จากนั้นเธอจะได้รับ โล่ 200 (+100 ต่อ LV สกิลอัลติ) (+140%AD) หน่วย เป็นเวลา 2 วิ",
-        "description": "While dual-wielding, Yena gains 40 (+10 per Ultimate LV) movement speed and inflicts Mark of the Blade for 5s on targets she attacks. At 5 stacks, the target takes 140% AD physical damage, is silenced and slowed by 80% for 0.75s, and Yena gains a 200 (+100 per Ultimate LV) (+140% AD) shield for 2s.",
+        "desc_th": "Yena จะได้รับโบนัสความเร็วเคลื่อนที่ 40 (แต่ละ LV อัลติ + 10 หน่วย) ขณะที่ใช้ดาบคู่ และการสร้างความเสียหายแก่ฮีโร่ฝ่ายศัตรูจะติดสัญลักษณ์ เป็นเวลา 5 วิ เมื่อสะสมครบ 5 ครั้ง จะสร้างความเสียหายกายภาพ 140%AD หน่วย พร้อมกับใบ้และลดความเร็วเคลื่อนที่ลง 80% เป็นเวลา 0.75 วิ ขณะเดียวกันจะได้รับโล่ที่ดูดซับความเสียหาย 280 (แต่ละ LV อัลติ + 140 หน่วย) (+180%AD) หน่วยเป็นเวลา 2 วิ",
+        "description": "While dual-wielding, Yena gains 40 (+10 per Ultimate LV) movement speed and inflicts Mark of the Blade for 5s on targets she attacks. At 5 stacks, the target takes 140% AD physical damage, is silenced and slowed by 80% for 0.75s, and Yena gains a 280 (+140 per Ultimate LV) (+180% AD) shield for 2s.",
         "icon_url": "/skills/Yena/0_lunarphase.png"
       },
       {
@@ -14552,11 +14553,11 @@
         "damage_type": "physical",
         "cooldown": [
           12.0,
-          12.0,
-          12.0,
-          12.0,
-          12.0,
-          12.0
+          11.6,
+          11.2,
+          10.8,
+          10.4,
+          10.0
         ],
         "mana_cost": [
           0,
@@ -14697,19 +14698,19 @@
           0
         ],
         "base_damage": [
-          130,
-          150,
-          170,
-          190,
-          210,
-          230
+          140,
+          168,
+          196,
+          224,
+          252,
+          280
         ],
         "scaling": {
-          "ad_pct": 68.0
+          "ad_pct": 75.0
         },
         "hits": 4,
-        "desc_th": "Yena เคลื่อนที่ช้าๆ ไปยังทิศที่กำหนด พร้อมกับโจมตีต่อเนื่อง 4 ครั้ง แต่ละครั้งสร้าง ความเสียหายกายภาพ 130 (+68%AD) โดยการโจมตี 3 ครั้งแรกจะผลักให้ศัตรูถอยหลัง และการโจมตีครั้งสุดท้ายจะทำให้ศัตรูลอยขึ้น 0.5 วิ นอกจากนี้การโจมตีแต่ละครั้งจะลดความเร็วศัตรูลง 25%",
-        "description": "(Combined-blade Skill 2) Yena slowly advances in the target direction, striking 4 times, each dealing 130/150/170/190/210/230 (+68% AD) physical damage. The first 3 strikes knock enemies back and the last knocks them up for 0.5s. Each strike slows by 25/30/35/40/45/50%.",
+        "desc_th": "Yena เคลื่อนที่ช้าๆ ไปยังทิศที่กำหนด พร้อมกับโจมตีต่อเนื่อง 4 ครั้ง แต่ละครั้งสร้าง ความเสียหายกายภาพ 140 (+75%AD) โดยการโจมตี 3 ครั้งแรกจะผลักให้ศัตรูถอยหลัง และการโจมตีครั้งสุดท้ายจะทำให้ศัตรูลอยขึ้น 0.5 วิ นอกจากนี้การโจมตีแต่ละครั้งจะลดความเร็วศัตรูลง 25%",
+        "description": "(Combined-blade Skill 2) Yena slowly advances in the target direction, striking 4 times, each dealing 140/168/196/224/252/280 (+75% AD) physical damage. The first 3 strikes knock enemies back and the last knocks them up for 0.5s. Each strike slows by 25/30/35/40/45/50%.",
         "icon_url": "/skills/Yena/6_advancingmoon.png"
       },
       {

@@ -815,6 +815,7 @@ class GamePlanTempo(BaseModel):
 class GamePlanCombo(BaseModel):
     heroes: tuple[str, str]
     kind: Literal["chain_control", "follow_up", "protect_carry", "coordinate"]
+    note: str | None = None
 
 
 class GamePlanLane(BaseModel):
@@ -830,6 +831,7 @@ class GamePlanAlert(BaseModel):
 
 
 GamePlanMacroKind = Literal["mid_prio", "river_control", "jungle_invade", "first_objective"]
+GamePlanLateMacroKind = Literal["split_push", "objective_setup", "global_pressure"]
 GamePlanMacroStatus = Literal["advantage", "caution", "even"]
 
 
@@ -839,6 +841,14 @@ class GamePlanMacroCall(BaseModel):
     headline: str
     detail: str
     heroes: list[str]
+
+
+class GamePlanLateMacroCall(BaseModel):
+    kind: GamePlanLateMacroKind
+    status: GamePlanMacroStatus
+    headline: str
+    detail: str
+    heroes: list[str] = Field(default_factory=list)
 
 
 class GamePlanResponse(BaseModel):
@@ -852,6 +862,7 @@ class GamePlanResponse(BaseModel):
     lanes: list[GamePlanLane]
     alerts: list[GamePlanAlert]
     early_macro: list[GamePlanMacroCall] = Field(default_factory=list)
+    mid_late_macro: list[GamePlanLateMacroCall] = Field(default_factory=list)
 
 
 class CoachBriefQuota(BaseModel):

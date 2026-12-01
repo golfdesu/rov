@@ -25,6 +25,8 @@ from src.schemas import (
     GamePlanArchetype,
     GamePlanCombo,
     GamePlanLane,
+    GamePlanLateMacroCall,
+    GamePlanLateMacroKind,
     GamePlanMacroCall,
     GamePlanMacroKind,
     GamePlanMacroStatus,
@@ -173,6 +175,74 @@ MACRO_CHECK_LANES = (
     "Confirm the unclear lane assignments before planning a rotation.",
 )
 
+# Curated sustain & macro role pools so minor self-sustain or passive heals do not false-flag.
+TEAM_HEALER_HEROES: frozenset[str] = frozenset({"Helen", "Dolia", "Ming", "Dyadia", "Mganga", "Sephera"})
+ANTI_HEAL_HEROES: frozenset[str] = TEAM_HEALER_HEROES | frozenset(
+    {
+        "Florentino",
+        "Lu Bu",
+        "Veres",
+        "Kil'Groth",
+        "Taara",
+        "Dextra",
+        "Errol",
+        "Amily",
+        "Qi",
+        "Arum",
+        "Marja",
+        "Lauriel",
+        "Sinestrea",
+        "Yan",
+        "Y'bneth",
+        "Ata",
+        "Biron",
+        "Skud",
+        "Roxie",
+        "Heino",
+    }
+)
+SPLIT_PUSH_HEROES: frozenset[str] = frozenset(
+    {
+        "Omen",
+        "Kil'Groth",
+        "Florentino",
+        "Airi",
+        "Yena",
+        "Allain",
+        "Nakroth",
+        "Riktor",
+        "Yan",
+        "Murad",
+        "Eland'orr",
+        "Zuka",
+        "Errol",
+        "Biron",
+        "Tachi",
+        "Qi",
+        "Billow",
+    }
+)
+GLOBAL_PRESSURE_HEROES: frozenset[str] = frozenset(
+    {"Rouie", "Xeniel", "Max", "Bijan", "Paine", "Zip", "Ilumia", "Aoi", "Nakroth"}
+)
+GLOBAL_JOIN_HEROES: frozenset[str] = frozenset({"Xeniel", "Max", "Bijan", "Paine"})
+
+LATE_MACRO_HEADLINES: dict[GamePlanLateMacroKind, tuple[str, str]] = {
+    "split_push": ("แยกดัน / 1-3-1", "Split push / 1-3-1"),
+    "objective_setup": ("คุมดาร์ก / มังกรใหญ่", "Dark Slayer / Dragon setup"),
+    "global_pressure": ("เดินเกมข้ามแผนที่ / Global", "Global & map pressure"),
+}
+MID_CLEAR_TIER_BONUS = {"S": 0.75, "A": 0.3, "B": 0.0, "C": -0.3}
+
+
+@lru_cache(maxsize=2)
+def _macro_knowledge() -> dict[str, Any]:
+    path = Path(__file__).resolve().parents[1] / "configs" / "macro_knowledge.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
 
 @dataclass(frozen=True)
 class HeroMacroProfile:
@@ -183,7 +253,11 @@ class HeroMacroProfile:
 
 
 def _score_hero_macro(
-    hero: dict[str, Any], skills: list[dict], status: dict, effects: dict[tuple[str, str], dict]
+    hero: dict[str, Any],
+    skills: list[dict],
+    status: dict,
+    effects: dict[tuple[str, str], dict],
+    macro_profile: dict[str, Any] | None = None,
 ) -> HeroMacroProfile:
     base = hero.get("base_stats") or {}
     hp = status.get("hp") or base.get("max_hp") or 3500
@@ -255,8 +329,15 @@ def _score_hero_macro(
         ),
     }
     overrides = MACRO_OVERRIDES.get(hero["name"], {})
+    clear_bonus = MID_CLEAR_TIER_BONUS.get(str((macro_profile or {}).get("mid_clear_tier") or ""), 0.0)
     return HeroMacroProfile(
-        **{key: min(10.0, max(0.0, value + overrides.get(key, 0))) for key, value in scores.items()}
+        **{
+            key: min(
+                10.0,
+                max(0.0, value + overrides.get(key, 0) + (clear_bonus if key == "waveclear_lv1" else 0.0)),
+            )
+            for key, value in scores.items()
+        }
     )
 
 
@@ -267,6 +348,7 @@ class HeroFacts:
     diver: bool
     poke: bool
     heal: bool
+    team_healer: bool
     shield: bool
     control: bool
     suppress: bool
@@ -285,6 +367,7 @@ def _hero_facts(heroes_path: Path, skills_path: Path) -> dict[str, HeroFacts]:
     except (OSError, ValueError):
         status_data = {}
     statuses = status_data.get("heroes", {}) if isinstance(status_data, dict) else {}
+    profiles = _macro_knowledge().get("hero_macro_profiles", {})
     facts = {}
     for hero in catalog:
         name = hero["name"]
@@ -307,24 +390,32 @@ def _hero_facts(heroes_path: Path, skills_path: Path) -> dict[str, HeroFacts]:
             diver=mobile and (role == "Assassin" or hero.get("secondary_role") == "Assassin"),
             poke=hero.get("attack_range") == "Ranged"
             and (role == "Mage" or "harass" in specialty or "poke" in specialty or name == "Elsu"),
-            heal=features["has_heal_sustain"]
-            or any(any(key.startswith("heal_") or key == "lifesteal_pct" for key in effect) for effect in effects),
+            heal=name in ANTI_HEAL_HEROES,
+            team_healer=name in TEAM_HEALER_HEROES,
             shield=features["has_shield"] or any("shield_base" in effect for effect in effects),
             control=control,
             suppress=features["has_suppress"],
             mobile=mobile,
             damage=tuple(sources[d] / total for d in DAMAGE_TYPES),
-            macro=_score_hero_macro(hero, skills, statuses.get(name, {}), mechanics),
+            macro=_score_hero_macro(hero, skills, statuses.get(name, {}), mechanics, profiles.get(name)),
         )
     return facts
 
 
 def _archetype(team: list[HeroFacts]) -> GamePlanArchetype:
+    sustain_qualifies = any(h.team_healer for h in team) or sum(h.heal for h in team) >= 2
+    sustain_score = (
+        3 * sum(h.team_healer for h in team)
+        + sum(h.heal and not h.team_healer for h in team)
+        + sum(h.shield for h in team)
+        if sustain_qualifies
+        else 0
+    )
     scores: dict[GamePlanArchetype, int] = {
         "wombo_combo": sum(h.engage for h in team) + sum(h.control and not h.suppress for h in team),
         "dive_mobility": 2 * sum(h.diver for h in team),
         "poke_siege": 2 * sum(h.poke for h in team),
-        "hyper_sustain": 2 * sum(h.heal for h in team) + sum(h.shield for h in team),
+        "hyper_sustain": sustain_score,
     }
     best = max(scores, key=scores.__getitem__)
     return best if scores[best] >= 4 else "balanced"
@@ -461,7 +552,35 @@ def _build_early_macro(lanes: list[GamePlanLane], facts: dict[str, HeroFacts], l
         invade_status = "advantage"
     elif enemy_invade >= 0.8 and enemy_invade - ally_invade >= 0.5 and mid_margin <= 0.75:
         invade_status = "caution"
-    add("jungle_invade", invade_status, MACRO_DETAILS["jungle_invade"][invade_status], core_heroes)
+    knowledge = _macro_knowledge()
+    profiles = knowledge.get("hero_macro_profiles", {})
+    rules = knowledge.get("patch_rules", {})
+    obj_min = rules.get("first_objective_min", "2:00")
+    shield_min = rules.get("tower_shield_end_min", "3:00")
+    ally_jg_buff = profiles.get(ally["Jungle"], {}).get("start_buff")
+    enemy_jg_buff = profiles.get(enemy["Jungle"], {}).get("start_buff")
+    invade_detail = MACRO_DETAILS["jungle_invade"][invade_status]
+    if invade_status == "advantage" and enemy_jg_buff == "blue":
+        invade_detail = (
+            "ป่าอีกฝั่งพึ่งบัฟฟ้า หากเคลียร์กลางก่อนให้กดดันฝั่งบัฟฟ้าและเช็กตำแหน่งป่าตั้งแต่ต้นเกม",
+            "Their jungler relies on Blue buff. If mid clears first, pressure their Blue side early.",
+        )
+    elif invade_status == "advantage" and enemy_jg_buff == "red":
+        invade_detail = (
+            "ป่าอีกฝั่งเปิดบัฟแดงบ่อย หากเคลียร์กลางก่อนให้เช็กฝั่งแดงหรือเวดบัฟอีกฝั่งสวน",
+            "Their jungler often starts Red. If mid clears first, contest their Red side or trade buffs.",
+        )
+    elif invade_status == "caution" and ally_jg_buff == "blue":
+        invade_detail = (
+            "ป่าเราพึ่งบัฟฟ้าและเสี่ยงโดนเวด ให้โรมกับเมจเช็กทางเข้าบัฟฟ้าก่อนเริ่มฟาร์ม",
+            "Your jungler needs Blue buff and faces invade pressure. Have support and mid guard Blue entrances.",
+        )
+    elif invade_status == "caution" and ally_jg_buff == "red":
+        invade_detail = (
+            "ระวังโดนเวดต้นเกม ให้โรมช่วยเช็กทางเข้าบัฟแดงและพร้อมสลับไปเอาบัฟฝั่งตรงข้าม",
+            "Watch for an early invade. Have support check Red entrances and be ready to split the map.",
+        )
+    add("jungle_invade", invade_status, invade_detail, core_heroes)
 
     if "Dragon_Lane" not in ally_profile or "Dragon_Lane" not in enemy_profile:
         add("first_objective", "caution", MACRO_CHECK_LANES, objective_heroes)
@@ -482,26 +601,154 @@ def _build_early_macro(lanes: list[GamePlanLane], facts: dict[str, HeroFacts], l
         objective_status = "even"
     if objective_status == "advantage" and edges["DS_Lane"] == "strong" and edges["Dragon_Lane"] != "strong":
         detail = (
-            "เล่นรอบฝั่งออฟเลนที่ได้เปรียบ คุมทางเข้าดาร์กก่อนแล้วค่อยเริ่มเมื่อเห็นป่าอีกฝั่ง",
-            "Play around your stronger offlane. Set up near Dark Slayer and start only when you see their jungler.",
+            f"เล่นรอบฝั่งออฟเลนที่ได้เปรียบ คุมทางเข้าดาร์กก่อนนาที {obj_min} แล้วค่อยเริ่มเมื่อเห็นป่าอีกฝั่ง",
+            f"Play around your stronger offlane. Set up near Dark Slayer before {obj_min} and start only when you see their jungler.",
         )
         objective_heroes = [ally[lane] for lane in ("Jungle", "DS_Lane", "Roam")]
     elif objective_status == "advantage":
         detail = (
-            "ดันเวฟข้างและคุมปากแม่น้ำก่อน ลองเล่นมังกรแรกเมื่อป่ากับแครี่เดินถึงพร้อมกัน",
-            "Push the side wave and take river space. Look for first Dragon when jungle and carry arrive together.",
+            f"ดันเวฟข้างก่อนมังกรเกิดนาที {obj_min} เมื่อได้เปรียบให้กดดันป้อมต่อหลังเกราะป้อมแตก ({shield_min})",
+            f"Push side waves before {obj_min} Dragon; convert control into tower damage once armor drops at {shield_min}.",
         )
     elif objective_status == "caution":
         detail = (
-            "ถ้าอีกฝั่งลงมังกรก่อน ให้ดันเลนหรือแลกออปเจกต์อีกฝั่งแทนการฝืนแย่ง",
-            "If they set up first for Dragon, push a lane or trade across the map instead of forcing a contest.",
+            f"ถ้าอีกฝั่งลงมังกรนาที {obj_min} ก่อน ให้ดันเลนหรือแลกออปเจกต์อีกฝั่งแทนการฝืนแย่ง (เกราะป้อมหมด {shield_min})",
+            f"If they start {obj_min} Dragon first, shove waves or trade cross-map instead of forcing a contest ({shield_min} armor drop).",
         )
     else:
         detail = (
-            "ดูว่าเลนไหนดันเวฟได้ก่อน แล้วให้ป่ากับโรมเดินไปฝั่งนั้นก่อนเริ่มออปเจกต์",
-            "Play toward the lane that pushes first. Move jungle and support there before starting an objective.",
+            f"ดูว่าเลนไหนดันเวฟได้ก่อนนาที {obj_min} แล้วให้ป่ากับโรมเดินไปฝั่งนั้นก่อนเริ่มออปเจกต์",
+            f"Play toward the lane that pushes first around {obj_min}. Move jungle and support there before starting.",
         )
     add("first_objective", objective_status, detail, objective_heroes)
+    return calls
+
+
+def _build_mid_late_macro(
+    allies: list[str],
+    enemies: list[str],
+    lanes: list[GamePlanLane],
+    facts: dict[str, HeroFacts],
+    margins: list[float],
+    lang: int,
+) -> list[GamePlanLateMacroCall]:
+    calls: list[GamePlanLateMacroCall] = []
+
+    def add(
+        kind: GamePlanLateMacroKind, status: GamePlanMacroStatus, detail: tuple[str, str], heroes: list[str]
+    ) -> None:
+        calls.append(
+            GamePlanLateMacroCall(
+                kind=kind, status=status, headline=LATE_MACRO_HEADLINES[kind][lang], detail=detail[lang], heroes=heroes
+            )
+        )
+
+    edges = {row.lane: row.edge for row in lanes}
+    ally_by_lane = {row.lane: row.ally for row in lanes if row.ally}
+    enemy_by_lane = {row.lane: row.enemy for row in lanes if row.enemy}
+
+    # 1. Split push / 1-3-1
+    ally_split = sorted(hero for hero in allies if hero in SPLIT_PUSH_HEROES)
+    enemy_split = sorted(hero for hero in enemies if hero in SPLIT_PUSH_HEROES)
+    ds_edge = {"strong": 1.0, "weak": -1.0}.get(edges.get("DS_Lane", "even"), 0.0)
+    split_status = _macro_status((len(ally_split) - len(enemy_split)) + 0.75 * ds_edge, 0.75)
+    if split_status == "advantage" and not ally_split:
+        split_status = "even"
+    elif split_status == "caution" and not enemy_split:
+        split_status = "even"
+    if split_status == "advantage":
+        split_detail = (
+            "ดันครีปเลนข้างสุดทางแล้วดึงตัวกันมา ก่อนเดินอ้อมเข้าไฟต์ 5v4 หรือตีป้อมอีกฝั่ง",
+            "Push a side wave deep to draw a defender, then flank for a 5v4 or pressure an opposite tower.",
+        )
+        split_heroes = ally_split[:3]
+    elif split_status == "caution":
+        split_detail = (
+            "อีกฝั่งมีตัวแยกดันแรง อย่าเสียเวลาไฟต์ยืดเยื้อ คุมเวฟข้างไว้ก่อนเกิดออปเจกต์ใหญ่",
+            "Their split threat is high. Keep side waves caught before objectives and avoid stalled fights.",
+        )
+        split_heroes = enemy_split[:3]
+    else:
+        split_detail = (
+            "ดันครีปเลนข้างให้ข้ามกลางแม่น้ำก่อนรวมทีม อย่าเปิดไฟต์ขณะที่ป้อมข้างโดนดันติดตัว",
+            "Push side waves past river before grouping; avoid fighting while enemy waves crash your side towers.",
+        )
+        split_heroes = ally_split[:2] or ([ally_by_lane["DS_Lane"]] if "DS_Lane" in ally_by_lane else [])
+    add("split_push", split_status, split_detail, split_heroes)
+
+    # 2. Objective setup (Dark Slayer / Abyssal Dragon)
+    def _team_burn(by_lane: dict[LaneKey, str], roster: list[str]) -> float:
+        if all(lane in by_lane for lane in ("Jungle", "Dragon_Lane", "Mid")):
+            return (
+                2 * facts[by_lane["Jungle"]].macro.objective_burn
+                + 2 * facts[by_lane["Dragon_Lane"]].macro.objective_burn
+                + facts[by_lane["Mid"]].macro.objective_burn
+            ) / 5
+        return sum(facts[hero].macro.objective_burn for hero in roster) / max(len(roster), 1)
+
+    ally_burn = _team_burn(ally_by_lane, allies)
+    enemy_burn = _team_burn(enemy_by_lane, enemies)
+    mid_late_tempo = (margins[1] + margins[2]) / 2
+    obj_status = _macro_status(0.6 * (ally_burn - enemy_burn) + 0.35 * mid_late_tempo, 0.65)
+    obj_heroes = [ally_by_lane[lane] for lane in ("Jungle", "Dragon_Lane", "Roam") if lane in ally_by_lane] or sorted(
+        allies
+    )[:3]
+    rules = _macro_knowledge().get("patch_rules", {})
+    inf_min = rules.get("infinite_slayer_min", "8:00")
+    god_min = rules.get("god_slayer_min", "15:00")
+    if obj_status == "advantage":
+        obj_detail = (
+            f"มีดาเมจเบิร์นและคุมพื้นที่ช่วง {inf_min} (Infinite Slayer) ถึง {god_min} (God Slayer) ดันกลางกับข้างแล้วคุมพุ่มรอบดาร์กเพื่อซุ่มเปิดหรือเร่งปิด",
+            f"You win {inf_min} Infinite Slayer / {god_min} God Slayer burn and setup. Shove mid and a side lane, hold pit vision, and ambush or melt it.",
+        )
+    elif obj_status == "caution":
+        obj_detail = (
+            f"อีกฝั่งปิดดาร์กช่วง {inf_min}/{god_min} ได้เร็วและสู้หน้าหลุมได้เปรียบ เช็กพุ่มจากระยะไกลหรือดันแลกป้อมอีกฝั่งแทนการฝืนแย่ง 50/50",
+            f"They melt {inf_min}/{god_min} Slayer faster. Scout safely from range or trade cross-map towers instead of forcing a 50/50 pit fight.",
+        )
+    else:
+        obj_detail = (
+            f"ดันเวฟให้สูงก่อนรอบ {inf_min} (Infinite Slayer) และ {god_min} (God Slayer) เก็บสกิลใหญ่กับ Punish ไว้จังหวะปิดออปเจกต์",
+            f"Shove waves before {inf_min} Infinite Slayer and {god_min} God Slayer, and save key ultimates plus Punish to secure the pit.",
+        )
+    add("objective_setup", obj_status, obj_detail, obj_heroes)
+
+    # 3. Global & map pressure
+    ally_global = sorted(hero for hero in allies if hero in GLOBAL_PRESSURE_HEROES)
+    enemy_global = sorted(hero for hero in enemies if hero in GLOBAL_PRESSURE_HEROES)
+    global_status = _macro_status(len(ally_global) - len(enemy_global), 1.0)
+    if global_status == "advantage":
+        if "Rouie" in ally_global:
+            global_detail = (
+                "ใช้คอมโบวาร์ปของ Rouie กดดัน 2 เลนสลับกัน เติมเลือดกลับบ่อแล้ววนเข้าไฟต์ต่อได้ทันที",
+                "Use Rouie's portals to pressure two lanes, reset to base, and immediately rejoin fights at full HP.",
+            )
+        elif any(hero in GLOBAL_JOIN_HEROES for hero in ally_global):
+            global_detail = (
+                "เล่นแผน 1-4 ให้ตัวมีอัลติ Global ดันเลนไกลสุด แล้ววาร์ป/พุ่งเติมเมื่อเริ่มเปิดไฟต์อีกฝั่ง",
+                "Run a 1-4 split with your global hero on the far lane, then collapse into fights when a skirmish starts.",
+            )
+        else:
+            global_detail = (
+                "เคลื่อนที่ข้ามเลนเร็วกว่าอีกฝั่ง กดดันเวฟข้างแล้วรีบมารวมตีไฟต์คนเยอะกว่า",
+                "Your cross-map rotation is faster. Shove side waves and collapse first to force outnumbered fights.",
+            )
+        global_heroes = ally_global[:3]
+    elif global_status == "caution":
+        global_detail = (
+            "อีกฝั่งเติมไฟต์ข้ามแมปได้เร็ว ระวังการดันเดี่ยวล้ำหน้าเมื่อไม่เห็นตัว Global หรือตัวเคลื่อนที่เร็วของอีกฝั่ง",
+            "Enemy global and fast-roam threat is high. Avoid overextending solo in side lanes without tracking them on the map.",
+        )
+        global_heroes = enemy_global[:3]
+    else:
+        global_detail = (
+            "เคลียร์เวฟกลางก่อนเดินเติมเลนข้างเพื่อชิงจังหวะคนเยอะกว่า ไม่ทิ้งป้อมกลางโล่งก่อนย้ายฝั่ง",
+            "Clear mid wave before rotating to side lanes so you arrive with numbers without conceding mid tower.",
+        )
+        global_heroes = (ally_global[:2] + enemy_global[:2])[:3] or [
+            ally_by_lane[lane] for lane in ("Mid", "Roam") if lane in ally_by_lane
+        ]
+    add("global_pressure", global_status, global_detail, global_heroes)
     return calls
 
 
@@ -523,7 +770,14 @@ def build_game_plan(
     allies, enemies = (blue, red) if request.perspective == "blue" else (red, blue)
     ally_facts, enemy_facts = ([facts[name] for name in picks] for picks in (allies, enemies))
     ally_style, enemy_style = _archetype(ally_facts), _archetype(enemy_facts)
-    margins = [a - b for a, b in zip(_tempo(ally_facts), _tempo(enemy_facts), strict=True)]
+    knowledge = _macro_knowledge()
+    curves = knowledge.get("hero_tempo_curves", {})
+    ally_struct, enemy_struct = _tempo(ally_facts), _tempo(enemy_facts)
+    margins: list[float] = []
+    for idx, wr_key in enumerate(("early_wr", "mid_wr", "late_wr")):
+        ally_wr = sum(curves.get(name, {}).get(wr_key, 0.5) for name in allies) / 5
+        enemy_wr = sum(curves.get(name, {}).get(wr_key, 0.5) for name in enemies) / 5
+        margins.append((ally_struct[idx] - enemy_struct[idx]) + (ally_wr - enemy_wr) * 28.0)
     phases: tuple[Literal["early", "mid", "late"], ...] = ("early", "mid", "late")
     tempo = [
         GamePlanTempo(phase=phase, advantage="ally" if margin >= 2 else "enemy" if margin <= -2 else "even")
@@ -537,13 +791,27 @@ def build_game_plan(
             "The enemy is better set up to scale. Use waves and tower pressure to create openings before their core items.",
         )
 
-    combos = []
+    lang = int(request.lang == "en")
+    playbooks = {frozenset(entry["pair"]): entry for entry in knowledge.get("comp_playbooks", [])}
+    combos: list[tuple[bool, float, GamePlanCombo]] = []
     for a, b in combinations(sorted(allies), 2):
         synergy, _ = predictor.draft_pair_edges(a, b)
-        combo = _combo(a, b, facts)
-        if synergy >= EDGE_THRESHOLD or combo.kind != "coordinate":
-            combos.append((synergy, combo))
-    combos.sort(key=lambda pair: (pair[0] >= EDGE_THRESHOLD, pair[1].kind != "coordinate", pair[0]), reverse=True)
+        playbook = playbooks.get(frozenset((a, b)))
+        if playbook is not None:
+            combo = GamePlanCombo(
+                heroes=(a, b),
+                kind=playbook["kind"],
+                note=playbook["en" if lang else "th"],
+            )
+            combos.append((True, synergy, combo))
+        else:
+            combo = _combo(a, b, facts)
+            if synergy >= EDGE_THRESHOLD or combo.kind != "coordinate":
+                combos.append((False, synergy, combo))
+    combos.sort(
+        key=lambda item: (item[0], item[1] >= EDGE_THRESHOLD, item[2].kind != "coordinate", item[1]),
+        reverse=True,
+    )
 
     lanes = []
     ally_lanes, enemy_lanes = (_lanes_for(picks, assignments, predictor) for picks in (allies, enemies))
@@ -555,7 +823,6 @@ def build_game_plan(
             edge = "strong" if matchup >= EDGE_THRESHOLD else "weak" if matchup <= -EDGE_THRESHOLD else "even"
         lanes.append(GamePlanLane(lane=lane, ally=a, enemy=b, edge=edge))
 
-    lang = int(request.lang == "en")
     return GamePlanResponse(
         perspective=request.perspective,
         tempo=tempo,
@@ -563,10 +830,11 @@ def build_game_plan(
         ally_archetype=ally_style,
         enemy_archetype=enemy_style,
         teamfight_plan=f"{TEAMFIGHT[ally_style][lang]} {AGAINST[enemy_style][lang]}",
-        combos=[combo for _, combo in combos[:2]],
+        combos=[combo for _, _, combo in combos[:2]],
         lanes=lanes,
         alerts=_threats(enemies, facts),
         early_macro=_build_early_macro(lanes, facts, lang),
+        mid_late_macro=_build_mid_late_macro(allies, enemies, lanes, facts, margins, lang),
     )
 
 

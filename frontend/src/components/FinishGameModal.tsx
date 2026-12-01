@@ -12,7 +12,7 @@ interface FinishGameModalProps {
   blueSideTeam: TeamId;
   blueWins: number;
   redWins: number;
-  onSave: (winner: TeamId, advance: boolean) => boolean;
+  onSave: (winner: TeamId | undefined, advance: boolean) => boolean;
   onClose: () => void;
 }
 
@@ -37,7 +37,7 @@ export function FinishGameModal({
   ] as const;
 
   const save = (advance: boolean) => {
-    if (winner !== null && !onSave(winner, advance)) setSaveFailed(true);
+    if (!onSave(winner ?? undefined, advance)) setSaveFailed(true);
   };
 
   return (
@@ -64,27 +64,30 @@ export function FinishGameModal({
             </button>
           </header>
 
-          <div className="grid grid-cols-2 gap-2 p-4 sm:gap-3 sm:p-5">
-            {sides.map(({ id, side, name, wins, blue }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={winner === id}
-                onClick={() => { setWinner(id); setSaveFailed(false); }}
-                className={`grid min-w-0 gap-1.5 border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
-                  blue
-                    ? "border-blue/35 bg-blue/5 text-blue hover:border-blue/70 aria-pressed:border-blue aria-pressed:bg-blue/20"
-                    : "border-red/35 bg-red/5 text-red hover:border-red/70 aria-pressed:border-red aria-pressed:bg-red/20"
-                }`}
-              >
-                <span className="flex min-w-0 items-center justify-between gap-1 text-xs font-bold">
-                  {side}
-                  <CheckCircle2 className={`size-4 shrink-0 ${winner === id ? "" : "invisible"}`} aria-hidden="true" />
-                </span>
-                <span className="truncate font-display text-base font-bold text-ink" title={name}>{name}</span>
-                <span className="text-xs text-muted">{t("ชนะแล้ว")} {wins} {t("เกม")}</span>
-              </button>
-            ))}
+          <div className="grid gap-2.5 p-4 sm:gap-3 sm:p-5">
+            <p className="text-xs text-muted">{t("ไม่บังคับ — ระบุผู้ชนะทีหลังในประวัติได้")}</p>
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              {sides.map(({ id, side, name, wins, blue }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={winner === id}
+                  onClick={() => { setWinner((prev) => (prev === id ? null : id)); setSaveFailed(false); }}
+                  className={`grid min-w-0 gap-1.5 border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
+                    blue
+                      ? "border-blue/35 bg-blue/5 text-blue hover:border-blue/70 aria-pressed:border-blue aria-pressed:bg-blue/20"
+                      : "border-red/35 bg-red/5 text-red hover:border-red/70 aria-pressed:border-red aria-pressed:bg-red/20"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center justify-between gap-1 text-xs font-bold">
+                    {side}
+                    <CheckCircle2 className={`size-4 shrink-0 ${winner === id ? "" : "invisible"}`} aria-hidden="true" />
+                  </span>
+                  <span className="truncate font-display text-base font-bold text-ink" title={name}>{name}</span>
+                  <span className="text-xs text-muted">{t("ชนะแล้ว")} {wins} {t("เกม")}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
           <footer className="grid gap-2 border-t border-line bg-bg/60 px-4 py-3 sm:px-5">
@@ -92,18 +95,16 @@ export function FinishGameModal({
             <div className="flex gap-2">
               <button
                 type="button"
-                disabled={winner === null}
                 onClick={() => save(false)}
-                className="min-h-10 min-w-0 flex-1 border border-gold bg-gold px-2 font-display text-sm font-bold text-bg transition-colors enabled:hover:bg-gold/85 focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40"
+                className="min-h-10 min-w-0 flex-1 border border-gold bg-gold px-2 font-display text-sm font-bold text-bg transition-colors hover:bg-gold/85 focus-visible:outline-2 focus-visible:outline-gold"
               >
                 {t("บันทึก")}
               </button>
               {gameNumber < 7 && (
                 <button
                   type="button"
-                  disabled={winner === null}
                   onClick={() => save(true)}
-                  className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 border border-line-strong bg-panel px-2 font-display text-sm font-bold text-ink transition-colors enabled:hover:border-gold/60 enabled:hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40"
+                  className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 border border-line-strong bg-panel px-2 font-display text-sm font-bold text-ink transition-colors hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   {t("บันทึกแล้วไปต่อ")}
                   <ArrowRight className="size-4 shrink-0" aria-hidden="true" />

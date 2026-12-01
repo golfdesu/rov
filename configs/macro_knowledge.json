@@ -1,0 +1,1414 @@
+{
+  "meta": {
+    "source_games": 3535,
+    "early_max_min": 13,
+    "mid_max_min": 18,
+    "prior_n": 12,
+    "heroes_covered": 130,
+    "profiled_heroes": 82,
+    "playbooks_count": 33
+  },
+  "patch_rules": {
+    "first_objective_min": "2:00",
+    "tower_shield_end_min": "3:00",
+    "objective_respawn_min": "3:00",
+    "infinite_slayer_min": "8:00",
+    "god_slayer_min": "15:00"
+  },
+  "hero_tempo_curves": {
+    "Airi": {
+      "games": 558,
+      "early_wr": 0.5108,
+      "mid_wr": 0.5616,
+      "late_wr": 0.545
+    },
+    "Aleister": {
+      "games": 25,
+      "early_wr": 0.5,
+      "mid_wr": 0.5,
+      "late_wr": 0.5882
+    },
+    "Alice": {
+      "games": 202,
+      "early_wr": 0.5181,
+      "mid_wr": 0.6173,
+      "late_wr": 0.527
+    },
+    "Allain": {
+      "games": 2,
+      "early_wr": 0.5,
+      "mid_wr": 0.5,
+      "late_wr": 0.5
+    },
+    "Amily": {
+      "games": 5,
+      "early_wr": 0.4286,
+      "mid_wr": 0.5385,
+      "late_wr": 0.5
+    },
+    "Annette": {
+      "games": 490,
+      "early_wr": 0.4731,
+      "mid_wr": 0.5842,
+      "late_wr": 0.5605
+    },
+    "Aoi": {
+      "games": 282,
+      "early_wr": 0.4945,
+      "mid_wr": 0.4741,
+      "late_wr": 0.5045
+    },
+    "Arduin": {
+      "games": 233,
+      "early_wr": 0.5493,
+      "mid_wr": 0.3918,
+      "late_wr": 0.4554
+    },
+    "Arum": {
+      "games": 11,
+      "early_wr": 0.4615,
+      "mid_wr": 0.3529,
+      "late_wr": 0.5294
+    },
+    "Astrid": {
+      "games": 259,
+      "early_wr": 0.4787,
+      "mid_wr": 0.5429,
+      "late_wr": 0.4688
+    },
+    "Ata": {
+      "games": 75,
+      "early_wr": 0.5,
+      "mid_wr": 0.4681,
+      "late_wr": 0.4688
+    },
+    "Aya": {
+      "games": 105,
+      "early_wr": 0.3333,
+      "mid_wr": 0.5333,
+      "late_wr": 0.4762
+    },
+    "Azzen'Ka": {
+      "games": 42,
+      "early_wr": 0.5238,
+      "mid_wr": 0.44,
+      "late_wr": 0.4688
+    },
+    "Baldum": {
+      "games": 175,
+      "early_wr": 0.4783,
+      "mid_wr": 0.5227,
+      "late_wr": 0.5
+    },
+    "Bijan": {
+      "games": 4,
+      "early_wr": 0.5,
+      "mid_wr": 0.4286,
+      "late_wr": 0.5714
+    },
+    "Billow": {
+      "games": 990,
+      "early_wr": 0.4482,
+      "mid_wr": 0.5252,
+      "late_wr": 0.5429
+    },
+    "Biron": {
+      "games": 543,
+      "early_wr": 0.48,
+      "mid_wr": 0.4579,
+      "late_wr": 0.4684
+    },
+    "Bolt Baron": {
+      "games": 354,
+      "early_wr": 0.5115,
+      "mid_wr": 0.5532,
+      "late_wr": 0.5085
+    },
+    "Bonnie": {
+      "games": 4,
+      "early_wr": 0.4286,
+      "mid_wr": 0.5,
+      "late_wr": 0.4286
+    },
+    "Bright": {
+      "games": 9,
+      "early_wr": 0.4615,
+      "mid_wr": 0.5333,
+      "late_wr": 0.4706
+    },
+    "Butterfly": {
+      "games": 99,
+      "early_wr": 0.5789,
+      "mid_wr": 0.4419,
+      "late_wr": 0.5429
+    },
+    "Capheny": {
+      "games": 989,
+      "early_wr": 0.5294,
+      "mid_wr": 0.4365,
+      "late_wr": 0.4769
+    },
+    "Celica": {
+      "games": 6,
+      "early_wr": 0.4615,
+      "mid_wr": 0.5333,
+      "late_wr": 0.5
+    },
+    "Charlotte": {
+      "games": 37,
+      "early_wr": 0.5652,
+      "mid_wr": 0.3913,
+      "late_wr": 0.4444
+    },
+    "Chaugnar": {
+      "games": 71,
+      "early_wr": 0.5,
+      "mid_wr": 0.5429,
+      "late_wr": 0.5556
+    },
+    "Cresht": {
+      "games": 231,
+      "early_wr": 0.4884,
+      "mid_wr": 0.495,
+      "late_wr": 0.475
+    },
+    "D'Arcy": {
+      "games": 38,
+      "early_wr": 0.5769,
+      "mid_wr": 0.44,
+      "late_wr": 0.3913
+    },
+    "Dextra": {
+      "games": 3,
+      "early_wr": 0.5385,
+      "mid_wr": 0.5,
+      "late_wr": 0.5714
+    },
+    "Diao Chan": {
+      "games": 43,
+      "early_wr": 0.4643,
+      "mid_wr": 0.5714,
+      "late_wr": 0.3913
+    },
+    "Dirak": {
+      "games": 6,
+      "early_wr": 0.4615,
+      "mid_wr": 0.5,
+      "late_wr": 0.4667
+    },
+    "Dolia": {
+      "games": 572,
+      "early_wr": 0.4931,
+      "mid_wr": 0.4554,
+      "late_wr": 0.5112
+    },
+    "Dyadia": {
+      "games": 68,
+      "early_wr": 0.4359,
+      "mid_wr": 0.4324,
+      "late_wr": 0.6071
+    },
+    "Edras": {
+      "games": 248,
+      "early_wr": 0.5897,
+      "mid_wr": 0.5,
+      "late_wr": 0.4432
+    },
+    "Eland'orr": {
+      "games": 888,
+      "early_wr": 0.5545,
+      "mid_wr": 0.5169,
+      "late_wr": 0.4561
+    },
+    "Elsu": {
+      "games": 359,
+      "early_wr": 0.3125,
+      "mid_wr": 0.552,
+      "late_wr": 0.5823
+    },
+    "Enzo": {
+      "games": 787,
+      "early_wr": 0.4828,
+      "mid_wr": 0.4763,
+      "late_wr": 0.4854
+    },
+    "Erin": {
+      "games": 23,
+      "early_wr": 0.4545,
+      "mid_wr": 0.3889,
+      "late_wr": 0.4211
+    },
+    "Errol": {
+      "games": 40,
+      "early_wr": 0.4211,
+      "mid_wr": 0.375,
+      "late_wr": 0.52
+    },
+    "Evita": {
+      "games": 20,
+      "early_wr": 0.35,
+      "mid_wr": 0.5714,
+      "late_wr": 0.5333
+    },
+    "Fennik": {
+      "games": 593,
+      "early_wr": 0.5146,
+      "mid_wr": 0.4522,
+      "late_wr": 0.4035
+    },
+    "Florentino": {
+      "games": 439,
+      "early_wr": 0.4532,
+      "mid_wr": 0.5122,
+      "late_wr": 0.4535
+    },
+    "Flowborn (Mage)": {
+      "games": 9,
+      "early_wr": 0.5,
+      "mid_wr": 0.4706,
+      "late_wr": 0.4286
+    },
+    "Flowborn (Marksman)": {
+      "games": 323,
+      "early_wr": 0.5165,
+      "mid_wr": 0.4478,
+      "late_wr": 0.4328
+    },
+    "Gildur": {
+      "games": 111,
+      "early_wr": 0.5,
+      "mid_wr": 0.5091,
+      "late_wr": 0.4815
+    },
+    "Goverra": {
+      "games": 170,
+      "early_wr": 0.5577,
+      "mid_wr": 0.45,
+      "late_wr": 0.4324
+    },
+    "Grakk": {
+      "games": 80,
+      "early_wr": 0.4359,
+      "mid_wr": 0.381,
+      "late_wr": 0.4571
+    },
+    "Hayate": {
+      "games": 969,
+      "early_wr": 0.4689,
+      "mid_wr": 0.5635,
+      "late_wr": 0.4907
+    },
+    "Heino": {
+      "games": 166,
+      "early_wr": 0.4138,
+      "mid_wr": 0.4426,
+      "late_wr": 0.5301
+    },
+    "Helen": {
+      "games": 23,
+      "early_wr": 0.6,
+      "mid_wr": 0.45,
+      "late_wr": 0.5789
+    },
+    "Iggy": {
+      "games": 622,
+      "early_wr": 0.5181,
+      "mid_wr": 0.4769,
+      "late_wr": 0.4859
+    },
+    "Ignis": {
+      "games": 582,
+      "early_wr": 0.4036,
+      "mid_wr": 0.5354,
+      "late_wr": 0.4469
+    },
+    "Ilumia": {
+      "games": 19,
+      "early_wr": 0.5,
+      "mid_wr": 0.4783,
+      "late_wr": 0.4
+    },
+    "Ishar": {
+      "games": 2,
+      "early_wr": 0.5,
+      "mid_wr": 0.4286,
+      "late_wr": 0.5
+    },
+    "Jinnar": {
+      "games": 12,
+      "early_wr": 0.5,
+      "mid_wr": 0.4706,
+      "late_wr": 0.4667
+    },
+    "Kahlii": {
+      "games": 38,
+      "early_wr": 0.4091,
+      "mid_wr": 0.5652,
+      "late_wr": 0.4828
+    },
+    "Kaine": {
+      "games": 10,
+      "early_wr": 0.5714,
+      "mid_wr": 0.5625,
+      "late_wr": 0.5
+    },
+    "Keera": {
+      "games": 775,
+      "early_wr": 0.4553,
+      "mid_wr": 0.4615,
+      "late_wr": 0.4925
+    },
+    "Kil'Groth": {
+      "games": 23,
+      "early_wr": 0.6,
+      "mid_wr": 0.35,
+      "late_wr": 0.4737
+    },
+    "Kriknak": {
+      "games": 54,
+      "early_wr": 0.5484,
+      "mid_wr": 0.4412,
+      "late_wr": 0.52
+    },
+    "Krixi": {
+      "games": 40,
+      "early_wr": 0.4286,
+      "mid_wr": 0.4583,
+      "late_wr": 0.5
+    },
+    "Krizzix": {
+      "games": 185,
+      "early_wr": 0.5,
+      "mid_wr": 0.4941,
+      "late_wr": 0.5135
+    },
+    "Lauriel": {
+      "games": 10,
+      "early_wr": 0.3333,
+      "mid_wr": 0.4667,
+      "late_wr": 0.5385
+    },
+    "Laville": {
+      "games": 31,
+      "early_wr": 0.5769,
+      "mid_wr": 0.4091,
+      "late_wr": 0.5263
+    },
+    "Liliana": {
+      "games": 711,
+      "early_wr": 0.4265,
+      "mid_wr": 0.4801,
+      "late_wr": 0.4774
+    },
+    "Lindis": {
+      "games": 2,
+      "early_wr": 0.4615,
+      "mid_wr": 0.5385,
+      "late_wr": 0.5
+    },
+    "Lorion": {
+      "games": 857,
+      "early_wr": 0.5143,
+      "mid_wr": 0.5539,
+      "late_wr": 0.5556
+    },
+    "Lu Bu": {
+      "games": 13,
+      "early_wr": 0.5333,
+      "mid_wr": 0.5,
+      "late_wr": 0.4444
+    },
+    "Lumburr": {
+      "games": 1,
+      "early_wr": 0.5,
+      "mid_wr": 0.5385,
+      "late_wr": 0.5
+    },
+    "Maloch": {
+      "games": 551,
+      "early_wr": 0.4598,
+      "mid_wr": 0.5227,
+      "late_wr": 0.5389
+    },
+    "Marja": {
+      "games": 1087,
+      "early_wr": 0.5432,
+      "mid_wr": 0.5069,
+      "late_wr": 0.4573
+    },
+    "Max": {
+      "games": 13,
+      "early_wr": 0.5,
+      "mid_wr": 0.4375,
+      "late_wr": 0.5294
+    },
+    "Mganga": {
+      "games": 514,
+      "early_wr": 0.559,
+      "mid_wr": 0.4808,
+      "late_wr": 0.5646
+    },
+    "Mina": {
+      "games": 374,
+      "early_wr": 0.5714,
+      "mid_wr": 0.5655,
+      "late_wr": 0.504
+    },
+    "Ming": {
+      "games": 144,
+      "early_wr": 0.5536,
+      "mid_wr": 0.4219,
+      "late_wr": 0.4333
+    },
+    "Moren": {
+      "games": 99,
+      "early_wr": 0.5106,
+      "mid_wr": 0.4681,
+      "late_wr": 0.5122
+    },
+    "Mortos": {
+      "games": 11,
+      "early_wr": 0.4286,
+      "mid_wr": 0.5294,
+      "late_wr": 0.375
+    },
+    "Murad": {
+      "games": 391,
+      "early_wr": 0.3759,
+      "mid_wr": 0.4928,
+      "late_wr": 0.5321
+    },
+    "Nakroth": {
+      "games": 389,
+      "early_wr": 0.4,
+      "mid_wr": 0.469,
+      "late_wr": 0.48
+    },
+    "Natalya": {
+      "games": 200,
+      "early_wr": 0.3919,
+      "mid_wr": 0.4186,
+      "late_wr": 0.3684
+    },
+    "Omega": {
+      "games": 80,
+      "early_wr": 0.3846,
+      "mid_wr": 0.45,
+      "late_wr": 0.4595
+    },
+    "Omen": {
+      "games": 212,
+      "early_wr": 0.4937,
+      "mid_wr": 0.466,
+      "late_wr": 0.4848
+    },
+    "Ormarr": {
+      "games": 10,
+      "early_wr": 0.5385,
+      "mid_wr": 0.5,
+      "late_wr": 0.4118
+    },
+    "Paine": {
+      "games": 5,
+      "early_wr": 0.5714,
+      "mid_wr": 0.5385,
+      "late_wr": 0.5
+    },
+    "Preyta": {
+      "games": 21,
+      "early_wr": 0.4444,
+      "mid_wr": 0.5625,
+      "late_wr": 0.5652
+    },
+    "Qi": {
+      "games": 821,
+      "early_wr": 0.5238,
+      "mid_wr": 0.5314,
+      "late_wr": 0.4737
+    },
+    "Quillen": {
+      "games": 1,
+      "early_wr": 0.5,
+      "mid_wr": 0.5,
+      "late_wr": 0.5385
+    },
+    "Raz": {
+      "games": 446,
+      "early_wr": 0.5899,
+      "mid_wr": 0.4469,
+      "late_wr": 0.5488
+    },
+    "Riktor": {
+      "games": 509,
+      "early_wr": 0.4583,
+      "mid_wr": 0.4876,
+      "late_wr": 0.545
+    },
+    "Rouie": {
+      "games": 778,
+      "early_wr": 0.615,
+      "mid_wr": 0.5307,
+      "late_wr": 0.518
+    },
+    "Rourke": {
+      "games": 33,
+      "early_wr": 0.6154,
+      "mid_wr": 0.5417,
+      "late_wr": 0.5263
+    },
+    "Roxie": {
+      "games": 92,
+      "early_wr": 0.4286,
+      "mid_wr": 0.5217,
+      "late_wr": 0.475
+    },
+    "Ryoma": {
+      "games": 675,
+      "early_wr": 0.5068,
+      "mid_wr": 0.4845,
+      "late_wr": 0.547
+    },
+    "Sephera": {
+      "games": 45,
+      "early_wr": 0.56,
+      "mid_wr": 0.5,
+      "late_wr": 0.5714
+    },
+    "Sinestrea": {
+      "games": 492,
+      "early_wr": 0.6049,
+      "mid_wr": 0.6269,
+      "late_wr": 0.4788
+    },
+    "Skud": {
+      "games": 710,
+      "early_wr": 0.5628,
+      "mid_wr": 0.5238,
+      "late_wr": 0.4302
+    },
+    "Slimz": {
+      "games": 68,
+      "early_wr": 0.5,
+      "mid_wr": 0.4857,
+      "late_wr": 0.5128
+    },
+    "Stuart": {
+      "games": 821,
+      "early_wr": 0.5,
+      "mid_wr": 0.4824,
+      "late_wr": 0.5053
+    },
+    "Superman": {
+      "games": 6,
+      "early_wr": 0.5,
+      "mid_wr": 0.4615,
+      "late_wr": 0.5385
+    },
+    "Taara": {
+      "games": 325,
+      "early_wr": 0.4301,
+      "mid_wr": 0.4247,
+      "late_wr": 0.5
+    },
+    "Tachi": {
+      "games": 758,
+      "early_wr": 0.5509,
+      "mid_wr": 0.524,
+      "late_wr": 0.5396
+    },
+    "Tamyn": {
+      "games": 123,
+      "early_wr": 0.6792,
+      "mid_wr": 0.5088,
+      "late_wr": 0.5714
+    },
+    "TeeMee": {
+      "games": 939,
+      "early_wr": 0.5109,
+      "mid_wr": 0.5134,
+      "late_wr": 0.5015
+    },
+    "Teeri": {
+      "games": 15,
+      "early_wr": 0.5625,
+      "mid_wr": 0.5789,
+      "late_wr": 0.5
+    },
+    "Tel'Annas": {
+      "games": 84,
+      "early_wr": 0.4444,
+      "mid_wr": 0.4419,
+      "late_wr": 0.5366
+    },
+    "Thane": {
+      "games": 630,
+      "early_wr": 0.5276,
+      "mid_wr": 0.5926,
+      "late_wr": 0.4781
+    },
+    "The Flash": {
+      "games": 0,
+      "early_wr": 0.5,
+      "mid_wr": 0.5,
+      "late_wr": 0.5
+    },
+    "Thorne": {
+      "games": 20,
+      "early_wr": 0.4286,
+      "mid_wr": 0.5,
+      "late_wr": 0.55
+    },
+    "Toro": {
+      "games": 1006,
+      "early_wr": 0.4769,
+      "mid_wr": 0.4861,
+      "late_wr": 0.4643
+    },
+    "Tulen": {
+      "games": 115,
+      "early_wr": 0.3958,
+      "mid_wr": 0.4821,
+      "late_wr": 0.5957
+    },
+    "Valhein": {
+      "games": 713,
+      "early_wr": 0.596,
+      "mid_wr": 0.4695,
+      "late_wr": 0.4768
+    },
+    "Veera": {
+      "games": 1,
+      "early_wr": 0.5,
+      "mid_wr": 0.4615,
+      "late_wr": 0.5
+    },
+    "Veres": {
+      "games": 15,
+      "early_wr": 0.4375,
+      "mid_wr": 0.5,
+      "late_wr": 0.5882
+    },
+    "Violet": {
+      "games": 669,
+      "early_wr": 0.5024,
+      "mid_wr": 0.4884,
+      "late_wr": 0.5661
+    },
+    "Volkath": {
+      "games": 110,
+      "early_wr": 0.5625,
+      "mid_wr": 0.4603,
+      "late_wr": 0.5429
+    },
+    "Wiro": {
+      "games": 289,
+      "early_wr": 0.5114,
+      "mid_wr": 0.4846,
+      "late_wr": 0.4766
+    },
+    "Wisp": {
+      "games": 711,
+      "early_wr": 0.4029,
+      "mid_wr": 0.5786,
+      "late_wr": 0.5709
+    },
+    "Wonder Woman": {
+      "games": 87,
+      "early_wr": 0.4242,
+      "mid_wr": 0.5854,
+      "late_wr": 0.449
+    },
+    "Wukong": {
+      "games": 2,
+      "early_wr": 0.5,
+      "mid_wr": 0.5714,
+      "late_wr": 0.5
+    },
+    "Xeniel": {
+      "games": 69,
+      "early_wr": 0.5,
+      "mid_wr": 0.4286,
+      "late_wr": 0.5
+    },
+    "Y'bneth": {
+      "games": 782,
+      "early_wr": 0.6081,
+      "mid_wr": 0.5548,
+      "late_wr": 0.5526
+    },
+    "Yan": {
+      "games": 144,
+      "early_wr": 0.4118,
+      "mid_wr": 0.4848,
+      "late_wr": 0.5397
+    },
+    "Yena": {
+      "games": 650,
+      "early_wr": 0.4663,
+      "mid_wr": 0.4795,
+      "late_wr": 0.4886
+    },
+    "Yorn": {
+      "games": 3,
+      "early_wr": 0.4615,
+      "mid_wr": 0.5385,
+      "late_wr": 0.4615
+    },
+    "Yue": {
+      "games": 271,
+      "early_wr": 0.3924,
+      "mid_wr": 0.44,
+      "late_wr": 0.466
+    },
+    "Zanis": {
+      "games": 38,
+      "early_wr": 0.4615,
+      "mid_wr": 0.4615,
+      "late_wr": 0.6364
+    },
+    "Zata": {
+      "games": 438,
+      "early_wr": 0.6194,
+      "mid_wr": 0.4439,
+      "late_wr": 0.4773
+    },
+    "Zephys": {
+      "games": 635,
+      "early_wr": 0.4222,
+      "mid_wr": 0.4322,
+      "late_wr": 0.5255
+    },
+    "Zill": {
+      "games": 20,
+      "early_wr": 0.4737,
+      "mid_wr": 0.45,
+      "late_wr": 0.5294
+    },
+    "Zip": {
+      "games": 88,
+      "early_wr": 0.4821,
+      "mid_wr": 0.3947,
+      "late_wr": 0.6333
+    },
+    "Zuka": {
+      "games": 236,
+      "early_wr": 0.4359,
+      "mid_wr": 0.4792,
+      "late_wr": 0.5306
+    }
+  },
+  "hero_macro_profiles": {
+    "Airi": {
+      "start_buff": "blue",
+      "power_spike": "2_items"
+    },
+    "Aleister": {
+      "mid_clear_tier": "A",
+      "power_spike": "lv4"
+    },
+    "Annette": {
+      "power_spike": "lv4"
+    },
+    "Aoi": {
+      "start_buff": "blue",
+      "power_spike": "lv4"
+    },
+    "Astrid": {
+      "start_buff": "flex",
+      "power_spike": "1_item"
+    },
+    "Azzen'Ka": {
+      "mid_clear_tier": "A",
+      "power_spike": "1_item"
+    },
+    "Billow": {
+      "start_buff": "blue",
+      "power_spike": "lv4"
+    },
+    "Biron": {
+      "start_buff": "flex",
+      "power_spike": "lv4"
+    },
+    "Bolt Baron": {
+      "start_buff": "blue",
+      "power_spike": "1_item"
+    },
+    "Bonnie": {
+      "mid_clear_tier": "A",
+      "power_spike": "lv4"
+    },
+    "Bright": {
+      "start_buff": "blue",
+      "power_spike": "2_items"
+    },
+    "Butterfly": {
+      "start_buff": "red",
+      "power_spike": "lv4"
+    },
+    "Capheny": {
+      "power_spike": "2_items"
+    },
+    "D'Arcy": {
+      "mid_clear_tier": "A",
+      "power_spike": "1_item"
+    },
+    "Dextra": {
+      "start_buff": "flex",
+      "power_spike": "lv4"
+    },
+    "Diao Chan": {
+      "mid_clear_tier": "A",
+      "power_spike": "lv4"
+    },
+    "Dirak": {
+      "mid_clear_tier": "S",
+      "power_spike": "lv4"
+    },
+    "Dolia": {
+      "power_spike": "lv4"
+    },
+    "Edras": {
+      "start_buff": "flex",
+      "power_spike": "lv4"
+    },
+    "Eland'orr": {
+      "start_buff": "blue",
+      "power_spike": "1_item"
+    },
+    "Elsu": {
+      "power_spike": "lv2"
+    },
+    "Enzo": {
+      "start_buff": "blue",
+      "power_spike": "lv4"
+    },
+    "Errol": {
+      "start_buff": "flex",
+      "power_spike": "lv4"
+    },
+    "Fennik": {
+      "start_buff": "blue",
+      "power_spike": "1_item"
+    },
+    "Florentino": {
+      "start_buff": "flex",
+      "power_spike": "lv4"
+    },
+    "Flowborn (Mage)": {
+      "mid_clear_tier": "A",
+      "power_spike": "1_item"
+    },
+    "Flowborn (Marksman)": {
+      "power_spike": "2_items"
+    },
+    "Goverra": {
+      "mid_clear_tier": "A",
+      "power_spike": "1_item"
+    },
+    "Hayate": {
+      "power_spike": "2_items"
+    },
+    "Heino": {
+      "mid_clear_tier": "A",
+      "power_spike": "1_item"
+    },
+    "Helen": {
+      "power_spike": "lv4"
+    },
+    "Iggy": {
+      "mid_clear_tier": "S",
+      "power_spike": "1_item"
+    },
+    "Ignis": {
+      "mid_clear_tier": "S",
+      "power_spike": "1_item"
+    },
+    "Ilumia": {
+      "mid_clear_tier": "A",
+      "power_spike": "1_item"
+    },
+    "Kahlii": {
+      "mid_clear_tier": "S",
+      "power_spike": "2_items"
+    },
+    "Kaine": {
+      "start_buff": "red",
+      "power_spike": "lv4"
+    },
+    "Keera": {
+      "start_buff": "blue",
+      "power_spike": "lv4"
+    },
+    "Kriknak": {
+      "start_buff": "blue",
+      "power_spike": "lv4"
+    },
+    "Krixi": {
+      "mid_clear_tier": "S",
+      "power_spike": "lv4"
+    },
+    "Lauriel": {
+      "mid_clear_tier": "A",
+      "power_spike": "2_items"
+    },
+    "Liliana": {
+      "mid_clear_tier": "S",
+      "power_spike": "1_item"
+    },
+    "Lindis": {
+      "start_buff": "red",
+      "power_spike": "2_items"
+    },
+    "Lorion": {
+      "mid_clear_tier": "S",
+      "power_spike": "lv4"
+    },
+    "Marja": {
+      "mid_clear_tier": "A",
+      "power_spike": "1_item"
+    },
+    "Mganga": {
+      "mid_clear_tier": "S",
+      "power_spike": "lv2"
+    },
+    "Murad": {
+      "start_buff": "blue",
+      "power_spike": "1_item"
+    },
+    "Nakroth": {
+      "start_buff": "blue",
+      "power_spike": "1_item"
+    },
+    "Natalya": {
+      "mid_clear_tier": "S",
+      "power_spike": "lv2"
+    },
+    "Ormarr": {
+      "power_spike": "lv2"
+    },
+    "Paine": {
+      "start_buff": "blue",
+      "power_spike": "lv4"
+    },
+    "Preyta": {
+      "mid_clear_tier": "S",
+      "power_spike": "1_item"
+    },
+    "Quillen": {
+      "start_buff": "red",
+      "power_spike": "1_item"
+    },
+    "Raz": {
+      "mid_clear_tier": "S",
+      "power_spike": "lv4"
+    },
+    "Rouie": {
+      "power_spike": "lv4"
+    },
+    "Rourke": {
+      "start_buff": "red",
+      "power_spike": "lv4"
+    },
+    "Ryoma": {
+      "start_buff": "red",
+      "power_spike": "lv2"
+    },
+    "Sephera": {
+      "mid_clear_tier": "A",
+      "power_spike": "1_item"
+    },
+    "Sinestrea": {
+      "start_buff": "blue",
+      "power_spike": "1_item"
+    },
+    "Skud": {
+      "start_buff": "red",
+      "power_spike": "lv4"
+    },
+    "Stuart": {
+      "start_buff": "red",
+      "power_spike": "1_item"
+    },
+    "Taara": {
+      "start_buff": "red",
+      "power_spike": "lv4"
+    },
+    "Tachi": {
+      "start_buff": "flex",
+      "power_spike": "lv4"
+    },
+    "Tamyn": {
+      "start_buff": "flex",
+      "power_spike": "1_item"
+    },
+    "TeeMee": {
+      "power_spike": "lv4"
+    },
+    "Thane": {
+      "power_spike": "lv2"
+    },
+    "Toro": {
+      "power_spike": "lv4"
+    },
+    "Tulen": {
+      "start_buff": "blue",
+      "mid_clear_tier": "S",
+      "power_spike": "lv4"
+    },
+    "Valhein": {
+      "power_spike": "lv2"
+    },
+    "Veera": {
+      "mid_clear_tier": "A",
+      "power_spike": "lv4"
+    },
+    "Veres": {
+      "start_buff": "flex",
+      "power_spike": "lv4"
+    },
+    "Violet": {
+      "power_spike": "2_items"
+    },
+    "Wisp": {
+      "start_buff": "red",
+      "power_spike": "2_items"
+    },
+    "Wonder Woman": {
+      "start_buff": "flex",
+      "power_spike": "lv4"
+    },
+    "Wukong": {
+      "start_buff": "red",
+      "power_spike": "2_items"
+    },
+    "Y'bneth": {
+      "power_spike": "lv4"
+    },
+    "Yan": {
+      "start_buff": "blue",
+      "power_spike": "2_items"
+    },
+    "Yue": {
+      "mid_clear_tier": "S",
+      "power_spike": "1_item"
+    },
+    "Zata": {
+      "mid_clear_tier": "S",
+      "power_spike": "lv4"
+    },
+    "Zephys": {
+      "start_buff": "blue",
+      "power_spike": "lv4"
+    },
+    "Zill": {
+      "start_buff": "blue",
+      "power_spike": "lv4"
+    },
+    "Zip": {
+      "power_spike": "lv2"
+    },
+    "Zuka": {
+      "start_buff": "red",
+      "power_spike": "lv4"
+    }
+  },
+  "comp_playbooks": [
+    {
+      "pair": [
+        "Rouie",
+        "Valhein"
+      ],
+      "kind": "coordinate",
+      "th": "วาร์ปกดดัน 2 เลนสลับกัน เติมเลือดกลับบ่อแล้ววนเข้าตีป้อม/มังกรต่อทันที",
+      "en": "Use Rouie portals to pressure two lanes, reset to base, and immediately re-hit towers or objectives."
+    },
+    {
+      "pair": [
+        "Rouie",
+        "Elsu"
+      ],
+      "kind": "coordinate",
+      "th": "วาร์ปกดดัน 2 เลนสลับกัน เติมเลือดกลับบ่อแล้ววนเข้าตีป้อม/มังกรต่อทันที",
+      "en": "Use Rouie portals to pressure two lanes, reset to base, and immediately re-hit towers or objectives."
+    },
+    {
+      "pair": [
+        "Rouie",
+        "Fennik"
+      ],
+      "kind": "coordinate",
+      "th": "วาร์ปกดดัน 2 เลนสลับกัน เติมเลือดกลับบ่อแล้ววนเข้าตีป้อม/มังกรต่อทันที",
+      "en": "Use Rouie portals to pressure two lanes, reset to base, and immediately re-hit towers or objectives."
+    },
+    {
+      "pair": [
+        "Rouie",
+        "Eland'orr"
+      ],
+      "kind": "coordinate",
+      "th": "วาร์ปกดดัน 2 เลนสลับกัน เติมเลือดกลับบ่อแล้ววนเข้าตีป้อม/มังกรต่อทันที",
+      "en": "Use Rouie portals to pressure two lanes, reset to base, and immediately re-hit towers or objectives."
+    },
+    {
+      "pair": [
+        "Rouie",
+        "Toro"
+      ],
+      "kind": "coordinate",
+      "th": "แนวหน้ายืนค้ำพื้นที่ให้ Rouie วางวงวาร์ปเรียกเพื่อนรุมไฟต์หรือถอยรีเซ็ต",
+      "en": "Frontline holds space so Rouie can drop portals to collapse numbers or disengage cleanly."
+    },
+    {
+      "pair": [
+        "Rouie",
+        "Thane"
+      ],
+      "kind": "coordinate",
+      "th": "แนวหน้ายืนค้ำพื้นที่ให้ Rouie วางวงวาร์ปเรียกเพื่อนรุมไฟต์หรือถอยรีเซ็ต",
+      "en": "Frontline holds space so Rouie can drop portals to collapse numbers or disengage cleanly."
+    },
+    {
+      "pair": [
+        "Rouie",
+        "Y'bneth"
+      ],
+      "kind": "coordinate",
+      "th": "แนวหน้ายืนค้ำพื้นที่ให้ Rouie วางวงวาร์ปเรียกเพื่อนรุมไฟต์หรือถอยรีเซ็ต",
+      "en": "Frontline holds space so Rouie can drop portals to collapse numbers or disengage cleanly."
+    },
+    {
+      "pair": [
+        "Dolia",
+        "Heino"
+      ],
+      "kind": "coordinate",
+      "th": "เก็บสกิล 3 ของ Dolia รีเฟรชอัลติหลักในไฟต์สำคัญช่วงชิง Infinite Slayer (8:00)",
+      "en": "Save Dolia's Ultimate to double-cast your key Ultimate around 8:00 Infinite Slayer fights."
+    },
+    {
+      "pair": [
+        "Dolia",
+        "Biron"
+      ],
+      "kind": "coordinate",
+      "th": "เก็บสกิล 3 ของ Dolia รีเฟรชอัลติหลักในไฟต์สำคัญช่วงชิง Infinite Slayer (8:00)",
+      "en": "Save Dolia's Ultimate to double-cast your key Ultimate around 8:00 Infinite Slayer fights."
+    },
+    {
+      "pair": [
+        "Dolia",
+        "Aoi"
+      ],
+      "kind": "coordinate",
+      "th": "เก็บสกิล 3 ของ Dolia รีเฟรชอัลติหลักในไฟต์สำคัญช่วงชิง Infinite Slayer (8:00)",
+      "en": "Save Dolia's Ultimate to double-cast your key Ultimate around 8:00 Infinite Slayer fights."
+    },
+    {
+      "pair": [
+        "Dolia",
+        "Y'bneth"
+      ],
+      "kind": "coordinate",
+      "th": "เก็บสกิล 3 ของ Dolia รีเฟรชอัลติหลักในไฟต์สำคัญช่วงชิง Infinite Slayer (8:00)",
+      "en": "Save Dolia's Ultimate to double-cast your key Ultimate around 8:00 Infinite Slayer fights."
+    },
+    {
+      "pair": [
+        "Dolia",
+        "Lorion"
+      ],
+      "kind": "coordinate",
+      "th": "เก็บสกิล 3 ของ Dolia รีเฟรชอัลติหลักในไฟต์สำคัญช่วงชิง Infinite Slayer (8:00)",
+      "en": "Save Dolia's Ultimate to double-cast your key Ultimate around 8:00 Infinite Slayer fights."
+    },
+    {
+      "pair": [
+        "Aya",
+        "Taara"
+      ],
+      "kind": "follow_up",
+      "th": "เกาะตัวบุกเปิดจังหวะเวดป่าหรือล้วงแนวหลังตั้งแต่เลเวล 1–4 และไฟต์มังกร",
+      "en": "Pair Aya shield with early buff invades (Lv 1–4) and backline dives around objectives."
+    },
+    {
+      "pair": [
+        "Aya",
+        "Aoi"
+      ],
+      "kind": "follow_up",
+      "th": "เกาะตัวบุกเปิดจังหวะเวดป่าหรือล้วงแนวหลังตั้งแต่เลเวล 1–4 และไฟต์มังกร",
+      "en": "Pair Aya shield with early buff invades (Lv 1–4) and backline dives around objectives."
+    },
+    {
+      "pair": [
+        "Aya",
+        "Nakroth"
+      ],
+      "kind": "follow_up",
+      "th": "เกาะตัวบุกเปิดจังหวะเวดป่าหรือล้วงแนวหลังตั้งแต่เลเวล 1–4 และไฟต์มังกร",
+      "en": "Pair Aya shield with early buff invades (Lv 1–4) and backline dives around objectives."
+    },
+    {
+      "pair": [
+        "Aya",
+        "Florentino"
+      ],
+      "kind": "follow_up",
+      "th": "เกาะตัวบุกเปิดจังหวะเวดป่าหรือล้วงแนวหลังตั้งแต่เลเวล 1–4 และไฟต์มังกร",
+      "en": "Pair Aya shield with early buff invades (Lv 1–4) and backline dives around objectives."
+    },
+    {
+      "pair": [
+        "Aya",
+        "Billow"
+      ],
+      "kind": "follow_up",
+      "th": "เกาะตัวบุกเปิดจังหวะเวดป่าหรือล้วงแนวหลังตั้งแต่เลเวล 1–4 และไฟต์มังกร",
+      "en": "Pair Aya shield with early buff invades (Lv 1–4) and backline dives around objectives."
+    },
+    {
+      "pair": [
+        "Zip",
+        "Elsu"
+      ],
+      "kind": "protect_carry",
+      "th": "ใช้ Zip กักครีปดึงเวฟหรือดูดเซฟแครี่ตอนอีกฝั่งพุ่งเข้าใส่ระหว่างขึ้นป้อม",
+      "en": "Hold waves with Zip or swallow your carry when dive threats commit during sieges."
+    },
+    {
+      "pair": [
+        "Zip",
+        "Fennik"
+      ],
+      "kind": "protect_carry",
+      "th": "ใช้ Zip กักครีปดึงเวฟหรือดูดเซฟแครี่ตอนอีกฝั่งพุ่งเข้าใส่ระหว่างขึ้นป้อม",
+      "en": "Hold waves with Zip or swallow your carry when dive threats commit during sieges."
+    },
+    {
+      "pair": [
+        "Zip",
+        "Capheny"
+      ],
+      "kind": "protect_carry",
+      "th": "ใช้ Zip กักครีปดึงเวฟหรือดูดเซฟแครี่ตอนอีกฝั่งพุ่งเข้าใส่ระหว่างขึ้นป้อม",
+      "en": "Hold waves with Zip or swallow your carry when dive threats commit during sieges."
+    },
+    {
+      "pair": [
+        "Zip",
+        "Violet"
+      ],
+      "kind": "protect_carry",
+      "th": "ใช้ Zip กักครีปดึงเวฟหรือดูดเซฟแครี่ตอนอีกฝั่งพุ่งเข้าใส่ระหว่างขึ้นป้อม",
+      "en": "Hold waves with Zip or swallow your carry when dive threats commit during sieges."
+    },
+    {
+      "pair": [
+        "TeeMee",
+        "Capheny"
+      ],
+      "kind": "protect_carry",
+      "th": "เดินติดตัวแบกฟาร์มเงินโบนัสให้ไวขึ้น แล้วเก็บอัลติชุบชีวิตยืนไฟต์หน้าดาร์ก",
+      "en": "Shadow your carry to accelerate item gold via Passive and hold revive Ultimate for pit fights."
+    },
+    {
+      "pair": [
+        "TeeMee",
+        "Violet"
+      ],
+      "kind": "protect_carry",
+      "th": "เดินติดตัวแบกฟาร์มเงินโบนัสให้ไวขึ้น แล้วเก็บอัลติชุบชีวิตยืนไฟต์หน้าดาร์ก",
+      "en": "Shadow your carry to accelerate item gold via Passive and hold revive Ultimate for pit fights."
+    },
+    {
+      "pair": [
+        "TeeMee",
+        "Hayate"
+      ],
+      "kind": "protect_carry",
+      "th": "เดินติดตัวแบกฟาร์มเงินโบนัสให้ไวขึ้น แล้วเก็บอัลติชุบชีวิตยืนไฟต์หน้าดาร์ก",
+      "en": "Shadow your carry to accelerate item gold via Passive and hold revive Ultimate for pit fights."
+    },
+    {
+      "pair": [
+        "TeeMee",
+        "Stuart"
+      ],
+      "kind": "protect_carry",
+      "th": "เดินติดตัวแบกฟาร์มเงินโบนัสให้ไวขึ้น แล้วเก็บอัลติชุบชีวิตยืนไฟต์หน้าดาร์ก",
+      "en": "Shadow your carry to accelerate item gold via Passive and hold revive Ultimate for pit fights."
+    },
+    {
+      "pair": [
+        "Helen",
+        "Taara"
+      ],
+      "kind": "protect_carry",
+      "th": "เล่นไฟต์ยืดเยื้อรับดาเมจชุดแรกแล้วฮีลสวน ให้ฝ่ายตรงข้ามหมดคูลดาวน์ก่อนตีโต้",
+      "en": "Play extended skirmishes: absorb the first burst, heal back up, and counter-engage."
+    },
+    {
+      "pair": [
+        "Helen",
+        "Lu Bu"
+      ],
+      "kind": "protect_carry",
+      "th": "เล่นไฟต์ยืดเยื้อรับดาเมจชุดแรกแล้วฮีลสวน ให้ฝ่ายตรงข้ามหมดคูลดาวน์ก่อนตีโต้",
+      "en": "Play extended skirmishes: absorb the first burst, heal back up, and counter-engage."
+    },
+    {
+      "pair": [
+        "Helen",
+        "Florentino"
+      ],
+      "kind": "protect_carry",
+      "th": "เล่นไฟต์ยืดเยื้อรับดาเมจชุดแรกแล้วฮีลสวน ให้ฝ่ายตรงข้ามหมดคูลดาวน์ก่อนตีโต้",
+      "en": "Play extended skirmishes: absorb the first burst, heal back up, and counter-engage."
+    },
+    {
+      "pair": [
+        "Helen",
+        "Veres"
+      ],
+      "kind": "protect_carry",
+      "th": "เล่นไฟต์ยืดเยื้อรับดาเมจชุดแรกแล้วฮีลสวน ให้ฝ่ายตรงข้ามหมดคูลดาวน์ก่อนตีโต้",
+      "en": "Play extended skirmishes: absorb the first burst, heal back up, and counter-engage."
+    },
+    {
+      "pair": [
+        "Xeniel",
+        "Airi"
+      ],
+      "kind": "follow_up",
+      "th": "เล่นแผน 1-4 แยกดันเลนไกล แล้วให้ Xeniel ใช้อัลติวาร์ปลงช่วยเปิดหรือกันไฟต์",
+      "en": "Run a 1-4 split push and drop Xeniel's global Ultimate onto your diver or besieged flank."
+    },
+    {
+      "pair": [
+        "Xeniel",
+        "Omen"
+      ],
+      "kind": "follow_up",
+      "th": "เล่นแผน 1-4 แยกดันเลนไกล แล้วให้ Xeniel ใช้อัลติวาร์ปลงช่วยเปิดหรือกันไฟต์",
+      "en": "Run a 1-4 split push and drop Xeniel's global Ultimate onto your diver or besieged flank."
+    },
+    {
+      "pair": [
+        "Xeniel",
+        "Nakroth"
+      ],
+      "kind": "follow_up",
+      "th": "เล่นแผน 1-4 แยกดันเลนไกล แล้วให้ Xeniel ใช้อัลติวาร์ปลงช่วยเปิดหรือกันไฟต์",
+      "en": "Run a 1-4 split push and drop Xeniel's global Ultimate onto your diver or besieged flank."
+    },
+    {
+      "pair": [
+        "Xeniel",
+        "Yena"
+      ],
+      "kind": "follow_up",
+      "th": "เล่นแผน 1-4 แยกดันเลนไกล แล้วให้ Xeniel ใช้อัลติวาร์ปลงช่วยเปิดหรือกันไฟต์",
+      "en": "Run a 1-4 split push and drop Xeniel's global Ultimate onto your diver or besieged flank."
+    }
+  ]
+}

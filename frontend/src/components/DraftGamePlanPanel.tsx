@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from "react";
 import { postJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
+import { captureAnalyticsEvent } from "../utils/analytics";
 import { EMPTY_GLOBAL_BANS, LANE_SHORT } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
@@ -17,7 +18,14 @@ type AlertKind = "anti_heal" | "cleanse" | "suppress" | "physical_defense" | "ma
 type MacroStatus = "advantage" | "caution" | "even";
 
 interface MacroCall {
-  kind: "mid_prio" | "river_control" | "jungle_invade" | "first_objective";
+  kind:
+    | "mid_prio"
+    | "river_control"
+    | "jungle_invade"
+    | "first_objective"
+    | "split_push"
+    | "objective_setup"
+    | "global_pressure";
   status: MacroStatus;
   headline: string;
   detail: string;
@@ -30,10 +38,11 @@ interface GamePlan {
   ally_archetype: Archetype;
   enemy_archetype: Archetype;
   teamfight_plan: string;
-  combos: { heroes: [string, string]; kind: ComboKind }[];
+  combos: { heroes: [string, string]; kind: ComboKind; note?: string | null }[];
   lanes: { lane: LaneKey; ally: string | null; enemy: string | null; edge: LaneEdge }[];
   alerts: { kind: AlertKind; heroes: string[] }[];
   early_macro?: MacroCall[];
+  mid_late_macro?: MacroCall[];
 }
 
 interface DraftGamePlanPanelProps {
@@ -115,6 +124,43 @@ function PlanHero({ name, hero, portraitOnly = false }: { name: string; hero?: H
   );
 }
 
+function MacroSection({
+  title,
+  calls,
+  heroMap,
+  t,
+}: {
+  title: string;
+  calls?: MacroCall[];
+  heroMap: Map<string, Hero>;
+  t: ReturnType<typeof useLanguage>["t"];
+}) {
+  if (!calls?.length) return null;
+  return (
+    <div className={SECTION}>
+      <h3 className={SECTION_TITLE}>{title}</h3>
+      <ul className="grid min-w-0 gap-1.5">
+        {calls.map(({ kind, status, headline, detail, heroes }) => (
+          <li key={kind} className="grid min-w-0 gap-1 border border-line px-2 py-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-xs leading-none font-bold ${MACRO_STATUS_STYLE[status]}`}>
+                {t(MACRO_STATUS_LABEL[status])}
+              </span>
+              <h4 className="min-w-0 wrap-anywhere font-bold">{headline}</h4>
+              {heroes.length > 0 && (
+                <div className="flex min-w-0 flex-wrap gap-1">
+                  {heroes.map((hero) => <PlanHero key={hero} name={hero} hero={heroMap.get(hero)} portraitOnly />)}
+                </div>
+              )}
+            </div>
+            <p className="min-w-0 wrap-anywhere text-muted">{detail}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function DraftGamePlanPanel({
   bluePicks, redPicks, blueBans, redBans, pickLanes, heroMap, blueName, redName,
 }: DraftGamePlanPanelProps) {
@@ -123,6 +169,7 @@ export function DraftGamePlanPanel({
   const [side, setSide] = useState<Side>("blue");
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: string; plan: GamePlan | null } | null>(null);
+  const [feedback, setFeedback] = useState<{ key: string; rating: "up" | "down" } | null>(null);
   const lanes = Object.entries(pickLanes)
     .filter(([hero]) => bluePicks.includes(hero) || redPicks.includes(hero))
     .sort(([first], [second]) => first.localeCompare(second));
@@ -138,6 +185,20 @@ export function DraftGamePlanPanel({
   const requestKey = `${attempt}:${request}`;
   const active = result?.key === requestKey ? result : null;
   const plan = active?.plan;
+  const activeFeedback = feedback?.key === requestKey ? feedback.rating : null;
+
+  const submitFeedback = (rating: "up" | "down") => {
+    if (!plan) return;
+    setFeedback({ key: requestKey, rating });
+    captureAnalyticsEvent("game_plan_feedback", {
+      rating,
+      perspective: side,
+      ally_archetype: plan.ally_archetype,
+      enemy_archetype: plan.enemy_archetype,
+      blue_picks: bluePicks.join(","),
+      red_picks: redPicks.join(","),
+    });
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -158,6 +219,9 @@ export function DraftGamePlanPanel({
         <h2 id={titleId} className="inline-flex items-center gap-1.5 font-display text-base font-bold text-ink">
           <ClipboardList className="size-4 shrink-0 text-gold" aria-hidden="true" />
           {t("แผนการเล่น")}
+          <span className="border border-gold/45 bg-gold/10 px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold tracking-wider text-gold">
+            BETA
+          </span>
         </h2>
         <div role="group" aria-label={t("เลือกฝั่งที่ต้องการดู")} className="inline-flex min-w-0 max-w-full gap-1">
           {(["blue", "red"] as const).map((value) => {
@@ -206,29 +270,8 @@ export function DraftGamePlanPanel({
               </div>
               <p>{plan.timing_advice}</p>
             </div>
-            {!!plan.early_macro?.length && (
-              <div className={SECTION}>
-                <h3 className={SECTION_TITLE}>{t("มาโครต้นเกม (Lv 1–4)")}</h3>
-                <ul className="grid min-w-0 gap-1.5">
-                  {plan.early_macro.map(({ kind, status, headline, detail, heroes }) => (
-                    <li key={kind} className="grid min-w-0 gap-1 border border-line px-2 py-1.5">
-                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-xs leading-none font-bold ${MACRO_STATUS_STYLE[status]}`}>
-                          {t(MACRO_STATUS_LABEL[status])}
-                        </span>
-                        <h4 className="min-w-0 wrap-anywhere font-bold">{headline}</h4>
-                        {heroes.length > 0 && (
-                          <div className="flex min-w-0 flex-wrap gap-1">
-                            {heroes.map((hero) => <PlanHero key={hero} name={hero} hero={heroMap.get(hero)} portraitOnly />)}
-                          </div>
-                        )}
-                      </div>
-                      <p className="min-w-0 wrap-anywhere text-muted">{detail}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            <MacroSection title={t("มาโครต้นเกม (Lv 1–4)")} calls={plan.early_macro} heroMap={heroMap} t={t} />
+            <MacroSection title={t("มาโครกลาง–ท้ายเกม")} calls={plan.mid_late_macro} heroMap={heroMap} t={t} />
             <div className={SECTION}>
               <h3 className={SECTION_TITLE}>{t("วิธีเล่นทีมไฟต์")}</h3>
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-muted">
@@ -241,14 +284,14 @@ export function DraftGamePlanPanel({
               <div className={SECTION}>
                 <h3 className={SECTION_TITLE}>{t("คู่คอมโบ")}</h3>
                 <ul className="grid gap-1.5">
-                  {plan.combos.map(({ heroes, kind }) => (
+                  {plan.combos.map(({ heroes, kind, note }) => (
                     <li key={heroes.join("|")} className="min-w-0 wrap-anywhere">
                       <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 font-bold">
                         <PlanHero name={heroes[0]} hero={heroMap.get(heroes[0])} />
                         <span className="text-muted">+</span>
                         <PlanHero name={heroes[1]} hero={heroMap.get(heroes[1])} />
                       </p>
-                      <p className="text-muted">{t(COMBO[kind], ...heroes.map(displayName))}</p>
+                      <p className="text-muted">{note || t(COMBO[kind], ...heroes.map(displayName))}</p>
                     </li>
                   ))}
                 </ul>
@@ -289,6 +332,29 @@ export function DraftGamePlanPanel({
                 </ul>
               </div>
             )}
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border border-line bg-bg px-3 py-2 text-xs">
+              <span className="text-muted">{t("แผนการเล่นนี้ตรงไหม?")}</span>
+              {activeFeedback ? (
+                <span role="status" className="font-semibold text-good">{t("ขอบคุณสำหรับฟีดแบ็ก")}</span>
+              ) : (
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => submitFeedback("up")}
+                    className="min-h-7 border border-line-strong px-2.5 font-semibold text-ink transition-colors hover:border-good/60 hover:text-good focus-visible:outline-2 focus-visible:outline-gold"
+                  >
+                    {t("ตรง")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => submitFeedback("down")}
+                    className="min-h-7 border border-line-strong px-2.5 font-semibold text-muted transition-colors hover:border-red/60 hover:text-red focus-visible:outline-2 focus-visible:outline-gold"
+                  >
+                    {t("ยังไม่ตรง")}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
