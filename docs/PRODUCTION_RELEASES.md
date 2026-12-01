@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `fc159c7` (`main`: Post-Draft Game Plan, Single & Bo1–Bo7 Series Share Cards, In-App Updates/DM Inbox, Multi-Series Tournaments, Draft Save Funnel & Free Pro Shortcut, and Pre-Release Bugfix/Optimization Sweep) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-CdRSmGXw.js` (`243.15 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-Dzn9YaDk.js` (`218.61 kB`) + `dist-prod/assets/index-D8KAgNIn.css` (`119.40 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `ec289d1` (`main`: Pro Macro Knowledge Base `configs/macro_knowledge.json`, Mid–Late Macro, Sustain/Anti-Heal Fix, `BETA` Game Plan Feedback, Optional Winner Save, Nov 26 Skill Patch, and Refreshed Update Highlights) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-DqZOpXkU.js` (`243.15 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-BscU_6UM.js` (`219.37 kB`) + `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`7.93 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`74.0 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.81796`, `win_acc = 51.69%`, Trial #31) |
-| **Last Updated** | `2026-12-01 18:10 (UTC+7)` |
+| **Last Updated** | `2026-12-01 18:57 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,16 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-01 18:57 (UTC+7) — Pro Macro Knowledge, Mid–Late Macro, Optional Winner Save & Nov 26 Skill Patch (`ec289d1`)
+- **Pulled & Rebuilt from `main` (`ec289d1`, fast-forward from `fc159c7`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261201-r2` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `ec289d1`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - Shipped **Pro Macro Knowledge Base (`configs/macro_knowledge.json`)** (130 Bayesian-smoothed Early/Mid/Late tempo curves from 3,535 pro games, `2:00`/`3:00`/`8:00`/`15:00` patch timers, `82` hero macro profiles with `start_buff`/`mid_clear_tier`, and `33` pro comp playbooks), **Mid–Late Macro** (`split_push`, `objective_setup`, `global_pressure`), **`hyper_sustain` & `anti_heal` false-positive fix**, **`BETA` Game Plan badge & 1-click PostHog feedback bar (`game_plan_feedback`)**, **Optional Winner Save** in `FinishGameModal`, **Nov 26 2026 9-skill balance patch update** (`data/hero_skills_full.json`), and **Refreshed `UPDATE_HIGHLIGHTS`** in `PricingSurveyModal.tsx` (opened via Inbox).
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-DqZOpXkU.js` (`243.15 kB`), `DraftGamePlanPanel-BihyxRYm.js` (`11.08 kB`), `PricingSurveyModal-DXsUehG4.js` (`9.37 kB`), `englishMessages-BscU_6UM.js` (`219.37 kB`), and `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`).
+- **Verification:** Local `oxlint`, `tsc -b && vite build`, `audit_copy_i18n.py`, and `pytest -q tests/test_inbox_game_plan.py tests/test_bugfix_regressions.py tests/test_skills_sync.py` (`35 passed`) all passed. Live `https://minidraft.app/health` (`200 {"status":"healthy","model_loaded":true}`), live `POST /draft/game-plan` (`200`, `enemy_archetype: wombo_combo`, `anti_heal: ["Florentino"]`, `mid_late_macro` 3 calls, `Rouie + Valhein` playbook note), and Playwright `390x844` live smoke (`status: 200`, `has_new_bundle: True`, `overflow: False`, `errors: []`) all passed; SQLite DB intact (`users: 1194`, `billing_orders: 7`, `billing_passes: 109`, `inbox_messages: 0`).
+- **VM Sync Policy Note:** Only production commit `ec289d1` was pulled on the VM; follow-up docs/scripts/tests commit (`scripts/build_macro_knowledge.py`, `tests/test_inbox_game_plan.py`, `audit_ux_ui.py`, `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`) is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-01 18:10 (UTC+7) — Game Plan + Early Macro, Series Share Cards, Inbox, Tournaments & Pre-Release Hardening (`fc159c7`)
 - **Pulled & Rebuilt from `main` (`fc159c7`, fast-forward from `1c2d147`):**

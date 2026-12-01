@@ -265,6 +265,104 @@ def test_coach_cache_key_includes_macro_facts_and_prompt_version(monkeypatch):
     assert without_macro != key and updated.early_macro == []
 
 
+def test_game_plan_avoids_false_sustain_alerts_and_includes_mid_late_macro():
+    client = TestClient(app)
+    blue_picks = ["Yena", "Aoi", "Ignis", "Valhein", "Rouie"]
+    red_picks = ["Florentino", "Nakroth", "Krixi", "Hayate", "Thane"]
+    lanes = dict(zip(blue_picks + red_picks, game_plan.LANES * 2, strict=True))
+    res = client.post(
+        "/draft/game-plan",
+        json={
+            "blue_picks": blue_picks,
+            "red_picks": red_picks,
+            "pick_lanes": lanes,
+            "perspective": "blue",
+            "lang": "en",
+        },
+    )
+    assert res.status_code == 200, res.text
+    plan = res.json()
+    assert plan["enemy_archetype"] != "hyper_sustain"
+    anti_heal = next((a["heroes"] for a in plan["alerts"] if a["kind"] == "anti_heal"), [])
+    assert anti_heal == ["Florentino"]
+    mid_late = plan["mid_late_macro"]
+    assert [c["kind"] for c in mid_late] == ["split_push", "objective_setup", "global_pressure"]
+    for call in mid_late:
+        assert call["status"] in {"advantage", "caution", "even"}
+        assert call["headline"] and call["detail"]
+    global_call = mid_late[2]
+    assert global_call["status"] == "advantage"
+    assert "Rouie" in global_call["heroes"] and "Rouie" in global_call["detail"]
+
+    healer_res = client.post(
+        "/draft/game-plan",
+        json={
+            "blue_picks": blue_picks,
+            "red_picks": ["Florentino", "Nakroth", "Krixi", "Hayate", "Helen"],
+            "pick_lanes": dict(
+                zip(
+                    blue_picks + ["Florentino", "Nakroth", "Krixi", "Hayate", "Helen"], game_plan.LANES * 2, strict=True
+                )
+            ),
+            "perspective": "blue",
+            "lang": "en",
+        },
+    )
+    assert healer_res.status_code == 200, healer_res.text
+    healer_plan = healer_res.json()
+    assert healer_plan["enemy_archetype"] == "hyper_sustain"
+    healer_anti_heal = next((a["heroes"] for a in healer_plan["alerts"] if a["kind"] == "anti_heal"), [])
+    assert set(healer_anti_heal) == {"Florentino", "Helen"}
+
+
+def test_macro_knowledge_powers_playbooks_buff_calls_and_patch_timers():
+    knowledge = game_plan._macro_knowledge()
+    assert len(knowledge["hero_tempo_curves"]) == 130
+    assert knowledge["patch_rules"]["first_objective_min"] == "2:00"
+    assert knowledge["patch_rules"]["infinite_slayer_min"] == "8:00"
+    assert knowledge["hero_macro_profiles"]["Nakroth"]["start_buff"] == "blue"
+    assert knowledge["comp_playbooks"]
+
+    client = TestClient(app)
+    blue_picks = ["Airi", "Ryoma", "Krixi", "Valhein", "Rouie"]
+    red_picks = ["Maloch", "Nakroth", "Veera", "Hayate", "Alice"]
+    lanes = dict(zip(blue_picks + red_picks, game_plan.LANES * 2, strict=True))
+
+    en_plan = client.post(
+        "/draft/game-plan",
+        json={
+            "blue_picks": blue_picks,
+            "red_picks": red_picks,
+            "pick_lanes": lanes,
+            "perspective": "blue",
+            "lang": "en",
+        },
+    ).json()
+    assert any(
+        set(combo["heroes"]) == {"Rouie", "Valhein"} and combo.get("note") and "Rouie" in combo["note"]
+        for combo in en_plan["combos"]
+    )
+    invade_en = next(call for call in en_plan["early_macro"] if call["kind"] == "jungle_invade")
+    assert invade_en["status"] == "advantage" and "Blue" in invade_en["detail"]
+    first_obj_en = next(call for call in en_plan["early_macro"] if call["kind"] == "first_objective")
+    assert "2:00" in first_obj_en["detail"]
+    late_obj_en = next(call for call in en_plan["mid_late_macro"] if call["kind"] == "objective_setup")
+    assert "8:00" in late_obj_en["detail"]
+
+    red_th_plan = client.post(
+        "/draft/game-plan",
+        json={
+            "blue_picks": blue_picks,
+            "red_picks": red_picks,
+            "pick_lanes": lanes,
+            "perspective": "red",
+            "lang": "th",
+        },
+    ).json()
+    invade_th = next(call for call in red_th_plan["early_macro"] if call["kind"] == "jungle_invade")
+    assert invade_th["status"] == "caution" and "บัฟฟ้า" in invade_th["detail"]
+
+
 def _account_client(db: UserDatabase, name: str) -> tuple[int, TestClient]:
     user = db.register_user(name, "test-password")
     client = TestClient(app, cookies={SESSION_COOKIE_NAME: db.create_session(user.id)})

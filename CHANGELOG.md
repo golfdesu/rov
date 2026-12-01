@@ -27,6 +27,37 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-01 18:27 (UTC+7) — Optional Winner on Finish Game + 9-Skill Balance Patch Update
+**Agent:** Antigravity / Claude Sonnet (with Gemini 3.1 Pro plan)
+
+### ✅ Completed Work
+- **Update Highlights Refresh & Prod Deploy (`ec289d1`):** Refreshed `UPDATE_HIGHLIGHTS` in `PricingSurveyModal.tsx` and `englishMessages.ts` to cover Game Plan + Macro (BETA), Single/Series Share Cards, Winnerless Draft Save & Inbox, and the Nov 26 2026 patch, then deployed `ec289d1` to `https://minidraft.app/` (online DB backup `/app/db/rov_app.db.bak-20261201-r2`, `deploy-app-1` rebuilt with `index-DqZOpXkU.js`).
+- **Pro Macro Knowledge Base (`configs/macro_knowledge.json`):** Added `scripts/build_macro_knowledge.py` to generate Bayesian-smoothed Early (`<13m`), Mid (`13–18m`), and Late (`>=18m`) win-rate curves across all 130 heroes from `data/matches_training.json` (3,535 pro games), verified 2026 patch map timers (`2:00` Dragon/Slayer, `3:00` armor drop, `8:00` Infinite Slayer, `15:00` God Slayer), `82` hero macro profiles (`start_buff`, `mid_clear_tier`, `power_spike`), and `33` pro comp playbooks (`Rouie`, `Dolia`, `Aya`, `Zip`, `TeeMee`, `Helen`, `Xeniel`). Integrated into `src/game_plan.py`, `src/schemas.py` (`GamePlanCombo.note`), `DraftGamePlanPanel.tsx` (+ compact PostHog BETA feedback buttons), and `tests/test_inbox_game_plan.py`.
+- **Game Plan Sustain Fix + Mid–Late Macro:** Eliminated false `anti_heal` and `hyper_sustain` classifications in `src/game_plan.py` by gating sustain checks on curated `TEAM_HEALER_HEROES` / `ANTI_HEAL_HEROES` sets instead of noisy catalog sustain flags, and added `mid_late_macro` (`split_push`, `objective_setup`, `global_pressure`) across `src/schemas.py`, `src/game_plan.py`, `DraftGamePlanPanel.tsx`, `englishMessages.ts`, and `tests/test_inbox_game_plan.py`.
+- **Game Plan BETA Badge:** Added a `BETA` badge next to the `แผนการเล่น` heading in `DraftGamePlanPanel.tsx`.
+- **Optional Winner in FinishGameModal:** Allowed saving completed drafts via `บันทึก` or `บันทึกแล้วไปต่อ` without selecting a winner (`winner?: TeamId`), added toggle-off support on side selection buttons, added helper copy (`"ไม่บังคับ — ระบุผู้ชนะทีหลังในประวัติได้"` + EN translation), and updated the UX/UI Playwright audit (`audit_ux_ui.py` + `.claude/` mirror) to verify winnerless saves.
+- **Patched 9 Hero Skills (`data/hero_skills_full.json`):** Updated stats, cooldowns, scalings, and TH/EN descriptions from owner in-game screenshots for **Aoi** (`Passive`), **Yena** (`Passive`, `Skill 2`, `Skill 4`), **Valhein** (`Passive`), **Ignis** (`Passive`, `Skill 1`), **Rouie** (`Ultimate`), and **Preyta** (`Passive`).
+- **Organized Patch Screenshots:** Moved the 9 screenshots (`S__20013062_0.jpg`–`S__20013070_0.jpg`) from `heroes/` into their matching `heroes/<Hero>/skill/` subdirectories.
+
+### 📁 Modified Files
+- `frontend/src/components/FinishGameModal.tsx`
+- `frontend/src/i18n/englishMessages.ts`
+- `.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py`
+- `.claude/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py`
+- `data/hero_skills_full.json`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- `cd frontend && npm run lint && npm run build`: **PASS** (0 lint errors/warnings, Vite production build succeeded).
+- `python .agents/skills/frontend-e2e-inspector/scripts/audit_copy_i18n.py`: **PASS** (0 missing EN keys).
+- `python .agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py`: **PASS** (including winnerless Game 1 save assertion).
+- `python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py`: **PASS** (130 heroes verified).
+- `python .agents/skills/regression-guard/scripts/audit_regression_guard.py`: **PASS** (72/72 predictor states, 3/3 combat duel benchmarks).
+- `pytest -q tests/test_skills_sync.py tests/test_combat_calculator.py --tb=short`: **44 passed**.
+- `ruff check --fix . && ruff format .`: **PASS** (`All checks passed!`).
+
+---
+
 ## 📅 2026-12-01 17:28 (UTC+7) — Pre-Release Bugfix & Optimization Sweep + Remove AI Coach Brief UI
 **Agent:** Antigravity / Claude Sonnet
 
