@@ -27,6 +27,8 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ยังไม่มีข้อความส่วนตัว": "No direct messages yet",
   "ยืนยันลบ": "Confirm delete",
   "ลบข้อความไม่สำเร็จ ลองอีกครั้ง": "Could not delete the message. Try again.",
+  "รับทราบ": "Got it",
+  "ดูทั้งหมดในกล่องข้อความ": "View all in Inbox",
   "ข้อความที่คุณส่ง": "Your feedback",
   "บันทึกว่าอ่านแล้วอีกครั้ง": "Try marking as read again",
   "ส่งความคิดเห็น": "Send feedback",

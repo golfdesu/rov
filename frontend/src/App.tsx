@@ -26,6 +26,9 @@ const PricingSurveyModal = lazy(() =>
 const InboxModal = lazy(() =>
   import("./components/InboxModal").then((m) => ({ default: m.InboxModal })),
 );
+const AnnouncementPopupModal = lazy(() =>
+  import("./components/InboxModal").then((m) => ({ default: m.AnnouncementPopupModal })),
+);
 const UserGuideModal = lazy(() =>
   import("./components/UserGuideModal").then((m) => ({ default: m.UserGuideModal })),
 );
@@ -545,6 +548,26 @@ function saveAnnouncementState(scope: string, next: AnnouncementStorage): void {
   }
 }
 
+const ANNOUNCEMENT_POPPED_KEY_PREFIX = "minidraft_announcement_popped_v1:";
+
+function readPoppedAnnouncementId(scopeKey: string): number {
+  try {
+    const raw = window.localStorage.getItem(`${ANNOUNCEMENT_POPPED_KEY_PREFIX}${scopeKey}`);
+    const parsed = raw ? Number(raw) : 0;
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writePoppedAnnouncementId(scopeKey: string, id: number): void {
+  try {
+    window.localStorage.setItem(`${ANNOUNCEMENT_POPPED_KEY_PREFIX}${scopeKey}`, String(id));
+  } catch {
+    // Ignore storage quota/privacy restrictions
+  }
+}
+
 function loadGuestEntered(): boolean {
   try {
     return window.localStorage.getItem(GUEST_ENTERED_STORAGE_KEY) === "1";
@@ -705,6 +728,17 @@ export function App() {
     if (!inbox.loading) inbox.retry();
     setOpenInboxScope(inboxScope);
   };
+  const [poppedIds, setPoppedIds] = useState<Record<string, number>>({});
+  const announcementScopeKey = inboxScope === null ? null : String(inboxScope);
+  const latestUnreadAnnouncement =
+    !inbox.loading && inboxScope !== null
+      ? inbox.messages.find(
+          (m) => (m.is_broadcast ?? (m.category === "update" || m.category === "promo")) && !m.is_read,
+        ) ?? null
+      : null;
+  const lastPoppedId = announcementScopeKey
+    ? (poppedIds[announcementScopeKey] ?? readPoppedAnnouncementId(announcementScopeKey))
+    : 0;
   const surveyScope = authUser ? `user:${authUser.username.toLowerCase()}` : "guest";
   const announcementState = announcementByScope[surveyScope] ?? loadAnnouncementState(surveyScope);
   const feedbackSent = Boolean(announcementState.feedbackSent);
@@ -1218,6 +1252,28 @@ export function App() {
     activeDraftTool === null &&
     manualSurveyOpen;
 
+  const announcementPopupMessage =
+    latestUnreadAnnouncement &&
+    latestUnreadAnnouncement.id > lastPoppedId &&
+    !authModalOpen &&
+    pendingMigration === null &&
+    !donateModalOpen &&
+    !guideModalOpen &&
+    !mobileDrawerOpen &&
+    !inboxOpen &&
+    !pricingSurveyOpen &&
+    activeDraftTool === null
+      ? latestUnreadAnnouncement
+      : null;
+
+  const dismissAnnouncementPopup = () => {
+    if (!announcementPopupMessage || !announcementScopeKey) return;
+    const { id } = announcementPopupMessage;
+    setPoppedIds((prev) => ({ ...prev, [announcementScopeKey]: id }));
+    writePoppedAnnouncementId(announcementScopeKey, id);
+    void inbox.markRead([id]).catch(() => {});
+  };
+
   const openDraftTool = (tool: DraftToolModal) => {
     if (tool === "pools") trackTelemetryEvent("feat_hero_pools");
     selectTab("draft");
@@ -1258,7 +1314,8 @@ export function App() {
           guideModalOpen ||
           mobileDrawerOpen ||
           inboxOpen ||
-          pricingSurveyOpen
+          pricingSurveyOpen ||
+          announcementPopupMessage !== null
         }
         onOpenAuthModal={() => setAuthModalOpen(true)}
         onOpenGuide={() => setGuideModalOpen(true)}
@@ -1297,6 +1354,15 @@ export function App() {
               setSurveyError(null);
               setManualSurveyOpen(true);
             }}
+          />
+        </Suspense>
+      )}
+      {announcementPopupMessage && (
+        <Suspense fallback={null}>
+          <AnnouncementPopupModal
+            message={announcementPopupMessage}
+            onDismiss={dismissAnnouncementPopup}
+            onOpenInbox={openInbox}
           />
         </Suspense>
       )}

@@ -94,7 +94,7 @@ export function useInbox(scope: number | "guest" | null) {
   const messages = current?.result?.messages ?? [];
   if (scope === "guest") {
     const read = new Set(guestReads);
-    const guestMessages = messages.map((message) => ({ ...message, is_read: read.has(message.id) }));
+    const guestMessages = messages.map((message) => ({ ...message, is_read: message.is_read || read.has(message.id) }));
     return {
       messages: guestMessages,
       unread: guestMessages.filter((message) => !message.is_read).length,

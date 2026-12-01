@@ -167,3 +167,73 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
     </Modal>
   );
 }
+
+interface AnnouncementPopupModalProps {
+  message: InboxMessage;
+  onDismiss: () => void;
+  onOpenInbox: () => void;
+}
+
+export function AnnouncementPopupModal({ message, onDismiss, onOpenInbox }: AnnouncementPopupModalProps) {
+  const { language, t } = useLanguage();
+  const titleId = useId();
+  const dateFormat = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
+  return (
+    <Modal labelledBy={titleId} mobileSheet className="max-w-md" onClose={onDismiss}>
+      {(close) => (
+        <>
+          <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <Bell className="size-4 shrink-0 text-gold" aria-hidden="true" />
+              <h2 id={titleId} className="truncate font-display text-base font-bold text-ink">
+                {t("ประกาศ")}
+              </h2>
+              <span className={`shrink-0 border px-1.5 py-0.5 text-[11px] font-semibold ${CATEGORY_COLOR[message.category]}`}>
+                {t(INBOX_CATEGORY_LABEL[message.category])}
+              </span>
+            </div>
+            <button
+              type="button"
+              aria-label={t("ปิด")}
+              onClick={() => close()}
+              className="grid size-8 shrink-0 place-items-center text-muted hover:bg-panel-2 hover:text-ink"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </header>
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-3">
+            <time dateTime={message.created_at} className="text-[11px] text-muted">
+              {dateFormat.format(new Date(message.created_at))}
+            </time>
+            <h3 className="mt-1 font-display text-base font-bold text-ink wrap-anywhere">
+              {language === "th" ? message.title_th ?? message.title : message.title}
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-ink">
+              {language === "th" ? message.body_th ?? message.body : message.body}
+            </p>
+          </div>
+          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3">
+            <button
+              type="button"
+              onClick={() => close(onOpenInbox)}
+              className="min-h-9 border border-line-strong px-3 text-xs font-semibold text-muted transition-colors hover:border-gold/60 hover:text-ink sm:text-sm"
+            >
+              {t("ดูทั้งหมดในกล่องข้อความ")}
+            </button>
+            <button
+              type="button"
+              onClick={() => close()}
+              className="min-h-9 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/85 sm:text-sm"
+            >
+              {t("รับทราบ")}
+            </button>
+          </footer>
+        </>
+      )}
+    </Modal>
+  );
+}
