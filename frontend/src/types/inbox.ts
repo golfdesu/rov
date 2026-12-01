@@ -18,6 +18,7 @@ export interface InboxMessage {
   reply_to_feedback_id: number | null;
   quoted_feedback: string | null;
   is_read: boolean;
+  is_broadcast?: boolean;
 }
 
 export interface InboxResponse {

@@ -17,7 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ApiError, getJson } from "../api/client";
+import { ApiError, deleteJson, getJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
 import { INBOX_CATEGORY_LABEL, type SentInboxMessage } from "../types/inbox";
 import { AdminInboxComposer } from "./AdminInboxComposer";
@@ -250,6 +250,9 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
   const [sortDesc, setSortDesc] = useState(true);
   const [showAllUsers, setShowAllUsers] = useState(false);
   const [refererRange, setRefererRange] = useState<"today" | "7d">("today");
+  const [confirmDeleteInboxId, setConfirmDeleteInboxId] = useState<number | null>(null);
+  const [deletingInboxId, setDeletingInboxId] = useState<number | null>(null);
+  const [inboxDeleteError, setInboxDeleteError] = useState<string | null>(null);
 
   const fetchAll = useCallback(async (signal?: AbortSignal) => {
     const handleFailure = (err: unknown) => {
@@ -320,6 +323,20 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
         last_replied_at: sent.created_at,
       } : item),
     });
+  };
+
+  const handleDeleteInboxMessage = async (id: number) => {
+    setDeletingInboxId(id);
+    setInboxDeleteError(null);
+    try {
+      await deleteJson(`/admin/inbox/messages/${id}`);
+      setSentMessages((prev) => prev.filter((item) => item.id !== id));
+      setConfirmDeleteInboxId(null);
+    } catch {
+      setInboxDeleteError("ลบข้อความไม่สำเร็จ ลองอีกครั้ง");
+    } finally {
+      setDeletingInboxId(null);
+    }
   };
 
   useEffect(() => {
@@ -789,14 +806,47 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
         <AdminInboxComposer onSent={handleInboxSent} />
         <details className="min-w-0 border-t border-line pt-2">
           <summary className="min-h-8 cursor-pointer text-sm font-semibold text-ink">{t("ข้อความที่ส่งล่าสุด")}</summary>
+          {inboxDeleteError && <p role="alert" className="py-1 text-xs text-red">{t(inboxDeleteError)}</p>}
           {sentMessages.length > 0 ? (
             <ol className="max-h-72 divide-y divide-line overflow-y-auto">
               {sentMessages.map((item) => (
                 <li key={item.id} className="min-w-0 py-2">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                    <span>{t(INBOX_CATEGORY_LABEL[item.category])}</span>
-                    <span className="wrap-anywhere">{item.target_username ? `@${item.target_username}` : t("ทุกคน")}</span>
-                    <time dateTime={item.created_at}>{inboxDates.format(new Date(item.created_at))}</time>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span>{t(INBOX_CATEGORY_LABEL[item.category])}</span>
+                      <span className="wrap-anywhere">{item.target_username ? `@${item.target_username}` : t("ทุกคน")}</span>
+                      <time dateTime={item.created_at}>{inboxDates.format(new Date(item.created_at))}</time>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {confirmDeleteInboxId === item.id ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={deletingInboxId === item.id}
+                            onClick={() => void handleDeleteInboxMessage(item.id)}
+                            className="min-h-7 border border-red/60 bg-red/15 px-2 font-semibold text-red hover:bg-red hover:text-bg disabled:opacity-50"
+                          >
+                            {t("ยืนยันลบ")}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingInboxId === item.id}
+                            onClick={() => setConfirmDeleteInboxId(null)}
+                            className="min-h-7 border border-line-strong px-2 text-muted hover:text-ink disabled:opacity-50"
+                          >
+                            {t("ยกเลิก")}
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteInboxId(item.id)}
+                          className="min-h-7 border border-line-strong px-2 text-muted hover:border-red/60 hover:text-red"
+                        >
+                          {t("ลบ")}
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <p className="text-sm font-bold text-ink wrap-anywhere">{item.title}</p>
                   <p className="text-sm whitespace-pre-wrap wrap-anywhere text-muted">{item.body}</p>

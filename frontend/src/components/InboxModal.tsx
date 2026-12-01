@@ -21,24 +21,36 @@ interface InboxModalProps {
   onClose: () => void;
 }
 
+type InboxTab = "announcements" | "direct";
+
+const isAnnouncementMessage = (message: InboxMessage) =>
+  message.is_broadcast ?? (message.category === "update" || message.category === "promo");
+
 export function InboxModal({ messages, loading, failed, retry, markRead, onOpenFeedback, onClose }: InboxModalProps) {
   const { language, t } = useLanguage();
   const titleId = useId();
+  const [selectedTab, setSelectedTab] = useState<InboxTab | null>(null);
   const [readFailed, setReadFailed] = useState(false);
   const attempted = useRef<number[]>([]);
-  const unreadIds = messages.filter((message) => !message.is_read).map((message) => message.id);
+  const announcements = messages.filter(isAnnouncementMessage);
+  const direct = messages.filter((message) => !isAnnouncementMessage(message));
+  const announcementUnread = announcements.filter((message) => !message.is_read).length;
+  const directUnread = direct.filter((message) => !message.is_read).length;
+  const activeTab: InboxTab = selectedTab ?? (directUnread > 0 ? "direct" : "announcements");
+  const visibleMessages = activeTab === "announcements" ? announcements : direct;
+  const unreadIds = visibleMessages.filter((message) => !message.is_read).map((message) => message.id);
   const dateFormat = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
   });
 
   useEffect(() => {
-    const ids = messages.filter((message) => !message.is_read && !attempted.current.includes(message.id))
+    const ids = visibleMessages.filter((message) => !message.is_read && !attempted.current.includes(message.id))
       .map((message) => message.id);
     if (ids.length === 0) return;
     attempted.current = [...attempted.current, ...ids];
     void markRead(ids).catch(() => setReadFailed(true));
-  }, [markRead, messages]);
+  }, [markRead, visibleMessages]);
 
   return (
     <Modal labelledBy={titleId} mobileSheet className="max-w-lg" onClose={onClose}>
@@ -54,7 +66,41 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
               <X className="size-4" aria-hidden="true" />
             </button>
           </header>
-          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-3">
+          <div role="tablist" aria-label={t("กล่องข้อความ")} className="grid grid-cols-2 border-b border-line bg-bg/50 px-4">
+            {(
+              [
+                { id: "announcements", label: "ประกาศ", unread: announcementUnread },
+                { id: "direct", label: "ข้อความส่วนตัว", unread: directUnread },
+              ] as const
+            ).map((tab) => {
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setReadFailed(false);
+                    setSelectedTab(tab.id);
+                  }}
+                  className={`inline-flex min-h-10 items-center justify-center gap-1.5 border-b-2 px-2 font-display text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:text-sm ${
+                    selected
+                      ? "border-gold text-gold"
+                      : "border-transparent text-muted hover:text-ink"
+                  }`}
+                >
+                  <span>{t(tab.label)}</span>
+                  {tab.unread > 0 && (
+                    <span className="min-w-4 rounded-full bg-gold px-1.5 text-center font-mono text-[10px] leading-4 font-bold text-bg">
+                      {tab.unread}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <div role="tabpanel" className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-3">
             {loading ? (
               <p role="status" className="py-8 text-center text-sm text-muted">{t("กำลังโหลดข้อความ…")}</p>
             ) : failed ? (
@@ -64,11 +110,13 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
                   {t("ลองอีกครั้ง")}
                 </button>
               </div>
-            ) : messages.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted">{t("ยังไม่มีข้อความ")}</p>
+            ) : visibleMessages.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted">
+                {t(activeTab === "announcements" ? "ยังไม่มีประกาศ" : "ยังไม่มีข้อความส่วนตัว")}
+              </p>
             ) : (
               <ol className="space-y-2">
-                {messages.map((message) => (
+                {visibleMessages.map((message) => (
                   <li key={message.id} className="min-w-0 border border-line bg-bg px-3 py-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
                       <span className={`border px-1.5 py-0.5 font-semibold ${CATEGORY_COLOR[message.category]}`}>

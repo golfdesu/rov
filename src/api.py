@@ -2166,6 +2166,18 @@ def send_admin_inbox_message(
         raise HTTPException(status_code=status, detail=str(exc)) from exc
 
 
+@app.delete("/admin/inbox/messages/{message_id}")
+def delete_admin_inbox_message(
+    message_id: int,
+    user: AuthUser = Depends(get_admin_user),
+    x_expected_user: str | None = Header(default=None),
+):
+    _verify_expected_user(user, x_expected_user)
+    if not get_user_db().delete_inbox_message(message_id):
+        raise HTTPException(status_code=404, detail="inbox_message_not_found")
+    return {"ok": True, "deleted_id": message_id}
+
+
 @app.get("/admin/users", response_model=AdminUsersResponse)
 def get_admin_users(user: AuthUser | None = Depends(get_optional_user)):
     """Owner-only detailed user activity leaderboard and unlinked guest device summary."""

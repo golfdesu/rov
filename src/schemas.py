@@ -770,6 +770,7 @@ class InboxMessageSchema(BaseModel):
     reply_to_feedback_id: int | None = None
     quoted_feedback: str | None = None
     is_read: bool = False
+    is_broadcast: bool = False
 
 
 class AdminInboxMessageSchema(BaseModel):

@@ -2437,13 +2437,18 @@ class UserDatabase:
         self.ensure_schema()
         now = int(time.time())
         with self._connect() as conn:
+            user_created_at: float | None = None
             if user_id is not None:
                 self._maybe_remind_pass_expiry(conn, user_id, now)
+                user_row = conn.execute("SELECT created_at FROM users WHERE id = ?", (user_id,)).fetchone()
+                if user_row and user_row["created_at"] is not None:
+                    user_created_at = float(user_row["created_at"])
             rows = conn.execute(
                 _VISIBLE_INBOX
                 + """
                 SELECT m.id, m.category, m.title, m.body, m.title_th, m.body_th, m.created_at, m.reply_to_feedback_id,
-                       f.message AS quoted_feedback, r.message_id IS NOT NULL AS is_read
+                       f.message AS quoted_feedback, r.message_id IS NOT NULL AS is_read,
+                       m.target_user_id IS NULL AS is_broadcast
                 FROM visible m
                 LEFT JOIN user_feedback f ON f.id = m.reply_to_feedback_id AND f.user_id = :user_id
                 LEFT JOIN inbox_reads r ON r.message_id = m.id AND r.user_id = :user_id
@@ -2451,7 +2456,28 @@ class UserDatabase:
                 """,
                 {"user_id": user_id, "now": now, "limit": max(1, min(INBOX_LIMIT, limit))},
             ).fetchall()
-        return {"messages": [dict(row) for row in rows], "unread_count": sum(not row["is_read"] for row in rows)}
+        messages = []
+        seen_capped_broadcast = False
+        for row in rows:
+            item = dict(row)
+            item["is_broadcast"] = bool(item["is_broadcast"])
+            item["is_read"] = bool(item["is_read"])
+            if item["is_broadcast"]:
+                if user_id is None:
+                    if seen_capped_broadcast:
+                        item["is_read"] = True
+                    seen_capped_broadcast = True
+                elif user_created_at is not None:
+                    try:
+                        msg_ts = datetime.fromisoformat(str(item["created_at"]).replace("Z", "+00:00")).timestamp()
+                    except ValueError:
+                        msg_ts = user_created_at
+                    if msg_ts < user_created_at:
+                        if seen_capped_broadcast:
+                            item["is_read"] = True
+                        seen_capped_broadcast = True
+            messages.append(item)
+        return {"messages": messages, "unread_count": sum(not row["is_read"] for row in messages)}
 
     def mark_inbox_read(self, user_id: int, message_ids: list[int] | None) -> None:
         self.ensure_schema()
@@ -2530,6 +2556,13 @@ class UserDatabase:
                 "body": body,
                 "created_at": created_at,
             }
+
+    def delete_inbox_message(self, message_id: int) -> bool:
+        self.ensure_schema()
+        with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            cursor = conn.execute("DELETE FROM inbox_messages WHERE id = ?", (message_id,))
+            return cursor.rowcount > 0
 
     def get_admin_inbox_messages(self, limit: int = INBOX_LIMIT) -> list[dict[str, Any]]:
         self.ensure_schema()
