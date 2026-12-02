@@ -244,6 +244,26 @@ def _macro_knowledge() -> dict[str, Any]:
         return {}
 
 
+def _lookup_lane_matchup(knowledge: dict[str, Any], lane: str, ally: str, enemy: str) -> tuple[float, int] | None:
+    lane_entries = knowledge.get("lane_matchups", {}).get(lane, {})
+    direct = lane_entries.get(f"{ally}|{enemy}")
+    if direct is not None:
+        return float(direct["wr"]) - 0.5, int(direct["games"])
+    inverse = lane_entries.get(f"{enemy}|{ally}")
+    if inverse is not None:
+        return 0.5 - float(inverse["wr"]), int(inverse["games"])
+    return None
+
+
+def _duo_tempo_delta(duo_curves: dict[str, dict[str, Any]], picks: list[str], wr_key: str) -> float:
+    deltas: list[float] = []
+    for a, b in combinations(sorted(picks), 2):
+        entry = duo_curves.get(f"{a}|{b}")
+        if entry is not None and wr_key in entry:
+            deltas.append(float(entry[wr_key]) - 0.5)
+    return sum(deltas) / len(deltas) if deltas else 0.0
+
+
 @dataclass(frozen=True)
 class HeroMacroProfile:
     waveclear_lv1: float
@@ -590,11 +610,18 @@ def _build_early_macro(lanes: list[GamePlanLane], facts: dict[str, HeroFacts], l
         (2 * team["Jungle"].objective_burn + 2 * team["Dragon_Lane"].objective_burn + team["Mid"].objective_burn) / 5
         for team in (ally_profile, enemy_profile)
     )
+    lv4_power = knowledge.get("hero_lv4_power", {})
+    lv4_weights = (("Jungle", 0.35), ("Mid", 0.25), ("Dragon_Lane", 0.25), ("Roam", 0.15))
+    ally_lv4 = sum(float(lv4_power.get(ally.get(ln, ""), 5.0)) * w for ln, w in lv4_weights)
+    enemy_lv4 = sum(float(lv4_power.get(enemy.get(ln, ""), 5.0)) * w for ln, w in lv4_weights)
     edges = {row.lane: row.edge for row in lanes}
     side_priority = {"strong": 1, "weak": -1}.get(edges["Dragon_Lane"], 0) + {"strong": 1, "weak": -1}.get(
         edges["DS_Lane"], 0
     )
-    objective_status = _macro_status(0.65 * river_margin + 0.55 * (ally_burn - enemy_burn) + 0.6 * side_priority, 0.65)
+    objective_status = _macro_status(
+        0.65 * river_margin + 0.55 * (ally_burn - enemy_burn) + 0.6 * side_priority + 0.25 * (ally_lv4 - enemy_lv4),
+        0.65,
+    )
     if river_status == "caution":
         objective_status = "caution"
     elif objective_status == "advantage" and edges["Dragon_Lane"] == "weak" and edges["DS_Lane"] != "strong":
@@ -772,12 +799,17 @@ def build_game_plan(
     ally_style, enemy_style = _archetype(ally_facts), _archetype(enemy_facts)
     knowledge = _macro_knowledge()
     curves = knowledge.get("hero_tempo_curves", {})
+    duo_curves = knowledge.get("duo_tempo_curves", {})
     ally_struct, enemy_struct = _tempo(ally_facts), _tempo(enemy_facts)
     margins: list[float] = []
     for idx, wr_key in enumerate(("early_wr", "mid_wr", "late_wr")):
         ally_wr = sum(curves.get(name, {}).get(wr_key, 0.5) for name in allies) / 5
         enemy_wr = sum(curves.get(name, {}).get(wr_key, 0.5) for name in enemies) / 5
-        margins.append((ally_struct[idx] - enemy_struct[idx]) + (ally_wr - enemy_wr) * 28.0)
+        ally_duo = _duo_tempo_delta(duo_curves, allies, wr_key)
+        enemy_duo = _duo_tempo_delta(duo_curves, enemies, wr_key)
+        margins.append(
+            (ally_struct[idx] - enemy_struct[idx]) + (ally_wr - enemy_wr) * 28.0 + (ally_duo - enemy_duo) * 14.0
+        )
     phases: tuple[Literal["early", "mid", "late"], ...] = ("early", "mid", "late")
     tempo = [
         GamePlanTempo(phase=phase, advantage="ally" if margin >= 2 else "enemy" if margin <= -2 else "even")
@@ -819,7 +851,9 @@ def build_game_plan(
         a, b = ally_lanes.get(lane), enemy_lanes.get(lane)
         edge: Literal["strong", "weak", "even", "unassigned"] = "unassigned"
         if a and b:
-            _, matchup = predictor.draft_pair_edges(a, b)
+            _, graph_matchup = predictor.draft_pair_edges(a, b)
+            lane_stats = _lookup_lane_matchup(knowledge, lane, a, b)
+            matchup = 0.65 * lane_stats[0] + 0.35 * graph_matchup if lane_stats is not None else graph_matchup
             edge = "strong" if matchup >= EDGE_THRESHOLD else "weak" if matchup <= -EDGE_THRESHOLD else "even"
         lanes.append(GamePlanLane(lane=lane, ally=a, enemy=b, edge=edge))
 
