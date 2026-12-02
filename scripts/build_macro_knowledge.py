@@ -4,17 +4,26 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 HEROES_PATH = REPO_ROOT / "data" / "heroes_130_full.json"
 MATCHES_PATH = REPO_ROOT / "data" / "matches_training.json"
+FULL_MATCHES_PATH = REPO_ROOT / "data" / "matches_draft_full.json"
+LEVEL_STATS_PATH = REPO_ROOT / "data" / "hero_level_stats.json"
+SKILLS_PATH = REPO_ROOT / "data" / "hero_skills_full.json"
 OUTPUT_PATH = REPO_ROOT / "configs" / "macro_knowledge.json"
 
 PRIOR_N = 12
 EARLY_MAX_SEC = 780  # < 13:00
 MID_MAX_SEC = 1080  # 13:00 - 17:59
+MIN_YEAR = 2025
+LANES = ("DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam")
+LANE_MIN_GAMES = 5
+DUO_MIN_GAMES = 12
+LV4_SLOTS = {"Passive", "Skill 1", "Skill 2", "Ultimate"}
 
 PATCH_RULES: dict[str, str] = {
     "first_objective_min": "2:00",
@@ -208,10 +217,91 @@ def _smooth_wr(wins: int, games: int) -> float:
     return round((wins + 0.5 * PRIOR_N) / (games + PRIOR_N), 4)
 
 
+def _compute_lv4_power(
+    hero: dict[str, Any],
+    level_entry: dict[str, Any],
+    skills: list[dict[str, Any]],
+) -> float:
+    base = level_entry.get("base_stats") or hero.get("base_stats") or {}
+    growth = level_entry.get("growth_rates") or {}
+    hp = float(base.get("max_hp") or 3500) + 3.0 * float(growth.get("hp_growth") or 0.0)
+    armor = float(base.get("armor") or 135) + 3.0 * float(growth.get("armor_growth") or 0.0)
+    mdef = float(base.get("magic_defense") or 80) + 3.0 * float(growth.get("mdef_growth") or 0.0)
+    ad = float(base.get("attack_damage") or 170) + 3.0 * float(growth.get("ad_growth") or 0.0)
+    as_pct = float(base.get("attack_speed") or 0) + 3.0 * float(growth.get("as_growth") or 0.0)
+
+    bulk = (hp / 4300.0 + armor / 200.0 + mdef / 120.0) / 3.0
+    skill_rates: list[float] = []
+    passive_rate = 0.0
+    true_bonus = 0.0
+    control_bonus = 0.0
+    sustain_bonus = 0.0
+
+    for skill in skills:
+        slot = str(skill.get("slot") or "")
+        if slot not in LV4_SLOTS:
+            continue
+        kind = str(skill.get("type") or "").lower()
+        scaling = skill.get("scaling") or {}
+        if any(
+            tag in kind
+            for tag in (
+                "cc",
+                "stun",
+                "knock",
+                "airborne",
+                "control",
+                "immobilize",
+                "freeze",
+                "silence",
+                "suppress",
+                "taunt",
+            )
+        ):
+            control_bonus = 0.9 if slot == "Ultimate" else max(control_bonus, 0.55)
+        if "heal" in kind or "shield" in kind or "damage reduction" in kind:
+            sustain_bonus = max(sustain_bonus, 0.7 if slot == "Ultimate" else 0.45)
+
+        if skill.get("damage_type") not in {"physical", "magic", "true", "mixed"}:
+            continue
+        base_dmg_list = skill.get("base_damage") or [0]
+        rank_idx = min(1, len(base_dmg_list) - 1) if slot in {"Skill 1", "Skill 2"} else 0
+        raw_base = float(base_dmg_list[rank_idx] if base_dmg_list else 0.0)
+        total_dmg = raw_base + ad * float(scaling.get("ad_pct") or 0.0) / 100.0
+        cd_list = skill.get("cooldown") or [8]
+        cd_idx = min(rank_idx, len(cd_list) - 1)
+        cd = max(float(cd_list[cd_idx] if cd_list else 8.0), 3.0)
+        # Rank-weighted burst rate; Ultimates get modest cooldown leniency for all-in Dragon fights.
+        cd_factor = (16.0 / cd) ** 0.35 if slot == "Ultimate" else (8.0 / cd) ** 0.5
+        rate = min(total_dmg / 420.0 * cd_factor, 2.4)
+        if skill.get("damage_type") == "true":
+            true_bonus = max(true_bonus, min(rate * 0.5, 0.8))
+        if slot == "Passive":
+            passive_rate = max(passive_rate, rate)
+        else:
+            skill_rates.append(rate)
+
+    skill_sum = sum(sorted(skill_rates, reverse=True)[:3])
+    aa_dps = (ad / 210.0) * (1.0 + as_pct / 100.0)
+    raw_score = (
+        1.65 * bulk
+        + 1.15 * aa_dps
+        + 1.15 * skill_sum
+        + 0.45 * passive_rate
+        + control_bonus
+        + sustain_bonus
+        + true_bonus
+    )
+    return round(min(10.0, max(0.0, raw_score)), 3)
+
+
 def build_macro_knowledge() -> dict[str, Any]:
     catalog = json.loads(HEROES_PATH.read_text(encoding="utf-8"))
     canonical_names = sorted(h["name"] for h in catalog)
     canonical_set = set(canonical_names)
+    catalog_by_name = {h["name"]: h for h in catalog}
+    level_stats = json.loads(LEVEL_STATS_PATH.read_text(encoding="utf-8")).get("heroes", {})
+    skills_by_hero = json.loads(SKILLS_PATH.read_text(encoding="utf-8")).get("heroes", {})
 
     for hero_name in HERO_MACRO_PROFILES:
         if hero_name not in canonical_set:
@@ -223,26 +313,75 @@ def build_macro_knowledge() -> dict[str, Any]:
 
     matches = json.loads(MATCHES_PATH.read_text(encoding="utf-8"))
     stats: dict[str, dict[str, list[int]]] = defaultdict(lambda: {"early": [0, 0], "mid": [0, 0], "late": [0, 0]})
+    duo_stats: dict[tuple[str, str], dict[str, list[int]]] = defaultdict(
+        lambda: {"early": [0, 0], "mid": [0, 0], "late": [0, 0]}
+    )
     total_games = 0
     for game in matches:
+        if int(game.get("year") or 0) < MIN_YEAR:
+            continue
         seconds = _parse_seconds(game.get("length"))
         if seconds is None:
             continue
         bucket = "early" if seconds < EARLY_MAX_SEC else "mid" if seconds < MID_MAX_SEC else "late"
         blue_win = bool(game.get("blue_win"))
         total_games += 1
-        for hero in game.get("blue_picks", []):
-            if hero in canonical_set:
+        for picks, team_win in ((game.get("blue_picks", []), blue_win), (game.get("red_picks", []), not blue_win)):
+            valid = sorted(hero for hero in picks if hero in canonical_set)
+            for hero in valid:
                 stats[hero][bucket][1] += 1
-                if blue_win:
+                if team_win:
                     stats[hero][bucket][0] += 1
-        for hero in game.get("red_picks", []):
-            if hero in canonical_set:
-                stats[hero][bucket][1] += 1
-                if not blue_win:
-                    stats[hero][bucket][0] += 1
+            for h1, h2 in combinations(valid, 2):
+                duo_stats[(h1, h2)][bucket][1] += 1
+                if team_win:
+                    duo_stats[(h1, h2)][bucket][0] += 1
+
+    full_matches = json.loads(FULL_MATCHES_PATH.read_text(encoding="utf-8"))
+    lane_counts: dict[str, dict[tuple[str, str], list[int]]] = {lane: defaultdict(lambda: [0, 0]) for lane in LANES}
+    for game in full_matches:
+        if int(game.get("year") or 0) < MIN_YEAR:
+            continue
+        bp = game.get("blue_picks", [])
+        rp = game.get("red_picks", [])
+        if len(bp) != 5 or len(rp) != 5:
+            continue
+        blue_win = bool(game.get("blue_win"))
+        for idx, lane in enumerate(LANES):
+            a, b = bp[idx], rp[idx]
+            if a == b or a not in canonical_set or b not in canonical_set:
+                continue
+            if a < b:
+                key, a_won = (a, b), blue_win
+            else:
+                key, a_won = (b, a), not blue_win
+            lane_counts[lane][key][1] += 1
+            if a_won:
+                lane_counts[lane][key][0] += 1
+
+    lane_matchups: dict[str, dict[str, dict[str, Any]]] = {}
+    lane_matchups_count = 0
+    for lane in LANES:
+        entries: dict[str, dict[str, Any]] = {}
+        for (h1, h2), (wins, games) in sorted(lane_counts[lane].items()):
+            if games >= LANE_MIN_GAMES:
+                entries[f"{h1}|{h2}"] = {"games": games, "wr": _smooth_wr(wins, games)}
+        lane_matchups[lane] = entries
+        lane_matchups_count += len(entries)
+
+    duo_tempo_curves: dict[str, dict[str, Any]] = {}
+    for (h1, h2), buckets in sorted(duo_stats.items()):
+        total_pair = sum(b[1] for b in buckets.values())
+        if total_pair >= DUO_MIN_GAMES:
+            duo_tempo_curves[f"{h1}|{h2}"] = {
+                "games": total_pair,
+                "early_wr": _smooth_wr(*buckets["early"]),
+                "mid_wr": _smooth_wr(*buckets["mid"]),
+                "late_wr": _smooth_wr(*buckets["late"]),
+            }
 
     hero_tempo_curves: dict[str, dict[str, Any]] = {}
+    hero_lv4_power: dict[str, float] = {}
     for hero in canonical_names:
         buckets = stats[hero]
         games_count = sum(b[1] for b in buckets.values())
@@ -252,6 +391,11 @@ def build_macro_knowledge() -> dict[str, Any]:
             "mid_wr": _smooth_wr(*buckets["mid"]),
             "late_wr": _smooth_wr(*buckets["late"]),
         }
+        hero_lv4_power[hero] = _compute_lv4_power(
+            catalog_by_name[hero],
+            level_stats.get(hero, {}),
+            skills_by_hero.get(hero, []),
+        )
 
     return {
         "meta": {
@@ -262,9 +406,15 @@ def build_macro_knowledge() -> dict[str, Any]:
             "heroes_covered": len(hero_tempo_curves),
             "profiled_heroes": len(HERO_MACRO_PROFILES),
             "playbooks_count": len(COMP_PLAYBOOKS),
+            "lane_matchups_count": lane_matchups_count,
+            "duo_tempo_pairs_count": len(duo_tempo_curves),
+            "lv4_power_heroes": len(hero_lv4_power),
         },
         "patch_rules": PATCH_RULES,
         "hero_tempo_curves": hero_tempo_curves,
+        "hero_lv4_power": hero_lv4_power,
+        "lane_matchups": lane_matchups,
+        "duo_tempo_curves": duo_tempo_curves,
         "hero_macro_profiles": {k: HERO_MACRO_PROFILES[k] for k in sorted(HERO_MACRO_PROFILES)},
         "comp_playbooks": COMP_PLAYBOOKS,
     }
@@ -278,7 +428,8 @@ def main() -> None:
     print(
         f"Wrote {OUTPUT_PATH} from {meta['source_games']} games: "
         f"{meta['heroes_covered']} curves, {meta['profiled_heroes']} profiles, "
-        f"{meta['playbooks_count']} playbooks."
+        f"{meta['playbooks_count']} playbooks, {meta['lane_matchups_count']} lane matchups, "
+        f"{meta['duo_tempo_pairs_count']} duo curves, {meta['lv4_power_heroes']} lv4 scores."
     )
 
 

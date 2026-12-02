@@ -27,6 +27,35 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-02 12:27 (UTC+7) — Empirical Macro Signals (5-Lane Matchups, Duo Tempo Curves, Lv.4 Combat Power) + Prod Deploy
+**Agent:** Antigravity CLI
+
+### ✅ Completed Work
+- Extended `scripts/build_macro_knowledge.py` to mine three empirical signals into `configs/macro_knowledge.json` (`265.6 KB` total):
+  - **5-Lane Pro Matchups (`lane_matchups`, 565 pairs with `>= 5` games):** Extracted from 3,535 pro games in `data/matches_draft_full.json` strictly filtered to years `>= 2025` (excluding all 2024 games and keeping Liquipedia HUD lane order `[DS_Lane, Jungle, Mid, Dragon_Lane, Roam]`), smoothed with Bayesian prior `N = 12`.
+  - **Duo Tempo Curves (`duo_tempo_curves`, 1,483 pairs with `>= 12` games):** Early (`<13m`), Mid (`13-18m`), and Late (`>=18m`) smoothed win rates across 3,535 games from 2025-2026.
+  - **Lv.4 Combat Power (`hero_lv4_power`, all 130 heroes):** Computed from exact Lv.4 stats (`base_stats + 3 * growth_rates` in `data/hero_level_stats.json`) and Lv.4 skill burst/control/sustain including Ultimate rank 1 (`data/hero_skills_full.json`).
+- Updated `src/game_plan.py` to blend `lane_matchups` (`0.65 * lane_delta + 0.35 * graph_matchup`) into lane edge evaluation, blend `duo_tempo_curves` (`* 14.0`) into `early/mid/late` tempo margins, and add Lv.4 combat power delta (`0.25 * (ally_lv4 - enemy_lv4)`) to the `first_objective` (2:00 Dragon/Dark Slayer) call while keeping Lv.1-2 `_score_hero_macro` and strict Blue/Red symmetry intact.
+- Added `test_empirical_lane_matchups_duo_tempo_and_lv4_power` in `tests/test_inbox_game_plan.py`.
+- Deployed production commit `ee9024c` to `https://minidraft.app/` (`deploy-app-1` rebuilt cleanly after `/app/db/rov_app.db.bak-20261202-r1` backup, VM sparse-checkout verified at `21` paths).
+
+### 📁 Modified Files
+- `configs/macro_knowledge.json`
+- `scripts/build_macro_knowledge.py`
+- `src/game_plan.py`
+- `tests/test_inbox_game_plan.py`
+- `docs/PRODUCTION_RELEASES.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- `python scripts/build_macro_knowledge.py` -> `3535 games: 130 curves, 82 profiles, 33 playbooks, 565 lane matchups, 1483 duo curves, 130 lv4 scores` (`265.6 KB`).
+- `ruff check --fix .` & `ruff format .` -> all checks passed.
+- `pytest -q tests/test_inbox_game_plan.py tests/test_bugfix_regressions.py --tb=short` -> `35 passed`.
+- `python .agents/skills/regression-guard/scripts/audit_regression_guard.py` -> `72/72` predictor + `3/3` combat passed.
+- Live VM `deploy-app-1`: `/health` `200`, `POST /draft/game-plan` `200`, SQLite DB intact (`users: 1201`, `billing_orders: 7`, `billing_passes: 109`), `sparse-checkout` `21` paths.
+
+---
+
 ## 📅 2026-12-01 18:27 (UTC+7) — Optional Winner on Finish Game + 9-Skill Balance Patch Update
 **Agent:** Antigravity / Claude Sonnet (with Gemini 3.1 Pro plan)
 

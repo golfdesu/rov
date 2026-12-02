@@ -418,6 +418,50 @@ def test_macro_knowledge_powers_playbooks_buff_calls_and_patch_timers():
     assert invade_th["status"] == "caution" and "บัฟฟ้า" in invade_th["detail"]
 
 
+def test_empirical_lane_matchups_duo_tempo_and_lv4_power():
+    game_plan._macro_knowledge.cache_clear()
+    knowledge = game_plan._macro_knowledge()
+    meta = knowledge["meta"]
+    assert meta["source_games"] == 3535
+    assert meta["lane_matchups_count"] >= 400
+    assert meta["duo_tempo_pairs_count"] >= 800
+    assert meta["lv4_power_heroes"] == 130
+
+    lane_matchups = knowledge["lane_matchups"]
+    assert set(lane_matchups) == set(game_plan.LANES)
+    assert lane_matchups["DS_Lane"]["Marja|Ryoma"]["games"] >= 100
+    assert lane_matchups["Jungle"]["Billow|Keera"]["games"] >= 100
+    assert all(0.0 <= score <= 10.0 for score in knowledge["hero_lv4_power"].values())
+    assert len(knowledge["hero_lv4_power"]) == 130
+
+    direct = game_plan._lookup_lane_matchup(knowledge, "Jungle", "Billow", "Keera")
+    reverse = game_plan._lookup_lane_matchup(knowledge, "Jungle", "Keera", "Billow")
+    assert direct is not None and reverse is not None
+    assert direct[1] == reverse[1]
+    assert direct[0] == pytest.approx(-reverse[0])
+
+    client = TestClient(app)
+    blue_picks = ["Ryoma", "Keera", "Lorion", "Capheny", "TeeMee"]
+    red_picks = ["Marja", "Billow", "Rouie", "Hayate", "Toro"]
+    lanes = dict(zip(blue_picks + red_picks, game_plan.LANES * 2, strict=True))
+    blue_plan = client.post(
+        "/draft/game-plan",
+        json={"blue_picks": blue_picks, "red_picks": red_picks, "pick_lanes": lanes, "perspective": "blue"},
+    ).json()
+    red_plan = client.post(
+        "/draft/game-plan",
+        json={"blue_picks": blue_picks, "red_picks": red_picks, "pick_lanes": lanes, "perspective": "red"},
+    ).json()
+
+    edge_flip = {"strong": "weak", "weak": "strong", "even": "even", "unassigned": "unassigned"}
+    assert [edge_flip[row["edge"]] for row in blue_plan["lanes"]] == [row["edge"] for row in red_plan["lanes"]]
+    adv_flip = {"ally": "enemy", "enemy": "ally", "even": "even"}
+    assert [adv_flip[t["advantage"]] for t in blue_plan["tempo"]] == [t["advantage"] for t in red_plan["tempo"]]
+    macro_flip = {"advantage": "caution", "caution": "advantage", "even": "even"}
+    for call_key in ("early_macro", "mid_late_macro"):
+        assert [macro_flip[c["status"]] for c in blue_plan[call_key]] == [c["status"] for c in red_plan[call_key]]
+
+
 def _account_client(db: UserDatabase, name: str) -> tuple[int, TestClient]:
     user = db.register_user(name, "test-password")
     client = TestClient(app, cookies={SESSION_COOKIE_NAME: db.create_session(user.id)})
