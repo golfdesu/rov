@@ -91,7 +91,7 @@ const EDGE: Record<LaneEdge, string> = {
 };
 
 const THREAT: Record<AlertKind, string> = {
-  anti_heal: "ควรออกตัดเลือด (Curse of Death / Tome of the Reaper)",
+  anti_heal: "ควรออกตัดเลือด (Curse of Death / Soul Scroll)",
   cleanse: "โรมเก็บ Cleanse ไว้ล้าง CC",
   suppress: "ระวังสกิลจับล็อก (Cleanse ล้างไม่ได้) รอให้อีกฝั่งใช้ก่อนค่อยเข้า",
   physical_defense: "ดาเมจกายภาพหนัก แนวหน้าควรเร่งเกราะกายภาพ",

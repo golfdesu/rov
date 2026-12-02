@@ -5,7 +5,7 @@
     "mid_max_min": 18,
     "prior_n": 12,
     "heroes_covered": 130,
-    "profiled_heroes": 82,
+    "profiled_heroes": 83,
     "playbooks_count": 33,
     "lane_matchups_count": 565,
     "duo_tempo_pairs_count": 1483,
@@ -13,7 +13,7 @@
   },
   "patch_rules": {
     "first_objective_min": "2:00",
-    "tower_shield_end_min": "3:00",
+    "tower_shield_end_min": "4:00",
     "objective_respawn_min": "3:00",
     "infinite_slayer_min": "8:00",
     "god_slayer_min": "15:00"
@@ -12192,6 +12192,10 @@
     "Errol": {
       "start_buff": "flex",
       "power_spike": "lv4"
+    },
+    "Evita": {
+      "mid_clear_tier": "A",
+      "power_spike": "1_item"
     },
     "Fennik": {
       "start_buff": "blue",

@@ -75,7 +75,7 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ได้เปรียบ · เล่นบุกได้": "Favored · play aggressively",
   "เสียเปรียบ · เล่นเซฟ": "Unfavored · play safe",
   "เลนยังไม่ชัด": "Lane unclear",
-  "ควรออกตัดเลือด (Curse of Death / Tome of the Reaper)": "Build anti-heal with Curse of Death or Tome of the Reaper.",
+  "ควรออกตัดเลือด (Curse of Death / Soul Scroll)": "Build anti-heal with Curse of Death or Soul Scroll.",
   "โรมเก็บ Cleanse ไว้ล้าง CC": "Support should save Cleanse for CC.",
   "ระวังสกิลจับล็อก (Cleanse ล้างไม่ได้) รอให้อีกฝั่งใช้ก่อนค่อยเข้า": "Cleanse cannot remove suppression. Wait for the enemy to use it before going in.",
   "ดาเมจกายภาพหนัก แนวหน้าควรเร่งเกราะกายภาพ": "Heavy physical damage. The frontline should build armor early.",

@@ -43,7 +43,7 @@ EDGE_THRESHOLD = 0.02
 COACH_PROMPT_VERSION = 4
 COACH_PROVIDER_TIMEOUT = 12.0
 COUNTER_ITEM_HINTS = {
-    "anti_heal": ("Curse of Death", "Tome of the Reaper"),
+    "anti_heal": ("Curse of Death", "Soul Scroll"),
     "cleanse": ("Support Cleanse item (team cleanse)", "Purify (self cleanse)"),
 }
 
@@ -576,7 +576,7 @@ def _build_early_macro(lanes: list[GamePlanLane], facts: dict[str, HeroFacts], l
     profiles = knowledge.get("hero_macro_profiles", {})
     rules = knowledge.get("patch_rules", {})
     obj_min = rules.get("first_objective_min", "2:00")
-    shield_min = rules.get("tower_shield_end_min", "3:00")
+    shield_min = rules.get("tower_shield_end_min", "4:00")
     ally_jg_buff = profiles.get(ally["Jungle"], {}).get("start_buff")
     enemy_jg_buff = profiles.get(enemy["Jungle"], {}).get("start_buff")
     invade_detail = MACRO_DETAILS["jungle_invade"][invade_status]
@@ -634,13 +634,13 @@ def _build_early_macro(lanes: list[GamePlanLane], facts: dict[str, HeroFacts], l
         objective_heroes = [ally[lane] for lane in ("Jungle", "DS_Lane", "Roam")]
     elif objective_status == "advantage":
         detail = (
-            f"ดันเวฟข้างก่อนมังกรเกิดนาที {obj_min} เมื่อได้เปรียบให้กดดันป้อมต่อหลังเกราะป้อมแตก ({shield_min})",
-            f"Push side waves before {obj_min} Dragon; convert control into tower damage once armor drops at {shield_min}.",
+            f"ดันเวฟข้างก่อนมังกรเกิดนาที {obj_min} แล้วคุมจังหวะเก็บออปเจกต์ต่อ เพื่อรอเร่งตีป้อมเมื่อเกราะป้อมหมดนาที {shield_min}",
+            f"Push side waves before {obj_min} Dragon to secure objective control, then press towers once armor drops at {shield_min}.",
         )
     elif objective_status == "caution":
         detail = (
-            f"ถ้าอีกฝั่งลงมังกรนาที {obj_min} ก่อน ให้ดันเลนหรือแลกออปเจกต์อีกฝั่งแทนการฝืนแย่ง (เกราะป้อมหมด {shield_min})",
-            f"If they start {obj_min} Dragon first, shove waves or trade cross-map instead of forcing a contest ({shield_min} armor drop).",
+            f"ถ้าอีกฝั่งลงมังกรนาที {obj_min} ก่อน ให้ดันเวฟหรือแลกออปเจกต์อีกฝั่งแทนการฝืนแย่ง แล้วค่อยกดดันป้อมช่วงเกราะป้อมหมด {shield_min}",
+            f"If they start {obj_min} Dragon first, shove waves or trade cross-map instead of forcing a contest, then pressure towers at {shield_min} armor drop.",
         )
     else:
         detail = (
