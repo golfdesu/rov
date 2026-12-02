@@ -440,6 +440,9 @@ def test_empirical_lane_matchups_duo_tempo_and_lv4_power():
     knowledge = game_plan._macro_knowledge()
     meta = knowledge["meta"]
     assert meta["source_games"] == 3535
+    assert meta["profiled_heroes"] == 130
+    assert len(knowledge["hero_macro_profiles"]) == 130
+    assert meta["playbooks_count"] == 47
     assert meta["lane_matchups_count"] >= 400
     assert meta["duo_tempo_pairs_count"] >= 800
     assert meta["lv4_power_heroes"] == 130
@@ -477,6 +480,24 @@ def test_empirical_lane_matchups_duo_tempo_and_lv4_power():
     macro_flip = {"advantage": "caution", "caution": "advantage", "even": "even"}
     for call_key in ("early_macro", "mid_late_macro"):
         assert [macro_flip[c["status"]] for c in blue_plan[call_key]] == [c["status"] for c in red_plan[call_key]]
+
+    # Eland'orr in Dragon Lane surfaces Roar early-trade & Dragon burn call while preserving symmetry.
+    el_blue = ["Ryoma", "Ormarr", "Dirak", "Eland'orr", "Aya"]
+    el_red = ["Marja", "Murad", "Lauriel", "Yorn", "Alice"]
+    el_lanes = dict(zip(el_blue + el_red, game_plan.LANES * 2, strict=True))
+    el_ally = client.post(
+        "/draft/game-plan",
+        json={"blue_picks": el_blue, "red_picks": el_red, "pick_lanes": el_lanes, "perspective": "blue", "lang": "th"},
+    ).json()
+    el_enemy = client.post(
+        "/draft/game-plan",
+        json={"blue_picks": el_blue, "red_picks": el_red, "pick_lanes": el_lanes, "perspective": "red", "lang": "en"},
+    ).json()
+    el_ally_obj = next(call for call in el_ally["early_macro"] if call["kind"] == "first_objective")
+    el_enemy_obj = next(call for call in el_enemy["early_macro"] if call["kind"] == "first_objective")
+    assert "Eland'orr" in el_ally_obj["detail"] and "หัวร้อน" in el_ally_obj["detail"]
+    assert "Eland'orr" in el_enemy_obj["detail"] and "Roar" in el_enemy_obj["detail"]
+    assert macro_flip[el_ally_obj["status"]] == el_enemy_obj["status"]
 
 
 def _account_client(db: UserDatabase, name: str) -> tuple[int, TestClient]:

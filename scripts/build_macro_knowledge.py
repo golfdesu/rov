@@ -24,6 +24,7 @@ LANES = ("DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam")
 LANE_MIN_GAMES = 5
 DUO_MIN_GAMES = 12
 LV4_SLOTS = {"Passive", "Skill 1", "Skill 2", "Ultimate"}
+EARLY_AP_LV4 = 95.0
 
 PATCH_RULES: dict[str, str] = {
     "first_objective_min": "2:00",
@@ -105,6 +106,24 @@ HERO_MACRO_PROFILES: dict[str, dict[str, str]] = {
     "Flowborn (Mage)": {"mid_clear_tier": "A", "power_spike": "1_item"},
     "Goverra": {"mid_clear_tier": "A", "power_spike": "1_item"},
     "Evita": {"mid_clear_tier": "A", "power_spike": "1_item"},
+    "Alice": {"mid_clear_tier": "A", "power_spike": "1_item"},
+    "Gildur": {"mid_clear_tier": "B", "power_spike": "1_item"},
+    "Maloch": {"mid_clear_tier": "B", "power_spike": "1_item"},
+    "Aya": {"mid_clear_tier": "C", "power_spike": "lv4"},
+    "Jinnar": {"mid_clear_tier": "A", "power_spike": "lv4"},
+    "Ishar": {"mid_clear_tier": "A", "power_spike": "lv4"},
+    "The Flash": {"mid_clear_tier": "A", "power_spike": "1_item"},
+    "Dyadia": {"mid_clear_tier": "B", "power_spike": "lv4"},
+    "Erin": {"mid_clear_tier": "A", "power_spike": "2_items"},
+    # Additional Jungle-capable & flex profiles
+    "Volkath": {"start_buff": "red", "power_spike": "lv4"},
+    "Ata": {"start_buff": "flex", "power_spike": "lv4"},
+    "Arduin": {"start_buff": "flex", "power_spike": "lv4"},
+    "Kil'Groth": {"start_buff": "red", "power_spike": "2_items"},
+    "Lu Bu": {"start_buff": "flex", "power_spike": "lv4"},
+    "Amily": {"start_buff": "flex", "power_spike": "1_item"},
+    "Zanis": {"start_buff": "blue", "power_spike": "1_item"},
+    "Max": {"start_buff": "flex", "power_spike": "lv4"},
     # Key Roam / Side spikes
     "Rouie": {"power_spike": "lv4"},
     "Dolia": {"power_spike": "lv4"},
@@ -122,6 +141,37 @@ HERO_MACRO_PROFILES: dict[str, dict[str, str]] = {
     "Capheny": {"power_spike": "2_items"},
     "Violet": {"power_spike": "2_items"},
     "Flowborn (Marksman)": {"power_spike": "2_items"},
+    # Remaining DS Lane, Dragon Lane, and Roam profiles (130/130 coverage)
+    "Allain": {"power_spike": "2_items"},
+    "Arum": {"power_spike": "lv4"},
+    "Baldum": {"power_spike": "lv2"},
+    "Bijan": {"power_spike": "lv4"},
+    "Celica": {"power_spike": "2_items"},
+    "Charlotte": {"power_spike": "lv4"},
+    "Chaugnar": {"power_spike": "lv4"},
+    "Cresht": {"power_spike": "lv4"},
+    "Grakk": {"power_spike": "lv2"},
+    "Krizzix": {"power_spike": "lv2"},
+    "Laville": {"power_spike": "2_items"},
+    "Lumburr": {"power_spike": "lv2"},
+    "Mina": {"power_spike": "lv2"},
+    "Ming": {"power_spike": "lv2"},
+    "Moren": {"power_spike": "2_items"},
+    "Mortos": {"power_spike": "lv4"},
+    "Omega": {"power_spike": "lv2"},
+    "Omen": {"power_spike": "1_item"},
+    "Qi": {"power_spike": "lv4"},
+    "Riktor": {"power_spike": "lv2"},
+    "Roxie": {"power_spike": "lv4"},
+    "Slimz": {"power_spike": "2_items"},
+    "Superman": {"power_spike": "lv2"},
+    "Teeri": {"power_spike": "2_items"},
+    "Tel'Annas": {"power_spike": "2_items"},
+    "Thorne": {"power_spike": "2_items"},
+    "Wiro": {"power_spike": "lv4"},
+    "Xeniel": {"power_spike": "lv4"},
+    "Yena": {"power_spike": "lv4"},
+    "Yorn": {"power_spike": "2_items"},
 }
 
 COMP_PLAYBOOKS: list[dict[str, Any]] = [
@@ -150,7 +200,7 @@ COMP_PLAYBOOKS: list[dict[str, Any]] = [
             "th": "เก็บสกิล 3 ของ Dolia รีเฟรชอัลติหลักในไฟต์สำคัญช่วงชิง Infinite Slayer (8:00)",
             "en": "Save Dolia's Ultimate to double-cast your key Ultimate around 8:00 Infinite Slayer fights.",
         }
-        for partner in ("Heino", "Biron", "Aoi", "Y'bneth", "Lorion")
+        for partner in ("Heino", "Biron", "Aoi", "Y'bneth", "Lorion", "Tachi", "Zata")
     ],
     *[
         {
@@ -177,7 +227,7 @@ COMP_PLAYBOOKS: list[dict[str, Any]] = [
             "th": "เดินติดตัวแบกฟาร์มเงินโบนัสให้ไวขึ้น แล้วเก็บอัลติชุบชีวิตยืนไฟต์หน้าดาร์ก",
             "en": "Shadow your carry to accelerate item gold via Passive and hold revive Ultimate for pit fights.",
         }
-        for partner in ("Capheny", "Violet", "Hayate", "Stuart")
+        for partner in ("Capheny", "Violet", "Hayate", "Stuart", "Wisp")
     ],
     *[
         {
@@ -196,6 +246,42 @@ COMP_PLAYBOOKS: list[dict[str, Any]] = [
             "en": "Run a 1-4 split push and drop Xeniel's global Ultimate onto your diver or besieged flank.",
         }
         for partner in ("Airi", "Omen", "Nakroth", "Yena")
+    ],
+    *[
+        {
+            "pair": ["Hayate", tank],
+            "kind": "protect_carry",
+            "th": "แนวหน้ายืนค้ำวงเปิดพื้นที่ให้ Hayate เก็บสแต็กแล้วไถอัลติเข้ากลางไฟต์ได้ปลอดภัย",
+            "en": "Frontline holds space and locks threats so Hayate can stack true damage and safely channel Ultimate.",
+        }
+        for tank in ("Toro", "Y'bneth", "Mina")
+    ],
+    *[
+        {
+            "pair": ["Lorion", tank],
+            "kind": "chain_control",
+            "th": "แนวหน้าเปิดล็อกจังหวะแรกให้ Lorion ยกคลื่นอัลติซ้อนคอมโบไฟต์หมู่",
+            "en": "Frontline lands the first lockdown so Lorion can layer his shockwave Ultimate onto clumped targets.",
+        }
+        for tank in ("Y'bneth", "Toro")
+    ],
+    *[
+        {
+            "pair": ["Ming", carry],
+            "kind": "protect_carry",
+            "th": "เชื่อมสาย Ming ติดตัวแบกเพื่อกดเทรดเลน Dragon และเร่งสปีดตีป้อม/มังกร",
+            "en": "Tether Ming onto your carry to win Dragon Lane trades and accelerate tower or Dragon burn.",
+        }
+        for carry in ("Capheny", "Hayate", "Stuart", "Eland'orr")
+    ],
+    *[
+        {
+            "pair": ["Eland'orr", partner],
+            "kind": "follow_up",
+            "th": "ดันจังหวะ Eland'orr (หัวร้อน) เทรดเลน Dragon ต้นเกมแล้วคุมมังกร 2:00 ก่อนอีกฝั่ง",
+            "en": "Back Eland'orr's aggressive early Dragon Lane Roar trades to secure 2:00 Dragon priority.",
+        }
+        for partner in ("Aya", "Dolia")
     ],
 ]
 
@@ -232,6 +318,13 @@ def _compute_lv4_power(
     as_pct = float(base.get("attack_speed") or 0) + 3.0 * float(growth.get("as_growth") or 0.0)
 
     bulk = (hp / 4300.0 + armor / 200.0 + mdef / 120.0) / 3.0
+    role = hero.get("primary_role")
+    secondary_role = hero.get("secondary_role")
+    ap = (
+        EARLY_AP_LV4
+        if (role == "Mage" or secondary_role == "Mage" or (role == "Support" and hero.get("attack_range") == "Ranged"))
+        else 0.0
+    )
     skill_rates: list[float] = []
     passive_rate = 0.0
     true_bonus = 0.0
@@ -268,7 +361,11 @@ def _compute_lv4_power(
         base_dmg_list = skill.get("base_damage") or [0]
         rank_idx = min(1, len(base_dmg_list) - 1) if slot in {"Skill 1", "Skill 2"} else 0
         raw_base = float(base_dmg_list[rank_idx] if base_dmg_list else 0.0)
-        total_dmg = raw_base + ad * float(scaling.get("ad_pct") or 0.0) / 100.0
+        total_dmg = (
+            raw_base
+            + ad * float(scaling.get("ad_pct") or 0.0) / 100.0
+            + ap * float(scaling.get("ap_pct") or 0.0) / 100.0
+        )
         cd_list = skill.get("cooldown") or [8]
         cd_idx = min(rank_idx, len(cd_list) - 1)
         cd = max(float(cd_list[cd_idx] if cd_list else 8.0), 3.0)

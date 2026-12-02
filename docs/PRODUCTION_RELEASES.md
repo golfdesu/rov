@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `fb9417b` (`main`: Update tower shield timer to 4:00 and Soul Scroll anti-heal item name over `ee9024c`) |
+| **Git Base Commit on VM** | `e647857` (`main`: Complete 130 hero macro profiles, 47 playbooks, early AP scaling, and Eland'orr Roar exception over `fb9417b`) |
 | **Active Frontend Bundle** | `dist-prod/assets/index-iPOJ0jX-.js` (`244.07 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-kHWOYUsQ.js` (`219.85 kB`) + `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`7.93 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`74.0 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.81796`, `win_acc = 51.69%`, Trial #31) |
-| **Last Updated** | `2026-12-02 18:51 (UTC+7)` |
+| **Last Updated** | `2026-12-02 20:02 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,15 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-02 20:02 (UTC+7) — 130 Hero Macro Profiles, Early AP Scaling & Eland'orr Roar Exception (`e647857`)
+- **Pulled & Rebuilt from `main` (`e647857`, fast-forward from `fb9417b`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261202-r3` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `e647857`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched; frontend layers cached cleanly).
+  - Upgraded `configs/macro_knowledge.json` (`130/130` hero macro profiles, `47` pro comp playbooks) and `src/game_plan.py` (`EARLY_AP_LV1_2 = 45.0` early AP scaling for Mages and ranged Supports, plus `Eland'orr` Dragon Lane `Roar` early trade & `2:00` Dragon burn callouts preserving Blue/Red symmetry).
+- **Verification:** Local `ruff check/format`, `pytest -q tests/test_inbox_game_plan.py tests/test_bugfix_regressions.py` (`35 passed`), and `audit_regression_guard.py` (`72/72` predictor + `3/3` combat) all passed. Live `https://minidraft.app/health` (`200 {"status":"healthy","model_loaded":true}`), live `POST /draft/game-plan` (`200`, `Eland'orr` `Dragon_Lane` Roar callout + `Aya + Eland'orr` playbook note), container status (`deploy-app-1`, `deploy-caddy-1`, `rov-cloudflared`), and SQLite DB integrity (`users: 1212`, `billing_orders: 7`, `billing_passes: 112`) all verified.
+- **VM Sync Policy Note:** Only production commit `e647857` was pulled on the VM; follow-up docs/script/tests commit (`scripts/build_macro_knowledge.py`, `tests/test_inbox_game_plan.py`, `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`) is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-02 18:51 (UTC+7) — Tower Shield 4:00 & Soul Scroll Hotfix (`fb9417b`)
 - **Pulled & Rebuilt from `main` (`fb9417b`, fast-forward from `ee9024c`):**

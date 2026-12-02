@@ -27,6 +27,36 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-02 19:53 (UTC+7) — Complete 130 Hero Macro Profiles, Add Early AP Scaling & Eland'orr Roar Exception
+**Agent:** Antigravity CLI
+
+### ✅ Completed Work
+- Expanded `HERO_MACRO_PROFILES` in `scripts/build_macro_knowledge.py` from `83` to all `130 / 130` heroes (`Alice`, `Gildur`, `Maloch`, `Aya`, `Volkath`, `Qi`, `Riktor`, `Yena`, `Omen`, `Baldum`, `Cresht`, `Wiro`, and all remaining Carries/Fighters/Supports) and expanded `COMP_PLAYBOOKS` from `33` to `47` pro duos (`Dolia + Tachi/Zata`, `TeeMee + Wisp`, `Hayate + Toro/Y'bneth/Mina`, `Lorion + Y'bneth/Toro`, `Ming + Capheny/Hayate/Stuart/Eland'orr`, `Eland'orr + Aya/Dolia`).
+- Added early AP scaling (`EARLY_AP_LV4 = 95.0` in `scripts/build_macro_knowledge.py`, `EARLY_AP_LV1_2 = 45.0` in `src/game_plan.py`) for Mages and ranged Supports so early waveclear and Lv.4 skirmish power account for `ap_pct` alongside `ad_pct`.
+- Added `Eland'orr` `Dragon_Lane` (`Roar` talent) early trade & fast `2:00` Dragon burn handling (`MACRO_OVERRIDES` + ally/enemy `first_objective` TH/EN callouts) in `src/game_plan.py` while keeping Blue/Red status symmetry intact.
+- Regenerated `configs/macro_knowledge.json` (`130` profiles, `47` playbooks) and extended `test_empirical_lane_matchups_duo_tempo_and_lv4_power` in `tests/test_inbox_game_plan.py`.
+- Deployed production commit `e647857` to `https://minidraft.app/` (`deploy-app-1` rebuilt cleanly after `/app/db/rov_app.db.bak-20261202-r3` backup, VM sparse-checkout verified at `21` paths) and updated `docs/PRODUCTION_RELEASES.md`.
+
+### 📁 Modified Files
+- `scripts/build_macro_knowledge.py`
+- `configs/macro_knowledge.json`
+- `src/game_plan.py`
+- `tests/test_inbox_game_plan.py`
+- `docs/PRODUCTION_RELEASES.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- `python scripts/build_macro_knowledge.py`: `130 curves, 130 profiles, 47 playbooks, 565 lane matchups, 1483 duo curves, 130 lv4 scores`.
+- `ruff check --fix . && ruff format .`: all checks passed, `157 files left unchanged`.
+- `pytest -q tests/test_inbox_game_plan.py tests/test_bugfix_regressions.py --tb=short`: `35 passed`.
+- `python .agents/skills/regression-guard/scripts/audit_regression_guard.py`: `72/72` predictor + `3/3` combat passed.
+- Live `https://minidraft.app/`: `/health` `200`, `POST /draft/game-plan` `200` (`Eland'orr` `Dragon_Lane` Roar callout + `Aya + Eland'orr` playbook), SQLite DB intact (`users: 1212`, `billing_orders: 7`, `billing_passes: 112`).
+
+### ⚠️ Open Issues / Important Notes
+- Production commit `e647857` is live on `https://minidraft.app/`; follow-up docs/script/tests commit is pushed to `origin/main` without another VM pull per sparse-checkout policy.
+
+---
+
 ## 📅 2026-12-02 18:47 (UTC+7) — Fix Tower Shield Timer (4:00), Update Soul Scroll Item Name, and Add Evita Macro Profile
 **Agent:** Antigravity CLI
 
