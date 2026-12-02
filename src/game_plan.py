@@ -49,12 +49,14 @@ COUNTER_ITEM_HINTS = {
 
 MACRO_CORE: tuple[LaneKey, ...] = ("Mid", "Jungle", "Roam")
 EARLY_SKILL_SLOTS = {"Passive", "Skill 1", "Skill 2"}
+EARLY_AP_LV1_2 = 45.0
 # Additive coaching adjustments in score points. Base scores still come from the catalog.
 MACRO_OVERRIDES: dict[str, dict[str, float]] = {
     "Dirak": {"waveclear_lv1": 1.5},
     "Natalya": {"waveclear_lv1": 1.0},
     "Ormarr": {"skirmish_lv1_2": 1.4, "invade_power": 1.8},
     "Ryoma": {"skirmish_lv1_2": 0.6, "invade_power": 1.4},
+    "Eland'orr": {"skirmish_lv1_2": 0.45, "objective_burn": 0.65},
     "Murad": {"skirmish_lv1_2": -1.25, "invade_power": -2.4},
     "Lindis": {"skirmish_lv1_2": -0.9, "invade_power": -1.8},
     "Zill": {"skirmish_lv1_2": -1.1, "invade_power": -2.0},
@@ -286,6 +288,8 @@ def _score_hero_macro(
     attack_speed = status.get("attack_speed") or base.get("attack_speed") or 0
     ranged = hero.get("attack_range") == "Ranged"
     role = hero.get("primary_role")
+    secondary_role = hero.get("secondary_role")
+    ap = EARLY_AP_LV1_2 if (role == "Mage" or secondary_role == "Mage" or (role == "Support" and ranged)) else 0.0
     bulk = (hp / 3500 + armor / 140) / 2
     waveclear = passive_clear = true_damage = hp_damage = 0.0
     active_damage = []
@@ -310,7 +314,11 @@ def _score_hero_macro(
         # Some non-damaging skills store a shield or heal in base_damage.
         if skill.get("damage_type") not in {"physical", "magic", "true", "mixed"}:
             continue
-        damage = (skill.get("base_damage") or [0])[0] + attack * float(scaling.get("ad_pct", 0)) / 100
+        damage = (
+            (skill.get("base_damage") or [0])[0]
+            + attack * float(scaling.get("ad_pct", 0)) / 100
+            + ap * float(scaling.get("ap_pct", 0)) / 100
+        )
         # Use level-one rank and a cooldown discount. Do not assume all hits land.
         cooldown = max((skill.get("cooldown") or [8])[0], 3)
         damage_rate = min(damage / 350 * (8 / cooldown) ** 0.5, 2.0)
@@ -633,20 +641,43 @@ def _build_early_macro(lanes: list[GamePlanLane], facts: dict[str, HeroFacts], l
         )
         objective_heroes = [ally[lane] for lane in ("Jungle", "DS_Lane", "Roam")]
     elif objective_status == "advantage":
-        detail = (
-            f"ดันเวฟข้างก่อนมังกรเกิดนาที {obj_min} แล้วคุมจังหวะเก็บออปเจกต์ต่อ เพื่อรอเร่งตีป้อมเมื่อเกราะป้อมหมดนาที {shield_min}",
-            f"Push side waves before {obj_min} Dragon to secure objective control, then press towers once armor drops at {shield_min}.",
-        )
+        if ally["Dragon_Lane"] == "Eland'orr":
+            detail = (
+                f"ดันเวฟ Dragon ด้วย Eland'orr (หัวร้อน) เพื่อชิงจังหวะเบิร์นมังกรนาที {obj_min} ก่อน แล้วรอเร่งตีป้อมเมื่อเกราะป้อมหมด {shield_min}",
+                f"Push Dragon Lane with Eland'orr (Roar) to burst {obj_min} Dragon early, then press towers once armor drops at {shield_min}.",
+            )
+        else:
+            detail = (
+                f"ดันเวฟข้างก่อนมังกรเกิดนาที {obj_min} แล้วคุมจังหวะเก็บออปเจกต์ต่อ เพื่อรอเร่งตีป้อมเมื่อเกราะป้อมหมดนาที {shield_min}",
+                f"Push side waves before {obj_min} Dragon to secure objective control, then press towers once armor drops at {shield_min}.",
+            )
     elif objective_status == "caution":
-        detail = (
-            f"ถ้าอีกฝั่งลงมังกรนาที {obj_min} ก่อน ให้ดันเวฟหรือแลกออปเจกต์อีกฝั่งแทนการฝืนแย่ง แล้วค่อยกดดันป้อมช่วงเกราะป้อมหมด {shield_min}",
-            f"If they start {obj_min} Dragon first, shove waves or trade cross-map instead of forcing a contest, then pressure towers at {shield_min} armor drop.",
-        )
+        if enemy["Dragon_Lane"] == "Eland'orr":
+            detail = (
+                f"ระวัง Eland'orr (หัวร้อน) เทรดและเบิร์นมังกรนาที {obj_min} เร็ว ถ้าอีกฝั่งลงก่อนให้ดันเวฟหรือแลกออปเจกต์อีกฝั่ง แล้วค่อยกดดันป้อมช่วงเกราะป้อมหมด {shield_min}",
+                f"Watch Eland'orr's Roar trades and fast {obj_min} Dragon burn. If they start first, shove waves or trade cross-map, then pressure towers at {shield_min} armor drop.",
+            )
+        else:
+            detail = (
+                f"ถ้าอีกฝั่งลงมังกรนาที {obj_min} ก่อน ให้ดันเวฟหรือแลกออปเจกต์อีกฝั่งแทนการฝืนแย่ง แล้วค่อยกดดันป้อมช่วงเกราะป้อมหมด {shield_min}",
+                f"If they start {obj_min} Dragon first, shove waves or trade cross-map instead of forcing a contest, then pressure towers at {shield_min} armor drop.",
+            )
     else:
-        detail = (
-            f"ดูว่าเลนไหนดันเวฟได้ก่อนนาที {obj_min} แล้วให้ป่ากับโรมเดินไปฝั่งนั้นก่อนเริ่มออปเจกต์",
-            f"Play toward the lane that pushes first around {obj_min}. Move jungle and support there before starting.",
-        )
+        if ally["Dragon_Lane"] == "Eland'orr":
+            detail = (
+                f"ใช้จังหวะ Eland'orr (หัวร้อน) ชิงเทรดเลน Dragon ก่อนนาที {obj_min} แล้วดึงป่ากับโรมมาคุมโซนเปิดมังกร",
+                f"Use Eland'orr's Roar trade window in Dragon Lane before {obj_min}, then bring jungle and support to secure the pit.",
+            )
+        elif enemy["Dragon_Lane"] == "Eland'orr":
+            detail = (
+                f"ระวัง Eland'orr (หัวร้อน) เทรดเลน Dragon ก่อนนาที {obj_min} ให้ป่ากับโรมเช็กฝั่งมังกรก่อนเริ่มออปเจกต์",
+                f"Watch Eland'orr's Roar trade window in Dragon Lane before {obj_min}; bring jungle and support toward Dragon before starting.",
+            )
+        else:
+            detail = (
+                f"ดูว่าเลนไหนดันเวฟได้ก่อนนาที {obj_min} แล้วให้ป่ากับโรมเดินไปฝั่งนั้นก่อนเริ่มออปเจกต์",
+                f"Play toward the lane that pushes first around {obj_min}. Move jungle and support there before starting.",
+            )
     add("first_objective", objective_status, detail, objective_heroes)
     return calls
 

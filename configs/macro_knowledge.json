@@ -5,8 +5,8 @@
     "mid_max_min": 18,
     "prior_n": 12,
     "heroes_covered": 130,
-    "profiled_heroes": 83,
-    "playbooks_count": 33,
+    "profiled_heroes": 130,
+    "playbooks_count": 47,
     "lane_matchups_count": 565,
     "duo_tempo_pairs_count": 1483,
     "lv4_power_heroes": 130
@@ -802,24 +802,24 @@
   },
   "hero_lv4_power": {
     "Airi": 7.318,
-    "Aleister": 5.365,
-    "Alice": 6.197,
+    "Aleister": 5.869,
+    "Alice": 6.578,
     "Allain": 6.324,
     "Amily": 5.335,
-    "Annette": 5.494,
+    "Annette": 5.685,
     "Aoi": 6.791,
     "Arduin": 8.616,
     "Arum": 7.013,
     "Astrid": 5.89,
     "Ata": 5.599,
-    "Aya": 4.12,
-    "Azzen'Ka": 6.294,
+    "Aya": 4.206,
+    "Azzen'Ka": 6.788,
     "Baldum": 6.41,
     "Bijan": 6.603,
     "Billow": 6.924,
     "Biron": 6.03,
     "Bolt Baron": 6.046,
-    "Bonnie": 5.814,
+    "Bonnie": 6.183,
     "Bright": 6.085,
     "Butterfly": 6.878,
     "Capheny": 4.702,
@@ -827,73 +827,73 @@
     "Charlotte": 4.42,
     "Chaugnar": 6.136,
     "Cresht": 7.134,
-    "D'Arcy": 7.213,
+    "D'Arcy": 7.796,
     "Dextra": 5.428,
-    "Diao Chan": 7.039,
-    "Dirak": 4.318,
-    "Dolia": 4.185,
-    "Dyadia": 5.785,
+    "Diao Chan": 7.537,
+    "Dirak": 4.481,
+    "Dolia": 4.242,
+    "Dyadia": 5.975,
     "Edras": 6.443,
     "Eland'orr": 6.32,
     "Elsu": 8.508,
     "Enzo": 5.913,
     "Erin": 5.188,
     "Errol": 8.38,
-    "Evita": 4.714,
+    "Evita": 4.949,
     "Fennik": 5.017,
     "Florentino": 6.243,
-    "Flowborn (Mage)": 5.943,
+    "Flowborn (Mage)": 6.162,
     "Flowborn (Marksman)": 6.126,
-    "Gildur": 6.06,
-    "Goverra": 3.993,
+    "Gildur": 6.537,
+    "Goverra": 4.162,
     "Grakk": 7.842,
     "Hayate": 4.248,
-    "Heino": 5.911,
-    "Helen": 4.736,
-    "Iggy": 7.271,
-    "Ignis": 7.845,
-    "Ilumia": 6.446,
-    "Ishar": 5.294,
-    "Jinnar": 6.133,
-    "Kahlii": 4.697,
+    "Heino": 6.36,
+    "Helen": 4.855,
+    "Iggy": 7.569,
+    "Ignis": 8.404,
+    "Ilumia": 6.847,
+    "Ishar": 5.674,
+    "Jinnar": 6.549,
+    "Kahlii": 4.976,
     "Kaine": 7.294,
-    "Keera": 4.907,
+    "Keera": 5.222,
     "Kil'Groth": 4.968,
     "Kriknak": 7.72,
-    "Krixi": 6.605,
-    "Krizzix": 5.397,
-    "Lauriel": 4.968,
+    "Krixi": 7.127,
+    "Krizzix": 5.664,
+    "Lauriel": 5.482,
     "Laville": 6.926,
-    "Liliana": 8.132,
+    "Liliana": 8.692,
     "Lindis": 7.306,
-    "Lorion": 7.264,
+    "Lorion": 7.646,
     "Lu Bu": 5.819,
     "Lumburr": 7.223,
     "Maloch": 8.618,
-    "Marja": 4.607,
+    "Marja": 4.809,
     "Max": 6.851,
-    "Mganga": 5.173,
+    "Mganga": 5.508,
     "Mina": 6.331,
-    "Ming": 5.91,
+    "Ming": 6.461,
     "Moren": 4.695,
     "Mortos": 6.237,
     "Murad": 5.859,
     "Nakroth": 6.334,
-    "Natalya": 5.83,
+    "Natalya": 5.992,
     "Omega": 5.697,
     "Omen": 6.482,
     "Ormarr": 6.882,
-    "Paine": 7.008,
-    "Preyta": 5.448,
+    "Paine": 7.529,
+    "Preyta": 5.817,
     "Qi": 7.019,
     "Quillen": 4.685,
-    "Raz": 9.863,
+    "Raz": 10.0,
     "Riktor": 5.487,
-    "Rouie": 5.072,
+    "Rouie": 5.245,
     "Rourke": 6.479,
     "Roxie": 5.196,
     "Ryoma": 8.089,
-    "Sephera": 6.914,
+    "Sephera": 7.282,
     "Sinestrea": 5.901,
     "Skud": 7.449,
     "Slimz": 4.987,
@@ -906,12 +906,12 @@
     "Teeri": 5.249,
     "Tel'Annas": 7.587,
     "Thane": 7.104,
-    "The Flash": 5.881,
+    "The Flash": 6.132,
     "Thorne": 4.307,
     "Toro": 5.56,
-    "Tulen": 6.42,
+    "Tulen": 6.927,
     "Valhein": 7.169,
-    "Veera": 7.053,
+    "Veera": 7.664,
     "Veres": 8.059,
     "Violet": 7.258,
     "Volkath": 7.003,
@@ -924,11 +924,11 @@
     "Yan": 7.422,
     "Yena": 7.093,
     "Yorn": 7.284,
-    "Yue": 6.325,
+    "Yue": 6.728,
     "Zanis": 8.16,
-    "Zata": 5.647,
+    "Zata": 6.008,
     "Zephys": 8.046,
-    "Zill": 6.111,
+    "Zill": 6.638,
     "Zip": 6.401,
     "Zuka": 7.787
   },
@@ -12113,6 +12113,17 @@
       "mid_clear_tier": "A",
       "power_spike": "lv4"
     },
+    "Alice": {
+      "mid_clear_tier": "A",
+      "power_spike": "1_item"
+    },
+    "Allain": {
+      "power_spike": "2_items"
+    },
+    "Amily": {
+      "start_buff": "flex",
+      "power_spike": "1_item"
+    },
     "Annette": {
       "power_spike": "lv4"
     },
@@ -12120,13 +12131,34 @@
       "start_buff": "blue",
       "power_spike": "lv4"
     },
+    "Arduin": {
+      "start_buff": "flex",
+      "power_spike": "lv4"
+    },
+    "Arum": {
+      "power_spike": "lv4"
+    },
     "Astrid": {
       "start_buff": "flex",
       "power_spike": "1_item"
     },
+    "Ata": {
+      "start_buff": "flex",
+      "power_spike": "lv4"
+    },
+    "Aya": {
+      "mid_clear_tier": "C",
+      "power_spike": "lv4"
+    },
     "Azzen'Ka": {
       "mid_clear_tier": "A",
       "power_spike": "1_item"
+    },
+    "Baldum": {
+      "power_spike": "lv2"
+    },
+    "Bijan": {
+      "power_spike": "lv4"
     },
     "Billow": {
       "start_buff": "blue",
@@ -12155,6 +12187,18 @@
     "Capheny": {
       "power_spike": "2_items"
     },
+    "Celica": {
+      "power_spike": "2_items"
+    },
+    "Charlotte": {
+      "power_spike": "lv4"
+    },
+    "Chaugnar": {
+      "power_spike": "lv4"
+    },
+    "Cresht": {
+      "power_spike": "lv4"
+    },
     "D'Arcy": {
       "mid_clear_tier": "A",
       "power_spike": "1_item"
@@ -12174,6 +12218,10 @@
     "Dolia": {
       "power_spike": "lv4"
     },
+    "Dyadia": {
+      "mid_clear_tier": "B",
+      "power_spike": "lv4"
+    },
     "Edras": {
       "start_buff": "flex",
       "power_spike": "lv4"
@@ -12188,6 +12236,10 @@
     "Enzo": {
       "start_buff": "blue",
       "power_spike": "lv4"
+    },
+    "Erin": {
+      "mid_clear_tier": "A",
+      "power_spike": "2_items"
     },
     "Errol": {
       "start_buff": "flex",
@@ -12212,9 +12264,16 @@
     "Flowborn (Marksman)": {
       "power_spike": "2_items"
     },
+    "Gildur": {
+      "mid_clear_tier": "B",
+      "power_spike": "1_item"
+    },
     "Goverra": {
       "mid_clear_tier": "A",
       "power_spike": "1_item"
+    },
+    "Grakk": {
+      "power_spike": "lv2"
     },
     "Hayate": {
       "power_spike": "2_items"
@@ -12238,6 +12297,14 @@
       "mid_clear_tier": "A",
       "power_spike": "1_item"
     },
+    "Ishar": {
+      "mid_clear_tier": "A",
+      "power_spike": "lv4"
+    },
+    "Jinnar": {
+      "mid_clear_tier": "A",
+      "power_spike": "lv4"
+    },
     "Kahlii": {
       "mid_clear_tier": "S",
       "power_spike": "2_items"
@@ -12250,6 +12317,10 @@
       "start_buff": "blue",
       "power_spike": "lv4"
     },
+    "Kil'Groth": {
+      "start_buff": "red",
+      "power_spike": "2_items"
+    },
     "Kriknak": {
       "start_buff": "blue",
       "power_spike": "lv4"
@@ -12258,8 +12329,14 @@
       "mid_clear_tier": "S",
       "power_spike": "lv4"
     },
+    "Krizzix": {
+      "power_spike": "lv2"
+    },
     "Lauriel": {
       "mid_clear_tier": "A",
+      "power_spike": "2_items"
+    },
+    "Laville": {
       "power_spike": "2_items"
     },
     "Liliana": {
@@ -12274,13 +12351,40 @@
       "mid_clear_tier": "S",
       "power_spike": "lv4"
     },
+    "Lu Bu": {
+      "start_buff": "flex",
+      "power_spike": "lv4"
+    },
+    "Lumburr": {
+      "power_spike": "lv2"
+    },
+    "Maloch": {
+      "mid_clear_tier": "B",
+      "power_spike": "1_item"
+    },
     "Marja": {
       "mid_clear_tier": "A",
       "power_spike": "1_item"
     },
+    "Max": {
+      "start_buff": "flex",
+      "power_spike": "lv4"
+    },
     "Mganga": {
       "mid_clear_tier": "S",
       "power_spike": "lv2"
+    },
+    "Mina": {
+      "power_spike": "lv2"
+    },
+    "Ming": {
+      "power_spike": "lv2"
+    },
+    "Moren": {
+      "power_spike": "2_items"
+    },
+    "Mortos": {
+      "power_spike": "lv4"
     },
     "Murad": {
       "start_buff": "blue",
@@ -12294,6 +12398,12 @@
       "mid_clear_tier": "S",
       "power_spike": "lv2"
     },
+    "Omega": {
+      "power_spike": "lv2"
+    },
+    "Omen": {
+      "power_spike": "1_item"
+    },
     "Ormarr": {
       "power_spike": "lv2"
     },
@@ -12305,6 +12415,9 @@
       "mid_clear_tier": "S",
       "power_spike": "1_item"
     },
+    "Qi": {
+      "power_spike": "lv4"
+    },
     "Quillen": {
       "start_buff": "red",
       "power_spike": "1_item"
@@ -12313,11 +12426,17 @@
       "mid_clear_tier": "S",
       "power_spike": "lv4"
     },
+    "Riktor": {
+      "power_spike": "lv2"
+    },
     "Rouie": {
       "power_spike": "lv4"
     },
     "Rourke": {
       "start_buff": "red",
+      "power_spike": "lv4"
+    },
+    "Roxie": {
       "power_spike": "lv4"
     },
     "Ryoma": {
@@ -12336,9 +12455,15 @@
       "start_buff": "red",
       "power_spike": "lv4"
     },
+    "Slimz": {
+      "power_spike": "2_items"
+    },
     "Stuart": {
       "start_buff": "red",
       "power_spike": "1_item"
+    },
+    "Superman": {
+      "power_spike": "lv2"
     },
     "Taara": {
       "start_buff": "red",
@@ -12355,8 +12480,21 @@
     "TeeMee": {
       "power_spike": "lv4"
     },
+    "Teeri": {
+      "power_spike": "2_items"
+    },
+    "Tel'Annas": {
+      "power_spike": "2_items"
+    },
     "Thane": {
       "power_spike": "lv2"
+    },
+    "The Flash": {
+      "mid_clear_tier": "A",
+      "power_spike": "1_item"
+    },
+    "Thorne": {
+      "power_spike": "2_items"
     },
     "Toro": {
       "power_spike": "lv4"
@@ -12380,6 +12518,13 @@
     "Violet": {
       "power_spike": "2_items"
     },
+    "Volkath": {
+      "start_buff": "red",
+      "power_spike": "lv4"
+    },
+    "Wiro": {
+      "power_spike": "lv4"
+    },
     "Wisp": {
       "start_buff": "red",
       "power_spike": "2_items"
@@ -12392,6 +12537,9 @@
       "start_buff": "red",
       "power_spike": "2_items"
     },
+    "Xeniel": {
+      "power_spike": "lv4"
+    },
     "Y'bneth": {
       "power_spike": "lv4"
     },
@@ -12399,8 +12547,18 @@
       "start_buff": "blue",
       "power_spike": "2_items"
     },
+    "Yena": {
+      "power_spike": "lv4"
+    },
+    "Yorn": {
+      "power_spike": "2_items"
+    },
     "Yue": {
       "mid_clear_tier": "S",
+      "power_spike": "1_item"
+    },
+    "Zanis": {
+      "start_buff": "blue",
       "power_spike": "1_item"
     },
     "Zata": {
@@ -12534,6 +12692,24 @@
     },
     {
       "pair": [
+        "Dolia",
+        "Tachi"
+      ],
+      "kind": "coordinate",
+      "th": "เก็บสกิล 3 ของ Dolia รีเฟรชอัลติหลักในไฟต์สำคัญช่วงชิง Infinite Slayer (8:00)",
+      "en": "Save Dolia's Ultimate to double-cast your key Ultimate around 8:00 Infinite Slayer fights."
+    },
+    {
+      "pair": [
+        "Dolia",
+        "Zata"
+      ],
+      "kind": "coordinate",
+      "th": "เก็บสกิล 3 ของ Dolia รีเฟรชอัลติหลักในไฟต์สำคัญช่วงชิง Infinite Slayer (8:00)",
+      "en": "Save Dolia's Ultimate to double-cast your key Ultimate around 8:00 Infinite Slayer fights."
+    },
+    {
+      "pair": [
         "Aya",
         "Taara"
       ],
@@ -12651,6 +12827,15 @@
     },
     {
       "pair": [
+        "TeeMee",
+        "Wisp"
+      ],
+      "kind": "protect_carry",
+      "th": "เดินติดตัวแบกฟาร์มเงินโบนัสให้ไวขึ้น แล้วเก็บอัลติชุบชีวิตยืนไฟต์หน้าดาร์ก",
+      "en": "Shadow your carry to accelerate item gold via Passive and hold revive Ultimate for pit fights."
+    },
+    {
+      "pair": [
         "Helen",
         "Taara"
       ],
@@ -12720,6 +12905,105 @@
       "kind": "follow_up",
       "th": "เล่นแผน 1-4 แยกดันเลนไกล แล้วให้ Xeniel ใช้อัลติวาร์ปลงช่วยเปิดหรือกันไฟต์",
       "en": "Run a 1-4 split push and drop Xeniel's global Ultimate onto your diver or besieged flank."
+    },
+    {
+      "pair": [
+        "Hayate",
+        "Toro"
+      ],
+      "kind": "protect_carry",
+      "th": "แนวหน้ายืนค้ำวงเปิดพื้นที่ให้ Hayate เก็บสแต็กแล้วไถอัลติเข้ากลางไฟต์ได้ปลอดภัย",
+      "en": "Frontline holds space and locks threats so Hayate can stack true damage and safely channel Ultimate."
+    },
+    {
+      "pair": [
+        "Hayate",
+        "Y'bneth"
+      ],
+      "kind": "protect_carry",
+      "th": "แนวหน้ายืนค้ำวงเปิดพื้นที่ให้ Hayate เก็บสแต็กแล้วไถอัลติเข้ากลางไฟต์ได้ปลอดภัย",
+      "en": "Frontline holds space and locks threats so Hayate can stack true damage and safely channel Ultimate."
+    },
+    {
+      "pair": [
+        "Hayate",
+        "Mina"
+      ],
+      "kind": "protect_carry",
+      "th": "แนวหน้ายืนค้ำวงเปิดพื้นที่ให้ Hayate เก็บสแต็กแล้วไถอัลติเข้ากลางไฟต์ได้ปลอดภัย",
+      "en": "Frontline holds space and locks threats so Hayate can stack true damage and safely channel Ultimate."
+    },
+    {
+      "pair": [
+        "Lorion",
+        "Y'bneth"
+      ],
+      "kind": "chain_control",
+      "th": "แนวหน้าเปิดล็อกจังหวะแรกให้ Lorion ยกคลื่นอัลติซ้อนคอมโบไฟต์หมู่",
+      "en": "Frontline lands the first lockdown so Lorion can layer his shockwave Ultimate onto clumped targets."
+    },
+    {
+      "pair": [
+        "Lorion",
+        "Toro"
+      ],
+      "kind": "chain_control",
+      "th": "แนวหน้าเปิดล็อกจังหวะแรกให้ Lorion ยกคลื่นอัลติซ้อนคอมโบไฟต์หมู่",
+      "en": "Frontline lands the first lockdown so Lorion can layer his shockwave Ultimate onto clumped targets."
+    },
+    {
+      "pair": [
+        "Ming",
+        "Capheny"
+      ],
+      "kind": "protect_carry",
+      "th": "เชื่อมสาย Ming ติดตัวแบกเพื่อกดเทรดเลน Dragon และเร่งสปีดตีป้อม/มังกร",
+      "en": "Tether Ming onto your carry to win Dragon Lane trades and accelerate tower or Dragon burn."
+    },
+    {
+      "pair": [
+        "Ming",
+        "Hayate"
+      ],
+      "kind": "protect_carry",
+      "th": "เชื่อมสาย Ming ติดตัวแบกเพื่อกดเทรดเลน Dragon และเร่งสปีดตีป้อม/มังกร",
+      "en": "Tether Ming onto your carry to win Dragon Lane trades and accelerate tower or Dragon burn."
+    },
+    {
+      "pair": [
+        "Ming",
+        "Stuart"
+      ],
+      "kind": "protect_carry",
+      "th": "เชื่อมสาย Ming ติดตัวแบกเพื่อกดเทรดเลน Dragon และเร่งสปีดตีป้อม/มังกร",
+      "en": "Tether Ming onto your carry to win Dragon Lane trades and accelerate tower or Dragon burn."
+    },
+    {
+      "pair": [
+        "Ming",
+        "Eland'orr"
+      ],
+      "kind": "protect_carry",
+      "th": "เชื่อมสาย Ming ติดตัวแบกเพื่อกดเทรดเลน Dragon และเร่งสปีดตีป้อม/มังกร",
+      "en": "Tether Ming onto your carry to win Dragon Lane trades and accelerate tower or Dragon burn."
+    },
+    {
+      "pair": [
+        "Eland'orr",
+        "Aya"
+      ],
+      "kind": "follow_up",
+      "th": "ดันจังหวะ Eland'orr (หัวร้อน) เทรดเลน Dragon ต้นเกมแล้วคุมมังกร 2:00 ก่อนอีกฝั่ง",
+      "en": "Back Eland'orr's aggressive early Dragon Lane Roar trades to secure 2:00 Dragon priority."
+    },
+    {
+      "pair": [
+        "Eland'orr",
+        "Dolia"
+      ],
+      "kind": "follow_up",
+      "th": "ดันจังหวะ Eland'orr (หัวร้อน) เทรดเลน Dragon ต้นเกมแล้วคุมมังกร 2:00 ก่อนอีกฝั่ง",
+      "en": "Back Eland'orr's aggressive early Dragon Lane Roar trades to secure 2:00 Dragon priority."
     }
   ]
 }
