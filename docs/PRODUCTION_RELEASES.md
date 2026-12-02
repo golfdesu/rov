@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `ee9024c` (`main`: Empirical 5-lane pro matchups, duo tempo curves, and Lv.4 combat power in Game Plan over `b852c3b` announcement popup) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-D1qkk8Xh.js` (`244.07 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-CsggX4Jv.js` (`219.86 kB`) + `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `fb9417b` (`main`: Update tower shield timer to 4:00 and Soul Scroll anti-heal item name over `ee9024c`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-iPOJ0jX-.js` (`244.07 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-kHWOYUsQ.js` (`219.85 kB`) + `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`7.93 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`74.0 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.81796`, `win_acc = 51.69%`, Trial #31) |
-| **Last Updated** | `2026-12-02 12:27 (UTC+7)` |
+| **Last Updated** | `2026-12-02 18:51 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,16 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-02 18:51 (UTC+7) — Tower Shield 4:00 & Soul Scroll Hotfix (`fb9417b`)
+- **Pulled & Rebuilt from `main` (`fb9417b`, fast-forward from `ee9024c`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261202-r2` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `fb9417b`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - Updated `configs/macro_knowledge.json` (`tower_shield_end_min: "4:00"`, `83` profiles including `Evita`) and `src/game_plan.py` (`4:00` fallback + aligned `2:00` Dragon vs `4:00` tower armor drop copy), and updated `"Tome of the Reaper"` to `"Soul Scroll"` across `src/game_plan.py`, `DraftGamePlanPanel.tsx`, and `englishMessages.ts`.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-iPOJ0jX-.js` (`244.07 kB`), `DraftGamePlanPanel-ChrxO7pK.js` (`11.08 kB`), `englishMessages-kHWOYUsQ.js` (`219.85 kB`), and `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`).
+- **Verification:** Local `ruff check/format`, `pytest -q tests/test_inbox_game_plan.py tests/test_bugfix_regressions.py` (`35 passed`), `oxlint` (`0` errors/warnings), `tsc -b && vite build`, and `audit_copy_i18n.py` (`[PASS]`). Live `https://minidraft.app/health` (`200 {"status":"healthy","model_loaded":true}`), live `POST /draft/game-plan` (`200`, `4:00` armor drop), live HTML bundle (`index-iPOJ0jX-.js`), container status (`deploy-app-1`, `deploy-caddy-1`, `rov-cloudflared`), and SQLite DB integrity (`users: 1211`, `billing_orders: 7`, `billing_passes: 112`) all verified.
+- **VM Sync Policy Note:** Only production commit `fb9417b` was pulled on the VM; follow-up docs/script/tests commit (`scripts/build_macro_knowledge.py`, `tests/test_inbox_game_plan.py`, `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`) is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-02 12:27 (UTC+7) — Empirical Macro Signals (`ee9024c`)
 - **Pulled & Rebuilt from `main` (`ee9024c`, fast-forward from `b852c3b`):**

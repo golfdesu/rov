@@ -374,6 +374,7 @@ def test_macro_knowledge_powers_playbooks_buff_calls_and_patch_timers():
     knowledge = game_plan._macro_knowledge()
     assert len(knowledge["hero_tempo_curves"]) == 130
     assert knowledge["patch_rules"]["first_objective_min"] == "2:00"
+    assert knowledge["patch_rules"]["tower_shield_end_min"] == "4:00"
     assert knowledge["patch_rules"]["infinite_slayer_min"] == "8:00"
     assert knowledge["hero_macro_profiles"]["Nakroth"]["start_buff"] == "blue"
     assert knowledge["comp_playbooks"]
@@ -401,6 +402,22 @@ def test_macro_knowledge_powers_playbooks_buff_calls_and_patch_timers():
     assert invade_en["status"] == "advantage" and "Blue" in invade_en["detail"]
     first_obj_en = next(call for call in en_plan["early_macro"] if call["kind"] == "first_objective")
     assert "2:00" in first_obj_en["detail"]
+    caution_bp = ["Ryoma", "Ormarr", "Dirak", "Valhein", "TeeMee"]
+    caution_rp = ["Marja", "Murad", "Lauriel", "Hayate", "Alice"]
+    caution_lanes = dict(zip(caution_bp + caution_rp, game_plan.LANES * 2, strict=True))
+    caution_th = client.post(
+        "/draft/game-plan",
+        json={
+            "blue_picks": caution_bp,
+            "red_picks": caution_rp,
+            "pick_lanes": caution_lanes,
+            "perspective": "red",
+            "lang": "th",
+        },
+    ).json()
+    caution_obj = next(call for call in caution_th["early_macro"] if call["kind"] == "first_objective")
+    assert caution_obj["status"] == "caution"
+    assert "4:00" in caution_obj["detail"] and "3:00" not in caution_obj["detail"]
     late_obj_en = next(call for call in en_plan["mid_late_macro"] if call["kind"] == "objective_setup")
     assert "8:00" in late_obj_en["detail"]
 
@@ -678,7 +695,7 @@ def test_coach_access_grounding_and_cache(coach_setup, monkeypatch):
         "first_objective",
     ]
     assert sent_facts["counter_item_hints"] == {
-        "anti_heal": ["Curse of Death", "Tome of the Reaper"],
+        "anti_heal": ["Curse of Death", "Soul Scroll"],
         "cleanse": ["Support Cleanse item (team cleanse)", "Purify (self cleanse)"],
     }
     assert set(sent_facts["counter_item_hints"]) <= {alert["kind"] for alert in sent_facts["alerts"]}

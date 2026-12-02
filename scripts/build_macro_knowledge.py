@@ -27,7 +27,7 @@ LV4_SLOTS = {"Passive", "Skill 1", "Skill 2", "Ultimate"}
 
 PATCH_RULES: dict[str, str] = {
     "first_objective_min": "2:00",
-    "tower_shield_end_min": "3:00",
+    "tower_shield_end_min": "4:00",
     "objective_respawn_min": "3:00",
     "infinite_slayer_min": "8:00",
     "god_slayer_min": "15:00",
@@ -104,6 +104,7 @@ HERO_MACRO_PROFILES: dict[str, dict[str, str]] = {
     "D'Arcy": {"mid_clear_tier": "A", "power_spike": "1_item"},
     "Flowborn (Mage)": {"mid_clear_tier": "A", "power_spike": "1_item"},
     "Goverra": {"mid_clear_tier": "A", "power_spike": "1_item"},
+    "Evita": {"mid_clear_tier": "A", "power_spike": "1_item"},
     # Key Roam / Side spikes
     "Rouie": {"power_spike": "lv4"},
     "Dolia": {"power_spike": "lv4"},

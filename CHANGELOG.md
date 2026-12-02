@@ -27,6 +27,62 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-02 18:47 (UTC+7) — Fix Tower Shield Timer (4:00), Update Soul Scroll Item Name, and Add Evita Macro Profile
+**Agent:** Antigravity CLI
+
+### ✅ Completed Work
+- Corrected `tower_shield_end_min` from `"3:00"` to `"4:00"` in `scripts/build_macro_knowledge.py`, `src/game_plan.py` fallback, and regenerated `configs/macro_knowledge.json` (`3535 games: 130 curves, 83 profiles, 33 playbooks, 565 lane matchups, 1483 duo curves, 130 lv4 scores`).
+- Updated `first_objective` (`2:00` Dragon vs `4:00` tower armor drop) TH/EN copy in `src/game_plan.py` so early cross-map trades and post-4:00 tower pushes align with actual RoV timers.
+- Replaced the legacy item name `"Tome of the Reaper"` with `"Soul Scroll"` across `src/game_plan.py` (`COUNTER_ITEM_HINTS`), `frontend/src/components/DraftGamePlanPanel.tsx` (`THREAT`), `frontend/src/i18n/englishMessages.ts`, and `tests/test_inbox_game_plan.py`.
+- Added `Evita` (`mid_clear_tier: "A"`, `power_spike: "1_item"`) to `HERO_MACRO_PROFILES` in `scripts/build_macro_knowledge.py`.
+- Extended `test_macro_knowledge_powers_playbooks_buff_calls_and_patch_timers` in `tests/test_inbox_game_plan.py` to assert `"4:00"` tower shield timing.
+- Deployed production commit `fb9417b` to `https://minidraft.app/` (`deploy-app-1` rebuilt cleanly after `/app/db/rov_app.db.bak-20261202-r2` backup, VM sparse-checkout verified at `21` paths) and updated `docs/PRODUCTION_RELEASES.md`.
+
+### 📁 Modified Files
+- `scripts/build_macro_knowledge.py`
+- `configs/macro_knowledge.json`
+- `src/game_plan.py`
+- `frontend/src/components/DraftGamePlanPanel.tsx`
+- `frontend/src/i18n/englishMessages.ts`
+- `tests/test_inbox_game_plan.py`
+- `docs/PRODUCTION_RELEASES.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- `python scripts/build_macro_knowledge.py`: regenerated `configs/macro_knowledge.json` (`83` profiles).
+- `ruff check --fix . && ruff format .`: all checks passed, `157 files left unchanged`.
+- `pytest -q tests/test_inbox_game_plan.py tests/test_bugfix_regressions.py --tb=short`: `35 passed`.
+- `cd frontend && npm run lint && npm run build`: `oxlint` `0 warnings and 0 errors`; `tsc -b && vite build` succeeded.
+- `python .agents/skills/frontend-e2e-inspector/scripts/audit_copy_i18n.py`: `[PASS]`.
+- Live `https://minidraft.app/`: `/health` `200`, `POST /draft/game-plan` `200` (`4:00` armor drop), bundle `index-iPOJ0jX-.js` live, SQLite DB intact (`users: 1211`, `billing_orders: 7`, `billing_passes: 112`).
+
+### ⚠️ Open Issues / Important Notes
+- Production commit `fb9417b` is live on `https://minidraft.app/`; follow-up docs/script/tests commit is pushed to `origin/main` without another VM pull per sparse-checkout policy.
+
+---
+
+## 📅 2026-12-02 12:41 (UTC+7) — Add Vietnam (AOG) & Taiwan (GCS) Expansion Plan to Roadmap
+**Agent:** Antigravity CLI
+
+### ✅ Completed Work
+- Added **Section 14 (Vietnam & Taiwan Expansion)** and updated the Progress Overview in `docs/ROADMAP.md`, covering:
+  - Leveraging existing AOG (Vietnam) and GCS (Taiwan) pro match & model coverage without switching titles.
+  - Phase 1 international Stripe Checkout updates (`card`, Apple Pay / Google Pay, multi-currency/Adaptive Pricing alongside `promptpay`, and relaxing `thb`/`promptpay`-only checks in `src/billing.py`).
+  - Phase 2 Vietnam local-payment bridge (Redeem / Pass Codes via `BillingPass.source = "manual"`, or future aggregator/MoR evaluation for local wallets and cross-border digital VAT).
+  - Frontend localization (`vi`, `zh-TW` in `frontend/src/i18n/language.ts`) and per-server display-name alias mapping for heroes, items, and skills while keeping canonical backend IDs unchanged.
+
+### 📁 Modified Files
+- `docs/ROADMAP.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Verified formatting, English-only documentation compliance, and referenced symbol paths (`src/billing.py`, `frontend/src/i18n/language.ts`) directly against the repository.
+
+### ⚠️ Open Issues / Important Notes
+- Docs-only change; per `AGENTS.md` Rule 9, `docs/PRODUCTION_RELEASES.md` and the production VM were not touched.
+
+---
+
 ## 📅 2026-12-02 12:27 (UTC+7) — Empirical Macro Signals (5-Lane Matchups, Duo Tempo Curves, Lv.4 Combat Power) + Prod Deploy
 **Agent:** Antigravity CLI
 
