@@ -98,7 +98,7 @@ export function FinishGameModal({
                 onClick={() => save(false)}
                 className="min-h-10 min-w-0 flex-1 border border-gold bg-gold px-2 font-display text-sm font-bold text-bg transition-colors hover:bg-gold/85 focus-visible:outline-2 focus-visible:outline-gold"
               >
-                {t("บันทึก")}
+                {t("บันทึกเกม {0}", gameNumber)}
               </button>
               {gameNumber < 7 && (
                 <button
@@ -106,7 +106,7 @@ export function FinishGameModal({
                   onClick={() => save(true)}
                   className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 border border-line-strong bg-panel px-2 font-display text-sm font-bold text-ink transition-colors hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
                 >
-                  {t("บันทึกแล้วไปต่อ")}
+                  <span className="min-w-0">{t("บันทึก → เริ่มเกม {0}", gameNumber + 1)}</span>
                   <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                 </button>
               )}

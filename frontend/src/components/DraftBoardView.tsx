@@ -30,13 +30,14 @@ import {
 } from "../api/heroPools";
 import { MAX_SERIES_GAMES, type useDraft } from "../hooks/useDraft";
 import { useDraftTimer } from "../hooks/useDraftTimer";
-import type { LaneKey, TournamentRef } from "../types/draft";
+import type { LaneKey, RecordedDraftGame, TournamentRef } from "../types/draft";
 import {
   blueTeamName,
   blueUsedHeroes,
   buildPoolHeroLaneMap,
   type DraftSlot,
   draftSlotKey,
+  type GameUnlockStatus,
   getDraftSlotStep,
   getGameSeriesGroup,
   getGameSeriesKey,
@@ -287,7 +288,8 @@ export function DraftBoardView({
   const [lateHeroMap, setLateHeroMap] = useState<
     Record<string, { gameKey: string; reason: "late" | "autolock" }>
   >({});
-  const currentGameKey = `${resolveSeriesKey(globalBans)}#${globalBans.gameNumber}`;
+  const currentSeriesGroup = resolveSeriesKey(globalBans);
+  const currentGameKey = `${currentSeriesGroup}#${globalBans.gameNumber}`;
   const [globalBanConflict] = globalBanConflicts;
   const conflictingHero = globalBanConflict?.hero;
   const isMobileViewport = useSyncExternalStore(subscribeMobileViewport, getIsMobileViewport, () => false);
@@ -343,10 +345,17 @@ export function DraftBoardView({
   }, [editingSlot]);
 
   const effectiveHistoryLimit = personalHistoryLimit ?? MAX_SERIES_GAMES;
-  const currentSeriesKey = resolveSeriesKey(globalBans);
-  const isUpdatingSavedGame = seriesGames.some(
-    (game) => getGameSeriesKey(game) === currentSeriesKey && game.gameNumber === globalBans.gameNumber,
-  );
+  const recordedGamesByNumber = useMemo(() => {
+    const games = new Map<number, RecordedDraftGame>();
+    for (const game of seriesGames) {
+      if (getGameSeriesKey(game) === currentSeriesGroup && !games.has(game.gameNumber)) {
+        games.set(game.gameNumber, game);
+      }
+    }
+    return games;
+  }, [seriesGames, currentSeriesGroup]);
+  const savedCurrentGame = recordedGamesByNumber.get(globalBans.gameNumber) ?? null;
+  const isUpdatingSavedGame = savedCurrentGame !== null;
   const isPersonalHistoryBlocked =
     !isPaidUser && personalHistoryLimit !== undefined && seriesGames.length >= effectiveHistoryLimit && !isUpdatingSavedGame;
   // App supplies the deadline only while billing is enabled, auth is settled, and the offer is current.
@@ -628,9 +637,11 @@ export function DraftBoardView({
     });
   }, [activeAllyPool, activeAllyPoolHeroes, activeEnemyPoolHeroes, poolMode, setPoolContext]);
   const seriesScore = useMemo(
-    () => getSeriesScore(seriesGames, resolveSeriesKey(globalBans)),
-    [seriesGames, globalBans],
+    () => getSeriesScore(seriesGames, currentSeriesGroup),
+    [seriesGames, currentSeriesGroup],
   );
+  const blueWins = globalBans.blueSideTeam === "A" ? seriesScore.aWins : seriesScore.bWins;
+  const redWins = globalBans.blueSideTeam === "A" ? seriesScore.bWins : seriesScore.aWins;
   const blueCategoryKey: GlobalBanCategoryKey = globalBans.blueSideTeam === "A" ? "teamAUsed" : "teamBUsed";
   const redCategoryKey: GlobalBanCategoryKey = globalBans.blueSideTeam === "A" ? "teamBUsed" : "teamAUsed";
 
@@ -641,8 +652,7 @@ export function DraftBoardView({
   const blueOriginGames = globalBans.blueSideTeam === "A" ? originMap.teamAGameByHero : originMap.teamBGameByHero;
   const redOriginGames = globalBans.blueSideTeam === "A" ? originMap.teamBGameByHero : originMap.teamAGameByHero;
 
-  const promptLockedGame = (g: number) => {
-    const unlockStatus = getGameUnlockStatus(g, globalBans, seriesGames);
+  const promptLockedGame = (g: number, unlockStatus: GameUnlockStatus) => {
     const missingStr = unlockStatus.missingGames.map((mg) => `Game ${mg}`).join(", ");
     const teamAName = globalBans.teamAName || "Team A";
     const teamBName = globalBans.teamBName || "Team B";
@@ -732,14 +742,6 @@ export function DraftBoardView({
   const existingSeriesNames = useMemo(
     () => Array.from(new Set(seriesGames.map(getGameSeriesGroup).filter(Boolean))),
     [seriesGames],
-  );
-  const currentSeriesGroup = resolveSeriesKey(globalBans);
-  const savedCurrentGame = useMemo(
-    () =>
-      seriesGames.find(
-        (g) => getGameSeriesKey(g) === currentSeriesGroup && g.gameNumber === globalBans.gameNumber,
-      ) ?? null,
-    [seriesGames, currentSeriesGroup, globalBans.gameNumber],
   );
   const isCurrentGameSavedUnchanged = isSameRecordedDraft(savedCurrentGame, {
     blueSideTeam: globalBans.blueSideTeam,
@@ -1194,11 +1196,6 @@ export function DraftBoardView({
               title={resolveSeriesName(globalBans)}
             >
               {resolveSeriesName(globalBans)}
-              {seriesScore.aWins + seriesScore.bWins > 0 && (
-                <span className="ml-1.5 font-mono text-[11px] text-ink">
-                  ({seriesScore.aWins}-{seriesScore.bWins})
-                </span>
-              )}
             </span>
           </div>
 
@@ -1207,99 +1204,17 @@ export function DraftBoardView({
             aria-label="Series and Draft Mode Controls"
             className="flex w-full shrink-0 items-center justify-between gap-1 whitespace-nowrap sm:w-auto sm:justify-end xl:gap-1.5"
           >
-            <div className="flex shrink-0 items-center gap-1 xl:gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setNewSeriesContext({ tournament: globalBans.tournament ?? null })}
-                  aria-label={t("เริ่มแมตช์ / ซีรีส์ใหม่")}
-                  title={t("เริ่มแมตช์ / ซีรีส์ใหม่ (แยกประวัติออกจากแมตช์เดิม)")}
-                  className="flex h-8 shrink-0 items-center gap-1 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold tracking-wide whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7 sm:gap-1.5 sm:px-2"
-                >
-                  <PlusCircle className="h-3.5 w-3.5 shrink-0 text-gold" />
-                  <span className="sm:hidden">{t("ใหม่")}</span>
-                  <span className="hidden sm:inline"><StableButtonLabel message="แมตช์ใหม่" /></span>
-                </button>
-
-                {/* Mobile & iPad Compact Game Selector Dropdown (< lg) */}
-                <div className="relative inline-flex shrink-0 items-center lg:hidden">
-                  <select
-                    aria-label="Select Game Number"
-                    value={globalBans.gameNumber}
-                    onChange={(e) => {
-                      const g = Number(e.target.value);
-                      const unlockStatus = gameUnlockStatuses[g - 1] ?? gameUnlockStatuses[0];
-                      if (!unlockStatus.isUnlocked) {
-                        promptLockedGame(g);
-                        return;
-                      }
-                      setIsFinishGameModalOpen(false);
-                      selectGameNumber(g);
-                    }}
-                    className="h-8 w-[68px] truncate border border-line-strong bg-panel px-1 font-mono text-xs font-bold text-ink cursor-pointer focus:border-gold/60 focus:outline-none sm:h-7 sm:w-32 sm:px-2"
-                  >
-                    {[1, 2, 3, 4, 5, 6, 7].map((g, idx) => {
-                      const unlockStatus = gameUnlockStatuses[idx];
-                      return (
-                        <option key={g} value={g} className="bg-panel text-ink py-1">
-                          Game {g}
-                          {g === 7 ? " (Ult)" : ""}
-                          {!unlockStatus.isUnlocked && globalBans.gameNumber !== g ? t(" [ล็อก]") : ""}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </div>
-
-                {/* Desktop Full 7-Button Game Selector (lg+) */}
-                <div className="relative hidden shrink-0 items-center border border-line bg-bg p-0.5 lg:inline-flex">
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0.5 left-0.5 w-6.5 bg-ink motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none"
-                    style={{ transform: `translateX(${(globalBans.gameNumber - 1) * 100}%)` }}
-                  />
-                  {[1, 2, 3, 4, 5, 6, 7].map((g, idx) => {
-                    const unlockStatus = gameUnlockStatuses[idx];
-                    const isUnlocked = unlockStatus.isUnlocked;
-                    const isCurrent = globalBans.gameNumber === g;
-
-                    let buttonTitle = `Game ${g}`;
-                    if (!isUnlocked) {
-                      const missingStr = unlockStatus.missingGames.map((mg) => `G${mg}`).join(", ");
-                      buttonTitle = t("Game {0} ถูกล็อก: ต้องจบ {1} หรือใส่ Global Ban ฝั่งละอย่างน้อย {2} ตัว (Team A: {3}/{4}, Team B: {5}/{6})", g, missingStr, unlockStatus.requiredCount, unlockStatus.aCount, unlockStatus.requiredCount, unlockStatus.bCount, unlockStatus.requiredCount);
-                    } else if (g === 7) {
-                      buttonTitle = t("Game 7 Ultimate Battle — รีเซ็ต Global Ban ของทั้งสองทีม");
-                    } else {
-                      buttonTitle = t("Game {0} (ซิงค์ Global Ban จากเกมก่อนหน้าอัตโนมัติ)", g);
-                    }
-
-                    return (
-                      <button
-                        key={g}
-                        type="button"
-                        onClick={() => {
-                          if (!isUnlocked) {
-                            promptLockedGame(g);
-                            return;
-                          }
-                          setIsFinishGameModalOpen(false);
-                          selectGameNumber(g);
-                        }}
-                        title={buttonTitle}
-                        aria-current={isCurrent ? "step" : undefined}
-                        className={`relative h-6 w-6.5 px-1.5 font-mono text-[11px] font-bold transition-colors focus-visible:z-10 ${
-                          isCurrent
-                            ? "text-bg"
-                            : !isUnlocked
-                              ? "cursor-not-allowed text-dim hover:bg-panel-2/40 hover:text-muted"
-                              : "text-muted hover:bg-panel-2 hover:text-ink"
-                        }`}
-                      >
-                        G{g}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+            <button
+              type="button"
+              onClick={() => setNewSeriesContext({ tournament: globalBans.tournament ?? null })}
+              aria-label={t("เริ่มแมตช์ / ซีรีส์ใหม่")}
+              title={t("เริ่มแมตช์ / ซีรีส์ใหม่ (แยกประวัติออกจากแมตช์เดิม)")}
+              className="flex h-8 shrink-0 items-center gap-1 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold tracking-wide whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7 sm:gap-1.5 sm:px-2"
+            >
+              <PlusCircle className="h-3.5 w-3.5 shrink-0 text-gold" />
+              <span className="sm:hidden">{t("ใหม่")}</span>
+              <span className="hidden sm:inline"><StableButtonLabel message="แมตช์ใหม่" /></span>
+            </button>
 
             {/* Direct 1-Tap Swap (or 2-Mode Menu when 10 picks complete), History & Record Result Actions */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
@@ -1378,16 +1293,17 @@ export function DraftBoardView({
                 onClick={() => setIsHistoryModalOpen(true)}
                 aria-label={t("ประวัติซีรีส์")}
                 title={t("ดูประวัติการดราฟต์แยกตามกลุ่มซีรีส์ (บันทึกสูงสุด {0} เกมล่าสุด)", personalHistoryLimit ?? MAX_SERIES_GAMES)}
-                className="flex h-8 shrink-0 items-center gap-1 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7 sm:gap-1.5 sm:px-2"
+                className="flex h-8 shrink-0 items-center gap-0.5 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7 sm:gap-1.5 sm:px-2"
               >
                 <History className="h-3.5 w-3.5 shrink-0 text-muted" />
                 <span className="hidden md:inline"><StableButtonLabel message="ประวัติ" /></span>
                 <span
-                  className={`min-w-0 border px-1 py-0.5 text-center font-mono text-[10px] font-bold leading-none tabular-nums sm:min-w-[calc(7ch+0.75rem+2px)] sm:px-1.5 ${
-                    seriesGames.length > 0 ? "border-ink/40 bg-bg text-ink" : "border-line-strong bg-bg text-muted"
+                  className={`min-w-0 text-center font-mono text-[10px] font-bold leading-none tabular-nums sm:min-w-[calc(7ch+0.75rem+2px)] sm:border sm:px-1.5 sm:py-0.5 ${
+                    seriesGames.length > 0 ? "text-ink sm:border-ink/40 sm:bg-bg" : "text-muted sm:border-line-strong sm:bg-bg"
                   }`}
                 >
-                  {seriesGames.length}/{personalHistoryLimit ?? MAX_SERIES_GAMES}
+                  {seriesGames.length}
+                  <span className="hidden sm:inline">/{personalHistoryLimit ?? MAX_SERIES_GAMES}</span>
                 </span>
               </button>
 
@@ -1706,8 +1622,8 @@ export function DraftBoardView({
           blueTeamName={bName}
           redTeamName={rName}
           blueSideTeam={globalBans.blueSideTeam}
-          blueWins={globalBans.blueSideTeam === "A" ? seriesScore.aWins : seriesScore.bWins}
-          redWins={globalBans.blueSideTeam === "A" ? seriesScore.bWins : seriesScore.aWins}
+          blueWins={blueWins}
+          redWins={redWins}
           onSave={(winner, advance) => {
             const saved = recordGameToSeries({ winner, advance });
             if (saved) {
@@ -1915,6 +1831,84 @@ export function DraftBoardView({
             </Alert>
           </div>
         )}
+
+        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 border border-line bg-panel px-2 py-0.5 md:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] md:gap-x-3 md:px-3">
+          <div className="flex min-w-0 items-center gap-1.5 text-blue">
+            <span className="truncate font-display text-xs font-bold sm:text-sm" title={bName}>{bName}</span>
+            <span className="min-w-5 shrink-0 border border-blue/40 bg-blue/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{blueWins}</span>
+          </div>
+          <span className="inline-flex min-h-6 items-center gap-1.5 border border-gold/65 bg-gold/15 px-2 font-display text-sm font-bold whitespace-nowrap text-gold tabular-nums">
+            {t("เกม {0}", globalBans.gameNumber)}
+            {globalBans.gameNumber === 7 && <span className="font-mono text-[10px] uppercase">Ult</span>}
+          </span>
+          <div className="col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-1.5 text-red md:col-start-4">
+            <span className="min-w-5 shrink-0 border border-red/40 bg-red/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{redWins}</span>
+            <span className="truncate font-display text-xs font-bold sm:text-sm" title={rName}>{rName}</span>
+          </div>
+          <nav aria-label={t("ความคืบหน้าซีรีส์")} className="relative isolate col-span-3 row-start-2 grid min-w-0 grid-cols-7 gap-1 md:col-span-1 md:col-start-3 md:row-start-1">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-10 col-start-1 col-end-2 row-start-1 row-end-2 border border-gold bg-gold/20 ring-1 ring-gold/50 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none"
+              style={{ transform: `translateX(calc((100% + var(--spacing)) * ${globalBans.gameNumber - 1}))` }}
+            />
+            {gameUnlockStatuses.map((unlockStatus, index) => {
+              const g = index + 1;
+              const isCurrent = globalBans.gameNumber === g;
+              const isLocked = !isCurrent && !unlockStatus.isUnlocked;
+              const isUnsaved = isCurrent && isDraftComplete && !isResultSaved;
+              const recorded = recordedGamesByNumber.get(g);
+              const winner = recorded?.winner;
+              const winnerIsBlue = winner === globalBans.blueSideTeam;
+
+              let title: string;
+              if (isLocked) {
+                const missing = unlockStatus.missingGames.map((game) => `G${game}`).join(", ");
+                title = t("Game {0} ถูกล็อก: ต้องจบ {1} หรือใส่ Global Ban ฝั่งละอย่างน้อย {2} ตัว (Team A: {3}/{4}, Team B: {5}/{6})", g, missing, unlockStatus.requiredCount, unlockStatus.aCount, unlockStatus.requiredCount, unlockStatus.bCount, unlockStatus.requiredCount);
+              } else {
+                title = g === 7
+                  ? t("Game 7 Ultimate Battle — รีเซ็ต Global Ban ของทั้งสองทีม")
+                  : t("Game {0} (ซิงค์ Global Ban จากเกมก่อนหน้าอัตโนมัติ)", g);
+                if (isUnsaved) title += ` · ${t("ดราฟต์ครบแล้ว ยังไม่ได้บันทึก")}`;
+                else if (recorded) title += ` · ${winner ? t("{0} ชนะ", winnerIsBlue ? bName : rName) : t("บันทึกแล้ว")}`;
+              }
+
+              let slotClass = "border-line-strong bg-panel text-muted hover:text-ink";
+              if (isCurrent) slotClass = "border-transparent text-ink";
+              else if (isLocked) slotClass = "cursor-not-allowed border-line bg-bg/60 text-dim";
+              else if (recorded) slotClass = "border-line-strong bg-panel-2 text-ink";
+
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => {
+                    if (isLocked) {
+                      promptLockedGame(g, unlockStatus);
+                      return;
+                    }
+                    setIsFinishGameModalOpen(false);
+                    selectGameNumber(g);
+                  }}
+                  title={title}
+                  aria-current={isCurrent ? "step" : undefined}
+                  className={`relative inline-flex min-h-7 min-w-8 items-center justify-center border px-0.5 font-mono text-[11px] font-bold motion-safe:transition-colors focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-gold md:w-10 ${slotClass}`}
+                >
+                  <span className="relative z-20 inline-flex items-center gap-0.5">
+                    G{g}
+                    {isLocked && <Lock className="size-2.5 shrink-0" aria-hidden="true" />}
+                    {!isCurrent && !isLocked && recorded && (
+                      <CheckCircle2
+                        className={`size-2.5 shrink-0 ${!winner ? "text-muted" : winnerIsBlue ? "text-blue" : "text-red"}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
+                  {isUnsaved && <span className="absolute -top-0.5 -right-0.5 z-20 size-2 rounded-full bg-amber-400 ring-1 ring-bg" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
 
         {/* Compact Top Matchup HUD — Pinned on Mobile (except in full teams view) & iPad (< lg) */}
         <div
