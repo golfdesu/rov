@@ -1837,9 +1837,16 @@ export function DraftBoardView({
             <span className="truncate font-display text-xs font-bold sm:text-sm" title={bName}>{bName}</span>
             <span className="min-w-5 shrink-0 border border-blue/40 bg-blue/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{blueWins}</span>
           </div>
-          <span className="inline-flex min-h-6 items-center gap-1.5 border border-gold/65 bg-gold/15 px-2 font-display text-sm font-bold whitespace-nowrap text-gold tabular-nums">
-            {t("เกม {0}", globalBans.gameNumber)}
-            {globalBans.gameNumber === 7 && <span className="font-mono text-[10px] uppercase">Ult</span>}
+          <span className="inline-grid min-h-6 place-items-center border border-gold/65 bg-gold/15 px-2 font-display text-sm font-bold whitespace-nowrap text-gold tabular-nums">
+            <span
+              aria-hidden="true"
+              className="invisible pointer-events-none select-none col-start-1 row-start-1"
+            >
+              {t("เกม {0}", 7)}
+            </span>
+            <span className="col-start-1 row-start-1">
+              {t("เกม {0}", globalBans.gameNumber)}
+            </span>
           </span>
           <div className="col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-1.5 text-red md:col-start-4">
             <span className="min-w-5 shrink-0 border border-red/40 bg-red/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{redWins}</span>
