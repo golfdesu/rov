@@ -705,8 +705,17 @@ export function DraftBoardView({
       : "{0} ติด Global Ban แล้ว แก้ Ban {1} ก่อนดราฟต์ต่อ",
       displayName(globalBanConflict.hero), globalBanConflict.slot.index + 1)
     : null;
-  const showGamePlan = isDraftComplete && !editingSlot && !conflictMessage &&
+  const canShowGamePlan = isDraftComplete && !activeSlotEditor && !conflictMessage &&
     bluePicks.length === 5 && redPicks.length === 5;
+  const [isGamePlanOpen, setIsGamePlanOpen] = useState(false);
+  const [previousGameKey, setPreviousGameKey] = useState(currentGameKey);
+  if (previousGameKey !== currentGameKey) {
+    setPreviousGameKey(currentGameKey);
+    setIsGamePlanOpen(false);
+  } else if (!canShowGamePlan && isGamePlanOpen) {
+    setIsGamePlanOpen(false);
+  }
+  const showGamePlan = canShowGamePlan && isGamePlanOpen;
   const activeBoardHeroes = useMemo(
     () => new Set([...bluePicks, ...redPicks, ...blueBans, ...redBans]),
     [bluePicks, redPicks, blueBans, redBans],
@@ -2073,13 +2082,38 @@ export function DraftBoardView({
               )
             )}
 
-            {/* The pick area becomes the game plan once both lineups are set. */}
             <div
               ref={heroGridSpotlightRef}
               className={`min-h-0 min-w-0 flex-1 flex-col md:flex ${assistantEnabled ? "md:col-span-7" : "md:col-span-12"} ${
                 mobileView === "draft" ? "flex" : "hidden"
               } ${editingSlot ? "relative z-40" : ""}`}
             >
+              {canShowGamePlan && (
+                <div className="mb-1 flex min-w-0 shrink-0 flex-wrap items-center gap-1">
+                  <button
+                    type="button"
+                    aria-pressed={!showGamePlan}
+                    onClick={() => setIsGamePlanOpen(false)}
+                    className={`inline-flex min-h-8 min-w-0 items-center gap-1.5 border px-2 font-display text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
+                      showGamePlan ? "border-line-strong bg-panel text-muted hover:text-ink" : "border-gold bg-gold/10 text-gold"
+                    }`}
+                  >
+                    <LayoutGrid className="size-3.5 shrink-0" aria-hidden="true" />
+                    <StableButtonLabel message="ฮีโร่" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={showGamePlan}
+                    onClick={() => setIsGamePlanOpen(true)}
+                    className={`inline-flex min-h-8 min-w-0 items-center gap-1.5 border px-2 font-display text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
+                      showGamePlan ? "border-gold bg-gold/10 text-gold" : "border-line-strong bg-panel text-muted hover:text-ink"
+                    }`}
+                  >
+                    <ClipboardList className="size-3.5 shrink-0" aria-hidden="true" />
+                    <StableButtonLabel message="แผนการเล่น" />
+                  </button>
+                </div>
+              )}
               {showGamePlan ? (
                 <Suspense fallback={<p role="status" className="p-3 text-sm text-muted">{t("กำลังเตรียมแผนการเล่น…")}</p>}>
                   <DraftGamePlanPanel
@@ -2189,18 +2223,19 @@ export function DraftBoardView({
       >
         <button
           type="button"
-          onClick={() => setMobileView("draft")}
+          onClick={() => {
+            setMobileView("draft");
+            setIsGamePlanOpen(false);
+          }}
           className={`${MOBILE_TAB_CLASS} ${
             mobileView === "draft"
               ? "border-t-2 border-gold bg-gold/10 text-gold"
               : "border-t-2 border-transparent text-muted hover:text-ink"
           }`}
         >
-          {showGamePlan ? (
-            <ClipboardList className="h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
-          ) : <LayoutGrid className="h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5" aria-hidden="true" />}
+          <LayoutGrid className="h-4 w-4 shrink-0 sm:h-4.5 sm:w-4.5" aria-hidden="true" />
           <span className="min-w-0 truncate text-center sm:w-full">
-            {showGamePlan ? t("แผนการเล่น") : <><StableButtonLabel message="ฮีโร่" /> ({heroes.length})</>}
+            <StableButtonLabel message="ฮีโร่" /> ({heroes.length})
           </span>
         </button>
 
