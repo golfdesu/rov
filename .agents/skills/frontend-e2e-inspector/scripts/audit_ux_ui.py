@@ -663,8 +663,8 @@ def main() -> None:
                 page.set_viewport_size({"width": 375, "height": 667})
                 page.get_by_role("button", name="บันทึกผลเกม").click()
                 result = page.get_by_role("dialog", name="เลือกผู้ชนะเกมนี้")
-                assert not result.get_by_role("button", name="บันทึก", exact=True).is_disabled()
-                assert not result.get_by_role("button", name="บันทึกแล้วไปต่อ").is_disabled()
+                assert not result.get_by_role("button", name="บันทึกเกม 1", exact=True).is_disabled()
+                assert not result.get_by_role("button", name="บันทึก → เริ่มเกม 2", exact=True).is_disabled()
                 result.get_by_role("button", name="ฝั่งแดง").click()
                 assert result.get_by_role("button", name="ฝั่งแดง").get_attribute("aria-pressed") == "true"
                 assert not json.loads(page.evaluate("(key) => localStorage.getItem(key)", session_key))["seriesGames"]
@@ -674,7 +674,7 @@ def main() -> None:
                 assert stored["stepIndex"] == 18 and not stored["seriesGames"]
 
                 page.get_by_role("button", name="บันทึกผลเกม").click()
-                result.get_by_role("button", name="บันทึก", exact=True).click()
+                result.get_by_role("button", name="บันทึกเกม 1", exact=True).click()
                 result.wait_for(state="hidden")
                 stored = json.loads(page.evaluate("(key) => localStorage.getItem(key)", session_key))
                 assert stored["globalBans"]["gameNumber"] == 1 and stored["stepIndex"] == 18
@@ -684,7 +684,7 @@ def main() -> None:
                 page.reload(wait_until="networkidle")
                 page.get_by_role("button", name="บันทึกผลเกม").click()
                 result.get_by_role("button", name="ฝั่งแดง").click()
-                result.get_by_role("button", name="บันทึก", exact=True).click()
+                result.get_by_role("button", name="บันทึกเกม 1", exact=True).click()
                 result.wait_for(state="hidden")
                 stored = json.loads(page.evaluate("(key) => localStorage.getItem(key)", session_key))
                 assert stored["globalBans"]["gameNumber"] == 1 and stored["stepIndex"] == 18
@@ -694,7 +694,7 @@ def main() -> None:
                 page.reload(wait_until="networkidle")
                 page.get_by_role("button", name="บันทึกผลเกม").click()
                 result.get_by_role("button", name="ฝั่งน้ำเงิน").click()
-                result.get_by_role("button", name="บันทึกแล้วไปต่อ").click()
+                result.get_by_role("button", name="บันทึก → เริ่มเกม 2", exact=True).click()
                 result.wait_for(state="hidden")
 
                 stored = json.loads(page.evaluate("() => localStorage.getItem('rov_draft_session_v1:guest')"))

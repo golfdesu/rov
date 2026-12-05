@@ -27,6 +27,90 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-05 21:08 (UTC+7) — Compact Mobile History Button & Deploy Series Progress Strip (`73fbc33`)
+**Agent:** Antigravity CLI
+
+### ✅ Completed Work
+- Compacted the History (`ประวัติซีรีส์`) button on `< sm` mobile screens in `frontend/src/components/DraftBoardView.tsx` by hiding the `/{limit}` suffix and inner border while preserving the `h-8` touch target and `sm+` layout.
+- Deployed commit `73fbc33` (unified Series Match & Progress Strip, sliding G1–G7 highlight, neutral saved backgrounds, unsaved amber dot, explicit game numbers in `FinishGameModal`, and compact mobile history button) to `https://minidraft.app/`.
+- Recorded the release in `docs/PRODUCTION_RELEASES.md`.
+
+### 📁 Modified Files
+- `frontend/src/components/DraftBoardView.tsx`
+- `docs/PRODUCTION_RELEASES.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Local `npm run lint` (`0` warnings/errors), `npm run build`, and `audit_copy_i18n.py` (`0` missing EN keys) passed.
+- Deployed `73fbc33` to `https://minidraft.app/` (`deploy-app-1` rebuilt after `/app/db/rov_app.db.bak-20261205-r2` backup, sparse-checkout verified at `21` paths). Live `/health` (`200`), bundle `index-CUFXln0c.js`, containers (`deploy-app-1`, `deploy-caddy-1`, `rov-cloudflared`), and SQLite DB (`users: 1243`, `billing_orders: 7`, `billing_passes: 124`) verified.
+
+### ⚠️ Open Issues / Important Notes
+- Production commit `73fbc33` is live on `https://minidraft.app/`; follow-up docs and UX audit commit is pushed to `origin/main` without another VM pull per sparse-checkout policy.
+
+---
+
+## 📅 2026-12-05 21:03 (UTC+7) — Use Neutral Backgrounds for Saved Series Games
+**Agent:** Codex
+
+### ✅ Completed Work
+- Unified the background and border of saved G1–G7 slots. The checkmark carries the winner's side color or stays neutral when no winner was selected.
+
+### 📁 Modified Files
+- `frontend/src/components/DraftBoardView.tsx`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, copy coverage, and asset inspection passed.
+- Playwright verified that swapping sides changes the checkmark color while the saved slot's background and border stay fixed at 390×844 and 1440×900.
+
+### ⚠️ Open Issues / Important Notes
+- Verified locally. The change has not been pushed or deployed.
+
+---
+
+## 📅 2026-12-05 20:59 (UTC+7) — Restore the Sliding Series Game Highlight
+**Agent:** Codex
+
+### ✅ Completed Work
+- Restored the 200 ms sliding active-game highlight on the G1–G7 strip across mobile and desktop. The highlight updates immediately when reduced motion is enabled.
+
+### 📁 Modified Files
+- `frontend/src/components/DraftBoardView.tsx`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, copy coverage, asset inspection, and UX/UI audit passed.
+- Playwright checked slide alignment, movement in both directions, locked game presses, and reduced motion at 390×844 and 1440×900.
+
+### ⚠️ Open Issues / Important Notes
+- Verified locally. The change has not been pushed or deployed.
+
+---
+
+## 📅 2026-12-05 20:44 (UTC+7) — Show the Current Game and Series Progress on the Draft Board
+**Agent:** Codex
+
+### ✅ Completed Work
+- Replaced the separate mobile and desktop game selectors with a shared G1–G7 strip showing the current game, team names, and series score by side.
+- Added markers for saved and locked games and an amber dot for a completed draft with unsaved changes. Locked slots still explain how to unlock the game.
+- Added game numbers to the save actions while preserving optional winner selection and the Game 7 save flow.
+
+### 📁 Modified Files
+- `frontend/src/components/DraftBoardView.tsx`
+- `frontend/src/components/FinishGameModal.tsx`
+- `frontend/src/i18n/englishMessages.ts`
+- `.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py` and its `.claude/skills/` mirror
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint and build, asset inspection, UX/UI audit, and skills mirror tests passed. The copy audit reported zero missing English keys and two existing legacy notices.
+- Playwright verified the 18-step save-and-advance flow, score and winner colors after swapping sides, locked-game prompts, and draft restoration at 390×844 and 1440×900. English Game 7 checks confirmed the Ult badge and final-game save action. No page overflow or application console errors were observed.
+
+### ⚠️ Open Issues / Important Notes
+- Verified locally. The change has not been pushed or deployed.
+
+---
+
 ## 📅 2026-12-05 19:54 (UTC+7) — Restore Hero Grid After Draft Completion
 **Agent:** Codex
 
