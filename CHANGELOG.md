@@ -27,6 +27,51 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-05 19:54 (UTC+7) — Restore Hero Grid After Draft Completion
+**Agent:** Codex
+
+### ✅ Completed Work
+- Kept the hero grid visible by default after all 18 draft actions and added a Hero / Game plan toggle for completed drafts.
+- Returned to the hero grid when editing a slot, switching games, or when the draft becomes incomplete or has a Global Ban conflict.
+- Kept the mobile bottom navigation on the hero count and hid the mobile recommendation ribbon while the Game Plan is open.
+
+### 📁 Modified Files
+- `frontend/src/components/DraftBoardView.tsx`
+- `docs/PRODUCTION_RELEASES.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint and build passed. The copy audit passed with zero missing English keys and two pre-existing legacy copy notices.
+- Frontend asset inspection and UX/UI audit passed.
+- Playwright passed at 390×844 and 1440×900. The checks covered completing two 18-step drafts, switching views, replacing a pick, and saving and advancing, with no application console errors.
+- Deployed commit `59ec327` to `https://minidraft.app/` (`deploy-app-1` rebuilt after `/app/db/rov_app.db.bak-20261205-r1` backup, sparse-checkout verified at `21` paths). Live `/health` (`200`), bundle `index-CIF_BOj2.js`, and SQLite DB (`users: 1243`, `billing_orders: 7`, `billing_passes: 124`) verified.
+
+### ⚠️ Open Issues / Important Notes
+- Production commit `59ec327` is live on `https://minidraft.app/`; follow-up docs commit is pushed to `origin/main` without another VM pull per sparse-checkout policy.
+
+---
+
+## 📅 2026-12-02 21:09 (UTC+7) — Add Automated Pro VOD Telemetry & Macro Extraction Plan to Roadmap
+**Agent:** Antigravity CLI
+
+### ✅ Completed Work
+- Added **Section 15 (Automated Pro VOD Telemetry & Macro Extraction)** and updated `Progress Overview` in `docs/ROADMAP.md`, documenting:
+  - Phase 1: Fixed-coordinate Top Scoreboard OCR (`2:00`/`4:00`/`8:00`/`12:00`/`15:00` gold leads, kills, towers) + monotonic clock replay/pause filtering.
+  - Phase 2: Draft-constrained early minimap tracking (`0:00–2:30`) extending `scripts/extract_minimap_rotations.py` with `frontend/public/avatars/` matching and sidebar `DEAD` pruning.
+  - Phase 3: Synthetic minimap dataset generation (2–5x icon overlaps + compression noise) to train a lightweight detector (e.g., YOLOv8n / YOLOv11n) for full-game teamfights and objective-banner OCR.
+
+### 📁 Modified Files
+- `docs/ROADMAP.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Verified Markdown formatting, English-only documentation compliance, and referenced repository paths (`scripts/extract_minimap_rotations.py`, `frontend/public/avatars/`, `configs/macro_knowledge.json`).
+
+### ⚠️ Open Issues / Important Notes
+- Docs-only change; per `AGENTS.md` Rule 9, `docs/PRODUCTION_RELEASES.md` and the production VM were not touched.
+
+---
+
 ## 📅 2026-12-02 19:53 (UTC+7) — Complete 130 Hero Macro Profiles, Add Early AP Scaling & Eland'orr Roar Exception
 **Agent:** Antigravity CLI
 

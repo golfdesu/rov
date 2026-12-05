@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `e647857` (`main`: Complete 130 hero macro profiles, 47 playbooks, early AP scaling, and Eland'orr Roar exception over `fb9417b`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-iPOJ0jX-.js` (`244.07 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-kHWOYUsQ.js` (`219.85 kB`) + `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `59ec327` (`main`: Restore hero grid as default after draft completion with Game Plan toggle over `e647857`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-CIF_BOj2.js` (`245.08 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-kHWOYUsQ.js` (`219.85 kB`) + `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`7.93 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`74.0 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.81796`, `win_acc = 51.69%`, Trial #31) |
-| **Last Updated** | `2026-12-02 20:02 (UTC+7)` |
+| **Last Updated** | `2026-12-05 20:03 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,16 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-05 20:03 (UTC+7) — Restore Hero Grid After Draft Completion (`59ec327`)
+- **Pulled & Rebuilt from `main` (`59ec327`, fast-forward from `e647857`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261205-r1` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `59ec327`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - Updated `frontend/src/components/DraftBoardView.tsx` so the Hero Grid remains visible by default after all 18 draft steps, added a `ฮีโร่` / `แผนการเล่น` toggle when the draft is complete (resetting back to the Hero Grid on slot edit, game switch, incomplete draft, or Global Ban conflict), kept the mobile bottom tab on `ฮีโร่ (N)`, and hid the mobile AI ribbon only while the Game Plan is open.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-CIF_BOj2.js` (`245.08 kB`), `DraftGamePlanPanel-C3w9xtk6.js` (`11.08 kB`), `englishMessages-kHWOYUsQ.js` (`219.85 kB`), and `dist-prod/assets/index-DUFCMl5O.css` (`119.62 kB`).
+- **Verification:** Local `oxlint` (`0` errors/warnings), `npm run build`, and `audit_copy_i18n.py` (`[PASS]`, 0 missing EN keys) all passed. Live `https://minidraft.app/health` (`200 {"status":"healthy","model_loaded":true}`), live HTML bundle (`index-CIF_BOj2.js`), container status (`deploy-app-1`, `deploy-caddy-1`, `rov-cloudflared`), and SQLite DB integrity (`users: 1243`, `billing_orders: 7`, `billing_passes: 124`) all verified.
+- **VM Sync Policy Note:** Only production commit `59ec327` was pulled on the VM; follow-up docs commit (`docs/PRODUCTION_RELEASES.md`, `docs/ROADMAP.md`, `CHANGELOG.md`) is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-02 20:02 (UTC+7) — 130 Hero Macro Profiles, Early AP Scaling & Eland'orr Roar Exception (`e647857`)
 - **Pulled & Rebuilt from `main` (`e647857`, fast-forward from `fb9417b`):**

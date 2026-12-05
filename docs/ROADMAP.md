@@ -15,6 +15,8 @@
 - [x] **Section 11:** Scrim Analytics & A4 PDF Scouting Report (`ScrimDashboardView.tsx`)
 - [ ] **Section 12:** Screenshot Draft Import *(on hold — awaiting in-game Ban/Pick screenshot dataset; see `docs/archive/screenshot_draft_import/`)*
 - [ ] **Section 13:** Future Product & Growth Backlog (`5 / 21` completed — see below)
+- [ ] **Section 14:** Vietnam (AOG) & Taiwan (GCS) Expansion (International Stripe Payments & `vi` / `zh-TW` Localization)
+- [ ] **Section 15:** Automated Pro VOD Telemetry & Macro Extraction (Top Scoreboard OCR, Early `0:00–2:30` Minimap Rotation & Synthetic Detector)
 
 ---
 
@@ -236,3 +238,35 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 ### Planned — On Hold (Pending UX / Data Blockers)
 - [ ] **Ranked Draft Mode (6-Ban / 10-Ban):** Requested directly via user feedback (`"ทำโหมด rank หน่อย"`). *Blocker: designing an intuitive UX flow for simultaneous/blind bans and ranked pick order.* Ref: [`docs/archive/ranked_10_ban_mode/RANKED_MODE_BACKUP.md`](archive/ranked_10_ban_mode/RANKED_MODE_BACKUP.md).
 - [ ] **Auto-Import Draft from In-Game Screenshot (OCR/Vision):** Auto-extract all 8 bans + 10 picks into saved scrim history. *Blocker: collecting in-game Ban/Pick screenshots across device aspect ratios.* Ref: Section 12 & [`docs/archive/screenshot_draft_import/SCREENSHOT_IMPORT_BACKUP.md`](archive/screenshot_draft_import/SCREENSHOT_IMPORT_BACKUP.md).
+
+---
+
+## 14. Vietnam (AOG / Liên Quân Mobile) & Taiwan (GCS / 傳說對決) Expansion [ ]
+
+1. **Strategic Rationale:** MiniDraft's pro match archive and GNN-Transformer model already cover **AOG (Vietnam)** and **GCS (Taiwan)** drafts, allowing international expansion within the same core domain without learning or rebuilding pipelines for a separate MOBA title.
+2. **Payment Phase 1 — International Stripe Checkout (`src/billing.py`, `frontend/`):**
+   - Enable `card` (Visa, Mastercard, JCB) and express wallets (Apple Pay / Google Pay) alongside `promptpay` in `checkout_session()`.
+   - Support international pricing/currencies (e.g., `usd` / `twd` or Stripe Adaptive Pricing alongside `thb`) and relax the strict `currency == "thb"` and `payment_method_types == ["promptpay"]` assertions in `apply_checkout_result()`.
+   - **Target Fit:** Covers **Taiwan (GCS)** B2C and team purchases immediately (high card and Apple/Google Pay adoption) as well as **Vietnam (AOG)** coaches/managers with international cards.
+3. **Payment Phase 2 — Vietnam Local-Payment Bridge & Cross-Border Tax:**
+   - Because general Vietnamese players rely heavily on local bank transfers and wallets (VietQR / Napas, MoMo, ZaloPay) rather than international cards, introduce redeemable **Pass Codes / Reseller Keys** (reusing `BillingPass.source = "manual"` in `src/billing.py`) as a low-friction bridge before committing to a cross-border payment aggregator (e.g., 2C2P or Xendit).
+   - Evaluate a **Merchant of Record (MoR)** such as Paddle or Lemon Squeezy if cross-border digital VAT/GST compliance (e.g., Taiwan e-service VAT thresholds) grows beyond direct Stripe Checkout management.
+4. **Localization & Server Display Aliases (`frontend/src/i18n/language.ts`, display mapping):**
+   - Extend `Language` in `frontend/src/i18n/language.ts` from `"th" | "en"` to support `"vi"` (Vietnamese) and `"zh-TW"` (Traditional Chinese).
+   - Add a frontend-only display-name mapping layer per locale for heroes, items, and skills (e.g., mapping canonical Thai server names such as `Mortos`, `Celica`, `Riktor` to regional server equivalents like `Arthur`, `Brunhilda`, `Richter` plus localized Chinese/Vietnamese names) while keeping all backend, database, and ML model canonical IDs unchanged.
+
+---
+
+## 15. Automated Pro VOD Telemetry & Macro Extraction [ ]
+
+1. **Strategic Rationale:** Because RoV does not provide a public match-timeline API, in-game macro signals (early gold leads, jungle clear speed, `2:00` Dragon vs. Dark Slayer choices, and rotation heatmaps) must be extracted automatically from broadcast VODs rather than logged manually. This replaces match-duration proxies (`<13m`, `13–18m`, `>=18m`) with true minute-by-minute game state telemetry.
+2. **Phase 1 — Top Scoreboard OCR & Replay Filtering (Zero Bounding-Box Training):**
+   - Crop fixed spectator HUD coordinates (`Top Scoreboard` for game clock, Blue/Red team gold, kills, and tower counts; `Sidebars` for alive/dead status and Ultimate readiness).
+   - Enforce a monotonic game-clock check via OCR to filter out broadcast replays, pauses, and caster/player cutaways where the minimap disappears or timestamps jump backward.
+   - Generate empirical **Gold Lead Curves (`2:00`, `4:00`, `8:00`, `12:00`, `15:00`)** and First Blood / First Tower timing stats to refine `configs/macro_knowledge.json` (`early_wr`, `mid_wr`, `late_wr`).
+3. **Phase 2 — Early Minimap Tracking (`0:00–2:30`) via Draft-Constrained Matching:**
+   - Extend the OpenCV minimap tracker (`scripts/extract_minimap_rotations.py`) by matching detected minimap icons against the 130 portraits in `frontend/public/avatars/`, constrained strictly to the 10 known drafted heroes of that match (and excluding `DEAD` heroes from sidebar checks, leaving at most 5 active candidates per side).
+   - Prioritize `0:00–2:30` when heroes are largely separated to capture opening jungle buff choices, Lv.4 clear completion times, early mid/roam rotations, and `2:00` Dragon vs. Dark Slayer openings without heavy icon overlap.
+4. **Phase 3 — Synthetic Minimap Dataset & Full-Game Overlap Detection:**
+   - To separate overlapping hero icons during mid/late teamfights without manual bounding-box labeling, generate synthetic training frames by compositing circular hero portraits (`frontend/public/avatars/`) with Blue/Red rings, 2–5x icon overlaps, and broadcast compression noise onto blank minimap backgrounds.
+   - Train a lightweight object detector (e.g., YOLOv8n / YOLOv11n) combined with draft/sidebar candidate filtering and objective-banner OCR to extract full-game rotation heatmaps, split-push pressure, and `8:00` Infinite Slayer / `15:00` God Slayer setups.
