@@ -27,6 +27,27 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-05 21:14 (UTC+7) — Lock Current-Game Badge Width & Remove Game 7 Ult Suffix (`1c24359`)
+**Agent:** Antigravity CLI
+
+### ✅ Completed Work
+- Removed the `Ult` suffix from the Game 7 badge in `frontend/src/components/DraftBoardView.tsx` and locked the badge width across Games 1–7 using an `inline-grid` hidden `{t("เกม {0}", 7)}` sizer.
+- Deployed commit `1c24359` to `https://minidraft.app/` and recorded the release in `docs/PRODUCTION_RELEASES.md`.
+
+### 📁 Modified Files
+- `frontend/src/components/DraftBoardView.tsx`
+- `docs/PRODUCTION_RELEASES.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Local `npm run lint` (`0` warnings/errors), `npm run build`, and `audit_copy_i18n.py` (`0` missing EN keys) passed.
+- Deployed `1c24359` to `https://minidraft.app/` (`deploy-app-1` rebuilt after `/app/db/rov_app.db.bak-20261205-r3` backup, sparse-checkout verified at `21` paths). Live `/health` (`200`), bundle `index-C73AQ8ST.js`, containers (`deploy-app-1`, `deploy-caddy-1`, `rov-cloudflared`), and SQLite DB (`users: 1243`, `billing_orders: 7`, `billing_passes: 124`) verified.
+
+### ⚠️ Open Issues / Important Notes
+- Production commit `1c24359` is live on `https://minidraft.app/`; follow-up docs commit is pushed to `origin/main` without another VM pull per sparse-checkout policy.
+
+---
+
 ## 📅 2026-12-05 21:08 (UTC+7) — Compact Mobile History Button & Deploy Series Progress Strip (`73fbc33`)
 **Agent:** Antigravity CLI
 

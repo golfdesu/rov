@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `73fbc33` (`main`: Current game strip, 7-slot series progress bar, explicit save labels, and compact mobile history button over `59ec327`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-CUFXln0c.js` (`246.60 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-DXrzyjlL.js` (`220.17 kB`) + `dist-prod/assets/index-Bk-GCiTd.css` (`121.47 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `1c24359` (`main`: Remove Game 7 Ult suffix and lock current-game badge width over `73fbc33`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-C73AQ8ST.js` (`246.71 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-DXrzyjlL.js` (`220.17 kB`) + `dist-prod/assets/index-Bk-GCiTd.css` (`121.47 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`7.93 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`74.0 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.81796`, `win_acc = 51.69%`, Trial #31) |
-| **Last Updated** | `2026-12-05 21:08 (UTC+7)` |
+| **Last Updated** | `2026-12-05 21:14 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,16 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-05 21:14 (UTC+7) — Fixed-Width Game Badge Without Game 7 Ult Suffix (`1c24359`)
+- **Pulled & Rebuilt from `main` (`1c24359`, fast-forward from `73fbc33`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261205-r3` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `1c24359`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - Updated `frontend/src/components/DraftBoardView.tsx` to remove the `Ult` suffix on Game 7 and wrap the current-game badge in an `inline-grid` with a hidden `{t("เกม {0}", 7)}` sizer so its width remains fixed across Games 1–7 in both Thai and English.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-C73AQ8ST.js` (`246.71 kB`), `englishMessages-DXrzyjlL.js` (`220.17 kB`), and `dist-prod/assets/index-Bk-GCiTd.css` (`121.47 kB`).
+- **Verification:** Local `oxlint` (`0` errors/warnings), `npm run build`, and `audit_copy_i18n.py` (`[PASS]`, 0 missing EN keys) all passed. Live `https://minidraft.app/health` (`200 {"status":"healthy","model_loaded":true}`), live HTML bundle (`index-C73AQ8ST.js`), container status (`deploy-app-1`, `deploy-caddy-1`, `rov-cloudflared`), and SQLite DB integrity (`users: 1243`, `billing_orders: 7`, `billing_passes: 124`) all verified.
+- **VM Sync Policy Note:** Only production commit `1c24359` was pulled on the VM; follow-up docs commit (`docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`) is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-05 21:08 (UTC+7) — Current Game Strip, Series Progress Bar, Explicit Save Labels & Compact Mobile History Button (`73fbc33`)
 - **Pulled & Rebuilt from `main` (`73fbc33`, fast-forward from `59ec327`):**
