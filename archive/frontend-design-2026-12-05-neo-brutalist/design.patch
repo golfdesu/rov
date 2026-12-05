@@ -1,0 +1,1241 @@
+﻿diff --git a/frontend/index.html b/frontend/index.html
+index 8d8aaea..4b351ae 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -4,7 +4,7 @@
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+     <meta name="referrer" content="no-referrer" />
+-    <meta name="theme-color" content="#070b14" />
++    <meta name="theme-color" content="#EEE9DF" />
+     <meta name="mobile-web-app-capable" content="yes" />
+     <meta name="apple-mobile-web-app-capable" content="yes" />
+     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+@@ -38,12 +38,13 @@
+       content="α╣Çα╕ºα╣çα╕Üα╕êα╕│α╕Ñα╕¡α╕çα╕öα╕úα╕▓α╕ƒα╕òα╣î RoV (Arena of Valor) α╕₧α╕úα╣ëα╕¡α╕í AI α╣üα╕Öα╕░α╕Öα╕│ Pick/Ban α╕ºα╕┤α╣Çα╕äα╕úα╕▓α╕░α╕½α╣î Win Rate α╣éα╕½α╕íα╕ö Global Ban Bo1-Bo7 α╕òα╕▓α╕íα╣Çα╕íα╕òα╣ëα╕▓α╣éα╕¢α╕úα╕Ñα╕╡α╕ü"
+     />
+     <meta name="twitter:image" content="https://minidraft.app/logo.png" />
++    <script src="/theme-init.js"></script>
+     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+     <link rel="manifest" href="/manifest.webmanifest" />
+     <link rel="preconnect" href="https://fonts.googleapis.com" />
+     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+     <link
+-      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap"
++      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap"
+       rel="stylesheet"
+     />
+   </head>
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index e389f06..8701d0a 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -7,6 +7,7 @@ import { DraftBoardView } from "./components/DraftBoardView";
+ import { ErrorBoundary } from "./components/ErrorBoundary";
+ import { MiniDraftLogo } from "./components/MiniDraftLogo";
+ import { Modal } from "./components/Modal";
++import { ThemeToggle } from "./components/ThemeToggle";
+ 
+ const AuthLanding = lazy(() =>
+   import("./components/AuthModal").then((m) => ({ default: m.AuthLanding })),
+@@ -232,7 +233,7 @@ function Workspace({
+   return (
+     <div className="flex h-dvh max-h-dvh flex-col overflow-hidden bg-bg">
+       {/* Unified Top Navigation */}
+-      <nav className="shrink-0 border-b border-line bg-panel/90" aria-label={t("α╣éα╕½α╕íα╕ö")}>
++      <nav className="shrink-0 border-b-2 border-ink bg-panel shadow-[0_3px_0_var(--color-shadow)]" aria-label={t("α╣éα╕½α╕íα╕ö")}>
+         <div className="mx-auto flex max-w-[1920px] items-center justify-between gap-2 px-2.5 py-1.5 sm:px-4 lg:py-0">
+           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+             <button
+@@ -318,6 +319,7 @@ function Workspace({
+                 <span><StableButtonLabel message="α╣Çα╕éα╣ëα╕▓α╕¬α╕╣α╣êα╕úα╕░α╕Üα╕Ü" /></span>
+               </button>
+             )}
++            <ThemeToggle />
+             <button
+               type="button"
+               onClick={onOpenGuide}
+diff --git a/frontend/src/components/AuthModal.tsx b/frontend/src/components/AuthModal.tsx
+index 7bfa632..373c317 100644
+--- a/frontend/src/components/AuthModal.tsx
++++ b/frontend/src/components/AuthModal.tsx
+@@ -1,29 +1,32 @@
+ import { StableButtonLabel } from "./StableButtonLabel";
+ import { useLanguage } from "../i18n/language";
+ import { LanguageSwitch } from "../i18n/LanguageProvider";
+-import { ArrowRight, Eye, EyeOff, Lock, LogIn, Sparkles, User, UserCheck, UserPlus, X } from "lucide-react";
++import {
++  ArrowRight,
++  ArrowUpRight,
++  BarChart3,
++  Eye,
++  EyeOff,
++  FlaskConical,
++  Gamepad2,
++  Lock,
++  LogIn,
++  Menu,
++  Search,
++  Sparkles,
++  Swords,
++  User,
++  UserCheck,
++  UserPlus,
++  X,
++} from "lucide-react";
+ import { type FormEvent, type RefObject, useRef, useState } from "react";
+ import { postJson } from "../api/client";
+ import type { AuthStatusResponse, AuthUser } from "../types/auth";
+ import { Alert } from "./Alert";
+ import { Modal } from "./Modal";
+ import { MiniDraftLogo } from "./MiniDraftLogo";
+-
+-const SHOWCASE_BLUE = [
+-  { name: "Florentino", src: "/avatars/Florentino.jpg" },
+-  { name: "Aoi", src: "/avatars/Aoi.jpg" },
+-  { name: "Liliana", src: "/avatars/Liliana.jpg" },
+-  { name: "Hayate", src: "/avatars/Hayate.jpg" },
+-  { name: "Toro", src: "/avatars/Toro.jpg" },
+-] as const;
+-
+-const SHOWCASE_RED = [
+-  { name: "Yena", src: "/avatars/Yena.jpg" },
+-  { name: "Keera", src: "/avatars/Keera.jpg" },
+-  { name: "Krixi", src: "/avatars/Krixi.jpg" },
+-  { name: "Capheny", src: "/avatars/Capheny.jpg" },
+-  { name: "Rouie", src: "/avatars/Rouie.jpg" },
+-] as const;
++import { ThemeToggle } from "./ThemeToggle";
+ 
+ interface AuthFormProps {
+   mode: "login" | "register";
+@@ -178,7 +181,7 @@ function AuthForm({
+             <button
+               type="button"
+               onClick={() => window.location.assign("/auth/google/login")}
+-              className="flex min-h-10 w-full items-center justify-center gap-2.5 rounded-md border border-white/80 bg-white px-4 py-2 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 lg:min-h-11 lg:text-[15px]"
++              className="flex min-h-10 w-full items-center justify-center gap-2.5 rounded-md border-2 border-ink bg-panel px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-panel-2 lg:min-h-11 lg:text-[15px]"
+             >
+               <GoogleIcon />
+               <span><StableButtonLabel message="α╕öα╕│α╣Çα╕Öα╕┤α╕Öα╕üα╕▓α╕úα╕òα╣êα╕¡α╕öα╣ëα╕ºα╕ó Google" /></span>
+@@ -378,48 +381,15 @@ function AuthForm({
+   );
+ }
+ 
+-interface ShowcaseTeamProps {
+-  side: "blue" | "red";
+-  heroes: ReadonlyArray<{ name: string; src: string }>;
+-}
++type LandingTone = "sky" | "lavender" | "mint" | "pink";
++type LandingCategory = "all" | "draft" | "practice" | "lab" | "meta";
+ 
+-/** One side of the broadcast-style draft preview (red side is mirrored, like the in-game draft). */
+-function ShowcaseTeam({ side, heroes }: ShowcaseTeamProps) {
+-  const isBlue = side === "blue";
+-  return (
+-    <div
+-      className={
+-        isBlue
+-          ? "border-l-2 border-l-blue px-4 py-3.5 sm:border-r sm:border-r-line"
+-          : "border-t border-l-2 border-t-line border-l-red px-4 py-3.5 sm:border-t-0 sm:border-l-0 sm:border-r-2 sm:border-r-red"
+-      }
+-    >
+-      <div className={`mb-2.5 flex items-baseline justify-between ${isBlue ? "" : "sm:flex-row-reverse"}`}>
+-        <span className={`font-display text-xs font-bold tracking-[0.18em] ${isBlue ? "text-blue" : "text-red"}`}>
+-          {isBlue ? "BLUE SIDE" : "RED SIDE"}
+-        </span>
+-        <span className="font-mono text-[10px] tracking-wider text-dim">{isBlue ? "FIRST PICK" : "SECOND PICK"}</span>
+-      </div>
+-      <div className="grid grid-cols-5 gap-1.5" dir={isBlue ? undefined : "rtl"}>
+-        {heroes.map((hero, i) => (
+-          <figure key={hero.name} className="m-0">
+-            <div
+-              className={`aspect-square overflow-hidden rounded-sm border bg-bg ${
+-                isBlue ? "border-blue/35" : "border-red/35"
+-              }`}
+-            >
+-              <img src={hero.src} alt={hero.name} className="h-full w-full object-cover" />
+-            </div>
+-            <figcaption className="mt-1 text-center font-mono text-[9.5px] text-dim">
+-              {isBlue ? "B" : "R"}
+-              {i + 1}
+-            </figcaption>
+-          </figure>
+-        ))}
+-      </div>
+-    </div>
+-  );
+-}
++const TONE_CLASS: Record<LandingTone, string> = {
++  sky: "bg-sky",
++  lavender: "bg-lavender",
++  mint: "bg-mint",
++  pink: "bg-pink",
++};
+ 
+ interface AuthLandingProps {
+   googleLoginEnabled?: boolean;
+@@ -434,7 +404,7 @@ interface AuthLandingProps {
+   onContinueGuest: () => void;
+ }
+ 
+-/** Formal broadcast-analytics landing portal with login/register and instant Guest access. */
++/** Warm neo-brutalist landing portal with login/register and instant Guest access. */
+ export function AuthLanding({
+   googleLoginEnabled = false,
+   discordLoginEnabled = false,
+@@ -444,6 +414,9 @@ export function AuthLanding({
+ }: AuthLandingProps) {
+   const { t } = useLanguage();
+   const [mode, setMode] = useState<"login" | "register">("login");
++  const [mobileNavOpen, setMobileNavOpen] = useState(false);
++  const [query, setQuery] = useState("");
++  const [category, setCategory] = useState<LandingCategory>("all");
+   const usernameRef = useRef<HTMLInputElement>(null);
+   const loginCardRef = useRef<HTMLElement>(null);
+ 
+@@ -455,158 +428,352 @@ export function AuthLanding({
+       : { value: "4,352", label: t("α╣Çα╕üα╕íα╣üα╕éα╣êα╕çα╣éα╕¢α╕úα╕Ñα╕╡α╕ü") },
+   ];
+ 
++  const features: {
++    key: Exclude<LandingCategory, "all">;
++    title: string;
++    desc: string;
++    icon: typeof Swords;
++    tone: LandingTone;
++  }[] = [
++    {
++      key: "draft",
++      title: t("α╕öα╕úα╕▓α╕ƒα╕òα╣îα╣éα╕¢α╕ú"),
++      desc: t("α╕êα╕│α╕Ñα╕¡α╕ç Ban/Pick α╕òα╕▓α╕íα╕üα╕òα╕┤α╕üα╕▓ Global Ban α╕₧α╕úα╣ëα╕¡α╕í AI α╣üα╕Öα╕░α╕Öα╕│"),
++      icon: Swords,
++      tone: "sky",
++    },
++    {
++      key: "practice",
++      title: t("α╕¥α╕╢α╕üα╕öα╕úα╕▓α╕ƒα╕òα╣î vs AI"),
++      desc: t("α╕ïα╣ëα╕¡α╕íα╕öα╕úα╕▓α╕ƒα╕òα╣îα╕üα╕▒α╕Üα╕Üα╕¡α╕ùα╣üα╕Ñα╕░α╣Çα╕üα╣çα╕Üα╕¢α╕úα╕░α╕ºα╕▒α╕òα╕┤α╕ïα╕╡α╕úα╕╡α╕¬α╣î"),
++      icon: Gamepad2,
++      tone: "lavender",
++    },
++    {
++      key: "lab",
++      title: t("α╣üα╕Ñα╣çα╕Üα╕äα╕│α╕Öα╕ºα╕ô"),
++      desc: t("α╣Çα╕ùα╕╡α╕óα╕Üα╕öα╕▓α╣Çα╕íα╕ê α╣äα╕¡α╣Çα╕ùα╕í α╣üα╕Ñα╕░α╕¬α╣Çα╕òα╕òα╕▒α╕¬α╕«α╕╡α╣éα╕úα╣ê"),
++      icon: FlaskConical,
++      tone: "mint",
++    },
++    {
++      key: "meta",
++      title: t("α╕¬α╕ûα╕┤α╕òα╕┤α╣üα╕Ñα╕░ Tier"),
++      desc: t("α╕¡α╕▒α╕Öα╕öα╕▒α╕Üα╕«α╕╡α╣éα╕úα╣êα╕êα╕▓α╕üα╣Çα╕üα╕íα╣üα╕éα╣êα╕çα╣éα╕¢α╕úα╕Ñα╕╡α╕ü"),
++      icon: BarChart3,
++      tone: "pink",
++    },
++  ];
++
++  const categories: { key: LandingCategory; label: string }[] = [
++    { key: "all", label: t("α╕ùα╕▒α╣ëα╕çα╕½α╕íα╕ö") },
++    { key: "draft", label: t("α╕öα╕úα╕▓α╕ƒα╕òα╣î") },
++    { key: "practice", label: t("α╕¥α╕╢α╕üα╕ïα╣ëα╕¡α╕í") },
++    { key: "lab", label: t("α╣üα╕Ñα╣çα╕Ü") },
++    { key: "meta", label: t("α╕ºα╕┤α╣Çα╕äα╕úα╕▓α╕░α╕½α╣î") },
++  ];
++
++  const normalizedQuery = query.trim().toLowerCase();
++  const filtered = features.filter((feature) => {
++    const inCategory = category === "all" || feature.key === category;
++    const inSearch =
++      normalizedQuery.length === 0 ||
++      `${feature.title} ${feature.desc}`.toLowerCase().includes(normalizedQuery);
++    return inCategory && inSearch;
++  });
++
++  const scrollToLogin = () => {
++    loginCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
++    setMobileNavOpen(false);
++  };
++
++  const renderFilters = () => (
++    <div className="flex flex-col gap-4">
++      <label className="relative block">
++        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-dim" />
++        <input
++          type="search"
++          value={query}
++          onChange={(event) => setQuery(event.target.value)}
++          placeholder={t("α╕äα╣ëα╕Öα╕½α╕▓α╣éα╕½α╕íα╕ö")}
++          aria-label={t("α╕äα╣ëα╕Öα╕½α╕▓α╣éα╕½α╕íα╕ö")}
++          className="neo-input h-10 w-full pr-3 pl-9 text-sm"
++        />
++      </label>
++      <nav className="flex flex-col gap-1.5" aria-label={t("α╕½α╕íα╕ºα╕öα╕½α╕íα╕╣α╣ê")}>
++        {categories.map((item) => {
++          const active = category === item.key;
++          const count =
++            item.key === "all" ? features.length : features.filter((feature) => feature.key === item.key).length;
++          return (
++            <button
++              key={item.key}
++              type="button"
++              aria-pressed={active}
++              onClick={() => {
++                setCategory(item.key);
++                setMobileNavOpen(false);
++              }}
++              className={`flex items-center justify-between gap-2 rounded-lg border-2 px-3 py-2 text-left text-sm font-bold transition-colors ${
++                active
++                  ? "border-ink bg-butter text-on-butter"
++                  : "border-transparent text-muted hover:border-ink/30 hover:bg-panel-2 hover:text-ink"
++              }`}
++            >
++              <span>{item.label}</span>
++              <span className="font-mono text-[11px] font-bold text-dim">{count}</span>
++            </button>
++          );
++        })}
++      </nav>
++    </div>
++  );
++
+   return (
+-    <div className="relative flex min-h-dvh flex-col overflow-x-hidden overflow-y-auto bg-bg">
+-      {/* Static backdrop: soft top vignette + faint dot texture (no glows) */}
+-      <div
+-        aria-hidden="true"
+-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_-5%,var(--color-panel-2),transparent_70%)]"
+-      />
+-      <div
+-        aria-hidden="true"
+-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(var(--color-line)_1px,transparent_1px)] bg-[size:22px_22px] opacity-60 [mask-image:radial-gradient(ellipse_65%_55%_at_50%_35%,#000_25%,transparent_80%)]"
+-      />
++    <div className="min-h-dvh bg-bg text-ink">
++      {/* Mobile top bar */}
++      <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b-2 border-ink bg-panel px-4 py-3 lg:hidden">
++        <button
++          type="button"
++          onClick={() => setMobileNavOpen(true)}
++          aria-label={t("α╣Çα╕¢α╕┤α╕öα╣Çα╕íα╕Öα╕╣")}
++          className="neo-btn neo-btn-card h-10 w-10 p-0"
++        >
++          <Menu className="h-5 w-5" />
++        </button>
++        <span className="flex items-center gap-2">
++          <MiniDraftLogo className="h-7 w-7 shrink-0" />
++          <span className="font-display text-sm font-black tracking-widest">
++            MINI<span className="text-gold">DRAFT</span>
++          </span>
++        </span>
++        <div className="flex items-center gap-1.5">
++          <ThemeToggle />
++          <LanguageSwitch />
++        </div>
++      </header>
+ 
+-      {/* Top bar */}
+-      <header className="relative z-10 border-b border-line bg-bg/80 backdrop-blur-sm">
+-        <div className="h-px w-full bg-gold/70" />
+-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
++      {/* Mobile drawer */}
++      {mobileNavOpen && (
++        <div className="fixed inset-0 z-50 lg:hidden">
++          <button
++            type="button"
++            aria-label={t("α╕¢α╕┤α╕öα╣Çα╕íα╕Öα╕╣")}
++            onClick={() => setMobileNavOpen(false)}
++            className="absolute inset-0 bg-ink/40"
++          />
++          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-5 overflow-y-auto border-r-2 border-ink bg-panel px-4 py-5">
++            <div className="flex items-center justify-between gap-2">
++              <span className="flex items-center gap-2">
++                <MiniDraftLogo className="h-7 w-7 shrink-0" />
++                <span className="font-display text-sm font-black tracking-widest">
++                  MINI<span className="text-gold">DRAFT</span>
++                </span>
++              </span>
++              <button
++                type="button"
++                onClick={() => setMobileNavOpen(false)}
++                aria-label={t("α╕¢α╕┤α╕öα╣Çα╕íα╕Öα╕╣")}
++                className="grid h-9 w-9 place-items-center rounded-lg border-2 border-ink bg-bg text-ink"
++              >
++                <X className="h-4 w-4" />
++              </button>
++            </div>
++            {renderFilters()}
++          </div>
++        </div>
++      )}
++
++      <div className="mx-auto flex w-full max-w-[1440px]">
++        {/* Desktop sidebar */}
++        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r-2 border-ink bg-panel px-4 py-6 lg:flex">
+           <div className="flex items-center gap-2.5">
+-            <MiniDraftLogo className="h-7 w-7 shrink-0" />
+-            <span className="font-display text-sm font-bold tracking-[0.2em] text-ink">
++            <MiniDraftLogo className="h-8 w-8 shrink-0" />
++            <span className="font-display text-sm font-black tracking-widest">
+               MINI<span className="text-gold">DRAFT</span>
+             </span>
+           </div>
+-          <div className="flex items-center gap-2">
+-            <LanguageSwitch />
++          {renderFilters()}
++          <div className="mt-auto flex flex-col gap-3 border-t-2 border-ink/15 pt-4">
++            <div className="flex items-center gap-1.5">
++              <ThemeToggle />
++              <LanguageSwitch />
++            </div>
++            <a
++              href="/privacy"
++              className="inline-flex min-h-6 items-center py-1 text-xs text-muted underline decoration-line-strong underline-offset-2 hover:text-ink"
++            >
++              {t("α╕Öα╣éα╕óα╕Üα╕▓α╕óα╕äα╕ºα╕▓α╕íα╣Çα╕¢α╣çα╕Öα╕¬α╣êα╕ºα╕Öα╕òα╕▒α╕º")}
++            </a>
++            <span className="font-mono text-[10px] tracking-wider text-dim">MINIDRAFT ┬╖ 2026</span>
+           </div>
+-        </div>
+-      </header>
++        </aside>
+ 
+-      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-4 py-8 sm:px-6 lg:py-14">
+-        <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+-          {/* Left column: product overview */}
+-          <section className="flex flex-col gap-7 lg:col-span-7">
+-            <div>
++        {/* Main content */}
++        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
++          {/* Hero */}
++          <section className="grid items-stretch gap-5 lg:grid-cols-12">
++            <div className="flex flex-col justify-center lg:col-span-7">
+               <div className="flex items-center gap-3">
+-                <span className="h-px w-8 bg-gold" />
+-                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-gold">
++                <span className="h-0.5 w-8 bg-ink" />
++                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-gold">
+                   RoV Pro Draft Intelligence
+                 </span>
+               </div>
+-              <h1 className="mt-4 font-display text-[28px] font-bold leading-[1.2] tracking-tight text-ink sm:text-[40px]">
+-                {t("α╕êα╕│α╕Ñα╕¡α╕çα╕öα╕úα╕▓α╕ƒα╕òα╣î RoV")} <span className="whitespace-nowrap text-gold">Ban / Pick</span>
+-                <span className="block text-ink/90">{t("α╕üα╕òα╕┤α╕üα╕▓α╣üα╕éα╣êα╕çα╕êα╕úα╕┤α╕ç α╕₧α╕úα╣ëα╕¡α╕í AI α╣üα╕Öα╕░α╕Öα╕│")}</span>
++              <h1 className="mt-4 font-display text-[34px] font-black leading-[1.08] tracking-tight text-ink sm:text-[52px]">
++                {t("α╕êα╕│α╕Ñα╕¡α╕çα╕öα╕úα╕▓α╕ƒα╕òα╣î RoV")}{" "}
++                <span className="inline-block whitespace-nowrap rounded-md bg-butter px-2 text-on-butter">Ban / Pick</span>
++                <span className="mt-1 block text-ink/85">{t("α╕üα╕òα╕┤α╕üα╕▓α╣üα╕éα╣êα╕çα╕êα╕úα╕┤α╕ç α╕₧α╕úα╣ëα╕¡α╕í AI α╣üα╕Öα╕░α╕Öα╕│")}</span>
+               </h1>
+-              <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-muted">
++              <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
+                 {t("α╣Çα╕èα╣çα╕üα╕òα╕▒α╕ºα╣üα╕üα╣ëα╕ùα╕▓α╕ç α╕äα╕¡α╕íα╣éα╕Üα╕ùα╕╡α╕í α╣üα╕Ñα╕░α╣éα╕¡α╕üα╕▓α╕¬α╕èα╕Öα╕░α╕òα╕▓α╕íα╕üα╕òα╕┤α╕üα╕▓ Global Ban α╣üα╕Üα╕Üα╣Çα╕úα╕╡α╕óα╕Ñα╣äα╕ùα╕íα╣î")}
+               </p>
+ 
+-              <dl className="mt-6 grid max-w-xl grid-cols-3 divide-x divide-line border-y border-line">
++              <dl className="mt-6 grid max-w-xl grid-cols-3 gap-3">
+                 {stats.map((s) => (
+-                  <div key={s.label} className="px-3 py-3 first:pl-0 sm:px-4">
+-                    <dd className="font-mono text-base font-bold text-ink tabular-nums sm:text-lg">{s.value}</dd>
++                  <div key={s.label} className="neo-card px-3 py-3">
++                    <dd className="font-mono text-lg font-bold text-ink tabular-nums">{s.value}</dd>
+                     <dt className="mt-0.5 text-[11px] leading-snug text-muted">{s.label}</dt>
+                   </div>
+                 ))}
+               </dl>
++            </div>
++
++            {/* Primary action panel */}
++            <div className="lg:col-span-5">
++              <div className="neo-panel h-full bg-butter p-5 text-on-butter shadow-[4px_4px_0_var(--color-shadow)]">
++                <div className="flex items-center justify-between">
++                  <span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-on-butter/70">
++                    Quick Start
++                  </span>
++                  <Sparkles className="h-5 w-5 text-on-butter" aria-hidden="true" />
++                </div>
++                <h2 className="mt-3 font-display text-2xl font-black tracking-tight">{t("α╣Çα╕úα╕┤α╣êα╕íα╕öα╕úα╕▓α╕ƒα╕òα╣îα╣Çα╕Ñα╕ó")}</h2>
++                <p className="mt-1 text-sm font-medium text-on-butter/70">{t("α╣äα╕íα╣êα╕òα╣ëα╕¡α╕çα╕¬α╕íα╕▒α╕äα╕ú α╣Çα╕úα╕┤α╣êα╕íα╣äα╕öα╣ëα╕ùα╕▒α╕Öα╕ùα╕╡")}</p>
+ 
+-              <div className="mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3">
+                 <button
+                   type="button"
+                   onClick={onContinueGuest}
+-                  className="group inline-flex min-h-10 items-center gap-2 rounded-md border border-line-strong bg-panel px-4 py-2.5 font-display text-[13px] font-semibold text-ink transition-colors hover:border-blue/60 hover:bg-panel-2"
++                  className="neo-btn neo-btn-ink mt-4 w-full px-4 py-3 text-sm"
+                 >
+-                  <UserCheck className="h-4 w-4 shrink-0 text-blue" />
++                  <UserCheck className="h-4 w-4 shrink-0" />
+                   <span><StableButtonLabel message="α╣Çα╕éα╣ëα╕▓α╣âα╕èα╣ëα╕çα╕▓α╕Öα╣üα╕Üα╕Ü Guest α╕ùα╕▒α╕Öα╕ùα╕╡" /></span>
+-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted transition-all group-hover:translate-x-0.5 group-hover:text-blue" />
++                  <ArrowRight className="h-4 w-4 shrink-0" />
+                 </button>
+                 <button
+                   type="button"
+-                  onClick={() => loginCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+-                  className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gold bg-gold px-4 py-2.5 font-display text-[13px] font-bold text-bg transition-colors hover:bg-[#f8d27a] lg:hidden"
++                  onClick={scrollToLogin}
++                  className="neo-btn neo-btn-card mt-2.5 w-full px-4 py-2.5 text-sm"
+                 >
+                   <LogIn className="h-4 w-4 shrink-0" />
+                   <span><StableButtonLabel message="α╣Çα╕éα╣ëα╕▓α╕¬α╕╣α╣êα╕úα╕░α╕Üα╕Ü" /></span>
+                 </button>
+-              </div>
+-            </div>
+ 
+-            {/* Broadcast-style draft preview */}
+-            <div className="overflow-hidden rounded-lg border border-line bg-panel/90">
+-              <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+-                <span className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-dim">Draft Preview ┬╖ Game 1</span>
+-                <span className="font-mono text-[10.5px] tracking-wider text-muted">GLOBAL BAN ┬╖ BO5</span>
+-              </div>
+-              <div className="grid grid-cols-1 sm:grid-cols-2">
+-                <ShowcaseTeam side="blue" heroes={SHOWCASE_BLUE} />
+-                <ShowcaseTeam side="red" heroes={SHOWCASE_RED} />
+-              </div>
+-              <div className="border-t border-line px-4 py-3">
+-                <div className="mb-2 flex items-center justify-between font-mono text-[11px] tabular-nums">
+-                  <span className="font-bold text-blue">52.4%</span>
+-                  <span className="tracking-[0.18em] text-dim">WIN PROBABILITY</span>
+-                  <span className="font-bold text-red">47.6%</span>
+-                </div>
+-                <div className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full">
+-                  <div className="h-full rounded-l-full bg-blue" style={{ width: "52.4%" }} />
+-                  <div className="h-full flex-1 rounded-r-full bg-red" />
+-                </div>
+-                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/70 pt-2 font-mono text-[10.5px]">
+-                  <span className="flex items-center gap-1.5 text-muted">
+-                    <Sparkles className="h-3 w-3 shrink-0 text-gold" aria-hidden="true" />
+-                    <span className="font-semibold text-gold">AI #1 PICK</span>
+-                    <span className="text-ink">Florentino</span>
+-                  </span>
+-                  <span className="font-semibold tabular-nums text-good">+3.2% Edge</span>
++                <div className="mt-4 flex items-center gap-2 border-t-2 border-on-butter/20 pt-3 font-mono text-[10px] font-bold uppercase tracking-wider text-on-butter/60">
++                  <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-good" />
++                  {t("α╕₧α╕úα╣ëα╕¡α╕íα╣âα╕èα╣ëα╕çα╕▓α╕Ö")} ┬╖ 130 HEROES
+                 </div>
+               </div>
+             </div>
+           </section>
+ 
+-          {/* Right column: sign-in card */}
+-          <section ref={loginCardRef} className="scroll-mt-4 lg:col-span-5">
+-            <div className="overflow-hidden rounded-lg border border-line bg-panel shadow-[0_24px_60px_-24px_rgba(0,0,0,0.8)]">
+-              <div className="h-0.5 w-full bg-gold" />
+-              <div className="border-b border-line px-6 py-5">
+-                <h2 className="font-display text-base font-bold text-ink">
+-                  {mode === "login" ? t("α╣Çα╕éα╣ëα╕▓α╕¬α╕╣α╣êα╕úα╕░α╕Üα╕Ü MiniDraft") : t("α╕¬α╕íα╕▒α╕äα╕úα╕¬α╕íα╕▓α╕èα╕┤α╕üα╣âα╕½α╕íα╣ê")}
+-                </h2>
+-                <p className="mt-0.5 text-xs leading-relaxed text-muted">
+-                  {t("α╕ïα╕┤α╕çα╕üα╣îα╕¢α╕úα╕░α╕ºα╕▒α╕òα╕┤α╕öα╕úα╕▓α╕ƒα╕òα╣îα╕éα╣ëα╕▓α╕íα╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣î")}
+-                </p>
++          {/* Feature grid */}
++          <section className="mt-10">
++            <div className="mb-3 flex items-end justify-between gap-3">
++              <h2 className="font-display text-xl font-black tracking-tight sm:text-2xl">{t("α╣éα╕½α╕íα╕öα╕üα╕▓α╕úα╕ùα╕│α╕çα╕▓α╕Ö")}</h2>
++              <span className="font-mono text-[11px] text-dim">
++                {filtered.length} / {features.length}
++              </span>
++            </div>
++            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
++              {filtered.map((feature) => {
++                const Icon = feature.icon;
++                return (
++                  <button
++                    key={feature.key}
++                    type="button"
++                    onClick={onContinueGuest}
++                    aria-label={`${feature.title} ┬╖ ${t("α╣Çα╕¢α╕┤α╕öα╣éα╕½α╕íα╕ö")}`}
++                    className="neo-card neo-card-hover group flex min-h-[150px] flex-col items-start gap-3 p-4 text-left"
++                  >
++                    <div className="flex w-full items-start justify-between gap-3">
++                      <span
++                        className={`grid h-11 w-11 place-items-center rounded-lg border-2 border-ink text-on-butter ${TONE_CLASS[feature.tone]}`}
++                      >
++                        <Icon className="h-5 w-5" aria-hidden="true" />
++                      </span>
++                      <span
++                        aria-hidden="true"
++                        className={`grid h-8 w-8 place-items-center rounded-md border-2 border-ink text-on-butter ${TONE_CLASS[feature.tone]} transition-transform group-hover:-translate-y-0.5`}
++                      >
++                        <ArrowUpRight className="h-4 w-4" />
++                      </span>
++                    </div>
++                    <div className="min-w-0">
++                      <h3 className="font-display text-base font-extrabold text-ink">{feature.title}</h3>
++                      <p className="mt-0.5 text-[13px] leading-snug text-muted">{feature.desc}</p>
++                    </div>
++                  </button>
++                );
++              })}
++            </div>
++            {filtered.length === 0 && (
++              <div className="neo-card mt-4 px-4 py-10 text-center">
++                <p className="font-display text-sm font-bold text-ink">{t("α╣äα╕íα╣êα╕₧α╕Üα╣éα╕½α╕íα╕öα╕ùα╕╡α╣êα╕äα╣ëα╕Öα╕½α╕▓")}</p>
++                <p className="mt-1 text-xs text-muted">{t("α╕Ñα╕¡α╕çα╣Çα╕¢α╕Ñα╕╡α╣êα╕óα╕Öα╕äα╕│α╕äα╣ëα╕Öα╕½α╕úα╕╖α╕¡α╕½α╕íα╕ºα╕öα╕½α╕íα╕╣α╣êα╕¡α╕╖α╣êα╕Ö")}</p>
+               </div>
++            )}
++          </section>
+ 
+-              <AuthForm
+-                mode={mode}
+-                onModeChange={setMode}
+-                onSuccess={onSuccess}
+-                usernameRef={usernameRef}
+-                secondaryLabel="α╣Çα╕éα╣ëα╕▓α╣âα╕èα╣ëα╕çα╕▓α╕Öα╣üα╕Üα╕Ü Guest"
+-                secondaryHint="α╕Üα╕▒α╕Öα╕ùα╕╢α╕üα╣âα╕Öα╣Çα╕Üα╕úα╕▓α╕ºα╣îα╣Çα╕ïα╕¡α╕úα╣îα╕Öα╕╡α╣ë"
+-                onSecondaryAction={onContinueGuest}
+-                googleLoginEnabled={googleLoginEnabled}
+-                discordLoginEnabled={discordLoginEnabled}
+-                initialError={initialError}
+-                showPrivacyLink={false}
+-                hideGuestOnDesktop
+-              />
++          {/* Account / sign-in */}
++          <section ref={loginCardRef} className="mt-12 scroll-mt-6">
++            <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
++              <div className="lg:col-span-5">
++                <span className="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-gold">Account</span>
++                <h2 className="mt-2 font-display text-2xl font-black tracking-tight">{t("α╕Üα╕▒α╕ìα╕èα╕╡α╕£α╕╣α╣ëα╣âα╕èα╣ë")}</h2>
++                <p className="mt-1.5 text-sm leading-relaxed text-muted">{t("α╕ïα╕┤α╕çα╕üα╣îα╕¢α╕úα╕░α╕ºα╕▒α╕òα╕┤α╕öα╕úα╕▓α╕ƒα╕òα╣îα╕éα╣ëα╕▓α╕íα╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣î")}</p>
++              </div>
++              <div className="lg:col-span-7">
++                <div className="neo-card overflow-hidden p-0">
++                  <div className="flex items-center gap-3 border-b-2 border-ink bg-panel-2 px-5 py-4">
++                    <MiniDraftLogo className="h-9 w-9 shrink-0" />
++                    <div className="min-w-0">
++                      <h3 className="font-display text-base font-bold text-ink">
++                        {mode === "login" ? t("α╣Çα╕éα╣ëα╕▓α╕¬α╕╣α╣êα╕úα╕░α╕Üα╕Ü MiniDraft") : t("α╕¬α╕íα╕▒α╕äα╕úα╕¬α╕íα╕▓α╕èα╕┤α╕üα╣âα╕½α╕íα╣ê")}
++                      </h3>
++                      <p className="mt-0.5 text-xs leading-relaxed text-muted">
++                        {t("α╕ïα╕┤α╕çα╕üα╣îα╕¢α╕úα╕░α╕ºα╕▒α╕òα╕┤α╕öα╕úα╕▓α╕ƒα╕òα╣îα╕éα╣ëα╕▓α╕íα╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣î")}
++                      </p>
++                    </div>
++                  </div>
++
++                  <AuthForm
++                    mode={mode}
++                    onModeChange={setMode}
++                    onSuccess={onSuccess}
++                    usernameRef={usernameRef}
++                    secondaryLabel="α╣Çα╕éα╣ëα╕▓α╣âα╕èα╣ëα╕çα╕▓α╕Öα╣üα╕Üα╕Ü Guest"
++                    secondaryHint="α╕Üα╕▒α╕Öα╕ùα╕╢α╕üα╣âα╕Öα╣Çα╕Üα╕úα╕▓α╕ºα╣îα╣Çα╕ïα╕¡α╕úα╣îα╕Öα╕╡α╣ë"
++                    onSecondaryAction={onContinueGuest}
++                    googleLoginEnabled={googleLoginEnabled}
++                    discordLoginEnabled={discordLoginEnabled}
++                    initialError={initialError}
++                    showPrivacyLink={false}
++                    hideGuestOnDesktop
++                  />
++                </div>
++              </div>
+             </div>
+           </section>
+-        </div>
+-      </main>
+ 
+-      <footer className="relative z-10 border-t border-line">
+-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-[11px] text-dim sm:px-6">
+-          <span>{t("┬⌐ 2026 MiniDraft ┬╖ α╕¡α╣ëα╕▓α╕çα╕¡α╕┤α╕çα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╣üα╕éα╣êα╕çα╣éα╕¢α╕úα╕Ñα╕╡α╕ü")}</span>
+-          <a
+-            href="/privacy"
+-            className="inline-flex min-h-6 items-center py-1 underline decoration-line-strong underline-offset-2 hover:text-muted"
+-          >
+-            {t("α╕Öα╣éα╕óα╕Üα╕▓α╕óα╕äα╕ºα╕▓α╕íα╣Çα╕¢α╣çα╕Öα╕¬α╣êα╕ºα╕Öα╕òα╕▒α╕º")}
+-          </a>
+-        </div>
+-      </footer>
++          <footer className="mt-10 border-t-2 border-ink/20 pt-4">
++            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-dim">
++              <span>{t("┬⌐ 2026 MiniDraft ┬╖ α╕¡α╣ëα╕▓α╕çα╕¡α╕┤α╕çα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╣üα╕éα╣êα╕çα╣éα╕¢α╕úα╕Ñα╕╡α╕ü")}</span>
++              <span className="font-mono tracking-wider">MINIDRAFT.APP</span>
++            </div>
++          </footer>
++        </main>
++      </div>
+     </div>
+   );
+ }
+diff --git a/frontend/src/components/BillingSandbox.tsx b/frontend/src/components/BillingSandbox.tsx
+index ef75bb4..50fc958 100644
+--- a/frontend/src/components/BillingSandbox.tsx
++++ b/frontend/src/components/BillingSandbox.tsx
+@@ -378,7 +378,7 @@ export function BillingSandbox({
+     return (
+       <main
+         aria-labelledby={`${sectionId}-heading`}
+-        className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,var(--color-panel-2),transparent_32rem)] px-4 pt-3 pb-8 sm:px-6 sm:pt-6 sm:pb-12"
++        className="min-h-0 flex-1 overflow-y-auto bg-bg px-4 pt-3 pb-8 sm:px-6 sm:pt-6 sm:pb-12"
+       >
+         <div className={`mx-auto space-y-4 sm:space-y-6 ${displayPackages.length > 2 ? "max-w-6xl" : "max-w-4xl"}`}>
+           <a
+@@ -509,7 +509,7 @@ export function BillingSandbox({
+                     <article
+                       key={pass.tier}
+                       aria-labelledby={`${sectionId}-${pass.tier}`}
+-                      className={`flex min-w-0 flex-col border bg-panel bg-linear-to-b to-transparent p-4 shadow-[0_16px_36px_-24px_#000] sm:p-6 ${details.cardClass}`}
++                      className={`flex min-w-0 flex-col border bg-panel p-4 shadow-[0_16px_36px_-24px_#000] sm:p-6 ${details.cardClass}`}
+                     >
+                       <div className="flex items-start justify-between gap-2">
+                         <div className="flex min-w-0 items-center gap-3">
+@@ -643,7 +643,7 @@ export function BillingSandbox({
+ 
+   return (
+     <section aria-labelledby={`${sectionId}-heading`} className="border border-line bg-panel">
+-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-linear-to-r from-good/10 to-transparent p-4 sm:p-5">
++      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-panel-2 p-4 sm:p-5">
+         <div className="flex min-w-0 items-center gap-3">
+           <div className="clip-chamfer-sm grid size-10 shrink-0 place-items-center border border-good/35 bg-good/10 text-good">
+             <CreditCard className="size-5" aria-hidden="true" />
+diff --git a/frontend/src/components/DraftBoardView.tsx b/frontend/src/components/DraftBoardView.tsx
+index 1af0578..e5d4f5f 100644
+--- a/frontend/src/components/DraftBoardView.tsx
++++ b/frontend/src/components/DraftBoardView.tsx
+@@ -1832,7 +1832,7 @@ export function DraftBoardView({
+           </div>
+         )}
+ 
+-        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 border border-line bg-panel px-2 py-0.5 md:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] md:gap-x-3 md:px-3">
++        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 border border-line bg-panel px-2 py-0.5 shadow-[4px_4px_0_var(--color-shadow)] md:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] md:gap-x-3 md:px-3">
+           <div className="flex min-w-0 items-center gap-1.5 text-blue">
+             <span className="truncate font-display text-xs font-bold sm:text-sm" title={bName}>{bName}</span>
+             <span className="min-w-5 shrink-0 border border-blue/40 bg-blue/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{blueWins}</span>
+diff --git a/frontend/src/components/DraftHistoryModal.tsx b/frontend/src/components/DraftHistoryModal.tsx
+index 6ec4fab..0e17284 100644
+--- a/frontend/src/components/DraftHistoryModal.tsx
++++ b/frontend/src/components/DraftHistoryModal.tsx
+@@ -304,7 +304,7 @@ function DraftHeroPreview({ game, heroMap }: { game: RecordedDraftGame; heroMap:
+                     className="relative h-7 w-7 overflow-hidden border border-red/40 sm:h-8 sm:w-8 lg:h-9 lg:w-9"
+                   >
+                     <HeroPortrait name={hero} hero={heroMap.get(hero)} className="grayscale opacity-65" />
+-                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,transparent_45%,var(--color-red)_47%,var(--color-red)_53%,transparent_55%)] opacity-80" />
++                    <div className="ban-slash opacity-80" />
+                   </div>
+                 ))}
+               </div>
+@@ -1207,7 +1207,7 @@ export function DraftHistoryModal({
+                     ? "border border-gold/35 border-l-2 border-l-gold bg-panel/40"
+                     : "border border-line bg-panel/25"}
+                 >
+-                  <div className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 ${isNamed ? "border-b border-gold/25 bg-gradient-to-r from-gold/12 via-gold/5 to-transparent" : "border-b border-line bg-panel-2/40"}`}>
++                  <div className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 ${isNamed ? "border-b border-gold/25 bg-gold/10" : "border-b border-line bg-panel-2/40"}`}>
+                     <button
+                       type="button"
+                       aria-expanded={tExpanded}
+@@ -1416,7 +1416,7 @@ export function DraftHistoryModal({
+                       ? "border border-gold/35 border-l-2 border-l-gold bg-panel/40"
+                       : "border border-line bg-panel/25"}
+                   >
+-                    <div className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 ${isNamed ? "border-b border-gold/25 bg-gradient-to-r from-gold/12 via-gold/5 to-transparent" : "border-b border-line bg-panel-2/40"}`}>
++                    <div className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 ${isNamed ? "border-b border-gold/25 bg-gold/10" : "border-b border-line bg-panel-2/40"}`}>
+                       <button
+                         type="button"
+                         aria-expanded={tExpanded}
+diff --git a/frontend/src/components/DraftTimeline.tsx b/frontend/src/components/DraftTimeline.tsx
+index 267c9db..275c4c0 100644
+--- a/frontend/src/components/DraftTimeline.tsx
++++ b/frontend/src/components/DraftTimeline.tsx
+@@ -40,7 +40,7 @@ export function DraftTimeline({ stepHeroes, currentStepIndex, heroMap }: DraftTi
+                   <div className="grid h-full place-items-center font-mono text-[10px] text-dim">{i + 1}</div>
+                 )}
+                 {hero && isBan && (
+-                  <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,transparent_46%,var(--color-red)_47%,var(--color-red)_53%,transparent_54%)] opacity-80" />
++                  <div className="ban-slash opacity-80" />
+                 )}
+               </div>
+               <div
+diff --git a/frontend/src/components/HeroGrid.tsx b/frontend/src/components/HeroGrid.tsx
+index 6c51c5e..7e6786c 100644
+--- a/frontend/src/components/HeroGrid.tsx
++++ b/frontend/src/components/HeroGrid.tsx
+@@ -322,8 +322,7 @@ export const HeroGrid = memo(
+                   hero={hero}
+                   className="transition-transform duration-300 group-hover:scale-105"
+                 />
+-                <div className="absolute inset-0 bg-gradient-to-t from-bg/95 via-bg/45 to-transparent" />
+-                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-1 px-1.5 pb-1">
++                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-1 bg-bg/85 px-1.5 py-1">
+                   <span className="truncate font-display text-[11px] font-bold leading-tight tracking-wide">
+                     {displayName(hero.name)}
+                   </span>
+diff --git a/frontend/src/components/PracticeDraftView.tsx b/frontend/src/components/PracticeDraftView.tsx
+index 55a4cc5..e552281 100644
+--- a/frontend/src/components/PracticeDraftView.tsx
++++ b/frontend/src/components/PracticeDraftView.tsx
+@@ -641,11 +641,11 @@ function PracticeRound({
+           }`}
+         >
+           <div
+-            className="absolute inset-y-0 left-0 bg-gradient-to-r from-blue-deep to-blue transition-[width] duration-700 ease-out"
++            className="absolute inset-y-0 left-0 bg-blue transition-[width] duration-700 ease-out"
+             style={{ width: `${bluePct}%` }}
+           />
+           <div
+-            className="absolute inset-y-0 right-0 bg-gradient-to-l from-red-deep to-red transition-[width] duration-700 ease-out"
++            className="absolute inset-y-0 right-0 bg-red transition-[width] duration-700 ease-out"
+             style={{ width: `${redPct}%` }}
+           />
+           <span
+@@ -1215,8 +1215,8 @@ function PracticeReview({
+                   </span>
+                 </div>
+                 <div className="relative flex h-2 w-full overflow-hidden bg-panel-2">
+-                  <div className="h-full bg-gradient-to-r from-blue-deep to-blue" style={{ width: `${blueWin}%` }} />
+-                  <div className="h-full flex-1 bg-gradient-to-l from-red-deep to-red" />
++                  <div className="h-full bg-blue" style={{ width: `${blueWin}%` }} />
++                  <div className="h-full flex-1 bg-red" />
+                 </div>
+               </div>
+             )}
+diff --git a/frontend/src/components/ProfileView.tsx b/frontend/src/components/ProfileView.tsx
+index ace39ef..c087915 100644
+--- a/frontend/src/components/ProfileView.tsx
++++ b/frontend/src/components/ProfileView.tsx
+@@ -144,7 +144,7 @@ export function ProfileView({ user, onSaveDisplayName }: ProfileViewProps) {
+         <div className={user.stripe_sandbox_enabled ? "grid grid-cols-1 items-start gap-5 lg:grid-cols-12" : "space-y-4"}>
+         <div className={user.stripe_sandbox_enabled ? "space-y-5 lg:col-span-5" : "space-y-4"}>
+         <section className="border border-line bg-panel">
+-          <div className="flex items-center justify-between gap-3 border-b border-line bg-linear-to-r from-gold/10 to-transparent p-4 sm:p-5">
++          <div className="flex items-center justify-between gap-3 border-b border-line bg-panel-2 p-4 sm:p-5">
+             <div className="flex min-w-0 items-center gap-3">
+               <div className="clip-chamfer-sm grid size-10 shrink-0 place-items-center border border-gold/40 bg-gold/10 text-gold">
+                 <User className="size-5" aria-hidden="true" />
+diff --git a/frontend/src/components/ScoreBar.tsx b/frontend/src/components/ScoreBar.tsx
+index e4ba24c..30bbc24 100644
+--- a/frontend/src/components/ScoreBar.tsx
++++ b/frontend/src/components/ScoreBar.tsx
+@@ -238,11 +238,11 @@ export function ScoreBar({
+         }`}
+       >
+         <div
+-          className="absolute inset-y-0 left-0 bg-gradient-to-r from-blue-deep to-blue transition-[width] duration-700 ease-out"
++          className="absolute inset-y-0 left-0 bg-blue transition-[width] duration-700 ease-out"
+           style={{ width: `${blue}%` }}
+         />
+         <div
+-          className="absolute inset-y-0 right-0 bg-gradient-to-l from-red-deep to-red transition-[width] duration-700 ease-out"
++          className="absolute inset-y-0 right-0 bg-red transition-[width] duration-700 ease-out"
+           style={{ width: `${red}%` }}
+         />
+         <span
+diff --git a/frontend/src/components/TeamColumn.tsx b/frontend/src/components/TeamColumn.tsx
+index 1cf71f7..3ce9f07 100644
+--- a/frontend/src/components/TeamColumn.tsx
++++ b/frontend/src/components/TeamColumn.tsx
+@@ -179,7 +179,7 @@ export const TeamColumn = memo(function TeamColumn({
+               {bName ? (
+                 <>
+                   <HeroPortrait name={bName} hero={heroMap.get(bName)} className="grayscale opacity-65" />
+-                  <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,transparent_45%,var(--color-red)_46%,var(--color-red)_54%,transparent_55%)] opacity-85" />
++                  <div className="ban-slash opacity-85" />
+                   {banTimedOut && (
+                     <>
+                       <span className="pointer-events-none absolute top-0.5 right-0.5 z-10 grid h-3 w-3 place-items-center bg-red text-bg shadow sm:h-3.5 sm:w-3.5">
+@@ -324,7 +324,6 @@ export const TeamColumn = memo(function TeamColumn({
+                 {name ? (
+                   <>
+                     <HeroPortrait name={name} hero={hero} />
+-                    <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-bg via-transparent to-transparent" />
+                     {hero && (
+                       <span
+                         className={`absolute top-0.5 left-0.5 z-10 inline-flex max-w-[calc(100%-4px)] items-center gap-0.5 truncate p-0.5 font-mono text-[8px] font-bold sm:px-1 sm:py-0 sm:text-[9px] ${
+@@ -448,7 +447,7 @@ export const TeamColumn = memo(function TeamColumn({
+                 {name ? (
+                   <>
+                     <HeroPortrait name={name} hero={heroMap.get(name)} className="grayscale opacity-60" />
+-                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,transparent_46%,var(--color-red)_47%,var(--color-red)_53%,transparent_54%)] opacity-80" />
++                    <div className="ban-slash opacity-80" />
+                     {banTimedOut && (
+                       <>
+                         <span className="pointer-events-none absolute top-0.5 right-0.5 z-10 grid h-3.5 w-3.5 place-items-center bg-red text-bg shadow sm:h-4 sm:w-4">
+@@ -559,9 +558,7 @@ export const TeamColumn = memo(function TeamColumn({
+                 <div
+                   key={name}
+                   className={`absolute inset-0 flex animate-lock-in items-center ${isBlue ? "" : "flex-row-reverse"} ${
+-                    isBlue
+-                      ? "bg-gradient-to-r from-blue-deep/50 to-transparent"
+-                      : "bg-gradient-to-l from-red-deep/50 to-transparent"
++                    isBlue ? "bg-blue/10" : "bg-red/10"
+                   }`}
+                 >
+                   <div className="aspect-square h-full shrink-0">
+@@ -636,9 +633,7 @@ export const TeamColumn = memo(function TeamColumn({
+                   } ${
+                     ghostOffset === 0 ? "opacity-50 hover:opacity-85" : "opacity-35 hover:opacity-75"
+                   } ${
+-                    isBlue
+-                      ? "bg-gradient-to-r from-blue-deep/25 to-transparent"
+-                      : "bg-gradient-to-l from-red-deep/25 to-transparent"
++                    isBlue ? "bg-blue/5" : "bg-red/5"
+                   }`}
+                 >
+                   <div className="aspect-square h-full shrink-0">
+diff --git a/frontend/src/components/TeamSandbox.tsx b/frontend/src/components/TeamSandbox.tsx
+index 013a38c..2a52394 100644
+--- a/frontend/src/components/TeamSandbox.tsx
++++ b/frontend/src/components/TeamSandbox.tsx
+@@ -73,7 +73,7 @@ export function TeamSandbox({ currentUsername }: { currentUsername: string }) {
+ 
+   return (
+     <section id="team-setup" className="border border-line-strong bg-panel" aria-labelledby={titleId}>
+-      <header className="border-b border-line bg-linear-to-r from-blue/10 to-transparent p-4 sm:p-5">
++      <header className="border-b border-line bg-panel-2 p-4 sm:p-5">
+         <div className="flex items-center justify-between gap-3">
+           <div className="flex min-w-0 items-center gap-3">
+             <div className="clip-chamfer-sm grid size-10 shrink-0 place-items-center border border-blue/35 bg-blue/10 text-blue">
+diff --git a/frontend/src/i18n/englishMessages.ts b/frontend/src/i18n/englishMessages.ts
+index 1317b9e..e0cda6c 100644
+--- a/frontend/src/i18n/englishMessages.ts
++++ b/frontend/src/i18n/englishMessages.ts
+@@ -1,5 +1,29 @@
+ // English copy for the existing Thai interface messages.
+ export const englishMessages: Readonly<Record<string, string>> = {
++  "α╣Çα╕¢α╕┤α╕öα╣Çα╕íα╕Öα╕╣": "Open Menu",
++  "α╣Çα╕¢α╕┤α╕öα╣éα╕½α╕íα╕öα╕íα╕╖α╕ö": "Switch to dark theme",
++  "α╣Çα╕¢α╕┤α╕öα╣éα╕½α╕íα╕öα╕¬α╕ºα╣êα╕▓α╕ç": "Switch to light theme",
++  "α╕äα╣ëα╕Öα╕½α╕▓α╣éα╕½α╕íα╕ö": "Search modes",
++  "α╕½α╕íα╕ºα╕öα╕½α╕íα╕╣α╣ê": "Categories",
++  "α╕öα╕úα╕▓α╕ƒα╕òα╣î": "Draft",
++  "α╕¥α╕╢α╕üα╕ïα╣ëα╕¡α╕í": "Practice",
++  "α╣üα╕Ñα╣çα╕Ü": "Lab",
++  "α╕ºα╕┤α╣Çα╕äα╕úα╕▓α╕░α╕½α╣î": "Analytics",
++  "α╕öα╕úα╕▓α╕ƒα╕òα╣îα╣éα╕¢α╕ú": "Pro Draft",
++  "α╕êα╕│α╕Ñα╕¡α╕ç Ban/Pick α╕òα╕▓α╕íα╕üα╕òα╕┤α╕üα╕▓ Global Ban α╕₧α╕úα╣ëα╕¡α╕í AI α╣üα╕Öα╕░α╕Öα╕│": "Simulate Global Ban picks and bans with AI guidance",
++  "α╕ïα╣ëα╕¡α╕íα╕öα╕úα╕▓α╕ƒα╕òα╣îα╕üα╕▒α╕Üα╕Üα╕¡α╕ùα╣üα╕Ñα╕░α╣Çα╕üα╣çα╕Üα╕¢α╕úα╕░α╕ºα╕▒α╕òα╕┤α╕ïα╕╡α╕úα╕╡α╕¬α╣î": "Scrim against the bot and keep series history",
++  "α╣üα╕Ñα╣çα╕Üα╕äα╕│α╕Öα╕ºα╕ô": "Combat Lab",
++  "α╣Çα╕ùα╕╡α╕óα╕Üα╕öα╕▓α╣Çα╕íα╕ê α╣äα╕¡α╣Çα╕ùα╕í α╣üα╕Ñα╕░α╕¬α╣Çα╕òα╕òα╕▒α╕¬α╕«α╕╡α╣éα╕úα╣ê": "Compare damage, items, and hero stats",
++  "α╕¬α╕ûα╕┤α╕òα╕┤α╣üα╕Ñα╕░ Tier": "Meta & Tiers",
++  "α╕¡α╕▒α╕Öα╕öα╕▒α╕Üα╕«α╕╡α╣éα╕úα╣êα╕êα╕▓α╕üα╣Çα╕üα╕íα╣üα╕éα╣êα╕çα╣éα╕¢α╕úα╕Ñα╕╡α╕ü": "Hero tiers from pro league games",
++  "α╣Çα╕úα╕┤α╣êα╕íα╕öα╕úα╕▓α╕ƒα╕òα╣îα╣Çα╕Ñα╕ó": "Start drafting",
++  "α╣äα╕íα╣êα╕òα╣ëα╕¡α╕çα╕¬α╕íα╕▒α╕äα╕ú α╣Çα╕úα╕┤α╣êα╕íα╣äα╕öα╣ëα╕ùα╕▒α╕Öα╕ùα╕╡": "No sign-up needed to start",
++  "α╕₧α╕úα╣ëα╕¡α╕íα╣âα╕èα╣ëα╕çα╕▓α╕Ö": "Online",
++  "α╣éα╕½α╕íα╕öα╕üα╕▓α╕úα╕ùα╕│α╕çα╕▓α╕Ö": "Workspace modes",
++  "α╣Çα╕¢α╕┤α╕öα╣éα╕½α╕íα╕ö": "Open mode",
++  "α╣äα╕íα╣êα╕₧α╕Üα╣éα╕½α╕íα╕öα╕ùα╕╡α╣êα╕äα╣ëα╕Öα╕½α╕▓": "No modes match your search",
++  "α╕Ñα╕¡α╕çα╣Çα╕¢α╕Ñα╕╡α╣êα╕óα╕Öα╕äα╕│α╕äα╣ëα╕Öα╕½α╕úα╕╖α╕¡α╕½α╕íα╕ºα╕öα╕½α╕íα╕╣α╣êα╕¡α╕╖α╣êα╕Ö": "Try another keyword or category",
++  "α╕Üα╕▒α╕ìα╕èα╕╡α╕£α╕╣α╣ëα╣âα╕èα╣ë": "Account",
+   "α╣âα╕½α╣ëα╣éα╕äα╣ëα╕è AI α╕¬α╕úα╕╕α╕¢α╕¬α╕▒α╣ëα╕Ö": "AI Coach Brief",
+   "α╕üα╕│α╕Ñα╕▒α╕çα╕¬α╕úα╕╕α╕¢α╣üα╕£α╕Öα╕üα╕▓α╕úα╣Çα╕Ñα╣êα╕ÖΓÇª": "Preparing your briefΓÇª",
+   "α╣Çα╕½α╕Ñα╕╖α╕¡ {0}/{1} α╕äα╕úα╕▒α╣ëα╕çα╕ºα╕▒α╕Öα╕Öα╕╡α╣ë": "{0}/{1} left today",
+diff --git a/frontend/src/index.css b/frontend/src/index.css
+index 0c84e0d..686213b 100644
+--- a/frontend/src/index.css
++++ b/frontend/src/index.css
+@@ -1,23 +1,39 @@
+ @import "tailwindcss";
+ 
+ @theme {
+-  --color-bg: #070b14;
+-  --color-panel: #0c1322;
+-  --color-panel-2: #111a2e;
+-  --color-line: #1c2740;
+-  --color-line-strong: #2a3858;
+-  --color-ink: #e8edf7;
+-  --color-muted: #94a3c4;
+-  --color-dim: #7383a5;
+-  --color-blue: #3b9eff;
+-  --color-blue-deep: #0b3a73;
+-  --color-red: #ff4d5e;
+-  --color-red-deep: #6e1622;
+-  --color-gold: #f5c451;
+-  --color-good: #34d399;
+-
+-  --font-display: "Chakra Petch", "IBM Plex Sans Thai", system-ui, sans-serif;
+-  --font-sans: "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
++  /* Warm neo-brutalist palette */
++  --color-bg: #eee9df;
++  --color-panel: #f3ebd9;
++  --color-panel-2: #e7dcc4;
++  --color-line: #2b2a27;
++  --color-line-strong: #2b2a27;
++  --color-ink: #2b2a27;
++  --color-muted: #6c6657;
++  --color-dim: #8c8575;
++
++  /* Primary butter surface + a darker accent that stays readable on cream */
++  --color-butter: #fadd7c;
++  --color-gold: #7a5a00;
++  --color-on-butter: #2b2a27;
++  --color-dot: rgba(43, 42, 39, 0.055);
++
++  /* Teams & states */
++  --color-blue: #3f7fb8;
++  --color-blue-deep: #274f70;
++  --color-red: #c8503e;
++  --color-red-deep: #7c2a20;
++  --color-good: #2f7d57;
++
++  /* Category tones */
++  --color-sky: #9cc6ec;
++  --color-lavender: #c6b4ea;
++  --color-mint: #a9dcbd;
++  --color-pink: #f4b3c9;
++
++  --color-shadow: #3a3833;
++
++  --font-display: "Noto Sans Thai", "IBM Plex Sans Thai", system-ui, sans-serif;
++  --font-sans: "Noto Sans Thai", "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+ 
+   --animate-slot-pulse: slot-pulse 1.6s ease-in-out infinite;
+@@ -53,13 +69,13 @@
+     0%,
+     100% {
+       box-shadow:
+-        0 0 0 1px var(--color-gold),
+-        0 0 18px -4px var(--color-gold);
++        0 0 0 2px var(--color-ink),
++        0 0 0 4px var(--color-butter);
+     }
+     50% {
+       box-shadow:
+-        0 0 0 1px var(--color-gold),
+-        0 0 32px 0 color-mix(in oklab, var(--color-gold) 55%, transparent);
++        0 0 0 2px var(--color-ink),
++        0 0 0 7px var(--color-butter);
+     }
+   }
+ 
+@@ -67,7 +83,7 @@
+     from {
+       opacity: 0;
+       transform: scale(1.08);
+-      filter: brightness(2);
++      filter: brightness(1.05);
+     }
+     to {
+       opacity: 1;
+@@ -77,26 +93,45 @@
+   }
+ }
+ 
++/* Dark neo-brutalist variant. Toggled via <html data-theme="dark">. */
++:root[data-theme="dark"] {
++  color-scheme: dark;
++  --color-bg: #1b1915;
++  --color-panel: #23201b;
++  --color-panel-2: #2c2822;
++  --color-line: #e3dac7;
++  --color-line-strong: #f2ebdd;
++  --color-ink: #f2ebdd;
++  --color-muted: #c0b6a4;
++  --color-dim: #9a9080;
++  --color-butter: #fadd7c;
++  --color-gold: #fadd7c;
++  --color-on-butter: #2b2a27;
++  --color-dot: rgba(242, 235, 221, 0.06);
++  --color-blue: #74b4ea;
++  --color-blue-deep: #bcd9f2;
++  --color-red: #ef7f68;
++  --color-red-deep: #f2c2b8;
++  --color-good: #5fc48d;
++  --color-shadow: #57503f;
++}
++
+ @layer base {
+   html {
+-    color-scheme: dark;
++    color-scheme: light;
+   }
+ 
+   body {
+     margin: 0;
+-    background:
+-      radial-gradient(1200px 500px at 0% -10%, color-mix(in oklab, var(--color-blue) 14%, transparent), transparent 60%),
+-      radial-gradient(1200px 500px at 100% -10%, color-mix(in oklab, var(--color-red) 12%, transparent), transparent 60%),
+-      var(--color-bg);
+-    background-attachment: fixed;
++    background-color: var(--color-bg);
+     color: var(--color-ink);
+     font-family: var(--font-sans);
+     -webkit-font-smoothing: antialiased;
+   }
+ 
+   ::selection {
+-    background: var(--color-gold);
+-    color: var(--color-bg);
++    background: var(--color-butter);
++    color: var(--color-on-butter);
+   }
+ 
+   * {
+@@ -105,17 +140,162 @@
+   }
+ 
+   :focus-visible {
+-    outline: 2px solid var(--color-gold);
++    outline: 3px solid var(--color-ink);
+     outline-offset: 2px;
+   }
+ }
+ 
++/* Angular sci-fi chamfers become soft neo-brutalist rounded corners. */
+ @utility clip-chamfer {
+-  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
++  border-radius: 10px;
++  box-shadow: 4px 4px 0 var(--color-shadow);
+ }
+ 
+ @utility clip-chamfer-sm {
+-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
++  border-radius: 6px;
++  box-shadow: 4px 4px 0 var(--color-shadow);
++}
++
++/* Chunky ink borders on every structural border utility. */
++.border {
++  border-width: 2px;
++}
++.border-t {
++  border-top-width: 2px;
++}
++.border-b {
++  border-bottom-width: 2px;
++}
++.border-l {
++  border-left-width: 2px;
++}
++.border-r {
++  border-right-width: 2px;
++}
++.border-x {
++  border-left-width: 2px;
++  border-right-width: 2px;
++}
++.border-y {
++  border-top-width: 2px;
++  border-bottom-width: 2px;
++}
++
++/* Text fields become flat, ink-outlined neo inputs. */
++input[type="text"],
++input[type="search"],
++input[type="password"],
++input[type="email"],
++input[type="number"],
++input:not([type]),
++select,
++textarea {
++  border-width: 2px;
++  border-color: var(--color-ink);
++  border-radius: 8px;
++}
++
++/* Warm neo-brutalist primitives */
++.ban-slash {
++  position: absolute;
++  inset: 0;
++  pointer-events: none;
++}
++
++.ban-slash::before {
++  content: "";
++  position: absolute;
++  top: 50%;
++  left: 50%;
++  width: 200%;
++  height: 2px;
++  background: var(--color-red);
++  transform: translate(-50%, -50%) rotate(45deg);
++}
++
++.neo-shadow {
++  box-shadow: 4px 4px 0 var(--color-shadow);
++}
++
++.neo-card {
++  border: 2px solid var(--color-ink);
++  border-radius: 10px;
++  background: var(--color-panel);
++  box-shadow: 4px 4px 0 var(--color-shadow);
++  transition:
++    transform 120ms ease,
++    box-shadow 120ms ease;
++}
++
++.neo-card-hover:hover {
++  transform: translateY(-2px);
++  box-shadow: 6px 6px 0 var(--color-shadow);
++}
++
++.neo-card-hover:active {
++  transform: translate(2px, 2px);
++  box-shadow: 2px 2px 0 var(--color-shadow);
++}
++
++.neo-panel {
++  border: 2px solid var(--color-ink);
++  border-radius: 10px;
++}
++
++.neo-btn {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 0.5rem;
++  border: 2px solid var(--color-ink);
++  border-radius: 8px;
++  box-shadow: 4px 4px 0 var(--color-shadow);
++  font-weight: 700;
++  transition:
++    transform 120ms ease,
++    box-shadow 120ms ease,
++    background-color 120ms ease;
++}
++
++.neo-btn:hover {
++  transform: translateY(-2px);
++  box-shadow: 6px 6px 0 var(--color-shadow);
++}
++
++.neo-btn:active {
++  transform: translate(2px, 2px);
++  box-shadow: 2px 2px 0 var(--color-shadow);
++}
++
++.neo-btn:focus-visible {
++  outline: 3px solid var(--color-ink);
++  outline-offset: 2px;
++}
++
++.neo-btn-primary {
++  background: var(--color-butter);
++  color: var(--color-on-butter);
++}
++
++.neo-btn-ink {
++  background: var(--color-ink);
++  color: var(--color-panel);
++}
++
++.neo-btn-card {
++  background: var(--color-panel);
++  color: var(--color-ink);
++}
++
++.neo-input {
++  border: 2px solid var(--color-ink);
++  border-radius: 8px;
++  background: var(--color-bg);
++  color: var(--color-ink);
++}
++
++.neo-input::placeholder {
++  color: var(--color-dim);
+ }
+ 
+ /* Wider phones need more vertical room for the same three square hero rows. */
+diff --git a/frontend/src/main.tsx b/frontend/src/main.tsx
+index 4c8ea9e..042ac16 100644
+--- a/frontend/src/main.tsx
++++ b/frontend/src/main.tsx
+@@ -6,9 +6,11 @@ import { LanguageProvider } from './i18n/LanguageProvider'
+ import { initAnalytics } from './utils/analytics'
+ import { initChunkErrorRecovery } from './utils/chunkRecovery'
+ import { initPwaInstallListener, registerServiceWorker } from './utils/pwa'
++import { initTheme } from './utils/theme'
+ 
+ initChunkErrorRecovery()
+ initAnalytics()
++initTheme()
+ initPwaInstallListener()
+ registerServiceWorker()
+ 

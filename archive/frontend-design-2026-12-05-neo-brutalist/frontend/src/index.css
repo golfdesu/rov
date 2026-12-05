@@ -1,0 +1,315 @@
+@import "tailwindcss";
+
+@theme {
+  /* Warm neo-brutalist palette */
+  --color-bg: #eee9df;
+  --color-panel: #f3ebd9;
+  --color-panel-2: #e7dcc4;
+  --color-line: #2b2a27;
+  --color-line-strong: #2b2a27;
+  --color-ink: #2b2a27;
+  --color-muted: #6c6657;
+  --color-dim: #8c8575;
+
+  /* Primary butter surface + a darker accent that stays readable on cream */
+  --color-butter: #fadd7c;
+  --color-gold: #7a5a00;
+  --color-on-butter: #2b2a27;
+  --color-dot: rgba(43, 42, 39, 0.055);
+
+  /* Teams & states */
+  --color-blue: #3f7fb8;
+  --color-blue-deep: #274f70;
+  --color-red: #c8503e;
+  --color-red-deep: #7c2a20;
+  --color-good: #2f7d57;
+
+  /* Category tones */
+  --color-sky: #9cc6ec;
+  --color-lavender: #c6b4ea;
+  --color-mint: #a9dcbd;
+  --color-pink: #f4b3c9;
+
+  --color-shadow: #3a3833;
+
+  --font-display: "Noto Sans Thai", "IBM Plex Sans Thai", system-ui, sans-serif;
+  --font-sans: "Noto Sans Thai", "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --animate-slot-pulse: slot-pulse 1.6s ease-in-out infinite;
+  --animate-lock-in: lock-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-fade-in: fade-in 250ms ease-out both;
+  --animate-side-swap-flash: side-swap-flash 360ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+
+  @keyframes side-swap-flash {
+    from {
+      opacity: 0.72;
+      transform: scale(1.015);
+      filter: brightness(1.45);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+      filter: brightness(1);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slot-pulse {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 2px var(--color-ink),
+        0 0 0 4px var(--color-butter);
+    }
+    50% {
+      box-shadow:
+        0 0 0 2px var(--color-ink),
+        0 0 0 7px var(--color-butter);
+    }
+  }
+
+  @keyframes lock-in {
+    from {
+      opacity: 0;
+      transform: scale(1.08);
+      filter: brightness(1.05);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+      filter: brightness(1);
+    }
+  }
+}
+
+/* Dark neo-brutalist variant. Toggled via <html data-theme="dark">. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #1b1915;
+  --color-panel: #23201b;
+  --color-panel-2: #2c2822;
+  --color-line: #e3dac7;
+  --color-line-strong: #f2ebdd;
+  --color-ink: #f2ebdd;
+  --color-muted: #c0b6a4;
+  --color-dim: #9a9080;
+  --color-butter: #fadd7c;
+  --color-gold: #fadd7c;
+  --color-on-butter: #2b2a27;
+  --color-dot: rgba(242, 235, 221, 0.06);
+  --color-blue: #74b4ea;
+  --color-blue-deep: #bcd9f2;
+  --color-red: #ef7f68;
+  --color-red-deep: #f2c2b8;
+  --color-good: #5fc48d;
+  --color-shadow: #57503f;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--color-butter);
+    color: var(--color-on-butter);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Angular sci-fi chamfers become soft neo-brutalist rounded corners. */
+@utility clip-chamfer {
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 var(--color-shadow);
+}
+
+@utility clip-chamfer-sm {
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--color-shadow);
+}
+
+/* Chunky ink borders on every structural border utility. */
+.border {
+  border-width: 2px;
+}
+.border-t {
+  border-top-width: 2px;
+}
+.border-b {
+  border-bottom-width: 2px;
+}
+.border-l {
+  border-left-width: 2px;
+}
+.border-r {
+  border-right-width: 2px;
+}
+.border-x {
+  border-left-width: 2px;
+  border-right-width: 2px;
+}
+.border-y {
+  border-top-width: 2px;
+  border-bottom-width: 2px;
+}
+
+/* Text fields become flat, ink-outlined neo inputs. */
+input[type="text"],
+input[type="search"],
+input[type="password"],
+input[type="email"],
+input[type="number"],
+input:not([type]),
+select,
+textarea {
+  border-width: 2px;
+  border-color: var(--color-ink);
+  border-radius: 8px;
+}
+
+/* Warm neo-brutalist primitives */
+.ban-slash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ban-slash::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 200%;
+  height: 2px;
+  background: var(--color-red);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.neo-shadow {
+  box-shadow: 4px 4px 0 var(--color-shadow);
+}
+
+.neo-card {
+  border: 2px solid var(--color-ink);
+  border-radius: 10px;
+  background: var(--color-panel);
+  box-shadow: 4px 4px 0 var(--color-shadow);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.neo-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 6px 6px 0 var(--color-shadow);
+}
+
+.neo-card-hover:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--color-shadow);
+}
+
+.neo-panel {
+  border: 2px solid var(--color-ink);
+  border-radius: 10px;
+}
+
+.neo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 var(--color-shadow);
+  font-weight: 700;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+
+.neo-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 6px 6px 0 var(--color-shadow);
+}
+
+.neo-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--color-shadow);
+}
+
+.neo-btn:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.neo-btn-primary {
+  background: var(--color-butter);
+  color: var(--color-on-butter);
+}
+
+.neo-btn-ink {
+  background: var(--color-ink);
+  color: var(--color-panel);
+}
+
+.neo-btn-card {
+  background: var(--color-panel);
+  color: var(--color-ink);
+}
+
+.neo-input {
+  border: 2px solid var(--color-ink);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+.neo-input::placeholder {
+  color: var(--color-dim);
+}
+
+/* Wider phones need more vertical room for the same three square hero rows. */
+@media (min-width: 360px) and (max-width: 639px) and (max-height: calc(80vw + 360px)) {
+  .draft-hero-filters {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center py-1.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

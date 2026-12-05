@@ -27,6 +27,102 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-05 22:20 (UTC+7) — Final Archive & Revert Neo-Brutalist Frontend
+**Agent:** opencode / deepseek-v4.1-flash-free
+
+### ✅ Completed Work
+- Refreshed `archive/frontend-design-2026-12-05-neo-brutalist/` with the **final** flat, gradient-free design snapshots (all modified sky/panel/team/billing/history files), a regenerated `design.patch`, and an updated `README.md`.
+- Reverted every frontend source file back to `HEAD` and deleted the experimental `theme.ts`, `ThemeToggle.tsx`, and `public/theme-init.js`; rebuilt `frontend/dist`.
+- Owner judged the warm cream/butter neo-brutalist look unsuitable for a competitive RoV/esports tool.
+
+### 📁 Modified Files
+- `archive/frontend-design-2026-12-05-neo-brutalist/**` (refreshed archive)
+- `frontend/**` (reverted to `HEAD`)
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- `npm --prefix frontend run build` passed after revert; `git status --short` shows only `CHANGELOG.md` modified plus the `archive/` folder and pre-existing untracked files.
+
+### ⚠️ Open Issues / Important Notes
+- The previous (original) theme is fully restored in the working tree. The archived redesign is reference-only; do not deploy from it.
+
+---
+
+## 📅 2026-12-05 22:12 (UTC+7) — Flatten Frontend: Remove All Gradients
+**Agent:** opencode / deepseek-v4.1-flash-free
+
+### ✅ Completed Work
+- Removed every decorative gradient across `frontend/src` so surfaces are flat neo-brutalist: header/panel washes (`from-gold/10`, `from-blue/10`, `from-good/10`), card `bg-linear-to-b` tints, the billing `radial-gradient` backdrop, hero-portrait `to-transparent` scrims, and win-bar `from-blue-deep to-blue` / `from-red-deep to-red` fades now use solid `bg-panel-2`, `bg-blue`, `bg-red`, and tinted `bg-blue/10` / `bg-red/10`.
+- Replaced the four diagonal red ban-strike `linear-gradient` overlays with a flat `.ban-slash` CSS utility (a 2px rotated `var(--color-red)` bar), and removed the body `radial-gradient` dot texture for a clean solid background.
+- Kept the name labels readable by giving the hero-grid label strip a solid `bg-bg/85` instead of a gradient scrim.
+
+### 📁 Modified Files
+- `frontend/src/index.css` (adds `.ban-slash`, removes body dot gradient)
+- `frontend/src/components/BillingSandbox.tsx`
+- `frontend/src/components/DraftHistoryModal.tsx`
+- `frontend/src/components/DraftTimeline.tsx`
+- `frontend/src/components/HeroGrid.tsx`
+- `frontend/src/components/PracticeDraftView.tsx`
+- `frontend/src/components/ProfileView.tsx`
+- `frontend/src/components/ScoreBar.tsx`
+- `frontend/src/components/TeamColumn.tsx`
+- `frontend/src/components/TeamSandbox.tsx`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Grep confirms no `bg-gradient`, `bg-linear`, `linear-gradient`, `radial-gradient`, or `conic-gradient` remain in `frontend/src`.
+- `npm --prefix frontend run lint` (`0` warnings) and `npm --prefix frontend run build` passed; `audit_copy_i18n.py` (`100%` EN) and `audit_ux_ui.py` passed; re-screenshotted landing + draft board at `1280x800` to confirm flat surfaces.
+
+### ⚠️ Open Issues / Important Notes
+- Remaining visuals are intentionally flat; ban-strike slashes are now a solid rotated bar (same look, no gradient). Archive still preserves the original gradient snapshot for reference.
+
+---
+
+## 📅 2026-12-05 21:58 (UTC+7) — Reapply Neo-Brutalist Frontend with Reduced White Fade
+**Agent:** opencode / deepseek-v4.1-flash-free
+
+### ✅ Completed Work
+- Restored the archived redesign and toned down the washed-out "white fade": warmer, deeper panel tokens (`--color-panel: #F3EBD9`, `--color-panel-2: #E7DCC4` instead of the near-white `#F8F5EE`/`#EFE7D7`).
+- Replaced the pure-white Google login button (`bg-white` + `border-white/80`) with the theme panel style (`border-2 border-ink bg-panel text-ink hover:bg-panel-2`) so it no longer reads as a floating white strip.
+- Cleaned the `theme-init.js` catch binding (`catch {`) to keep `oxlint` at 0 warnings.
+
+### 📁 Modified Files
+- `frontend/src/index.css`
+- `frontend/src/components/AuthModal.tsx`
+- `frontend/src/components/ThemeToggle.tsx` (new)
+- `frontend/src/utils/theme.ts` (new)
+- `frontend/public/theme-init.js` (new)
+- `frontend/index.html`, `frontend/src/App.tsx`, `frontend/src/main.tsx`, `frontend/src/components/DraftBoardView.tsx`, `frontend/src/i18n/englishMessages.ts`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- `npm --prefix frontend run lint` (`0` warnings) and `npm --prefix frontend run build` passed.
+- `audit_copy_i18n.py` (`100%` EN), `audit_ux_ui.py`, and `pytest tests/test_security.py -q` (`11 passed`) all passed; re-screenshotted landing + draft board at `1280x800` to confirm the warmer panels.
+
+### ⚠️ Open Issues / Important Notes
+- Dark mode still available via the moon/sun toggle. The `archive/frontend-design-2026-12-05-neo-brutalist/` folder preserves the pre-fix (whiter) snapshot for reference.
+
+---
+
+## 📅 2026-12-05 21:45 (UTC+7) — Archive & Revert Warm Neo-Brutalist Frontend Experiment
+**Agent:** opencode / deepseek-v4.1-flash-free
+
+### ✅ Completed Work
+- Archived the experimental warm neo-brutalist light/dark redesign to `archive/frontend-design-2026-12-05-neo-brutalist/` (base commit `f25d9ea`): full file snapshots, a `design.patch` diff, and a `README.md` with restore instructions.
+- Reverted every design-tracked frontend file (`index.css`, `App.tsx`, `main.tsx`, `AuthModal.tsx`, `DraftBoardView.tsx`, `englishMessages.ts`, `index.html`) back to `HEAD` and deleted the experimental `theme.ts`, `ThemeToggle.tsx`, and `public/theme-init.js`.
+
+### 📁 Modified Files
+- `archive/frontend-design-2026-12-05-neo-brutalist/**` (new archive)
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- `git status --short` shows a clean tracked tree (`archive/` is the only new design artifact); no frontend source remains modified after revert.
+
+### ⚠️ Open Issues / Important Notes
+- Owner preferred the previous design; the redesign is preserved only for reference and is not applied. `frontend/dist` is a local build artifact and should be rebuilt if serving locally.
+
+---
+
 ## 📅 2026-12-05 21:14 (UTC+7) — Lock Current-Game Badge Width & Remove Game 7 Ult Suffix (`1c24359`)
 **Agent:** Antigravity CLI
 
