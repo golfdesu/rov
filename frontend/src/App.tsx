@@ -41,9 +41,9 @@ const BillingSandbox = lazy(() =>
 const PracticeDraftView = lazy(() =>
   import("./components/PracticeDraftView").then((m) => ({ default: m.PracticeDraftView })),
 );
-const RankAssistantView = !__DRAFT_ONLY__ ? lazy(() =>
+const RankAssistantView = lazy(() =>
   import("./components/RankAssistantView").then((m) => ({ default: m.RankAssistantView })),
-) : null;
+);
 const ProfileView = lazy(() =>
   import("./components/ProfileView").then((m) => ({ default: m.ProfileView })),
 );
@@ -75,7 +75,7 @@ export type DraftToolModal = "pools";
 const TABS: { key: Tab; label: string }[] = [
   { key: "draft", label: "Draft Board" },
   { key: "practice", label: "ฝึกดราฟต์ vs AI" },
-  ...(!__DRAFT_ONLY__ ? [{ key: "rank", label: "โหมดแร้งก์" } as const] : []),
+  { key: "rank", label: "โหมดแร้งก์" },
 ];
 
 const ANALYTICS_TAB: { key: Tab; label: string } = { key: "analytics", label: "สถิติซ้อมทีม" };
@@ -91,7 +91,7 @@ function initialTab(): Tab {
   if (path === "/profile") return "profile";
   if (path === "/plans") return "plans";
   if (path === "/practice") return "practice";
-  if (!__DRAFT_ONLY__ && path === "/rank") return "rank";
+  if (path === "/rank") return "rank";
   return "draft";
 }
 
@@ -442,7 +442,7 @@ function Workspace({
             historyLimit={authUser?.practice_history_limit ?? undefined}
           />
         ) : tab === "rank" && RankAssistantView ? (
-          <RankAssistantView scope={scope} signedIn={isAuthenticated} heroes={draft.heroes} heroMap={draft.heroMap} />
+          <RankAssistantView key={scope} scope={scope} signedIn={isAuthenticated} heroes={draft.heroes} heroMap={draft.heroMap} />
         ) : (
           <DraftBoardView
             key={`draft:${scope}`}
@@ -1010,11 +1010,17 @@ export function App() {
     return () => setSessionMismatchHandler(null);
   }, [updateGuestEntered]);
 
+  const isSignedIn = authUser !== null;
   useEffect(() => {
-    if (!authUser) return;
+    if (!isSignedIn) return;
     const onFocusOrVisible = () => {
       if (document.visibilityState === "visible") {
         void refreshAuthSession();
+      }
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        void refreshAuthSession(undefined, false, true);
       }
     };
     const onStorage = (e: StorageEvent) => {
@@ -1025,6 +1031,7 @@ export function App() {
     const onBillingChange = () => { void refreshAuthSession(undefined, false, true); };
     window.addEventListener("focus", onFocusOrVisible);
     document.addEventListener("visibilitychange", onFocusOrVisible);
+    window.addEventListener("pageshow", onPageShow);
     window.addEventListener("storage", onStorage);
     window.addEventListener("billingchange", onBillingChange);
     window.addEventListener("activepasschange", onBillingChange);
@@ -1032,11 +1039,12 @@ export function App() {
       authRefreshAbortRef.current?.abort();
       window.removeEventListener("focus", onFocusOrVisible);
       document.removeEventListener("visibilitychange", onFocusOrVisible);
+      window.removeEventListener("pageshow", onPageShow);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("billingchange", onBillingChange);
       window.removeEventListener("activepasschange", onBillingChange);
     };
-  }, [authUser, refreshAuthSession]);
+  }, [isSignedIn, refreshAuthSession]);
 
   const selectTab = (next: Tab) => {
     setTab(next);

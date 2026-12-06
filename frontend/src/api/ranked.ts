@@ -1,5 +1,5 @@
 import type { LaneKey } from "../types/draft";
-import { postJson } from "./client";
+import { getJson, postJson, putJson } from "./client";
 
 export type RankedPoolMode = "off" | "boost" | "only";
 export type RankedReason = "safe_first" | "comfort_pool" | "counter_enemy" | "survives_lane" | "combo_ally"
@@ -22,7 +22,23 @@ export interface RankedPrediction {
   recommendations: RankedRecommendation[];
   open_enemy_lanes: LaneKey[];
   needs_magic_damage: boolean;
+  needs_physical_damage?: boolean;
   needs_frontline: boolean;
+}
+
+export interface RankedPoolPayload {
+  position: LaneKey;
+  mode: RankedPoolMode;
+  lanes: Partial<Record<LaneKey, string[]>>;
+  updated_at?: number;
+}
+
+export function getRankedPool(signal?: AbortSignal) {
+  return getJson<RankedPoolPayload>("/draft/ranked-pool", signal);
+}
+
+export function saveRankedPool(payload: RankedPoolPayload) {
+  return putJson<RankedPoolPayload>("/draft/ranked-pool", payload);
 }
 
 export function predictRanked(payload: {

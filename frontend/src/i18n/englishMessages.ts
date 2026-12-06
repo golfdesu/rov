@@ -7,7 +7,9 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ฮีโร่ถนัด ({0}/5)": "Comfort picks ({0}/5)",
   "แนะนำหยิบตอนนี้": "Pick suggestions",
   "เซฟ {0}%": "Safe {0}%",
+  "เปิดเลนว่าง 1": "1 lane open",
   "เปิดเลนว่าง {0}": "{0} lanes open",
+  "ทีมขาดดาเมจกายภาพ": "Needs physical damage",
   "พิกต้น · 0 ตัวศัตรู": "Early pick · 0 enemies",
   "เทียบฝั่งตรงข้าม {0} ตัว": "Opponent picks · {0}",
   "เน้น": "Favor",
@@ -2267,5 +2269,5 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ทีมของคุณ": "Your Team",
   "ย้ายเลน": "Move lane",
   "ย้ายไป {0}": "Move to {0}",
-  "แตะเลนปลายทางเพื่อย้าย {0}": "Tap a target lane to move {0}",
+  "เลือกเลนปลายทางเพื่อย้าย {0}": "Select a lane to move {0}",
 };

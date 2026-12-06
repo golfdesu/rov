@@ -1,5 +1,5 @@
 import { Check, Search, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { RankedPoolMode } from "../api/ranked";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
@@ -46,11 +46,25 @@ function RankedHeroPickerContent({
 }: RankedHeroPickerProps & { titleId: string; onDismiss?: () => void }) {
   const { t } = useLanguage();
   const embedded = onDismiss === undefined;
-  const [query, setQuery] = useState("");
+  const [queryState, setQueryState] = useState<{ side: RankedPickerSide; text: string }>({ side, text: "" });
+  const query = queryState.side === side ? queryState.text : "";
+  const setQuery = (text: string) => setQueryState({ side, text });
+  const deferredQuery = useDeferredValue(query);
   const [poolFilter, setPoolFilter] = useState<LaneKey | null>(null);
-  const [movingTarget, setMovingTarget] = useState<string | null>(null);
+  const [movingState, setMovingState] = useState<{ side: RankedPickerSide; target: string | null }>({ side, target: null });
+  const movingTarget = movingState.side === side ? movingState.target : null;
+  const setMovingTarget = (target: string | null) => setMovingState({ side, target });
   const resultsRef = useRef<HTMLDivElement>(null);
   const heroMap = useMemo(() => new Map(heroes.map((hero) => [hero.name, hero])), [heroes]);
+  const indexedHeroes = useMemo(() => (
+    heroes
+      .map((hero) => ({
+        hero,
+        label: displayName(hero.name),
+        lanes: new Set([...heroLanes(hero.main_pro_lane || hero.lane), ...heroLanes(hero.lane)]),
+      }))
+      .sort((a, b) => HERO_COLLATOR.compare(a.label, b.label))
+  ), [heroes]);
   const inPool = side === "pool";
   const limit = inPool || side === "enemy" ? 5 : 4;
   const selectedSet = useMemo(() => new Set(selected), [selected]);
@@ -60,16 +74,20 @@ function RankedHeroPickerContent({
     if (embedded) resultsRef.current?.scrollTo(0, 0);
   }, [activeLane, embedded, side]);
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    function fitsLane(hero: Hero, lane: LaneKey) {
-      return heroLanes(hero.main_pro_lane || hero.lane).includes(lane) || heroLanes(hero.lane).includes(lane);
+    const q = deferredQuery.trim().toLowerCase();
+    const preferred: Hero[] = [];
+    const fallback: Hero[] = [];
+    for (const item of indexedHeroes) {
+      if (q && !matchesHeroQuery(item.hero.name, q)) continue;
+      if (inPool && poolFilter && !item.lanes.has(poolFilter)) continue;
+      if (activeLane && item.lanes.has(activeLane)) {
+        preferred.push(item.hero);
+      } else {
+        fallback.push(item.hero);
+      }
     }
-    return heroes.filter((hero) => (!q || matchesHeroQuery(hero.name, q)) && (
-      !inPool || !poolFilter || fitsLane(hero, poolFilter)
-    )).map((hero) => ({ hero, fitsSlot: Boolean(activeLane && fitsLane(hero, activeLane)) }))
-      .sort((a, b) => Number(b.fitsSlot) - Number(a.fitsSlot) || HERO_COLLATOR.compare(displayName(a.hero.name), displayName(b.hero.name)))
-      .map(({ hero }) => hero);
-  }, [activeLane, heroes, inPool, poolFilter, query]);
+    return preferred.length > 0 ? [...preferred, ...fallback] : fallback;
+  }, [activeLane, deferredQuery, inPool, indexedHeroes, poolFilter]);
   const laneName = activeLane ? t(LANE_SHORT[activeLane].th) : "";
   const sideName = side === "enemy" ? t("ฝั่งตรงข้าม") : t("ทีมเรา");
   const header = embedded
@@ -92,7 +110,7 @@ function RankedHeroPickerContent({
             {(embedded ? DESKTOP_TARGETS : DRAFT_TARGETS).map((target) => (
               <button
                 key={target} type="button" aria-pressed={side === target} disabled={target === "ally" && !reservedLane}
-                onClick={() => { if (target !== side) setQuery(""); onSwitchSide(target); }}
+                onClick={() => { setMovingTarget(null); if (target !== side) setQuery(""); onSwitchSide(target); }}
                 className={`min-h-10 min-w-0 border px-1 text-xs font-bold disabled:opacity-50 ${side === target
                   ? ACTIVE_TARGET_TONE[embedded ? target : "pool"] : "border-line text-muted hover:text-ink"}`}
               >
@@ -131,14 +149,15 @@ function RankedHeroPickerContent({
             const active = (inPool ? poolFilter : activeLane) === key;
             const name = sideSlots?.[key];
             const laneName = t(LANE_SHORT[key].th);
-            const isMoveTarget = movingLane && key !== activeLane;
+            const laneDisabled = side === "ally" && key === reservedLane;
+            const isMoveTarget = movingLane && key !== activeLane && !laneDisabled;
             const label = isMoveTarget
               ? t("ย้ายไป {0}", laneName)
               : name
                 ? `${laneName} · ${displayName(name)}`
                 : laneName;
             return (
-              <button key={key} type="button" disabled={(side === "ally" && key === reservedLane) || (movingLane && key === activeLane)}
+              <button key={key} type="button" disabled={laneDisabled || (movingLane && key === activeLane)}
                 onClick={() => {
                   if (inPool) {
                     setPoolFilter(key);
@@ -146,6 +165,7 @@ function RankedHeroPickerContent({
                     onMoveLane(key);
                     setMovingTarget(null);
                   } else {
+                    setMovingTarget(null);
                     onSelectLane(key);
                   }
                 }} aria-pressed={active}
@@ -169,7 +189,7 @@ function RankedHeroPickerContent({
           )}
         </div>
         {movingLane && selected[0] && (
-          <p className="text-xs text-gold">{t("แตะเลนปลายทางเพื่อย้าย {0}", displayName(selected[0]))}</p>
+          <p className="text-xs text-gold">{t("เลือกเลนปลายทางเพื่อย้าย {0}", displayName(selected[0]))}</p>
         )}
       </div>
       <div ref={resultsRef} className={`min-h-0 min-w-0 overflow-y-auto overscroll-contain p-3 ${embedded ? "flex-1" : ""}`}>

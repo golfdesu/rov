@@ -146,8 +146,10 @@ export function PracticeDraftView({ scope, persistSession = false, historyLimit 
       const now = Date.now();
       if (!force && now - lastRemoteFetchAtRef.current < HISTORY_REFRESH_COOLDOWN_MS) return;
       lastRemoteFetchAtRef.current = now;
+      const startSeq = pushSeqRef.current;
       try {
         const remote = await getJson<PracticeHistorySyncPayload>("/draft/practice-history", signal);
+        if (signal?.aborted || startSeq !== pushSeqRef.current) return;
         const remoteUpdatedAt = typeof remote?.updatedAt === "number" ? remote.updatedAt : 0;
         const remoteClearedAt = typeof remote?.clearedAt === "number" ? remote.clearedAt : 0;
         const effectiveClearedAt = Math.max(remoteClearedAt, historyRef.current.clearedAt ?? 0);
@@ -208,7 +210,7 @@ export function PracticeDraftView({ scope, persistSession = false, historyLimit 
 
     const onFocusOrVisible = () => {
       if (document.visibilityState === "visible") {
-        void syncFromServer(undefined, false);
+        void syncFromServer(ctrl.signal, false);
       }
     };
     window.addEventListener("focus", onFocusOrVisible);

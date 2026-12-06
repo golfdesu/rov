@@ -1,7 +1,6 @@
 import { EyeOff, Plus, RotateCcw, X } from "lucide-react";
-import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { emptyPoolLanes, getHeroPools, type HeroPoolItem, saveHeroPool } from "../api/heroPools";
-import { predictRanked, type RankedPoolMode, type RankedPrediction, type RankedReason, type RankedRecommendation } from "../api/ranked";
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { getRankedPool, predictRanked, type RankedPoolMode, type RankedPrediction, type RankedReason, type RankedRecommendation, saveRankedPool } from "../api/ranked";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
 import { LANE_CYCLE, LANE_SHORT } from "../utils/draft";
@@ -14,6 +13,8 @@ import { Modal } from "./Modal";
 import { RankedHeroPickerPanel, RankedHeroPickerSheet, type RankedPickerSide } from "./RankedHeroPickerSheet";
 
 const MAX_HIDDEN = 40;
+const MAX_RANK_PREDICT_CACHE = 64;
+const rankPredictCache = new Map<string, RankedPrediction>();
 const RANK_DESKTOP_QUERY = "(min-width: 1024px)";
 const DEFAULT_RANK_POSITION: LaneKey = "DS_Lane";
 const NO_HEROES: readonly string[] = [];
@@ -191,23 +192,34 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
   const [desktopTarget, setDesktopTarget] = useState<RankedPicker>({ side: "enemy", lane: DEFAULT_RANK_POSITION });
   const [inspected, setInspected] = useState<RankInspection | null>(null);
   const pickerOpenedAt = useRef<number | null>(null);
-  const [savedPool, setSavedPool] = useState<HeroPoolItem | null>(null);
+  const [serverReady, setServerReady] = useState(false);
+  const dirtyRef = useRef(false);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [cardPaths, setCardPaths] = useState<Readonly<Record<string, string>>>({});
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ context: string; request: string; prediction: RankedPrediction } | null>(null);
   const [failedRequest, setFailedRequest] = useState<string | null>(null);
-  const selectedPool = localPools[position] ?? savedPool?.lanes[position] ?? NO_HEROES;
-  const pool = useMemo(() => [...new Set(selectedPool.filter((name) => heroes.length === 0 || heroMap.has(name)))].slice(0, 60), [selectedPool, heroes.length, heroMap]);
+  const selectedPool = localPools[position] ?? NO_HEROES;
+  const pool = useMemo(() => [...new Set(selectedPool.filter((name) => heroes.length === 0 || heroMap.has(name)))].slice(0, 5), [selectedPool, heroes.length, heroMap]);
   const enemyEntries = useMemo(() => laneEntries(draft.enemy), [draft.enemy]);
   const allyEntries = useMemo(() => laneEntries(draft.ally), [draft.ally]);
-  const context = JSON.stringify([position, draft, mode, pool]);
+  const context = JSON.stringify([position, enemyEntries, allyEntries, mode, pool]);
   const request = JSON.stringify([context, hidden, attempt]);
   const activePicker = isDesktop ? desktopTarget : picker;
-  if (isDesktop && picker !== null) setPicker(null);
+
+  const updateUserPreferences = useCallback((updater: (previous: RankPreferences) => RankPreferences) => {
+    dirtyRef.current = true;
+    setPreferences(updater);
+  }, []);
 
   useEffect(() => {
-    if (isDesktop) pickerOpenedAt.current = null;
-  }, [isDesktop]);
+    if (!isDesktop) return;
+    pickerOpenedAt.current = null;
+    if (picker !== null) {
+      setDesktopTarget(picker);
+      setPicker(null);
+    }
+  }, [isDesktop, picker]);
 
   useEffect(() => {
     try {
@@ -218,17 +230,61 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
   }, [preferences, scope]);
 
   useEffect(() => {
-    if (!signedIn) return;
+    if (!signedIn) {
+      setServerReady(false);
+      dirtyRef.current = false;
+      return;
+    }
     const controller = new AbortController();
-    void getHeroPools(controller.signal).then((pools) => {
+    setServerReady(false);
+    void getRankedPool(controller.signal).then((remote) => {
       if (controller.signal.aborted) return;
-      const rankedPool = pools.personal.find((entry) => entry.team_name.trim().toLowerCase() === "ranked");
-      setSavedPool(rankedPool ?? pools.personal[0] ?? pools.team[0] ?? null);
+      if (!dirtyRef.current && (remote.updated_at ?? 0) > 0) {
+        const cleanRemotePools = Object.fromEntries(LANE_CYCLE.flatMap((lane) => {
+          const values = remote.lanes?.[lane];
+          return Array.isArray(values) && values.length > 0 ? [[lane, [...new Set(values)].slice(0, 5)]] : [];
+        }));
+        const nextPos = LANE_CYCLE.includes(remote.position) ? remote.position : DEFAULT_RANK_POSITION;
+        if (nextPos !== position) {
+          setDraft((previous) => previous.ally[nextPos]
+            ? { ...previous, ally: { ...previous.ally, [position]: previous.ally[nextPos], [nextPos]: undefined } }
+            : previous);
+          setDesktopTarget((target) => target.side === "ally" && target.lane === nextPos ? { side: "ally", lane: position } : target);
+        }
+        setPreferences({
+          position: nextPos,
+          mode: remote.mode === "only" || remote.mode === "off" ? remote.mode : "boost",
+          localPools: cleanRemotePools,
+        });
+      } else if ((remote.updated_at ?? 0) === 0 && Object.values(preferences.localPools).some((arr) => (arr?.length ?? 0) > 0)) {
+        dirtyRef.current = true;
+      }
+      setServerReady(true);
     }).catch(() => {
-      // The local pool and default recommendations remain available.
+      if (!controller.signal.aborted) setServerReady(true);
     });
     return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hydrate once per signed-in session mount
   }, [signedIn]);
+
+  useEffect(() => {
+    if (!signedIn || !serverReady || !dirtyRef.current) return;
+    const timer = window.setTimeout(() => {
+      dirtyRef.current = false;
+      const payload = {
+        position: preferences.position,
+        mode: preferences.mode,
+        lanes: preferences.localPools,
+      };
+      saveQueueRef.current = saveQueueRef.current
+        .then(() => saveRankedPool(payload))
+        .then(() => undefined)
+        .catch(() => {
+          // Keep local comfort pool working offline or on transient errors.
+        });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [signedIn, serverReady, preferences]);
 
   useEffect(() => {
     let current = true;
@@ -237,6 +293,13 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
   }, []);
 
   useEffect(() => {
+    const cached = rankPredictCache.get(request);
+    if (cached) {
+      rankPredictCache.delete(request);
+      rankPredictCache.set(request, cached);
+      setResult({ context, request, prediction: cached });
+      return;
+    }
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       const started = performance.now();
@@ -248,6 +311,13 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
         if (controller.signal.aborted) return;
         if (import.meta.env.DEV) {
           performance.measure("rank-predict-rtt", { start: started, end: performance.now() });
+        }
+        rankPredictCache.delete(request);
+        rankPredictCache.set(request, prediction);
+        while (rankPredictCache.size > MAX_RANK_PREDICT_CACHE) {
+          const oldestKey = rankPredictCache.keys().next().value;
+          if (oldestKey === undefined) break;
+          rankPredictCache.delete(oldestKey);
         }
         setResult({ context, request, prediction });
       }).catch(() => {
@@ -270,8 +340,11 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
   }, [request, result, visible.length]);
 
   function hideHero(name: string) {
-    setHidden((previous) => previous.includes(name) || previous.length >= MAX_HIDDEN ? previous : [...previous, name]);
-    trackTelemetryEvent("rank_hide_hero");
+    setHidden((previous) => {
+      if (previous.includes(name) || previous.length >= MAX_HIDDEN) return previous;
+      trackTelemetryEvent("rank_hide_hero");
+      return [...previous, name];
+    });
   }
 
   function selectPosition(lane: LaneKey) {
@@ -280,7 +353,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
       setDraft((previous) => ({ ...previous, ally: { ...previous.ally, [position]: previous.ally[lane], [lane]: undefined } }));
     }
     setDesktopTarget((target) => target.side === "ally" && target.lane === lane ? { side: "ally", lane: position } : target);
-    setPreferences((previous) => ({ ...previous, position: lane }));
+    updateUserPreferences((previous) => ({ ...previous, position: lane }));
   }
 
   function setPickerTarget(target: RankedPicker) {
@@ -315,29 +388,14 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
   function togglePickerHero(name: string) {
     if (!activePicker) return;
     if (activePicker.side === "pool") {
-      const current = localPools[position] ?? [...selectedPool].slice(0, 5);
+      const current = pool.slice(0, 5);
       const nextLaneHeroes = current.includes(name)
         ? current.filter((hero) => hero !== name)
         : [...current, name].slice(0, 5);
-      setPreferences((previous) => ({
+      updateUserPreferences((previous) => ({
         ...previous,
         localPools: { ...previous.localPools, [position]: nextLaneHeroes },
       }));
-      if (signedIn) {
-        const personalPool = savedPool?.scope === "personal" ? savedPool : null;
-        void saveHeroPool({
-          scope: "personal",
-          team_name: personalPool ? personalPool.team_name : "Ranked",
-          pool_id: personalPool?.id,
-          lanes: {
-            ...emptyPoolLanes(),
-            ...(personalPool?.lanes ?? {}),
-            [position]: nextLaneHeroes,
-          },
-        }).then((updated) => setSavedPool(updated)).catch(() => {
-          // Keep local comfort pool working offline or when account pool limits apply.
-        });
-      }
       return;
     }
     const { side, lane } = activePicker;
@@ -346,9 +404,12 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
     const adding = draft[side][lane] !== name;
     const slots = { ...draft[side], [lane]: adding ? name : undefined };
     setDraft((previous) => ({ ...previous, [side]: slots }));
-    if (adding && !draft[side][lane]) {
-      const next = nextEmptyLane(slots, side === "ally" ? position : null, lane);
-      if (next) setPickerTarget({ side, lane: next });
+    if (adding) {
+      setHidden((previous) => previous.includes(name) ? previous.filter((hero) => hero !== name) : previous);
+      if (!draft[side][lane]) {
+        const next = nextEmptyLane(slots, side === "ally" ? position : null, lane);
+        if (next) setPickerTarget({ side, lane: next });
+      }
     }
   }
 
@@ -369,15 +430,16 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
 
   const slotHero = activePicker && activePicker.side !== "pool" ? draft[activePicker.side][activePicker.lane] : undefined;
   const pickerUnavailable = new Set(activePicker?.side === "pool" ? [] : [
-    ...enemyEntries.map(([hero]) => hero), ...allyEntries.map(([hero]) => hero), ...hidden,
+    ...enemyEntries.map(([hero]) => hero), ...allyEntries.map(([hero]) => hero),
   ].filter((hero) => hero !== slotHero));
   const opponentCount = enemyEntries.length;
   const openCount = prediction?.open_enemy_lanes?.length ?? 0;
   const openLaneCue = opponentCount > 0 && opponentCount < LANE_CYCLE.length && openCount > 0
-    ? t("เปิดเลนว่าง {0}", openCount)
+    ? (openCount === 1 ? t("เปิดเลนว่าง 1") : t("เปิดเลนว่าง {0}", openCount))
     : null;
   const boardCue = prediction?.needs_magic_damage ? t("ทีมขาดดาเมจเวท")
-    : prediction?.needs_frontline ? t("ทีมขาดตัวเปิด") : openLaneCue;
+    : prediction?.needs_physical_damage ? t("ทีมขาดดาเมจกายภาพ")
+      : prediction?.needs_frontline ? t("ทีมขาดตัวเปิด") : openLaneCue;
   const handStatus = opponentCount === 0 ? t("พิกต้น · 0 ตัวศัตรู") : t("เทียบฝั่งตรงข้าม {0} ตัว", opponentCount);
   const poolFallback = mode === "only" && pool.length > 0 && visible.some((hero) => !hero.in_pool);
   function cardArtwork(name: string) {
@@ -396,7 +458,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
     reservedLane: position, selected: activePicker.side === "pool" ? pool.slice(0, 5) : slotHero ? [slotHero] : [],
     unavailable: pickerUnavailable, enemyCount: enemyEntries.length, allyCount: allyEntries.length,
     poolCount: Math.min(pool.length, 5), poolMode: mode, poolFallback,
-    onChangePoolMode: (value: RankedPoolMode) => setPreferences((previous) => ({ ...previous, mode: value })),
+    onChangePoolMode: (value: RankedPoolMode) => updateUserPreferences((previous) => ({ ...previous, mode: value })),
     onSwitchSide: switchPickerSide,
     onSelectLane: (lane: LaneKey) => { if (activePicker.side !== "pool") setPickerTarget({ side: activePicker.side, lane }); },
     onMoveLane: movePickerLane,

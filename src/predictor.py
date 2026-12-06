@@ -40,6 +40,9 @@ LANE_KEYS = [label.split(" ")[0] for label in LANE_LABELS]
 _LANE_INDEX = {key: idx for idx, key in enumerate(LANE_KEYS)}
 ALL_LANE_KEYS = frozenset(LANE_KEYS)
 FLEX_MIN_LANE_PROB = 0.04
+EMERGING_FLEX_LANE_PROB = 0.015
+EMERGING_FLEX_WEIGHT = 0.50
+EMERGING_FLEX_MIN_PROB = 0.025
 
 
 class TeamDraft(NamedTuple):
@@ -198,6 +201,8 @@ class RoVDraftPredictor:
         self._predict_cache: OrderedDict[tuple, DraftPredictionResponse] = OrderedDict()
         self._predict_cache_lock = threading.Lock()
         self._predict_cache_maxsize = 512
+        self._ranked_cache: OrderedDict[tuple, RankedPredictResponse] = OrderedDict()
+        self._ranked_cache_maxsize = 256
 
         self.heroes_df = pd.read_csv(config.paths.heroes_csv_path).set_index("name")
         self.stats_df = pd.read_csv(config.paths.hero_stats_csv_path).set_index("name")
@@ -215,6 +220,7 @@ class RoVDraftPredictor:
         self._lookup = self._build_alias_lookup()
         self.ban_to_pick_score, self.pick_to_ban_score = self._build_ban_pick_intel_tables()
         self.search_engine = DraftMinimaxSearch(self)
+        _ = self._ranked_scorer
 
     def _build_hero_tables(self) -> None:
         """Per-hero display fields as lists indexed by hero id, so hot paths avoid pandas row lookups."""
@@ -473,8 +479,42 @@ class RoVDraftPredictor:
 
         return RankedScorer(self)
 
+    @staticmethod
+    def _ranked_cache_key(req: RankedPredictRequest) -> tuple:
+        return (
+            req.position,
+            tuple(sorted(req.enemy_picks)),
+            tuple(sorted(req.enemy_pick_lanes.items())),
+            tuple(sorted(req.ally_picks)),
+            tuple(sorted(req.excluded_heroes)),
+            tuple(sorted(req.pool_heroes)),
+            req.pool_mode,
+            int(req.top_k),
+        )
+
+    def _lru_cache_get(self, cache: OrderedDict[tuple, Any], key: tuple):
+        with self._predict_cache_lock:
+            cached = cache.get(key)
+            if cached is not None:
+                cache.move_to_end(key)
+        return cached.model_copy(deep=True) if cached is not None else None
+
+    def _lru_cache_set(self, cache: OrderedDict[tuple, Any], key: tuple, value: Any, maxsize: int) -> None:
+        cached_copy = value.model_copy(deep=True)
+        with self._predict_cache_lock:
+            cache[key] = cached_copy
+            cache.move_to_end(key)
+            while len(cache) > maxsize:
+                cache.popitem(last=False)
+
     def predict_ranked(self, req: RankedPredictRequest) -> RankedPredictResponse:
-        return self._ranked_scorer.predict(req)
+        cache_key = self._ranked_cache_key(req)
+        cached = self._lru_cache_get(self._ranked_cache, cache_key)
+        if cached is not None:
+            return cached
+        result = self._ranked_scorer.predict(req)
+        self._lru_cache_set(self._ranked_cache, cache_key, result, self._ranked_cache_maxsize)
+        return result
 
     def _model_input(
         self,
@@ -776,22 +816,32 @@ class RoVDraftPredictor:
         penalty: float = 0.05,
         pool_lanes_by_id: dict[int, set[str]] | None = None,
     ) -> np.ndarray:
-        """Down-weight heroes whose primary (or Hero Pool) lane is not in `needed_lanes` and re-normalize."""
+        """Down-weight heroes outside `needed_lanes` while allowing empirical pro flex picks."""
         if not needed_lanes or len(needed_lanes) >= len(ALL_LANE_KEYS):
             return probs
         mask_map = getattr(self, "_lane_hero_mask", None)
         if mask_map is not None:
-            keep = np.zeros(len(self._lane_key), dtype=np.bool_)
+            primary_keep = np.zeros(len(self._lane_key), dtype=np.bool_)
             for lk in needed_lanes:
                 mask = mask_map.get(lk)
                 if mask is not None:
-                    keep |= mask
+                    primary_keep |= mask
         else:
-            keep = np.array([lk in needed_lanes for lk in self._lane_key], dtype=np.bool_)
+            primary_keep = np.array([lk in needed_lanes for lk in self._lane_key], dtype=np.bool_)
+
+        weights = np.where(primary_keep, 1.0, penalty).astype(np.float32)
+        lane_probs = getattr(self, "_lane_probs", None)
+        needed_lane_indices = [_LANE_INDEX[lk] for lk in needed_lanes if lk in _LANE_INDEX]
+        if lane_probs is not None and needed_lane_indices:
+            max_flex_prob = np.asarray(lane_probs, dtype=np.float32)[:, needed_lane_indices].max(axis=1)
+            emerging = (~primary_keep) & (max_flex_prob >= EMERGING_FLEX_LANE_PROB)
+            weights = np.where(emerging, EMERGING_FLEX_WEIGHT, weights)
+
         if pool_lanes_by_id:
             for idx, p_lanes in pool_lanes_by_id.items():
-                keep[idx] = bool(p_lanes & needed_lanes)
-        filtered = np.where(keep, probs, probs * penalty)
+                weights[idx] = 1.0 if (p_lanes & needed_lanes) else penalty
+
+        filtered = probs * weights
         total = float(filtered.sum())
         if total > 0:
             filtered = filtered / total * float(probs.sum())
@@ -1164,17 +1214,11 @@ class RoVDraftPredictor:
 
     def predict(self, req: DraftStateRequest) -> DraftPredictionResponse:
         cache_key = self._predict_cache_key(req)
-        with self._predict_cache_lock:
-            cached = self._predict_cache.get(cache_key)
-            if cached is not None:
-                self._predict_cache.move_to_end(cache_key)
-                return cached.model_copy(deep=True)
+        cached = self._lru_cache_get(self._predict_cache, cache_key)
+        if cached is not None:
+            return cached
         result = self._predict_uncached(req)
-        with self._predict_cache_lock:
-            self._predict_cache[cache_key] = result.model_copy(deep=True)
-            self._predict_cache.move_to_end(cache_key)
-            while len(self._predict_cache) > self._predict_cache_maxsize:
-                self._predict_cache.popitem(last=False)
+        self._lru_cache_set(self._predict_cache, cache_key, result, self._predict_cache_maxsize)
         return result
 
     def _predict_uncached(self, req: DraftStateRequest) -> DraftPredictionResponse:
@@ -1308,7 +1352,15 @@ class RoVDraftPredictor:
                 return True
             if req.mode == "pick" and h_idx in pool_lanes_by_id:
                 return bool(pool_lanes_by_id[h_idx] & target_needed_lanes)
-            return self._lane_key[h_idx] in target_needed_lanes
+            if self._lane_key[h_idx] in target_needed_lanes:
+                return True
+            flex_prob = max(
+                (float(self._lane_probs[h_idx, _LANE_INDEX[lk]]) for lk in target_needed_lanes if lk in _LANE_INDEX),
+                default=0.0,
+            )
+            return flex_prob >= FLEX_MIN_LANE_PROB or (
+                flex_prob >= EMERGING_FLEX_LANE_PROB and float(probs[h_idx]) >= EMERGING_FLEX_MIN_PROB
+            )
 
         # Outcome-weighted policy modulation:
         # 1. Weight pick policy by predicted win-value advantage so outdraft/comfort-trap picks are penalized

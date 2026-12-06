@@ -29,6 +29,7 @@ function buildSyncHeaders(url: string, extra?: Record<string, string>): Record<s
   if (
     expectedAuthUser &&
     (url.startsWith("/draft/session") ||
+      url === "/draft/ranked-pool" ||
       url.startsWith("/draft/practice-history") ||
       url === "/draft/game-plan" ||
       url === "/draft/coach-brief" ||

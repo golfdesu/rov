@@ -1901,12 +1901,12 @@ export function ScrimDashboardView({
                   </CollapsibleCard>
 
                   <CollapsibleCard
-                    className="lg:col-span-5"
+                    className="min-w-0 lg:col-span-5"
                     icon={<Trophy className="size-4 text-gold" />}
                     title={t("อันดับผลงานแต่ละทีม")}
                     headerRight={<span className="font-mono text-[10px] text-dim">{t("คลิกเพื่อดูรายทีม")}</span>}
                   >
-                    <div className="max-h-56 overflow-y-auto border border-line">
+                    <div className="max-h-56 overflow-auto border border-line">
                       <table className="w-full border-collapse text-left text-xs">
                         <thead className="sticky top-0 bg-panel-2 font-mono text-[10px] text-muted">
                           <tr>
@@ -2397,6 +2397,7 @@ export function ScrimDashboardView({
 
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               <CollapsibleCard
+                className="min-w-0"
                 title={t("สถิติเจอแต่ละทีม")}
                 headerRight={
                   opponentFilter !== "ALL" ? (
@@ -2410,7 +2411,7 @@ export function ScrimDashboardView({
                   ) : undefined
                 }
               >
-                <div className="max-h-72 overflow-y-auto border border-line">
+                <div className="max-h-72 overflow-auto border border-line">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead className="sticky top-0 bg-panel-2 font-mono text-[10px] text-muted">
                       <tr>

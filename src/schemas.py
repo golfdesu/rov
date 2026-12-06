@@ -105,8 +105,8 @@ class RankedRecommendation(BaseModel):
     hero_name: str
     score: FinitePct
     early_safety_pct: FinitePct
-    matchup_delta_pct: float
-    synergy_delta_pct: float
+    matchup_delta_pct: float = Field(allow_inf_nan=False)
+    synergy_delta_pct: float = Field(allow_inf_nan=False)
     in_pool: bool
     is_flex_pick: bool
     reason_code: RankedReason
@@ -119,8 +119,16 @@ class RankedPredictResponse(BaseModel):
     ally_count: int
     open_enemy_lanes: list[LaneKey]
     needs_magic_damage: bool
+    needs_physical_damage: bool = False
     needs_frontline: bool
     recommendations: list[RankedRecommendation]
+
+
+class RankedPoolSyncSchema(BaseModel):
+    position: LaneKey = "DS_Lane"
+    mode: Literal["off", "boost", "only"] = "boost"
+    lanes: dict[LaneKey, Annotated[list[HeroStr], Field(max_length=5)]] = Field(default_factory=dict)
+    updated_at: StrictInt = Field(default=0, ge=0, le=MAX_EPOCH_MS)
 
 
 class DraftStateRequest(BaseModel):
@@ -345,7 +353,7 @@ class CombatBuildRequest(BaseModel):
     hero: HeroStr
     level: StrictInt = Field(default=1, ge=1, le=15)
     items: list[ShortStr] = Field(default_factory=list, max_length=6)
-    arcana: dict[ShortStr, StrictInt] = Field(
+    arcana: dict[ShortStr, Annotated[StrictInt, Field(ge=0, le=30)]] = Field(
         default_factory=dict,
         max_length=30,
         description="Tier 3 arcana name -> slot count",
@@ -354,17 +362,17 @@ class CombatBuildRequest(BaseModel):
     primary_enchantments: list[ShortStr] = Field(default_factory=list, max_length=3)
     secondary_faction: ShortStr | None = None
     secondary_enchantments: list[ShortStr] = Field(default_factory=list, max_length=2)
-    skill_levels: dict[ShortStr, StrictInt] = Field(
+    skill_levels: dict[ShortStr, Annotated[StrictInt, Field(ge=0, le=10)]] = Field(
         default_factory=dict,
         max_length=16,
         description="Override auto skill point allocation",
     )
-    skill_hits: dict[ShortStr, StrictInt] = Field(
+    skill_hits: dict[ShortStr, Annotated[StrictInt, Field(ge=1, le=50)]] = Field(
         default_factory=dict,
         max_length=16,
         description="Hits per cast for multi-hit skills",
     )
-    skill_charges: dict[ShortStr, float] = Field(
+    skill_charges: dict[ShortStr, Annotated[float, Field(allow_inf_nan=False, ge=0.0, le=1.0)]] = Field(
         default_factory=dict,
         max_length=16,
         description="Charge ratio (0.0 to 1.0) for charging skills",

@@ -233,6 +233,7 @@ export function BillingSandbox({
         const data = await getJson<BillingSummary>("/billing", controller.signal);
         if (controller.signal.aborted) return;
         setSummary(data);
+        setError((prev) => (prev === "โหลดข้อมูลการชำระเงินไม่สำเร็จ" ? null : prev));
         if (data.orders.some((order) => order.status === "pending")) {
           timer = window.setTimeout(load, 4000);
         }

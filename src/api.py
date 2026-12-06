@@ -118,6 +118,7 @@ from src.schemas import (
     PracticeHistorySyncSchema,
     PricingSurveyRequest,
     PricingSurveyResponse,
+    RankedPoolSyncSchema,
     RankedPredictRequest,
     RankedPredictResponse,
     TelemetryEventRequest,
@@ -362,6 +363,7 @@ async def security_and_lockdown_middleware(request: Request, call_next):
             "/health",
             "/auth/",
             "/draft/session",
+            "/draft/ranked-pool",
             "/draft/practice-history",
             "/draft/game-plan",
             "/draft/coach-brief",
@@ -1811,6 +1813,34 @@ def clear_practice_history_remote(
     return PracticeHistorySyncSchema(entries=[], updatedAt=tomb, clearedAt=tomb)
 
 
+@app.get("/draft/ranked-pool", response_model=RankedPoolSyncSchema)
+def get_ranked_pool(
+    user: AuthUser = Depends(get_required_user),
+    x_expected_user: str | None = Header(default=None, alias="X-Expected-User"),
+):
+    _verify_expected_user(user, x_expected_user)
+    raw = get_user_db().get_user_ranked_pool(user.id)
+    if not raw:
+        return RankedPoolSyncSchema()
+    return RankedPoolSyncSchema.model_validate(raw)
+
+
+@app.put("/draft/ranked-pool", response_model=RankedPoolSyncSchema)
+def save_ranked_pool(
+    payload: RankedPoolSyncSchema,
+    user: AuthUser = Depends(get_required_user),
+    x_expected_user: str | None = Header(default=None, alias="X-Expected-User"),
+):
+    _verify_expected_user(user, x_expected_user)
+    stored = get_user_db().save_user_ranked_pool(
+        user.id,
+        payload.position,
+        payload.mode,
+        {k: list(v) for k, v in payload.lanes.items()},
+    )
+    return RankedPoolSyncSchema.model_validate(stored)
+
+
 @app.get("/combat/builds", response_model=CombatBuildsSyncSchema)
 def get_combat_builds(
     _guard: None = Depends(require_development),
@@ -2311,16 +2341,14 @@ async def get_coach_brief(
     return CoachBriefResponse(brief=brief, cached=False, **quota.model_dump())
 
 
-if not config.is_production:
-
-    @app.post("/predict/ranked", response_model=RankedPredictResponse)
-    def predict_ranked(request: RankedPredictRequest, http_request: Request):
-        if not _predict_rate_limiter.check_and_record(f"rank:{_client_ip(http_request)}"):
-            raise HTTPException(status_code=429, detail="Too many prediction requests, please slow down")
-        try:
-            return predictor.predict_ranked(request)
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
+@app.post("/predict/ranked", response_model=RankedPredictResponse)
+def predict_ranked(request: RankedPredictRequest, http_request: Request):
+    if not _predict_rate_limiter.check_and_record(f"rank:{_client_ip(http_request)}"):
+        raise HTTPException(status_code=429, detail="Too many prediction requests, please slow down")
+    try:
+        return predictor.predict_ranked(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/predict", response_model=DraftPredictionResponse)
@@ -2645,9 +2673,7 @@ class _FrontendStaticFiles(StaticFiles):
 
 
 # Mounted last so the API routes above take precedence over static files.
-_SPA_PAGE_PATHS = ("/practice", "/analytics", "/plans", "/profile", "/admin")
-if not config.is_production:
-    _SPA_PAGE_PATHS += ("/rank",)
+_SPA_PAGE_PATHS = ("/practice", "/rank", "/analytics", "/plans", "/profile", "/admin")
 
 if FRONTEND_DIST.is_dir():
     _FRONTEND_INDEX = FRONTEND_DIST / "index.html"

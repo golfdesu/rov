@@ -14,6 +14,7 @@ from src.db import TEAM_HISTORY_LIMIT, UserDatabase
 from src.schemas import (
     ArchivedDraftGameSchema,
     DraftHistoryNameTarget,
+    HeroStr,
     HistoryDisplayName,
     RecordedDraftGameSchema,
     TournamentRefSchema,
@@ -79,7 +80,7 @@ class BillingSummary(BaseModel):
 
 
 class PromoClaimRequest(BaseModel):
-    expected_username: str
+    expected_username: str = Field(min_length=3, max_length=32)
 
 
 class CheckoutResponse(BaseModel):
@@ -208,7 +209,7 @@ HeroPoolLane = Literal["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]
 class HeroPoolUpsertRequest(BaseModel):
     scope: HeroPoolScope = "personal"
     team_name: str = Field(min_length=1, max_length=32)
-    lanes: dict[HeroPoolLane, list[str]] = Field(default_factory=dict)
+    lanes: dict[HeroPoolLane, Annotated[list[HeroStr], Field(max_length=60)]] = Field(default_factory=dict)
     create_only: bool = False
     pool_id: int | None = Field(default=None, gt=0)
 

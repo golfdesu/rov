@@ -394,6 +394,14 @@ class UserDatabase:
                         updated_at INTEGER NOT NULL
                     );
 
+                    CREATE TABLE IF NOT EXISTS user_ranked_pools (
+                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                        position TEXT NOT NULL DEFAULT 'DS_Lane',
+                        mode TEXT NOT NULL DEFAULT 'boost',
+                        lanes_json TEXT NOT NULL DEFAULT '{}',
+                        updated_at INTEGER NOT NULL DEFAULT 0
+                    );
+
                     CREATE TABLE IF NOT EXISTS user_oauth_accounts (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -1552,7 +1560,7 @@ class UserDatabase:
             clean: list[str] = []
             for raw_hero in lanes.get(lane, ()):
                 hero = str(raw_hero).strip()
-                if not hero or hero in seen:
+                if not hero or len(hero) > 64 or hero in seen:
                     continue
                 seen.add(hero)
                 clean.append(hero)
@@ -1724,6 +1732,81 @@ class UserDatabase:
                     raise PermissionError("membership_required")
             conn.execute("DELETE FROM hero_pools WHERE id = ?", (pool_id,))
 
+    @staticmethod
+    def _sanitize_ranked_pool_lanes(lanes: dict[str, list[str]]) -> dict[str, list[str]]:
+        sanitized: dict[str, list[str]] = {}
+        for lane in HERO_POOL_LANES:
+            seen: set[str] = set()
+            clean: list[str] = []
+            for raw_hero in lanes.get(lane, ()):
+                hero = str(raw_hero).strip()
+                if not hero or len(hero) > 64 or hero in seen:
+                    continue
+                seen.add(hero)
+                clean.append(hero)
+                if len(clean) >= 5:
+                    break
+            sanitized[lane] = clean
+        return sanitized
+
+    def get_user_ranked_pool(self, user_id: int) -> dict | None:
+        self.ensure_schema()
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT position, mode, lanes_json, updated_at FROM user_ranked_pools WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        position = str(row["position"])
+        if position not in HERO_POOL_LANES:
+            position = "DS_Lane"
+        mode = str(row["mode"])
+        if mode not in ("off", "boost", "only"):
+            mode = "boost"
+        raw_lanes = _safe_json_loads(str(row["lanes_json"])) or {}
+        lanes = self._sanitize_ranked_pool_lanes(raw_lanes if isinstance(raw_lanes, dict) else {})
+        return {
+            "position": position,
+            "mode": mode,
+            "lanes": lanes,
+            "updated_at": max(0, int(row["updated_at"])),
+        }
+
+    def save_user_ranked_pool(
+        self,
+        user_id: int,
+        position: str,
+        mode: str,
+        lanes: dict[str, list[str]],
+    ) -> dict:
+        clean_pos = position if position in HERO_POOL_LANES else "DS_Lane"
+        clean_mode = mode if mode in ("off", "boost", "only") else "boost"
+        clean_lanes = self._sanitize_ranked_pool_lanes(lanes)
+        encoded_lanes = json.dumps(clean_lanes, ensure_ascii=False, allow_nan=False)
+        now = int(time.time())
+        self.ensure_schema()
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                """
+                INSERT INTO user_ranked_pools (user_id, position, mode, lanes_json, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    position = excluded.position,
+                    mode = excluded.mode,
+                    lanes_json = excluded.lanes_json,
+                    updated_at = excluded.updated_at
+                RETURNING position, mode, updated_at
+                """,
+                (user_id, clean_pos, clean_mode, encoded_lanes, now),
+            ).fetchone()
+        return {
+            "position": str(row["position"]),
+            "mode": str(row["mode"]),
+            "lanes": clean_lanes,
+            "updated_at": int(row["updated_at"]),
+        }
+
     def register_user(
         self,
         username: str,
@@ -1814,6 +1897,7 @@ class UserDatabase:
         self.ensure_schema()
 
         with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 """
                 SELECT u.id, u.username, u.display_name, u.created_at, u.email, u.display_name_is_custom,
@@ -1882,6 +1966,7 @@ class UserDatabase:
             final_disp = disp or base
             for _attempt in range(12):
                 candidate = base if _attempt == 0 else f"{base[:25]}_{secrets.token_hex(2)}"
+                conn.execute("SAVEPOINT oauth_create_user")
                 try:
                     cur = conn.execute(
                         "INSERT INTO users (username, display_name, password_hash, created_at, google_sub, email) "
@@ -1894,6 +1979,7 @@ class UserDatabase:
                         "VALUES (?, ?, ?, ?, ?)",
                         (uid, prov, sub, verified_email, now),
                     )
+                    conn.execute("RELEASE SAVEPOINT oauth_create_user")
                     return AuthUser(
                         id=uid,
                         username=candidate,
@@ -1903,6 +1989,8 @@ class UserDatabase:
                         auth_provider=prov,
                     )
                 except sqlite3.IntegrityError:
+                    conn.execute("ROLLBACK TO SAVEPOINT oauth_create_user")
+                    conn.execute("RELEASE SAVEPOINT oauth_create_user")
                     continue
             raise RuntimeError(f"Could not allocate unique username for {prov} account")
 
@@ -2144,6 +2232,7 @@ class UserDatabase:
     def save_user_practice_history(self, user_id: int, payload: dict, updated_at: int) -> dict:
         self.ensure_schema()
         with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
                 "SELECT payload_json, updated_at FROM user_practice_histories WHERE user_id = ?",
                 (user_id,),
@@ -2273,6 +2362,7 @@ class UserDatabase:
         now = int(time.time())
         self.ensure_schema()
         with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             if user_id is not None:
                 existing_user = conn.execute(
                     "SELECT id FROM pricing_survey_responses WHERE user_id = ?",
@@ -2773,6 +2863,7 @@ class UserDatabase:
         norm_device = device_type if device_type in {"mobile", "desktop"} else None
 
         with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             already_today = conn.execute(
                 "SELECT device_type FROM daily_visits WHERE client_id = ? AND visit_date = ?",
                 (client_id, today_str),
@@ -2804,7 +2895,6 @@ class UserDatabase:
                     """,
                     (today_str, f"device_{norm_device}"),
                 )
-            conn.commit()
         return today_str
 
     def record_site_events(self, events: dict[str, int]) -> None:
@@ -3110,13 +3200,6 @@ class UserDatabase:
                     FROM billing_orders
                     WHERE status = 'paid'
                     GROUP BY user_id
-                ),
-                promo_agg AS (
-                    SELECT
-                        user_id,
-                        MAX(claimed_at) AS promo_claimed_at
-                    FROM promo_claims
-                    GROUP BY user_id
                 )
                 SELECT
                     bp.user_id,
@@ -3128,11 +3211,14 @@ class UserDatabase:
                     COALESCE(po.paid_orders, 0) AS paid_orders,
                     COALESCE(po.paid_amount_satang, 0) AS paid_amount_satang,
                     po.last_paid_at,
-                    pr.promo_claimed_at
+                    pc.claimed_at AS promo_claimed_at
                 FROM billing_passes bp
                 JOIN users u ON u.id = bp.user_id
                 LEFT JOIN paid_agg po ON po.user_id = bp.user_id
-                LEFT JOIN promo_agg pr ON pr.user_id = bp.user_id
+                LEFT JOIN promo_claims pc
+                    ON pc.user_id = bp.user_id
+                    AND bp.tier = 'pro'
+                    AND pc.promo_key = 'free_pro_' || bp.expires_at
                 WHERE bp.expires_at > ?
                 """,
                 (now,),
@@ -3184,10 +3270,10 @@ class UserDatabase:
                 paid_orders_cnt = int(pr["paid_orders"] or 0)
                 last_paid_at = int(pr["last_paid_at"]) if pr["last_paid_at"] else None
                 promo_claimed_at = int(pr["promo_claimed_at"]) if pr["promo_claimed_at"] else None
-                if paid_orders_cnt > 0:
-                    source = "paid"
-                elif promo_claimed_at is not None:
+                if promo_claimed_at is not None:
                     source = "promo_free"
+                elif paid_orders_cnt > 0:
+                    source = "paid"
                 else:
                     source = "manual"
                 if is_admin_acct:
@@ -3494,13 +3580,6 @@ class UserDatabase:
                     WHERE status = 'paid'
                     GROUP BY user_id
                 ),
-                promo_agg AS (
-                    SELECT
-                        user_id,
-                        MAX(claimed_at) AS promo_claimed_at
-                    FROM promo_claims
-                    GROUP BY user_id
-                ),
                 team_mem_agg AS (
                     SELECT
                         tm.user_id,
@@ -3535,7 +3614,7 @@ class UserDatabase:
                         bp.tier AS pass_tier,
                         bp.expires_at AS pass_expires_at,
                         COALESCE(po.paid_orders, 0) AS paid_orders,
-                        pr.promo_claimed_at AS promo_claimed_at,
+                        pc.claimed_at AS promo_claimed_at,
                         tma.team_tier AS team_tier,
                         tma.team_expires_at AS team_expires_at,
                         tma.team_owner_username AS team_owner_username
@@ -3549,7 +3628,10 @@ class UserDatabase:
                     LEFT JOIN pricing_survey_responses ps ON ps.user_id = u.id
                     LEFT JOIN billing_passes bp ON bp.user_id = u.id AND bp.expires_at > ?
                     LEFT JOIN paid_agg po ON po.user_id = u.id
-                    LEFT JOIN promo_agg pr ON pr.user_id = u.id
+                    LEFT JOIN promo_claims pc
+                        ON pc.user_id = u.id
+                        AND bp.tier = 'pro'
+                        AND pc.promo_key = 'free_pro_' || bp.expires_at
                     LEFT JOIN team_mem_agg tma ON tma.user_id = u.id
                 )
                 SELECT *
@@ -3587,22 +3669,22 @@ class UserDatabase:
             pass_tier = str(r["pass_tier"]) if r["pass_tier"] else None
             pass_expires_raw = int(r["pass_expires_at"]) if r["pass_expires_at"] else None
             team_owner_username = str(r["team_owner_username"]) if r["team_owner_username"] else None
-            if pass_tier and pass_expires_raw:
-                if int(r["paid_orders"] or 0) > 0:
-                    pass_source = "paid"
-                elif r["promo_claimed_at"]:
-                    pass_source = "promo_free"
-                else:
-                    pass_source = "manual"
-                pass_expires_at_th = datetime.fromtimestamp(pass_expires_raw, tz_th).strftime("%Y-%m-%d %H:%M")
-                pass_days_left = max(0, (pass_expires_raw - now + 86399) // 86400)
-                pass_team_owner = team_owner_username
-            elif r["team_tier"] and r["team_expires_at"]:
+            if r["team_tier"] and r["team_expires_at"]:
                 team_expires_raw = int(r["team_expires_at"])
                 pass_tier = str(r["team_tier"])
                 pass_source = "team_member"
                 pass_expires_at_th = datetime.fromtimestamp(team_expires_raw, tz_th).strftime("%Y-%m-%d %H:%M")
                 pass_days_left = max(0, (team_expires_raw - now + 86399) // 86400)
+                pass_team_owner = team_owner_username
+            elif pass_tier and pass_expires_raw:
+                if r["promo_claimed_at"]:
+                    pass_source = "promo_free"
+                elif int(r["paid_orders"] or 0) > 0:
+                    pass_source = "paid"
+                else:
+                    pass_source = "manual"
+                pass_expires_at_th = datetime.fromtimestamp(pass_expires_raw, tz_th).strftime("%Y-%m-%d %H:%M")
+                pass_days_left = max(0, (pass_expires_raw - now + 86399) // 86400)
                 pass_team_owner = team_owner_username
             else:
                 pass_source = None

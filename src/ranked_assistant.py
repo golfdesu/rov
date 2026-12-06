@@ -56,7 +56,7 @@ class RankedScorer:
         self.damage = np.array([fact.damage if fact else (0.0, 0.0, 0.0) for fact in facts])
         self.frontline = np.array(
             [
-                role == "Tank" or (fact is not None and fact.engage)
+                role == "Tank" or (role == "Fighter" and fact is not None and fact.engage)
                 for role, fact in zip(predictor._primary_role, facts, strict=True)
             ]
         )
@@ -67,6 +67,8 @@ class RankedScorer:
         self.peel = np.array([bool(fact and (fact.mobile or fact.shield or fact.control)) for fact in facts])
         self.tank = np.array([role == "Tank" for role in predictor._primary_role])
         stats = predictor.stats_df.loc[self.names]
+        self.picks = stats["picks"].fillna(0).to_numpy(dtype=float)
+        self.safety_confidence = self.picks / (self.picks + 25.0)
         self.presence = stats["presence_pct"].fillna(0).to_numpy() / 100.0
         win = np.clip((stats["smoothed_win_rate_pct"].fillna(50).to_numpy() - 50) / 12.0, -1, 1)
         self.meta = (
@@ -85,7 +87,7 @@ class RankedScorer:
             for idx, name in enumerate(self.names):
                 override = overrides.get(name, {})
                 tier = override.get("tier", "") if isinstance(override, dict) else override
-                picks = float(stats.iloc[idx]["picks"])
+                picks = float(self.picks[idx])
                 self.meta[idx] += _TIER_BOOST.get(tier, 0.0) * (15.0 / (picks + 15.0))
 
     def _hero_ids(self, heroes: list[str]) -> np.ndarray:
@@ -110,7 +112,8 @@ class RankedScorer:
         weighted_exposure = self.exposure * np.sqrt(plausible / plausible.max())[:, None]
         tail = np.partition(weighted_exposure, -5, axis=0)[-5:].mean(axis=0)
         downside = 0.55 * tail + 0.30 * mean + 0.15 * bad_share
-        return np.clip(0.92 - 0.48 * downside + 0.05 * self.peel, 0, 1)
+        raw_safety = np.clip(0.90 - 0.50 * downside + 0.05 * self.peel, 0.15, 0.96)
+        return self.safety_confidence * raw_safety + (1.0 - self.safety_confidence) * 0.50
 
     def _enemy_matchups(self, enemies, marginals, lane):
         matchup = self.counter[:, enemies] - 1.15 * np.maximum(self.counter[enemies, :].T, 0)
@@ -140,7 +143,7 @@ class RankedScorer:
         unavailable = np.zeros(len(self.names), dtype=bool)
         unavailable[np.concatenate((enemy, ally, excluded))] = True
         lane_fit = self.lanes[:, lane]
-        viable = (lane_fit >= FLEX_MIN_LANE_PROB) | (self.primary == lane) | (in_pool & (req.pool_mode != "off"))
+        viable = (lane_fit >= FLEX_MIN_LANE_PROB) | (self.primary == lane) | (in_pool & (req.pool_mode == "only"))
         candidates = np.flatnonzero(viable & ~unavailable)
 
         enemy_lanes = {
@@ -176,11 +179,11 @@ class RankedScorer:
         comfort = 0.105 * in_pool if req.pool_mode != "off" else np.zeros(len(self.names))
         combo = 0.12 * (len(ally) / 4) * ally_score
         score = (
-            (0.35 - 0.17 * known_weight) * self.meta
-            + 0.65 * (1 - known_weight) * safety
-            + 0.52 * known_weight * (0.5 + 0.5 * np.tanh(known / _COUNTER_SCALE))
-            + 0.08 * np.clip(lane_fit / 0.20, 0.45, 1)
-            + 0.06 * (self.primary == lane)
+            (0.32 - 0.12 * known_weight) * self.meta
+            + 0.52 * (1 - known_weight) * safety
+            + 0.64 * known_weight * (0.5 + 0.5 * np.tanh(known / _COUNTER_SCALE))
+            + 0.06 * np.clip(lane_fit / 0.20, 0.0, 1.0)
+            + 0.04 * (self.primary == lane)
             + comfort
             + combo
             + magic_fit
@@ -240,10 +243,10 @@ class RankedScorer:
                 RankedRecommendation(
                     rank=rank,
                     hero_name=self.names[idx],
-                    score=round(float(np.clip(score[idx], 0, 1)) * 100, 2),
-                    early_safety_pct=round(float(safety[idx]) * 100, 2),
-                    matchup_delta_pct=round(float(known[idx]) * 100, 2),
-                    synergy_delta_pct=round(float(synergy[idx].mean()) * 100, 2) if len(ally) else 0,
+                    score=round(float(np.clip(score[idx], 0, 1)) * 100, 2) + 0.0,
+                    early_safety_pct=round(float(safety[idx]) * 100, 2) + 0.0,
+                    matchup_delta_pct=round(float(known[idx]) * 100, 2) + 0.0,
+                    synergy_delta_pct=(round(float(synergy[idx].mean()) * 100, 2) + 0.0) if len(ally) else 0.0,
                     in_pool=bool(in_pool[idx]),
                     is_flex_pick=bool(self.primary[idx] != lane),
                     reason_code=code,
@@ -251,14 +254,18 @@ class RankedScorer:
                 )
             )
 
+        explicit_locked_lanes = set(locked_rows.values())
         return RankedPredictResponse(
             position=req.position,
             enemy_count=len(enemy),
             ally_count=len(ally),
             open_enemy_lanes=[
-                name for name, probability in zip(LANE_KEYS, open_lanes, strict=True) if probability >= 0.15
+                name
+                for lane_idx, (name, probability) in enumerate(zip(LANE_KEYS, open_lanes, strict=True))
+                if probability >= 0.15 and lane_idx not in explicit_locked_lanes
             ],
             needs_magic_damage=needs_magic,
+            needs_physical_damage=needs_physical,
             needs_frontline=needs_frontline,
             recommendations=recommendations,
         )
