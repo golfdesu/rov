@@ -9,9 +9,10 @@ from src.config import config
 from src.game_plan import _hero_facts, _lookup_lane_matchup, _macro_knowledge
 from src.predictor import FLEX_MIN_LANE_PROB, LANE_KEYS, RoVDraftPredictor
 from src.schemas import RankedPredictRequest, RankedPredictResponse, RankedReason, RankedRecommendation
+from src.search.draft_mcts import encode_batch, run_model
 
 _LANE_ASSIGNMENTS = tuple(np.array(list(permutations(range(5), size))) for size in range(1, 6))
-_TIER_BOOST = {"S+": 0.18, "S": 0.10, "A": 0.03, "B": 0.0, "C": -0.05}
+_TIER_BOOST = {"S+": 0.12, "S": 0.07, "A": 0.02, "B": 0.0, "C": -0.06}
 _PRO_COORD_HEROES = frozenset({"Rouie", "Zip"})
 _COUNTER_SCALE = 0.12
 
@@ -68,19 +69,41 @@ class RankedScorer:
         self.tank = np.array([role == "Tank" for role in predictor._primary_role])
         stats = predictor.stats_df.loc[self.names]
         self.picks = stats["picks"].fillna(0).to_numpy(dtype=float)
-        self.safety_confidence = self.picks / (self.picks + 25.0)
         self.presence = stats["presence_pct"].fillna(0).to_numpy() / 100.0
-        win = np.clip((stats["smoothed_win_rate_pct"].fillna(50).to_numpy() - 50) / 12.0, -1, 1)
+        nz_counter = (self.exposure > 0.12).sum(axis=0)
+        self.safety_confidence = np.minimum(
+            np.minimum(self.picks / (self.picks + 120.0), np.clip(self.presence / 0.12, 0.15, 1.0)),
+            np.clip(nz_counter / 18.0, 0.15, 1.0),
+        )
+
+        sota_prior = np.zeros(len(self.names), dtype=float)
+        if predictor.inference_model is not None:
+            probs = np.zeros(len(self.names), dtype=float)
+            dual_gb = getattr(predictor, "use_dual_global_ban", False)
+            for is_red in (False, True):
+                mi = predictor._model_input([], [], [], [], [], is_pick=True, is_red=is_red, phase=1)
+                arrays = encode_batch([mi], len(self.names), dual_global_ban=dual_gb)
+                pr, _ = run_model(predictor.inference_model, arrays, predictor.device)
+                probs += pr[0] / 2.0
+            log_p = np.log1p(probs * 100.0)
+            sota_prior = np.clip(log_p / max(float(log_p.max()), 1e-6), 0.0, 1.0)
+        self.sota_prior = sota_prior
+
+        raw_win = (stats["smoothed_win_rate_pct"].fillna(50).to_numpy() - 50.0) / 12.0
+        shrunk_win = np.clip(raw_win, -1.0, 1.0) * (self.picks / (self.picks + 150.0))
+        off_meta_penalty = 0.14 * np.clip((0.06 - self.presence) / 0.06, 0.0, 1.0)
         self.meta = (
-            0.48
-            + 0.22 * win
-            + 0.09 * np.sqrt(np.clip(self.presence, 0, 1))
-            + 0.035 * self.escape
-            + 0.025 * self.control
+            0.34
+            + 0.32 * np.power(np.clip(self.presence, 0.0, 1.0), 0.65)
+            + 0.14 * sota_prior
+            + 0.08 * shrunk_win
+            + 0.025 * self.escape
+            + 0.015 * self.control
+            - off_meta_penalty
         )
         for idx, name in enumerate(self.names):
             if name in _PRO_COORD_HEROES:
-                self.meta[idx] -= 0.06
+                self.meta[idx] -= 0.12
         tier_path = config.paths.hero_tier_overrides_path
         if tier_path.is_file():
             overrides = json.loads(tier_path.read_text(encoding="utf-8")).get("overrides", {})
@@ -88,7 +111,7 @@ class RankedScorer:
                 override = overrides.get(name, {})
                 tier = override.get("tier", "") if isinstance(override, dict) else override
                 picks = float(self.picks[idx])
-                self.meta[idx] += _TIER_BOOST.get(tier, 0.0) * (15.0 / (picks + 15.0))
+                self.meta[idx] += _TIER_BOOST.get(tier, 0.0) * (40.0 / (picks + 40.0))
 
     def _hero_ids(self, heroes: list[str]) -> np.ndarray:
         resolved = self.predictor.resolve_heroes(heroes)
@@ -113,7 +136,7 @@ class RankedScorer:
         tail = np.partition(weighted_exposure, -5, axis=0)[-5:].mean(axis=0)
         downside = 0.55 * tail + 0.30 * mean + 0.15 * bad_share
         raw_safety = np.clip(0.90 - 0.50 * downside + 0.05 * self.peel, 0.15, 0.96)
-        return self.safety_confidence * raw_safety + (1.0 - self.safety_confidence) * 0.50
+        return self.safety_confidence * raw_safety + (1.0 - self.safety_confidence) * 0.52
 
     def _enemy_matchups(self, enemies, marginals, lane):
         matchup = self.counter[:, enemies] - 1.15 * np.maximum(self.counter[enemies, :].T, 0)
@@ -179,11 +202,11 @@ class RankedScorer:
         comfort = 0.105 * in_pool if req.pool_mode != "off" else np.zeros(len(self.names))
         combo = 0.12 * (len(ally) / 4) * ally_score
         score = (
-            (0.32 - 0.12 * known_weight) * self.meta
-            + 0.52 * (1 - known_weight) * safety
+            (0.54 - 0.14 * known_weight) * self.meta
+            + 0.28 * (1 - known_weight) * safety
             + 0.64 * known_weight * (0.5 + 0.5 * np.tanh(known / _COUNTER_SCALE))
-            + 0.06 * np.clip(lane_fit / 0.20, 0.0, 1.0)
-            + 0.04 * (self.primary == lane)
+            + 0.11 * np.clip(lane_fit / 0.50, 0.0, 1.0)
+            + 0.05 * (self.primary == lane)
             + comfort
             + combo
             + magic_fit

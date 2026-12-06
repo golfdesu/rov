@@ -306,7 +306,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
       void predictRanked({
         position, enemy_picks: enemyEntries.map(([hero]) => hero), enemy_pick_lanes: Object.fromEntries(enemyEntries),
         ally_picks: allyEntries.map(([hero]) => hero), excluded_heroes: hidden,
-        pool_heroes: pool, pool_mode: mode,
+        pool_heroes: pool, pool_mode: mode, top_k: 8,
       }, controller.signal).then((prediction) => {
         if (controller.signal.aborted) return;
         if (import.meta.env.DEV) {
@@ -331,7 +331,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
   }, [position, enemyEntries, allyEntries, hidden, pool, mode, context, request]);
 
   const prediction = result?.context === context ? result.prediction : null;
-  const visible = (prediction?.recommendations ?? []).filter((hero) => !hidden.includes(hero.hero_name)).slice(0, 3);
+  const visible = (prediction?.recommendations ?? []).filter((hero) => !hidden.includes(hero.hero_name)).slice(0, 5);
   const failed = failedRequest === request && result?.request !== request;
   const pending = result?.request !== request && !failed;
 
@@ -591,12 +591,18 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                 </div>
                 <span className="shrink-0 border border-line bg-bg px-1.5 text-[10px] leading-tight text-muted">{handStatus}</span>
               </header>
-              <div className="grid min-h-0 min-w-0 flex-1 grid-cols-3 grid-rows-[minmax(0,1fr)] gap-1.5 lg:gap-3">
+              {visible.length === 0 && !pending ? (
+                <div className="flex flex-1 items-center justify-center gap-2 border border-line bg-panel px-3 py-2 text-sm text-muted" role="status">
+                  <span>{failed ? t("โหลดฮีโร่แนะนำไม่สำเร็จ") : t("ไม่มีฮีโร่ให้แนะนำ")}</span>
+                  {failed && <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-9 border border-line px-2 text-xs text-ink">{t("ลองอีกครั้ง")}</button>}
+                </div>
+              ) : (
+              <div className="grid min-h-0 min-w-0 flex-1 grid-flow-col grid-rows-[minmax(0,1fr)] auto-cols-[calc((100%_-_1rem)/3)] gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain snap-x snap-mandatory lg:auto-cols-[calc((100%_-_1.875rem)/3)] lg:gap-3 [scrollbar-width:thin]">
               {visible.length === 0 && pending && (
                 <>
                   <span role="status" className="sr-only">{t("กำลังเลือกฮีโร่…")}</span>
                   {Array.from({ length: 3 }, (_, card) => (
-                    <div key={card} aria-hidden="true" className="grid min-h-0 min-w-0 place-items-center [container-type:size]">
+                    <div key={card} aria-hidden="true" className="grid min-h-0 min-w-0 snap-start place-items-center [container-type:size]">
                       <div className={`relative grid place-items-center border border-gold/40 bg-linear-to-br from-panel-2 to-bg text-gold/55 clip-chamfer-sm ${HAND_CARD_SIZE}`}>
                         <span className="pointer-events-none absolute inset-1 border border-gold/20 clip-chamfer-sm" />
                         <LaneIcon lane={position} className="size-8 motion-safe:animate-pulse" />
@@ -605,12 +611,6 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                   ))}
                 </>
               )}
-              {visible.length === 0 && !pending && (
-                <div className="col-span-full flex items-center justify-center gap-2 border border-line bg-panel px-3 py-2 text-sm text-muted" role="status">
-                  <span>{failed ? t("โหลดฮีโร่แนะนำไม่สำเร็จ") : t("ไม่มีฮีโร่ให้แนะนำ")}</span>
-                  {failed && <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-9 border border-line px-2 text-xs text-ink">{t("ลองอีกครั้ง")}</button>}
-                </div>
-              )}
               {visible.map((hero, index) => {
                 const name = displayName(hero.hero_name);
                 const featured = index === 0;
@@ -618,7 +618,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                 const signal = comfortPick ? t("ตัวถนัด") : hero.is_flex_pick ? t("โยกเลนได้")
                   : opponentCount === 0 ? t("เซฟ {0}%", Math.round(hero.early_safety_pct)) : null;
                 return (
-                  <div key={index} className={`grid min-h-0 min-w-0 place-items-end justify-items-center [container-type:size] lg:place-items-center ${featured ? "drop-shadow-[0_5px_7px_rgba(245,196,81,0.26)]" : "motion-safe:transition-transform motion-safe:duration-150 motion-safe:lg:hover:-translate-y-0.5"}`}>
+                  <div key={index} className={`grid min-h-0 min-w-0 snap-start place-items-end justify-items-center [container-type:size] lg:place-items-center ${featured ? "drop-shadow-[0_5px_7px_rgba(245,196,81,0.26)]" : "motion-safe:transition-transform motion-safe:duration-150 motion-safe:lg:hover:-translate-y-0.5"}`}>
                   <article className={`relative flex flex-col justify-between overflow-hidden border bg-panel clip-chamfer-sm ${HAND_CARD_SIZE} ${featured ? "border-gold/90" : "border-line-strong"}`}>
                     <div key={hero.hero_name} className="absolute inset-0 motion-safe:animate-lock-in">
                       <HeroPortrait name={hero.hero_name} {...cardArtwork(hero.hero_name)} alt="" />
@@ -650,6 +650,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                 );
               })}
               </div>
+              )}
               {failed && visible.length > 0 && <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-8 shrink-0 self-start px-2 text-xs text-gold">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</button>}
             </div>
           </section>

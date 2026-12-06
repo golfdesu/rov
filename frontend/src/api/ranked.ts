@@ -49,6 +49,7 @@ export function predictRanked(payload: {
   excluded_heroes: readonly string[];
   pool_heroes: readonly string[];
   pool_mode: RankedPoolMode;
+  top_k?: number;
 }, signal: AbortSignal) {
   return postJson<RankedPrediction>("/predict/ranked", payload, signal);
 }
