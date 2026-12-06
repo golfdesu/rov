@@ -97,6 +97,8 @@ RankedReason = Literal[
     "comfort_pool",
     "counter_enemy",
     "survives_lane",
+    "anti_phys_burst",
+    "anti_cc",
     "combo_ally",
     "comp_magic",
     "comp_physical",
@@ -118,6 +120,7 @@ class RankedRecommendation(BaseModel):
     reason_code: RankedReason
     reason_heroes: list[str] = Field(default_factory=list, max_length=2)
     strong_against: list[str] = Field(default_factory=list, max_length=3)
+    lane_strong_against: list[str] = Field(default_factory=list, max_length=3)
     watch_out: list[str] = Field(default_factory=list, max_length=3)
     synergizes_with: list[str] = Field(default_factory=list, max_length=3)
 

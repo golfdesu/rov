@@ -2,8 +2,8 @@ import type { LaneKey } from "../types/draft";
 import { getJson, postJson, putJson } from "./client";
 
 export type RankedPoolMode = "off" | "boost" | "only";
-export type RankedReason = "safe_first" | "comfort_pool" | "counter_enemy" | "survives_lane" | "combo_ally"
-  | "comp_magic" | "comp_physical" | "comp_frontline" | "anti_threat" | "fits_position";
+export type RankedReason = "safe_first" | "comfort_pool" | "counter_enemy" | "survives_lane" | "anti_phys_burst"
+  | "anti_cc" | "combo_ally" | "comp_magic" | "comp_physical" | "comp_frontline" | "anti_threat" | "fits_position";
 
 export interface RankedRecommendation {
   rank: number;
@@ -17,6 +17,7 @@ export interface RankedRecommendation {
   reason_code: RankedReason;
   reason_heroes: string[];
   strong_against?: string[];
+  lane_strong_against?: string[];
   watch_out?: string[];
   synergizes_with?: string[];
 }

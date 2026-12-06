@@ -29,6 +29,8 @@ const REASONS: Record<RankedReason, string> = {
   comfort_pool: "ฮีโร่ถนัดที่เข้าแผน",
   counter_enemy: "แก้ทาง {0}",
   survives_lane: "ยืนเลนสู้ {0} ได้ดี",
+  anti_phys_burst: "กันเบิร์สกายภาพ {0}",
+  anti_cc: "ช่วยกัน CC จาก {0}",
   combo_ally: "คอมโบกับ {0}",
   comp_magic: "เติมดาเมจเวทให้ทีม",
   comp_physical: "เติมดาเมจกายภาพให้ทีม",
@@ -45,19 +47,32 @@ const CARD_MATCHUP_REASONS: Partial<Record<RankedReason, string>> = {
   comp_frontline: "เปิดไฟต์ · ชนะ {0}",
   anti_threat: "กันล้วง · ชนะ {0}",
 };
+const CARD_CROSS_LANE_REASONS: Partial<Record<RankedReason, string>> = {
+  safe_first: "พิกต้นได้ · รับมือ {0} ดี",
+  comfort_pool: "ฮีโร่ถนัด · รับมือ {0} ดี",
+  fits_position: "เข้าตำแหน่ง · รับมือ {0} ดี",
+  comp_magic: "ดาเมจเวท · รับมือ {0} ดี",
+  comp_physical: "ดาเมจกายภาพ · รับมือ {0} ดี",
+  comp_frontline: "เปิดไฟต์ · รับมือ {0} ดี",
+  anti_threat: "กันล้วง · รับมือ {0} ดี",
+};
 
 function cardDetailLines(
   hero: RankedRecommendation,
   t: (key: string, ...args: (string | number)[]) => string,
 ): { text: string; tone: string }[] {
   const used = new Set(hero.reason_heroes);
+  const laneStrong = new Set(hero.lane_strong_against ?? []);
   const firstStrong = hero.strong_against?.[0];
   let primary: string;
   if (hero.reason_heroes.length > 0) {
     primary = t(REASONS[hero.reason_code], displayName(hero.reason_heroes[0]));
-  } else if (CARD_MATCHUP_REASONS[hero.reason_code] && firstStrong) {
+  } else if (firstStrong && (laneStrong.has(firstStrong) ? CARD_MATCHUP_REASONS[hero.reason_code] : CARD_CROSS_LANE_REASONS[hero.reason_code])) {
     used.add(firstStrong);
-    primary = t(CARD_MATCHUP_REASONS[hero.reason_code]!, displayName(firstStrong));
+    const tpl = laneStrong.has(firstStrong)
+      ? CARD_MATCHUP_REASONS[hero.reason_code]!
+      : CARD_CROSS_LANE_REASONS[hero.reason_code]!;
+    primary = t(tpl, displayName(firstStrong));
   } else {
     primary = t(REASONS[hero.reason_code]);
   }
@@ -65,7 +80,10 @@ function cardDetailLines(
   const extraCounter = (hero.strong_against ?? []).find((name) => !used.has(name));
   if (extraCounter) {
     used.add(extraCounter);
-    lines.push({ text: t("ชนะทาง {0}", displayName(extraCounter)), tone: "text-good" });
+    lines.push({
+      text: t(laneStrong.has(extraCounter) ? "ชนะทาง {0}" : "รับมือ {0} ได้ดี", displayName(extraCounter)),
+      tone: "text-good",
+    });
   }
   const extraSynergy = (hero.synergizes_with ?? []).find((name) => !used.has(name));
   if (extraSynergy && lines.length < 3) {
@@ -84,6 +102,8 @@ const REASON_DIVIDERS: Partial<Record<RankedReason, string>> = {
   comfort_pool: "border-gold/45",
   counter_enemy: "border-good/45",
   survives_lane: "border-good/45",
+  anti_phys_burst: "border-good/45",
+  anti_cc: "border-good/45",
   combo_ally: "border-blue/50",
 };
 
@@ -202,7 +222,7 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, canHid
               </div>
               {strongList.length > 0 && (
                 <div className="grid grid-cols-[auto_1fr] items-start justify-between gap-2 border-t border-line pt-2">
-                  <dt className="text-muted">{t("ชนะทางเมต้า")}</dt>
+                  <dt className="text-muted">{t("รับมือได้ดีเมื่อเจอ")}</dt>
                   <dd className="min-w-0 text-right font-semibold text-good">{listFmt.format(strongList)}</dd>
                 </div>
               )}
@@ -221,16 +241,16 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, canHid
               {hasEnemies && (
                 <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2">
                   <dt className="text-muted">{t("เทียบฝั่งตรงข้าม")}</dt>
-                  <dd className={`shrink-0 font-semibold ${matchup > 0.05 ? "text-good" : matchup < -0.05 ? "text-red" : "text-ink"}`}>
-                    {matchup > 0.05 ? t("ได้เปรียบ") : matchup < -0.05 ? t("เสียเปรียบ") : t("สูสี")}
+                  <dd className={`shrink-0 font-semibold ${matchup >= 3.5 ? "text-good" : matchup <= -3.5 ? "text-red" : "text-ink"}`}>
+                    {matchup >= 3.5 ? t("ได้เปรียบ") : matchup <= -3.5 ? t("เสียเปรียบ") : t("สูสี")}
                   </dd>
                 </div>
               )}
               {hasAllies && (
                 <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2">
                   <dt className="text-muted">{t("เข้าขากับทีมเรา")}</dt>
-                  <dd className={`shrink-0 font-semibold ${synergy > 0.05 ? "text-good" : "text-ink"}`}>
-                    {synergy > 0.05 ? t("เข้ากันดี") : t("ปกติ")}
+                  <dd className={`shrink-0 font-semibold ${synergy >= 2.5 ? "text-good" : "text-ink"}`}>
+                    {synergy >= 2.5 ? t("เข้ากันดี") : t("ปกติ")}
                   </dd>
                 </div>
               )}

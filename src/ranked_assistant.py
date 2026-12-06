@@ -51,7 +51,10 @@ class RankedScorer:
         self.counter = predictor._counter_mat
         self.synergy = predictor._synergy_mat
         self.exposure = np.maximum(self.counter, 0) / _COUNTER_SCALE
-        self.adv_mat = self.counter - np.maximum(self.counter.T, 0)
+        self.pair_games = self._load_pair_games(predictor)
+        pair_conf = self.pair_games / (self.pair_games + 25.0)
+        raw_adv = self.counter - np.maximum(self.counter.T, 0)
+        self.adv_mat = np.where(self.pair_games >= 20, raw_adv * pair_conf, 0.0)
         self.knowledge = _macro_knowledge()
         facts_by_name = _hero_facts(config.paths.heroes_json_path, config.paths.hero_skills_json_path)
         facts = [facts_by_name.get(name) for name in self.names]
@@ -65,9 +68,40 @@ class RankedScorer:
         self.diver = np.array([bool(fact and fact.diver) for fact in facts])
         self.suppress = np.array([bool(fact and fact.suppress) for fact in facts])
         self.control = np.array([bool(fact and fact.control) for fact in facts])
-        self.escape = np.array([bool(fact and (fact.mobile or fact.shield)) for fact in facts])
+        self.escape = np.array([bool(fact and fact.mobile) for fact in facts])
         self.peel = np.array([bool(fact and (fact.mobile or fact.shield or fact.control)) for fact in facts])
         self.tank = np.array([role == "Tank" for role in predictor._primary_role])
+        skills_data = (
+            json.loads(config.paths.hero_skills_json_path.read_text(encoding="utf-8")).get("heroes", {})
+            if config.paths.hero_skills_json_path.is_file()
+            else {}
+        )
+        descriptions = [
+            " ".join(str(skill.get("description", "")).lower() for skill in skills_data.get(name, []))
+            for name in self.names
+        ]
+        self.phys_immune = np.array(
+            [
+                ("immunity to all physical damage" in desc) or ("immune to physical damage" in desc)
+                for desc in descriptions
+            ]
+        )
+        self.cc_shield_or_cleanse = np.array(
+            [
+                ("cleansing all debuffs" in desc) or ("cc immunity" in desc) or bool(self.tank[i] and self.control[i])
+                for i, desc in enumerate(descriptions)
+            ]
+        )
+        self.hook_or_heavy_cc = np.array(
+            [
+                bool(self.suppress[i])
+                or (bool(self.control[i]) and any(token in desc for token in ("hook", "pull", "taunt")))
+                for i, desc in enumerate(descriptions)
+            ]
+        )
+        self.phys_burst_threat = (self.damage[:, 0] >= 0.65) & (
+            self.diver | (self.lanes[:, 1] >= 0.35) | (self.lanes[:, 0] >= 0.45)
+        )
         stats = predictor.stats_df.loc[self.names]
         self.picks = stats["picks"].fillna(0).to_numpy(dtype=float)
         self.presence = stats["presence_pct"].fillna(0).to_numpy() / 100.0
@@ -115,6 +149,23 @@ class RankedScorer:
                 picks = float(self.picks[idx])
                 self.meta[idx] += _TIER_BOOST.get(tier, 0.0) * (40.0 / (picks + 40.0))
 
+    @staticmethod
+    def _load_pair_games(predictor: RoVDraftPredictor) -> np.ndarray:
+        size = len(predictor.hero_names)
+        pair_games = np.zeros((size, size), dtype=float)
+        path = config.paths.matches_training_path
+        if not path.is_file():
+            return pair_games
+        hero_to_id = predictor.hero_to_id
+        for match in json.loads(path.read_text(encoding="utf-8")):
+            blue = [hero_to_id[name] for name in match.get("blue_picks", []) if name in hero_to_id]
+            red = [hero_to_id[name] for name in match.get("red_picks", []) if name in hero_to_id]
+            for b in blue:
+                for r in red:
+                    pair_games[b, r] += 1.0
+                    pair_games[r, b] += 1.0
+        return pair_games
+
     def _hero_ids(self, heroes: list[str]) -> np.ndarray:
         resolved = self.predictor.resolve_heroes(heroes)
         ids = sorted(self.predictor.hero_to_id[name] for name in resolved)
@@ -141,9 +192,11 @@ class RankedScorer:
         return self.safety_confidence * raw_safety + (1.0 - self.safety_confidence) * 0.52
 
     def _enemy_matchups(self, enemies, marginals, lane):
-        matchup = self.counter[:, enemies] - 1.15 * np.maximum(self.counter[enemies, :].T, 0)
+        p_conf = self.pair_games[:, enemies] / (self.pair_games[:, enemies] + 25.0)
+        matchup = (self.counter[:, enemies] - 1.15 * np.maximum(self.counter[enemies, :].T, 0)) * p_conf
         matchup *= 1 + marginals[:, lane]
         supplements = np.zeros_like(matchup)
+        lane_games = np.zeros_like(matchup)
         for column, enemy in enumerate(enemies):
             probability = marginals[column, lane]
             if probability < 0.35:
@@ -153,7 +206,8 @@ class RankedScorer:
                 if evidence and evidence[1] >= 5:
                     edge, games = evidence
                     supplements[row, column] = edge * (games / (games + 15)) * probability * 0.45
-        return matchup + supplements, supplements
+                    lane_games[row, column] = float(games)
+        return matchup + supplements, supplements, lane_games
 
     @staticmethod
     def _top_related(scores: np.ndarray, mask: np.ndarray, threshold: float = 0.02, limit: int = 3) -> list[int]:
@@ -194,7 +248,7 @@ class RankedScorer:
         open_lanes = np.clip(1 - marginals.sum(axis=0), 0, 1)
         known_weight = len(enemy) / 5
         safety = self._early_safety(lane, open_lanes, unavailable) if len(enemy) < 5 else np.full(len(self.names), 0.5)
-        matchup, lane_evidence = self._enemy_matchups(enemy, marginals, lane)
+        matchup, lane_evidence, lane_games = self._enemy_matchups(enemy, marginals, lane)
         known = matchup.mean(axis=1) if len(enemy) else np.zeros(len(self.names))
         synergy = self.synergy[:, ally]
         ally_score = np.clip(synergy.mean(axis=1) / _COUNTER_SCALE, -1, 1) if len(ally) else np.zeros(len(self.names))
@@ -269,19 +323,25 @@ class RankedScorer:
             if len(enemy):
                 best = int(np.argmax(matchup[idx]))
                 best_edge = float(matchup[idx, best])
-                if best_edge > 0.025:
-                    reason: RankedReason = (
-                        "survives_lane"
-                        if lane_evidence[idx, best] > 0 and marginals[best, lane] >= 0.5
-                        else "counter_enemy"
-                    )
+                same_lane = bool(marginals[best, lane] >= 0.5)
+                if same_lane and lane_evidence[idx, best] > 0 and lane_games[idx, best] >= 15 and best_edge > 0.045:
                     reasons.append(
                         (
                             0.18 * float(np.tanh(best_edge / _COUNTER_SCALE)),
-                            reason,
+                            "survives_lane",
                             [self.names[enemy[best]]],
                         )
                     )
+                if self.phys_immune[idx]:
+                    phys_enemies = [e for e in enemy if self.phys_burst_threat[e]]
+                    if phys_enemies:
+                        target = max(phys_enemies, key=lambda e: float(self.presence[e]))
+                        reasons.append((0.11, "anti_phys_burst", [self.names[target]]))
+                if lane == 4 and self.cc_shield_or_cleanse[idx]:
+                    cc_enemies = [e for e in enemy if self.hook_or_heavy_cc[e]]
+                    if cc_enemies:
+                        target = max(cc_enemies, key=lambda e: float(self.presence[e]))
+                        reasons.append((0.095, "anti_cc", [self.names[target]]))
             if len(ally):
                 best = int(np.argmax(synergy[idx]))
                 best_syn = float(synergy[idx, best])
@@ -307,6 +367,7 @@ class RankedScorer:
                     reason_code=code,
                     reason_heroes=related,
                     strong_against=[self.names[i] for i in strong_ids],
+                    lane_strong_against=[self.names[i] for i in strong_ids if float(self.lanes[i, lane]) >= 0.30],
                     watch_out=[self.names[i] for i in watch_ids],
                     synergizes_with=[self.names[i] for i in synergy_ids],
                 )
