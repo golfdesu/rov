@@ -831,7 +831,8 @@ def test_team_history_series_edit_keeps_side_mapping_and_legacy_identity(sandbox
         "blueSideTeam": "B",
         "winner": "B",
     }
-    rematch = {**g1, "id": "side-rematch", "seriesId": "same-teams-new-series"}
+    tournament = {"id": "winter-cup", "name": "Winter Cup"}
+    rematch = {**g1, "id": "side-rematch", "seriesId": "same-teams-new-series", "tournament": tournament}
 
     def share(game):
         return client.post(
@@ -850,6 +851,7 @@ def test_team_history_series_edit_keeps_side_mapping_and_legacy_identity(sandbox
         "seriesTitle": "  Decider  ",
         "gameName": "Finals",
         "teams": {"teamAName": "New Owls", "teamBName": "New Falcons"},
+        "tournament": {**tournament, "name": "Stale name"},
     }
     assert client.put(endpoint, headers=ORIGIN, json=edits).status_code == 403
     assert history() == before
@@ -868,6 +870,7 @@ def test_team_history_series_edit_keeps_side_mapping_and_legacy_identity(sandbox
             "teamNamesShared": True,
             "blueTeamName": blue,
             "redTeamName": red,
+            "tournament": tournament,
         }
     assert after[rematch["id"]] == before[rematch["id"]]
 
@@ -876,8 +879,15 @@ def test_team_history_series_edit_keeps_side_mapping_and_legacy_identity(sandbox
     new_game = history()[g3["id"]]["game"]
     assert new_game["blueTeamName"] == "New Falcons" and new_game["redTeamName"] == "New Owls"
     assert new_game["seriesName"] == "Owls vs Falcons" and new_game["gameName"] == "Finals"
+    assert new_game["tournament"] == tournament
     assert client.put(endpoint, headers=ORIGIN, json={"seriesTitle": "Decider 2"}).status_code == 204
     assert history()[g3["id"]]["game"]["gameName"] == "Finals"
+    assert history()[g3["id"]]["game"]["tournament"] == tournament
+
+    assert client.put(endpoint, headers=ORIGIN, json={"tournament": None}).status_code == 204
+    final = history()
+    assert all(final[game["id"]]["game"]["tournament"] is None for game in (g1, g2, g3))
+    assert final[rematch["id"]] == before[rematch["id"]]
 
 
 def test_draft_sync_keeps_legacy_duplicate_heroes_without_sharing_invalid_games(sandbox):

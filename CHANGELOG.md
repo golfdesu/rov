@@ -27,6 +27,161 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-06 11:27 (UTC+7) — Game 7 New-Match Polish, Mobile ConfirmDialog Fix & 3-Agent QA Deploy (`0ae895a`)
+**Agent:** Antigravity CLI / Gemini 4 Neon (Medium)
+
+### ✅ Completed Work
+- Restricted the `บันทึก → แมตช์ใหม่` (`Save → New Match`) button in `frontend/src/components/FinishGameModal.tsx` to Game 7 only inside the existing 2-button row alongside `บันทึกเกม 7`, keeping a clean 2-row 3-button footer across Games 1–7.
+- Fixed mobile (`< sm`) button stacking in `frontend/src/components/ConfirmDialog.tsx` when `discardAction` is present so `Cancel` and `Confirm` share Row 1 evenly (`grid-cols-2`) and the red `discardAction` sits full-width on Row 2 (`order-last col-span-2`).
+- Committed production changes (`frontend/src/*`, `src/billing.py`, `src/db.py`) as `0ae895a`, created online SQLite backup `/app/db/rov_app.db.bak-20261206-r3`, pulled `0ae895a` on the production VM (`20.2.210.230`, sparse-checkout `21` paths), and rebuilt only `deploy-app-1`.
+
+### 📁 Modified Files
+- `frontend/src/components/FinishGameModal.tsx`
+- `frontend/src/components/ConfirmDialog.tsx`
+- `tests/test_billing.py`, `.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py`, `.claude/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py`
+- `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`
+
+### 🧪 Verification
+- 3 read-only QA subagents passed before deploy: Mobile Playwright (`320x640`/`360x740`/`390x844` TH/EN, 0 bugs), History & Tournament Playwright (`375x667`/`1280x800` TH/EN, 60/60 checks, Team owner `204` / non-owner `403`), and Backend/Regression (`59 passed`, `inspect_frontend_e2e.py` `[PASS]`, `audit_copy_i18n.py` `[PASS]`).
+- Live (`https://minidraft.app/`): In-container `/health` (`200 {"status":"healthy","model_loaded":true}`), SQLite counts (`users: 1249`, `billing_orders: 7`, `billing_passes: 126`), and Playwright `360x740` live smoke verified `index-CAMBukNh.js` loaded, `0` console/page errors, `0` horizontal overflow, inline Blue team rename, and `จัดการ` menu.
+
+### ⚠️ Open Issues / Important Notes
+- Non-production files (`tests/`, `.agents/.claude`, `docs/`, `CHANGELOG.md`) committed and pushed to `origin/main` only (no VM pull per sparse-checkout/deploy policy).
+
+---
+
+## 📅 2026-12-06 10:35 (UTC+7) — Shorten Match Row Actions
+**Agent:** Codex
+
+### ✅ Completed Work
+- Shortened the visible match history actions to Share and Edit in both languages while retaining descriptive accessible names.
+
+### 📁 Modified Files
+- `frontend/src/components/DraftHistoryModal.tsx`
+- `frontend/src/components/RenameHistoryItemDialog.tsx`
+- `frontend/src/i18n/englishMessages.ts`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, copy audit, and asset inspection passed. Playwright verified the desktop labels and mobile actions in Thai and English.
+
+### ⚠️ Open Issues / Important Notes
+- Verified locally. The change has not been deployed.
+
+---
+
+## 📅 2026-12-06 10:32 (UTC+7) — Add Bulk Selection to Tournament Assignment
+**Agent:** Codex
+
+### ✅ Completed Work
+- Added Add All and Clear Selection to the tournament assignment checklist. Both actions apply to the visible matches and skip matches already assigned to the selected tournament.
+- Kept the existing confirmation step for saving tournament assignments, including moves between tournaments.
+
+### 📁 Modified Files
+- `frontend/src/components/CreateTournamentDialog.tsx`
+- `frontend/src/i18n/englishMessages.ts`
+- `.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py` and its `.claude/skills/` mirror
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, copy audit, asset inspection, and skills mirror tests passed.
+- Playwright verified selection, clearing, empty searches, and saving at 320×640, 390×844, and 1280×800.
+
+### ⚠️ Open Issues / Important Notes
+- Verified locally. The change has not been deployed.
+
+---
+
+## 📅 2026-12-06 10:26 (UTC+7) — Combine Match Editing and Tournament Assignment
+**Agent:** Codex
+
+### ✅ Completed Work
+- Kept one Edit Match action per match in personal and team history. The dialog now saves match, team, and game names together with tournament assignment or removal.
+- Extended the existing team match edit to apply all submitted changes in one transaction. Preserved permission checks and canonical tournament names.
+- Kept inline tournament options in place while the user clicks Save so the action row stays stable.
+
+### 📁 Modified Files
+- `frontend/src/components/DraftHistoryModal.tsx`, `RenameHistoryItemDialog.tsx`, and `TournamentField.tsx`
+- `frontend/src/hooks/useDraft.ts`, `frontend/src/api/team.ts`, and `frontend/src/types/draft.ts`
+- `src/billing.py`, `src/db.py`, `tests/test_billing.py`, and `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, copy audit, asset inspection, UX/UI audit, architecture audit, and skills mirror checks passed. All 22 billing tests passed.
+- Playwright verified the merged editor at 320×640 and 390×844 for personal history and at 1280×800 for team history. Coverage included duplicate recovery, one-save edits, and removing the tournament while keeping the match names.
+
+### ⚠️ Open Issues / Important Notes
+- Verified locally. The change has not been deployed.
+
+---
+
+## 📅 2026-12-06 10:17 (UTC+7) — Improve the Tournament Assignment Dialog Layout
+**Agent:** Codex
+
+### ✅ Completed Work
+- Widened the match assignment dialog on desktop and separated the header, tournament picker, and action row.
+- Increased the field and button heights to 40 px. Existing tournament options now expand below the field within this dialog so they remain clear of the footer.
+
+### 📁 Modified Files
+- `frontend/src/components/DraftHistoryModal.tsx`
+- `frontend/src/components/TournamentField.tsx`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, copy audit, and asset inspection passed.
+- Playwright verified the layout from 320×640 through 1280×800, including touch selection, duplicate recovery, and a saved assignment.
+
+### ⚠️ Open Issues / Important Notes
+- Verified locally. The change has not been deployed.
+
+---
+
+## 📅 2026-12-06 10:13 (UTC+7) — Simplify Draft and Match History Controls
+**Agent:** Codex
+
+### ✅ Completed Work
+- Moved JSON import, export, tournament tagging, and Clear All into the Match History Manage menu. Tournament filters appear once tournaments exist, and locked games still prevent clearing history.
+- Replaced the tournament selector and separate creation field with one editable picker that supports existing tournaments and duplicate-name recovery.
+- Added inline team-name editing on the draft strip with Enter, blur, and Escape handling. Edits follow the team identity after a side swap.
+- Added Save → New Match from Game 2 onward or once a team has a win. The new-match form opens after the current result is saved.
+
+### 📁 Modified Files
+- `frontend/src/components/DraftHistoryModal.tsx`, `TournamentField.tsx`, `DraftBoardView.tsx`, and `FinishGameModal.tsx`
+- `frontend/src/i18n/englishMessages.ts`
+- `.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py` and its `.claude/skills/` mirror
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, copy coverage, asset inspection, UX/UI assertions, and skills mirror tests passed.
+- Playwright passed at all six requested viewport sizes. Coverage included inline renaming, team swaps, menu dismissal, file chooser launch, locked Clear All, tournament creation, and saving Game 2 into history before opening the new-match form.
+
+### ⚠️ Open Issues / Important Notes
+- The Windows runner emitted a connection-reset diagnostic during the broad audit. The audit assertions passed.
+- Verified locally. The change has not been deployed.
+
+---
+
+## 📅 2026-12-06 09:57 (UTC+7) — Standardize Match Terminology in the Frontend
+**Agent:** Codex
+
+### ✅ Completed Work
+- Standardized the Thai and English labels for a Bo1–Bo7 match across the draft board, history, tournament tools, guides, analytics, share cards, and printable scouting reports.
+- Used singular and plural English match counts across history and reports. Showed the full New Match label on mobile and kept individual game labels and stored data formats intact.
+- Updated browser audit selectors and synchronized the audit script with the skills mirror.
+
+### 📁 Modified Files
+- `frontend/src/components/`, `frontend/src/i18n/`, and `frontend/src/utils/` for localized labels and exports
+- `.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py` and its `.claude/skills/` mirror
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Frontend lint, build, copy audit, asset inspection, UX/UI audit, and skills mirror tests passed. The copy audit reported zero missing English keys, and the source scan found no legacy Thai term in `frontend/src/`.
+- Playwright confirmed the full label and no horizontal overflow at all six requested viewport sizes in both languages. It also verified tournament counts, the scouting report print content, and analytics PNG labels.
+
+### ⚠️ Open Issues / Important Notes
+- Verified locally. The change has not been deployed.
+
+---
+
 ## 📅 2026-12-06 09:39 (UTC+7) — Add Save Shortcuts for Completed Drafts (Prod Deploy `5d8e04c`)
 **Agent:** Codex (reviewed & deployed by Antigravity CLI / Gemini 4 Neon)
 

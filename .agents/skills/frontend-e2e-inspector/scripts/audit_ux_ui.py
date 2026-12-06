@@ -169,37 +169,37 @@ def _audit_tournament_assignment(page: Page, draft: dict) -> None:
             "tournament": tournament,
         }
         for i, (name, tournament) in enumerate(
-            [("Already assigned", existing), ("Unassigned series", None), ("Series from another cup", other)]
+            [("Already assigned", existing), ("Unassigned match", None), ("Match from another cup", other)]
         )
     ]
     labels = {
         "th": (
-            "ประวัติซีรีส์",
-            "จัดซีรีส์เข้าทัวร์นาเมนต์",
-            "ทัวร์นาเมนต์",
+            "ประวัติแมตช์",
+            "จัดแมตช์เข้าทัวร์นาเมนต์",
+            "จัดการ",
             "ชื่อทัวร์นาเมนต์",
             "สร้างทัวร์นาเมนต์",
             "เพิ่มเข้าทัวร์นี้แทน",
             "เพิ่มเข้าทัวร์นาเมนต์",
             "อยู่ในทัวร์นี้แล้ว",
-            "เลือกแล้ว 2 ซีรีส์ (2 เกม)",
-            "ซีรีส์ที่มีทัวร์อยู่แล้วจะย้ายเข้าทัวร์นาเมนต์ที่เลือก",
+            "เลือกแล้ว 2 แมตช์ (2 เกม)",
+            "แมตช์ที่มีทัวร์อยู่แล้วจะย้ายเข้าทัวร์นาเมนต์ที่เลือก",
         ),
         "en": (
-            "Series History",
-            "Add series to tournament",
-            "Tournament",
+            "Match History",
+            "Add matches to tournament",
+            "Manage",
             "Tournament name",
             "Create tournament",
             "Add to this tournament instead",
             "Add to tournament",
             "Already in this tournament",
-            "2 series selected (2 games)",
-            "Selected series will move from their current tournaments.",
+            "2 matches selected (2 games)",
+            "Selected matches will move from their current tournaments.",
         ),
     }
     for lang, viewport in (("th", {"width": 390, "height": 844}), ("en", {"width": 1366, "height": 768})):
-        history, title, target, name, create, reuse, add, assigned, count, move = labels[lang]
+        history, title, manage, name, create, reuse, add, assigned, count, move = labels[lang]
         page.set_viewport_size(viewport)
         page.evaluate(
             """([key, draft, language]) => {
@@ -210,23 +210,42 @@ def _audit_tournament_assignment(page: Page, draft: dict) -> None:
         )
         page.reload(wait_until="networkidle")
         page.get_by_role("button", name=history, exact=True).click()
-        page.get_by_role("button", name=title, exact=True).click()
+        manage_button = page.get_by_role("button", name=manage, exact=True)
+        expect(page.get_by_role("menuitem", name=title, exact=True)).to_have_count(0)
+        manage_button.click()
+        assert _audit_menu_and_dom_clipping(page)["menuOverflow"] is None
+        page.keyboard.press("Escape")
+        expect(manage_button).to_be_focused()
+        manage_button.click()
+        page.get_by_role("menuitem", name=title, exact=True).click()
         dialog = page.get_by_role("dialog", name=title, exact=True)
-        selector = dialog.get_by_role("combobox", name=target, exact=True)
+        name_input = dialog.get_by_role("combobox", name=name, exact=True)
 
-        selector.select_option(existing["id"])
-        expect(dialog.get_by_role("checkbox", name="Already assigned", exact=False)).to_be_disabled()
-        selector.select_option("+")
-        for name_of_series in ("Already assigned", "Unassigned series", "Series from another cup"):
-            dialog.get_by_role("checkbox", name=name_of_series, exact=False).check()
-        name_input = dialog.get_by_role("textbox", name=name, exact=True)
+        name_input.fill("RPL")
+        name_input.press("ArrowDown")
+        name_input.press("Enter")
+        expect(name_input).to_have_value(existing["name"])
+        already_assigned = dialog.get_by_role("checkbox", name="Already assigned", exact=False)
+        expect(already_assigned).to_be_disabled()
+        add_all = dialog.get_by_role("button", name="เพิ่มทั้งหมด" if lang == "th" else "Add All", exact=True)
+        clear_selection = dialog.get_by_role(
+            "button", name="ล้างการเลือก" if lang == "th" else "Clear Selection", exact=True
+        )
+        add_all.click()
+        expect(already_assigned).not_to_be_checked()
+        expect(dialog.get_by_text(count, exact=True)).to_be_visible()
+        clear_selection.click()
+        expect(dialog.get_by_role("checkbox", checked=True)).to_have_count(0)
+        name_input.fill("Another tournament")
+        add_all.click()
+        expect(dialog.get_by_role("checkbox", checked=True)).to_have_count(3)
         name_input.fill("  rPl cUp  ")
         expect(name_input).to_have_attribute("aria-invalid", "true")
         create_button = dialog.get_by_role("button", name=create, exact=True)
         expect(create_button).to_be_disabled()
         create_width = create_button.bounding_box()["width"]
         dialog.get_by_role("button", name=reuse, exact=True).click()
-        expect(selector).to_have_value(existing["id"])
+        expect(name_input).to_have_value(existing["name"])
         expect(dialog.get_by_text(assigned, exact=True)).to_be_visible()
         expect(dialog.get_by_text(count, exact=True)).to_be_visible()
         expect(dialog.get_by_text(move, exact=True)).to_be_visible()
@@ -272,7 +291,7 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
             "gameNumber": number,
             "gameName": f"QA Secret Game {number}",
             "seriesId": "qa-share-series",
-            "seriesTitle": "QA Secret Series",
+            "seriesTitle": "QA Secret Match",
             "tournament": tournament,
             "blueSideTeam": "B" if side_swapped else "A",
             "blueTeamName": "QA Secret B" if side_swapped else "QA Secret A",
@@ -290,22 +309,22 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
     token = db.create_session(member.id)
     copies = {
         "th": (
-            "ประวัติซีรีส์",
+            "ประวัติแมตช์",
             "ประวัติทีม",
-            "แชร์ซีรีส์",
-            "ตัวอย่างการ์ดซีรีส์",
+            "แชร์แมตช์",
+            "ตัวอย่างการ์ดแมตช์",
             "แสดงตัวแบนแต่ละเกม",
-            "แสดงชื่อทีมและซีรีส์",
+            "แสดงชื่อทีมและแมตช์",
             "ปิดหน้าต่าง",
             "ดาวน์โหลด PNG",
         ),
         "en": (
-            "Series History",
+            "Match History",
             "Team History",
-            "Share Series",
-            "Series card preview",
+            "Share Match",
+            "Match card preview",
             "Show bans for each game",
-            "Show team and series names",
+            "Show team and match names",
             "Close Window",
             "Download PNG",
         ),
@@ -397,7 +416,7 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
                 red,
                 blue,
             ]
-            assert not _audit_viewport_metrics(page)[0], f"Series share dialog has horizontal overflow ({lang})"
+            assert not _audit_viewport_metrics(page)[0], f"Match share dialog has horizontal overflow ({lang})"
             assert dialog.evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
             previous = image.get_attribute("src")
             dialog.get_by_role("checkbox", name=bans).uncheck()
@@ -412,13 +431,13 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
             expect(image).to_have_js_property("naturalWidth", 1200)
             text = [item["text"] for item in page.evaluate("window.shareCardLabels")]
             assert "QA Secret Game 7" in text and "QA Secret A" in text and "QA Secret B" in text
-            assert any("QA Secret Cup" in value and "QA Secret Series" in value for value in text)
+            assert any("QA Secret Cup" in value and "QA Secret Match" in value for value in text)
             if lang == "en":
                 with page.expect_download() as result:
                     dialog.get_by_role("button", name=download).click()
                 assert result.value.suggested_filename == "minidraft-series-7g.png"
                 assert result.value.path().read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
-            assert not errors, f"Series share console errors ({lang}): {errors}"
+            assert not errors, f"Match share console errors ({lang}): {errors}"
 
 
 def _audit_draft_promo(browser: Browser, base_url: str, draft: dict) -> None:
@@ -456,7 +475,7 @@ def _audit_draft_promo(browser: Browser, base_url: str, draft: dict) -> None:
 
     for user, count in ((None, 3), (free_user, 0), (paid_user, 2)):
         language = "th" if user is None else "en"
-        history = "ประวัติซีรีส์" if user is None else "Series History"
+        history = "ประวัติแมตช์" if user is None else "Match History"
         region = "แจกสิทธิ์ Pro ฟรี" if user is None else "Free Pro Pass Available"
         scope = f"user:{user.username}" if user else "guest"
         revision = int(time.time() * 1000)
@@ -709,7 +728,7 @@ def main() -> None:
 
                 print("[Tournament] Auditing bulk assignment, duplicate names, and layout...")
                 _audit_tournament_assignment(page, stored)
-                print("[Series Share] Auditing PNG exports, side swaps, names, and bans...")
+                print("[Match Share] Auditing PNG exports, side swaps, names, and bans...")
                 _audit_series_share(browser, base_url, stored)
                 print("[Draft Promo] Auditing guest, Free, and paid history offers...")
                 _audit_draft_promo(browser, base_url, stored)

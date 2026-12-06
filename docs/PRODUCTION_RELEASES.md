@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `5d8e04c` (`main`: Add post-draft save CTA and unsaved draft guard prompts over `aabb949`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-BDn6LvdN.js` (`248.99 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-DkGwMPJj.js` (`221.34 kB`) + `dist-prod/assets/index-Bkfw7VgV.css` (`121.50 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `0ae895a` (`main`: Unify match terminology, simplify History Manage menu, inline team rename, combined match editor, and mobile Game 7/dialog polish over `5d8e04c`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-CAMBukNh.js` (`250.86 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-B1kETUDn.js` (`221.03 kB`) + `dist-prod/assets/index-CvNpp7ld.css` (`122.50 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`7.93 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`74.0 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.81796`, `win_acc = 51.69%`, Trial #31) |
-| **Last Updated** | `2026-12-06 09:43 (UTC+7)` |
+| **Last Updated** | `2026-12-06 11:27 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,19 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-06 11:27 (UTC+7) — Match Terminology Unification, Simplified History Manage Menu, Inline Team Rename & Combined Match Editor (`0ae895a`)
+- **Pulled & Rebuilt from `main` (`0ae895a`, fast-forward from `5d8e04c`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261206-r3` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `0ae895a`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - Unified all user-facing Thai/English terminology from `ซีรีส์` / `Series` to `แมตช์` / `Match` across `frontend/src/`.
+  - Simplified `DraftHistoryModal.tsx` by moving JSON Import/Export, Tournament assignment, and Clear All into a `จัดการ` (`Manage`) menu, shortening match row buttons to Share + Edit, hiding tournament filter bars until tournaments exist, and replacing `TournamentField.tsx` with a single editable combobox.
+  - Combined match/team/game renaming and tournament assignment into `RenameHistoryItemDialog.tsx`, backed by transactional tournament updates in `src/billing.py` (`HistorySeriesEdit.tournament`) and `src/db.py` (`edit_team_history_series`).
+  - Added `InlineTeamName` click-to-edit on the Draft Board strip (`DraftBoardView.tsx`), placed `บันทึก → แมตช์ใหม่` (`Save → New Match`) in `FinishGameModal.tsx` strictly on Game 7 (keeping a 2-row 3-button footer across all Games 1–7), and fixed `< sm` `ConfirmDialog.tsx` 3-button stacking (`order-last col-span-2` on `discardAction`).
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-CAMBukNh.js` (`250.86 kB`), `DraftHistoryModal-B9wRzrSA.js` (`70.32 kB`), `FinishGameModal-BKV5RTBM.js` (`4.76 kB`), `englishMessages-B1kETUDn.js` (`221.03 kB`), and `dist-prod/assets/index-CvNpp7ld.css` (`122.50 kB`).
+- **Verification:** Pre-deploy local checks (`oxlint` 0 errors/warnings, `tsc --noEmit` 0 errors, `npm run build`, `audit_copy_i18n.py` `[PASS]`, `audit_ux_ui.py` `[PASS]`, `pytest` 59 passed across billing/regressions/inbox/skills-sync, `inspect_frontend_e2e.py` `[PASS]`, plus 3 independent read-only QA subagents covering Mobile 320–390px, History/Tournament/Team 403, and Backend edge cases) all passed. Live VM `/health` (`200 {"status":"healthy","model_loaded":true}`), container status (`deploy-app-1`, `deploy-caddy-1`, `rov-cloudflared`), SQLite DB integrity (`users: 1249`, `billing_orders: 7`, `billing_passes: 126`), and live Playwright `360x740` verification (`index-CAMBukNh.js` loaded, `0` console/page errors, `0` overflow, inline team rename, and `จัดการ` menu verified) all passed.
+- **VM Sync Policy Note:** Only production commit `0ae895a` was pulled on the VM; follow-up docs/tests/audit commit (`tests/test_billing.py`, `audit_ux_ui.py` + `.claude` mirror, `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`) is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-06 09:43 (UTC+7) — Post-Draft Save CTA & Unsaved Draft Guard Prompts (`5d8e04c`)
 - **Pulled & Rebuilt from `main` (`5d8e04c`, fast-forward from `aabb949`):**
