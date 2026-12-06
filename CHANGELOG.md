@@ -27,6 +27,35 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-06 09:39 (UTC+7) — Add Save Shortcuts for Completed Drafts (Prod Deploy `5d8e04c`)
+**Agent:** Codex (reviewed & deployed by Antigravity CLI / Gemini 4 Neon)
+
+### ✅ Completed Work
+- Added a numbered save button beside the Hero and Game plan controls for completed, unsaved drafts.
+- Added a save prompt when the next game is locked, and offered save, discard, and cancel choices before resetting or starting a new series. Discard applies only when the user completes the chosen action.
+- Reused the result and history-limit dialogs. Saving still allows an optional winner and retains the existing side assignment, Global Ban progression, and telemetry paths.
+- Replaced two split count labels with full translatable messages to clear the copy audit warnings.
+- Reviewed, committed as `5d8e04c`, backed up SQLite (`/app/db/rov_app.db.bak-20261206-r2`), pulled on the production VM (`20.2.210.230`, sparse-checkout `21` paths), and rebuilt only `deploy-app-1`.
+
+### 📁 Modified Files
+- `frontend/src/components/DraftBoardView.tsx`
+- `frontend/src/components/ConfirmDialog.tsx`
+- `frontend/src/components/ScoreBar.tsx`
+- `frontend/src/components/GlobalBanModal.tsx`
+- `frontend/src/hooks/useDraft.ts`
+- `frontend/src/i18n/englishMessages.ts`
+- `docs/PRODUCTION_RELEASES.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Local: `oxlint` (`0` errors/warnings), `tsc --noEmit` (`0` errors), and `audit_copy_i18n.py` (`[PASS]`, `0` missing English keys, `0` warnings).
+- Live (`https://minidraft.app/`): In-container `/health` (`200 {"status":"healthy","model_loaded":true}`), SQLite DB integrity (`users: 1249`, `billing_orders: 7`, `billing_passes: 126`), and Playwright `360x740` live smoke confirmed `index-BDn6LvdN.js` loaded, `0` console/page errors, `0` horizontal overflow, inline `บันทึกเกม 1` CTA visible, locked `G2` prompt (`บันทึกเกม 1 ก่อนไปเกม 2?`), and `Reset draft` 3-button discard/save prompt (`รีเซ็ตโดยไม่บันทึก`).
+
+### ⚠️ Open Issues / Important Notes
+- Follow-up docs commit pushed to `origin/main` only (no VM pull per sparse-checkout/deploy policy).
+
+---
+
 ## 📅 2026-12-06 09:17 (UTC+7) — Fix FinishGameModal Duplicate Arrow & Post-Draft Global Ban Symmetry (Prod Deploy `aabb949`)
 **Agent:** Antigravity CLI / Gemini 4 Neon (Medium)
 

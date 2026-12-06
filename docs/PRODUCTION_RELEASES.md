@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `aabb949` (`main`: Remove duplicate arrow in FinishGameModal and make post-draft Global Ban state symmetric over `1c24359`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-Drko4pXc.js` (`246.77 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-DXrzyjlL.js` (`220.17 kB`) + `dist-prod/assets/index-Bk-GCiTd.css` (`121.47 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `5d8e04c` (`main`: Add post-draft save CTA and unsaved draft guard prompts over `aabb949`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-BDn6LvdN.js` (`248.99 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-DkGwMPJj.js` (`221.34 kB`) + `dist-prod/assets/index-Bkfw7VgV.css` (`121.50 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`7.93 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`74.0 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.81796`, `win_acc = 51.69%`, Trial #31) |
-| **Last Updated** | `2026-12-06 09:17 (UTC+7)` |
+| **Last Updated** | `2026-12-06 09:43 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,18 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-06 09:43 (UTC+7) — Post-Draft Save CTA & Unsaved Draft Guard Prompts (`5d8e04c`)
+- **Pulled & Rebuilt from `main` (`5d8e04c`, fast-forward from `aabb949`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261206-r2` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `5d8e04c`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - Added an inline gold `บันทึกเกม {N}` CTA button beside the `ฮีโร่` / `แผนการเล่น` toggle when a draft is complete and unsaved (`frontend/src/components/DraftBoardView.tsx`).
+  - Added smart `ConfirmDialog` prompts when clicking a locked next game (`G{N+1}`) or attempting to Reset / start a New Series with an unsaved completed draft, including an explicit `discardAction` (`ConfirmDialog.tsx`, `ScoreBar.tsx`, `useDraft.ts`, `englishMessages.ts`).
+  - Replaced two split count labels in `DraftBoardView.tsx` and `GlobalBanModal.tsx` with parameterized `t(...)` messages, clearing the last `audit_copy_i18n.py` warnings.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-BDn6LvdN.js` (`248.99 kB`), `englishMessages-DkGwMPJj.js` (`221.34 kB`), and `dist-prod/assets/index-Bkfw7VgV.css` (`121.50 kB`).
+- **Verification:** Local `oxlint` (`0` errors/warnings), `tsc --noEmit` (`0` errors), and `audit_copy_i18n.py` (`[PASS]`, `0` missing keys, `0` warnings) all passed. In-container `/health` (`200 {"status":"healthy","model_loaded":true}`), container status (`deploy-app-1`, `deploy-caddy-1`, `rov-cloudflared`), SQLite DB integrity (`users: 1249`, `billing_orders: 7`, `billing_passes: 126`), and live Playwright `360x740` E2E verification (`index-BDn6LvdN.js` loaded, `0` console/page errors, `0` horizontal overflow, inline `บันทึกเกม 1` CTA visible, locked `G2` prompt and `Reset draft` 3-button discard/save prompt verified) all passed.
+- **VM Sync Policy Note:** Only production commit `5d8e04c` was pulled on the VM; follow-up docs commit (`docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`) is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-06 09:17 (UTC+7) — FinishGameModal Arrow Cleanup & Post-Draft Global Ban Symmetry (`aabb949`)
 - **Pulled & Rebuilt from `main` (`aabb949`, fast-forward from `1c24359`):**
