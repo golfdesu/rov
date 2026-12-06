@@ -127,23 +127,27 @@ def test_pro_coord_dampener_applies_to_solo_ranked_meta():
     scorer = predictor._ranked_scorer
     rouie_idx = predictor.hero_to_id["Rouie"]
     stats = predictor.stats_df.loc[scorer.names]
-    win = np.clip((stats["smoothed_win_rate_pct"].fillna(50).to_numpy() - 50) / 12.0, -1, 1)
+    raw_win = (stats["smoothed_win_rate_pct"].fillna(50).to_numpy() - 50.0) / 12.0
+    shrunk_win = np.clip(raw_win, -1.0, 1.0) * (scorer.picks / (scorer.picks + 150.0))
     baseline = (
-        0.48
-        + 0.22 * win[rouie_idx]
-        + 0.09 * np.sqrt(np.clip(scorer.presence[rouie_idx], 0, 1))
-        + 0.035 * scorer.escape[rouie_idx]
-        + 0.025 * scorer.control[rouie_idx]
+        0.34
+        + 0.32 * np.power(np.clip(scorer.presence[rouie_idx], 0.0, 1.0), 0.65)
+        + 0.14 * scorer.sota_prior[rouie_idx]
+        + 0.08 * shrunk_win[rouie_idx]
+        + 0.025 * scorer.escape[rouie_idx]
+        + 0.015 * scorer.control[rouie_idx]
     )
-    # Even with S+ smooth override, the -0.06 solo-coordination dampener reduces Rouie below uncapped meta.
-    assert scorer.meta[rouie_idx] < baseline + 0.18 - 0.04
+    # Even with S+ smooth override, the -0.12 solo-coordination dampener reduces Rouie below uncapped meta.
+    assert scorer.meta[rouie_idx] < baseline + 0.12 - 0.08
 
 
 def test_low_sample_heroes_no_longer_saturate_first_pick_safety():
+    off_meta = {"Teeri", "Kaine", "Aleister", "Helen", "Kriknak", "Zanis"}
     for pos in ("DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"):
         result = predictor.predict_ranked(RankedPredictRequest(position=pos))  # type: ignore[arg-type]
         top3 = result.recommendations[:3]
         assert all(row.early_safety_pct < 95.0 for row in top3)
+        assert not off_meta.intersection({row.hero_name for row in top3})
     jg = predictor.predict_ranked(RankedPredictRequest(position="Jungle"))
     assert all(row.hero_name not in {"Wukong", "Quillen"} for row in jg.recommendations[:3])
     roam = predictor.predict_ranked(RankedPredictRequest(position="Roam"))

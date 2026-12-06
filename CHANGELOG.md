@@ -27,6 +27,22 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-06 22:34 (UTC+7) — Ranked Mode Meta Prior Calibration & Top-5 Horizontal Scroller (`619ccf1`)
+**Agent:** Antigravity (Execution Mode)
+
+### ✅ Completed Work
+- **Meta-Anchored Ranked Scoring (`src/ranked_assistant.py`, `tests/test_ranked_assistant.py`):** Integrated empty-board SOTA v2 ONNX policy prior (`sota_prior`) with presence dominance (`0.32 * pres^0.65`), off-meta penalty (`< 6%`), `-0.12` solo-coord dampener, and counter-density shrinkage (`picks`, `presence`, `nz_counter`) in `_early_safety()` so real meta picks dominate Top-6 across all 5 lanes while preserving `130x130` counter/synergy adjustments when picks appear.
+- **Top-5 Horizontal Scroller (`frontend/src/api/ranked.ts`, `frontend/src/components/RankAssistantView.tsx`, `audit_ux_ui.py`):** Enabled `top_k: 8` / Top-5 visible cards in a `grid-flow-col` horizontal scroller with `snap-x snap-mandatory`, keeping exact `3:5` card geometry across mobile and desktop.
+- **Deployed (`619ccf1`):** Backed up VM SQLite (`/app/db/rov_app.db.bak-20261206-r5`), pulled `619ccf1`, rebuilt `deploy-app-1`, and verified live `https://minidraft.app/rank` at `360x740` and `1280x800` (`count=5`, `can_scroll=True`, `page_ovf=False`, `errs=[]`).
+
+### 📁 Modified Files
+- `src/ranked_assistant.py`, `frontend/src/api/ranked.ts`, `frontend/src/components/RankAssistantView.tsx`, `tests/test_ranked_assistant.py`, `.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py`, `.claude/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py`, `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`
+
+### 🧪 Verification
+- `ruff check .` / `ruff format --check .`, `oxlint` (0 warnings/errors), `VITE_DRAFT_ONLY=true npm run build`, `audit_copy_i18n.py`, `audit_ux_ui.py` (`[PASS]`), `pytest` (`68 passed`), and live production API + Playwright E2E checks.
+
+---
+
 ## 📅 2026-12-06 22:15 (UTC+7) — Production Deploy: SOTA v2 (Trial #50), Live Ranked Mode (`/rank`) & Full-Stack Optimization (`d1b508c`)
 **Agent:** Antigravity (Execution Mode)
 

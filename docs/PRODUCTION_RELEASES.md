@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `d1b508c` (`main`: Deploy SOTA v2 Trial #50 + flex fighter, launch Live Ranked Mode `/rank` & `/draft/ranked-pool`, and ship full-stack bugfixes & optimizations over `0ae895a`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-CEA_Fzoq.js` (`251.50 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-C8SfTyqS.js` (`34.32 kB`) + `dist-prod/assets/englishMessages-Ml5FwOW8.js` (`225.16 kB`) + `dist-prod/assets/index-CUtZ_UPI.css` (`135.92 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `619ccf1` (`main`: Anchor Ranked Mode meta scoring to SOTA v2 ONNX prior & presence + 130x130 counter-shrinkage and add horizontal Top-5 TCG card scroller over `d1b508c`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-B-HLVp5C.js` (`251.50 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-NHUPv54_.js` (`34.51 kB`) + `dist-prod/assets/englishMessages-Ml5FwOW8.js` (`225.16 kB`) + `dist-prod/assets/index-D7HjMdu8.css` (`136.33 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-06 22:15 (UTC+7)` |
+| **Last Updated** | `2026-12-06 22:34 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,17 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-06 22:34 (UTC+7) — Ranked Mode SOTA v2 Meta Scoring & Top-5 Horizontal Card Scroller (`619ccf1`)
+- **Pulled & Rebuilt from `main` (`619ccf1`, fast-forward from `d1b508c`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261206-r5` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `619ccf1`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Ranked Meta Calibration (`src/ranked_assistant.py`):** Precomputed empty-board Phase-1 Pick prior (`sota_prior`) from `sota_draft_gnn_transformer.onnx`, reweighted `self.meta` toward real pro presence (`0.32 * pres^0.65`) and SOTA v2 prior (`0.14`) while shrinking win-rate inflation and penalizing `< 6%` presence off-meta picks, and shrank `_early_safety()` confidence on sparse `130x130` counter rows (`picks`, `presence`, `nz_counter`) toward neutral `0.52` so low-sample picks (`Teeri`, `Kaine`, `Aleister`, `Helen`, `Kriknak`, `Zanis`) no longer overtake meta staples.
+  - **Top-5 Horizontal Scroller (`frontend/src/api/ranked.ts`, `frontend/src/components/RankAssistantView.tsx`):** Requested `top_k: 8` and converted the recommendation strip to a `grid-flow-col` horizontal scroller with `snap-x snap-mandatory`, showing Top 5 `aspect-[3/5]` TCG cards without changing card height or introducing page horizontal overflow.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-B-HLVp5C.js` (`251.50 kB`), `RankAssistantView-NHUPv54_.js` (`34.51 kB`), `englishMessages-Ml5FwOW8.js` (`225.16 kB`), and `dist-prod/assets/index-D7HjMdu8.css` (`136.33 kB`).
+- **Verification:** Local `ruff`, `oxlint` (`0` warnings/errors), `VITE_DRAFT_ONLY=true` `vite build`, `audit_copy_i18n.py`, `audit_arch_perf.py --skip-bench`, `audit_security.py`, `pytest` (`68 passed`), and Playwright `audit_ux_ui.py` (`[PASS]`) all passed. Live VM `/health` (`200`), all 5 `/predict/ranked` lanes (Top-5 meta verified: DS `Marja`/`Qi`/`Florentino`, JG `Sinestrea`/`Billow`/`Eland'orr`, Mid `Rouie`/`Lorion`/`Zata`, ADC `Eland'orr`/`Valhein`/`Violet`, Roam `Y'bneth`/`Toro`/`TeeMee`), SQLite DB (`users: 1261`, `billing_orders: 7`, `billing_passes: 130`, `user_ranked_pools: 1`), and live Playwright `360x740` + `1280x800` on `https://minidraft.app/rank` (`count=5`, `can_scroll=True`, `page_ovf=False`, `errs=[]`) all passed.
+- **VM Sync Policy Note:** Only production commit `619ccf1` was pulled on the VM; follow-up docs/tests/UX-audit commit is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-06 22:15 (UTC+7) — SOTA v2 (Trial #50), Live Ranked Mode (`/rank`) Launch & Full-Stack Optimization Release (`d1b508c`)
 - **Pulled & Rebuilt from `main` (`d1b508c`, fast-forward from `0ae895a`):**

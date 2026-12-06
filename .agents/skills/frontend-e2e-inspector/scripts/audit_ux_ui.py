@@ -568,7 +568,7 @@ def _audit_ranked_playmat(browser, base_url: str) -> None:
             assert first_result.value.request.post_data_json["position"] == "DS_Lane"
             suggested = page.get_by_role("region", name="ฮีโร่แนะนำ" if thai else "Suggested heroes")
             cards = suggested.locator("article")
-            expect(cards).to_have_count(3)
+            expect(cards).to_have_count(5)
             enemy = page.get_by_role("region", name="ฝั่งตรงข้าม" if thai else "Opponents", exact=True)
             ally = page.get_by_role("region", name="ทีมเรา" if thai else "Allies", exact=True)
             deck = page.get_by_role("complementary", name="Hero Deck", exact=True)
@@ -611,7 +611,7 @@ def _audit_ranked_playmat(browser, base_url: str) -> None:
                 assert controls.bounding_box()["height"] <= 44
                 expect(deck.get_by_role("button", name="Liliana", exact=True)).to_have_count(1)
                 assert deck.locator("div.overflow-y-auto").evaluate("el => el.scrollHeight > el.clientHeight")
-                assert boxes[0]["x"] < boxes[1]["x"] < boxes[2]["x"]
+                assert boxes[0]["x"] < boxes[1]["x"] < boxes[2]["x"] < boxes[3]["x"] < boxes[4]["x"]
             else:
                 expect(deck).to_have_count(0)
             expect(
@@ -697,7 +697,7 @@ def _audit_ranked_playmat(browser, base_url: str) -> None:
             old_first = cards.first.locator("h2").inner_text()
             cards.first.get_by_role("button", name=hide_action).click()
             expect(page.get_by_role("dialog")).to_have_count(0)
-            expect(cards).to_have_count(3)
+            expect(cards).to_have_count(5)
             expect(cards.first.locator("h2")).not_to_have_text(old_first)
             expect(suggested).to_have_attribute("aria-busy", "false")
 
@@ -743,7 +743,7 @@ def _audit_ranked_playmat(browser, base_url: str) -> None:
             expect(ally.get_by_text("4/4", exact=True)).to_be_visible()
             positions.nth(2).click()
             expect(suggested).to_have_attribute("aria-busy", "false")
-            expect(cards).to_have_count(3)
+            expect(cards).to_have_count(5)
             expect(ally.locator('[data-lane="Mid"]').get_by_text("คุณ" if thai else "You", exact=True)).to_be_visible()
             expect(ally.locator('[data-lane="DS_Lane"]').get_by_text(allies[1], exact=True)).to_be_visible()
             expect(ally.get_by_text("4/4", exact=True)).to_be_visible()
@@ -794,9 +794,12 @@ def _audit_ranked_playmat(browser, base_url: str) -> None:
                     route.fulfill(json=payload)
 
                 page.route("**/predict/ranked", serve_reasons)
+                page.goto(f"{base_url}/rank", wait_until="domcontentloaded")
+                expect(suggested).to_have_attribute("aria-busy", "false")
                 for index in (0, 1, 3, 4):
-                    positions.nth(index).click()
-                    expect(suggested).to_have_attribute("aria-busy", "false")
+                    if index != 0:
+                        positions.nth(index).click()
+                        expect(suggested).to_have_attribute("aria-busy", "false")
                     assert cards.locator("p").count() == 3
                     for reason in cards.locator("p").all():
                         assert reason.evaluate(
