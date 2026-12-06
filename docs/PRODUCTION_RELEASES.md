@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `5b543ac` (`main`: Surface cross-lane 130x130 meta matchups, counter threats, and synergies on Ranked cards & Inspect dialog over `3efc196`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-ChAT_5k3.js` (`251.50 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-DtCTsFe4.js` (`35.93 kB`) + `dist-prod/assets/englishMessages-C7x8JVG7.js` (`225.55 kB`) + `dist-prod/assets/index-DUrZn_XI.css` (`136.39 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `524dbf3` (`main`: Center mobile modals, show 2-3-line Ranked card matchup details across all reason codes, raise card title block, and cap large-screen card gap at 12 px over `5b543ac`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-B7fqw_gR.js` (`251.32 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-CoDp_Zdv.js` (`36.73 kB`) + `dist-prod/assets/englishMessages-BMf7-K-h.js` (`226.14 kB`) + `dist-prod/assets/index-DTGtOOJy.css` (`136.13 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-06 22:47 (UTC+7)` |
+| **Last Updated** | `2026-12-06 23:01 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,17 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-06 23:01 (UTC+7) — Centered Mobile Modals, 3-Line Ranked Card Details & Fixed-Gap Scroller (`524dbf3`)
+- **Pulled & Rebuilt from `main` (`524dbf3`, fast-forward from `5b543ac`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261206-r8` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `524dbf3`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Centered Mobile Popups (`frontend/src/components/Modal.tsx`):** Replaced mobile bottom-sheet `items-end` / `max-sm:rounded-b-none` overrides with centered `items-center p-3` and `clip-chamfer` across all viewports.
+  - **Raised Card Header, 3-Line Details & Capped Gap (`frontend/src/components/RankAssistantView.tsx`, `frontend/src/i18n/englishMessages.ts`):** Added `cardDetailLines()` and `CARD_MATCHUP_REASONS` supporting every `reason_code` (`counter_enemy`, `survives_lane`, `comfort_pool`, `fits_position`, `comp_*`, `anti_threat`, `safe_first`), extended `h-[68%]` scrim and raised hero title for up to 3 compact detail lines (`พิกต้นได้ · ชนะ ...`, `ชนะทาง ...`, `เข้าขา ...`, `ระวัง ...`), and switched the Top-5 scroller to a `[container-type:size]` flex scroller capping inter-card gap at `6 px` mobile / `12 px` desktop across `1280px` and `1920px+`.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-B7fqw_gR.js` (`251.32 kB`), `RankAssistantView-CoDp_Zdv.js` (`36.73 kB`), `englishMessages-BMf7-K-h.js` (`226.14 kB`), and `dist-prod/assets/index-DTGtOOJy.css` (`136.13 kB`).
+- **Verification:** Local `oxlint` (`0` warnings/errors), `dist` + `dist-prod` builds, `audit_copy_i18n.py` (`0` missing keys), and `audit_ux_ui.py` (`[PASS]`) passed. Live VM containers (`deploy-app-1`, `rov-cloudflared`, `deploy-caddy-1`), `/health` (`200`), and live Playwright measurements on `https://minidraft.app/rank` (`360x740`: `gap=6.0px`, `peek3=22.0px`, 3 detail lines, `center=378.0/370.0`; `1280x800`: `gap=12.0px`; `1920x1080`: `gap=12.0px`, `ovf=False`, `errs=[]`) all verified.
+- **VM Sync Policy Note:** Only production commit `524dbf3` was pulled on the VM; follow-up docs commit is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-06 22:47 (UTC+7) — Cross-Lane Matchup & Synergy Insights on Ranked Cards and Inspect Dialog (`5b543ac`)
 - **Pulled & Rebuilt from `main` (`5b543ac`, fast-forward from `3efc196`):**

@@ -27,6 +27,22 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-06 23:01 (UTC+7) — Centered Mobile Popups, 3-Line Ranked Card Details & Fixed Card Gaps (`524dbf3`)
+**Agent:** Antigravity (Execution Mode)
+
+### ✅ Completed Work
+- **Centered Mobile Popups (`frontend/src/components/Modal.tsx`):** Centered all modals on mobile (`items-center p-3`, `scale-95`, `clip-chamfer`) instead of sticking `mobileSheet` dialogs to the bottom edge.
+- **3-Line Ranked Card Details & Capped Gap (`frontend/src/components/RankAssistantView.tsx`, `frontend/src/i18n/englishMessages.ts`):** Added `cardDetailLines()` across all `RankedReason` values, raised card hero titles (`h-[68%]` scrim, up to 3 detail lines), and switched the Top-5 scroller to a `[container-type:size]` flex scroller locking inter-card spacing to `6 px` mobile / `12 px` desktop up to `1920px+`.
+- **Deployed (`524dbf3`):** Backed up VM SQLite (`rov_app.db.bak-20261206-r8`), pulled `524dbf3`, rebuilt `deploy-app-1`, and verified live `https://minidraft.app/rank` (`360x740` centered modal `378/370`, `peek3=22.0px`, `1280x800` & `1920x1080` `gap=12.0px`, `ovf=False`, `errs=[]`).
+
+### 📁 Modified Files
+- `frontend/src/components/Modal.tsx`, `frontend/src/components/RankAssistantView.tsx`, `frontend/src/i18n/englishMessages.ts`, `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`
+
+### 🧪 Verification
+- `oxlint` (0 warnings/errors), `dist` + `dist-prod` builds, `audit_copy_i18n.py`, `audit_ux_ui.py` (`[PASS]`), live `/health`, and Playwright `360x740` / `1280x800` / `1920x1080` checks passed.
+
+---
+
 ## 📅 2026-12-06 22:47 (UTC+7) — Ranked Cross-Lane Matchup, Threat & Synergy Insights (`5b543ac`)
 **Agent:** Antigravity (Execution Mode)
 
