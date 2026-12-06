@@ -59,6 +59,70 @@ def _canon_hero_key(name: str) -> str:
     return _SCHEMA_HERO_ALIASES.get(cleaned, cleaned)
 
 
+class RankedPredictRequest(BaseModel):
+    position: LaneKey
+    enemy_picks: list[HeroStr] = Field(default_factory=list, max_length=5)
+    enemy_pick_lanes: dict[HeroStr, LaneKey] = Field(default_factory=dict, max_length=5)
+    ally_picks: list[HeroStr] = Field(default_factory=list, max_length=4)
+    excluded_heroes: list[HeroStr] = Field(default_factory=list, max_length=40)
+    pool_heroes: list[HeroStr] = Field(default_factory=list, max_length=60)
+    pool_mode: Literal["off", "boost", "only"] = "boost"
+    top_k: StrictInt = Field(default=6, ge=3, le=12)
+
+    @model_validator(mode="after")
+    def validate_hero_lists(self):
+        for heroes in (self.enemy_picks, self.ally_picks, self.excluded_heroes, self.pool_heroes):
+            keys = {_canon_hero_key(name) for name in heroes}
+            if "" in keys or len(keys) != len(heroes):
+                raise ValueError("Each Ranked hero list must contain distinct, non-empty names")
+        enemy_keys = set(map(_canon_hero_key, self.enemy_picks))
+        if enemy_keys & set(map(_canon_hero_key, self.ally_picks)):
+            raise ValueError("A hero cannot be picked by both teams")
+        lane_heroes = set(map(_canon_hero_key, self.enemy_pick_lanes))
+        if len(lane_heroes) != len(self.enemy_pick_lanes) or not lane_heroes <= enemy_keys:
+            raise ValueError("Enemy lane assignments must refer to distinct picked heroes")
+        if len(set(self.enemy_pick_lanes.values())) != len(self.enemy_pick_lanes):
+            raise ValueError("Each enemy lane can hold only one hero")
+        return self
+
+
+RankedReason = Literal[
+    "safe_first",
+    "comfort_pool",
+    "counter_enemy",
+    "survives_lane",
+    "combo_ally",
+    "comp_magic",
+    "comp_physical",
+    "comp_frontline",
+    "anti_threat",
+    "fits_position",
+]
+
+
+class RankedRecommendation(BaseModel):
+    rank: int
+    hero_name: str
+    score: FinitePct
+    early_safety_pct: FinitePct
+    matchup_delta_pct: float
+    synergy_delta_pct: float
+    in_pool: bool
+    is_flex_pick: bool
+    reason_code: RankedReason
+    reason_heroes: list[str] = Field(default_factory=list, max_length=2)
+
+
+class RankedPredictResponse(BaseModel):
+    position: LaneKey
+    enemy_count: int
+    ally_count: int
+    open_enemy_lanes: list[LaneKey]
+    needs_magic_damage: bool
+    needs_frontline: bool
+    recommendations: list[RankedRecommendation]
+
+
 class DraftStateRequest(BaseModel):
     mode: Literal["pick", "ban"] = Field(
         default="pick",
@@ -620,6 +684,8 @@ TelemetryMetricKey = Literal[
     "feat_replace_hero",
     "feat_practice_hints_off",
     "tab_practice",
+    "tab_rank",
+    "rank_hide_hero",
     "tab_analytics",
     "tab_plans",
     "tab_profile",

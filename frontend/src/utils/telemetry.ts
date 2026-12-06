@@ -23,6 +23,8 @@ export type TelemetryMetricKey =
   | "feat_replace_hero"
   | "feat_practice_hints_off"
   | "tab_practice"
+  | "tab_rank"
+  | "rank_hide_hero"
   | "tab_analytics"
   | "tab_plans"
   | "tab_profile"

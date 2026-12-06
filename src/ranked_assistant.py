@@ -1,0 +1,264 @@
+"""Order-independent Ranked recommendations from pro draft evidence and hero kits."""
+
+import json
+from itertools import permutations
+
+import numpy as np
+
+from src.config import config
+from src.game_plan import _hero_facts, _lookup_lane_matchup, _macro_knowledge
+from src.predictor import FLEX_MIN_LANE_PROB, LANE_KEYS, RoVDraftPredictor
+from src.schemas import RankedPredictRequest, RankedPredictResponse, RankedReason, RankedRecommendation
+
+_LANE_ASSIGNMENTS = tuple(np.array(list(permutations(range(5), size))) for size in range(1, 6))
+_TIER_BOOST = {"S+": 0.18, "S": 0.10, "A": 0.03, "B": 0.0, "C": -0.05}
+_PRO_COORD_HEROES = frozenset({"Rouie", "Zip"})
+_COUNTER_SCALE = 0.12
+
+
+def _lane_marginals(probabilities: np.ndarray, locked: dict[int, int] | None = None) -> np.ndarray:
+    """Marginalize distinct-lane assignments, keeping flex uncertainty when a flex hero is slotted."""
+    count = len(probabilities)
+    if not count:
+        return np.empty((0, 5))
+    assignments = _LANE_ASSIGNMENTS[count - 1]
+    soft_locks: list[tuple[int, int]] = []
+    if locked:
+        hard_locks: list[tuple[int, int]] = []
+        for row, lane in locked.items():
+            is_flex = int((probabilities[row] >= 0.15).sum()) >= 2 and float(probabilities[row, lane]) >= 0.10
+            if is_flex:
+                soft_locks.append((row, lane))
+            else:
+                hard_locks.append((row, lane))
+        if hard_locks:
+            rows, lanes = zip(*hard_locks, strict=True)
+            assignments = assignments[(assignments[:, rows] == lanes).all(axis=1)]
+    weights = np.maximum(probabilities[np.arange(count), assignments], 1e-4).prod(axis=1)
+    for row, lane in soft_locks:
+        weights *= np.where(assignments[:, row] == lane, 2.5, 1.0)
+    weights /= weights.sum()
+    return np.stack([np.bincount(lanes, weights=weights, minlength=5) for lanes in assignments.T])
+
+
+class RankedScorer:
+    def __init__(self, predictor: RoVDraftPredictor):
+        self.predictor = predictor
+        self.names = predictor.hero_names
+        self.lanes = predictor._lane_probs
+        self.primary = np.array([LANE_KEYS.index(lane) if lane in LANE_KEYS else -1 for lane in predictor._lane_key])
+        self.counter = predictor._counter_mat
+        self.synergy = predictor._synergy_mat
+        self.exposure = np.maximum(self.counter, 0) / _COUNTER_SCALE
+        self.knowledge = _macro_knowledge()
+        facts_by_name = _hero_facts(config.paths.heroes_json_path, config.paths.hero_skills_json_path)
+        facts = [facts_by_name.get(name) for name in self.names]
+        self.damage = np.array([fact.damage if fact else (0.0, 0.0, 0.0) for fact in facts])
+        self.frontline = np.array(
+            [
+                role == "Tank" or (fact is not None and fact.engage)
+                for role, fact in zip(predictor._primary_role, facts, strict=True)
+            ]
+        )
+        self.diver = np.array([bool(fact and fact.diver) for fact in facts])
+        self.suppress = np.array([bool(fact and fact.suppress) for fact in facts])
+        self.control = np.array([bool(fact and fact.control) for fact in facts])
+        self.escape = np.array([bool(fact and (fact.mobile or fact.shield)) for fact in facts])
+        self.peel = np.array([bool(fact and (fact.mobile or fact.shield or fact.control)) for fact in facts])
+        self.tank = np.array([role == "Tank" for role in predictor._primary_role])
+        stats = predictor.stats_df.loc[self.names]
+        self.presence = stats["presence_pct"].fillna(0).to_numpy() / 100.0
+        win = np.clip((stats["smoothed_win_rate_pct"].fillna(50).to_numpy() - 50) / 12.0, -1, 1)
+        self.meta = (
+            0.48
+            + 0.22 * win
+            + 0.09 * np.sqrt(np.clip(self.presence, 0, 1))
+            + 0.035 * self.escape
+            + 0.025 * self.control
+        )
+        for idx, name in enumerate(self.names):
+            if name in _PRO_COORD_HEROES:
+                self.meta[idx] -= 0.06
+        tier_path = config.paths.hero_tier_overrides_path
+        if tier_path.is_file():
+            overrides = json.loads(tier_path.read_text(encoding="utf-8")).get("overrides", {})
+            for idx, name in enumerate(self.names):
+                override = overrides.get(name, {})
+                tier = override.get("tier", "") if isinstance(override, dict) else override
+                picks = float(stats.iloc[idx]["picks"])
+                self.meta[idx] += _TIER_BOOST.get(tier, 0.0) * (15.0 / (picks + 15.0))
+
+    def _hero_ids(self, heroes: list[str]) -> np.ndarray:
+        resolved = self.predictor.resolve_heroes(heroes)
+        ids = sorted(self.predictor.hero_to_id[name] for name in resolved)
+        if len(set(ids)) != len(ids):
+            raise ValueError("Each Ranked hero list must contain distinct heroes")
+        return np.array(ids, dtype=int)
+
+    def _early_safety(self, lane: int, open_lanes: np.ndarray, unavailable: np.ndarray) -> np.ndarray:
+        plausible = (self.lanes @ open_lanes) * (0.035 + self.presence)
+        plausible *= 1 + 0.15 * self.lanes[:, lane]
+        if LANE_KEYS[lane] in {"Mid", "Dragon_Lane"}:
+            plausible *= 1 + 0.15 * self.diver
+        plausible[unavailable] = 0
+        if plausible.sum() <= 1e-8:
+            return np.full(len(self.names), 0.5)
+        weights = plausible / plausible.sum()
+        mean = weights @ self.exposure
+        bad_share = weights @ (self.exposure >= 0.5)
+        # Limit the tail to plausible threats and keep the most dangerous matchups visible in the rank.
+        weighted_exposure = self.exposure * np.sqrt(plausible / plausible.max())[:, None]
+        tail = np.partition(weighted_exposure, -5, axis=0)[-5:].mean(axis=0)
+        downside = 0.55 * tail + 0.30 * mean + 0.15 * bad_share
+        return np.clip(0.92 - 0.48 * downside + 0.05 * self.peel, 0, 1)
+
+    def _enemy_matchups(self, enemies, marginals, lane):
+        matchup = self.counter[:, enemies] - 1.15 * np.maximum(self.counter[enemies, :].T, 0)
+        matchup *= 1 + marginals[:, lane]
+        supplements = np.zeros_like(matchup)
+        for column, enemy in enumerate(enemies):
+            probability = marginals[column, lane]
+            if probability < 0.35:
+                continue
+            for row, name in enumerate(self.names):
+                evidence = _lookup_lane_matchup(self.knowledge, LANE_KEYS[lane], name, self.names[enemy])
+                if evidence and evidence[1] >= 5:
+                    edge, games = evidence
+                    supplements[row, column] = edge * (games / (games + 15)) * probability * 0.45
+        return matchup + supplements, supplements
+
+    def predict(self, req: RankedPredictRequest) -> RankedPredictResponse:
+        enemy = self._hero_ids(req.enemy_picks)
+        ally = self._hero_ids(req.ally_picks)
+        excluded = self._hero_ids(req.excluded_heroes)
+        pool = self._hero_ids(req.pool_heroes)
+        if np.intersect1d(enemy, ally).size:
+            raise ValueError("A hero cannot be picked by both teams")
+
+        lane = LANE_KEYS.index(req.position)
+        in_pool = np.isin(np.arange(len(self.names)), pool)
+        unavailable = np.zeros(len(self.names), dtype=bool)
+        unavailable[np.concatenate((enemy, ally, excluded))] = True
+        lane_fit = self.lanes[:, lane]
+        viable = (lane_fit >= FLEX_MIN_LANE_PROB) | (self.primary == lane) | (in_pool & (req.pool_mode != "off"))
+        candidates = np.flatnonzero(viable & ~unavailable)
+
+        enemy_lanes = {
+            self.predictor.hero_to_id[canonical]: LANE_KEYS.index(lane_key)
+            for canonical, lane_key in zip(
+                self.predictor.resolve_heroes(list(req.enemy_pick_lanes)), req.enemy_pick_lanes.values(), strict=True
+            )
+        }
+        locked_rows = {row: enemy_lanes[hero] for row, hero in enumerate(enemy) if hero in enemy_lanes}
+        marginals = _lane_marginals(self.lanes[enemy], locked_rows)
+        open_lanes = np.clip(1 - marginals.sum(axis=0), 0, 1)
+        known_weight = len(enemy) / 5
+        safety = self._early_safety(lane, open_lanes, unavailable) if len(enemy) < 5 else np.full(len(self.names), 0.5)
+        matchup, lane_evidence = self._enemy_matchups(enemy, marginals, lane)
+        known = matchup.mean(axis=1) if len(enemy) else np.zeros(len(self.names))
+        synergy = self.synergy[:, ally]
+        ally_score = np.clip(synergy.mean(axis=1) / _COUNTER_SCALE, -1, 1) if len(ally) else np.zeros(len(self.names))
+
+        physical, magic, _ = self.damage[ally].sum(axis=0)
+        needs_magic = bool(len(ally) >= 2 and physical >= 1.3 and magic < 0.30)
+        needs_physical = bool(len(ally) >= 2 and magic >= 1.3 and physical < 0.30)
+        needs_frontline = bool(len(ally) >= 2 and not self.frontline[ally].any())
+        magic_fit = 0.12 * self.damage[:, 1] if needs_magic else np.zeros(len(self.names))
+        physical_fit = 0.10 * self.damage[:, 0] if needs_physical else np.zeros(len(self.names))
+        frontline_fit = 0.11 * self.frontline if needs_frontline and lane in (0, 1, 4) else np.zeros(len(self.names))
+        dive_remedy = self.suppress[enemy].any() or (
+            self.diver[enemy].any() and np.count_nonzero((self.diver | self.control)[enemy]) >= 2
+        )
+        anti_threat = (
+            (0.08 * self.escape + 0.025 * self.control) if dive_remedy and lane in (2, 3) else np.zeros(len(self.names))
+        )
+        tank_penalty = 0.045 * self.tank if self.tank[ally].sum() >= 2 else 0.0
+        comfort = 0.105 * in_pool if req.pool_mode != "off" else np.zeros(len(self.names))
+        combo = 0.12 * (len(ally) / 4) * ally_score
+        score = (
+            (0.35 - 0.17 * known_weight) * self.meta
+            + 0.65 * (1 - known_weight) * safety
+            + 0.52 * known_weight * (0.5 + 0.5 * np.tanh(known / _COUNTER_SCALE))
+            + 0.08 * np.clip(lane_fit / 0.20, 0.45, 1)
+            + 0.06 * (self.primary == lane)
+            + comfort
+            + combo
+            + magic_fit
+            + physical_fit
+            + frontline_fit
+            + anti_threat
+            - tank_penalty
+        )
+        order = candidates[np.argsort(-score[candidates], kind="stable")]
+        if req.pool_mode == "only" and len(pool):
+            preferred = order[in_pool[order]]
+            # Keep reserves behind the pool for immediate replacements when cards are hidden.
+            order = np.concatenate((preferred, order[~in_pool[order]]))
+
+        recommendations = []
+        for rank, idx in enumerate(order[: req.top_k], 1):
+            default: RankedReason = (
+                "safe_first" if len(enemy) < 5 and safety[idx] >= 0.68 and known[idx] >= -0.035 else "fits_position"
+            )
+            reasons: list[tuple[float, RankedReason, list[str]]] = [
+                (0.022, default, []),
+                (0.032 if (in_pool[idx] and req.pool_mode != "off") else 0.0, "comfort_pool", []),
+                (magic_fit[idx], "comp_magic", []),
+                (physical_fit[idx], "comp_physical", []),
+                (frontline_fit[idx], "comp_frontline", []),
+                (anti_threat[idx], "anti_threat", []),
+            ]
+            if len(enemy):
+                best = int(np.argmax(matchup[idx]))
+                best_edge = float(matchup[idx, best])
+                if best_edge > 0.025:
+                    reason: RankedReason = (
+                        "survives_lane"
+                        if lane_evidence[idx, best] > 0 and marginals[best, lane] >= 0.5
+                        else "counter_enemy"
+                    )
+                    reasons.append(
+                        (
+                            0.18 * float(np.tanh(best_edge / _COUNTER_SCALE)),
+                            reason,
+                            [self.names[enemy[best]]],
+                        )
+                    )
+            if len(ally):
+                best = int(np.argmax(synergy[idx]))
+                best_syn = float(synergy[idx, best])
+                if best_syn > 0.025:
+                    reasons.append(
+                        (
+                            0.14 * float(np.clip(best_syn / _COUNTER_SCALE, 0.0, 1.0)),
+                            "combo_ally",
+                            [self.names[ally[best]]],
+                        )
+                    )
+            _, code, related = max(reasons, key=lambda item: item[0])
+            recommendations.append(
+                RankedRecommendation(
+                    rank=rank,
+                    hero_name=self.names[idx],
+                    score=round(float(np.clip(score[idx], 0, 1)) * 100, 2),
+                    early_safety_pct=round(float(safety[idx]) * 100, 2),
+                    matchup_delta_pct=round(float(known[idx]) * 100, 2),
+                    synergy_delta_pct=round(float(synergy[idx].mean()) * 100, 2) if len(ally) else 0,
+                    in_pool=bool(in_pool[idx]),
+                    is_flex_pick=bool(self.primary[idx] != lane),
+                    reason_code=code,
+                    reason_heroes=related,
+                )
+            )
+
+        return RankedPredictResponse(
+            position=req.position,
+            enemy_count=len(enemy),
+            ally_count=len(ally),
+            open_enemy_lanes=[
+                name for name, probability in zip(LANE_KEYS, open_lanes, strict=True) if probability >= 0.15
+            ],
+            needs_magic_damage=needs_magic,
+            needs_frontline=needs_frontline,
+            recommendations=recommendations,
+        )

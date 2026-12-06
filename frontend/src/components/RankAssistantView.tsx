@@ -1,0 +1,604 @@
+import { EyeOff, Plus, RotateCcw, X } from "lucide-react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { emptyPoolLanes, getHeroPools, type HeroPoolItem, saveHeroPool } from "../api/heroPools";
+import { predictRanked, type RankedPoolMode, type RankedPrediction, type RankedReason, type RankedRecommendation } from "../api/ranked";
+import { useLanguage } from "../i18n/language";
+import type { Hero, LaneKey } from "../types/draft";
+import { LANE_CYCLE, LANE_SHORT } from "../utils/draft";
+import { displayName } from "../utils/heroNames";
+import { loadHeroCardPaths } from "../utils/shareCardBase";
+import { trackTelemetryEvent } from "../utils/telemetry";
+import { HeroPortrait } from "./HeroPortrait";
+import { LaneIcon } from "./LaneIcon";
+import { Modal } from "./Modal";
+import { RankedHeroPickerPanel, RankedHeroPickerSheet, type RankedPickerSide } from "./RankedHeroPickerSheet";
+
+const MAX_HIDDEN = 40;
+const RANK_DESKTOP_QUERY = "(min-width: 1024px)";
+const DEFAULT_RANK_POSITION: LaneKey = "DS_Lane";
+const NO_HEROES: readonly string[] = [];
+const PLAYMAT_CARD_SIZE = "aspect-[3/5] h-[min(100cqh,calc((100cqw_-_1.5rem)/3))] min-h-0 min-w-0 max-w-full lg:h-[min(100cqh,calc((100cqw_-_2rem)/3))]";
+const HAND_CARD_SIZE = "aspect-[3/5] h-[min(100cqh,calc(100cqw*5/3))] min-h-0 min-w-0 max-w-full";
+const POSITION_LABELS: Record<LaneKey, string> = {
+  DS_Lane: "ออฟ", Jungle: "ป่า", Mid: "กลาง", Dragon_Lane: "แครี่", Roam: "โรม",
+};
+const POOL_MODE_LABELS: Record<RankedPoolMode, string> = { boost: "เน้น", only: "เฉพาะ", off: "ไม่เน้น" };
+const REASONS: Record<RankedReason, string> = {
+  safe_first: "พิกต้นได้ แพ้ทางน้อย",
+  comfort_pool: "ฮีโร่ถนัดที่เข้าแผน",
+  counter_enemy: "แก้ทาง {0}",
+  survives_lane: "ยืนเลนสู้ {0} ได้ดี",
+  combo_ally: "คอมโบกับ {0}",
+  comp_magic: "เติมดาเมจเวทให้ทีม",
+  comp_physical: "เติมดาเมจกายภาพให้ทีม",
+  comp_frontline: "ช่วยเปิดไฟต์ให้ทีม",
+  anti_threat: "เล่นรับมือตัวล้วงได้",
+  fits_position: "เหมาะกับตำแหน่งนี้",
+};
+const REASON_DIVIDERS: Partial<Record<RankedReason, string>> = {
+  safe_first: "border-gold/45",
+  comfort_pool: "border-gold/45",
+  counter_enemy: "border-good/45",
+  survives_lane: "border-good/45",
+  combo_ally: "border-blue/50",
+};
+
+interface RankPreferences {
+  position: LaneKey;
+  mode: RankedPoolMode;
+  localPools: Partial<Record<LaneKey, string[]>>;
+}
+
+type DraftSide = "enemy" | "ally";
+type LaneSlots = Partial<Record<LaneKey, string>>;
+type RankedPicker = { side: DraftSide; lane: LaneKey } | { side: "pool" };
+type RankInspection = { hero: RankedRecommendation; rank: number; hasEnemies: boolean; hasAllies: boolean };
+
+function subscribeRankDesktop(onChange: () => void) {
+  const media = window.matchMedia(RANK_DESKTOP_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function getRankDesktop() {
+  return window.matchMedia(RANK_DESKTOP_QUERY).matches;
+}
+
+function laneEntries(slots: LaneSlots) {
+  return LANE_CYCLE.flatMap((lane) => {
+    const hero = slots[lane];
+    return hero ? [[hero, lane] as const] : [];
+  });
+}
+
+function nextEmptyLane(slots: LaneSlots, reserved: LaneKey | null, after?: LaneKey) {
+  const start = after ? LANE_CYCLE.indexOf(after) + 1 : 0;
+  return [...LANE_CYCLE.slice(start), ...LANE_CYCLE.slice(0, start)].find((lane) => lane !== reserved && !slots[lane]);
+}
+
+function loadPreferences(scope: string): RankPreferences {
+  const defaults: RankPreferences = { position: DEFAULT_RANK_POSITION, mode: "boost", localPools: {} };
+  try {
+    const raw = JSON.parse(localStorage.getItem(`minidraft_rank_state_v1:${scope}`) ?? "null");
+    if (!raw) return defaults;
+    const localPools = Object.fromEntries(LANE_CYCLE.flatMap((lane) => {
+      const values: unknown = raw.localPools?.[lane];
+      return Array.isArray(values)
+        ? [[lane, [...new Set(values.filter((value): value is string => typeof value === "string" && value.length > 0 && value.length <= 64))].slice(0, 5)]]
+        : [];
+    }));
+    return {
+      position: LANE_CYCLE.includes(raw.position) ? raw.position : DEFAULT_RANK_POSITION,
+      mode: raw.mode === "only" || raw.mode === "off" ? raw.mode : "boost",
+      localPools,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+interface RankAssistantViewProps {
+  scope: string;
+  signedIn: boolean;
+  heroes: Hero[];
+  heroMap: Map<string, Hero>;
+}
+
+function RankedCardInspect({ inspection, heroData, artPosition, poolMode, canHide, onHide, onClose }: {
+  inspection: RankInspection;
+  heroData?: Hero;
+  artPosition: string;
+  poolMode: RankedPoolMode;
+  canHide: boolean;
+  onHide: (name: string) => void;
+  onClose: () => void;
+}) {
+  const { language, t } = useLanguage();
+  const titleId = useId();
+  const { hero, rank, hasEnemies, hasAllies } = inspection;
+  const name = displayName(hero.hero_name);
+  const safety = Math.round(hero.early_safety_pct);
+  const matchup = hero.matchup_delta_pct;
+  const synergy = hero.synergy_delta_pct;
+  const names = new Intl.ListFormat(language).format(hero.reason_heroes.map(displayName));
+
+  return (
+    <Modal labelledBy={titleId} mobileSheet className="max-w-sm" onClose={onClose}>
+      {(close) => (
+        <>
+          <div className="grid min-w-0 gap-4 p-4">
+            <header className="flex min-w-0 items-center gap-3">
+              <span className="aspect-[3/5] w-12 shrink-0 overflow-hidden border border-gold/45 clip-chamfer-sm">
+                <HeroPortrait name={hero.hero_name} hero={heroData} position={artPosition} alt="" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span className="font-mono text-xs font-bold text-gold">#{rank}</span>
+                <h2 id={titleId} className="break-words font-display text-lg leading-tight font-bold text-ink">{name}</h2>
+                {(hero.is_flex_pick || (hero.in_pool && poolMode !== "off")) && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {hero.in_pool && poolMode !== "off" && <span className="border border-gold/50 px-1.5 text-xs text-gold">{t("ตัวถนัด")}</span>}
+                    {hero.is_flex_pick && <span className="border border-line-strong px-1.5 text-xs text-muted">{t("โยกเลนได้")}</span>}
+                  </div>
+                )}
+              </div>
+            </header>
+            <p className="border-y border-line py-2 text-sm text-ink">{t(REASONS[hero.reason_code], names)}</p>
+            <dl className="grid min-w-0 gap-2.5 text-sm">
+              <div className="grid grid-cols-[1fr_auto] gap-1.5">
+                <dt className="text-muted">{t("ความปลอดภัยพิกต้น")}</dt>
+                <dd className="font-mono font-semibold text-gold">{safety}%</dd>
+                <dd className="col-span-2 h-1.5 bg-bg" aria-hidden="true"><div className="h-full bg-gold" style={{ width: `${safety}%` }} /></dd>
+              </div>
+              {hasEnemies && (
+                <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2">
+                  <dt className="text-muted">{t("เทียบฝั่งตรงข้าม")}</dt>
+                  <dd className={`shrink-0 font-semibold ${matchup > 0.05 ? "text-good" : matchup < -0.05 ? "text-red" : "text-ink"}`}>
+                    {matchup > 0.05 ? t("ได้เปรียบ") : matchup < -0.05 ? t("เสียเปรียบ") : t("สูสี")}
+                  </dd>
+                </div>
+              )}
+              {hasAllies && (
+                <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2">
+                  <dt className="text-muted">{t("เข้าขากับทีมเรา")}</dt>
+                  <dd className={`shrink-0 font-semibold ${synergy > 0.05 ? "text-good" : "text-ink"}`}>
+                    {synergy > 0.05 ? t("เข้ากันดี") : t("ปกติ")}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+          <footer className="flex min-w-0 flex-wrap justify-end gap-2 border-t border-line px-4 py-3">
+            <button type="button" disabled={!canHide} onClick={() => { onHide(hero.hero_name); close(); }}
+              className="inline-flex min-h-11 items-center gap-1.5 border border-line-strong bg-bg px-3 text-sm font-semibold text-ink hover:border-gold/60 disabled:opacity-45">
+              <EyeOff className="size-4" aria-hidden="true" />{t("ซ่อนตัวนี้ในเกมนี้")}
+            </button>
+            <button type="button" onClick={() => close()} className="min-h-11 border border-gold bg-gold px-4 text-sm font-bold text-bg">{t("ปิด")}</button>
+          </footer>
+        </>
+      )}
+    </Modal>
+  );
+}
+
+export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssistantViewProps) {
+  const { language, t } = useLanguage();
+  const isDesktop = useSyncExternalStore(subscribeRankDesktop, getRankDesktop, () => false);
+  const [preferences, setPreferences] = useState(() => loadPreferences(scope));
+  const { position, mode, localPools } = preferences;
+  const [draft, setDraft] = useState<Record<DraftSide, LaneSlots>>({ enemy: {}, ally: {} });
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [picker, setPicker] = useState<RankedPicker | null>(null);
+  const [desktopTarget, setDesktopTarget] = useState<RankedPicker>({ side: "enemy", lane: DEFAULT_RANK_POSITION });
+  const [inspected, setInspected] = useState<RankInspection | null>(null);
+  const pickerOpenedAt = useRef<number | null>(null);
+  const [savedPool, setSavedPool] = useState<HeroPoolItem | null>(null);
+  const [cardPaths, setCardPaths] = useState<Readonly<Record<string, string>>>({});
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ context: string; request: string; prediction: RankedPrediction } | null>(null);
+  const [failedRequest, setFailedRequest] = useState<string | null>(null);
+  const selectedPool = localPools[position] ?? savedPool?.lanes[position] ?? NO_HEROES;
+  const pool = useMemo(() => [...new Set(selectedPool.filter((name) => heroes.length === 0 || heroMap.has(name)))].slice(0, 60), [selectedPool, heroes.length, heroMap]);
+  const enemyEntries = useMemo(() => laneEntries(draft.enemy), [draft.enemy]);
+  const allyEntries = useMemo(() => laneEntries(draft.ally), [draft.ally]);
+  const context = JSON.stringify([position, draft, mode, pool]);
+  const request = JSON.stringify([context, hidden, attempt]);
+  const activePicker = isDesktop ? desktopTarget : picker;
+  if (isDesktop && picker !== null) setPicker(null);
+
+  useEffect(() => {
+    if (isDesktop) pickerOpenedAt.current = null;
+  }, [isDesktop]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(`minidraft_rank_state_v1:${scope}`, JSON.stringify(preferences));
+    } catch {
+      // The live picker still works when storage is unavailable.
+    }
+  }, [preferences, scope]);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    const controller = new AbortController();
+    void getHeroPools(controller.signal).then((pools) => {
+      if (controller.signal.aborted) return;
+      const rankedPool = pools.personal.find((entry) => entry.team_name.trim().toLowerCase() === "ranked");
+      setSavedPool(rankedPool ?? pools.personal[0] ?? pools.team[0] ?? null);
+    }).catch(() => {
+      // The local pool and default recommendations remain available.
+    });
+    return () => controller.abort();
+  }, [signedIn]);
+
+  useEffect(() => {
+    let current = true;
+    void loadHeroCardPaths().then((paths) => { if (current) setCardPaths(paths); });
+    return () => { current = false; };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const started = performance.now();
+      void predictRanked({
+        position, enemy_picks: enemyEntries.map(([hero]) => hero), enemy_pick_lanes: Object.fromEntries(enemyEntries),
+        ally_picks: allyEntries.map(([hero]) => hero), excluded_heroes: hidden,
+        pool_heroes: pool, pool_mode: mode,
+      }, controller.signal).then((prediction) => {
+        if (controller.signal.aborted) return;
+        if (import.meta.env.DEV) {
+          performance.measure("rank-predict-rtt", { start: started, end: performance.now() });
+        }
+        setResult({ context, request, prediction });
+      }).catch(() => {
+        if (!controller.signal.aborted) setFailedRequest(request);
+      });
+    }, enemyEntries.length || allyEntries.length || hidden.length ? 90 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [position, enemyEntries, allyEntries, hidden, pool, mode, context, request]);
+
+  const prediction = result?.context === context ? result.prediction : null;
+  const visible = (prediction?.recommendations ?? []).filter((hero) => !hidden.includes(hero.hero_name)).slice(0, 3);
+  const failed = failedRequest === request && result?.request !== request;
+  const pending = result?.request !== request && !failed;
+
+  useEffect(() => {
+    if (import.meta.env.DEV && result?.request === request && visible.length) performance.mark("rank-recommendations-rendered");
+  }, [request, result, visible.length]);
+
+  function hideHero(name: string) {
+    setHidden((previous) => previous.includes(name) || previous.length >= MAX_HIDDEN ? previous : [...previous, name]);
+    trackTelemetryEvent("rank_hide_hero");
+  }
+
+  function selectPosition(lane: LaneKey) {
+    if (position === lane) return;
+    if (draft.ally[lane]) {
+      setDraft((previous) => ({ ...previous, ally: { ...previous.ally, [position]: previous.ally[lane], [lane]: undefined } }));
+    }
+    setDesktopTarget((target) => target.side === "ally" && target.lane === lane ? { side: "ally", lane: position } : target);
+    setPreferences((previous) => ({ ...previous, position: lane }));
+  }
+
+  function setPickerTarget(target: RankedPicker) {
+    if (isDesktop) setDesktopTarget(target);
+    else setPicker(target);
+  }
+
+  function openPicker(target: RankedPicker) {
+    if (import.meta.env.DEV && !isDesktop && target.side !== "pool") pickerOpenedAt.current = performance.now();
+    setPickerTarget(target);
+  }
+
+  function switchPickerSide(side: RankedPickerSide) {
+    if (side === activePicker?.side) return;
+    if (side === "pool") {
+      setPickerTarget({ side });
+      return;
+    }
+    const reserved = side === "ally" ? position : null;
+    const lane = nextEmptyLane(draft[side], reserved) ?? LANE_CYCLE.find((key) => key !== reserved);
+    if (lane) setPickerTarget({ side, lane });
+  }
+
+  function closePicker() {
+    if (import.meta.env.DEV && pickerOpenedAt.current !== null) {
+      performance.measure("rank-picker-open-to-done", { start: pickerOpenedAt.current, end: performance.now() });
+      pickerOpenedAt.current = null;
+    }
+    setPicker(null);
+  }
+
+  function togglePickerHero(name: string) {
+    if (!activePicker) return;
+    if (activePicker.side === "pool") {
+      const current = localPools[position] ?? [...selectedPool].slice(0, 5);
+      const nextLaneHeroes = current.includes(name)
+        ? current.filter((hero) => hero !== name)
+        : [...current, name].slice(0, 5);
+      setPreferences((previous) => ({
+        ...previous,
+        localPools: { ...previous.localPools, [position]: nextLaneHeroes },
+      }));
+      if (signedIn) {
+        const personalPool = savedPool?.scope === "personal" ? savedPool : null;
+        void saveHeroPool({
+          scope: "personal",
+          team_name: personalPool ? personalPool.team_name : "Ranked",
+          pool_id: personalPool?.id,
+          lanes: {
+            ...emptyPoolLanes(),
+            ...(personalPool?.lanes ?? {}),
+            [position]: nextLaneHeroes,
+          },
+        }).then((updated) => setSavedPool(updated)).catch(() => {
+          // Keep local comfort pool working offline or when account pool limits apply.
+        });
+      }
+      return;
+    }
+    const { side, lane } = activePicker;
+    if (side === "ally" && lane === position) return;
+    if (pickerUnavailable.has(name)) return;
+    const adding = draft[side][lane] !== name;
+    const slots = { ...draft[side], [lane]: adding ? name : undefined };
+    setDraft((previous) => ({ ...previous, [side]: slots }));
+    if (adding && !draft[side][lane]) {
+      const next = nextEmptyLane(slots, side === "ally" ? position : null, lane);
+      if (next) setPickerTarget({ side, lane: next });
+    }
+  }
+
+  function movePickerLane(toLane: LaneKey) {
+    if (!activePicker || activePicker.side === "pool") return;
+    const { side, lane: fromLane } = activePicker;
+    if (toLane === fromLane || (side === "ally" && toLane === position)) return;
+    setDraft((previous) => ({
+      ...previous,
+      [side]: {
+        ...previous[side],
+        [fromLane]: previous[side][toLane],
+        [toLane]: previous[side][fromLane],
+      },
+    }));
+    setPickerTarget({ side, lane: toLane });
+  }
+
+  const slotHero = activePicker && activePicker.side !== "pool" ? draft[activePicker.side][activePicker.lane] : undefined;
+  const pickerUnavailable = new Set(activePicker?.side === "pool" ? [] : [
+    ...enemyEntries.map(([hero]) => hero), ...allyEntries.map(([hero]) => hero), ...hidden,
+  ].filter((hero) => hero !== slotHero));
+  const opponentCount = enemyEntries.length;
+  const openCount = prediction?.open_enemy_lanes?.length ?? 0;
+  const openLaneCue = opponentCount > 0 && opponentCount < LANE_CYCLE.length && openCount > 0
+    ? t("เปิดเลนว่าง {0}", openCount)
+    : null;
+  const boardCue = prediction?.needs_magic_damage ? t("ทีมขาดดาเมจเวท")
+    : prediction?.needs_frontline ? t("ทีมขาดตัวเปิด") : openLaneCue;
+  const handStatus = opponentCount === 0 ? t("พิกต้น · 0 ตัวศัตรู") : t("เทียบฝั่งตรงข้าม {0} ตัว", opponentCount);
+  const poolFallback = mode === "only" && pool.length > 0 && visible.some((hero) => !hero.in_pool);
+  function cardArtwork(name: string) {
+    const hero = heroMap.get(name);
+    const path = cardPaths[name];
+    if (hero && typeof path === "string" && path.startsWith("/cards/")) {
+      // Share Card drawCover uses horizontal center and top alignment for card art.
+      return { hero: { ...hero, image_url: path }, position: "50% 0%" };
+    }
+    return { hero, position: "50% 20%" };
+  }
+  const inspectedArt = inspected ? cardArtwork(inspected.hero.hero_name) : null;
+  const pickerProps = activePicker && {
+    heroes, side: activePicker.side, activeLane: activePicker.side === "pool" ? undefined : activePicker.lane,
+    sideSlots: activePicker.side === "pool" ? undefined : draft[activePicker.side],
+    reservedLane: position, selected: activePicker.side === "pool" ? pool.slice(0, 5) : slotHero ? [slotHero] : [],
+    unavailable: pickerUnavailable, enemyCount: enemyEntries.length, allyCount: allyEntries.length,
+    poolCount: Math.min(pool.length, 5), poolMode: mode, poolFallback,
+    onChangePoolMode: (value: RankedPoolMode) => setPreferences((previous) => ({ ...previous, mode: value })),
+    onSwitchSide: switchPickerSide,
+    onSelectLane: (lane: LaneKey) => { if (activePicker.side !== "pool") setPickerTarget({ side: activePicker.side, lane }); },
+    onMoveLane: movePickerLane,
+    onToggle: togglePickerHero,
+  };
+
+  return (
+    <main className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-2 overflow-hidden px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] [container-type:inline-size] sm:gap-3 sm:px-4 lg:px-5 lg:pt-3" aria-label={t("โหมดแร้งก์")}>
+      <h1 className="sr-only">{t("โหมดแร้งก์")}</h1>
+      <div data-rank-controls className="flex min-w-0 shrink-0 flex-col gap-2 sm:gap-3 lg:flex-row-reverse lg:items-center lg:justify-between">
+        <div className="flex min-w-0 shrink-0 items-center gap-1.5">
+          <button type="button" disabled={heroes.length === 0} onClick={() => openPicker({ side: "pool" })}
+            title={poolFallback ? t("ชุดฮีโร่ถนัดไม่ครบ จึงแสดงตัวสำรองเพิ่ม") : undefined}
+            className="mr-auto inline-flex min-h-8 min-w-0 items-center gap-1 border border-line bg-panel px-2 text-xs font-semibold text-muted hover:text-ink disabled:opacity-45 lg:mr-0">
+            <span className="truncate">{t("ฮีโร่ถนัด ({0})", pool.length)}</span>
+            <span aria-hidden="true" className="text-dim">·</span>
+            <span className="shrink-0 text-gold">{t(POOL_MODE_LABELS[mode])}</span>
+          </button>
+          {hidden.length > 0 && <button type="button" onClick={() => setHidden([])} className="min-h-8 shrink-0 border border-line bg-panel px-2 text-xs text-muted hover:text-ink">{t("เลิกซ่อน ({0})", hidden.length)}</button>}
+          <button type="button" onClick={() => { setDraft({ enemy: {}, ally: {} }); setHidden([]); }}
+            disabled={enemyEntries.length + allyEntries.length + hidden.length === 0}
+            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 border border-line bg-panel px-2 text-xs font-semibold text-muted hover:text-ink disabled:opacity-45">
+            <RotateCcw className="size-3.5" aria-hidden="true" />{t("เริ่มเกมใหม่")}
+          </button>
+        </div>
+
+        <div className="grid min-w-0 shrink-0 grid-cols-5 gap-1.5 lg:w-[460px] xl:w-[520px]" role="group" aria-label={t("ตำแหน่งของคุณ")}>
+          {LANE_CYCLE.map((lane) => (
+            <button key={lane} type="button" aria-pressed={position === lane} onClick={() => selectPosition(lane)}
+              aria-label={t(LANE_SHORT[lane].th)}
+              className={`flex min-h-11 min-w-0 items-center justify-center gap-1 border px-0.5 font-display text-xs font-bold clip-chamfer-sm focus-visible:outline-2 focus-visible:outline-gold ${position === lane ? "border-gold/80 bg-gold/15 text-gold" : "border-line bg-panel text-muted hover:text-ink"}`}>
+              <span aria-hidden="true"><LaneIcon lane={lane} className="size-3.5" /></span>
+              <span>{language === "en" ? LANE_SHORT[lane].en : t(POSITION_LABELS[lane])}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div data-rank-arena className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(380px,0.95fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(420px,1fr)]">
+        <div data-rank-table className="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)_min(calc((100cqw_-_0.75rem)*5/9_+_1.875rem),46dvh)] gap-2 lg:grid-rows-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-3">
+          <div data-rank-playmat className="relative flex min-h-0 min-w-0 flex-col border border-line-strong bg-panel bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-gold)_11%,transparent),transparent_72%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),inset_0_0_32px_rgba(0,0,0,0.55)] clip-chamfer">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-2 inset-y-0 grid grid-cols-5 gap-1.5 sm:inset-x-3 lg:inset-x-4 lg:gap-2">
+              {LANE_CYCLE.map((lane) => <span key={lane} className="border-r border-white/6 last:border-r-0" />)}
+            </div>
+            {(["enemy", "ally"] as const).map((group) => {
+          const max = group === "enemy" ? 5 : 4;
+          const isEnemy = group === "enemy";
+          const title = isEnemy ? t("ฝั่งตรงข้าม") : t("ทีมเรา");
+          const count = isEnemy ? enemyEntries.length : allyEntries.length;
+          const tone = isEnemy ? "border-red/55" : "border-blue/55";
+          return (
+            <Fragment key={group}>
+              {!isEnemy && <div className="relative flex h-6 min-w-0 shrink-0 items-center justify-center gap-1.5 px-2 text-[10px] text-muted lg:h-8">
+                <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-linear-to-r from-red/40 via-gold/50 to-blue/40" />
+                <span className="relative shrink-0 border border-gold/50 bg-bg px-2.5 py-0.5 font-mono font-bold text-gold clip-chamfer-sm">VS</span>
+                {boardCue && <span className="relative min-w-0 truncate border border-line-strong bg-bg px-1.5 py-0.5 text-ink">{boardCue}</span>}
+              </div>}
+              <section aria-label={title} className={`relative flex min-h-0 min-w-0 flex-1 flex-col gap-1 px-2 py-1.5 sm:px-3 lg:px-4 lg:py-3 ${isEnemy ? "bg-linear-to-b from-red-deep/30 to-red-deep/5" : "bg-linear-to-t from-blue-deep/30 to-blue-deep/5"}`}>
+                <div className="flex min-w-0 shrink-0 items-center gap-2">
+                  <span aria-hidden="true" className={`h-3.5 w-0.5 shrink-0 ${isEnemy ? "bg-red" : "bg-blue"}`} />
+                  <h2 className="font-display text-xs font-bold text-ink">{title}</h2>
+                  <span aria-hidden="true" className="flex shrink-0 gap-0.5">
+                    {LANE_CYCLE.map((lane) => {
+                      const pip = !isEnemy && lane === position ? "border-gold bg-gold"
+                        : draft[group][lane] ? isEnemy ? "border-red bg-red" : "border-blue bg-blue"
+                          : isEnemy ? "border-red/35 bg-bg" : "border-blue/35 bg-bg";
+                      return <span key={lane} className={`size-1.5 rotate-45 border ${pip}`} />;
+                    })}
+                  </span>
+                  <span className="font-mono text-[10px] text-muted">{count}/{max}</span>
+                </div>
+                <div className="grid min-h-0 min-w-0 flex-1 grid-cols-5 grid-rows-[minmax(0,1fr)] place-items-center gap-1.5 [container-type:size] lg:gap-2">
+                  {LANE_CYCLE.map((lane) => {
+                    const name = draft[group][lane];
+                    const label = t(LANE_SHORT[lane].th);
+                    const isTarget = isDesktop && desktopTarget.side === group && desktopTarget.lane === lane;
+                    const slotTone = isTarget ? "border-gold ring-2 ring-inset ring-gold/80" : tone;
+                    if (!isEnemy && lane === position) return (
+                      <div key={lane} data-lane={lane} className={`relative grid content-center justify-items-center gap-1 overflow-hidden border border-gold/85 bg-linear-to-b from-gold/20 via-gold/8 to-bg/90 text-gold clip-chamfer-sm motion-safe:animate-slot-pulse ${PLAYMAT_CARD_SIZE}`}>
+                        {visible[0] && <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-20">
+                          <HeroPortrait name={visible[0].hero_name} {...cardArtwork(visible[0].hero_name)} alt="" />
+                        </span>}
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-1 border border-gold/30 clip-chamfer-sm" />
+                        <span className="relative"><LaneIcon lane={lane} className="size-5 lg:size-8" /></span>
+                        <span className="relative bg-bg/90 px-1 text-xs font-bold">{t("คุณ")}</span>
+                      </div>
+                    );
+                    return name ? (
+                      <div key={lane} data-lane={lane} data-rank-target={isTarget || undefined} className={`relative overflow-hidden border bg-bg clip-chamfer-sm ${slotTone} ${PLAYMAT_CARD_SIZE}`}>
+                        <button key={name} type="button" onClick={() => openPicker({ side: group, lane })}
+                          aria-label={t("แก้ {0} ในตำแหน่ง {1}", displayName(name), label)}
+                          aria-pressed={isDesktop ? isTarget : undefined}
+                          className="block h-full w-full motion-safe:animate-lock-in focus-visible:outline-2 focus-visible:outline-gold">
+                          <HeroPortrait name={name} {...cardArtwork(name)} alt="" />
+                        </button>
+                        {isTarget && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-2 ring-inset ring-gold/80 clip-chamfer-sm" />}
+                        <span aria-hidden="true" className="pointer-events-none absolute left-0.5 top-0.5 border border-line-strong bg-bg/90 p-0.5 text-ink clip-chamfer-sm"><LaneIcon lane={lane} className="size-3" /></span>
+                        <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-bg via-bg/85 to-transparent px-0.5 pb-0.5 pt-3 text-center text-[10px] font-semibold text-ink sm:text-xs">{displayName(name)}</span>
+                        <button type="button" onClick={() => setDraft((previous) => ({ ...previous, [group]: { ...previous[group], [lane]: undefined } }))}
+                          aria-label={t("เอา {0} ออก", displayName(name))} title={t("เอา {0} ออก", displayName(name))}
+                          className="absolute right-0.5 top-0.5 grid size-6 place-items-center bg-bg/90 text-ink focus-visible:outline-2 focus-visible:outline-gold">
+                          <X className="size-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button key={lane} data-lane={lane} data-rank-target={isTarget || undefined} type="button" disabled={heroes.length === 0} onClick={() => openPicker({ side: group, lane })}
+                        aria-label={isEnemy ? t("เพิ่มตัวฝั่งตรงข้ามตำแหน่ง {0}", label) : t("เพิ่มตัวทีมเราตำแหน่ง {0}", label)}
+                        aria-pressed={isDesktop ? isTarget : undefined}
+                        className={`relative grid grid-rows-[minmax(0,1fr)_auto] justify-items-center overflow-hidden border bg-bg/70 pb-2 text-muted shadow-[inset_0_2px_10px_rgba(0,0,0,0.65)] clip-chamfer-sm transition-colors hover:border-gold/70 hover:bg-panel-2/80 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-60 ${slotTone} ${PLAYMAT_CARD_SIZE}`}>
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-1 border border-dashed border-white/10 clip-chamfer-sm" />
+                        <span className="relative grid min-h-0 place-items-center"><LaneIcon lane={lane} className="size-6 opacity-65 lg:size-9" /></span>
+                        <span className="relative text-[10px] leading-tight font-semibold lg:text-xs">{language === "en" ? LANE_SHORT[lane].en : t(POSITION_LABELS[lane])}</span>
+                        <Plus className="absolute right-1.5 top-1.5 size-3 opacity-65" aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            </Fragment>
+          );
+            })}
+          </div>
+
+          <section className="flex min-h-0 min-w-0 flex-col lg:border lg:border-line-strong lg:bg-[radial-gradient(ellipse_at_center,var(--color-panel-2),var(--color-bg)_76%)] lg:p-2.5 lg:clip-chamfer" aria-label={t("ฮีโร่แนะนำ")} aria-busy={pending}>
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
+              <header className="flex min-h-6 min-w-0 shrink-0 items-center justify-between gap-1.5 border-b border-line-strong bg-panel/70 px-1.5">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="grid size-5 shrink-0 place-items-center border border-gold/45 bg-gold/10 text-gold clip-chamfer-sm"><LaneIcon lane={position} className="size-3" /></span>
+                  <h2 className="font-display text-xs font-bold leading-tight text-ink lg:text-sm">{t("แนะนำหยิบตอนนี้")}</h2>
+                </div>
+                <span className="shrink-0 border border-line bg-bg px-1.5 text-[10px] leading-tight text-muted">{handStatus}</span>
+              </header>
+              <div className="grid min-h-0 min-w-0 flex-1 grid-cols-3 grid-rows-[minmax(0,1fr)] gap-1.5 lg:gap-3">
+              {visible.length === 0 && pending && (
+                <>
+                  <span role="status" className="sr-only">{t("กำลังเลือกฮีโร่…")}</span>
+                  {Array.from({ length: 3 }, (_, card) => (
+                    <div key={card} aria-hidden="true" className="grid min-h-0 min-w-0 place-items-center [container-type:size]">
+                      <div className={`relative grid place-items-center border border-gold/40 bg-linear-to-br from-panel-2 to-bg text-gold/55 clip-chamfer-sm ${HAND_CARD_SIZE}`}>
+                        <span className="pointer-events-none absolute inset-1 border border-gold/20 clip-chamfer-sm" />
+                        <LaneIcon lane={position} className="size-8 motion-safe:animate-pulse" />
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
+              {visible.length === 0 && !pending && (
+                <div className="col-span-full flex items-center justify-center gap-2 border border-line bg-panel px-3 py-2 text-sm text-muted" role="status">
+                  <span>{failed ? t("โหลดฮีโร่แนะนำไม่สำเร็จ") : t("ไม่มีฮีโร่ให้แนะนำ")}</span>
+                  {failed && <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-9 border border-line px-2 text-xs text-ink">{t("ลองอีกครั้ง")}</button>}
+                </div>
+              )}
+              {visible.map((hero, index) => {
+                const name = displayName(hero.hero_name);
+                const featured = index === 0;
+                const comfortPick = hero.in_pool && mode !== "off";
+                const signal = comfortPick ? t("ตัวถนัด") : hero.is_flex_pick ? t("โยกเลนได้")
+                  : opponentCount === 0 ? t("เซฟ {0}%", Math.round(hero.early_safety_pct)) : null;
+                return (
+                  <div key={index} className={`grid min-h-0 min-w-0 place-items-end justify-items-center [container-type:size] lg:place-items-center ${featured ? "drop-shadow-[0_5px_7px_rgba(245,196,81,0.26)]" : "motion-safe:transition-transform motion-safe:duration-150 motion-safe:lg:hover:-translate-y-0.5"}`}>
+                  <article className={`relative flex flex-col justify-between overflow-hidden border bg-panel clip-chamfer-sm ${HAND_CARD_SIZE} ${featured ? "border-gold/90" : "border-line-strong"}`}>
+                    <div key={hero.hero_name} className="absolute inset-0 motion-safe:animate-lock-in">
+                      <HeroPortrait name={hero.hero_name} {...cardArtwork(hero.hero_name)} alt="" />
+                    </div>
+                    <span aria-hidden="true" className={`pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ${featured ? "bg-linear-to-b from-gold/20 via-transparent to-transparent ring-gold/40" : "ring-white/10"}`} />
+                    <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[55%] bg-linear-to-t from-bg via-bg/85 to-transparent" />
+                    <button type="button" aria-label={t("ดูรายละเอียด {0}", name)}
+                      onClick={() => setInspected({ hero, rank: index + 1, hasEnemies: enemyEntries.length > 0, hasAllies: allyEntries.length > 0 })}
+                      className="absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold" />
+                    <div className="pointer-events-none relative z-20 flex min-w-0 items-start justify-between gap-0.5 p-1.5">
+                      <div className="flex min-w-0 flex-wrap items-center gap-0.5">
+                        <span className={`shrink-0 border px-1 py-0.5 font-mono text-[10px] font-extrabold leading-none ${featured ? "border-gold bg-gold text-bg" : "border-line-strong bg-bg/90 text-ink"}`}>#{index + 1}</span>
+                        {signal && <span className={`whitespace-nowrap border bg-bg/95 px-0.5 text-[9px] font-bold leading-tight ${hero.is_flex_pick && !comfortPick ? "border-blue/60 text-blue" : "border-gold/45 text-gold"}`}>{signal}</span>}
+                      </div>
+                      <button type="button" disabled={hidden.length >= MAX_HIDDEN} onClick={() => hideHero(hero.hero_name)}
+                        aria-label={t("ซ่อน {0} ในเกมนี้", name)} title={t("ซ่อน {0} ในเกมนี้", name)}
+                        className="pointer-events-auto grid size-8 shrink-0 place-items-center border border-line-strong bg-bg/85 text-ink hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-45">
+                        <EyeOff className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="pointer-events-none relative z-10 min-w-0 bg-linear-to-t from-bg via-bg/95 to-transparent px-1.5 pb-1.5 pt-5 sm:px-2 lg:px-3 lg:pb-3">
+                      <h2 title={name} className="truncate font-display text-sm font-bold leading-tight text-ink sm:text-base lg:text-lg">{name}</h2>
+                      <p className={`mt-1 min-h-7 wrap-break-word border-t pb-0.5 pt-1 text-[11px] leading-snug text-ink lg:min-h-8 lg:text-xs ${REASON_DIVIDERS[hero.reason_code] ?? "border-line-strong"}`}>
+                        {t(REASONS[hero.reason_code], displayName(hero.reason_heroes[0] ?? ""))}
+                      </p>
+                    </div>
+                  </article>
+                  </div>
+                );
+              })}
+              </div>
+              {failed && visible.length > 0 && <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-8 shrink-0 self-start px-2 text-xs text-gold">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</button>}
+            </div>
+          </section>
+        </div>
+        {isDesktop && pickerProps && <RankedHeroPickerPanel {...pickerProps} />}
+      </div>
+
+      {inspected && inspectedArt && <RankedCardInspect inspection={inspected} heroData={inspectedArt.hero} artPosition={inspectedArt.position}
+        poolMode={mode} canHide={hidden.length < MAX_HIDDEN} onHide={hideHero} onClose={() => setInspected(null)} />}
+
+      {!isDesktop && pickerProps && <RankedHeroPickerSheet {...pickerProps} onClose={closePicker} />}
+    </main>
+  );
+}

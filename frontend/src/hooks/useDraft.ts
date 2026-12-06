@@ -656,7 +656,6 @@ function useHeroCatalog() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (cachedHeroesCatalog) return;
     let cancelled = false;
     fetchHeroCatalogOnce()
       .then((res) => {

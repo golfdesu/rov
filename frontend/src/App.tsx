@@ -41,6 +41,9 @@ const BillingSandbox = lazy(() =>
 const PracticeDraftView = lazy(() =>
   import("./components/PracticeDraftView").then((m) => ({ default: m.PracticeDraftView })),
 );
+const RankAssistantView = !__DRAFT_ONLY__ ? lazy(() =>
+  import("./components/RankAssistantView").then((m) => ({ default: m.RankAssistantView })),
+) : null;
 const ProfileView = lazy(() =>
   import("./components/ProfileView").then((m) => ({ default: m.ProfileView })),
 );
@@ -66,12 +69,13 @@ import { accountLabel, restorePreviewAccountStorage } from "./utils/auth";
 import { APP_NAVIGATE_EVENT, handleSpaLinkClick, navigateTo } from "./utils/navigation";
 import { trackTelemetryEvent } from "./utils/telemetry";
 
-export type Tab = "draft" | "practice" | "profile" | "plans" | "analytics" | "admin";
+export type Tab = "draft" | "practice" | "rank" | "profile" | "plans" | "analytics" | "admin";
 export type DraftToolModal = "pools";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "draft", label: "Draft Board" },
   { key: "practice", label: "ฝึกดราฟต์ vs AI" },
+  ...(!__DRAFT_ONLY__ ? [{ key: "rank", label: "โหมดแร้งก์" } as const] : []),
 ];
 
 const ANALYTICS_TAB: { key: Tab; label: string } = { key: "analytics", label: "สถิติซ้อมทีม" };
@@ -87,6 +91,7 @@ function initialTab(): Tab {
   if (path === "/profile") return "profile";
   if (path === "/plans") return "plans";
   if (path === "/practice") return "practice";
+  if (!__DRAFT_ONLY__ && path === "/rank") return "rank";
   return "draft";
 }
 
@@ -177,6 +182,7 @@ function Workspace({
       pricingSurveyChoice === "willing" &&
       showFreePromoBadge &&
       !willingNudgeDismissed &&
+      tab !== "rank" &&
       tab !== "profile" &&
       tab !== "plans",
   );
@@ -435,6 +441,8 @@ function Workspace({
             persistSession={isAuthenticated}
             historyLimit={authUser?.practice_history_limit ?? undefined}
           />
+        ) : tab === "rank" && RankAssistantView ? (
+          <RankAssistantView scope={scope} signedIn={isAuthenticated} heroes={draft.heroes} heroMap={draft.heroMap} />
         ) : (
           <DraftBoardView
             key={`draft:${scope}`}
@@ -1090,6 +1098,7 @@ export function App() {
     if (authLoading || tab === lastTrackedTabRef.current) return;
     lastTrackedTabRef.current = tab;
     if (tab === "practice") trackTelemetryEvent("tab_practice");
+    else if (tab === "rank") trackTelemetryEvent("tab_rank");
     else if (tab === "analytics") trackTelemetryEvent("tab_analytics");
     else if (tab === "plans") trackTelemetryEvent("tab_plans");
     else if (tab === "profile") trackTelemetryEvent("tab_profile");
@@ -1111,7 +1120,7 @@ export function App() {
     );
   }
 
-  if (!authUser && !guestEntered) {
+  if (!authUser && !guestEntered && tab !== "rank") {
     return (
       <Suspense fallback={null}>
         <AuthLanding
@@ -1253,6 +1262,7 @@ export function App() {
     manualSurveyOpen;
 
   const announcementPopupMessage =
+    tab !== "rank" &&
     latestUnreadAnnouncement &&
     latestUnreadAnnouncement.id > lastPoppedId &&
     !authModalOpen &&

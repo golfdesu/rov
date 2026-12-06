@@ -118,6 +118,8 @@ from src.schemas import (
     PracticeHistorySyncSchema,
     PricingSurveyRequest,
     PricingSurveyResponse,
+    RankedPredictRequest,
+    RankedPredictResponse,
     TelemetryEventRequest,
     TelemetryEventResponse,
     _canon_hero_key,
@@ -2309,6 +2311,18 @@ async def get_coach_brief(
     return CoachBriefResponse(brief=brief, cached=False, **quota.model_dump())
 
 
+if not config.is_production:
+
+    @app.post("/predict/ranked", response_model=RankedPredictResponse)
+    def predict_ranked(request: RankedPredictRequest, http_request: Request):
+        if not _predict_rate_limiter.check_and_record(f"rank:{_client_ip(http_request)}"):
+            raise HTTPException(status_code=429, detail="Too many prediction requests, please slow down")
+        try:
+            return predictor.predict_ranked(request)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @app.post("/predict", response_model=DraftPredictionResponse)
 def predict_draft(
     request: DraftStateRequest,
@@ -2632,6 +2646,8 @@ class _FrontendStaticFiles(StaticFiles):
 
 # Mounted last so the API routes above take precedence over static files.
 _SPA_PAGE_PATHS = ("/practice", "/analytics", "/plans", "/profile", "/admin")
+if not config.is_production:
+    _SPA_PAGE_PATHS += ("/rank",)
 
 if FRONTEND_DIST.is_dir():
     _FRONTEND_INDEX = FRONTEND_DIST / "index.html"
