@@ -268,3 +268,20 @@ def test_ranked_recommendations_include_available_matchup_and_synergy_insights()
     )
     for row in filtered.recommendations:
         assert not banned_or_picked.intersection(row.strong_against + row.watch_out + row.synergizes_with)
+
+
+def test_ranked_synergies_exclude_filled_ally_lanes_and_user_position():
+    res = predictor.predict_ranked(
+        RankedPredictRequest(
+            position="Roam",
+            ally_picks=["Hayate"],
+            ally_pick_lanes={"Hayate": "Dragon_Lane"},
+        )
+    )
+    for row in res.recommendations:
+        for ally_name in row.synergizes_with:
+            assert ally_name != "Violet"
+            assert predictor.draft_lane_probability(ally_name, "DS_Lane") >= 0.15 or (
+                predictor.draft_lane_probability(ally_name, "Jungle") >= 0.15
+                or predictor.draft_lane_probability(ally_name, "Mid") >= 0.15
+            )

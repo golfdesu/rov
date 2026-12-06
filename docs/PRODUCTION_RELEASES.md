@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `524dbf3` (`main`: Center mobile modals, show 2-3-line Ranked card matchup details across all reason codes, raise card title block, and cap large-screen card gap at 12 px over `5b543ac`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-B7fqw_gR.js` (`251.32 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-CoDp_Zdv.js` (`36.73 kB`) + `dist-prod/assets/englishMessages-BMf7-K-h.js` (`226.14 kB`) + `dist-prod/assets/index-DTGtOOJy.css` (`136.13 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `49cdf63` (`main`: Exclude filled ally lanes & user's own lane from Ranked synergy insights and add short `"เลือกตำแหน่ง"` label over `524dbf3`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-BwB7_34m.js` (`251.32 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-DEK27nhz.js` (`37.14 kB`) + `dist-prod/assets/englishMessages-DhJEmVHB.js` (`226.20 kB`) + `dist-prod/assets/index-C8x4B642.css` (`136.13 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-06 23:01 (UTC+7)` |
+| **Last Updated** | `2026-12-06 23:16 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,17 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-06 23:16 (UTC+7) — Ally-Lane Synergy Filtering & Short `"เลือกตำแหน่ง"` Toolbar Label (`49cdf63`)
+- **Pulled & Rebuilt from `main` (`49cdf63`, fast-forward from `524dbf3`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261206-r9` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `49cdf63`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Open-Ally-Lane Filtering (`src/schemas.py`, `src/predictor.py`, `src/ranked_assistant.py`, `frontend/src/api/ranked.ts`, `RankAssistantView.tsx`):** Added optional `ally_pick_lanes` to `RankedPredictRequest` and `_ranked_cache_key()`, refactored lane resolution into `_resolve_locked_lanes()`, computed `eff_ally_open` excluding both the user's `position` lane and all filled/locked ally lanes, and filtered `ally_meta_mask` so duplicate-lane carries like `Violet` no longer appear in `synergizes_with` once an ally ADC is picked.
+  - **Toolbar Position Label (`RankAssistantView.tsx`, `englishMessages.ts`):** Added `"เลือกตำแหน่ง"` (`Choose position`) cleanly into the top bar on mobile (`< lg` beside `[ฮีโร่ถนัด]`/`[เริ่มเกมใหม่]`) and desktop (`lg:` directly before the 5-lane selector, height `44.0 px`).
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-BwB7_34m.js` (`251.32 kB`), `RankAssistantView-DEK27nhz.js` (`37.14 kB`), `englishMessages-DhJEmVHB.js` (`226.20 kB`), and `dist-prod/assets/index-C8x4B642.css` (`136.13 kB`).
+- **Verification:** Local `ruff`, `oxlint` (`0` warnings/errors), `dist` + `dist-prod` builds, `audit_copy_i18n.py` (`0` missing keys), `pytest` (`35 passed`), and `audit_ux_ui.py` (`[PASS]`) passed. Live VM containers (`deploy-app-1`, `rov-cloudflared`, `deploy-caddy-1`), `/health` (`200`), `POST /predict/ranked` (`Roam` + `Hayate` in `Dragon_Lane` -> `Y'bneth` synergies `['Riktor', 'Airi', 'Taara']`, `SYNERGY_FILTER_OK`), and live Playwright (`360x740`: `label_visible=1`, `controls_h=84.0`, `ovf=False`, `errs=[]`; `1280x800`: `label_visible=1`, `controls_h=44.0`, `ovf=False`, `errs=[]`) all verified.
+- **VM Sync Policy Note:** Only production commit `49cdf63` was pulled on the VM; follow-up docs/tests commit is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-06 23:01 (UTC+7) — Centered Mobile Modals, 3-Line Ranked Card Details & Fixed-Gap Scroller (`524dbf3`)
 - **Pulled & Rebuilt from `main` (`524dbf3`, fast-forward from `5b543ac`):**

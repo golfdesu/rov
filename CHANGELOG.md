@@ -27,6 +27,22 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-06 23:16 (UTC+7) — Ranked Filled-Ally-Lane Synergy Filtering & Position Label (`49cdf63`)
+**Agent:** Antigravity (Execution Mode)
+
+### ✅ Completed Work
+- **Backend & Cache (`src/schemas.py`, `src/predictor.py`, `src/ranked_assistant.py`, `tests/test_ranked_assistant.py`):** Added optional `ally_pick_lanes` to `RankedPredictRequest` + `_ranked_cache_key()`, extracted `_resolve_locked_lanes()`, excluded the user's `position` lane and filled ally lanes from `ally_meta_mask` so `synergizes_with` only suggests open-lane teammates.
+- **Frontend UI & i18n (`frontend/src/api/ranked.ts`, `frontend/src/components/RankAssistantView.tsx`, `frontend/src/i18n/englishMessages.ts`):** Sent `ally_pick_lanes` in `predictRanked()`, added `"เลือกตำแหน่ง"` (`Choose position`) label cleanly in the mobile & desktop toolbar.
+- **Deployed (`49cdf63`):** Backed up VM SQLite (`rov_app.db.bak-20261206-r9`), pulled `49cdf63`, rebuilt `deploy-app-1`, and verified live `https://minidraft.app/rank` (`SYNERGY_FILTER_OK`, `label_visible=1` at `360x740` and `1280x800`, `ovf=False`, `errs=[]`).
+
+### 📁 Modified Files
+- `src/schemas.py`, `src/predictor.py`, `src/ranked_assistant.py`, `frontend/src/api/ranked.ts`, `frontend/src/components/RankAssistantView.tsx`, `frontend/src/i18n/englishMessages.ts`, `tests/test_ranked_assistant.py`, `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`
+
+### 🧪 Verification
+- `ruff`, `oxlint`, `dist` + `dist-prod` builds, `audit_copy_i18n.py`, `pytest` (`35 passed`), `audit_ux_ui.py` (`[PASS]`), live `/predict/ranked`, and live Playwright checks passed.
+
+---
+
 ## 📅 2026-12-06 23:01 (UTC+7) — Centered Mobile Popups, 3-Line Ranked Card Details & Fixed Card Gaps (`524dbf3`)
 **Agent:** Antigravity (Execution Mode)
 
