@@ -21,11 +21,11 @@ All exact numerical game parameters in this repository come directly from the **
 | :--- | :--- | :--- |
 | `heroes_130_full.json` / `heroes_130_summary.csv` | Full hero catalog | **130 / 130 heroes** up to Evita (Oct 2026), Tamyn (Jul 2026), and Flowborn (Marksman & Mage) |
 | `hero_skills_full.json` | Structured skill attributes | **534 skills** (`>= 4` per hero) with numeric cooldown/mana arrays & scalings |
-| `matches_draft_full.json` | Historical pro match archive | **4,379 pro games** (RPL, APL, AIC, AOG, GCS from 2024–2026), 0 unmapped heroes |
-| `matches_training.json` | Curated SOTA training set | **3,562 games (2025–2026 only)**; all 817 games from 2024 excluded |
-| `true_pick_order.json` | Screenshot-verified pick sequences | **1,860 games** (100% of 2026 games; **52.2%** of training set) |
+| `matches_draft_full.json` | Historical pro match archive | **4,387 pro games** (RPL, APL, AIC, AOG, GCS from 2024–2026), 0 unmapped heroes |
+| `matches_training.json` | Curated SOTA training set | **3,570 games (2025–2026 only)**; all 817 games from 2024 excluded |
+| `true_pick_order.json` | Screenshot-verified pick sequences | **1,868 games** (100% of 2026 games; **52.3%** of training set) |
 | `hero_draft_stats.csv` | Meta rates & lane distributions | 5-lane distributions, pick/ban/win/presence rates |
-| `synergy_matrix.csv` / `counter_matrix.csv` | Pairwise graph edges | **2,561** ally synergy pairs & **6,200** enemy counter pairs |
+| `synergy_matrix.csv` / `counter_matrix.csv` | Pairwise graph edges | **2,562** ally synergy pairs & **6,212** enemy counter pairs |
 | `mechanical_matchups_130x130.csv` | 1v1 simulated combat matrix | **16,770** directional matchups (`8,385` pairs) across Lv.4, Lv.10, Lv.15 |
 | `counter_item_flips.csv` | Lv.15 item counter adaptations | **235** single-item matchup reversals |
 | `arcana.json` / `enchantments.json` | Rune & enchantment catalogs | **30** Tier-III Arcana & **33** Enchantments across 4 factions |
@@ -38,12 +38,12 @@ All exact numerical game parameters in this repository come directly from the **
 
 ## 3. ML & Search Architecture (`src/`)
 
-1. **`RoVDraftGNNTransformer` (`src/train_sota_model.py`)**:
-   - **Multi-Relational Hero GNN**: Computes hero embeddings across four typed graphs (`adj_copick`, `adj_synergy`, `adj_counter`, `adj_countered_by`) plus 37-dimensional rich hero features.
-   - **Sequence Transformer**: 1-layer Transformer (`d_model = 256`, `nhead = 4`, `num_layers = 1`) encoding the sequential 18-step ban/pick trajectory alongside Global Ban pool context.
-   - **Bounded Neural Temperature Gate + Dual Heads**: Produces next-pick/next-ban policy logits and terminal win-probability (`PredWin%`) estimates.
-2. **Inference & Lookahead (`src/predictor.py`, `src/search/draft_mcts.py`)**:
-   - `RoVDraftPredictor` handles canonical Thai server hero name normalization, phase masking, Global Ban filtering, and synergy/counter/mechanical-matchup explanations.
+1. **`RoVDraftGNNTransformer` (`src/train_sota_model.py`, Parsimonious SOTA v2 + `--legacy-v1` compat)**:
+   - **Multi-Relational Hero GNN**: Computes hero embeddings across four typed graphs (`adj_copick`, `adj_synergy`, `adj_counter`, `adj_countered_by`) plus leak-free 37-dimensional rich hero features (`ref_ord=ref_train_ord`) and 35-day fast patch priors (`w_patch`), alongside causal ban graphs (`ban_response_mat`, `ban_unlock_mat`, `ban_chain_mat`).
+   - **Sequence Transformer**: 1-layer Post-Norm Transformer (`d_model = 256`, `nhead = 4`, `num_layers = 1`, `norm_first = False`) encoding the sequential 18-step ban/pick trajectory alongside compact Dual-Side Global Ban pool context (`d_model + 12`: `acting_gb_emb` + ally/enemy lane/count).
+   - **Policy & Anti-Symmetric Detached Value Heads**: Bounded neural temperature dot-product policy logits (`max_neural_temp = 3.0`, partner-guided label smoothing on `SIMULTANEOUS_PARTNER_STEP`) paired with a ~34K-param zero-sum anti-symmetric value MLP (`use_anti_sym_value=True`, detached backbone gradients), Rolling Elo/side deconfounding, and post-hoc `calibrate_value_head_temperature` (`win_logit_scale`).
+2. **Inference & Lookahead (`src/predictor.py`, `src/search/draft_mcts.py`, `scripts/export_onnx.py`)**:
+   - `RoVDraftPredictor` and `OnnxDraftModel` forward both `ally_global_bans` and `enemy_global_bans` (14-input ONNX graph when `use_dual_global_ban` is enabled), handle canonical Thai server hero name normalization, phase masking, Global Ban filtering, and synergy/counter/mechanical-matchup explanations.
    - `DraftMinimaxSearch` performs multi-step lookahead over `DRAFT_STEPS` to anticipate opponent counter-picks.
 3. **Data Builders, Scrapers & Baselines (`src/build_training_dataset.py`, `src/build_draft_stats.py`, `src/scrape_matches.py`, `src/scrape_heroes.py`, `src/train_draft_model.py`)**:
    - Construct the 2025–2026 training set, compute pairwise synergy/counter/lane matrices, normalize Liquipedia/AoV hero data, and benchmark against the legacy baseline model.
@@ -77,6 +77,7 @@ All exact numerical game parameters in this repository come directly from the **
 
 ## Related Wiki Articles
 
+- [`sota_v2_architecture_and_principles.md`](sota_v2_architecture_and_principles.md)
 - [`draft_invariants_and_pitfalls.md`](draft_invariants_and_pitfalls.md)
 - [`production_hyperparameters_and_hpo.md`](production_hyperparameters_and_hpo.md)
 - [`combat_engine_and_mechanics.md`](combat_engine_and_mechanics.md)

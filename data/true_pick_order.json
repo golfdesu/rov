@@ -42781,6 +42781,190 @@
       ],
       "source": "screenshot",
       "screenshot": "2026_aic/swiss_stage/2026_ss_d1_m12_g2_aic_bru_vs_fpl.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139",
+      "game_number": 1,
+      "date": "Dec 6, 2026 - 13:00",
+      "blue_team": "KOG",
+      "red_team": "SGP",
+      "blue_picks": [
+        "Eland'orr",
+        "Billow",
+        "Evita",
+        "Marja",
+        "Wiro"
+      ],
+      "red_picks": [
+        "Valhein",
+        "Lorion",
+        "Zanis",
+        "Mina",
+        "Thane"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/swiss_stage/2026_ss_d1_m13_g1_aic_kog_vs_sgp.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140",
+      "game_number": 1,
+      "date": "Dec 6, 2026 - 15:00",
+      "blue_team": "TEN",
+      "red_team": "FS",
+      "blue_picks": [
+        "Dolia",
+        "Astrid",
+        "Annette",
+        "Violet",
+        "Taara"
+      ],
+      "red_picks": [
+        "Thane",
+        "Eland'orr",
+        "Nakroth",
+        "Liliana",
+        "Airi"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/swiss_stage/2026_ss_d1_m14_g1_aic_ten_vs_fs.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140",
+      "game_number": 2,
+      "date": "Dec 6, 2026 - 15:00",
+      "blue_team": "FS",
+      "red_team": "TEN",
+      "blue_picks": [
+        "Tamyn",
+        "Y'bneth",
+        "Violet",
+        "Iggy",
+        "Billow"
+      ],
+      "red_picks": [
+        "Evita",
+        "Maloch",
+        "Nakroth",
+        "TeeMee",
+        "Skud"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/swiss_stage/2026_ss_d1_m14_g2_aic_ten_vs_fs.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141",
+      "game_number": 1,
+      "date": "Dec 6, 2026 - 17:00",
+      "blue_team": "DCG",
+      "red_team": "BOX",
+      "blue_picks": [
+        "Y'bneth",
+        "Nakroth",
+        "Violet",
+        "Marja",
+        "Liliana"
+      ],
+      "red_picks": [
+        "Evita",
+        "Eland'orr",
+        "Billow",
+        "Wiro",
+        "Ryoma"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/swiss_stage/2026_ss_d1_m15_g1_aic_dcg_vs_box.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141",
+      "game_number": 2,
+      "date": "Dec 6, 2026 - 17:00",
+      "blue_team": "DCG",
+      "red_team": "BOX",
+      "blue_picks": [
+        "Dolia",
+        "Eland'orr",
+        "Annette",
+        "Biron",
+        "Astrid"
+      ],
+      "red_picks": [
+        "Y'bneth",
+        "Valhein",
+        "Nakroth",
+        "Lorion",
+        "Qi"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/swiss_stage/2026_ss_d1_m15_g2_aic_dcg_vs_box.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139",
+      "game_number": 2,
+      "date": "Dec 6, 2026 - 13:00",
+      "blue_team": "KOG",
+      "red_team": "SGP",
+      "blue_picks": [
+        "Edras",
+        "Annette",
+        "Maloch",
+        "Ryoma",
+        "Keera"
+      ],
+      "red_picks": [
+        "Evita",
+        "Sinestrea",
+        "Marja",
+        "Roxie",
+        "Riktor"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/swiss_stage/2026_ss_d1_m13_g2_aic_kog_vs_sgp.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142",
+      "game_number": 1,
+      "date": "Dec 6, 2026 - 19:00",
+      "blue_team": "BMG",
+      "red_team": "SLX",
+      "blue_picks": [
+        "Evita",
+        "Billow",
+        "Y'bneth",
+        "Violet",
+        "Biron"
+      ],
+      "red_picks": [
+        "Lorion",
+        "Maloch",
+        "Edras",
+        "Flowborn (Marksman)",
+        "Qi"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/swiss_stage/2026_ss_d1_m16_g1_aic_bmg_vs_slx.png"
+    },
+    {
+      "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142",
+      "game_number": 2,
+      "date": "Dec 6, 2026 - 19:00",
+      "blue_team": "BMG",
+      "red_team": "SLX",
+      "blue_picks": [
+        "Valhein",
+        "Baldum",
+        "Marja",
+        "Annette",
+        "Zephys"
+      ],
+      "red_picks": [
+        "Wiro",
+        "Fennik",
+        "Evita",
+        "Biron",
+        "Eland'orr"
+      ],
+      "source": "screenshot",
+      "screenshot": "2026_aic/swiss_stage/2026_ss_d1_m16_g2_aic_bmg_vs_slx.png"
     }
   ]
 }

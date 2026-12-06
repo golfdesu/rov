@@ -27,6 +27,209 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-06 20:45 (UTC+7) — Scrape AIC 2026 Dec 6 Matches (All 8 Games) & Ingest All 8 Draft Screenshots
+**Agent:** Antigravity / Gemini
+
+### ✅ Completed Work
+- Scraped all 8 AIC 2026 Swiss Stage games (`S1139`–`S1142`, Dec 6, 2026) into `data/matches_draft_full.json` (`4,387` total games) and `data/matches_draft_flat.csv`.
+- Fixed Liquipedia's swapped Blue/Red teams on `S1139 G2` (`KOG` Blue vs `SGP` Red, `blue_win = 1`, swapped `global_bans`) to match the real broadcast screenshot `Screenshot 2026-12-06 150301.png`.
+- Visually verified and ingested all 8 draft screenshots (`2026_ss_d1_m13_g1/g2` `KOG vs SGP`, `m14_g1/g2` `TEN vs FS`, `m15_g1/g2` `DCG vs BOX`, `m16_g1/g2` `BMG vs SLX`) into `data/draft_screenshots/2026_aic/swiss_stage/` and `data/true_pick_order.json` (`1,868` ground-truth games = `100%` of 2026 games).
+- Rebuilt `data/matches_training.json` (`3,570` games, `52.3%` true pick order coverage), `data/hero_draft_stats.csv`, `data/synergy_matrix.csv`, `data/counter_matrix.csv`, and synchronized metadata across docs/skills.
+
+### 📁 Modified Files
+- `data/matches_draft_full.json`, `data/matches_draft_flat.csv`, `data/matches_training.json`, `data/true_pick_order.json`, `data/hero_draft_stats.csv`, `data/synergy_matrix.csv`, `data/counter_matrix.csv`, `data/dataset_metadata.json`, `frontend/public/dataset_metadata.json`, `CHANGELOG.md`
+- Synced docs/skills (`AGENTS.md`, `docs/ARCHITECTURE_MAP.md`, `README.md`, `docs/COMPETITORS.md`, `.agents/skills/*/SKILL.md`, `.claude/skills/*/SKILL.md`, `.wikiskill/wiki/*.md`)
+
+### 🧪 Verification
+- `python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py`: `[PASS]` (`4,387` pro games, `1,868` true pick order games, `0` unmapped names).
+- `pytest -q --tb=short tests/test_skills_sync.py tests/test_data_integrity.py`: `17 passed`.
+
+---
+
+## 📅 2026-12-06 20:28 (UTC+7) — Refine Live Ranked Scoring, Lane Move & Account Pool Sync
+**Agent:** Antigravity / Gemini
+
+### ✅ Completed Work
+- Preserved flex-pick secondary lane uncertainty in `_lane_marginals()` (`src/ranked_assistant.py`) when a multi-lane flex hero is placed into an explicit Ranked lane slot, while keeping off-role single-lane assignments strict.
+- Lowered `comfort_pool` reason-tag priority so specific matchup counters (`counter_enemy` / `survives_lane`) and ally synergies (`combo_ally`) still surface ahead of generic comfort tags even with 1–2 entered opponents.
+- Calibrated solo-Ranked scoring in `RankedScorer.__init__()` by damping pro-only presence, adding kit escape/control reliability, smoothing `hero_tier_overrides.json` sample decay (`15 / (picks + 15)`), and applying a `-0.06` pro-coordination dampener for `Rouie`/`Zip`.
+- Added 1-tap `ย้ายเลน` (move/swap lane) controls in `RankedHeroPickerSheet.tsx` and synced signed-in user pool edits back to `PUT /billing/hero-pools` in `RankAssistantView.tsx` (with optimistic `localStorage` fallback).
+- Added unit tests in `tests/test_ranked_assistant.py` covering flex lane uncertainty, counter reason visibility with 1 enemy + pool hero, and solo-coordination damping.
+
+### 📁 Modified Files
+- `src/ranked_assistant.py`, `tests/test_ranked_assistant.py`, `frontend/src/components/RankedHeroPickerSheet.tsx`, `frontend/src/components/RankAssistantView.tsx`, `frontend/src/i18n/englishMessages.ts`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Verified with `ruff check` / `ruff format`, `pytest` (`test_ranked_assistant.py`, `test_model_pipeline.py`, `test_api.py`), `npm --prefix frontend run lint && npm --prefix frontend run build`, and `audit_copy_i18n.py`.
+
+---
+
+## 📅 2026-12-06 20:02 (UTC+7) — Polish the Ranked 3:5 Duel Table
+**Agent:** Codex
+
+### ✅ Completed Work
+- Defaulted new Ranked sessions to Offlane and placed three 3:5 card backs during the first request. Existing lane preferences still load.
+- Removed the playmat row height caps. Added lane guides, recessed sockets, board pips, a tactical seam, and a featured hero watermark in the player slot. Hero cards retain the Share Card artwork and 3:5 crop.
+- Arranged the desktop hand in one row with a live lane and draft status header. Added foil frames, one pick signal per card, and reason-colored dividers.
+
+### 📁 Modified Files
+- `frontend/src/components/RankAssistantView.tsx`, `frontend/src/i18n/englishMessages.ts`
+- Mirrored frontend UX audit scripts and `CHANGELOG.md`
+
+### 🧪 Verification
+- Verified the 3:5 frames at 360×740, 390×844, and 1280×800. Checked that the default lane sends the first recommendation request and the desktop cards sit on a single row.
+- Ran frontend lint and build, static i18n and asset audits, and the Playwright UX audit.
+
+---
+
+## 📅 2026-12-06 19:44 (UTC+7) — Expand the Ranked Playmat and Full-Art Cards
+**Agent:** Codex
+
+### ✅ Completed Work
+- Filled the available mobile space with the playmat above a bottom-docked hand. The desktop arena places the playmat beside a card tray with an enlarged first suggestion.
+- Used Share Card artwork with the same 3:5 frame and top-aligned crop in the hand, playmat, and inspection sheet, with an avatar fallback. Card faces show a single reason. The inspection sheet reads matchup, ally fit, and early-pick safety from the existing Ranked response.
+- Moved pool mode controls into the picker and placed restore and reset actions in the top bar. Lane tabs now show selected hero thumbnails. Adding a hero clears the picker search for the next lane.
+- Fixed a hero catalog race where an already warmed cache could leave a newly rendered workspace with empty hero controls.
+
+### 📁 Modified Files
+- `frontend/src/components/RankAssistantView.tsx`, `frontend/src/components/RankedHeroPickerSheet.tsx`, `frontend/src/api/ranked.ts`, `frontend/src/i18n/englishMessages.ts`, `frontend/src/hooks/useDraft.ts`
+- Mirrored frontend UX audit scripts and `CHANGELOG.md`
+
+### 🧪 Verification
+- Captured the layout at 360×740, 390×844, and 1280×800. The mobile arena uses 84–86% of the height below the navigation bar when counting the HUD and lane rail in the available height. The 3:5 hand ends 8 pixels from the bottom in both phone layouts. The desktop arena spans 1,240 pixels.
+- Exercised inspect, direct and in-sheet hide actions, pool mode switching, lane thumbnails, and auto-clear in the Playwright audit.
+
+---
+
+## 📅 2026-12-06 19:24 (UTC+7) — Pin Ranked Board Slots to Positions
+**Agent:** Codex
+
+### ✅ Completed Work
+- Labeled both Ranked rows with fixed Offlane, Jungle, Mid, Marksman, and Roam slots and matching emblems. The player marker occupies the chosen allied lane, and removing a hero preserves all other slots.
+- The shared picker targets the tapped lane and advances to the next unfilled slot. Changing the player's position swaps any teammate in the target slot into the former player slot.
+- The Ranked scorer honors explicit opponent positions while continuing to infer lanes for requests that omit them.
+
+### 📁 Modified Files
+- `frontend/src/components/RankAssistantView.tsx`, `frontend/src/components/RankedHeroPickerSheet.tsx`, `frontend/src/api/ranked.ts`, `frontend/src/i18n/englishMessages.ts`
+- `src/ranked_assistant.py`, `src/schemas.py`, `tests/test_ranked_assistant.py`, mirrored frontend UX audit scripts
+- `docs/ROADMAP.md`, `.wikiskill/wiki/draft_invariants_and_pitfalls.md`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Added regression coverage for fixed lane order, individual removal, player lane swaps, and explicit off-role opponents. Verified the new opponent lane input against the local development API.
+
+---
+
+## 📅 2026-12-06 19:16 (UTC+7) — Add Dev Ranked Pick Assistant and TCG Playmat
+**Agent:** Codex
+
+### ✅ Completed Work
+- Added the local `/rank` preview with three recommended cards, a red opponent row, a blue ally row, and a highlighted player socket. A shared picker accepts up to five opponents and four allies. Hidden recommendations are replaced from the returned reserves immediately.
+- Added the isolated `/predict/ranked` scorer. It blends early-pick counter risk, revealed matchups, flex lane distributions, ally synergy, and team composition using the existing pro-draft evidence and hero kits.
+- Added signed-in Hero Pool reuse and browser-local comfort picks. Boost is the default. The pool-only setting offers reserve heroes when fewer than three pool picks are available.
+
+### 📁 Modified Files
+- `src/api.py`, `src/predictor.py`, `src/ranked_assistant.py`, `src/schemas.py`
+- `frontend/src/App.tsx`, `frontend/src/api/ranked.ts`, `frontend/src/components/RankAssistantView.tsx`, `frontend/src/components/RankedHeroPickerSheet.tsx`, `frontend/src/i18n/englishMessages.ts`, `frontend/src/utils/telemetry.ts`
+- `tests/test_ranked_assistant.py`, mirrored frontend UX audit scripts, `docs/ROADMAP.md`, `.wikiskill/wiki/draft_invariants_and_pitfalls.md`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Ran Ruff, frontend lint and builds, copy and asset audits, Ranked API tests, skill parity, and WikiSkill preflight. The draft-only production build excluded the Ranked page chunk.
+- Compared all 72 tournament outputs directly against the local pre-change run. Every output matched. The full backend suite passed 223 tests and reproduced two pre-existing failures in the tournament golden and ban intelligence tests.
+- Browser automation checked the 360-pixel playmat, hidden-card replacement, empty and full lineups, and saved-pool fallback. The local browser median Rank API round trip was 8 ms across 25 requests.
+
+### ⚠️ Open Issues / Important Notes
+- The Ranked feature is in development preview. The remaining five-second benchmark requires switching between the website and RoV on the same physical phone.
+
+---
+
+## 📅 2026-12-06 18:50 (UTC+7) — Refine Ranked Pick Assistant for First Through Last Pick
+**Agent:** Codex
+
+### ✅ Completed Work
+- Updated the Ranked Pick Assistant plan to accept a selected lane and zero to five revealed opposing heroes.
+- Prioritized broadly safe early picks and gave known matchups progressively more weight as the opposing lineup fills in.
+
+### 📁 Modified Files
+- `docs/ROADMAP.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Checked the documented input range, first- and last-pick behavior, and documentation diff.
+
+---
+
+## 📅 2026-12-06 18:37 (UTC+7) — Record Live Ranked Pick Assistant Plan
+**Agent:** Codex
+
+### ✅ Completed Work
+- Documented a mobile Ranked Pick Assistant with lane-based comfort picks, three immediate suggestions, optional counterpick and combo inputs, and one-tap removal of unavailable heroes.
+- Set a five-second same-phone test target and linked the archived full 10-ban prototype for reference.
+
+### 📁 Modified Files
+- `docs/ROADMAP.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Checked the roadmap entry, archive link, and documentation diff.
+
+### ⚠️ Open Issues / Important Notes
+- Implementation and mobile timing validation are pending.
+
+---
+
+## 📅 2026-12-06 15:18 (UTC+7) — Document Parsimonious SOTA v2 & Research Citations in WikiSkill
+**Agent:** Antigravity CLI / Gemini 4 Hydrogen (High)
+
+### ✅ Completed Work
+- Created `.wikiskill/wiki/sota_v2_architecture_and_principles.md` documenting all Parsimonious SOTA v2 mechanisms, architectural invariants, and peer-reviewed foundations (Schlichtkrull et al. 2018 R-GCN, Vaswani et al. 2017 Transformer, Silver et al. 2018 AlphaZero / Tencent *JueWuDraft*, Müller et al. 2019 Label Smoothing, Guo et al. 2017 Temperature Scaling, Hastie et al. 2009 Parsimony).
+- Updated `.wikiskill/wiki/INDEX.md` and `.wikiskill/wiki/system_architecture_and_data.md` to cross-link SOTA v2 architecture, ONNX 14-input Dual Global Ban export, and detached anti-symmetric value head.
+- Appended Section 3 to `.wikiskill/traces/h100_hpo_and_training_trace.md` comparing the 8-epoch local ablations (`v1` `2.8103` vs `Round 1 v2` `2.8235` vs `Round 2 Parsimonious v2` `2.8062`, `TermWin 59.25%`, `Term Brier 0.2378`, `Draft+Elo 66.17%`).
+
+### 📁 Modified Files
+- `.wikiskill/wiki/sota_v2_architecture_and_principles.md` (new)
+- `.wikiskill/wiki/INDEX.md`
+- `.wikiskill/wiki/system_architecture_and_data.md`
+- `.wikiskill/traces/h100_hpo_and_training_trace.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- `python .wikiskill/skills/scripts/preflight_check.py`: Passed with 0 warnings across 51 Python files, 3 SLURM scripts, and production config.
+
+---
+
+## 📅 2026-12-06 14:50 (UTC+7) — Parsimonious SOTA v2 Architecture & HPO Pipeline Upgrade
+**Agent:** Antigravity CLI / Gemini 4 Hydrogen (High)
+
+### ✅ Completed Work
+- Upgraded `RoVDraftGNNTransformer`, training pipeline, MCTS/ONNX inference wrappers, and Optuna HPO (`src/train_sota_model.py`, `src/hpo_sota_optuna.py`, `src/search/draft_mcts.py`, `src/predictor.py`, `scripts/export_onnx.py`) to **Parsimonious SOTA v2** (preserving full `--legacy-v1` checkpoint compatibility):
+  - **Leak-free temporal & patch features:** `_load_rich_hero_stat_features(..., ref_ord=ref_train_ord)` strictly uses training matches, paired with a 35-day fast patch prior (`w_patch`) and `SIMULTANEOUS_PARTNER_STEP` double-pick partner targets.
+  - **Compact Dual Global Ban & Causal Ban Graphs:** Separated `ally_global_bans` / `enemy_global_bans` across `RoVDraftGNNTransformer`, `encode_batch`, `OnnxDraftModel`, `RoVDraftPredictor`, and `export_onnx.py` (`d_model + 12` compact macro vector), plus causal `ban_response_mat`, `ban_unlock_mat`, `ban_chain_mat`, and zero-initialized `w_ban_edges` / `w_pinch`.
+  - **Parsimonious Policy & Anti-Symmetric Value Head:** Switched simultaneous pick loss to Partner-Guided Label Smoothing inside the smoothing budget, removed L2 `cosine_policy` / `pre_norm` defaults with `max_neural_temp=3.0` (`neural_scale` HPO range `0.40..2.20`), and replaced the 660K-param `DraftCrossValueHead` default with a detached ~34K-param anti-symmetric `anti_sym_mlp` (`use_anti_sym_value=True`) + post-training `calibrate_value_head_temperature`.
+  - **HPO Deconfounding:** Synced `src/hpo_sota_optuna.py` with team Elo/side deconfounding parameters and validation value temperature calibration.
+
+### 📁 Modified Files
+- `src/train_sota_model.py`
+- `src/hpo_sota_optuna.py`
+- `src/search/draft_mcts.py`
+- `src/predictor.py`
+- `scripts/export_onnx.py`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- `ruff check --fix .` & `ruff format .`: Passed cleanly (`158 files left unchanged`).
+- `pytest -q --tb=short tests/test_model_pipeline.py tests/test_data_integrity.py tests/test_bugfix_regressions.py`: `47 passed` in `19.55s`.
+- `python .wikiskill/skills/scripts/preflight_check.py`: Passed with 0 warnings across 51 Python files and 3 SLURM scripts.
+- **Head-to-Head 8-Epoch Ablation (seed 42, 3,027 train / 535 val, `2,643,177` params, v1 HPO params):**
+  - `ablation_v1.pt` (`--legacy-v1`): Best Ep 06 `Val Loss = 2.8103`, `Top-1: 24.11%`, `Top-5: 60.70%`, `TermWin: 54.58%` (`Brier=0.2491`).
+  - `ablation_v2.pt` (Parsimonious SOTA v2): Best Ep 05 **`Val Loss = 2.8062`** (`-0.0041` vs v1), `Top-1: 23.34%`, **`Top-5: 61.19%`** (`+0.49%`), `Top-10: 79.02%`, `Phase-2 WinAcc: 57.80%`, **`TermWin (Draft-Only): 59.25%`** (`+4.67%` vs v1), **`Term Brier: 0.2378`** (calibrated `win_logit_scale=0.52`, `-0.0113`), `Team Elo Only: 64.67% -> Draft+Elo: 66.17%`.
+- **ONNX Export & Predictor Parity (`ablation_v2.onnx`, `8.08 MB`, opset 17):** `max_abs_diff logits=2.89e-06 (bs=1) / 4.77e-06 (bs=8)`, `win=1.19e-07 / 2.98e-07`, CPU bs=1 `1.70 ms` vs PyTorch `4.35 ms`, `anti_sym_mlp` exact swap parity error `0.00e+00`, verified live in `RoVDraftPredictor`.
+
+### ⚠️ Open Issues / Important Notes
+- Initial Round 1 un-pruned v2 ablation had `Val Loss 2.8235`, which was resolved by the Round 2 Parsimonious v2 refinements above (`Val Loss 2.8062`, `Term Brier 0.2378`). Full multi-epoch HPO (`src/hpo_sota_optuna.py`) and final production checkpoint export remain pending for the upcoming training run.
+- Existing `tests/test_predictor_golden.py` / `audit_regression_guard.py` fixture mismatch (`g0_s3_nola.ban_unlocked_heroes[0].probability_pct`: `4.38` vs `4.45`) stems from the 27 newly added AIC Swiss Stage games in `data/matches_training.json` rather than code regression.
+
+---
+
 ## 📅 2026-12-06 11:42 (UTC+7) — Require Liquipedia Sync in `draft-screenshot-reader` Skill
 **Agent:** Antigravity CLI / Gemini 4 Hydrogen (Medium)
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import sys
 import tempfile
@@ -530,6 +531,281 @@ def _audit_draft_promo(browser: Browser, base_url: str, draft: dict) -> None:
                 expect(history_dialog.get_by_role("heading").filter(has_text="0/500")).to_be_visible()
 
 
+def _audit_ranked_playmat(browser, base_url: str) -> None:
+    print("[Rank] Auditing direct guest entry, TCG cards, and full pick input...")
+    for language, width, height in (
+        ("th", 360, 740),
+        ("th", 375, 667),
+        ("en", 390, 844),
+        ("en", 1280, 800),
+        ("en", 1440, 900),
+    ):
+        thai = language == "th"
+        mobile = width < 640
+        desktop = width >= 1024
+        with browser.new_context(
+            viewport={"width": width, "height": height},
+            is_mobile=mobile,
+            has_touch=mobile,
+            service_workers="block",
+            reduced_motion="reduce",
+        ) as context:
+            context.route(
+                "**/*", lambda route: route.continue_() if route.request.url.startswith(base_url) else route.abort()
+            )
+            context.add_init_script(f"localStorage.setItem('minidraft_language', '{language}')")
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            with page.expect_response(
+                lambda response: response.url.endswith("/predict/ranked") and response.ok
+            ) as first_result:
+                page.goto(f"{base_url}/rank", wait_until="domcontentloaded")
+            expect(page.get_by_role("heading", name="ช่วยเลือกแร้งก์" if thai else "Rank Pick")).to_have_count(1)
+            positions = page.get_by_role("group", name="ตำแหน่งของคุณ" if thai else "Your position").get_by_role("button")
+            expect(positions).to_have_count(5)
+            expect(positions.first).to_have_attribute("aria-pressed", "true")
+            assert first_result.value.request.post_data_json["position"] == "DS_Lane"
+            suggested = page.get_by_role("region", name="ฮีโร่แนะนำ" if thai else "Suggested heroes")
+            cards = suggested.locator("article")
+            expect(cards).to_have_count(3)
+            enemy = page.get_by_role("region", name="ฝั่งตรงข้าม" if thai else "Opponents", exact=True)
+            ally = page.get_by_role("region", name="ทีมเรา" if thai else "Allies", exact=True)
+            deck = page.get_by_role("complementary", name="Hero Deck", exact=True)
+            sheet = page.get_by_role("dialog")
+            picker = deck if desktop else sheet
+            controls = page.locator("[data-rank-controls]")
+
+            def finish_picker():
+                if desktop:
+                    expect(deck).to_be_visible()
+                else:
+                    sheet.get_by_role("button", name="เสร็จสิ้น" if thai else "Done", exact=True).click()
+                expect(sheet).to_have_count(0)
+
+            expect(ally.get_by_text("คุณ" if thai else "You", exact=True)).to_be_visible()
+
+            boxes = [card.bounding_box() for card in cards.all()]
+            assert all(box and abs(box["width"] - box["height"] * 3 / 5) < 1.2 for box in boxes), boxes
+            assert all(box and abs(box["y"] - boxes[0]["y"]) < 1 for box in boxes), boxes
+            hand = suggested.bounding_box()
+            mat = page.locator("[data-rank-playmat]").bounding_box()
+            arena = page.locator("[data-rank-arena]").bounding_box()
+            assert mat["y"] + mat["height"] <= hand["y"]
+            assert hand["y"] + hand["height"] >= height - 16
+            assert mat["height"] + hand["height"] >= arena["height"] - 13
+            assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")
+            if desktop:
+                expect(deck).to_be_visible()
+                expect(deck.get_by_role("button", name="Done", exact=True)).to_have_count(0)
+                expect(
+                    deck.get_by_role("heading", name="Picking for Opponents · Solo Lane", exact=True)
+                ).to_be_visible()
+                expect(enemy.locator('[data-lane="DS_Lane"]')).to_have_attribute("data-rank-target", "true")
+                deck_box = deck.bounding_box()
+                assert arena["width"] >= width * 0.90
+                assert abs(mat["x"] - hand["x"]) < 1
+                assert mat["x"] + mat["width"] <= deck_box["x"]
+                assert abs(deck_box["y"] - mat["y"]) < 1
+                assert abs(deck_box["y"] + deck_box["height"] - hand["y"] - hand["height"]) < 1
+                assert controls.bounding_box()["height"] <= 44
+                expect(deck.get_by_role("button", name="Liliana", exact=True)).to_have_count(1)
+                assert deck.locator("div.overflow-y-auto").evaluate("el => el.scrollHeight > el.clientHeight")
+                assert boxes[0]["x"] < boxes[1]["x"] < boxes[2]["x"]
+            else:
+                expect(deck).to_have_count(0)
+            expect(
+                suggested.get_by_text("พิกต้น · 0 ตัวศัตรู" if thai else "Early pick · 0 enemies", exact=True)
+            ).to_be_visible()
+            expect(ally.locator('[data-lane="DS_Lane"] img')).to_have_count(1)
+            hide_action = re.compile("^ซ่อน .* ในเกมนี้$" if thai else "^Hide .* for this match$")
+            inspect_action = re.compile("^ดูรายละเอียด " if thai else "^Inspect ")
+            assert all(
+                cards.nth(i).get_by_role("button", name=hide_action).bounding_box()["height"] >= 32 for i in range(3)
+            )
+            assert all(pos.bounding_box()["height"] >= 44 for pos in positions.all())
+            assert ally.bounding_box()["y"] + ally.bounding_box()["height"] <= height
+            assert not _audit_viewport_metrics(page)[0]
+
+            cards.first.get_by_role("button", name=inspect_action).click()
+            inspection = page.get_by_role("dialog")
+            safety = int(first_result.value.json()["recommendations"][0]["early_safety_pct"] + 0.5)
+            expect(inspection.get_by_text(f"{safety}%", exact=True)).to_be_visible()
+            expect(inspection.get_by_text("เทียบฝั่งตรงข้าม" if thai else "Against opponents", exact=True)).to_have_count(0)
+            expect(inspection.get_by_text("เข้าขากับทีมเรา" if thai else "Fit with allies", exact=True)).to_have_count(0)
+            inspection.get_by_role("button", name="ปิด" if thai else "Close", exact=True).click()
+            expect(inspection).to_have_count(0)
+
+            pool = controls.get_by_role("button", name=re.compile("^ฮีโร่ถนัด" if thai else "^Comfort picks"))
+            pool.click()
+            if desktop:
+                expect(sheet).to_have_count(0)
+                expect(deck.get_by_role("button", name="Comfort picks (0/5)", exact=True)).to_have_attribute(
+                    "aria-pressed", "true"
+                )
+            pool_modes = picker.get_by_role("group", name="การใช้ฮีโร่ถนัด" if thai else "Comfort pick mode")
+            pool_modes.get_by_role("button").nth(1).click()
+            expect(pool_modes.get_by_role("button").nth(1)).to_have_attribute("aria-pressed", "true")
+            pool_modes.get_by_role("button").first.click()
+            finish_picker()
+
+            expected_lanes = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]
+            for side in (enemy, ally):
+                slots = side.locator("[data-lane]")
+                assert [slot.get_attribute("data-lane") for slot in slots.all()] == expected_lanes
+                assert all(slot.locator("svg[aria-label]").count() == 1 for slot in slots.all())
+                for slot in slots.all():
+                    box = slot.bounding_box()
+                    assert box and abs(box["width"] - box["height"] * 3 / 5) < 1.2, box
+            expect(
+                ally.locator('[data-lane="DS_Lane"]').get_by_text("คุณ" if thai else "You", exact=True)
+            ).to_be_visible()
+
+            mid_slot = enemy.locator('[data-lane="Mid"]')
+            dragon_slot = enemy.locator('[data-lane="Dragon_Lane"]')
+            mid_slot.click()
+            search = picker.get_by_role("searchbox")
+            if desktop:
+                expect(sheet).to_have_count(0)
+                expect(mid_slot).to_have_attribute("data-rank-target", "true")
+                expect(deck.get_by_role("heading", name="Picking for Opponents · Mid Lane", exact=True)).to_be_visible()
+            expect(picker.get_by_role("group").get_by_role("button").nth(2)).to_have_attribute("aria-pressed", "true")
+            for lane, name in ((2, "Liliana"), (3, "Hayate")):
+                search.fill(name)
+                picker.get_by_role("button", name=name, exact=True).click()
+                expect(search).to_have_value("")
+                expect(picker.get_by_role("group").get_by_role("button").nth(lane).locator("img")).to_have_count(1)
+                if desktop and lane == 2:
+                    expect(dragon_slot).to_have_attribute("data-rank-target", "true")
+            finish_picker()
+            expect(mid_slot.get_by_text("Liliana", exact=True)).to_be_visible()
+            expect(dragon_slot.get_by_text("Hayate", exact=True)).to_be_visible()
+            expect(
+                suggested.get_by_text("เทียบฝั่งตรงข้าม 2 ตัว" if thai else "Opponent picks · 2", exact=True)
+            ).to_be_visible()
+            expect(
+                page.locator("[data-rank-playmat]").get_by_text("เปิดเลนว่าง 3" if thai else "3 lanes open", exact=True)
+            ).to_be_visible()
+            expect(mid_slot.locator("img")).to_have_attribute("src", re.compile(r"^/cards/"))
+            assert mid_slot.locator("img").evaluate("el => getComputedStyle(el).objectPosition") == "50% 0%"
+            mid_slot.get_by_role("button", name="เอา Liliana ออก" if thai else "Remove Liliana", exact=True).click()
+            expect(mid_slot.get_by_text("Liliana", exact=True)).to_have_count(0)
+            expect(dragon_slot.get_by_text("Hayate", exact=True)).to_be_visible()
+            page.get_by_role("button", name="เริ่มเกมใหม่" if thai else "New game").click()
+            expect(suggested).to_have_attribute("aria-busy", "false")
+
+            old_first = cards.first.locator("h2").inner_text()
+            cards.first.get_by_role("button", name=hide_action).click()
+            expect(page.get_by_role("dialog")).to_have_count(0)
+            expect(cards).to_have_count(3)
+            expect(cards.first.locator("h2")).not_to_have_text(old_first)
+            expect(suggested).to_have_attribute("aria-busy", "false")
+
+            enemy.get_by_role("button").first.click()
+            expect(picker).to_be_visible()
+            if mobile:
+                expect(search).not_to_be_focused()
+                done = sheet.get_by_role("button", name="เสร็จสิ้น" if thai else "Done", exact=True)
+                assert done.bounding_box()["height"] >= 44
+
+            # Use the actual catalog and picker, excluding any hero hidden above.
+            unresolved = [
+                name
+                for name in ("Paine", "Grakk", "Hayate", "Riktor", "Liliana", "Thane", "Zill", "Aoi", "Yorn", "Alice")
+                if name != old_first
+            ]
+            enemies, allies = unresolved[:5], unresolved[5:9]
+            for name in enemies:
+                search.fill(name)
+                picker.get_by_role("button", name=name, exact=True).click()
+            picker.get_by_role("button", name="ทีมเรา (0/4)" if thai else "Allies (0/4)").click()
+            search.fill(enemies[0])
+            expect(picker.get_by_role("button", name=enemies[0], exact=True)).to_be_disabled()
+            for name in allies[:-1]:
+                search.fill(name)
+                picker.get_by_role("button", name=name, exact=True).click()
+            search.fill(allies[-1])
+            with page.expect_response(
+                lambda response: (
+                    response.url.endswith("/predict/ranked")
+                    and response.ok
+                    and len(response.request.post_data_json["ally_picks"]) == 4
+                )
+            ) as ranked_response:
+                picker.get_by_role("button", name=allies[-1], exact=True).click()
+            finish_picker()
+            assert ranked_response.value.ok
+            assert ranked_response.value.request.post_data_json["enemy_pick_lanes"] == dict(
+                zip(enemies, expected_lanes, strict=True)
+            )
+            expect(sheet).to_have_count(0)
+            expect(enemy.get_by_text("5/5", exact=True)).to_be_visible()
+            expect(ally.get_by_text("4/4", exact=True)).to_be_visible()
+            positions.nth(2).click()
+            expect(suggested).to_have_attribute("aria-busy", "false")
+            expect(cards).to_have_count(3)
+            expect(ally.locator('[data-lane="Mid"]').get_by_text("คุณ" if thai else "You", exact=True)).to_be_visible()
+            expect(ally.locator('[data-lane="DS_Lane"]').get_by_text(allies[1], exact=True)).to_be_visible()
+            expect(ally.get_by_text("4/4", exact=True)).to_be_visible()
+            assert not {row.inner_text() for row in cards.locator("h2").all()} & set(enemies + allies + [old_first])
+            assert all(btn.bounding_box()["height"] >= 24 for btn in enemy.get_by_role("button").all())
+            assert not _audit_viewport_metrics(page)[0]
+            top_hero = cards.first.get_by_role("heading").inner_text()
+            cards.first.get_by_role("button", name=inspect_action).click()
+            expect(inspection.get_by_text("เทียบฝั่งตรงข้าม" if thai else "Against opponents", exact=True)).to_be_visible()
+            expect(inspection.get_by_text("เข้าขากับทีมเรา" if thai else "Fit with allies", exact=True)).to_be_visible()
+            inspection.get_by_role(
+                "button", name="ซ่อนตัวนี้ในเกมนี้" if thai else "Hide this hero for this match", exact=True
+            ).click()
+            expect(inspection).to_have_count(0)
+            expect(cards.first.get_by_role("heading")).not_to_have_text(top_hero)
+
+            page.get_by_role("button", name="เริ่มเกมใหม่" if thai else "New game").click()
+            expect(enemy.get_by_text("0/5", exact=True)).to_be_visible()
+            expect(ally.get_by_text("0/4", exact=True)).to_be_visible()
+            expect(positions.nth(2)).to_have_attribute("aria-pressed", "true")
+            expect(suggested).to_have_attribute("aria-busy", "false")
+            if width == 360:
+                reasons = iter(
+                    (
+                        ("safe_first", "comfort_pool", "counter_enemy"),
+                        ("survives_lane", "combo_ally", "comp_magic"),
+                        ("comp_physical", "comp_frontline", "anti_threat"),
+                        ("fits_position", "safe_first", "counter_enemy"),
+                    )
+                )
+
+                def serve_reasons(route):
+                    payload = {
+                        "recommendations": [
+                            {
+                                "hero_name": name,
+                                "in_pool": False,
+                                "early_safety_pct": 74.0,
+                                "is_flex_pick": False,
+                                "reason_code": code,
+                                "reason_heroes": ["Flowborn (Marksman)"],
+                            }
+                            for name, code in zip(("Paine", "Thane", "Grakk"), next(reasons), strict=True)
+                        ],
+                        "needs_magic_damage": False,
+                        "needs_frontline": False,
+                    }
+                    route.fulfill(json=payload)
+
+                page.route("**/predict/ranked", serve_reasons)
+                for index in (0, 1, 3, 4):
+                    positions.nth(index).click()
+                    expect(suggested).to_have_attribute("aria-busy", "false")
+                    assert cards.locator("p").count() == 3
+                    for reason in cards.locator("p").all():
+                        assert reason.evaluate(
+                            "el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight"
+                        ), reason.inner_text()
+                    assert ally.bounding_box()["y"] + ally.bounding_box()["height"] <= height
+            assert not errors, errors
+
+
 def main() -> None:
     print("=" * 72)
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
@@ -555,6 +831,7 @@ def main() -> None:
         try:
             with sync_playwright() as p:
                 browser = p.chromium.launch()
+                _audit_ranked_playmat(browser, base_url)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
                 page = context.new_page()
 

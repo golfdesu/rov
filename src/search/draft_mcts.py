@@ -78,6 +78,8 @@ class ModelInput(NamedTuple):
     meta: Sequence[float]
     act_type: int
     phase: int
+    ally_global_bans: Sequence[int] = ()
+    enemy_global_bans: Sequence[int] = ()
 
 
 def sequence_events(inp: ModelInput) -> list[tuple[int, int, int]]:
@@ -129,14 +131,20 @@ def sequence_events(inp: ModelInput) -> list[tuple[int, int, int]]:
     return events
 
 
-def encode_batch(inputs: Sequence[ModelInput], num_heroes: int) -> tuple[np.ndarray, ...]:
-    """Builds the 12 model input arrays (one row per position) in RoVDraftGNNTransformer.forward order."""
+def encode_batch(
+    inputs: Sequence[ModelInput],
+    num_heroes: int,
+    dual_global_ban: bool = False,
+) -> tuple[np.ndarray, ...]:
+    """Builds the 12 (or 14 with dual Global Ban) model input arrays in RoVDraftGNNTransformer.forward order."""
     n = len(inputs)
     ap = np.zeros((n, num_heroes), dtype=np.float32)
     ep = np.zeros((n, num_heroes), dtype=np.float32)
     ab = np.zeros((n, num_heroes), dtype=np.float32)
     eb = np.zeros((n, num_heroes), dtype=np.float32)
     unavail = np.zeros((n, num_heroes), dtype=np.bool_)
+    agb = np.zeros((n, num_heroes), dtype=np.float32) if dual_global_ban else None
+    egb = np.zeros((n, num_heroes), dtype=np.float32) if dual_global_ban else None
     tok_heroes = np.zeros((n, MAX_HISTORY_LEN), dtype=np.int64)
     tok_types = np.zeros((n, MAX_HISTORY_LEN), dtype=np.int64)
     tok_steps = np.zeros((n, MAX_HISTORY_LEN), dtype=np.int64)
@@ -152,7 +160,16 @@ def encode_batch(inputs: Sequence[ModelInput], num_heroes: int) -> tuple[np.ndar
         ep[row, list(inp.enemy_picks)] = 1.0
         ab[row, list(inp.ally_bans)] = 1.0
         eb[row, list(inp.enemy_bans)] = 1.0
-        unavail[row, [*inp.ally_picks, *inp.enemy_picks, *inp.ally_bans, *inp.enemy_bans, *inp.global_bans]] = True
+        on_board = [*inp.ally_picks, *inp.enemy_picks, *inp.ally_bans, *inp.enemy_bans]
+        unavail[row, [*on_board, *inp.global_bans]] = True
+        if agb is not None and egb is not None:
+            if inp.ally_global_bans:
+                agb[row, list(inp.ally_global_bans)] = 1.0
+            if inp.enemy_global_bans:
+                egb[row, list(inp.enemy_global_bans)] = 1.0
+            if on_board:
+                agb[row, on_board] = 0.0
+                egb[row, on_board] = 0.0
 
         events = sequence_events(inp)[:MAX_HISTORY_LEN]
         if events:
@@ -164,7 +181,10 @@ def encode_batch(inputs: Sequence[ModelInput], num_heroes: int) -> tuple[np.ndar
         act_types[row] = inp.act_type
         phases[row] = inp.phase
 
-    return ap, ep, ab, eb, unavail, tok_heroes, tok_types, tok_steps, tok_pad, meta, act_types, phases
+    base = (ap, ep, ab, eb, unavail, tok_heroes, tok_types, tok_steps, tok_pad, meta, act_types, phases)
+    if agb is not None and egb is not None:
+        return (*base, agb, egb)
+    return base
 
 
 ONNX_INPUT_NAMES = (
@@ -181,6 +201,7 @@ ONNX_INPUT_NAMES = (
     "action_type",
     "phase",
 )
+ONNX_INPUT_NAMES_DUAL_GB = (*ONNX_INPUT_NAMES, "ally_gb_vec", "enemy_gb_vec")
 ONNX_OUTPUT_NAMES = ["policy_logits", "q_win_logits"]
 
 
@@ -200,10 +221,12 @@ class OnnxDraftModel:
             sess_options=sess_opts,
             providers=["CPUExecutionProvider"],
         )
+        self.input_names = tuple(inp.name for inp in self.session.get_inputs())
+        self.use_dual_global_ban = "ally_gb_vec" in self.input_names
 
     def run_arrays(self, arrays: tuple[np.ndarray, ...]) -> tuple[np.ndarray, np.ndarray]:
         """Run one batched ONNX Runtime forward pass using numpy arrays from encode_batch()."""
-        inputs = {name: arr for name, arr in zip(ONNX_INPUT_NAMES, arrays, strict=True)}
+        inputs = {name: arr for name, arr in zip(self.input_names, arrays[: len(self.input_names)], strict=True)}
         logits, win_logits = self.session.run(ONNX_OUTPUT_NAMES, inputs)
         return logits, win_logits
 
@@ -354,11 +377,14 @@ class DraftMinimaxSearch:
     def _to_model_input(self, s: DraftSearchState) -> ModelInput:
         if s.acting_side == 0:  # Blue acting
             ally_picks, enemy_picks, ally_bans, enemy_bans = s.blue_picks, s.red_picks, s.blue_bans, s.red_bans
-            side_gb = s.red_global_bans if s.action_type == 0 else s.blue_global_bans
+            own_gb, opp_gb = s.blue_global_bans, s.red_global_bans
         else:  # Red acting
             ally_picks, enemy_picks, ally_bans, enemy_bans = s.red_picks, s.blue_picks, s.red_bans, s.blue_bans
-            side_gb = s.blue_global_bans if s.action_type == 0 else s.red_global_bans
+            own_gb, opp_gb = s.red_global_bans, s.blue_global_bans
+        side_gb = opp_gb if s.action_type == 0 else own_gb
         effective_gb = tuple(dict.fromkeys([*s.global_bans, *side_gb]))
+        ally_gb = tuple(dict.fromkeys([*s.global_bans, *own_gb]))
+        enemy_gb = tuple(dict.fromkeys([*s.global_bans, *opp_gb]))
         model_step = min(s.step_idx, 17)
         meta = (
             model_step / 17.0,
@@ -379,6 +405,8 @@ class DraftMinimaxSearch:
             meta,
             s.action_type,
             s.phase,
+            ally_global_bans=ally_gb,
+            enemy_global_bans=enemy_gb,
         )
 
     def evaluate_batch(self, states: list[DraftSearchState]) -> tuple[np.ndarray, np.ndarray]:
@@ -391,7 +419,8 @@ class DraftMinimaxSearch:
         if not states:
             return np.empty(0, dtype=np.float32), np.empty(0, dtype=np.float32)
 
-        arrays = encode_batch([self._to_model_input(s) for s in states], self.num_heroes)
+        dual_gb = bool(getattr(self.model, "use_dual_global_ban", False))
+        arrays = encode_batch([self._to_model_input(s) for s in states], self.num_heroes, dual_global_ban=dual_gb)
         return run_model(self.model, arrays, self.device)
 
     @staticmethod

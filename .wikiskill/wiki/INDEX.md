@@ -10,6 +10,7 @@ Constructed under the 3-layer **WikiSkill** institutional memory architecture (*
 | Article | Topic | Purpose |
 | :--- | :--- | :--- |
 | [`system_architecture_and_data.md`](system_architecture_and_data.md) | **System Architecture & SSOT Data** | End-to-end map of the 130-hero dataset, screenshot provenance, `RoVDraftGNNTransformer`, FastAPI + SQLite/OAuth backend, and React 19 UI |
+| [`sota_v2_architecture_and_principles.md`](sota_v2_architecture_and_principles.md) | **SOTA v2 Architecture & Principles** | Parsimonious SOTA v2 upgrades, research foundations (R-GCN, AlphaZero/JueWuDraft, Temperature Scaling, Label Smoothing), Dual Global Ban, and anti-symmetric value head |
 | [`draft_invariants_and_pitfalls.md`](draft_invariants_and_pitfalls.md) | **Draft Invariants & Pitfalls** | Liquipedia lane-order vs pre-swap broadcast trap, `augment_factor = 1` lock, 2024 exclusion, Thai canonical names, and screenshot naming rules |
 | [`production_hyperparameters_and_hpo.md`](production_hyperparameters_and_hpo.md) | **Production Hyperparameters & HPO** | 80-trial H100 Optuna HPO, `delta <= 1.0%` parsimony rule, Trial #31 (`Val = 2.76992`), served checkpoint (`Val = 2.81796`), and model capacity locks |
 | [`erawan_hpc_playbook.md`](erawan_hpc_playbook.md) | **ERAWAN HPC & H100 Playbook** | `compute4` (`gpu-h100`) SLURM rules, `torch.compile()` ban, `GPUTensorBatcher`, and vectorized evaluation requirements |

@@ -24,3 +24,17 @@ This trace records the empirical findings from ERAWAN HPC H100 optimization and 
   - Rank #1 (`Trial #1`): `val_loss = 2.7586`, `overfit_gap = 0.40037`, `Top-1 = 23.76%`, `Top-5 = 61.62%`, `WinAcc = 50.91%`.
   - Safest (`Trial #43`, Rank #5): `val_loss = 2.77981`, `overfit_gap = 0.18729`, `Top-1 = 22.85%`, `Top-5 = 60.16%`, `WinAcc = 49.86%`.
 - **Key Takeaway**: Without screenshot-verified true pick orders, models memorized artificial lane-order patterns (`overfit_gap = 0.40` on Rank #1) and lost Top-1/WinAcc fidelity compared to the 51.9% true-order dataset.
+
+---
+
+## 3. SOTA v1 vs Round 1 v2 vs Round 2 Parsimonious SOTA v2 Ablation (8 Epochs, Local CPU)
+
+- **Purpose**: Isolate the exact impact of SOTA v2 upgrades under identical data splits (`3,562` games: `3,027` train / `535` val, `52.2%` true pick order, `90d` recency half-life, seed `42`, `epochs = 8`, using Trial #31 v1 hyperparameters prior to v2 HPO).
+- **Side-by-Side Comparison**:
+  - **v1 (`--legacy-v1`)**: Best Epoch 06 `Val Loss = 2.8103`, `Top-1 = 24.11%`, `Top-5 = 60.70%`, `TermWin = 54.58%` (`Brier = 0.2491`).
+  - **Round 1 Un-Pruned v2** (`pre_norm=True`, `cosine_policy=True`, 660K-param `DraftCrossValueHead`, `2*(d_model+6)` Dual-GB, `pair_alpha=0.35`): Best Epoch 07 `Val Loss = 2.8235`, `Top-1 = 23.64%`, `Top-5 = 59.90%`, `TermWin = 52.34%` (forced `win_logit_scale = 0.25` -> `Brier = 0.2488`).
+  - **Round 2 Parsimonious SOTA v2** (`pre_norm=False`, `cosine_policy=False`, `max_neural_temp=3.0`, 34K-param detached `anti_sym_mlp`, `d_model+12` Dual-GB, zero-init ban/pinch gates, Partner-Guided Label Smoothing, `2,643,177` params): Best Epoch 05 **`Val Loss = 2.8062`** (`-0.0041` vs v1), `Top-1 = 23.34%`, **`Top-5 = 61.19%`** (`+0.49%`), `Top-10 = 79.02%`, `Phase-2 WinAcc = 57.80%`, **`TermWin (Draft-Only) = 59.25%`** (`+4.67%` vs v1), **`Term Brier = 0.2378`** (`win_logit_scale = 0.52`, `-0.0113`), `Team Elo Only = 64.67% -> Draft+Elo = 66.17%`.
+- **Key Engineering Lessons**:
+  1. L2-normalizing `H_gnn` (`cosine_policy=True`) stripped hero norm salience essential for Ban Phase 1 (`34.61% -> 33.21%`), and hard `pair_alpha=0.35` pushed 35% probability mass off the evaluated 1-hot target.
+  2. Heavy 660K-param cross-attention value heads (`DraftCrossValueHead`) overfit binary 3,027-game outcomes, whereas compact 34K-param odd anti-symmetric `anti_sym_mlp` with `.detach()` backbone inputs + temperature scaling delivered `+4.67%` `TermWin` and `-0.0113` Brier improvement without hurting Policy `Val Loss`.
+  3. Full architecture reference & research citations: [`../wiki/sota_v2_architecture_and_principles.md`](../wiki/sota_v2_architecture_and_principles.md).

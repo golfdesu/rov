@@ -142,6 +142,7 @@ def _compute_match_recency_weight(
     g: dict,
     ref_ordinal: int,
     half_life_days: float = 90.0,
+    min_floor: float = 0.15,
 ) -> float:
     """Continuous exponential time-decay weight (half-life in days) * league balance weight."""
     lg_id = encode_league_id(g.get("league", ""))
@@ -157,10 +158,14 @@ def _compute_match_recency_weight(
         g_ord = ref_ordinal
     age_days = max(0, ref_ordinal - g_ord)
     decay = math.exp(-math.log(2.0) * age_days / float(half_life_days))
-    return float(max(0.15, decay) * lg_mult)
+    return float(max(float(min_floor), decay) * lg_mult)
 
 
-def _load_rich_hero_stat_features(hero_names: list[str], heroes_df: pd.DataFrame) -> np.ndarray:
+def _load_rich_hero_stat_features(
+    hero_names: list[str],
+    heroes_df: pd.DataFrame,
+    ref_ord: int | None = None,
+) -> np.ndarray:
     """Extract 12 normalized mechanical stat, skill-scaling, and patch-activity features per hero."""
     n = len(hero_names)
     out = np.zeros((n, 12), dtype=np.float32)
@@ -183,7 +188,7 @@ def _load_rich_hero_stat_features(hero_names: list[str], heroes_df: pd.DataFrame
         with open(ph_path, "r", encoding="utf-8") as f:
             patch_changes = json.load(f).get("changes", [])
 
-    # Reference date for patch recency (latest patch date in file)
+    # Reference date for patch recency (train horizon when provided, otherwise latest patch date)
     patch_dates: list[tuple[str, int]] = []
     max_patch_ord = 0
     for c in patch_changes:
@@ -192,17 +197,20 @@ def _load_rich_hero_stat_features(hero_names: list[str], heroes_df: pd.DataFrame
             ord_v = datetime.strptime(ds, "%Y-%m-%d").toordinal()
         except ValueError:
             ord_v = 0
+        if ref_ord is not None and ord_v > ref_ord:
+            continue
         if ord_v > max_patch_ord:
             max_patch_ord = ord_v
         patch_dates.append((str(c.get("hero", "")), ord_v))
 
+    eff_patch_ref = ref_ord if ref_ord is not None else max_patch_ord
     patch_90: dict[str, int] = {}
     patch_180: dict[str, int] = {}
-    if max_patch_ord > 0:
+    if eff_patch_ref > 0:
         for h_n, ord_v in patch_dates:
-            if ord_v <= 0:
+            if ord_v <= 0 or ord_v > eff_patch_ref:
                 continue
-            age = max_patch_ord - ord_v
+            age = eff_patch_ref - ord_v
             if age <= 90:
                 patch_90[h_n] = patch_90.get(h_n, 0) + 1
             if age <= 180:
@@ -315,6 +323,7 @@ def load_sota_data_and_graphs(dataset_path: Path | str | None = None, recency_ha
     ban_response_mat = np.zeros((num_heroes, num_heroes), dtype=np.float32)
     co_ban_same = np.zeros((num_heroes, num_heroes), dtype=np.float32)
     co_p2ban_same = np.zeros((num_heroes, num_heroes), dtype=np.float32)
+    ban_co_p1 = np.zeros((num_heroes, num_heroes), dtype=np.float32)
     total_effective_w = 0.0
 
     pick_counts = np.zeros(num_heroes, dtype=np.float32)
@@ -343,12 +352,11 @@ def load_sota_data_and_graphs(dataset_path: Path | str | None = None, recency_ha
         bw = g.get("blue_win")
         if bw not in (0, 1):
             continue
-        yr = int(g.get("year", 2025)) if str(g.get("year", "2025")).isdigit() else 2025
         lg_id = encode_league_id(g.get("league", ""))
-        lg_mult = LEAGUE_SAMPLE_WEIGHTS[lg_id]
         w = _compute_match_recency_weight(g, ref_train_ord, half_life_days=recency_half_life)
+        w_patch = _compute_match_recency_weight(g, ref_train_ord, half_life_days=35.0, min_floor=0.03)
         total_effective_w += w
-        w_2026 = w if yr >= 2026 else 0.7 * w
+        w_2026 = w_patch
         blue_win_mult = 1.25 if bw == 1 else 0.75
         red_win_mult = 1.25 if bw == 0 else 0.75
         bp = [hero_to_id[h] for h in g["blue_picks"] if h in hero_to_id]
@@ -388,35 +396,41 @@ def load_sota_data_and_graphs(dataset_path: Path | str | None = None, recency_ha
             lg_pick_counts[lg_id, h] += w_2026 * blue_win_mult
             if bw == 1:
                 hero_wins_train[h] += w
-            if yr >= 2026:
-                pick_2026[h] += lg_mult * blue_win_mult
+            pick_2026[h] += w_patch * blue_win_mult
         for h in rp:
             raw_pick_counts[h] += w
             pick_counts[h] += w * red_win_mult
             lg_pick_counts[lg_id, h] += w_2026 * red_win_mult
             if bw == 0:
                 hero_wins_train[h] += w
-            if yr >= 2026:
-                pick_2026[h] += lg_mult * red_win_mult
+            pick_2026[h] += w_patch * red_win_mult
+
+        p1_bans = [h for h in (bb[:2] + rb[:2]) if h >= 0]
+        for b_i in p1_bans:
+            for b_j in p1_bans:
+                if b_i != b_j:
+                    ban_co_p1[b_i, b_j] += w
 
         for h in bb[:2] + rb[:2]:
             raw_ban_p1_counts[h] += 1.0
             ban_p1_counts[h] += w
             lg_ban_p1_counts[lg_id, h] += w_2026
-            if yr >= 2026:
-                ban_p1_2026[h] += lg_mult
+            ban_p1_2026[h] += w_patch
         for h in bb[2:] + rb[2:]:
             ban_p2_counts[h] += w
             lg_ban_p2_counts[lg_id, h] += w_2026
-            if yr >= 2026:
-                ban_p2_2026[h] += lg_mult
+            ban_p2_2026[h] += w_patch
 
+        is_to = bool(g.get("is_true_order", False))
+        bp_p1 = bp[:3] if is_to else bp
+        rp_p1 = rp[:3] if is_to else rp
+        w_br = w if is_to else 0.5 * w
         for eb_h in rb[2:]:
-            for bp_h in bp:
-                ban_response_mat[eb_h, bp_h] += w
+            for bp_h in bp_p1:
+                ban_response_mat[eb_h, bp_h] += w_br
         for bb_h in bb[2:]:
-            for rp_h in rp:
-                ban_response_mat[bb_h, rp_h] += w
+            for rp_h in rp_p1:
+                ban_response_mat[bb_h, rp_h] += w_br
 
         for i in bp:
             for j in bp:
@@ -509,7 +523,7 @@ def load_sota_data_and_graphs(dataset_path: Path | str | None = None, recency_ha
         feature_list.append(feat_vec)
 
     base_features = np.stack(feature_list, axis=0)  # (130, 25)
-    rich_stat_features = _load_rich_hero_stat_features(hero_names, heroes_df)  # (130, 12)
+    rich_stat_features = _load_rich_hero_stat_features(hero_names, heroes_df, ref_ord=ref_train_ord)  # (130, 12)
     hero_features = np.concatenate([base_features, rich_stat_features], axis=1).astype(np.float32)  # (130, 37)
     lane_probs = np.stack(lane_probs_list, axis=0)  # (130, 5)
     skill_matrix = np.array(skill_flags_list, dtype=np.float32)  # (130, 10)
@@ -519,7 +533,10 @@ def load_sota_data_and_graphs(dataset_path: Path | str | None = None, recency_ha
     counter_mat = np.zeros((num_heroes, num_heroes), dtype=np.float32)
     counter_pick_mat = np.zeros((num_heroes, num_heroes), dtype=np.float32)
     ban_target_mat = np.zeros((num_heroes, num_heroes), dtype=np.float32)
+    ban_unlock_mat = np.zeros((num_heroes, num_heroes), dtype=np.float32)
+    ban_chain_mat = np.zeros((num_heroes, num_heroes), dtype=np.float32)
     cnt_g_eff = cnt_g.copy()
+    hero_support = np.clip(raw_pick_counts / (raw_pick_counts + 15.0), 0.15, 1.0).astype(np.float32)
 
     hero_base_win_prob = np.clip((hero_wins_train + 5.0) / (raw_pick_counts + 10.0), 0.05, 0.95).astype(np.float32)
     hero_base_logit = np.log(hero_base_win_prob / (1.0 - hero_base_win_prob)).astype(np.float32)
@@ -590,6 +607,12 @@ def load_sota_data_and_graphs(dataset_path: Path | str | None = None, recency_ha
             counter_mat[i, j] = (
                 (cnt_w[i, j] + w_cen_ij + 12.0 * exp_cnt_ij) / (cnt_g[i, j] + g_cen_ij + 12.0)
             ) - exp_cnt_ij
+            exp_cb = float(raw_pick_counts[i]) * (float(ban_all_counts[j]) / total_team_w)
+            lift_cb = (float(co_ban_same[i, j]) + 3.0) / (exp_cb + 3.0)
+            ban_unlock_mat[i, j] = max(0.0, math.log(lift_cb)) * (math.log1p(float(co_ban_same[i, j])) / 4.0)
+            exp_bb = float(ban_p1_counts[i]) * (float(ban_p1_counts[j]) / max(1.0, 4.0 * total_effective_w))
+            lift_bb = (float(ban_co_p1[i, j]) + 3.0) / (exp_bb + 3.0)
+            ban_chain_mat[i, j] = max(0.0, math.log(lift_bb)) * (math.log1p(float(ban_co_p1[i, j])) / 4.0)
 
     adj_copick = row_normalize_adj(co_pick_mat)
     adj_synergy = row_normalize_adj(np.maximum(synergy_mat, 0.0) * np.log1p(syn_g))
@@ -624,6 +647,7 @@ def load_sota_data_and_graphs(dataset_path: Path | str | None = None, recency_ha
         "league_ban_p1_log_priors": league_ban_p1_log_priors,
         "league_ban_p2_log_priors": league_ban_p2_log_priors,
         "hero_base_win_adv": hero_base_win_adv,
+        "hero_support": hero_support,
     }
 
     graphs = {
@@ -634,6 +658,8 @@ def load_sota_data_and_graphs(dataset_path: Path | str | None = None, recency_ha
         "co_pick_mat": co_pick_mat,
         "counter_pick_mat": counter_pick_mat,
         "ban_target_mat": ban_target_mat,
+        "ban_unlock_mat": ban_unlock_mat,
+        "ban_chain_mat": ban_chain_mat,
         "synergy_mat": synergy_mat,
         "counter_mat": counter_mat,
         "skill_matrix": skill_matrix,
@@ -666,6 +692,9 @@ def order_team_picks_by_draft_logic(team_picks_ids, enemy_phase2_ban_ids, lane_p
 
     scored.sort(key=lambda x: x[0], reverse=True)
     return [h_id for _, h_id in scored]
+
+
+SIMULTANEOUS_PARTNER_STEP = {5: 6, 7: 8, 15: 16}
 
 
 def build_tensor_dataset(
@@ -721,6 +750,9 @@ def build_tensor_dataset(
     win_weight_arr = np.zeros(total_steps, dtype=np.float32)
     elo_logit_arr = np.zeros(total_steps, dtype=np.float32)
     step_idx_arr = np.zeros(total_steps, dtype=np.int64)
+    agb_arr = np.zeros((total_steps, num_heroes), dtype=np.float32)
+    egb_arr = np.zeros((total_steps, num_heroes), dtype=np.float32)
+    partner_target_arr = np.full(total_steps, -1, dtype=np.int64)
 
     elo_to_logit = math.log(10.0) / 400.0
     ref_ord = (
@@ -824,10 +856,24 @@ def build_tensor_dataset(
                     for h in enemy_gbans:
                         mask_arr[row_idx, h] = True
 
+                for h in ally_gbans:
+                    if not mask_arr[row_idx, h] or action_type == 1:
+                        agb_arr[row_idx, h] = 1.0
+                for h in enemy_gbans:
+                    if not mask_arr[row_idx, h] or action_type == 0:
+                        egb_arr[row_idx, h] = 1.0
+
                 is_missing_step = target_hero == -1
                 safe_target = 0 if is_missing_step else target_hero
                 if not is_missing_step:
                     mask_arr[row_idx, target_hero] = False
+                    agb_arr[row_idx, target_hero] = 0.0
+                    egb_arr[row_idx, target_hero] = 0.0
+
+                if is_true_order and step_idx in SIMULTANEOUS_PARTNER_STEP:
+                    partner_h = step_targets[SIMULTANEOUS_PARTNER_STEP[step_idx]]
+                    if partner_h >= 0 and partner_h != target_hero:
+                        partner_target_arr[row_idx] = partner_h
 
                 for i, (h_ev, act_ev, side_ev, s_ev) in enumerate(history_events):
                     same_side = side_ev == side
@@ -904,6 +950,9 @@ def build_tensor_dataset(
         torch.from_numpy(win_weight_arr),
         torch.from_numpy(elo_logit_arr),
         torch.from_numpy(step_idx_arr),
+        torch.from_numpy(agb_arr),
+        torch.from_numpy(egb_arr),
+        torch.from_numpy(partner_target_arr),
     )
 
 
@@ -989,6 +1038,44 @@ class RelationalHeroGNN(nn.Module):
         return (1.0 - g) * h0 + g * h2
 
 
+class CleanMultiheadAttention(nn.Module):
+    """ONNX-safe explicit MultiheadAttention without nested-tensor or C++ fastpath ops."""
+
+    def __init__(self, d_model: int, nhead: int, dropout: float = 0.20):
+        super().__init__()
+        if d_model % nhead != 0:
+            raise ValueError(f"d_model={d_model} must be divisible by nhead={nhead}")
+        self.d_model = d_model
+        self.nhead = nhead
+        self.head_dim = d_model // nhead
+        self.scale = 1.0 / math.sqrt(self.head_dim)
+        self.q_proj = nn.Linear(d_model, d_model)
+        self.k_proj = nn.Linear(d_model, d_model)
+        self.v_proj = nn.Linear(d_model, d_model)
+        self.out_proj = nn.Linear(d_model, d_model)
+        self.attn_drop = nn.Dropout(dropout)
+
+    def forward(
+        self,
+        query: torch.Tensor,
+        key: torch.Tensor,
+        value: torch.Tensor,
+        key_padding_mask: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        bsz, q_len, _ = query.size()
+        k_len = key.size(1)
+        q = self.q_proj(query).view(bsz, q_len, self.nhead, self.head_dim).transpose(1, 2)
+        k = self.k_proj(key).view(bsz, k_len, self.nhead, self.head_dim).transpose(1, 2)
+        v = self.v_proj(value).view(bsz, k_len, self.nhead, self.head_dim).transpose(1, 2)
+
+        scores = torch.matmul(q, k.transpose(-2, -1)) * self.scale
+        if key_padding_mask is not None:
+            scores = scores.masked_fill(key_padding_mask.unsqueeze(1).unsqueeze(2), -1e4)
+        attn = self.attn_drop(F.softmax(scores, dim=-1))
+        ctx = torch.matmul(attn, v).transpose(1, 2).contiguous().view(bsz, q_len, self.d_model)
+        return self.out_proj(ctx)
+
+
 class DraftCrossValueHead(nn.Module):
     """Anti-symmetric 5v5 Set-Interaction + Cross-Attention Value Evaluator.
 
@@ -996,20 +1083,27 @@ class DraftCrossValueHead(nn.Module):
     cross-matchup interactions without collapsing team structure to simple sums.
     """
 
-    def __init__(self, d_model: int, nhead: int = 4, dropout: float = 0.20, skill_dim: int = 10):
+    def __init__(
+        self,
+        d_model: int,
+        nhead: int = 4,
+        dropout: float = 0.20,
+        skill_dim: int = 10,
+        hero_support: np.ndarray | None = None,
+    ):
         super().__init__()
         self.d_model = d_model
         self.seed_token = nn.Parameter(torch.zeros(1, 1, d_model))
         nn.init.normal_(self.seed_token, std=0.02)
 
-        self.team_self_attn = nn.MultiheadAttention(d_model, nhead, dropout=dropout, batch_first=True)
-        self.cross_attn = nn.MultiheadAttention(d_model, nhead, dropout=dropout, batch_first=True)
+        self.team_self_attn = CleanMultiheadAttention(d_model, nhead, dropout=dropout)
+        self.cross_attn = CleanMultiheadAttention(d_model, nhead, dropout=dropout)
         self.ln_self = nn.LayerNorm(d_model)
         self.ln_cross = nn.LayerNorm(d_model)
         self.drop = nn.Dropout(dropout)
 
-        # Anti-symmetric state evaluation: [a_rep - e_rep, a_rep * e_rep, skill_diff, ally_cnt, enemy_cnt]
-        state_in_dim = d_model * 2 + skill_dim + 2
+        # Anti-symmetric state evaluation: [a_rep, e_rep, a_rep - e_rep, a_rep * e_rep, skill_diff, cnt_diff]
+        state_in_dim = d_model * 4 + skill_dim + 1
         self.state_mlp = nn.Sequential(
             nn.Linear(state_in_dim, d_model),
             nn.LayerNorm(d_model),
@@ -1024,6 +1118,13 @@ class DraftCrossValueHead(nn.Module):
         self.adv_enemy_proj = nn.Linear(d_model, d_model, bias=False)
         self.adv_scale = nn.Parameter(torch.tensor(1.0, dtype=torch.float32))
         self.edge_scale = nn.Parameter(torch.tensor([1.0, 1.0, 1.0], dtype=torch.float32))
+        supp_tensor = (
+            torch.tensor(hero_support, dtype=torch.float32)
+            if hero_support is not None
+            else torch.ones(130, dtype=torch.float32)
+        )
+        self.register_buffer("hero_support", supp_tensor)
+        self.register_buffer("win_logit_scale", torch.tensor(1.0, dtype=torch.float32))
 
     def _gather_team_set(
         self, picks_vec: torch.Tensor, H_gnn: torch.Tensor
@@ -1063,13 +1164,13 @@ class DraftCrossValueHead(nn.Module):
         a_seq, a_pad, a_valid = self._gather_team_set(ally_picks_vec, H_gnn_v)
         e_seq, e_pad, e_valid = self._gather_team_set(enemy_picks_vec, H_gnn_v)
 
-        a_sa, _ = self.team_self_attn(a_seq, a_seq, a_seq, key_padding_mask=a_pad, need_weights=False)
-        e_sa, _ = self.team_self_attn(e_seq, e_seq, e_seq, key_padding_mask=e_pad, need_weights=False)
+        a_sa = self.team_self_attn(a_seq, a_seq, a_seq, key_padding_mask=a_pad)
+        e_sa = self.team_self_attn(e_seq, e_seq, e_seq, key_padding_mask=e_pad)
         a_ctx = self.ln_self(a_seq + self.drop(a_sa))
         e_ctx = self.ln_self(e_seq + self.drop(e_sa))
 
-        a_ca, _ = self.cross_attn(a_ctx, e_ctx, e_ctx, key_padding_mask=e_pad, need_weights=False)
-        e_ca, _ = self.cross_attn(e_ctx, a_ctx, a_ctx, key_padding_mask=a_pad, need_weights=False)
+        a_ca = self.cross_attn(a_ctx, e_ctx, e_ctx, key_padding_mask=e_pad)
+        e_ca = self.cross_attn(e_ctx, a_ctx, a_ctx, key_padding_mask=a_pad)
         a_cross = self.ln_cross(a_ctx + self.drop(a_ca))
         e_cross = self.ln_cross(e_ctx + self.drop(e_ca))
 
@@ -1078,8 +1179,13 @@ class DraftCrossValueHead(nn.Module):
 
         a_cnt = a_valid.float().sum(dim=1, keepdim=True) / 5.0
         e_cnt = e_valid.float().sum(dim=1, keepdim=True) / 5.0
-        state_in = torch.cat([a_rep - e_rep, a_rep * e_rep, ally_skills - enemy_skills, a_cnt, e_cnt], dim=-1)
-        v_state = self.state_mlp(state_in)
+        in_ae = torch.cat(
+            [a_rep, e_rep, a_rep - e_rep, a_rep * e_rep, ally_skills - enemy_skills, a_cnt - e_cnt], dim=-1
+        )
+        in_ea = torch.cat(
+            [e_rep, a_rep, e_rep - a_rep, e_rep * a_rep, enemy_skills - ally_skills, e_cnt - a_cnt], dim=-1
+        )
+        v_state = 0.5 * (self.state_mlp(in_ae) - self.state_mlp(in_ea))
 
         scale = 1.0 / math.sqrt(self.d_model)
         adv_query = self.adv_ctx_proj(joint_v) + self.adv_ally_proj(a_rep) - self.adv_enemy_proj(e_rep)
@@ -1091,7 +1197,8 @@ class DraftCrossValueHead(nn.Module):
         ban_win_edge = -0.5 * es[0] * hero_base_win_adv.unsqueeze(0) - 0.67 * es[2] * cnt_score
         domain_win_edge = torch.where(is_pick, pick_win_edge, ban_win_edge)
 
-        return v_state + neural_adv + domain_win_edge
+        raw_q = v_state + self.hero_support.unsqueeze(0) * (neural_adv + domain_win_edge)
+        return raw_q * self.win_logit_scale
 
 
 class RoVDraftGNNTransformer(nn.Module):
@@ -1117,6 +1224,12 @@ class RoVDraftGNNTransformer(nn.Module):
         neural_scale=0.65,
         use_cross_value_head=False,
         use_global_ban_context=False,
+        pre_norm: bool = False,
+        cosine_policy: bool = False,
+        use_ban_unlock_edges: bool = False,
+        use_dual_global_ban: bool = False,
+        max_neural_temp: float = 1.50,
+        use_anti_sym_value: bool = False,
     ):
         super().__init__()
         self.num_heroes = num_heroes
@@ -1125,6 +1238,12 @@ class RoVDraftGNNTransformer(nn.Module):
         self.neural_scale_init = neural_scale
         self.use_cross_value_head = bool(use_cross_value_head)
         self.use_global_ban_context = bool(use_global_ban_context)
+        self.pre_norm = bool(pre_norm)
+        self.cosine_policy = bool(cosine_policy)
+        self.use_ban_unlock_edges = bool(use_ban_unlock_edges)
+        self.use_dual_global_ban = bool(use_dual_global_ban)
+        self.max_neural_temp = float(max_neural_temp)
+        self.use_anti_sym_value = bool(use_anti_sym_value)
 
         self.register_buffer("hero_features", torch.tensor(hero_features, dtype=torch.float32))
         self.register_buffer("lane_probs", torch.tensor(lane_probs, dtype=torch.float32))
@@ -1139,6 +1258,15 @@ class RoVDraftGNNTransformer(nn.Module):
         self.register_buffer("ban_target_mat", torch.tensor(graphs["ban_target_mat"], dtype=torch.float32))
         self.register_buffer("synergy_mat", torch.tensor(graphs["synergy_mat"], dtype=torch.float32))
         self.register_buffer("counter_mat", torch.tensor(graphs["counter_mat"], dtype=torch.float32))
+        if self.use_ban_unlock_edges:
+            zeros_mat = np.zeros((num_heroes, num_heroes), dtype=np.float32)
+            self.register_buffer(
+                "ban_unlock_mat", torch.tensor(graphs.get("ban_unlock_mat", zeros_mat), dtype=torch.float32)
+            )
+            self.register_buffer(
+                "ban_chain_mat", torch.tensor(graphs.get("ban_chain_mat", zeros_mat), dtype=torch.float32)
+            )
+            self.w_ban_edges = nn.Parameter(torch.zeros(3, dtype=torch.float32))
 
         self.register_buffer("pick_log_prior", torch.tensor(priors["pick_log_prior"], dtype=torch.float32))
         self.register_buffer("ban_p1_log_prior", torch.tensor(priors["ban_p1_log_prior"], dtype=torch.float32))
@@ -1172,7 +1300,12 @@ class RoVDraftGNNTransformer(nn.Module):
         self.step_pos_embed = nn.Embedding(18, d_model)
 
         self.meta_dim = 11 if self.has_league_conditioning else 7
-        gb_dim = (d_model + 6) if self.use_global_ban_context else 0
+        if self.use_dual_global_ban:
+            gb_dim = d_model + 12
+        elif self.use_global_ban_context:
+            gb_dim = d_model + 6
+        else:
+            gb_dim = 0
         macro_dim = 4 * d_model + 10 + 20 + self.meta_dim + gb_dim
         self.cls_proj = nn.Sequential(
             nn.Linear(macro_dim, d_model * 2),
@@ -1190,31 +1323,24 @@ class RoVDraftGNNTransformer(nn.Module):
             dropout=dropout,
             activation="gelu",
             batch_first=True,
-            norm_first=False,
+            norm_first=self.pre_norm,
         )
         self.transformer = nn.TransformerEncoder(encoder_layer, num_layers=num_layers)
         self.joint_drop = nn.Dropout(dropout)
 
-        self.pick_query = nn.Sequential(
-            nn.Dropout(dropout),
-            nn.Linear(d_model * 2, d_model),
-            nn.LayerNorm(d_model),
-            nn.GELU(),
-        )
-        self.ban1_query = nn.Sequential(
-            nn.Dropout(dropout),
-            nn.Linear(d_model * 2, d_model),
-            nn.LayerNorm(d_model),
-            nn.GELU(),
-        )
-        self.ban2_query = nn.Sequential(
-            nn.Dropout(dropout),
-            nn.Linear(d_model * 2, d_model),
-            nn.LayerNorm(d_model),
-            nn.GELU(),
-        )
+        def _make_query_head():
+            layers = [nn.Dropout(dropout), nn.Linear(d_model * 2, d_model), nn.LayerNorm(d_model)]
+            if not self.cosine_policy:
+                layers.append(nn.GELU())
+            return nn.Sequential(*layers)
+
+        self.pick_query = _make_query_head()
+        self.ban1_query = _make_query_head()
+        self.ban2_query = _make_query_head()
 
         self.neural_temp = nn.Parameter(torch.tensor([neural_scale, neural_scale, neural_scale], dtype=torch.float32))
+        if self.use_dual_global_ban:
+            self.w_pinch = nn.Parameter(torch.zeros(2, dtype=torch.float32))
 
         if self.has_league_conditioning:
             self.w_pick = nn.Parameter(
@@ -1251,7 +1377,23 @@ class RoVDraftGNNTransformer(nn.Module):
                 nhead=nhead,
                 dropout=dropout,
                 skill_dim=int(self.skill_matrix.size(1)),
+                hero_support=priors.get("hero_support", np.ones(num_heroes, dtype=np.float32)),
             )
+        if self.use_anti_sym_value:
+            self.register_buffer(
+                "hero_support",
+                torch.tensor(priors.get("hero_support", np.ones(num_heroes, dtype=np.float32)), dtype=torch.float32),
+            )
+            self.register_buffer("win_logit_scale", torch.tensor(1.0, dtype=torch.float32))
+            anti_in = 2 * d_model + int(self.skill_matrix.size(1)) + int(self.lane_probs.size(1))
+            self.anti_sym_mlp = nn.Sequential(
+                nn.Linear(anti_in, 64),
+                nn.LayerNorm(64),
+                nn.GELU(),
+                nn.Dropout(dropout),
+                nn.Linear(64, 1),
+            )
+            self.win_edge_scale = nn.Parameter(torch.tensor([1.0, 1.5, 1.5], dtype=torch.float32))
         self._cached_h_gnn: torch.Tensor | None = None
 
     def invalidate_gnn_cache(self) -> None:
@@ -1291,6 +1433,8 @@ class RoVDraftGNNTransformer(nn.Module):
         meta_ctx,
         action_type,
         phase,
+        ally_gb_vec=None,
+        enemy_gb_vec=None,
     ):
         B = ally_picks_vec.size(0)
         device = ally_picks_vec.device
@@ -1346,7 +1490,27 @@ class RoVDraftGNNTransformer(nn.Module):
             enemy_skills,
             meta_ctx_macro,
         ]
-        if self.use_global_ban_context:
+        egb_lanes = None
+        if self.use_dual_global_ban:
+            board_used = (
+                (ally_picks_vec > 0.5) | (enemy_picks_vec > 0.5) | (ally_bans_vec > 0.5) | (enemy_bans_vec > 0.5)
+            )
+            not_board = (~board_used).float()
+            acting_gb = (unavailable_mask & ~board_used).float()
+            if ally_gb_vec is None or enemy_gb_vec is None:
+                is_pick_f = (action_type == 1).unsqueeze(-1).float()
+                agb = acting_gb * is_pick_f
+                egb = acting_gb * (1.0 - is_pick_f)
+            else:
+                agb = ally_gb_vec.float() * not_board
+                egb = enemy_gb_vec.float() * not_board
+            acting_gb_emb = torch.matmul(acting_gb, H_gnn) * 0.1
+            agb_lanes = torch.clamp(torch.matmul(agb, self.lane_probs) / 3.0, min=0.0, max=2.0)
+            agb_count = torch.clamp(agb.sum(dim=-1, keepdim=True) / 25.0, min=0.0, max=1.5)
+            egb_lanes = torch.clamp(torch.matmul(egb, self.lane_probs) / 3.0, min=0.0, max=2.0)
+            egb_count = torch.clamp(egb.sum(dim=-1, keepdim=True) / 25.0, min=0.0, max=1.5)
+            macro_parts.extend([acting_gb_emb, agb_lanes, agb_count, egb_lanes, egb_count])
+        elif self.use_global_ban_context:
             board_used = (
                 (ally_picks_vec > 0.5) | (enemy_picks_vec > 0.5) | (ally_bans_vec > 0.5) | (enemy_bans_vec > 0.5)
             )
@@ -1370,10 +1534,28 @@ class RoVDraftGNNTransformer(nn.Module):
         joint_state = self.joint_drop(torch.cat([trans_cls, cls_tok], dim=-1))
 
         scale = 1.0 / math.sqrt(self.d_model)
-        temps = torch.clamp(self.neural_temp, min=0.10, max=1.50)
-        neural_pick_logits = torch.matmul(self.pick_query(joint_state), H_gnn.t()) * (scale * temps[0])
-        neural_ban1_logits = torch.matmul(self.ban1_query(joint_state), H_gnn.t()) * (scale * temps[1])
-        neural_ban2_logits = torch.matmul(self.ban2_query(joint_state), H_gnn.t()) * (scale * temps[2])
+        if self.cosine_policy:
+
+            def _l2_norm(x: torch.Tensor) -> torch.Tensor:
+                return x / torch.sqrt(torch.clamp((x * x).sum(dim=-1, keepdim=True), min=1e-12))
+
+            H_unit = _l2_norm(H_gnn)
+            cos_scale = math.sqrt(self.d_model)
+            temps = torch.clamp(self.neural_temp, min=0.10, max=4.00)
+            neural_pick_logits = torch.matmul(_l2_norm(self.pick_query(joint_state)), H_unit.t()) * (
+                cos_scale * temps[0]
+            )
+            neural_ban1_logits = torch.matmul(_l2_norm(self.ban1_query(joint_state)), H_unit.t()) * (
+                cos_scale * temps[1]
+            )
+            neural_ban2_logits = torch.matmul(_l2_norm(self.ban2_query(joint_state)), H_unit.t()) * (
+                cos_scale * temps[2]
+            )
+        else:
+            temps = torch.clamp(self.neural_temp, min=0.10, max=self.max_neural_temp)
+            neural_pick_logits = torch.matmul(self.pick_query(joint_state), H_gnn.t()) * (scale * temps[0])
+            neural_ban1_logits = torch.matmul(self.ban1_query(joint_state), H_gnn.t()) * (scale * temps[1])
+            neural_ban2_logits = torch.matmul(self.ban2_query(joint_state), H_gnn.t()) * (scale * temps[2])
 
         ally_lane_fit = torch.matmul(ally_missing_lanes, self.lane_probs.t())
         enemy_lane_fit = torch.matmul(enemy_missing_lanes, self.lane_probs.t())
@@ -1432,6 +1614,21 @@ class RoVDraftGNNTransformer(nn.Module):
             ban1_logits = ban1_logits + wb1[8] * lg_ban1_prior
             ban2_logits = ban2_logits + wb2[8] * lg_ban2_prior
 
+        if self.use_ban_unlock_edges:
+            pick_logits = (
+                pick_logits
+                + self.w_ban_edges[0] * torch.matmul(ally_bans_vec, self.ban_unlock_mat.t())
+                + self.w_ban_edges[1] * torch.matmul(enemy_bans_vec, self.ban_unlock_mat.t())
+            )
+            all_bans_vec = torch.clamp(ally_bans_vec + enemy_bans_vec, max=1.0)
+            ban1_logits = ban1_logits + self.w_ban_edges[2] * torch.matmul(all_bans_vec, self.ban_chain_mat.t())
+
+        if self.use_dual_global_ban and egb_lanes is not None:
+            enemy_pinch_fit = torch.matmul(egb_lanes * enemy_missing_lanes, self.lane_probs.t())
+            pick_logits = pick_logits + self.w_pinch[0] * enemy_pinch_fit
+            ban1_logits = ban1_logits + self.w_pinch[1] * enemy_pinch_fit
+            ban2_logits = ban2_logits + self.w_pinch[1] * enemy_pinch_fit
+
         is_pick = (action_type == 1).unsqueeze(-1)
         is_phase2 = (phase == 2).unsqueeze(-1)
         ban_logits = torch.where(is_phase2, ban2_logits, ban1_logits)
@@ -1451,6 +1648,24 @@ class RoVDraftGNNTransformer(nn.Module):
                 syn_score=syn_score,
                 cnt_score=cnt_score,
             )
+        elif self.use_anti_sym_value:
+            diff_ae = torch.cat(
+                [
+                    (ally_p_emb - enemy_p_emb).detach(),
+                    (ally_b_emb - enemy_b_emb).detach(),
+                    ally_skills - enemy_skills,
+                    ally_lanes - enemy_lanes,
+                ],
+                dim=-1,
+            )
+            v_state = 0.5 * (self.anti_sym_mlp(diff_ae) - self.anti_sym_mlp(-diff_ae))
+            neural_adv = torch.matmul(self.action_adv_proj(joint_state.detach()), H_gnn.detach().t()) * scale
+            es = self.win_edge_scale
+            pick_win_edge = es[0] * self.hero_base_win_adv.unsqueeze(0) + es[1] * syn_score + es[2] * cnt_score
+            ban_win_edge = -0.5 * es[0] * self.hero_base_win_adv.unsqueeze(0) - 0.67 * es[2] * cnt_score
+            domain_win_edge = torch.where(is_pick, pick_win_edge, ban_win_edge)
+            raw_q = v_state + self.hero_support.unsqueeze(0) * (0.35 * torch.tanh(neural_adv) + domain_win_edge)
+            q_win_logits = raw_q * self.win_logit_scale
         else:
             v_state = self.state_value_head(joint_state)
             neural_adv = torch.matmul(self.action_adv_proj(joint_state), H_gnn.t()) * scale
@@ -1460,6 +1675,75 @@ class RoVDraftGNNTransformer(nn.Module):
 
             q_win_logits = v_state + 0.35 * torch.tanh(neural_adv) + domain_win_edge
         return policy_logits, q_win_logits
+
+
+def compute_policy_step_loss(
+    policy_logits: torch.Tensor,
+    target: torch.Tensor,
+    unavailable_mask: torch.Tensor,
+    partner_target: torch.Tensor | None = None,
+    label_smoothing: float = 0.0,
+) -> torch.Tensor:
+    """Vectorized masked policy loss with partner-guided label smoothing on simultaneous double-picks."""
+    log_probs = F.log_softmax(policy_logits, dim=-1)
+    nll_main = -log_probs.gather(1, target.unsqueeze(1)).squeeze(1)
+
+    if label_smoothing > 0.0:
+        valid_mask = (~unavailable_mask).to(log_probs.dtype)
+        valid_count = torch.clamp(valid_mask.sum(dim=-1), min=1.0)
+        smooth_nll = -(log_probs * valid_mask).sum(dim=-1) / valid_count
+        if partner_target is not None:
+            has_partner = partner_target >= 0
+            safe_partner = torch.clamp(partner_target, min=0)
+            nll_partner = -log_probs.gather(1, safe_partner.unsqueeze(1)).squeeze(1)
+            smooth_target = torch.where(has_partner, 0.5 * nll_partner + 0.5 * smooth_nll, smooth_nll)
+        else:
+            smooth_target = smooth_nll
+        return (1.0 - label_smoothing) * nll_main + label_smoothing * smooth_target
+    return nll_main
+
+
+def calibrate_value_head_temperature(model, loader, device) -> tuple[float, float]:
+    """Fit post-training scalar win_logit_scale on validation terminal states to minimize Brier score."""
+    if getattr(model, "use_cross_value_head", False) and hasattr(model, "cross_value_head"):
+        scale_buf = model.cross_value_head.win_logit_scale
+    elif getattr(model, "use_anti_sym_value", False) and hasattr(model, "win_logit_scale"):
+        scale_buf = model.win_logit_scale
+    else:
+        return 1.0, 0.25
+    model.eval()
+    scale_buf.fill_(1.0)
+    raw_q_list: list[torch.Tensor] = []
+    y_list: list[torch.Tensor] = []
+    with torch.no_grad():
+        for batch in loader:
+            if batch[0].device != device:
+                batch = [x.to(device, non_blocking=True) for x in batch]
+            ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph, target, win_lbl = batch[:14]
+            step_idx = batch[17] if len(batch) > 17 else torch.full_like(act, -1)
+            agb = batch[18] if len(batch) > 18 else None
+            egb = batch[19] if len(batch) > 19 else None
+            if getattr(model, "use_dual_global_ban", False) and agb is not None and egb is not None:
+                _, q_win = model(ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph, agb, egb)
+            else:
+                _, q_win = model(ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph)
+            term_mask = step_idx == 17
+            if term_mask.any():
+                chosen_q = q_win.gather(1, target.unsqueeze(1)).squeeze(1)[term_mask]
+                raw_q_list.append(chosen_q.float().cpu())
+                y_list.append(win_lbl[term_mask].float().cpu())
+    if not raw_q_list:
+        return 1.0, 0.25
+    q_term = torch.cat(raw_q_list, dim=0)
+    y_term = torch.cat(y_list, dim=0)
+    scales = torch.linspace(0.20, 1.50, 131)
+    probs = torch.sigmoid(scales.unsqueeze(1) * q_term.unsqueeze(0))
+    briers = ((probs - y_term.unsqueeze(0)) ** 2).mean(dim=1)
+    best_idx = int(torch.argmin(briers).item())
+    best_scale = float(scales[best_idx].item())
+    best_brier = float(briers[best_idx].item())
+    scale_buf.fill_(best_scale)
+    return best_scale, best_brier
 
 
 def evaluate_sota_model(model, loader, device, elo_alpha: float = 0.0):
@@ -1475,6 +1759,7 @@ def evaluate_sota_model(model, loader, device, elo_alpha: float = 0.0):
         k: {"top1": 0, "top3": 0, "top5": 0, "top10": 0, "total": 0}
         for k in ["ban_p1", "pick_p1", "ban_p2", "pick_p2", "overall"]
     }
+    metrics["overall"]["set_top1"] = 0
     total_loss = 0.0
     total_count = 0
     win_correct_late = 0
@@ -1494,8 +1779,14 @@ def evaluate_sota_model(model, loader, device, elo_alpha: float = 0.0):
             pol_w = batch[14] if len(batch) > 14 else torch.ones_like(win_lbl)
             elo_diff = batch[16] if len(batch) > 16 else torch.zeros_like(win_lbl)
             step_idx = batch[17] if len(batch) > 17 else torch.full_like(act, -1)
+            agb = batch[18] if len(batch) > 18 else None
+            egb = batch[19] if len(batch) > 19 else None
+            partner_t = batch[20] if len(batch) > 20 else None
 
-            policy_logits, q_win_logits = model(ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph)
+            if getattr(model, "use_dual_global_ban", False) and agb is not None and egb is not None:
+                policy_logits, q_win_logits = model(ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph, agb, egb)
+            else:
+                policy_logits, q_win_logits = model(ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph)
 
             # Evaluate policy loss and top-k on clean ground-truth steps (pol_w > 0)
             eval_mask = pol_w > 0
@@ -1542,6 +1833,11 @@ def evaluate_sota_model(model, loader, device, elo_alpha: float = 0.0):
             metrics["overall"]["top3"] += int(h3.sum().item())
             metrics["overall"]["top5"] += int(h5.sum().item())
             metrics["overall"]["top10"] += int(h10.sum().item())
+            if partner_t is not None:
+                p_hit = (top10_preds[:, :1].squeeze(1) == partner_t) & (partner_t >= 0)
+                metrics["overall"]["set_top1"] += int(((h1 | p_hit) & eval_mask).sum().item())
+            else:
+                metrics["overall"]["set_top1"] += int(h1.sum().item())
 
             for b_key, a_val, p_val in bucket_defs:
                 b_mask = (act == a_val) & (ph == p_val) & eval_mask
@@ -1596,6 +1892,11 @@ def parse_args():
         "--global-ban-context",
         action="store_true",
         help="Feed active Global Ban pool embeddings & lane depletion into Transformer context",
+    )
+    parser.add_argument(
+        "--legacy-v1",
+        action="store_true",
+        help="Use legacy v1 architecture/loss instead of SOTA v2 defaults",
     )
     parser.add_argument(
         "--recency-half-life",
@@ -1730,12 +2031,21 @@ def main():
         torch.backends.cudnn.allow_tf32 = True
         torch.backends.cudnn.benchmark = True
 
+    use_v2 = not args.legacy_v1
     recency_half_life = (
         float(args.recency_half_life)
         if args.recency_half_life is not None
         else float(study_cfg.get("recency_half_life", 90.0))
     )
-    use_global_ban_ctx = bool(args.global_ban_context or study_cfg.get("use_global_ban_context", False))
+    use_global_ban_ctx = bool(args.global_ban_context or study_cfg.get("use_global_ban_context", use_v2))
+    use_elo_deconfound = bool(args.elo_deconfound or study_cfg.get("elo_deconfound", use_v2))
+    use_cross_value = bool(args.cross_value_head or study_cfg.get("use_cross_value_head", False))
+    use_anti_sym_value = bool(study_cfg.get("use_anti_sym_value", use_v2 and not use_cross_value))
+    pre_norm = bool(study_cfg.get("pre_norm", False))
+    cosine_policy = bool(study_cfg.get("cosine_policy", False))
+    use_ban_unlock_edges = bool(study_cfg.get("use_ban_unlock_edges", use_v2))
+    use_dual_global_ban = bool(study_cfg.get("use_dual_global_ban", use_v2))
+    max_neural_temp = float(study_cfg.get("max_neural_temp", 3.0 if use_v2 else 1.5))
 
     t0 = time.time()
     (
@@ -1750,8 +2060,8 @@ def main():
         val_games,
     ) = load_sota_data_and_graphs(args.dataset_path, recency_half_life=recency_half_life)
 
-    team_elo_lookup = compute_rolling_team_elo() if args.elo_deconfound else None
-    if args.elo_deconfound:
+    team_elo_lookup = compute_rolling_team_elo() if use_elo_deconfound else None
+    if use_elo_deconfound:
         print(f"Loaded leak-free rolling Team Elo for {len(team_elo_lookup):,} game records.", flush=True)
 
     print(
@@ -1797,10 +2107,22 @@ def main():
         "dropout": dropout,
         "neural_scale": neural_scale,
     }
-    if args.cross_value_head:
+    if use_cross_value:
         model_config["use_cross_value_head"] = True
+    if use_anti_sym_value:
+        model_config["use_anti_sym_value"] = True
     if use_global_ban_ctx:
         model_config["use_global_ban_context"] = True
+    if pre_norm:
+        model_config["pre_norm"] = True
+    if cosine_policy:
+        model_config["cosine_policy"] = True
+    if use_ban_unlock_edges:
+        model_config["use_ban_unlock_edges"] = True
+    if use_dual_global_ban:
+        model_config["use_dual_global_ban"] = True
+    if abs(max_neural_temp - 1.5) > 1e-6:
+        model_config["max_neural_temp"] = max_neural_temp
     model = RoVDraftGNNTransformer(
         num_heroes=len(hero_names),
         hero_features=hero_features,
@@ -1842,12 +2164,20 @@ def main():
             HAS_MLFLOW = False
 
     elo_alpha_param = (
-        nn.Parameter(torch.tensor(0.5, dtype=torch.float32, device=device)) if args.elo_deconfound else None
+        nn.Parameter(torch.tensor(0.5, dtype=torch.float32, device=device)) if use_elo_deconfound else None
     )
-    decay_params = [p for n, p in model.named_parameters() if p.requires_grad and "neural_temp" not in n]
-    no_decay_params = [p for n, p in model.named_parameters() if p.requires_grad and "neural_temp" in n]
+    side_bias_param = (
+        nn.Parameter(torch.tensor(0.0, dtype=torch.float32, device=device)) if use_elo_deconfound else None
+    )
+    no_decay_keys = ("neural_temp", "adv_scale", "edge_scale", "w_ban_edges", "w_pinch", "win_edge_scale")
+    decay_params = [
+        p for n, p in model.named_parameters() if p.requires_grad and not any(k in n for k in no_decay_keys)
+    ]
+    no_decay_params = [p for n, p in model.named_parameters() if p.requires_grad and any(k in n for k in no_decay_keys)]
     if elo_alpha_param is not None:
         no_decay_params.append(elo_alpha_param)
+    if side_bias_param is not None:
+        no_decay_params.append(side_bias_param)
     optimizer = torch.optim.AdamW(
         [
             {"params": decay_params, "weight_decay": weight_decay},
@@ -1863,15 +2193,34 @@ def main():
         sw_pol = batch_tensors[14] if len(batch_tensors) > 14 else torch.ones_like(win_lbl)
         sw_win = batch_tensors[15] if len(batch_tensors) > 15 else sw_pol
         elo_diff = batch_tensors[16] if len(batch_tensors) > 16 else torch.zeros_like(win_lbl)
+        agb = batch_tensors[18] if len(batch_tensors) > 18 else None
+        egb = batch_tensors[19] if len(batch_tensors) > 19 else None
+        partner_t = batch_tensors[20] if (use_v2 and len(batch_tensors) > 20) else None
 
-        policy_logits, q_win_logits = model(ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph)
-        pol_raw = F.cross_entropy(policy_logits, target, label_smoothing=label_smoothing, reduction="none")
+        if model.use_dual_global_ban and agb is not None and egb is not None:
+            policy_logits, q_win_logits = model(ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph, agb, egb)
+        else:
+            policy_logits, q_win_logits = model(ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph)
+
+        if use_v2:
+            pol_raw = compute_policy_step_loss(
+                policy_logits,
+                target,
+                mask,
+                partner_target=partner_t,
+                label_smoothing=label_smoothing,
+            )
+        else:
+            pol_raw = F.cross_entropy(policy_logits, target, label_smoothing=label_smoothing, reduction="none")
         pol_loss = (pol_raw * sw_pol).sum() / torch.clamp(sw_pol.sum(), min=1e-5)
 
         chosen_q = q_win_logits.gather(1, target.unsqueeze(1)).squeeze(1)
         if elo_alpha_param is not None:
             eff_elo_alpha = F.softplus(elo_alpha_param)
             chosen_q = chosen_q + eff_elo_alpha * elo_diff
+        if side_bias_param is not None:
+            # mctx[:, 3] is 0.0 for Blue, 1.0 for Red -> +1 for Blue, -1 for Red
+            chosen_q = chosen_q + side_bias_param * (1.0 - 2.0 * mctx[:, 3])
         win_raw = F.binary_cross_entropy_with_logits(chosen_q, win_lbl, reduction="none")
         win_loss = (win_raw * sw_win).sum() / torch.clamp(sw_win.sum(), min=1e-5)
         return policy_logits, pol_loss + win_loss_weight * win_loss, sw_pol, target
@@ -1903,6 +2252,8 @@ def main():
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             if elo_alpha_param is not None:
                 torch.nn.utils.clip_grad_norm_([elo_alpha_param], 1.0)
+            if side_bias_param is not None:
+                torch.nn.utils.clip_grad_norm_([side_bias_param], 1.0)
             optimizer.step()
 
             # Track unsmoothed cross-entropy on verified steps for apples-to-apples comparison with Val Loss
@@ -1928,7 +2279,7 @@ def main():
         marker = " *BEST*" if is_best else ""
         train_loss_display = train_pol_loss / max(1, train_n)
         elo_tag = f" | TermWin: {we.get('terminal_acc', 0.0):.1f}% (Brier={we.get('terminal_brier', 0.0):.4f})"
-        if args.elo_deconfound:
+        if args.elo_deconfound or use_elo_deconfound:
             elo_tag += f" | +Elo: {we.get('draft_plus_elo_acc', 0.0):.1f}% (a={cur_elo_alpha:.2f})"
         print(
             f"  Epoch {epoch:02d}/{epochs:02d} ({time.time() - ep_start:.1f}s) | Pol Loss: {train_loss_display:.4f} | "
@@ -1980,7 +2331,25 @@ def main():
                 print(f"  Early stopping triggered at epoch {epoch} (best Val Loss: {best_val_loss:.4f})", flush=True)
                 break
 
-    if best_metrics is None:
+    out_model_path = args.output_model_path or (MODEL_DIR / "sota_draft_gnn_transformer.pt")
+    if out_model_path.exists() and (model.use_cross_value_head or model.use_anti_sym_value):
+        best_ckpt = torch.load(out_model_path, map_location=device, weights_only=False)
+        model.load_state_dict(best_ckpt["model_state_dict"])
+        best_scale, cal_brier = calibrate_value_head_temperature(model, val_loader, device)
+        print(
+            f"Calibrated Value Head temperature: win_logit_scale={best_scale:.2f} -> Term Brier={cal_brier:.4f}",
+            flush=True,
+        )
+        _, best_metrics, best_win_acc = evaluate_sota_model(
+            model,
+            val_loader,
+            device,
+            elo_alpha=float(F.softplus(elo_alpha_param).item()) if elo_alpha_param is not None else 0.0,
+        )
+        best_ckpt["model_state_dict"] = model.state_dict()
+        best_ckpt["val_win_acc"] = best_win_acc
+        torch.save(best_ckpt, out_model_path)
+    elif best_metrics is None:
         _, best_metrics, best_win_acc = evaluate_sota_model(
             model,
             val_loader,
@@ -1998,9 +2367,10 @@ def main():
     ]:
         m = best_metrics[k]
         tot = max(1, m["total"])
+        set_tag = f" | Set-Top1: {m['set_top1'] / tot * 100:5.2f}%" if "set_top1" in m else ""
         print(
             f"{label:28s} -> Top-1: {m['top1'] / tot * 100:5.2f}% | Top-3: {m['top3'] / tot * 100:5.2f}% | "
-            f"Top-5: {m['top5'] / tot * 100:5.2f}% | Top-10: {m['top10'] / tot * 100:5.2f}%",
+            f"Top-5: {m['top5'] / tot * 100:5.2f}% | Top-10: {m['top10'] / tot * 100:5.2f}%{set_tag}",
             flush=True,
         )
     we = best_metrics.get("win_eval", {})

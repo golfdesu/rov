@@ -48,6 +48,9 @@ try:
         GPUTensorBatcher,
         RoVDraftGNNTransformer,
         build_tensor_dataset,
+        calibrate_value_head_temperature,
+        compute_policy_step_loss,
+        compute_rolling_team_elo,
         evaluate_sota_model,
         load_sota_data_and_graphs,
     )
@@ -59,6 +62,9 @@ except ImportError:
         GPUTensorBatcher,
         RoVDraftGNNTransformer,
         build_tensor_dataset,
+        calibrate_value_head_temperature,
+        compute_policy_step_loss,
+        compute_rolling_team_elo,
         evaluate_sota_model,
         load_sota_data_and_graphs,
     )
@@ -131,6 +137,11 @@ def parse_args():
         action="store_true",
         help="Disable Global Ban pool context embeddings in Transformer",
     )
+    parser.add_argument(
+        "--legacy-v1",
+        action="store_true",
+        help="Run legacy v1 HPO search instead of SOTA v2",
+    )
     return parser.parse_args()
 
 
@@ -157,6 +168,7 @@ def main():
             logging.getLogger("mlflow").setLevel(logging.ERROR)
             HAS_MLFLOW = False
 
+    use_v2 = not args.legacy_v1
     use_global_ban_ctx = not args.no_global_ban_context
     t0 = time.time()
     (
@@ -171,9 +183,10 @@ def main():
         val_games,
     ) = load_sota_data_and_graphs(args.dataset_path, recency_half_life=args.recency_half_life)
 
+    team_elo_lookup = compute_rolling_team_elo() if use_v2 else None
     print(
         f"Pre-building and caching 1x and 2x datasets (feat_dim={hero_features.shape[1]}, "
-        f"half_life={args.recency_half_life:.0f}d, gb_ctx={use_global_ban_ctx})...",
+        f"half_life={args.recency_half_life:.0f}d, gb_ctx={use_global_ban_ctx}, v2={use_v2})...",
         flush=True,
     )
     train_ds_1x = build_tensor_dataset(
@@ -182,6 +195,7 @@ def main():
         lane_probs,
         priority_scores,
         augment_factor=1,
+        team_elo_lookup=team_elo_lookup,
         recency_half_life=args.recency_half_life,
     )
     train_ds_2x = build_tensor_dataset(
@@ -190,6 +204,7 @@ def main():
         lane_probs,
         priority_scores,
         augment_factor=2,
+        team_elo_lookup=team_elo_lookup,
         recency_half_life=args.recency_half_life,
     )
     val_ds = build_tensor_dataset(
@@ -198,6 +213,7 @@ def main():
         lane_probs,
         priority_scores,
         augment_factor=1,
+        team_elo_lookup=team_elo_lookup,
         recency_half_life=args.recency_half_life,
     )
 
@@ -242,7 +258,11 @@ def main():
         nhead = trial.suggest_categorical("nhead", [args.nhead])
         num_layers = trial.suggest_categorical("num_layers", [args.num_layers])
         dropout = trial.suggest_float("dropout", 0.12, 0.45)
-        neural_scale = trial.suggest_float("neural_scale", 0.25, 1.35)
+        neural_scale = (
+            trial.suggest_float("neural_scale", 0.40, 2.20)
+            if use_v2
+            else trial.suggest_float("neural_scale", 0.25, 1.35)
+        )
         lr = trial.suggest_float("lr", 4e-4, 3.5e-3, log=True)
         weight_decay = trial.suggest_float("weight_decay", 2e-4, 5e-2, log=True)
         label_smoothing = trial.suggest_float("label_smoothing", 0.0, 0.12)
@@ -260,6 +280,15 @@ def main():
             "neural_scale": neural_scale,
             "use_global_ban_context": use_global_ban_ctx,
         }
+        if use_v2:
+            model_config.update(
+                {
+                    "max_neural_temp": 3.0,
+                    "use_ban_unlock_edges": True,
+                    "use_dual_global_ban": True,
+                    "use_anti_sym_value": True,
+                }
+            )
         model = RoVDraftGNNTransformer(
             num_heroes=len(hero_names),
             hero_features=hero_features,
@@ -278,18 +307,64 @@ def main():
             except Exception as e:
                 print(f"Warning: MLflow start_run error on trial {trial.number}: {e}", flush=True)
 
+        elo_alpha_param = torch.nn.Parameter(torch.tensor(0.5, dtype=torch.float32, device=device)) if use_v2 else None
+        side_bias_param = torch.nn.Parameter(torch.tensor(0.0, dtype=torch.float32, device=device)) if use_v2 else None
+        no_decay_keys = ("neural_temp", "adv_scale", "edge_scale", "w_ban_edges", "w_pinch", "win_edge_scale")
+        no_decay_params = [
+            p for n, p in model.named_parameters() if any(k in n for k in no_decay_keys) and p.requires_grad
+        ]
+        if elo_alpha_param is not None:
+            no_decay_params.append(elo_alpha_param)
+        if side_bias_param is not None:
+            no_decay_params.append(side_bias_param)
         param_groups = [
             {
-                "params": [p for n, p in model.named_parameters() if "neural_temp" not in n and p.requires_grad],
+                "params": [
+                    p for n, p in model.named_parameters() if not any(k in n for k in no_decay_keys) and p.requires_grad
+                ],
                 "weight_decay": weight_decay,
             },
             {
-                "params": [p for n, p in model.named_parameters() if "neural_temp" in n and p.requires_grad],
+                "params": no_decay_params,
                 "weight_decay": 0.0,
             },
         ]
         optimizer = torch.optim.AdamW([g for g in param_groups if g["params"]], lr=lr)
         scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.trial_epochs)
+
+        def _trial_forward_and_loss(batch_tensors):
+            ap, ep_v, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph, target, win_lbl = batch_tensors[:14]
+            sw_pol = batch_tensors[14] if len(batch_tensors) > 14 else torch.ones_like(win_lbl)
+            sw_win = batch_tensors[15] if len(batch_tensors) > 15 else sw_pol
+            elo_diff = batch_tensors[16] if len(batch_tensors) > 16 else torch.zeros_like(win_lbl)
+            agb = batch_tensors[18] if len(batch_tensors) > 18 else None
+            egb = batch_tensors[19] if len(batch_tensors) > 19 else None
+            partner_t = batch_tensors[20] if (use_v2 and len(batch_tensors) > 20) else None
+
+            if model.use_dual_global_ban and agb is not None and egb is not None:
+                policy_logits, q_win_logits = model(ap, ep_v, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph, agb, egb)
+            else:
+                policy_logits, q_win_logits = model(ap, ep_v, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph)
+
+            if use_v2:
+                pol_raw = compute_policy_step_loss(
+                    policy_logits,
+                    target,
+                    mask,
+                    partner_target=partner_t,
+                    label_smoothing=label_smoothing,
+                )
+            else:
+                pol_raw = F.cross_entropy(policy_logits, target, label_smoothing=label_smoothing, reduction="none")
+            pol_loss = (pol_raw * sw_pol).sum() / torch.clamp(sw_pol.sum(), min=1e-5)
+            chosen_q = q_win_logits.gather(1, target.unsqueeze(1)).squeeze(1)
+            if elo_alpha_param is not None:
+                chosen_q = chosen_q + F.softplus(elo_alpha_param) * elo_diff
+            if side_bias_param is not None:
+                chosen_q = chosen_q + side_bias_param * (1.0 - 2.0 * mctx[:, 3])
+            win_raw = F.binary_cross_entropy_with_logits(chosen_q, win_lbl, reduction="none")
+            win_loss = (win_raw * sw_win).sum() / torch.clamp(sw_win.sum(), min=1e-5)
+            return policy_logits, pol_loss + win_loss_weight * win_loss, sw_pol, target
 
         best_trial_loss = float("inf")
         best_trial_train_loss = float("inf")
@@ -305,33 +380,20 @@ def main():
             for batch in train_loader:
                 if batch[0].device != device:
                     batch = [x.to(device, non_blocking=True) for x in batch]
-                ap, ep_v, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph, target, win_lbl = batch[:14]
-                sw_pol = batch[14] if len(batch) > 14 else torch.ones_like(win_lbl)
-                sw_win = batch[15] if len(batch) > 15 else sw_pol
                 optimizer.zero_grad(set_to_none=True)
 
                 if use_amp:
                     with torch.amp.autocast("cuda", dtype=torch.bfloat16):
-                        policy_logits, q_win_logits = model(ap, ep_v, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph)
-                        pol_raw = F.cross_entropy(
-                            policy_logits, target, label_smoothing=label_smoothing, reduction="none"
-                        )
-                        pol_loss = (pol_raw * sw_pol).sum() / torch.clamp(sw_pol.sum(), min=1e-5)
-                        chosen_q = q_win_logits.gather(1, target.unsqueeze(1)).squeeze(1)
-                        win_raw = F.binary_cross_entropy_with_logits(chosen_q, win_lbl, reduction="none")
-                        win_loss = (win_raw * sw_win).sum() / torch.clamp(sw_win.sum(), min=1e-5)
-                        loss = pol_loss + win_loss_weight * win_loss
+                        policy_logits, loss, sw_pol, target = _trial_forward_and_loss(batch)
                 else:
-                    policy_logits, q_win_logits = model(ap, ep_v, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph)
-                    pol_raw = F.cross_entropy(policy_logits, target, label_smoothing=label_smoothing, reduction="none")
-                    pol_loss = (pol_raw * sw_pol).sum() / torch.clamp(sw_pol.sum(), min=1e-5)
-                    chosen_q = q_win_logits.gather(1, target.unsqueeze(1)).squeeze(1)
-                    win_raw = F.binary_cross_entropy_with_logits(chosen_q, win_lbl, reduction="none")
-                    win_loss = (win_raw * sw_win).sum() / torch.clamp(sw_win.sum(), min=1e-5)
-                    loss = pol_loss + win_loss_weight * win_loss
+                    policy_logits, loss, sw_pol, target = _trial_forward_and_loss(batch)
 
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                if elo_alpha_param is not None:
+                    torch.nn.utils.clip_grad_norm_([elo_alpha_param], 1.0)
+                if side_bias_param is not None:
+                    torch.nn.utils.clip_grad_norm_([side_bias_param], 1.0)
                 optimizer.step()
 
                 # Track cross-entropy on verified steps for apples-to-apples comparison with Val Loss
@@ -344,7 +406,8 @@ def main():
 
             scheduler.step()
             cur_train_ce = ep_train_loss / max(1, ep_train_n)
-            val_loss, val_metrics, val_win_acc = evaluate_sota_model(model, val_loader, device)
+            cur_elo_alpha = float(F.softplus(elo_alpha_param).item()) if elo_alpha_param is not None else 0.0
+            val_loss, val_metrics, val_win_acc = evaluate_sota_model(model, val_loader, device, elo_alpha=cur_elo_alpha)
 
             if HAS_MLFLOW:
                 try:
@@ -534,6 +597,11 @@ def main():
         "use_global_ban_context": use_global_ban_ctx,
         "recency_half_life": args.recency_half_life,
         "hero_feat_dim": int(hero_features.shape[1]),
+        "max_neural_temp": 3.0 if use_v2 else 1.5,
+        "use_ban_unlock_edges": use_v2,
+        "use_dual_global_ban": use_v2,
+        "use_anti_sym_value": use_v2,
+        "elo_deconfound": use_v2,
     }
     top5_path = args.output_top5 or (BEST_PARAMS_DIR / "sota_rov_top5_trials.json")
     with open(top5_path, "w", encoding="utf-8") as f:
@@ -566,6 +634,25 @@ def main():
     print(f"Saved best hyperparameters to: {best_params_path}", flush=True)
 
     if global_best["state_dict"] is not None:
+        if use_v2 and global_best["model_config"] is not None:
+            cal_model = RoVDraftGNNTransformer(
+                num_heroes=len(hero_names),
+                hero_features=hero_features,
+                lane_probs=lane_probs,
+                graphs=graphs,
+                priors=priors,
+                **global_best["model_config"],
+            ).to(device)
+            cal_model.load_state_dict(global_best["state_dict"])
+            best_scale, cal_brier = calibrate_value_head_temperature(cal_model, val_loader, device)
+            print(
+                f"Calibrated Best HPO Value Head: win_logit_scale={best_scale:.2f} -> Term Brier={cal_brier:.4f}",
+                flush=True,
+            )
+            _, cal_metrics, cal_win = evaluate_sota_model(cal_model, val_loader, device)
+            global_best["state_dict"] = cal_model.state_dict()
+            global_best["val_metrics"] = cal_metrics
+            global_best["val_win_acc"] = cal_win
         ckpt = {
             "architecture": "RoVDraftGNNTransformer",
             "model_config": global_best["model_config"],

@@ -222,6 +222,14 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 - [ ] **Referral Program:** Invite friends via referral links to grant +7 free Pro days to both the referrer and invitee upon signup/verification.
 
 ### Draft Intelligence & Coach Analytics
+- [ ] **Live Ranked Pick Assistant (dev preview):** The `/rank` playmat displays three recommended hero cards above two rows with fixed lane slots. The player's chosen lane is reserved in the allied row. The preview reuses saved Hero Pools and supports local comfort picks by lane.
+  - **Inputs:** Choose the lane you plan to play and enter up to five opponents and four allies already picked, in any order. Three options appear as soon as a lane is selected. Ally picks can surface combinations or help fill missing damage or engage. Both 6-ban and 10-ban lobbies can use the flow with zero ban entries.
+  - **First and early picks:** Prioritize heroes with few unfavorable matchups and low risk of being heavily countered by plausible picks that the opponent can still make. With zero known opponents, rank entirely on early-pick safety for the selected lane.
+  - **Later and last picks:** As more opponents are entered, give their known matchups more weight and recommend heroes that can handle the revealed lineup. Consider plausible lane assignments for flex picks. With all five opponents known, evaluate the full opposing lineup. Exclude entered enemy heroes from the recommendations.
+  - **Unavailable hero:** Let the player tap a suggested hero to hide it for the current match if it was banned or picked. Surface the next option immediately.
+  - **Recommendation details:** Show one short reason per hero, such as a safe early pick or a favorable matchup against a revealed opponent.
+  - **Mobile test target:** Aim for about five seconds on the same phone, measured from switching out of RoV through reading the advice, returning to the game, and locking the pick. A physical-phone test remains pending. Measure zero, partial, and full entry separately. The previous full 10-ban prototype is available as an [archived reference](archive/ranked_10_ban_mode/RANKED_MODE_BACKUP.md).
+  - **Follow-up:** Generate a personalized pre-queue cheat sheet with lane defaults, backup heroes, and matchups from the player's saved comfort picks.
 - [x] **Post-Draft Game Plan, Phase 1 (dev):** Finishing step 18 opens the Game Plan in place of the hero grid so teams can read it before saving. Blue and Red views show separate plans. Undo restores the hero grid. `POST /draft/game-plan` runs locally on the backend using the hero skill catalog and the existing 130-hero draft graph. It covers early, mid, and late tempo, teamfight approach, up to two synergy combos, lane matchups, and counterplay or item advice.
 - [x] **Optional Pro Coach Brief, Phase 2 (dev):** The Game Plan can request a short Gemini brief by button. Eligible users get 15 provider attempts per UTC day, or 25 on Business. A 20-second cooldown and a 500-attempt global daily cap apply to uncached requests. The cache accounts for lineups, evaluated facts, side, language, model, and prompt version. The regular Game Plan is available when Gemini is disabled or unavailable. Set a server-side key in `.env` using the values in `env.example` to enable the brief.
 - [ ] **Team Comp Radar / Win Condition Bar:** Side-by-side indicators on the Draft Board for early/mid/late power curve, engage, waveclear, physical vs magic damage split, and CC density.
@@ -236,7 +244,6 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 - [ ] **Discord Bot Integration:** Slash commands (`/draft`, `/counter`, `/meta`) and automatic post-match scrim summary embeds pushed to team Discord channels.
 
 ### Planned — On Hold (Pending UX / Data Blockers)
-- [ ] **Ranked Draft Mode (6-Ban / 10-Ban):** Requested directly via user feedback (`"ทำโหมด rank หน่อย"`). *Blocker: designing an intuitive UX flow for simultaneous/blind bans and ranked pick order.* Ref: [`docs/archive/ranked_10_ban_mode/RANKED_MODE_BACKUP.md`](archive/ranked_10_ban_mode/RANKED_MODE_BACKUP.md).
 - [ ] **Auto-Import Draft from In-Game Screenshot (OCR/Vision):** Auto-extract all 8 bans + 10 picks into saved scrim history. *Blocker: collecting in-game Ban/Pick screenshots across device aspect ratios.* Ref: Section 12 & [`docs/archive/screenshot_draft_import/SCREENSHOT_IMPORT_BACKUP.md`](archive/screenshot_draft_import/SCREENSHOT_IMPORT_BACKUP.md).
 
 ---

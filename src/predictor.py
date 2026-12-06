@@ -4,6 +4,7 @@ import os
 import re
 import threading
 from collections import OrderedDict
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal, NamedTuple
 
@@ -16,6 +17,8 @@ from src.schemas import (
     DraftPredictionResponse,
     DraftStateRequest,
     HeroRecommendation,
+    RankedPredictRequest,
+    RankedPredictResponse,
 )
 from src.search.draft_mcts import (
     DraftMinimaxSearch,
@@ -122,6 +125,7 @@ class RoVDraftPredictor:
         if set_active:
             self.inference_model = torch_model
             self.inference_backend = "torch"
+            self.use_dual_global_ban = bool(getattr(torch_model, "use_dual_global_ban", False))
 
     def __init__(self, model_path: Path | str | None = None):
         default_onnx = config.paths.sota_model_path.with_suffix(".onnx")
@@ -180,6 +184,7 @@ class RoVDraftPredictor:
                     self.onnx_model = OnnxDraftModel(onnx_path, num_threads=ort_threads)
                     self.inference_model = self.onnx_model
                     self.inference_backend = "onnx"
+                    self.use_dual_global_ban = bool(self.onnx_model.use_dual_global_ban)
                     loaded_onnx = True
                 except Exception:
                     if backend == "onnx":
@@ -462,6 +467,15 @@ class RoVDraftPredictor:
     def draft_lane_probability(self, hero: str, lane: str) -> float:
         return float(self._lane_probs[self.hero_to_id[hero], _LANE_INDEX[lane]])
 
+    @cached_property
+    def _ranked_scorer(self):
+        from src.ranked_assistant import RankedScorer
+
+        return RankedScorer(self)
+
+    def predict_ranked(self, req: RankedPredictRequest) -> RankedPredictResponse:
+        return self._ranked_scorer.predict(req)
+
     def _model_input(
         self,
         ally_picks: list[str],
@@ -475,6 +489,8 @@ class RoVDraftPredictor:
         phase: int,
         league: str = "GLOBAL",
         step_idx: int | None = None,
+        ally_global_bans: list[str] | None = None,
+        enemy_global_bans: list[str] | None = None,
     ) -> ModelInput:
         """Encodes one draft position from the acting team's point of view."""
         if step_idx is None:
@@ -491,6 +507,8 @@ class RoVDraftPredictor:
             *get_league_vector(league),
         )
         ids = self.hero_to_id
+        ally_gb_src = global_bans if ally_global_bans is None else ally_global_bans
+        enemy_gb_src = global_bans if enemy_global_bans is None else enemy_global_bans
         return ModelInput(
             [ids[h] for h in ally_picks],
             [ids[h] for h in enemy_picks],
@@ -500,6 +518,8 @@ class RoVDraftPredictor:
             meta,
             int(is_pick),
             phase,
+            ally_global_bans=[ids[h] for h in ally_gb_src],
+            enemy_global_bans=[ids[h] for h in enemy_gb_src],
         )
 
     def _build_hero_recommendation(
@@ -593,6 +613,7 @@ class RoVDraftPredictor:
         sim_picks: list[str],
         global_bans: list[str],
         league: str = "GLOBAL",
+        opp_global_bans: list[str] | None = None,
     ) -> ModelInput:
         return self._model_input(
             sim_picks,
@@ -604,6 +625,8 @@ class RoVDraftPredictor:
             is_red=team.side == "red",
             phase=1 if len(sim_picks) < 3 else 2,
             league=league,
+            ally_global_bans=global_bans,
+            enemy_global_bans=opp_global_bans,
         )
 
     def _next_ban_input(
@@ -611,6 +634,7 @@ class RoVDraftPredictor:
         team: TeamDraft,
         global_bans: list[str],
         league: str = "GLOBAL",
+        own_global_bans: list[str] | None = None,
     ) -> ModelInput:
         return self._model_input(
             team.picks,
@@ -622,6 +646,8 @@ class RoVDraftPredictor:
             is_red=team.side == "red",
             phase=1 if len(team.bans) < 2 else 2,
             league=league,
+            ally_global_bans=own_global_bans,
+            enemy_global_bans=global_bans,
         )
 
     def _resolve_pick_lanes(self, raw_lanes: dict[str, str], valid_picks: set[str]) -> dict[str, str]:
@@ -976,7 +1002,14 @@ class RoVDraftPredictor:
             forecasts[f"{t.side}_next_bans"] = []
             if self._next_ban_slots(t, max_slots):
                 opp_side = "red" if t.side == "blue" else "blue"
-                inputs.append(self._next_ban_input(t, gb_by_side.get(opp_side, []), league=league))
+                inputs.append(
+                    self._next_ban_input(
+                        t,
+                        gb_by_side.get(opp_side, []),
+                        league=league,
+                        own_global_bans=gb_by_side.get(t.side, []),
+                    )
+                )
                 jobs.append(("ban", t))
         main_arrays: tuple[np.ndarray, ...] | None = None
         main_probs = main_win = np.empty(0)
@@ -986,14 +1019,25 @@ class RoVDraftPredictor:
                 if rank == 1:
                     forecasts[f"{t.side}_next_picks"] = []
                 if pick_slots[t.side] >= rank:
+                    opp_side = "red" if t.side == "blue" else "blue"
                     inputs.append(
-                        self._next_pick_input(t, sim_picks[t.side], gb_by_side.get(t.side, []), league=league)
+                        self._next_pick_input(
+                            t,
+                            sim_picks[t.side],
+                            gb_by_side.get(t.side, []),
+                            league=league,
+                            opp_global_bans=gb_by_side.get(opp_side, []),
+                        )
                     )
                     jobs.append(("pick", t))
             if not inputs:
                 break
 
-            arrays = encode_batch(inputs, len(self.hero_names))
+            arrays = encode_batch(
+                inputs,
+                len(self.hero_names),
+                dual_global_ban=getattr(self, "use_dual_global_ban", False),
+            )
             probs, win = run_model(self.inference_model, arrays, self.device)
             ap, ep, unavail = arrays[0], arrays[1], arrays[4]
 
@@ -1154,6 +1198,8 @@ class RoVDraftPredictor:
             acting_gb = red_effective_gb if req.side == "blue" else blue_effective_gb
         else:  # pick mode: unavailable to pick are acting team's used heroes
             acting_gb = blue_effective_gb if req.side == "blue" else red_effective_gb
+        ally_gb_all = blue_effective_gb if req.side == "blue" else red_effective_gb
+        enemy_gb_all = red_effective_gb if req.side == "blue" else blue_effective_gb
 
         if req.side == "blue":
             blue_picks, red_picks = ally_picks, enemy_picks
@@ -1191,6 +1237,8 @@ class RoVDraftPredictor:
             phase=req.phase,
             league=req.league,
             step_idx=step_idx,
+            ally_global_bans=ally_gb_all,
+            enemy_global_bans=enemy_gb_all,
         )
         arrays, probs, win_probs, forecasts = self._evaluate_with_forecasts(
             main_input,
@@ -1216,8 +1264,14 @@ class RoVDraftPredictor:
                 phase=2,
                 league=req.league,
                 step_idx=17,
+                ally_global_bans=red_effective_gb,
+                enemy_global_bans=blue_effective_gb,
             )
-            step17_arrays = encode_batch([step17_input], len(self.hero_names))
+            step17_arrays = encode_batch(
+                [step17_input],
+                len(self.hero_names),
+                dual_global_ban=getattr(self, "use_dual_global_ban", False),
+            )
             _, step17_win = run_model(self.inference_model, step17_arrays, self.device)
             red_final_win = float(step17_win[0, self.hero_to_id[red_picks[4]]])
             acting_final_win = (1.0 - red_final_win) if req.side == "blue" else red_final_win

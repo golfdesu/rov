@@ -259560,5 +259560,389 @@
       "Fennik",
       "Thane"
     ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Swiss Stage",
+    "date": "Dec 6, 2026 - 13:00",
+    "bestof": 3,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "18:26",
+    "blue_team": "KOG",
+    "red_team": "SGP",
+    "blue_win": 1,
+    "blue_bans": [
+      "Dolia",
+      "Sinestrea",
+      "Nakroth",
+      "Zephys"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Florentino",
+      "Maloch"
+    ],
+    "blue_picks": [
+      "Marja",
+      "Billow",
+      "Evita",
+      "Eland'orr",
+      "Wiro"
+    ],
+    "red_picks": [
+      "Mina",
+      "Zanis",
+      "Lorion",
+      "Valhein",
+      "Thane"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1139",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Swiss Stage",
+    "date": "Dec 6, 2026 - 13:00",
+    "bestof": 3,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "18:45",
+    "blue_team": "KOG",
+    "red_team": "SGP",
+    "blue_win": 1,
+    "blue_bans": [
+      "Eland'orr",
+      "Dolia",
+      "Baldum",
+      "TeeMee"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Valhein",
+      "Fennik"
+    ],
+    "blue_picks": [
+      "Ryoma",
+      "Keera",
+      "Annette",
+      "Edras",
+      "Maloch"
+    ],
+    "red_picks": [
+      "Riktor",
+      "Sinestrea",
+      "Evita",
+      "Marja",
+      "Roxie"
+    ],
+    "blue_global_bans": [
+      "Marja",
+      "Billow",
+      "Evita",
+      "Eland'orr",
+      "Wiro"
+    ],
+    "red_global_bans": [
+      "Mina",
+      "Zanis",
+      "Lorion",
+      "Valhein",
+      "Thane"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Swiss Stage",
+    "date": "Dec 6, 2026 - 15:00",
+    "bestof": 3,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "14:17",
+    "blue_team": "TEN",
+    "red_team": "FS",
+    "blue_win": 0,
+    "blue_bans": [
+      "Y'bneth",
+      "Evita",
+      "Marja",
+      "Florentino"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Stuart",
+      "Valhein"
+    ],
+    "blue_picks": [
+      "Taara",
+      "Astrid",
+      "Annette",
+      "Violet",
+      "Dolia"
+    ],
+    "red_picks": [
+      "Airi",
+      "Nakroth",
+      "Liliana",
+      "Eland'orr",
+      "Thane"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1140",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Swiss Stage",
+    "date": "Dec 6, 2026 - 15:00",
+    "bestof": 3,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "16:57",
+    "blue_team": "FS",
+    "red_team": "TEN",
+    "blue_win": 1,
+    "blue_bans": [
+      "Sinestrea",
+      "Alice",
+      "Eland'orr",
+      "Airi"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Dolia",
+      "Florentino",
+      "Zanis"
+    ],
+    "blue_picks": [
+      "Tamyn",
+      "Billow",
+      "Iggy",
+      "Violet",
+      "Y'bneth"
+    ],
+    "red_picks": [
+      "Skud",
+      "Nakroth",
+      "Evita",
+      "Maloch",
+      "TeeMee"
+    ],
+    "blue_global_bans": [
+      "Airi",
+      "Nakroth",
+      "Liliana",
+      "Eland'orr",
+      "Thane"
+    ],
+    "red_global_bans": [
+      "Taara",
+      "Astrid",
+      "Annette",
+      "Violet",
+      "Dolia"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Swiss Stage",
+    "date": "Dec 6, 2026 - 17:00",
+    "bestof": 3,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "11:31",
+    "blue_team": "DCG",
+    "red_team": "BOX",
+    "blue_win": 0,
+    "blue_bans": [
+      "Dolia",
+      "Sinestrea",
+      "Biron",
+      "Qi"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Alice",
+      "Lorion"
+    ],
+    "blue_picks": [
+      "Marja",
+      "Nakroth",
+      "Liliana",
+      "Violet",
+      "Y'bneth"
+    ],
+    "red_picks": [
+      "Ryoma",
+      "Billow",
+      "Evita",
+      "Eland'orr",
+      "Wiro"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1141",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Swiss Stage",
+    "date": "Dec 6, 2026 - 17:00",
+    "bestof": 3,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "16:59",
+    "blue_team": "DCG",
+    "red_team": "BOX",
+    "blue_win": 0,
+    "blue_bans": [
+      "Sinestrea",
+      "Marja",
+      "Florentino",
+      "Airi"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Maloch",
+      "Billow"
+    ],
+    "blue_picks": [
+      "Biron",
+      "Astrid",
+      "Annette",
+      "Eland'orr",
+      "Dolia"
+    ],
+    "red_picks": [
+      "Qi",
+      "Nakroth",
+      "Lorion",
+      "Valhein",
+      "Y'bneth"
+    ],
+    "blue_global_bans": [
+      "Marja",
+      "Nakroth",
+      "Liliana",
+      "Violet",
+      "Y'bneth"
+    ],
+    "red_global_bans": [
+      "Ryoma",
+      "Billow",
+      "Evita",
+      "Eland'orr",
+      "Wiro"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Swiss Stage",
+    "date": "Dec 6, 2026 - 19:00",
+    "bestof": 3,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "21:37",
+    "blue_team": "BMG",
+    "red_team": "SLX",
+    "blue_win": 1,
+    "blue_bans": [
+      "Dolia",
+      "Sinestrea",
+      "Marja",
+      "Florentino"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Zanis",
+      "Eland'orr"
+    ],
+    "blue_picks": [
+      "Biron",
+      "Billow",
+      "Evita",
+      "Violet",
+      "Y'bneth"
+    ],
+    "red_picks": [
+      "Qi",
+      "Edras",
+      "Lorion",
+      "Flowborn (Marksman)",
+      "Maloch"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Swiss_Stage_S1142",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Swiss Stage",
+    "date": "Dec 6, 2026 - 19:00",
+    "bestof": 3,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "14:42",
+    "blue_team": "BMG",
+    "red_team": "SLX",
+    "blue_win": 1,
+    "blue_bans": [
+      "Y'bneth",
+      "Dolia",
+      "Ryoma",
+      "Mina"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Lorion",
+      "Alice"
+    ],
+    "blue_picks": [
+      "Marja",
+      "Zephys",
+      "Annette",
+      "Valhein",
+      "Baldum"
+    ],
+    "red_picks": [
+      "Biron",
+      "Eland'orr",
+      "Evita",
+      "Fennik",
+      "Wiro"
+    ],
+    "blue_global_bans": [
+      "Biron",
+      "Billow",
+      "Evita",
+      "Violet",
+      "Y'bneth"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Edras",
+      "Lorion",
+      "Flowborn (Marksman)",
+      "Maloch"
+    ]
   }
 ]
