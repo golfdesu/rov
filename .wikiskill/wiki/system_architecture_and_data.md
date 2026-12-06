@@ -21,11 +21,11 @@ All exact numerical game parameters in this repository come directly from the **
 | :--- | :--- | :--- |
 | `heroes_130_full.json` / `heroes_130_summary.csv` | Full hero catalog | **130 / 130 heroes** up to Evita (Oct 2026), Tamyn (Jul 2026), and Flowborn (Marksman & Mage) |
 | `hero_skills_full.json` | Structured skill attributes | **534 skills** (`>= 4` per hero) with numeric cooldown/mana arrays & scalings |
-| `matches_draft_full.json` | Historical pro match archive | **4,352 pro games** (RPL, APL, AIC, AOG, GCS from 2024–2026), 0 unmapped heroes |
-| `matches_training.json` | Curated SOTA training set | **3,535 games (2025–2026 only)**; all 817 games from 2024 excluded |
-| `true_pick_order.json` | Screenshot-verified pick sequences | **1,833 games** (100% of 2026 games; **51.9%** of training set) |
+| `matches_draft_full.json` | Historical pro match archive | **4,379 pro games** (RPL, APL, AIC, AOG, GCS from 2024–2026), 0 unmapped heroes |
+| `matches_training.json` | Curated SOTA training set | **3,562 games (2025–2026 only)**; all 817 games from 2024 excluded |
+| `true_pick_order.json` | Screenshot-verified pick sequences | **1,860 games** (100% of 2026 games; **52.2%** of training set) |
 | `hero_draft_stats.csv` | Meta rates & lane distributions | 5-lane distributions, pick/ban/win/presence rates |
-| `synergy_matrix.csv` / `counter_matrix.csv` | Pairwise graph edges | **2,538** ally synergy pairs & **6,140** enemy counter pairs |
+| `synergy_matrix.csv` / `counter_matrix.csv` | Pairwise graph edges | **2,561** ally synergy pairs & **6,200** enemy counter pairs |
 | `mechanical_matchups_130x130.csv` | 1v1 simulated combat matrix | **16,770** directional matchups (`8,385` pairs) across Lv.4, Lv.10, Lv.15 |
 | `counter_item_flips.csv` | Lv.15 item counter adaptations | **235** single-item matchup reversals |
 | `arcana.json` / `enchantments.json` | Rune & enchantment catalogs | **30** Tier-III Arcana & **33** Enchantments across 4 factions |

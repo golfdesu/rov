@@ -42,6 +42,14 @@ Turns broadcast draft screenshots into ground-truth pick order (`data/true_pick_
 
 ## 3. Workflow & Automated Pipeline
 
+### 3.0 Sync Latest Matches from Liquipedia First (MANDATORY)
+Before matching or ingesting any new screenshots, ALWAYS refresh the Liquipedia match archive and draft stats so newly played tournament games exist in `data/matches_draft_full.json`:
+```bash
+python src/scrape_matches.py
+python src/build_draft_stats.py
+```
+If the new screenshots belong to a new tournament/stage not yet listed in `TOURNAMENT_PAGES` inside `src/scrape_matches.py`, add that Liquipedia page first before scraping.
+
 ### 3.1 Automated Fast Ingestion (`scripts/process_draft_screenshots.py`)
 For batch processing new screenshots rapidly with Global Hungarian Bipartite Matching:
 1. Ensure the reference template bank is populated in `data/broadcast_templates/` (harvests median card portraits across AOG, APL, RPL, and GCS):
@@ -55,9 +63,16 @@ For batch processing new screenshots rapidly with Global Hungarian Bipartite Mat
    # Ingest, rename in-place (two-phase safe move), and record in data/true_pick_order.json
    python -m scripts.process_draft_screenshots data/draft_screenshots/2026_apl/swiss_stage --league apl
    ```
-   - Supported `--league` presets: `aog`, `rpl`, `gcs`, `apl`.
+   - Supported `--league` presets: `aog`, `rpl`, `gcs`, `apl`, `aic`.
    - Solves a **5 x 5 Hungarian assignment** (`scipy.optimize.linear_sum_assignment`) per team side and a **Global N x M Hungarian assignment** across the entire batch of screenshots against unrecorded candidate games in `data/matches_draft_full.json` (preventing duplicate game collisions).
-   - Emits a `[WARN] High single-slot L1 error (> 62.0)` alert whenever a slot portrait diverges from Liquipedia's candidate hero set (catching broadcast overlay operator glitches or unharvested skins).
+   - Emits a `[WARN] High single-slot L1 error (> 62.0)` alert whenever a slot portrait diverges from Liquipedia's candidate hero set (catching broadcast overlay operator glitches, new stage crop layouts, or unharvested skins). Always inspect `--dry-run` output (and visually verify images if gaps are negative or costs are abnormally high) before running ingestion.
+3. After updating `data/true_pick_order.json`, rebuild the curated training dataset and synchronize metadata + audits:
+   ```bash
+   python src/build_training_dataset.py --min-year 2025
+   python scripts/sync_metadata.py
+   python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py
+   pytest -q tests/test_data_integrity.py
+   ```
 
 ### 3.2 Manual / Diagnostic Fallback Steps
 1. **Find new images**: anything in `data/draft_screenshots/` (or a stage subfolder) not yet referenced by a `screenshot` field in `true_pick_order.json`.
@@ -101,12 +116,13 @@ For batch processing new screenshots rapidly with Global Hungarian Bipartite Mat
 ## 4. Guardrails
 
 - Use canonical Thai server hero names (`Mortos`, `Celica`, `Riktor`), not legacy Global/Liquipedia names (`Arthur`, `Brunhilda`, `Richter`).
-- `Flowborn (Marksman)` and `Flowborn (Mage)` share one portrait, so the image cannot tell them apart. Take the role from the Liquipedia record for that game (Mage is rare: 9 of 4,352 games).
+- `Flowborn (Marksman)` and `Flowborn (Mage)` share one portrait, so the image cannot tell them apart. Take the role from the Liquipedia record for that game (Mage is rare: 9 of 4,379 games).
 - **Reworked Azzen'Ka vs Default Taara Trap**:
   - Azzen'Ka has a remodeled female appearance (dark hair with purple fringe, tiara, purple eyes as shown in `frontend/public/avatars/Azzen_Ka.jpg`), NOT the old classic sand wraith.
   - Taara's default appearance is the full heavy steel/blue armor with horned helmet and glowing blue eyes (`frontend/public/avatars/Taara.jpg`).
   - Do NOT confuse the female face of reworked Azzen'Ka for Taara, nor Taara's default horned helmet for a wraith/monster.
 - Screenshot timestamps do not always follow game order. Always match each image by its 10-hero set (and on-screen game/team header when disambiguating), never by file order.
+- New tournament stages or team names may introduce different overlay crop dimensions (e.g., cropped bottom-bar AIC Swiss Stage screenshots) or unmapped `TEAM_CODES` (e.g., `BOOM ESPORTS VN -> boom`). Always inspect `--dry-run` output and verify `<teamA>_vs_<teamB>` stays anchored on Game 1 before moving files.
 - Broadcast overlay glitches (e.g., APL 2026 Wildcard `S281 G2` `ONE vs TIMELESS`, where the broadcast operator displayed banned/Game-1 heroes on Blue slots 2-5; or APL 2026 Swiss Stage `S258 G2` `BRU vs BMG`, where Blue B4 displayed Tel'Annas portrait but was Fennik in-game/Liquipedia, and Iggy wore a special cadet skin with cyan hair/cap), hero set mismatches, unreadable portraits, or ambiguous titles: stop and flag to the user instead of guessing. Never fill a slot by elimination unless the other 4 slots on that side are 100% certain and the set check passes.
 - Do not touch `data/vod_analytics/` (owner's paused WIP).
 - Retraining on true pick order is on hold until more games are collected; do not start it unless asked.

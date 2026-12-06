@@ -27,6 +27,51 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-06 11:42 (UTC+7) — Require Liquipedia Sync in `draft-screenshot-reader` Skill
+**Agent:** Antigravity CLI / Gemini 4 Hydrogen (Medium)
+
+### ✅ Completed Work
+- Added mandatory **Step 3.0 (`scrape_matches.py` + `build_draft_stats.py`)** and post-ingestion training/metadata sync (`build_training_dataset.py --min-year 2025`, `sync_metadata.py`, `audit_rov_data.py`, `test_data_integrity.py`) to `.agents/skills/draft-screenshot-reader/SKILL.md`.
+- Added `--league aic` preset listing and guardrails for new stage crop layouts / unmapped `TEAM_CODES` (e.g. `BOOM ESPORTS VN -> boom`) and Game 1 `<teamA>_vs_<teamB>` anchor verification.
+- Mirrored `.agents/skills/` to `.claude/skills/`.
+
+### 📁 Modified Files
+- `.agents/skills/draft-screenshot-reader/SKILL.md`
+- `.claude/skills/draft-screenshot-reader/SKILL.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- `pytest -q tests/test_skills_sync.py` (`2 passed`).
+
+### ⚠️ Open Issues / Important Notes
+- Local skill/doc update only (not committed/pushed).
+
+---
+
+## 📅 2026-12-06 11:36 (UTC+7) — Scrape AIC 2026 Swiss Stage & Ingest 27 True Pick Order Screenshots
+**Agent:** Antigravity CLI / Gemini 4 Hydrogen (Medium)
+
+### ✅ Completed Work
+- Scraped Liquipedia via `src/scrape_matches.py` and added **27 new draft games** from `Arena of Valor International Championship/2026/Swiss Stage` (`S1127`–`S1138`), bringing `data/matches_draft_full.json` to **4,379** total pro games.
+- Rebuilt recency-weighted hero draft stats, synergy matrix (`2,561` pairs), and counter matrix (`6,200` pairs) via `src/build_draft_stats.py`.
+- Matched, renamed (preserving Game 1 `<teamA>_vs_<teamB>` anchor), and filed all **27** new screenshots from `data/draft_screenshots/` into `data/draft_screenshots/2026_aic/swiss_stage/` via global Hungarian matching, and recorded all **27** chronological pick orders in `data/true_pick_order.json` (**1,860** total verified games).
+- Rebuilt `data/matches_training.json` via `src/build_training_dataset.py --min-year 2025` (**3,562** training games, **52.2%** True Pick Order coverage), synchronized metadata (`scripts/sync_metadata.py`), and mirrored `.agents/skills/` to `.claude/skills/`.
+
+### 📁 Modified Files
+- `data/matches_draft_full.json`, `data/matches_draft_flat.csv`, `data/matches_training.json`, `data/true_pick_order.json`
+- `data/hero_draft_stats.csv`, `data/synergy_matrix.csv`, `data/counter_matrix.csv`, `data/dataset_metadata.json`, `frontend/public/dataset_metadata.json`
+- `data/draft_screenshots/2026_aic/swiss_stage/*.png` (27 filed screenshots)
+- `AGENTS.md`, `README.md`, `docs/ARCHITECTURE_MAP.md`, `docs/COMPETITORS.md`, `.wikiskill/wiki/*.md`, `.agents/skills/*`, `.claude/skills/*`, `CHANGELOG.md`
+
+### 🧪 Verification
+- `python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py` passed (`130` heroes, `4,379` pro games, `1,860` true pick order games, `0` unmapped names).
+- `pytest -q tests/test_data_integrity.py` (`15 passed`), `pytest -q tests/test_skills_sync.py` (`2 passed`), and `python .wikiskill/skills/scripts/preflight_check.py` (`[OK] PREFLIGHT PASSED`) all passed.
+
+### ⚠️ Open Issues / Important Notes
+- Local dataset update only (not committed/pushed or deployed; predictor golden fixture regeneration/retraining not run).
+
+---
+
 ## 📅 2026-12-06 11:27 (UTC+7) — Game 7 New-Match Polish, Mobile ConfirmDialog Fix & 3-Agent QA Deploy (`0ae895a`)
 **Agent:** Antigravity CLI / Gemini 4 Neon (Medium)
 
