@@ -49,6 +49,7 @@ export function predictRanked(payload: {
   enemy_picks: readonly string[];
   enemy_pick_lanes: Readonly<Record<string, LaneKey>>;
   ally_picks: readonly string[];
+  ally_pick_lanes?: Readonly<Record<string, LaneKey>>;
   excluded_heroes: readonly string[];
   pool_heroes: readonly string[];
   pool_mode: RankedPoolMode;

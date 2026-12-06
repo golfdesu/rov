@@ -30,6 +30,7 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "กลาง": "Mid",
   "โรม": "Roam",
   "ตำแหน่ง": "Position",
+  "เลือกตำแหน่ง": "Choose position",
   "ตำแหน่งของคุณ": "Your position",
   "พิกต้นได้ แพ้ทางน้อย": "Safe early pick",
   "พิกต้นได้ · ชนะ {0}": "Safe pick · Beats {0}",

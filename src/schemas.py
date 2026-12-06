@@ -64,6 +64,7 @@ class RankedPredictRequest(BaseModel):
     enemy_picks: list[HeroStr] = Field(default_factory=list, max_length=5)
     enemy_pick_lanes: dict[HeroStr, LaneKey] = Field(default_factory=dict, max_length=5)
     ally_picks: list[HeroStr] = Field(default_factory=list, max_length=4)
+    ally_pick_lanes: dict[HeroStr, LaneKey] = Field(default_factory=dict, max_length=4)
     excluded_heroes: list[HeroStr] = Field(default_factory=list, max_length=40)
     pool_heroes: list[HeroStr] = Field(default_factory=list, max_length=60)
     pool_mode: Literal["off", "boost", "only"] = "boost"
@@ -76,13 +77,18 @@ class RankedPredictRequest(BaseModel):
             if "" in keys or len(keys) != len(heroes):
                 raise ValueError("Each Ranked hero list must contain distinct, non-empty names")
         enemy_keys = set(map(_canon_hero_key, self.enemy_picks))
-        if enemy_keys & set(map(_canon_hero_key, self.ally_picks)):
+        ally_keys = set(map(_canon_hero_key, self.ally_picks))
+        if enemy_keys & ally_keys:
             raise ValueError("A hero cannot be picked by both teams")
-        lane_heroes = set(map(_canon_hero_key, self.enemy_pick_lanes))
-        if len(lane_heroes) != len(self.enemy_pick_lanes) or not lane_heroes <= enemy_keys:
-            raise ValueError("Enemy lane assignments must refer to distinct picked heroes")
-        if len(set(self.enemy_pick_lanes.values())) != len(self.enemy_pick_lanes):
-            raise ValueError("Each enemy lane can hold only one hero")
+        for label, team_keys, lane_map in (
+            ("Enemy", enemy_keys, self.enemy_pick_lanes),
+            ("Ally", ally_keys, self.ally_pick_lanes),
+        ):
+            lane_heroes = set(map(_canon_hero_key, lane_map))
+            if len(lane_heroes) != len(lane_map) or not lane_heroes <= team_keys:
+                raise ValueError(f"{label} lane assignments must refer to distinct picked heroes")
+            if len(set(lane_map.values())) != len(lane_map):
+                raise ValueError(f"Each {label.lower()} lane can hold only one hero")
         return self
 
 

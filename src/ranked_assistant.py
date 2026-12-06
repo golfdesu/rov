@@ -162,6 +162,17 @@ class RankedScorer:
             return []
         return [int(i) for i in valid[np.argsort(-scores[valid], kind="stable")][:limit]]
 
+    def _resolve_locked_lanes(self, heroes: np.ndarray, lane_map: dict[str, str]) -> dict[int, int]:
+        if not lane_map or not len(heroes):
+            return {}
+        resolved_lanes = {
+            self.predictor.hero_to_id[canonical]: LANE_KEYS.index(lane_key)
+            for canonical, lane_key in zip(
+                self.predictor.resolve_heroes(list(lane_map)), lane_map.values(), strict=True
+            )
+        }
+        return {row: resolved_lanes[hero] for row, hero in enumerate(heroes) if hero in resolved_lanes}
+
     def predict(self, req: RankedPredictRequest) -> RankedPredictResponse:
         enemy = self._hero_ids(req.enemy_picks)
         ally = self._hero_ids(req.ally_picks)
@@ -178,13 +189,7 @@ class RankedScorer:
         viable = (lane_fit >= FLEX_MIN_LANE_PROB) | (self.primary == lane) | (in_pool & (req.pool_mode == "only"))
         candidates = np.flatnonzero(viable & ~unavailable)
 
-        enemy_lanes = {
-            self.predictor.hero_to_id[canonical]: LANE_KEYS.index(lane_key)
-            for canonical, lane_key in zip(
-                self.predictor.resolve_heroes(list(req.enemy_pick_lanes)), req.enemy_pick_lanes.values(), strict=True
-            )
-        }
-        locked_rows = {row: enemy_lanes[hero] for row, hero in enumerate(enemy) if hero in enemy_lanes}
+        locked_rows = self._resolve_locked_lanes(enemy, req.enemy_pick_lanes)
         marginals = _lane_marginals(self.lanes[enemy], locked_rows)
         open_lanes = np.clip(1 - marginals.sum(axis=0), 0, 1)
         known_weight = len(enemy) / 5
@@ -235,7 +240,13 @@ class RankedScorer:
         for locked_lane in explicit_locked_lanes:
             eff_open[locked_lane] = 0.0
         opp_meta_mask = (~unavailable) & self.meta_matchup_mask & ((self.lanes @ eff_open) >= 0.15)
-        ally_meta_mask = (~unavailable) & self.meta_matchup_mask
+        ally_locked_rows = self._resolve_locked_lanes(ally, req.ally_pick_lanes)
+        ally_marginals = _lane_marginals(self.lanes[ally], ally_locked_rows)
+        eff_ally_open = np.clip(1 - ally_marginals.sum(axis=0), 0, 1)
+        eff_ally_open[lane] = 0.0
+        for locked_lane in ally_locked_rows.values():
+            eff_ally_open[locked_lane] = 0.0
+        ally_meta_mask = (~unavailable) & self.meta_matchup_mask & ((self.lanes @ eff_ally_open) >= 0.15)
         not_self_base = np.arange(len(self.names))
 
         recommendations = []

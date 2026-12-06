@@ -373,8 +373,8 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
       const started = performance.now();
       void predictRanked({
         position, enemy_picks: enemyEntries.map(([hero]) => hero), enemy_pick_lanes: Object.fromEntries(enemyEntries),
-        ally_picks: allyEntries.map(([hero]) => hero), excluded_heroes: hidden,
-        pool_heroes: pool, pool_mode: mode, top_k: 8,
+        ally_picks: allyEntries.map(([hero]) => hero), ally_pick_lanes: Object.fromEntries(allyEntries),
+        excluded_heroes: hidden, pool_heroes: pool, pool_mode: mode, top_k: 8,
       }, controller.signal).then((prediction) => {
         if (controller.signal.aborted) return;
         if (import.meta.env.DEV) {
@@ -538,9 +538,10 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
       <h1 className="sr-only">{t("โหมดแร้งก์")}</h1>
       <div data-rank-controls className="flex min-w-0 shrink-0 flex-col gap-2 sm:gap-3 lg:flex-row-reverse lg:items-center lg:justify-between">
         <div className="flex min-w-0 shrink-0 items-center gap-1.5">
+          <span className="mr-auto min-w-0 truncate text-xs font-medium text-muted lg:hidden">{t("เลือกตำแหน่ง")}</span>
           <button type="button" disabled={heroes.length === 0} onClick={() => openPicker({ side: "pool" })}
             title={poolFallback ? t("ชุดฮีโร่ถนัดไม่ครบ จึงแสดงตัวสำรองเพิ่ม") : undefined}
-            className="mr-auto inline-flex min-h-8 min-w-0 items-center gap-1 border border-line bg-panel px-2 text-xs font-semibold text-muted hover:text-ink disabled:opacity-45 lg:mr-0">
+            className="inline-flex min-h-8 min-w-0 items-center gap-1 border border-line bg-panel px-2 text-xs font-semibold text-muted hover:text-ink disabled:opacity-45">
             <span className="truncate">{t("ฮีโร่ถนัด ({0})", pool.length)}</span>
             <span aria-hidden="true" className="text-dim">·</span>
             <span className="shrink-0 text-gold">{t(POOL_MODE_LABELS[mode])}</span>
@@ -553,7 +554,9 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
           </button>
         </div>
 
-        <div className="grid min-w-0 shrink-0 grid-cols-5 gap-1.5 lg:w-[460px] xl:w-[520px]" role="group" aria-label={t("ตำแหน่งของคุณ")}>
+        <div className="flex min-w-0 shrink-0 items-center gap-2">
+          <span className="hidden shrink-0 text-xs font-medium text-muted lg:inline">{t("เลือกตำแหน่ง")}</span>
+          <div className="grid min-w-0 flex-1 grid-cols-5 gap-1.5 lg:w-[460px] lg:flex-none xl:w-[520px]" role="group" aria-label={t("ตำแหน่งของคุณ")}>
           {LANE_CYCLE.map((lane) => (
             <button key={lane} type="button" aria-pressed={position === lane} onClick={() => selectPosition(lane)}
               aria-label={t(LANE_SHORT[lane].th)}
@@ -562,6 +565,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
               <span>{language === "en" ? LANE_SHORT[lane].en : t(POSITION_LABELS[lane])}</span>
             </button>
           ))}
+          </div>
         </div>
       </div>
 

@@ -486,6 +486,7 @@ class RoVDraftPredictor:
             tuple(sorted(req.enemy_picks)),
             tuple(sorted(req.enemy_pick_lanes.items())),
             tuple(sorted(req.ally_picks)),
+            tuple(sorted(req.ally_pick_lanes.items())),
             tuple(sorted(req.excluded_heroes)),
             tuple(sorted(req.pool_heroes)),
             req.pool_mode,
