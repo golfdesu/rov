@@ -1,3 +1,4 @@
+import { formatMatchCount } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
 import { LANE_SHORT } from "./draft";
 import { displayName } from "./heroNames";
@@ -80,7 +81,7 @@ export function buildScoutingReportPrintHtml({
   const totalSeries = isAll && allStats ? allStats.seriesCount : stats.seriesCount;
   const kpiCardsHtml = isAll && allStats
     ? `
-      <div class="kpi"><div class="kpi-lbl">${esc(t("ขอบเขตข้อมูล"))}</div><div class="kpi-val">${allStats.total} <small>(${allStats.seriesCount} ${esc(t("ซีรีส์"))})</small></div><div class="kpi-sub">${allStats.teamRows.length} ${esc(t("ทีม"))} · ${allStats.decided}/${allStats.total} ${esc(t("ลงผลแล้ว"))}</div></div>
+      <div class="kpi"><div class="kpi-lbl">${esc(t("ขอบเขตข้อมูล"))}</div><div class="kpi-val">${allStats.total} <small>(${esc(formatMatchCount(t, allStats.seriesCount))})</small></div><div class="kpi-sub">${allStats.teamRows.length} ${esc(t("ทีม"))} · ${allStats.decided}/${allStats.total} ${esc(t("ลงผลแล้ว"))}</div></div>
       <div class="kpi"><div class="kpi-lbl">Blue Side WR</div><div class="kpi-val blue">${pct(allStats.blueWins, allStats.decided)}</div><div class="kpi-sub">${allStats.blueWins}/${allStats.decided} ${allStats.blueCi ? `· CI [${allStats.blueCi[0].toFixed(0)}–${allStats.blueCi[1].toFixed(0)}%]` : ""}</div></div>
       <div class="kpi"><div class="kpi-lbl">Red Side WR</div><div class="kpi-val bad">${pct(allStats.redWins, allStats.decided)}</div><div class="kpi-sub">${allStats.redWins}/${allStats.decided} ${allStats.redCi ? `· CI [${allStats.redCi[0].toFixed(0)}–${allStats.redCi[1].toFixed(0)}%]` : ""}</div></div>
       <div class="kpi"><div class="kpi-lbl">${esc(t("คลังฮีโร่รวม"))}</div><div class="kpi-val">${allStats.uniqueHeroCount} <small>${esc(t("ตัว"))}</small></div><div class="kpi-sub">Eff ${allStats.effectiveHeroPool.toFixed(1)} · ${allStats.poolEvennessPct.toFixed(0)}% ${esc(t("กระจายใช้งาน"))}</div></div>
@@ -90,7 +91,7 @@ export function buildScoutingReportPrintHtml({
         const recent10 = stats.ewmaSeries.slice(-10);
         const rWins = recent10.filter((p) => p.win).length;
         return `
-      <div class="kpi"><div class="kpi-lbl">${esc(t("ขอบเขตข้อมูล"))}</div><div class="kpi-val">${stats.total} <small>(${stats.seriesCount} ${esc(t("ซีรีส์"))})</small></div><div class="kpi-sub"><strong class="${wrClass(stats.wins, stats.decided)}">${stats.wins}W-${stats.losses}L</strong> · ${stats.decided}/${stats.total} ${esc(t("ลงผลแล้ว"))}</div></div>
+      <div class="kpi"><div class="kpi-lbl">${esc(t("ขอบเขตข้อมูล"))}</div><div class="kpi-val">${stats.total} <small>(${esc(formatMatchCount(t, stats.seriesCount))})</small></div><div class="kpi-sub"><strong class="${wrClass(stats.wins, stats.decided)}">${stats.wins}W-${stats.losses}L</strong> · ${stats.decided}/${stats.total} ${esc(t("ลงผลแล้ว"))}</div></div>
       <div class="kpi"><div class="kpi-lbl">${esc(t("Win Rate รวม"))}</div><div class="kpi-val gold">${pct(stats.wins, stats.decided)}</div><div class="kpi-sub">${stats.overallCi ? `CI [${stats.overallCi[0].toFixed(1)}–${stats.overallCi[1].toFixed(1)}%]` : "—"}</div></div>
       <div class="kpi"><div class="kpi-lbl">${esc(t("แยกฝั่ง Blue / Red"))}</div><div class="kpi-val"><span class="blue">B ${pct(stats.blueWins, stats.blueDecided)}</span> · <span class="bad">R ${pct(stats.redWins, stats.redDecided)}</span></div><div class="kpi-sub">${stats.seriesWinProb ? `Bo5 ${stats.seriesWinProb.bo5Pct.toFixed(0)}% · Bo7 ${stats.seriesWinProb.bo7Pct.toFixed(0)}%` : `${stats.blueWins}/${stats.blueDecided} vs ${stats.redWins}/${stats.redDecided}`}</div></div>
       <div class="kpi"><div class="kpi-lbl">${esc(t("ฟอร์มช่วงหลัง"))}</div><div class="kpi-val ${stats.ewmaCurrentPct !== null && stats.ewmaCurrentPct >= 50 ? "good" : "bad"}">${stats.ewmaCurrentPct !== null ? `${stats.ewmaCurrentPct.toFixed(1)}%` : "—"}</div><div class="kpi-sub">${recent10.length > 0 ? `${rWins}/${recent10.length} ${esc(t("เกมล่าสุด"))}` : "—"}</div></div>
@@ -290,8 +291,8 @@ export function buildScoutingReportPrintHtml({
 
   // 11. H2H / Standings + Period Diff
   const standingsHtml = isAll && allStats
-    ? `<div class="card"><h3>${esc(t("อันดับผลงานแต่ละทีม"))}</h3><table><thead><tr><th>${esc(t("ทีม"))}</th><th class="num">${esc(t("เกม"))}</th><th class="num">W-L</th><th class="num">WR%</th><th class="num">Blue</th><th class="num">Red</th></tr></thead><tbody>${allStats.teamRows.map((r) => `<tr><td><strong>${esc(r.team)}</strong> <span class="muted">(${r.seriesCount}s)</span></td><td class="num">${r.games}</td><td class="num">${r.wins}-${r.losses}</td><td class="num ${wrClass(r.wins, r.decided)}"><strong>${pct(r.wins, r.decided)}</strong></td><td class="num">${pct(r.blueWins, r.blueDecided)}</td><td class="num">${pct(r.redWins, r.redDecided)}</td></tr>`).join("")}</tbody></table></div>`
-    : `<div class="card"><h3>${esc(t("สถิติเจอแต่ละทีม"))}</h3><table><thead><tr><th>${esc(t("คู่แข่ง"))}</th><th class="num">${esc(t("เกม"))}</th><th class="num">W-L</th><th class="num">WR%</th><th>${esc(t("ตัวที่เจอบ่อย"))}</th></tr></thead><tbody>${stats.opponentRows.map((r) => `<tr><td><strong>${esc(r.opponent)}</strong> <span class="muted">(${r.seriesCount}s)</span></td><td class="num">${r.games}</td><td class="num">${r.wins}-${r.losses}</td><td class="num ${wrClass(r.wins, r.wins + r.losses)}"><strong>${pct(r.wins, r.wins + r.losses)}</strong></td><td class="muted">${esc(r.topEnemies.map(([h]) => displayName(h)).join(", ") || "—")}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">—</td></tr>`}</tbody></table></div>`;
+    ? `<div class="card"><h3>${esc(t("อันดับผลงานแต่ละทีม"))}</h3><table><thead><tr><th>${esc(t("ทีม"))}</th><th class="num">${esc(t("เกม"))}</th><th class="num">W-L</th><th class="num">WR%</th><th class="num">Blue</th><th class="num">Red</th></tr></thead><tbody>${allStats.teamRows.map((r) => `<tr><td><strong>${esc(r.team)}</strong> <span class="muted">(${esc(formatMatchCount(t, r.seriesCount))})</span></td><td class="num">${r.games}</td><td class="num">${r.wins}-${r.losses}</td><td class="num ${wrClass(r.wins, r.decided)}"><strong>${pct(r.wins, r.decided)}</strong></td><td class="num">${pct(r.blueWins, r.blueDecided)}</td><td class="num">${pct(r.redWins, r.redDecided)}</td></tr>`).join("")}</tbody></table></div>`
+    : `<div class="card"><h3>${esc(t("สถิติเจอแต่ละทีม"))}</h3><table><thead><tr><th>${esc(t("คู่แข่ง"))}</th><th class="num">${esc(t("เกม"))}</th><th class="num">W-L</th><th class="num">WR%</th><th>${esc(t("ตัวที่เจอบ่อย"))}</th></tr></thead><tbody>${stats.opponentRows.map((r) => `<tr><td><strong>${esc(r.opponent)}</strong> <span class="muted">(${esc(formatMatchCount(t, r.seriesCount))})</span></td><td class="num">${r.games}</td><td class="num">${r.wins}-${r.losses}</td><td class="num ${wrClass(r.wins, r.wins + r.losses)}"><strong>${pct(r.wins, r.wins + r.losses)}</strong></td><td class="muted">${esc(r.topEnemies.map(([h]) => displayName(h)).join(", ") || "—")}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">—</td></tr>`}</tbody></table></div>`;
 
   const periodHtml = periodDiff && periodDiff.periodA.games > 0 && periodDiff.periodB.games > 0
     ? `<div class="card">
@@ -373,7 +374,7 @@ export function buildScoutingReportPrintHtml({
       <h1>${esc(reportTitle)}</h1>
     </div>
     <div class="doc-meta">
-      <div>${esc(totalGames)} ${esc(t("เกม"))} · ${esc(totalSeries)} ${esc(t("ซีรีส์"))}</div>
+      <div>${esc(totalGames)} ${esc(t("เกม"))} · ${esc(formatMatchCount(t, totalSeries))}</div>
       <div>${esc(generatedAt)}</div>
     </div>
   </header>
@@ -381,7 +382,7 @@ export function buildScoutingReportPrintHtml({
   <div class="kpi-row">${kpiCardsHtml}</div>
 
   <div class="card">
-    <h3>${esc(isAll ? t("สัดส่วนชนะ Blue vs Red แยกตามเกม (G1–G7)") : t("ผลงานแยกตามลำดับเกมในซีรีส์ Global Ban (G1–G7)"))}</h3>
+    <h3>${esc(isAll ? t("สัดส่วนชนะ Blue vs Red แยกตามเกม (G1–G7)") : t("ผลงานแยกตามลำดับเกมในแมตช์ Global Ban (G1–G7)"))}</h3>
     ${!isAll && stats.fatigueSlopePctPerGame !== null ? `<p class="sub-line">Slope: <strong>${signed(stats.fatigueSlopePctPerGame)}/game</strong> · G1–3 vs G4–7: ${esc(t("มั่นใจ"))} ${stats.earlyVsLateTest.probDominantPct.toFixed(0)}%</p>` : ""}
     <div class="g-strip">${gStripHtml}</div>
   </div>

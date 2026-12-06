@@ -1,3 +1,4 @@
+import { formatMatchCount } from "../i18n/language";
 import type { Hero, LaneKey, RecordedDraftGame, TournamentRef } from "../types/draft";
 import { displayName } from "./heroNames";
 import { getGameSeriesKey, LANE_SHORT, laneKey } from "./draft";
@@ -1100,13 +1101,13 @@ export function buildScoutingReportMarkdown({
 }): string {
   const isAll = !focusTeam.trim() && allStats !== null;
   const title = isAll
-    ? t("สรุปรายงาน Scouting: ภาพรวมเมต้าทุกทีม ({0} เกม / {1} ซีรีส์)", allStats.total, allStats.seriesCount)
+    ? t("สรุปรายงาน Scouting: ภาพรวมเมต้าทุกทีม ({0} เกม / {1})", allStats.total, formatMatchCount(t, allStats.seriesCount))
     : t(
-        "สรุปรายงาน Scouting: {0}{1} ({2} เกม / {3} ซีรีส์)",
+        "สรุปรายงาน Scouting: {0}{1} ({2} เกม / {3})",
         focusTeam,
         opponentFilter !== "ALL" ? ` vs ${opponentFilter}` : "",
         stats.total,
-        stats.seriesCount,
+        formatMatchCount(t, stats.seriesCount),
       );
 
   const lines: string[] = [`# ${title}`, ""];
@@ -1127,7 +1128,7 @@ export function buildScoutingReportMarkdown({
     lines.push(`- ${t("Win Rate รวม")}: ${overallWr}% (${stats.wins}W-${stats.losses}L)`);
     lines.push(`- Blue: ${blueWr}% (${stats.blueWins}/${stats.blueDecided}) · Red: ${redWr}% (${stats.redWins}/${stats.redDecided})`);
     if (stats.seriesWinProb) {
-      lines.push(`- ${t("โอกาสปิดซีรีส์:")} Bo5 ${stats.seriesWinProb.bo5Pct.toFixed(0)}% · Bo7 ${stats.seriesWinProb.bo7Pct.toFixed(0)}%`);
+      lines.push(`- ${t("โอกาสปิดแมตช์:")} Bo5 ${stats.seriesWinProb.bo5Pct.toFixed(0)}% · Bo7 ${stats.seriesWinProb.bo7Pct.toFixed(0)}%`);
     }
     if (stats.fatigueSlopePctPerGame !== null) {
       lines.push(`- G1–G7 Slope: ${stats.fatigueSlopePctPerGame >= 0 ? "+" : ""}${stats.fatigueSlopePctPerGame.toFixed(1)}%/game`);

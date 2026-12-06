@@ -1,7 +1,7 @@
 import { Check, Copy, FileText, Flame, Layers, Printer, ShieldAlert, Swords, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useLanguage } from "../../i18n/language";
+import { formatMatchCount, useLanguage } from "../../i18n/language";
 import type { Hero } from "../../types/draft";
 import { LANE_SHORT } from "../../utils/draft";
 import { displayName } from "../../utils/heroNames";
@@ -164,7 +164,9 @@ export function ScoutingReportModal({
             <div className="border border-line bg-bg p-2.5">
               <p className="font-mono text-[10px] text-dim">{t("ขอบเขตข้อมูล")}</p>
               <p className="mt-0.5 font-mono text-base font-extrabold text-ink">
-                {isAll && allStats ? `${allStats.total}g (${allStats.seriesCount}s)` : `${stats.total}g (${stats.seriesCount}s)`}
+                {isAll && allStats
+                  ? `${allStats.total}g (${formatMatchCount(t, allStats.seriesCount)})`
+                  : `${stats.total}g (${formatMatchCount(t, stats.seriesCount)})`}
               </p>
             </div>
             <div className="border border-line bg-bg p-2.5">
@@ -185,7 +187,7 @@ export function ScoutingReportModal({
             </div>
             <div className="border border-line bg-bg p-2.5">
               <p className="font-mono text-[10px] text-dim">
-                {isAll ? t("คลังฮีโร่รวม") : t("โอกาสปิดซีรีส์:")}
+                {isAll ? t("คลังฮีโร่รวม") : t("โอกาสปิดแมตช์:")}
               </p>
               <p className="mt-0.5 font-mono text-sm font-bold text-ink">
                 {isAll && allStats

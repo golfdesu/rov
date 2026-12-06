@@ -18,8 +18,8 @@ export function SeriesShareModal({ data, onClose }: {
       data={cardData}
       renderCard={renderSeriesShareCard}
       filename={`minidraft-series-${count}g.png`}
-      title={t("แชร์ซีรีส์")}
-      previewAlt={t("ตัวอย่างการ์ดซีรีส์")}
+      title={t("แชร์แมตช์")}
+      previewAlt={t("ตัวอย่างการ์ดแมตช์")}
       onClose={onClose}
       onAction={(action) => captureAnalyticsEvent("feat_share_card", { mode: "series", games: data.games.length, action })}
       tallPreview
@@ -28,7 +28,7 @@ export function SeriesShareModal({ data, onClose }: {
           {data.isTeamHistory && (
             <label className="inline-flex min-h-8 min-w-0 items-center gap-2">
               <input type="checkbox" checked={showTeamNames} onChange={(event) => setShowTeamNames(event.target.checked)} className="size-4 shrink-0 accent-gold" />
-              {t("แสดงชื่อทีมและซีรีส์")}
+              {t("แสดงชื่อทีมและแมตช์")}
             </label>
           )}
           <label className="inline-flex min-h-8 min-w-0 items-center gap-2">

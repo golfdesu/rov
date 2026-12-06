@@ -449,7 +449,7 @@ export function AuthLanding({
 
   const stats = [
     { value: "130", label: t("ฮีโร่ครบแพตช์ล่าสุด") },
-    { value: "Bo1–Bo7", label: t("รูปแบบซีรีส์แข่ง") },
+    { value: "Bo1–Bo7", label: t("รูปแบบแมตช์") },
     __DRAFT_ONLY__
       ? { value: "Global Ban", label: t("กติกาแข่งจริง") }
       : { value: "4,352", label: t("เกมแข่งโปรลีก") },

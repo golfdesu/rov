@@ -250,10 +250,10 @@ export function NewSeriesModal({
           <Swords className="h-4 w-4 shrink-0 text-gold" />
           <div className="min-w-0">
             <h2 id={titleId} className="font-display text-sm font-bold tracking-wider text-ink">
-              {t("เริ่มซีรีส์ใหม่")}
+              {t("เริ่มแมตช์ใหม่")}
             </h2>
             <p className="text-[11px] text-dim">
-              {t("ตั้งคู่แข่งใหม่ เริ่ม Game 1 โดยแยกประวัติจากซีรีส์เดิม")}
+              {t("ตั้งคู่แข่งใหม่ เริ่ม Game 1 โดยแยกประวัติจากแมตช์เดิม")}
               {currentSeriesName && <span className="text-muted"> ({currentSeriesName})</span>}
             </p>
           </div>
@@ -286,7 +286,7 @@ export function NewSeriesModal({
           <div className="flex items-start gap-2 border border-gold/40 bg-gold/10 px-3 py-2 text-[11px] leading-relaxed text-gold">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <div>
-              {t("ดราฟต์ที่ค้างอยู่จะถูกบันทึกเข้าซีรีส์เดิมอัตโนมัติ")}
+              {t("ดราฟต์ที่ค้างอยู่จะถูกบันทึกเข้าแมตช์เดิมอัตโนมัติ")}
             </div>
           </div>
         )}
@@ -334,7 +334,7 @@ export function NewSeriesModal({
           <label htmlFor="new-series-name" className="flex flex-wrap items-center justify-between gap-1 font-display text-xs font-medium text-muted">
             <span className="flex items-center gap-1">
               <Users className="h-3.5 w-3.5 text-gold" />
-              <span>{t("ชื่อซีรีส์ (ไม่บังคับ)")}</span>
+              <span>{t("ชื่อแมตช์ (ไม่บังคับ)")}</span>
             </span>
             <span className="font-mono text-[10px] text-dim">
               {t("ค่าเริ่มต้น:")} {teamA.trim() || "A"} vs {teamB.trim() || "B"}
@@ -353,7 +353,7 @@ export function NewSeriesModal({
 
         {/* Summary Card */}
         <div className="border border-line bg-panel-2/50 p-3">
-          <div className="text-[11px] text-dim">{t("ซีรีส์ที่จะเริ่ม:")}</div>
+          <div className="text-[11px] text-dim">{t("แมตช์ที่จะเริ่ม:")}</div>
           <div className="mt-0.5 font-display text-sm font-bold text-gold">{currentPreview}</div>
           {tournament?.name.trim() && <p className="mt-0.5 break-words text-xs text-muted">{tournament.name.trim()}</p>}
         </div>
@@ -374,7 +374,7 @@ export function NewSeriesModal({
             className="flex min-h-9 items-center gap-1.5 border border-gold bg-gold px-4 font-display text-xs font-bold tracking-wider text-bg shadow-sm transition-colors hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <PlusCircle className="h-4 w-4 shrink-0" />
-            <span><StableButtonLabel message="เริ่มซีรีส์ใหม่" /></span>
+            <span><StableButtonLabel message="เริ่มแมตช์ใหม่" /></span>
           </button>
         </div>
       </form>

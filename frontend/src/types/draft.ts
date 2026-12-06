@@ -84,6 +84,7 @@ export interface HistorySeriesEdit {
   seriesTitle?: string;
   gameName?: string | null;
   teams?: SeriesTeamNames;
+  tournament?: TournamentRef | null;
 }
 
 export interface GlobalBanLists {

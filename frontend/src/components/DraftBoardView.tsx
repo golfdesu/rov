@@ -10,6 +10,7 @@ import {
   History,
   LayoutGrid,
   Lock,
+  Pencil,
   PlusCircle,
   Share2,
   Sparkles,
@@ -30,7 +31,7 @@ import {
 } from "../api/heroPools";
 import { MAX_SERIES_GAMES, type useDraft } from "../hooks/useDraft";
 import { useDraftTimer } from "../hooks/useDraftTimer";
-import type { LaneKey, RecordedDraftGame, TournamentRef } from "../types/draft";
+import type { LaneKey, RecordedDraftGame, TeamId, TournamentRef } from "../types/draft";
 import {
   blueTeamName,
   blueUsedHeroes,
@@ -52,6 +53,7 @@ import {
   type PoolMode,
   redTeamName,
   redUsedHeroes,
+  resolveSeriesBaseName,
   resolveSeriesName,
   resolveSeriesKey,
 } from "../utils/draft";
@@ -101,6 +103,64 @@ const EMPTY_MISSING_LANES: string[] = [];
 const RESULT_MESSAGES = { save: "บันทึกผล", saved: "บันทึกแล้ว", update: "อัปเดตผล", locked: "ล็อกอยู่" };
 const FINISH_GAME_DELAY_MS = 1800;
 const MOBILE_MEDIA_QUERY = "(max-width: 767px)";
+
+function InlineTeamName({ name, side, locked, onRename }: {
+  name: string;
+  side: "blue" | "red";
+  locked: boolean;
+  onRename: (name: string) => void;
+}) {
+  const { t } = useLanguage();
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef(false);
+  const editing = draftName !== null && !locked;
+  const sideLabel = side === "blue" ? t("ฝั่งน้ำเงิน") : t("ฝั่งแดง");
+
+  useEffect(() => {
+    if (!editing) return;
+    inputRef.current?.focus({ preventScroll: true });
+    inputRef.current?.select();
+  }, [editing]);
+
+  return editing ? (
+    <input
+      ref={inputRef}
+      type="text"
+      aria-label={t("ชื่อทีม {0}", sideLabel)}
+      value={draftName}
+      onChange={(event) => setDraftName(event.target.value)}
+      onBlur={(event) => {
+        if (!cancelRef.current) onRename(event.target.value);
+        setDraftName(null);
+      }}
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing || (event.key !== "Enter" && event.key !== "Escape")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        cancelRef.current = event.key === "Escape";
+        event.currentTarget.blur();
+        window.requestAnimationFrame(() => buttonRef.current?.focus({ preventScroll: true }));
+      }}
+      maxLength={32}
+      className={`h-7 w-full min-w-0 border border-current bg-bg px-1 font-display text-base font-bold focus-visible:outline-1 focus-visible:outline-current sm:text-sm ${side === "red" ? "text-right" : ""}`}
+    />
+  ) : (
+    <button
+      ref={buttonRef}
+      type="button"
+      disabled={locked}
+      aria-label={t("แก้ชื่อทีม {0}: {1}", sideLabel, name)}
+      title={locked ? name : t("แตะเพื่อแก้ชื่อทีม")}
+      onClick={() => { cancelRef.current = false; setDraftName(name); }}
+      className={`group flex min-h-6 min-w-6 max-w-full items-center gap-1 font-display text-xs font-bold focus-visible:outline-2 focus-visible:outline-current sm:text-sm ${side === "red" ? "flex-row-reverse" : ""}`}
+    >
+      <span className="min-w-0 truncate">{name}</span>
+      {!locked && <Pencil className="size-3 shrink-0 opacity-50 group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true" />}
+    </button>
+  );
+}
 
 function subscribeMobileViewport(onStoreChange: () => void) {
   if (typeof window === "undefined") return () => {};
@@ -360,6 +420,22 @@ export function DraftBoardView({
     return games;
   }, [seriesGames, currentSeriesGroup]);
   const savedCurrentGame = recordedGamesByNumber.get(globalBans.gameNumber) ?? null;
+  const blueTeamId = globalBans.blueSideTeam;
+  const redTeamId = blueTeamId === "A" ? "B" : "A";
+  const renameTeamOnBoard = (team: TeamId, name: string) => {
+    const field = team === "A" ? "teamAName" : "teamBName";
+    const nextName = name.trim() || `TEAM ${team}`;
+    setGlobalBans((prev) => {
+      if (prev[field] === nextName) return prev;
+      const needsAnchor = !prev.seriesId && !prev.seriesName?.trim()
+        && (recordedGamesByNumber.size > 0 || prev.gameNumber > 1);
+      return {
+        ...prev,
+        ...(needsAnchor ? { seriesName: resolveSeriesBaseName(prev) } : {}),
+        [field]: nextName,
+      };
+    });
+  };
   const isUpdatingSavedGame = savedCurrentGame !== null;
   const isPersonalHistoryBlocked =
     !isPaidUser && personalHistoryLimit !== undefined && seriesGames.length >= effectiveHistoryLimit && !isUpdatingSavedGame;
@@ -839,9 +915,9 @@ export function DraftBoardView({
     if (hasUnsavedCompleteDraft) {
       promptSaveCompletedDraft(
         t("เกม {0} ยังไม่ได้บันทึก", globalBans.gameNumber),
-        t("ต้องการบันทึกดราฟต์เกม {0} ก่อนเริ่มซีรีส์ใหม่หรือไม่?", globalBans.gameNumber),
+        t("ต้องการบันทึกดราฟต์เกม {0} ก่อนเริ่มแมตช์ใหม่หรือไม่?", globalBans.gameNumber),
         {
-          label: "เริ่มซีรีส์โดยไม่บันทึก",
+          label: "เริ่มแมตช์โดยไม่บันทึก",
           onClick: () => setNewSeriesContext({ tournament, options, discardCurrentDraft: true }),
         },
       );
@@ -1264,8 +1340,8 @@ export function DraftBoardView({
   const promptNewMatchAfterGame7 = () => {
     setConfirmState({
       title: t("บันทึกเกมที่ 7 เรียบร้อยแล้ว"),
-      message: t('ซีรีส์ "{0}" จบครบ 7 เกมแล้ว เริ่มซีรีส์ใหม่เลยไหม?', resolveSeriesName(globalBans)),
-      confirmLabel: "เริ่มซีรีส์ใหม่",
+      message: t('แมตช์ "{0}" จบครบ 7 เกมแล้ว เริ่มแมตช์ใหม่เลยไหม?', resolveSeriesName(globalBans)),
+      confirmLabel: "เริ่มแมตช์ใหม่",
       cancelLabel: "ภายหลัง",
       tone: "gold",
       onConfirm: () => {
@@ -1298,19 +1374,18 @@ export function DraftBoardView({
 
           {/* Right: Series/Global Ban Controls */}
           <div
-            aria-label="Series and Draft Mode Controls"
+            aria-label={t("ตัวควบคุมแมตช์และโหมดดราฟต์")}
             className="flex w-full shrink-0 items-center justify-between gap-1 whitespace-nowrap sm:w-auto sm:justify-end xl:gap-1.5"
           >
             <button
               type="button"
               onClick={() => openNewSeries(globalBans.tournament ?? null)}
-              aria-label={t("เริ่มแมตช์ / ซีรีส์ใหม่")}
-              title={t("เริ่มแมตช์ / ซีรีส์ใหม่ (แยกประวัติออกจากแมตช์เดิม)")}
+              aria-label={t("เริ่มแมตช์ใหม่")}
+              title={t("เริ่มแมตช์ใหม่ (แยกประวัติออกจากแมตช์เดิม)")}
               className="flex h-8 shrink-0 items-center gap-1 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold tracking-wide whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7 sm:gap-1.5 sm:px-2"
             >
               <PlusCircle className="h-3.5 w-3.5 shrink-0 text-gold" />
-              <span className="sm:hidden">{t("ใหม่")}</span>
-              <span className="hidden sm:inline"><StableButtonLabel message="แมตช์ใหม่" /></span>
+              <StableButtonLabel message="แมตช์ใหม่" />
             </button>
 
             {/* Direct 1-Tap Swap (or 2-Mode Menu when 10 picks complete), History & Record Result Actions */}
@@ -1388,8 +1463,8 @@ export function DraftBoardView({
               <button
                 type="button"
                 onClick={() => setIsHistoryModalOpen(true)}
-                aria-label={t("ประวัติซีรีส์")}
-                title={t("ดูประวัติการดราฟต์แยกตามกลุ่มซีรีส์ (บันทึกสูงสุด {0} เกมล่าสุด)", personalHistoryLimit ?? MAX_SERIES_GAMES)}
+                aria-label={t("ประวัติแมตช์")}
+                title={t("ดูประวัติการดราฟต์แยกตามแมตช์ (บันทึกสูงสุด {0} เกมล่าสุด)", personalHistoryLimit ?? MAX_SERIES_GAMES)}
                 className="flex h-8 shrink-0 items-center gap-0.5 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7 sm:gap-1.5 sm:px-2"
               >
                 <History className="h-3.5 w-3.5 shrink-0 text-muted" />
@@ -1627,7 +1702,7 @@ export function DraftBoardView({
           defaultTeamB={globalBans.teamBName}
           tournaments={newSeriesContext.options ?? listTournaments(seriesGames)}
           initialTournament={newSeriesContext.tournament}
-          hasCurrentActions={hasAnyAction && !fromTeamHistory && !newSeriesContext.discardCurrentDraft}
+          hasCurrentActions={hasAnyAction && !isCurrentGameSavedUnchanged && !fromTeamHistory && !newSeriesContext.discardCurrentDraft}
           onConfirm={(teamA, teamB, seriesName, tournament) => {
             if (game7PromptTimerRef.current !== null) {
               window.clearTimeout(game7PromptTimerRef.current);
@@ -1709,11 +1784,12 @@ export function DraftBoardView({
           blueSideTeam={globalBans.blueSideTeam}
           blueWins={blueWins}
           redWins={redWins}
-          onSave={(winner, advance) => {
-            const saved = recordGameToSeries({ winner, advance });
+          onSave={(winner, destination) => {
+            const saved = recordGameToSeries({ winner, advance: destination === "next" });
             if (saved) {
               timer.setEnabled(false);
               setIsFinishGameModalOpen(false);
+              if (destination === "newMatch") setNewSeriesContext({ tournament: globalBans.tournament ?? null });
             }
             return saved;
           }}
@@ -1920,7 +1996,8 @@ export function DraftBoardView({
 
         <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 border border-line bg-panel px-2 py-0.5 md:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] md:gap-x-3 md:px-3">
           <div className="flex min-w-0 items-center gap-1.5 text-blue">
-            <span className="truncate font-display text-xs font-bold sm:text-sm" title={bName}>{bName}</span>
+            <InlineTeamName key={blueTeamId} name={bName} side="blue" locked={isCurrentGameLocked}
+              onRename={(name) => renameTeamOnBoard(blueTeamId, name)} />
             <span className="min-w-5 shrink-0 border border-blue/40 bg-blue/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{blueWins}</span>
           </div>
           <span className="inline-grid min-h-6 place-items-center border border-gold/65 bg-gold/15 px-2 font-display text-sm font-bold whitespace-nowrap text-gold tabular-nums">
@@ -1936,9 +2013,10 @@ export function DraftBoardView({
           </span>
           <div className="col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-1.5 text-red md:col-start-4">
             <span className="min-w-5 shrink-0 border border-red/40 bg-red/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{redWins}</span>
-            <span className="truncate font-display text-xs font-bold sm:text-sm" title={rName}>{rName}</span>
+            <InlineTeamName key={redTeamId} name={rName} side="red" locked={isCurrentGameLocked}
+              onRename={(name) => renameTeamOnBoard(redTeamId, name)} />
           </div>
-          <nav aria-label={t("ความคืบหน้าซีรีส์")} className="relative isolate col-span-3 row-start-2 grid min-w-0 grid-cols-7 gap-1 md:col-span-1 md:col-start-3 md:row-start-1">
+          <nav aria-label={t("ความคืบหน้าแมตช์")} className="relative isolate col-span-3 row-start-2 grid min-w-0 grid-cols-7 gap-1 md:col-span-1 md:col-start-3 md:row-start-1">
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-10 col-start-1 col-end-2 row-start-1 row-end-2 border border-gold bg-gold/20 ring-1 ring-gold/50 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none"

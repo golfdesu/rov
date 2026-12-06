@@ -385,7 +385,7 @@ export const HeroGrid = memo(
                     <div className="font-mono text-[8px] font-bold tracking-wider text-red">GLOBAL BAN</div>
                     <div className="truncate px-1 font-display text-[8px] text-muted">
                       {inUnivBan
-                        ? t("แบนทั้งซีรีส์")
+                        ? t("แบนทั้งแมตช์")
                         : isBan
                           ? t("{0} เคยใช้แล้ว", opponentTeamName)
                           : t("{0} ใช้แล้ว", lockedByTeamLabel)}

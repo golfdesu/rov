@@ -87,7 +87,7 @@ export function GlobalBanModal({
     shortLabel: globalBans.teamAName,
     sideBadge: teamAIsBlue ? t("อยู่ฝั่ง BLUE (ซ้าย)") : t("อยู่ฝั่ง RED (ขวา)"),
     shortSide: teamAIsBlue ? "BLUE" : "RED",
-    desc: t("ฮีโร่ที่ {0} ใช้ไปแล้วในซีรีส์นี้ (ย้ายตามทีมเมื่อสลับฝั่ง)", globalBans.teamAName),
+    desc: t("ฮีโร่ที่ {0} ใช้ไปแล้วในแมตช์นี้ (ย้ายตามทีมเมื่อสลับฝั่ง)", globalBans.teamAName),
     activeTabClass: teamAIsBlue ? "border-blue bg-blue/15 text-blue" : "border-red bg-red/15 text-red",
     ringClass: teamAIsBlue
       ? "border-blue bg-blue/15 ring-2 ring-blue/60"
@@ -101,7 +101,7 @@ export function GlobalBanModal({
     shortLabel: globalBans.teamBName,
     sideBadge: !teamAIsBlue ? t("อยู่ฝั่ง BLUE (ซ้าย)") : t("อยู่ฝั่ง RED (ขวา)"),
     shortSide: !teamAIsBlue ? "BLUE" : "RED",
-    desc: t("ฮีโร่ที่ {0} ใช้ไปแล้วในซีรีส์นี้ (ย้ายตามทีมเมื่อสลับฝั่ง)", globalBans.teamBName),
+    desc: t("ฮีโร่ที่ {0} ใช้ไปแล้วในแมตช์นี้ (ย้ายตามทีมเมื่อสลับฝั่ง)", globalBans.teamBName),
     activeTabClass: !teamAIsBlue ? "border-blue bg-blue/15 text-blue" : "border-red bg-red/15 text-red",
     ringClass: !teamAIsBlue
       ? "border-blue bg-blue/15 ring-2 ring-blue/60"
@@ -115,11 +115,11 @@ export function GlobalBanModal({
     teamAIsBlue ? teamBCat : teamACat,
     {
       key: "universalBans" as GlobalBanCategoryKey,
-      label: t("แบนร่วมทั้งซีรีส์"),
+      label: t("แบนร่วมทั้งแมตช์"),
       shortLabel: t("แบนร่วม"),
       sideBadge: "GLOBAL BAN",
       shortSide: "GLOBAL",
-      desc: t("ฮีโร่ที่แบนทั้งสองทีมตลอดซีรีส์"),
+      desc: t("ฮีโร่ที่แบนทั้งสองทีมตลอดแมตช์"),
       activeTabClass: "border-gold bg-gold/15 text-gold",
       ringClass: "border-gold bg-gold/15 ring-2 ring-gold/60",
       badgeClass: "bg-gold text-bg",
@@ -293,7 +293,7 @@ export function GlobalBanModal({
           <div className="min-w-0">
             <h2 id={titleId} className="truncate font-display text-xs font-bold tracking-wider text-ink sm:text-sm">
               GLOBAL BAN PICK
-              <span className="hidden sm:inline"> {t("· จัดการฮีโร่ที่แต่ละทีมเคยใช้ในซีรีส์")}</span>
+              <span className="hidden sm:inline"> {t("· จัดการฮีโร่ที่แต่ละทีมเคยใช้ในแมตช์")}</span>
             </h2>
           </div>
         </div>
@@ -366,7 +366,7 @@ export function GlobalBanModal({
             </div>
 
             <div className="flex w-full items-center gap-1.5 sm:w-auto">
-              <span className="shrink-0 font-mono text-[10px] font-bold text-muted">SERIES:</span>
+              <span className="shrink-0 font-mono text-[10px] font-bold text-muted">{t("ชื่อแมตช์")}</span>
               <input
                 type="text"
                 value={globalBans.seriesTitle ?? globalBans.seriesName ?? ""}
@@ -375,8 +375,8 @@ export function GlobalBanModal({
                   ? { ...globalBans, seriesTitle: e.target.value }
                   : { ...globalBans, seriesName: e.target.value })}
                 maxLength={64}
-                title={t("ชื่อกลุ่มหรือชื่อซีรีส์ (เช่น BRU vs FS หรือปล่อยว่างเพื่อใช้ชื่อทีมอัตโนมัติ)")}
-                aria-label={t("ชื่อกลุ่มซีรีส์")}
+                title={t("ชื่อแมตช์ (เช่น BRU vs FS หรือปล่อยว่างเพื่อใช้ชื่อทีมอัตโนมัติ)")}
+                aria-label={t("ชื่อแมตช์")}
                 className="h-7 min-w-0 flex-1 border border-line bg-bg px-2 font-display text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:w-32 sm:flex-none"
               />
             </div>
@@ -717,7 +717,7 @@ export function GlobalBanModal({
       {confirmClearAllOpen && (
         <ConfirmDialog
           title={t("ล้าง Global Ban ทั้งหมด?")}
-          message={t("ต้องการล้างข้อมูลฮีโร่ที่เคยใช้และแบนร่วมทั้งหมด ({0} รายการ) ในซีรีส์นี้ใช่ไหม?", totalCount)}
+          message={t("ต้องการล้างข้อมูลฮีโร่ที่เคยใช้และแบนร่วมทั้งหมด ({0} รายการ) ในแมตช์นี้ใช่ไหม?", totalCount)}
           confirmLabel="ล้างทั้งหมด"
           cancelLabel="ยกเลิก"
           tone="danger"

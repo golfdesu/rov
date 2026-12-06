@@ -1833,17 +1833,21 @@ export function useDraft(options: UseDraftOptions = {}) {
   }, [fromTeamHistory]);
 
   const editHistorySeries = useCallback((key: string, edit: HistorySeriesEdit) => {
-    const { seriesTitle, gameName, teams } = edit;
-    const seriesChange = seriesTitle !== undefined ? { seriesTitle } : {};
+    const { seriesTitle, gameName, teams, tournament } = edit;
+    const seriesChange = {
+      ...(seriesTitle !== undefined ? { seriesTitle } : {}),
+      ...(tournament !== undefined ? { tournament } : {}),
+    };
     const gameChange = gameName !== undefined ? { gameName, gameNameShared: true } : {};
     setSeriesGames((games) => games.map((game) => {
       if (getGameSeriesKey(game) !== key) return game;
       const updated = { ...game, ...seriesChange, ...gameChange };
       return teams ? setRecordedTeamNames(updated, teams) : updated;
     }));
-    if (!fromTeamHistory && (teams || seriesTitle !== undefined)) {
+    const namesChanged = teams !== undefined || seriesTitle !== undefined;
+    if (!fromTeamHistory && (namesChanged || tournament !== undefined)) {
       setGlobalBans((state) => resolveSeriesKey(state) === key
-        ? { ...state, seriesName: resolveSeriesBaseName(state), ...seriesChange, ...teams }
+        ? { ...state, ...(namesChanged ? { seriesName: resolveSeriesBaseName(state) } : {}), ...seriesChange, ...teams }
         : state);
     }
   }, [fromTeamHistory]);

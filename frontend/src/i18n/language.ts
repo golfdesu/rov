@@ -30,6 +30,10 @@ export function translateMessage(t: Translate, message: Message): string {
   return typeof message === "string" ? t(message) : t(...message);
 }
 
+export function formatMatchCount(t: Translate, count: number): string {
+  return count === 1 ? t("1 แมตช์") : t("{0} แมตช์", count);
+}
+
 export const languageStorageKey = "minidraft_language";
 export const languageSwitchEnabled = true;
 

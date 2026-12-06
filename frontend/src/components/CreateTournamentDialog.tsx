@@ -1,6 +1,6 @@
 import { type FormEvent, useId, useMemo, useState } from "react";
 import { teamErrorMessage } from "../api/team";
-import { useLanguage } from "../i18n/language";
+import { formatMatchCount, useLanguage } from "../i18n/language";
 import type { TournamentRef } from "../types/draft";
 import { createDraftGroupId, findDuplicateTournament, normalizeTournament } from "../utils/draft";
 import { Alert } from "./Alert";
@@ -24,6 +24,7 @@ export function CreateTournamentDialog({ series, tournaments, onCreate, onClose 
 }) {
   const { t } = useLanguage();
   const titleId = useId();
+  const selectionId = useId();
   const [value, setValue] = useState<TournamentRef | null>(() => ({ id: createDraftGroupId(), name: "" }));
   const [query, setQuery] = useState("");
   const [checked, setChecked] = useState<Set<string>>(() => new Set());
@@ -52,6 +53,21 @@ export function CreateTournamentDialog({ series, tournaments, onCreate, onClose 
         : series,
     [series, search],
   );
+  const visibleSelectableKeys = visibleSeries
+    .filter((item) => !targetId || item.tournament?.id !== targetId)
+    .map(({ key }) => key);
+  const allVisibleSelected = visibleSelectableKeys.length > 0 && visibleSelectableKeys.every((key) => checked.has(key));
+
+  function toggleVisibleSelection() {
+    setChecked((previous) => {
+      const next = new Set(previous);
+      for (const key of visibleSelectableKeys) {
+        if (allVisibleSelected) next.delete(key);
+        else next.add(key);
+      }
+      return next;
+    });
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,7 +89,7 @@ export function CreateTournamentDialog({ series, tournaments, onCreate, onClose 
         <form className="flex min-h-0 flex-col" onSubmit={submit} aria-busy={busy}>
           <div className="min-w-0 shrink-0 space-y-3 border-b border-line p-4">
             <h2 id={titleId} className="font-display text-base font-bold text-ink">
-              {t(tournaments.length ? "จัดซีรีส์เข้าทัวร์นาเมนต์" : "สร้างทัวร์นาเมนต์")}
+              {t(tournaments.length ? "จัดแมตช์เข้าทัวร์นาเมนต์" : "สร้างทัวร์นาเมนต์")}
             </h2>
             <fieldset className="min-w-0" disabled={busy}>
               <TournamentField options={tournaments} value={value} requireTournament onChange={(next) => {
@@ -84,8 +100,8 @@ export function CreateTournamentDialog({ series, tournaments, onCreate, onClose 
             {series.length > 6 && (
               <input
                 type="search"
-                aria-label={t("ค้นหาซีรีส์")}
-                placeholder={t("ค้นหาซีรีส์")}
+                aria-label={t("ค้นหาแมตช์")}
+                placeholder={t("ค้นหาแมตช์")}
                 className="min-h-9 w-full min-w-0 border border-line-strong bg-bg px-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-gold sm:text-sm"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -93,9 +109,21 @@ export function CreateTournamentDialog({ series, tournaments, onCreate, onClose 
               />
             )}
           </div>
+          <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-2">
+            <span id={selectionId} className="min-w-0 font-display text-xs font-semibold text-muted">
+              {t("เลือกแมตช์ที่จะเข้าทัวร์นาเมนต์")}
+            </span>
+            <button
+              type="button"
+              disabled={busy || visibleSelectableKeys.length === 0}
+              onClick={toggleVisibleSelection}
+              className="min-h-8 shrink-0 border border-line-strong bg-panel px-2 font-display text-xs font-bold text-ink hover:border-gold/50 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-45"
+            >
+              <StableButtonLabel message={allVisibleSelected ? "ล้างการเลือก" : "เพิ่มทั้งหมด"} alternatives={["ล้างการเลือก", "เพิ่มทั้งหมด"]} />
+            </button>
+          </div>
           <div className="min-h-0 overflow-y-auto px-4 py-3">
-            <fieldset className="min-w-0 space-y-1.5" disabled={busy}>
-              <legend className="mb-1 font-display text-xs font-semibold text-muted">{t("เลือกซีรีส์ที่จะเข้าทัวร์นาเมนต์")}</legend>
+            <fieldset aria-labelledby={selectionId} className="min-w-0 space-y-1.5" disabled={busy}>
               {visibleSeries.map((item) => {
                 const alreadyAssigned = targetId !== undefined && item.tournament?.id === targetId;
                 return (
@@ -134,9 +162,9 @@ export function CreateTournamentDialog({ series, tournaments, onCreate, onClose 
             </fieldset>
           </div>
           <div className="shrink-0 space-y-2 border-t border-line px-4 py-3">
-            <p className="text-xs text-muted" aria-live="polite">{t("เลือกแล้ว {0} ซีรีส์ ({1} เกม)", selected.length, selectedGames)}</p>
+            <p className="text-xs text-muted" aria-live="polite">{t("เลือกแล้ว {0} ({1} เกม)", formatMatchCount(t, selected.length), selectedGames)}</p>
             {selected.some((item) => item.tournament) && (
-              <p className="text-xs text-gold">{t("ซีรีส์ที่มีทัวร์อยู่แล้วจะย้ายเข้าทัวร์นาเมนต์ที่เลือก")}</p>
+              <p className="text-xs text-gold">{t("แมตช์ที่มีทัวร์อยู่แล้วจะย้ายเข้าทัวร์นาเมนต์ที่เลือก")}</p>
             )}
             {error && <Alert>{error}</Alert>}
             <div className="flex flex-wrap justify-end gap-2">

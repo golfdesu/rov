@@ -28,7 +28,7 @@ export function DraftShareModal({ data, onClose }: DraftShareModalProps) {
       {data.isTeamHistory && (
         <label className="inline-flex min-h-8 items-center gap-2">
           <input type="checkbox" checked={showTeamNames} onChange={(event) => setShowTeamNames(event.target.checked)} className="size-4 accent-gold" />
-          {t("แสดงชื่อทีมและซีรีส์")}
+          {t("แสดงชื่อทีมและแมตช์")}
         </label>
       )}
       {data.mode === "draft" && data.blueWinRate !== null && (

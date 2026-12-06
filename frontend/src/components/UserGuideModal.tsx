@@ -13,7 +13,7 @@ interface GuideCardItem {
 }
 
 const GUIDE_TABS: { key: GuideTabKey; label: string; icon: typeof Layers }[] = [
-  { key: "draft", label: "บอร์ดดราฟต์ & ซีรีส์", icon: Layers },
+  { key: "draft", label: "บอร์ดดราฟต์ & แมตช์", icon: Layers },
   { key: "ai", label: "ผู้ช่วย AI & ฝึกดราฟต์", icon: Bot },
   { key: "scrim", label: "สถิติ, Pool & ทีม", icon: Trophy },
   { key: "tips", label: "ระดับบัญชี & สิทธิ์", icon: Crown },
@@ -22,12 +22,12 @@ const GUIDE_TABS: { key: GuideTabKey; label: string; icon: typeof Layers }[] = [
 const GUIDE_SECTIONS: Record<"draft" | "ai" | "scrim", GuideCardItem[]> = {
   draft: [
     {
-      title: "เริ่มซีรีส์ใหม่ / เจอทีมใหม่",
+      title: "เริ่มแมตช์ใหม่ / เจอทีมใหม่",
       body: 'กดปุ่ม "แมตช์ใหม่" มุมขวาบนของบอร์ด เพื่อตั้งชื่อทัวร์นาเมนต์และชื่อทีมใหม่ ระบบจะแยกประวัติและรีเซ็ต Global Ban ให้อัตโนมัติโดยไม่ปนกับแมตช์เดิม',
       highlight: true,
     },
     {
-      title: "เปลี่ยนเกมในซีรีส์เดิม (Game 1–7)",
+      title: "เปลี่ยนเกมในแมตช์เดิม (Game 1–7)",
       body: "กดเลขเกม G1–G7 ด้านบนบอร์ด ระบบจะซิงก์ Global Ban จากเกมก่อนหน้าอัตโนมัติ และใน Game 7 Ultimate Battle จะรีเซ็ต Global Ban ทั้งสองฝั่ง",
     },
     {
@@ -40,7 +40,7 @@ const GUIDE_SECTIONS: Record<"draft" | "ai" | "scrim", GuideCardItem[]> = {
     },
     {
       title: "ตั้งค่า Global Ban เอง",
-      body: 'กดปุ่ม "Global Ban" เพื่อเพิ่มหรือลบฮีโร่ที่ถูกใช้ไปแล้วล่วงหน้า เหมาะสำหรับเริ่มดราฟต์กลางซีรีส์ เช่น เริ่มที่ Game 3',
+      body: 'กดปุ่ม "Global Ban" เพื่อเพิ่มหรือลบฮีโร่ที่ถูกใช้ไปแล้วล่วงหน้า เหมาะสำหรับเริ่มดราฟต์กลางแมตช์ เช่น เริ่มที่ Game 3',
     },
   ],
   ai: [

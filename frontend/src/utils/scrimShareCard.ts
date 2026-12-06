@@ -243,7 +243,7 @@ export async function renderScrimShareCard(data: ScrimShareCardData): Promise<Bl
   const { stats } = data;
   const empty = th ? "ข้อมูลยังไม่พอ" : "Not enough data";
   const games = (n: number) => n + (th ? " เกม" : n === 1 ? " game" : " games");
-  const series = (n: number) => n + (th ? " ซีรีส์" : " series");
+  const series = (n: number) => `${n} ${th ? "แมตช์" : n === 1 ? "match" : "matches"}`;
 
   const picks: ReportRow[] = all
     ? all.topContested.slice(0, 5).map((hero) => ({

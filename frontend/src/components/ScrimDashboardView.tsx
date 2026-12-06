@@ -30,7 +30,7 @@ import {
   type SampleTournamentOption,
 } from "../api/sampleAnalytics";
 import { getTeam, teamPath, type Team, type TeamGame } from "../api/team";
-import { useLanguage } from "../i18n/language";
+import { formatMatchCount, useLanguage } from "../i18n/language";
 import type { Hero, LaneKey, RecordedDraftGame } from "../types/draft";
 import { getGameSeriesGroup, getGameSeriesKey, LANE_SHORT, listTournaments } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
@@ -225,14 +225,14 @@ function SeriesPicker({
   const labelId = useId();
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const label = selected.size > 1
-    ? t("เลือก {0} ซีรีส์", selected.size)
-    : options.find(({ key }) => selected.has(key))?.name ?? t("ทุกซีรีส์");
+    ? t("เลือกแล้ว {0}", formatMatchCount(t, selected.size))
+    : options.find(({ key }) => selected.has(key))?.name ?? t("ทุกแมตช์");
 
   useDetailsDismiss(detailsRef);
 
   return (
     <div className="grid min-w-0 gap-1 text-xs text-muted">
-      <span id={labelId} className="truncate font-mono text-[11px]">{t("เลือกซีรีส์")}</span>
+      <span id={labelId} className="truncate font-mono text-[11px]">{t("เลือกแมตช์")}</span>
       <details
         ref={detailsRef}
         className="group relative min-w-0"
@@ -252,11 +252,11 @@ function SeriesPicker({
             onClick={() => onChange([])}
             className="min-h-9 w-full border-b border-line px-3 text-left font-semibold text-muted hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold aria-pressed:text-gold"
           >
-            {t("ทุกซีรีส์")}
+            {t("ทุกแมตช์")}
           </button>
           <div className="max-h-48 overflow-y-auto overscroll-contain p-1">
             {options.length === 0 ? (
-              <p className="px-2 py-2 text-xs text-dim">{t("ไม่พบซีรีส์ในขอบเขตนี้")}</p>
+              <p className="px-2 py-2 text-xs text-dim">{t("ไม่พบแมตช์ในขอบเขตนี้")}</p>
             ) : options.map(({ key, name }) => (
               <label key={key} className="flex min-h-9 cursor-pointer items-center gap-2 px-2 py-1.5 text-ink hover:bg-panel-2">
                 <input
@@ -577,8 +577,8 @@ function MethodsReferenceCard() {
       </summary>
       <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line pt-3 md:grid-cols-2">
         <div>
-          <strong className="text-ink">1. {t("ช่วงอัตราชนะ & โอกาสปิดซีรีส์")}:</strong>{" "}
-          {t("ประเมินช่วงอัตราชนะที่น่าเชื่อถือเมื่อจำนวนเกมยังน้อย และคำนวณโอกาสชนะซีรีส์ Bo5/Bo7 แบบสลับฝั่ง Blue/Red")}
+          <strong className="text-ink">1. {t("ช่วงอัตราชนะ & โอกาสปิดแมตช์")}:</strong>{" "}
+          {t("ประเมินช่วงอัตราชนะที่น่าเชื่อถือเมื่อจำนวนเกมยังน้อย และคำนวณโอกาสชนะแมตช์ Bo5/Bo7 แบบสลับฝั่ง Blue/Red")}
         </div>
         <div>
           <strong className="text-ink">2. {t("อัตราชนะถ่วงน้ำหนัก & เทียบคาดการณ์ AI")}:</strong>{" "}
@@ -590,7 +590,7 @@ function MethodsReferenceCard() {
         </div>
         <div>
           <strong className="text-ink">4. {t("ความกว้างคลังฮีโร่ & ฟอร์มช่วงหลัง")}:</strong>{" "}
-          {t("นับจำนวนฮีโร่ตัวหลักที่ทีมหมุนใช้งานจริงในระบบ Global Ban พร้อมดูอาการล้าช่วงท้ายซีรีส์ (G1–G7) และแนวโน้มฟอร์มล่าสุด")}
+          {t("นับจำนวนฮีโร่ตัวหลักที่ทีมหมุนใช้งานจริงในระบบ Global Ban พร้อมดูอาการล้าช่วงท้ายแมตช์ (G1–G7) และแนวโน้มฟอร์มล่าสุด")}
         </div>
         <div>
           <strong className="text-ink">{t("5. คลังฮีโร่รายเลน, ตัว Flex & หยิบเปิด/แก้ทาง:")}</strong>{" "}
@@ -1265,7 +1265,7 @@ export function ScrimDashboardView({
       return {
         mode: "all_teams",
         title: tournamentLabel,
-        subtitle: `${allStats.total} ${t("เกม")} · ${allStats.seriesCount} ${t("ซีรีส์")}`,
+        subtitle: `${allStats.total} ${t("เกม")} · ${formatMatchCount(t, allStats.seriesCount)}`,
         stats,
         allStats,
         heroMap,
@@ -1277,7 +1277,7 @@ export function ScrimDashboardView({
       tournamentLabel,
       opponentFilter !== "ALL" ? `vs ${opponentFilter}` : "",
       `${stats.total} ${t("เกม")}`,
-      `${stats.seriesCount} ${t("ซีรีส์")}`,
+      formatMatchCount(t, stats.seriesCount),
     ].filter(Boolean);
 
     return {
@@ -1766,7 +1766,7 @@ export function ScrimDashboardView({
               <div className="border border-line bg-panel p-4 clip-chamfer-sm">
                 <p className="font-mono text-xs text-muted">{t("จำนวนเกมทั้งหมด")}</p>
                 <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
-                  {allStats.total} <span className="text-sm font-normal text-dim">({allStats.seriesCount} {t("ซีรีส์")})</span>
+                  {allStats.total} <span className="text-sm font-normal text-dim">({formatMatchCount(t, allStats.seriesCount)})</span>
                 </p>
                 <p className="mt-1.5 font-mono text-xs tabular-nums text-muted">
                   {t("ลงผลแล้ว {0}/{1} เกม", allStats.decided, allStats.total)} ·{" "}
@@ -1838,7 +1838,7 @@ export function ScrimDashboardView({
                         <span className="font-mono text-lg font-extrabold tabular-nums text-good">{wrPct(topTeam.wins, topTeam.decided)}</span>
                       </div>
                       <p className="mt-1 font-mono text-[11px] tabular-nums text-muted">
-                        {topTeam.wins}W-{topTeam.losses}L ({topTeam.seriesCount} {t("ซีรีส์")})
+                        {topTeam.wins}W-{topTeam.losses}L ({formatMatchCount(t, topTeam.seriesCount)})
                       </p>
                       <button
                         type="button"
@@ -1929,7 +1929,7 @@ export function ScrimDashboardView({
                                   className="inline-flex min-h-7 w-full items-center gap-1 text-left font-display font-bold text-ink hover:text-gold"
                                 >
                                   <span className="truncate">{row.team}</span>
-                                  <span className="font-mono text-[10px] font-normal text-dim">({row.seriesCount}s)</span>
+                                  <span className="font-mono text-[10px] font-normal text-dim">({formatMatchCount(t, row.seriesCount)})</span>
                                   <ChevronRight className="ml-auto size-3.5 shrink-0 text-dim" aria-hidden="true" />
                                 </button>
                               </td>
@@ -2198,7 +2198,7 @@ export function ScrimDashboardView({
               <div className="border border-line bg-panel p-4 clip-chamfer-sm">
                 <p className="font-mono text-xs text-muted">{t("จำนวนเกมทั้งหมด")}</p>
                 <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
-                  {stats.total} <span className="text-sm font-normal text-dim">({stats.seriesCount} {t("ซีรีส์")})</span>
+                  {stats.total} <span className="text-sm font-normal text-dim">({formatMatchCount(t, stats.seriesCount)})</span>
                 </p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
                   <span className="text-good">{stats.wins}W - {stats.losses}L</span>
@@ -2282,7 +2282,7 @@ export function ScrimDashboardView({
                     className="mt-1 font-mono text-[11px] tabular-nums text-muted"
                     title={`${t("เริ่ม Blue:")} ${stats.seriesWinProb.bo5StartBluePct.toFixed(1)}% · ${t("เริ่ม Red:")} ${stats.seriesWinProb.bo5StartRedPct.toFixed(1)}%`}
                   >
-                    {t("โอกาสปิดซีรีส์:")} Bo5{" "}
+                    {t("โอกาสปิดแมตช์:")} Bo5{" "}
                     <strong className="text-ink">{stats.seriesWinProb.bo5Pct.toFixed(0)}%</strong> · Bo7{" "}
                     <strong className="text-ink">{stats.seriesWinProb.bo7Pct.toFixed(0)}%</strong>
                   </p>
@@ -2316,12 +2316,12 @@ export function ScrimDashboardView({
               <CollapsibleCard
                 className="min-w-0 lg:col-span-7"
                 icon={<Layers className="size-4 text-gold" />}
-                title={t("ผลงานแยกตามลำดับเกมในซีรีส์ Global Ban (G1–G7)")}
+                title={t("ผลงานแยกตามลำดับเกมในแมตช์ Global Ban (G1–G7)")}
                 headerRight={
                   <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
                     {stats.fatigueSlopePctPerGame !== null ? (
                       <span
-                        title={t("แนวโน้มท้ายซีรีส์: {0} ต่อเกม", fmtSignedPct(stats.fatigueSlopePctPerGame))}
+                        title={t("แนวโน้มท้ายแมตช์: {0} ต่อเกม", fmtSignedPct(stats.fatigueSlopePctPerGame))}
                         className={`border px-2 py-0.5 ${
                           stats.fatigueSlopePctPerGame >= 0
                             ? "border-good/40 bg-good/10 text-good"
@@ -2329,13 +2329,13 @@ export function ScrimDashboardView({
                         }`}
                       >
                         {stats.fatigueSlopePctPerGame >= 1.5
-                          ? t("ท้ายซีรีส์แข็งขึ้น ({0}/เกม)", fmtSignedPct(stats.fatigueSlopePctPerGame))
+                          ? t("ท้ายแมตช์แข็งขึ้น ({0}/เกม)", fmtSignedPct(stats.fatigueSlopePctPerGame))
                           : stats.fatigueSlopePctPerGame <= -1.5
-                            ? t("ท้ายซีรีส์แผ่วลง ({0}/เกม)", fmtSignedPct(stats.fatigueSlopePctPerGame))
-                            : t("ท้ายซีรีส์คงที่ ({0}/เกม)", fmtSignedPct(stats.fatigueSlopePctPerGame))}
+                            ? t("ท้ายแมตช์แผ่วลง ({0}/เกม)", fmtSignedPct(stats.fatigueSlopePctPerGame))
+                            : t("ท้ายแมตช์คงที่ ({0}/เกม)", fmtSignedPct(stats.fatigueSlopePctPerGame))}
                       </span>
                     ) : (
-                      <span className="text-dim">{t("เช็กความแข็งแกร่งช่วงต้นซีรีส์ vs เกมตัดสิน G5–G7")}</span>
+                      <span className="text-dim">{t("เช็กความแข็งแกร่งช่วงต้นแมตช์ vs เกมตัดสิน G5–G7")}</span>
                     )}
                     {[1, 2, 3].some((n) => (stats.byGameNum.get(n)?.decided ?? 0) > 0) &&
                       [4, 5, 6, 7].some((n) => (stats.byGameNum.get(n)?.decided ?? 0) > 0) && (
@@ -2443,7 +2443,7 @@ export function ScrimDashboardView({
                               >
                                 <span>{row.opponent}</span>
                                 <span className="font-mono text-[10px] font-normal text-dim">
-                                  ({row.seriesCount}s)
+                                  ({formatMatchCount(t, row.seriesCount)})
                                 </span>
                               </button>
                             </td>

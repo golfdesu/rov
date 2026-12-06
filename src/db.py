@@ -1335,6 +1335,19 @@ class UserDatabase:
         }
         return team["is_owner"], games
 
+    @staticmethod
+    def _existing_team_tournament(tournament: dict | None, games: dict) -> dict | None:
+        if not tournament:
+            return None
+        return next(
+            (
+                existing
+                for _, game in games.values()
+                if (existing := game.get("tournament")) and existing["id"] == tournament["id"]
+            ),
+            tournament,
+        )
+
     def assign_team_series_tournaments(self, user_id: int, game_ids: list[int], tournament: dict | None) -> None:
         self.ensure_schema()
         with self._connect() as conn:
@@ -1342,15 +1355,7 @@ class UserDatabase:
             is_owner, games = self._read_team_history_for_edit(conn, user_id)
             if any(game_id not in games for game_id in game_ids):
                 raise LookupError("game_not_found")
-            if tournament:
-                tournament = next(
-                    (
-                        existing
-                        for _, game in games.values()
-                        if (existing := game.get("tournament")) and existing["id"] == tournament["id"]
-                    ),
-                    tournament,
-                )
+            tournament = self._existing_team_tournament(tournament, games)
             series_keys = {self._series_key(games[game_id][1]) for game_id in game_ids}
             updates = []
             for game_id, (author_id, game) in games.items():
@@ -1405,6 +1410,8 @@ class UserDatabase:
             is_owner, games = self._read_team_history_for_edit(conn, user_id)
             if game_id not in games:
                 raise LookupError("game_not_found")
+            if "tournament" in edit:
+                changes["tournament"] = self._existing_team_tournament(edit["tournament"], games)
             key = self._series_key(games[game_id][1])
             updates = []
             for row_id, (author_id, game) in games.items():

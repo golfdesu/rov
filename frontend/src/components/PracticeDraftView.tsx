@@ -1085,7 +1085,7 @@ function PracticeRound({
           message={t(
             confirmAction === "reset"
               ? "ล้างตัวที่เลือกและแบนทั้งหมดในเกมปัจจุบันเพื่อเริ่มเกมนี้ใหม่ใช่ไหม?"
-              : "ล้างกระดานและ Global Ban ทั้งซีรีส์เพื่อเริ่มฝึกดราฟต์รอบใหม่ใช่ไหม?",
+              : "ล้างกระดานและ Global Ban ทั้งแมตช์เพื่อเริ่มฝึกดราฟต์รอบใหม่ใช่ไหม?",
           )}
           confirmLabel={confirmAction === "reset" ? "รีเซ็ตกระดาน" : "เริ่มรอบใหม่"}
           cancelLabel="ยกเลิก"
@@ -1278,7 +1278,7 @@ function PracticeReview({
       {/* Series Summary Card (Bo3/Bo5/Bo7) */}
       {seriesFinished && (
         <section className="space-y-2.5 border border-line bg-panel p-3.5 sm:p-4">
-          <h3 className="font-display text-sm font-bold tracking-wide text-gold">{t("ผลประเมินทั้งซีรีส์")}</h3>
+          <h3 className="font-display text-sm font-bold tracking-wide text-gold">{t("ผลประเมินทั้งแมตช์")}</h3>
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
             {Array.from({ length: gameCount }, (_, index) => {
               const game = index + 1;

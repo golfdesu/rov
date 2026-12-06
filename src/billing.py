@@ -189,12 +189,13 @@ class HistorySeriesEdit(BaseModel):
     seriesTitle: HistoryDisplayName | None = None
     gameName: HistoryDisplayName | None = None
     teams: HistorySeriesTeams | None = None
+    tournament: TournamentRefSchema | None = None
 
     @model_validator(mode="after")
     def validate_changes(self):
         if not self.model_fields_set:
             raise ValueError("Provide at least one change")
-        for field in self.model_fields_set - {"gameName"}:
+        for field in self.model_fields_set - {"gameName", "tournament"}:
             if getattr(self, field) is None:
                 raise ValueError("Series and team names cannot be empty")
         return self

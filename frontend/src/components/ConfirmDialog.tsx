@@ -67,12 +67,16 @@ export function ConfirmDialog({
         <p className="whitespace-pre-line text-xs leading-relaxed text-muted sm:text-[13px]">{message}</p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line bg-bg/70 px-5 py-3">
+      <div
+        className={`flex flex-wrap items-center justify-end gap-2.5 border-t border-line bg-bg/70 px-5 py-3 ${
+          discardAction ? "max-sm:grid max-sm:grid-cols-2" : ""
+        }`}
+      >
         {discardAction && (
           <button
             type="button"
             onClick={discardAction.onClick}
-            className="mr-auto min-h-9 border border-red/40 bg-red/10 px-3 py-1.5 font-display text-xs font-semibold text-red transition-colors hover:bg-red/20 max-sm:w-full"
+            className="min-h-9 border border-red/40 bg-red/10 px-3 py-1.5 font-display text-xs font-semibold text-red transition-colors hover:bg-red/20 sm:mr-auto max-sm:order-last max-sm:col-span-2 max-sm:w-full"
           >
             <StableButtonLabel message={discardAction.label} />
           </button>
@@ -80,7 +84,9 @@ export function ConfirmDialog({
         <button
           type="button"
           onClick={() => requestClose()}
-          className="min-h-9 border border-line-strong bg-panel px-4 py-1.5 font-display text-xs font-semibold text-muted transition-colors hover:border-ink/40 hover:text-ink"
+          className={`min-h-9 border border-line-strong bg-panel px-4 py-1.5 font-display text-xs font-semibold text-muted transition-colors hover:border-ink/40 hover:text-ink ${
+            discardAction ? "max-sm:w-full" : ""
+          }`}
         >
           <StableButtonLabel message={cancelLabel} />
         </button>
@@ -88,6 +94,8 @@ export function ConfirmDialog({
           type="button"
           onClick={onConfirm}
           className={`min-h-9 px-4 py-1.5 font-display text-xs font-bold transition-colors ${
+            discardAction ? "max-sm:w-full " : ""
+          }${
             isDanger
               ? "border border-red bg-red text-ink hover:bg-red/90"
               : "border border-gold bg-gold text-bg hover:bg-gold/90"

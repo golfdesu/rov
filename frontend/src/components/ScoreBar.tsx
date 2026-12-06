@@ -22,7 +22,7 @@ const LEAGUE_OPTIONS: { code: LeagueCode; label: string; title: string }[] = [
   {
     code: "GCS",
     label: "GCS",
-    title: "GCS — Garena Challenger Series (Taiwan Meta)",
+    title: "GCS — Taiwan Meta",
   },
   {
     code: "AOG",

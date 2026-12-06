@@ -1,8 +1,10 @@
-import { CheckCircle2, Trophy, X } from "lucide-react";
+import { CheckCircle2, PlusCircle, Trophy, X } from "lucide-react";
 import { useId, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import type { TeamId } from "../types/draft";
 import { Modal } from "./Modal";
+
+type SaveDestination = "current" | "next" | "newMatch";
 
 interface FinishGameModalProps {
   gameNumber: number;
@@ -12,7 +14,7 @@ interface FinishGameModalProps {
   blueSideTeam: TeamId;
   blueWins: number;
   redWins: number;
-  onSave: (winner: TeamId | undefined, advance: boolean) => boolean;
+  onSave: (winner: TeamId | undefined, destination: SaveDestination) => boolean;
   onClose: () => void;
 }
 
@@ -36,8 +38,8 @@ export function FinishGameModal({
     { id: blueSideTeam === "A" ? "B" : "A", side: t("ฝั่งแดง"), name: redTeamName, wins: redWins, blue: false },
   ] as const;
 
-  const save = (advance: boolean) => {
-    if (!onSave(winner ?? undefined, advance)) setSaveFailed(true);
+  const save = (destination: SaveDestination) => {
+    if (!onSave(winner ?? undefined, destination)) setSaveFailed(true);
   };
 
   return (
@@ -95,18 +97,27 @@ export function FinishGameModal({
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => save(false)}
+                onClick={() => save("current")}
                 className="min-h-10 min-w-0 flex-1 border border-gold bg-gold px-2 font-display text-sm font-bold text-bg transition-colors hover:bg-gold/85 focus-visible:outline-2 focus-visible:outline-gold"
               >
                 {t("บันทึกเกม {0}", gameNumber)}
               </button>
-              {gameNumber < 7 && (
+              {gameNumber < 7 ? (
                 <button
                   type="button"
-                  onClick={() => save(true)}
+                  onClick={() => save("next")}
                   className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 border border-line-strong bg-panel px-2 font-display text-sm font-bold text-ink transition-colors hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   <span className="min-w-0">{t("บันทึก → เริ่มเกม {0}", gameNumber + 1)}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => save("newMatch")}
+                  className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 border border-line-strong bg-panel px-2 font-display text-sm font-bold text-ink transition-colors hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
+                >
+                  <PlusCircle className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0">{t("บันทึก → แมตช์ใหม่")}</span>
                 </button>
               )}
             </div>

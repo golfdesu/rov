@@ -62,10 +62,6 @@ export function shareTeamSeries(team: Team, sourceIds: string[], games?: Recorde
   });
 }
 
-export function assignTeamSeriesTournament(gameId: number, tournament: TournamentRef | null) {
-  return putJson<void>(`${teamPath}/history/${gameId}/tournament`, { tournament });
-}
-
 export function assignTeamSeriesTournaments(gameIds: number[], tournament: TournamentRef) {
   return putJson<void>(`${teamPath}/history/tournament`, { game_ids: gameIds, tournament });
 }
