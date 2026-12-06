@@ -74,6 +74,7 @@ export const HeroGrid = memo(
     return true;
   };
 
+  const hasTurn = currentStep !== null;
   const isBan = currentStep?.action === "ban";
   const isBlueTurn = currentStep?.side !== "red";
   const blueUsedSet = useMemo(() => new Set(blueUsedHeroes), [blueUsedHeroes]);
@@ -266,9 +267,17 @@ export const HeroGrid = memo(
             const actingTeamName = isBlueTurn ? blueTeamName : redTeamName;
             const opponentTeamName = isBlueTurn ? redTeamName : blueTeamName;
 
-            const lockedByGlobalBan = inUnivBan || (isBan ? opponentTeamUsed : actingTeamUsed);
-            const canBanToDeny = isBan && !taken && actingTeamUsed && !opponentTeamUsed;
-            const usedByOpponentOnly = !isBan && !taken && opponentTeamUsed && !actingTeamUsed;
+            const lockedByGlobalBan =
+              inUnivBan || (hasTurn ? (isBan ? opponentTeamUsed : actingTeamUsed) : inBlueUsed || inRedUsed);
+            const canBanToDeny = hasTurn && isBan && !taken && actingTeamUsed && !opponentTeamUsed;
+            const usedByOpponentOnly = hasTurn && !isBan && !taken && opponentTeamUsed && !actingTeamUsed;
+            const lockedByTeamLabel = !hasTurn
+              ? inBlueUsed && inRedUsed
+                ? `${blueTeamName} / ${redTeamName}`
+                : inBlueUsed
+                  ? blueTeamName
+                  : redTeamName
+              : actingTeamName;
 
             const rank = recommendedRanks.get(hero.name);
             const meta = parsedHeroMeta.get(hero.name);
@@ -290,7 +299,7 @@ export const HeroGrid = memo(
                 onClick={() => lockHeroAndResetLane(hero.name, true)}
                 title={`${displayName(hero.name)} · ${hero.role} · ${t(LANE_SHORT[primaryLane]?.th ?? primaryLane)} · Tier ${hero.tier}${
                   lockedByGlobalBan
-                    ? ` · GLOBAL BAN (${inUnivBan ? t("แบนร่วม") : isBan ? t("{0} เคยใช้แล้ว · ไม่ต้องแบน", opponentTeamName) : t("{0} ใช้แล้ว", actingTeamName)})`
+                    ? ` · GLOBAL BAN (${inUnivBan ? t("แบนร่วม") : isBan ? t("{0} เคยใช้แล้ว · ไม่ต้องแบน", opponentTeamName) : t("{0} ใช้แล้ว", lockedByTeamLabel)})`
                     : canBanToDeny
                       ? t(" · {0} เคยเล่นแล้ว · สามารถแบนตัด {1} ได้", actingTeamName, opponentTeamName)
                       : usedByOpponentOnly
@@ -379,7 +388,7 @@ export const HeroGrid = memo(
                         ? t("แบนทั้งซีรีส์")
                         : isBan
                           ? t("{0} เคยใช้แล้ว", opponentTeamName)
-                          : t("{0} ใช้แล้ว", actingTeamName)}
+                          : t("{0} ใช้แล้ว", lockedByTeamLabel)}
                     </div>
                   </div>
                 )}
