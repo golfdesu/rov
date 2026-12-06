@@ -597,7 +597,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                   {failed && <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-9 border border-line px-2 text-xs text-ink">{t("ลองอีกครั้ง")}</button>}
                 </div>
               ) : (
-              <div className="grid min-h-0 min-w-0 flex-1 grid-flow-col grid-rows-[minmax(0,1fr)] auto-cols-[calc((100%_-_1rem)/3)] gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain snap-x snap-mandatory lg:auto-cols-[calc((100%_-_1.875rem)/3)] lg:gap-3 [scrollbar-width:thin]">
+              <div className="grid min-h-0 min-w-0 flex-1 grid-flow-col grid-rows-[minmax(0,1fr)] auto-cols-[calc((100%_-_2.5rem)/3)] gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain snap-x snap-mandatory lg:auto-cols-[calc((100%_-_3rem)/3.25)] lg:gap-3 [scrollbar-width:thin]">
               {visible.length === 0 && pending && (
                 <>
                   <span role="status" className="sr-only">{t("กำลังเลือกฮีโร่…")}</span>
