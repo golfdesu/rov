@@ -27,6 +27,29 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-06 09:17 (UTC+7) — Fix FinishGameModal Duplicate Arrow & Post-Draft Global Ban Symmetry (Prod Deploy `aabb949`)
+**Agent:** Antigravity CLI / Gemini 4 Neon (Medium)
+
+### ✅ Completed Work
+- Removed the redundant `<ArrowRight />` icon (and unused import) from the Save & Next button in `frontend/src/components/FinishGameModal.tsx` because `{t("บันทึก → เริ่มเกม {0}", gameNumber + 1)}` already includes the arrow.
+- Updated `frontend/src/components/HeroGrid.tsx` so post-draft Hero Grid rendering (`currentStep === null`) displays Global Ban badges and grayscale dimming symmetrically for both Blue and Red previously used heroes (`inBlueUsed || inRedUsed`, showing both team names if both used the hero), instead of defaulting to Blue-side turn semantics.
+- Committed and pushed production commit `aabb949`, created online SQLite backup `/app/db/rov_app.db.bak-20261206-r1`, pulled `aabb949` on the production VM (`20.2.210.230`, sparse-checkout `21` paths), and rebuilt only `deploy-app-1`.
+
+### 📁 Modified Files
+- `frontend/src/components/FinishGameModal.tsx`
+- `frontend/src/components/HeroGrid.tsx`
+- `docs/PRODUCTION_RELEASES.md`
+- `CHANGELOG.md`
+
+### 🧪 Verification
+- Local: `npm --prefix frontend run lint` (`0` errors/warnings), `npm --prefix frontend run build` (`dist/assets/index-BgxMr91x.js`), and `python .agents/skills/frontend-e2e-inspector/scripts/audit_copy_i18n.py` (`[PASS]`, 0 missing keys).
+- Live (`https://minidraft.app/`): In-container `/health` (`200 {"status":"healthy","model_loaded":true}`), SQLite counts (`users: 1248`, `billing_orders: 7`, `billing_passes: 125`), and Playwright `360x740` smoke test confirmed `index-Drko4pXc.js` loaded, `0` console/page errors, `0` horizontal overflow, `FinishGameModal` Save & Next `svgs: 0`, and symmetric Game 2 post-draft Global Bans (`blueOnly: 5`, `redOnly: 5`).
+
+### ⚠️ Open Issues / Important Notes
+- None. Follow-up docs commit pushed to `origin/main` only (no VM pull per sparse-checkout/deploy policy).
+
+---
+
 ## 📅 2026-12-05 22:20 (UTC+7) — Final Archive & Revert Neo-Brutalist Frontend
 **Agent:** opencode / deepseek-v4.1-flash-free
 
