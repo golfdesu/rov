@@ -247,7 +247,11 @@ export function DraftBoardView({
     [setPausePredict],
   );
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
-  const [newSeriesContext, setNewSeriesContext] = useState<{ tournament: TournamentRef | null; options?: TournamentRef[] } | null>(null);
+  const [newSeriesContext, setNewSeriesContext] = useState<{
+    tournament: TournamentRef | null;
+    options?: TournamentRef[];
+    discardCurrentDraft?: boolean;
+  } | null>(null);
   const isNewSeriesModalOpen = newSeriesContext !== null;
   const [isFinishGameModalOpen, setIsFinishGameModalOpen] = useState(false);
   const finishPromptGameRef = useRef<string | null>(null);
@@ -278,6 +282,7 @@ export function DraftBoardView({
     message: string;
     confirmLabel: Message;
     cancelLabel?: string;
+    discardAction?: { label: Message; onClick: () => void };
     tone?: "gold" | "danger";
     onConfirm: () => void;
   } | null>(null);
@@ -652,23 +657,6 @@ export function DraftBoardView({
   const blueOriginGames = globalBans.blueSideTeam === "A" ? originMap.teamAGameByHero : originMap.teamBGameByHero;
   const redOriginGames = globalBans.blueSideTeam === "A" ? originMap.teamBGameByHero : originMap.teamAGameByHero;
 
-  const promptLockedGame = (g: number, unlockStatus: GameUnlockStatus) => {
-    const missingStr = unlockStatus.missingGames.map((mg) => `Game ${mg}`).join(", ");
-    const teamAName = globalBans.teamAName || "Team A";
-    const teamBName = globalBans.teamBName || "Team B";
-    setConfirmState({
-      title: t("Game {0} ยังไม่ปลดล็อก", g),
-      message: t("ต้องบันทึกผล {1} หรือใส่ Global Ban ฝั่งละ {2} ตัวขึ้นไป\nปัจจุบัน: {3} {4}/{5} · {6} {7}/{8}", g, missingStr, unlockStatus.requiredCount, teamAName, unlockStatus.aCount, unlockStatus.requiredCount, teamBName, unlockStatus.bCount, unlockStatus.requiredCount),
-      confirmLabel: "เปิด Global Ban",
-      cancelLabel: "ปิด",
-      tone: "gold",
-      onConfirm: () => {
-        setConfirmState(null);
-        setGlobalBanModalCat(blueCategoryKey);
-      },
-    });
-  };
-
   const removeUsedHero = useCallback(
     (catKey: "teamAUsed" | "teamBUsed", heroName: string) => {
       const candidateState = {
@@ -752,7 +740,116 @@ export function DraftBoardView({
     pickLanes,
   });
   const isResultSaved = isDraftComplete && isCurrentGameSavedUnchanged;
+  const hasUnsavedCompleteDraft = isDraftComplete && !isResultSaved && !conflictMessage && !isCurrentGameLocked;
   const resultMessage = RESULT_MESSAGES[isResultSaved ? "saved" : savedCurrentGame ? "update" : "save"];
+
+  const openFinishOrUpgradeModal = () => {
+    if (isPersonalHistoryBlocked) {
+      reportHistoryLimitBlocked();
+      setHistoryUpgradeOpen(true);
+    } else {
+      setIsFinishGameModalOpen(true);
+    }
+  };
+
+  const promptSaveCompletedDraft = (
+    title: string,
+    message: string,
+    discardAction?: { label: Message; onClick: () => void },
+  ) => {
+    setConfirmState({
+      title,
+      message,
+      confirmLabel: ["บันทึกเกม {0}", globalBans.gameNumber],
+      cancelLabel: discardAction ? "ยกเลิก" : "ปิด",
+      discardAction: discardAction && {
+        label: discardAction.label,
+        onClick: () => {
+          setConfirmState(null);
+          discardAction.onClick();
+        },
+      },
+      onConfirm: () => {
+        setConfirmState(null);
+        openFinishOrUpgradeModal();
+      },
+    });
+  };
+
+  const promptLockedGame = (g: number, unlockStatus: GameUnlockStatus) => {
+    if (hasUnsavedCompleteDraft && g === globalBans.gameNumber + 1) {
+      promptSaveCompletedDraft(
+        t("บันทึกเกม {0} ก่อนไปเกม {1}?", globalBans.gameNumber, g),
+        t("ดราฟต์เกม {0} ครบแล้ว บันทึกเพื่อปลดล็อกเกม {1} และซิงค์ Global Ban อัตโนมัติ (ระบุผู้ชนะทีหลังได้)", globalBans.gameNumber, g),
+      );
+      return;
+    }
+
+    const missingStr = unlockStatus.missingGames.map((mg) => `Game ${mg}`).join(", ");
+    const teamAName = globalBans.teamAName || "Team A";
+    const teamBName = globalBans.teamBName || "Team B";
+    setConfirmState({
+      title: t("Game {0} ยังไม่ปลดล็อก", g),
+      message: t("ต้องบันทึกผล {1} หรือใส่ Global Ban ฝั่งละ {2} ตัวขึ้นไป\nปัจจุบัน: {3} {4}/{5} · {6} {7}/{8}", g, missingStr, unlockStatus.requiredCount, teamAName, unlockStatus.aCount, unlockStatus.requiredCount, teamBName, unlockStatus.bCount, unlockStatus.requiredCount),
+      confirmLabel: "เปิด Global Ban",
+      cancelLabel: "ปิด",
+      onConfirm: () => {
+        setConfirmState(null);
+        setGlobalBanModalCat(blueCategoryKey);
+      },
+    });
+  };
+
+  const performReset = () => {
+    setIsFinishGameModalOpen(false);
+    setLateHeroMap((prev) => {
+      const next: typeof prev = {};
+      for (const [hero, entry] of Object.entries(prev)) {
+        if (entry.gameKey !== currentGameKey) next[hero] = entry;
+      }
+      return next;
+    });
+    timer.setEnabled(false);
+    reset();
+  };
+
+  const promptReset = () => {
+    if (isCurrentGameLocked) return;
+    if (hasUnsavedCompleteDraft) {
+      promptSaveCompletedDraft(
+        t("เกม {0} ยังไม่ได้บันทึก", globalBans.gameNumber),
+        t("หากรีเซ็ตตอนนี้ ดราฟต์เกม {0} จะหายไป ต้องการบันทึกก่อนหรือไม่?", globalBans.gameNumber),
+        { label: "รีเซ็ตโดยไม่บันทึก", onClick: performReset },
+      );
+      return;
+    }
+    setConfirmState({
+      title: t("เริ่มดราฟต์ใหม่ทั้งหมด?"),
+      message: t("ล้างตัวที่เลือกและแบนบนกระดานนี้ (ประวัติและ Global Ban ยังอยู่)"),
+      confirmLabel: "รีเซ็ตกระดาน",
+      tone: "danger",
+      onConfirm: () => {
+        setConfirmState(null);
+        performReset();
+      },
+    });
+  };
+
+  const openNewSeries = (tournament: TournamentRef | null, options?: TournamentRef[]) => {
+    if (hasUnsavedCompleteDraft) {
+      promptSaveCompletedDraft(
+        t("เกม {0} ยังไม่ได้บันทึก", globalBans.gameNumber),
+        t("ต้องการบันทึกดราฟต์เกม {0} ก่อนเริ่มซีรีส์ใหม่หรือไม่?", globalBans.gameNumber),
+        {
+          label: "เริ่มซีรีส์โดยไม่บันทึก",
+          onClick: () => setNewSeriesContext({ tournament, options, discardCurrentDraft: true }),
+        },
+      );
+      return;
+    }
+    setNewSeriesContext({ tournament, options });
+  };
+
   const showHistoryPromoNudge = isFreePromoActive && !promoNudgeDismissed &&
     (isDraftComplete || seriesGames.length >= 2);
   const promoClaimNotice = promoClaim?.status === "claimed" ? (
@@ -1206,7 +1303,7 @@ export function DraftBoardView({
           >
             <button
               type="button"
-              onClick={() => setNewSeriesContext({ tournament: globalBans.tournament ?? null })}
+              onClick={() => openNewSeries(globalBans.tournament ?? null)}
               aria-label={t("เริ่มแมตช์ / ซีรีส์ใหม่")}
               title={t("เริ่มแมตช์ / ซีรีส์ใหม่ (แยกประวัติออกจากแมตช์เดิม)")}
               className="flex h-8 shrink-0 items-center gap-1 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold tracking-wide whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7 sm:gap-1.5 sm:px-2"
@@ -1344,11 +1441,8 @@ export function DraftBoardView({
                   onClick={() => {
                     if (globalBanConflict) {
                       emphasizeGlobalBanConflict();
-                    } else if (isPersonalHistoryBlocked) {
-                      reportHistoryLimitBlocked();
-                      setHistoryUpgradeOpen(true);
                     } else {
-                      setIsFinishGameModalOpen(true);
+                      openFinishOrUpgradeModal();
                     }
                   }}
                   aria-label={language === "en" ? t(resultMessage) : t("บันทึกผลเกม")}
@@ -1437,19 +1531,8 @@ export function DraftBoardView({
         onRedo={() => {
           if (!isCurrentGameLocked) redo();
         }}
-        onReset={() => {
-          if (isCurrentGameLocked) return;
-          setIsFinishGameModalOpen(false);
-          setLateHeroMap((prev) => {
-            const next: typeof prev = {};
-            for (const [hero, entry] of Object.entries(prev)) {
-              if (entry.gameKey !== currentGameKey) next[hero] = entry;
-            }
-            return next;
-          });
-          timer.setEnabled(false);
-          reset();
-        }}
+        onReset={promptReset}
+        canReset={!isCurrentGameLocked && (hasAnyAction || canUndo || canRedo)}
         canUndo={canUndo && !isCurrentGameLocked}
         canRedo={canRedo && !isCurrentGameLocked}
       />
@@ -1503,7 +1586,7 @@ export function DraftBoardView({
           teamHistoryUsername={teamHistoryUsername}
           currentDraftSnapshot={currentDraftSnapshot}
           personalHistoryLimit={personalHistoryLimit}
-          onOpenNewSeries={(tournament, options) => setNewSeriesContext({ tournament, options })}
+          onOpenNewSeries={openNewSeries}
           onAssignTournament={draft.assignSeriesTournament}
           onRenameTournament={draft.renameHistoryTournament}
           onEditSeries={draft.editHistorySeries}
@@ -1544,14 +1627,16 @@ export function DraftBoardView({
           defaultTeamB={globalBans.teamBName}
           tournaments={newSeriesContext.options ?? listTournaments(seriesGames)}
           initialTournament={newSeriesContext.tournament}
-          hasCurrentActions={hasAnyAction && !fromTeamHistory}
-          onConfirm={(...args) => {
+          hasCurrentActions={hasAnyAction && !fromTeamHistory && !newSeriesContext.discardCurrentDraft}
+          onConfirm={(teamA, teamB, seriesName, tournament) => {
             if (game7PromptTimerRef.current !== null) {
               window.clearTimeout(game7PromptTimerRef.current);
               game7PromptTimerRef.current = null;
             }
             setIsFinishGameModalOpen(false);
-            startNewSeries(...args);
+            startNewSeries(teamA, teamB, seriesName, tournament, {
+              discardCurrentDraft: newSeriesContext.discardCurrentDraft,
+            });
           }}
           onClose={() => setNewSeriesContext(null)}
         />
@@ -1756,6 +1841,7 @@ export function DraftBoardView({
           message={confirmState.message}
           confirmLabel={confirmState.confirmLabel}
           cancelLabel={confirmState.cancelLabel}
+          discardAction={confirmState.discardAction}
           tone={confirmState.tone}
           onConfirm={confirmState.onConfirm}
           onCancel={() => setConfirmState(null)}
@@ -2113,6 +2199,16 @@ export function DraftBoardView({
                     <ClipboardList className="size-3.5 shrink-0" aria-hidden="true" />
                     <StableButtonLabel message="แผนการเล่น" />
                   </button>
+                  {hasUnsavedCompleteDraft && (
+                    <button
+                      type="button"
+                      onClick={openFinishOrUpgradeModal}
+                      className="ml-auto inline-flex min-h-8 shrink-0 items-center gap-1 border border-gold bg-gold px-2 font-display text-xs font-bold whitespace-nowrap text-bg transition-colors hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold"
+                    >
+                      <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+                      {t("บันทึกเกม {0}", globalBans.gameNumber)}
+                    </button>
+                  )}
                 </div>
               )}
               {showGamePlan ? (
@@ -2262,7 +2358,7 @@ export function DraftBoardView({
         <button
           type="button"
           onClick={() => setMobileView("teams")}
-          aria-label={`${t("กระดาน & แบน (")}${bUsed.length + rUsed.length})`}
+          aria-label={t("กระดาน & แบน ({0})", bUsed.length + rUsed.length)}
           className={`${MOBILE_TAB_CLASS} ${
             mobileView === "teams"
               ? "border-t-2 border-gold bg-gold/10 text-gold"
@@ -2274,7 +2370,7 @@ export function DraftBoardView({
             <StableButtonLabel message="กระดาน" /> ({bUsed.length + rUsed.length})
           </span>
           <span className="hidden w-full truncate text-center sm:block">
-            <StableButtonLabel message="กระดาน & แบน (" />{bUsed.length + rUsed.length})
+            {t("กระดาน & แบน ({0})", bUsed.length + rUsed.length)}
           </span>
         </button>
       </footer>

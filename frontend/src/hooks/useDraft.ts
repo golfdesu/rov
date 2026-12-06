@@ -1849,9 +1849,19 @@ export function useDraft(options: UseDraftOptions = {}) {
   }, [fromTeamHistory]);
 
   const startNewSeries = useCallback(
-    (teamAName: string, teamBName: string, customSeriesName?: string, tournament: TournamentRef | null = null) => {
+    (
+      teamAName: string,
+      teamBName: string,
+      customSeriesName?: string,
+      tournament: TournamentRef | null = null,
+      { discardCurrentDraft = false }: { discardCurrentDraft?: boolean } = {},
+    ) => {
       const hasAnyAction = bluePicks.length + redPicks.length + blueBans.length + redBans.length > 0;
-      if (conflictingHero) {
+      if (discardCurrentDraft) {
+        if (!fromTeamHistory) {
+          delete unsavedDraftsRef.current[`${resolveSeriesKey(globalBans)}::g${globalBans.gameNumber}`];
+        }
+      } else if (conflictingHero) {
         parkCurrentDraft();
       } else if (hasAnyAction && !fromTeamHistory && !saveCurrentDraftSnapshot("auto_switch")) {
         parkCurrentDraft();
@@ -1878,7 +1888,7 @@ export function useDraft(options: UseDraftOptions = {}) {
         gameNumber: 1,
       });
     },
-    [bluePicks, redPicks, blueBans, redBans, conflictingHero, parkCurrentDraft, saveCurrentDraftSnapshot, fromTeamHistory],
+    [bluePicks, redPicks, blueBans, redBans, conflictingHero, parkCurrentDraft, saveCurrentDraftSnapshot, fromTeamHistory, globalBans],
   );
 
   const switchSeries = useCallback(

@@ -10,6 +10,7 @@ interface ConfirmDialogProps {
   message: string;
   confirmLabel?: Message;
   cancelLabel?: Message;
+  discardAction?: { label: Message; onClick: () => void };
   tone?: "gold" | "danger";
   onConfirm: () => void;
   onCancel: () => void;
@@ -21,6 +22,7 @@ export function ConfirmDialog({
   message,
   confirmLabel = "ยืนยัน",
   cancelLabel = "ยกเลิก",
+  discardAction,
   tone = "gold",
   onConfirm,
   onCancel,
@@ -66,6 +68,15 @@ export function ConfirmDialog({
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line bg-bg/70 px-5 py-3">
+        {discardAction && (
+          <button
+            type="button"
+            onClick={discardAction.onClick}
+            className="mr-auto min-h-9 border border-red/40 bg-red/10 px-3 py-1.5 font-display text-xs font-semibold text-red transition-colors hover:bg-red/20 max-sm:w-full"
+          >
+            <StableButtonLabel message={discardAction.label} />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => requestClose()}

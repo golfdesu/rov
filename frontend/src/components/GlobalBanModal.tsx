@@ -493,7 +493,7 @@ export function GlobalBanModal({
                 onClick={() => clearCategory(activeCategory)}
                 className="inline-flex min-h-7 shrink-0 items-center border border-red/35 bg-red/10 px-2 font-display text-[11px] font-semibold text-red transition-colors hover:bg-red hover:text-bg"
               >
-                <StableButtonLabel message="ล้างหมวดนี้ (" />{activeList.length})
+                {t("ล้างหมวดนี้ ({0})", activeList.length)}
               </button>
             )}
           </div>

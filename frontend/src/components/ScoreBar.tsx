@@ -6,7 +6,6 @@ import { createPortal } from "react-dom";
 import { isLocalTestHost, TIMER_PRESETS, type TimerPresetId } from "../hooks/useDraftTimer";
 import { type DraftStep, type LeagueCode } from "../types/draft";
 import { type PoolMode } from "../utils/draft";
-import { ConfirmDialog } from "./ConfirmDialog";
 import { Modal } from "./Modal";
 
 const LEAGUE_OPTIONS: { code: LeagueCode; label: string; title: string }[] = [
@@ -78,6 +77,7 @@ interface ScoreBarProps {
   onUndo: () => void;
   onRedo?: () => void;
   onReset: () => void;
+  canReset: boolean;
   canUndo: boolean;
   canRedo?: boolean;
 }
@@ -105,11 +105,11 @@ export function ScoreBar({
   onUndo,
   onRedo,
   onReset,
+  canReset,
   canUndo,
   canRedo = false,
 }: ScoreBarProps) {
   const { t } = useLanguage();
-  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [timerSettingsOpen, setTimerSettingsOpen] = useState(false);
   const timerSettingsTitleId = useId();
   const headerRef = useRef<HTMLElement>(null);
@@ -546,8 +546,8 @@ export function ScoreBar({
           </button>
           <button
             type="button"
-            onClick={() => setConfirmResetOpen(true)}
-            disabled={!canUndo && !canRedo}
+            onClick={onReset}
+            disabled={!canReset}
             title="Reset draft"
             aria-label="Reset draft"
             className="flex h-8 w-8 items-center justify-center gap-1.5 border border-red/50 bg-red/10 font-display text-xs font-bold tracking-wide text-red transition-colors hover:bg-red hover:text-ink disabled:pointer-events-none disabled:opacity-35 sm:h-8.5 sm:w-auto sm:px-3"
@@ -719,20 +719,6 @@ export function ScoreBar({
           document.body,
         )}
 
-      {confirmResetOpen && (
-        <ConfirmDialog
-          title={t("เริ่มดราฟต์ใหม่ทั้งหมด?")}
-          message={t("ล้างตัวที่เลือกและแบนบนกระดานนี้ (ประวัติและ Global Ban ยังอยู่)")}
-          confirmLabel="รีเซ็ตกระดาน"
-          cancelLabel="ยกเลิก"
-          tone="danger"
-          onConfirm={() => {
-            setConfirmResetOpen(false);
-            onReset();
-          }}
-          onCancel={() => setConfirmResetOpen(false)}
-        />
-      )}
     </header>
   );
 }
