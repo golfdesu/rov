@@ -111,6 +111,9 @@ class RankedRecommendation(BaseModel):
     is_flex_pick: bool
     reason_code: RankedReason
     reason_heroes: list[str] = Field(default_factory=list, max_length=2)
+    strong_against: list[str] = Field(default_factory=list, max_length=3)
+    watch_out: list[str] = Field(default_factory=list, max_length=3)
+    synergizes_with: list[str] = Field(default_factory=list, max_length=3)
 
 
 class RankedPredictResponse(BaseModel):

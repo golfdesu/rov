@@ -16,6 +16,9 @@ export interface RankedRecommendation {
   is_flex_pick: boolean;
   reason_code: RankedReason;
   reason_heroes: string[];
+  strong_against?: string[];
+  watch_out?: string[];
+  synergizes_with?: string[];
 }
 
 export interface RankedPrediction {

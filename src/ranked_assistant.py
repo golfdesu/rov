@@ -51,6 +51,7 @@ class RankedScorer:
         self.counter = predictor._counter_mat
         self.synergy = predictor._synergy_mat
         self.exposure = np.maximum(self.counter, 0) / _COUNTER_SCALE
+        self.adv_mat = self.counter - np.maximum(self.counter.T, 0)
         self.knowledge = _macro_knowledge()
         facts_by_name = _hero_facts(config.paths.heroes_json_path, config.paths.hero_skills_json_path)
         facts = [facts_by_name.get(name) for name in self.names]
@@ -70,6 +71,7 @@ class RankedScorer:
         stats = predictor.stats_df.loc[self.names]
         self.picks = stats["picks"].fillna(0).to_numpy(dtype=float)
         self.presence = stats["presence_pct"].fillna(0).to_numpy() / 100.0
+        self.meta_matchup_mask = self.presence >= 0.08
         nz_counter = (self.exposure > 0.12).sum(axis=0)
         self.safety_confidence = np.minimum(
             np.minimum(self.picks / (self.picks + 120.0), np.clip(self.presence / 0.12, 0.15, 1.0)),
@@ -153,6 +155,13 @@ class RankedScorer:
                     supplements[row, column] = edge * (games / (games + 15)) * probability * 0.45
         return matchup + supplements, supplements
 
+    @staticmethod
+    def _top_related(scores: np.ndarray, mask: np.ndarray, threshold: float = 0.02, limit: int = 3) -> list[int]:
+        valid = np.flatnonzero(mask & (scores > threshold))
+        if not valid.size:
+            return []
+        return [int(i) for i in valid[np.argsort(-scores[valid], kind="stable")][:limit]]
+
     def predict(self, req: RankedPredictRequest) -> RankedPredictResponse:
         enemy = self._hero_ids(req.enemy_picks)
         ally = self._hero_ids(req.ally_picks)
@@ -221,8 +230,20 @@ class RankedScorer:
             # Keep reserves behind the pool for immediate replacements when cards are hidden.
             order = np.concatenate((preferred, order[~in_pool[order]]))
 
+        explicit_locked_lanes = set(locked_rows.values())
+        eff_open = open_lanes.copy()
+        for locked_lane in explicit_locked_lanes:
+            eff_open[locked_lane] = 0.0
+        opp_meta_mask = (~unavailable) & self.meta_matchup_mask & ((self.lanes @ eff_open) >= 0.15)
+        ally_meta_mask = (~unavailable) & self.meta_matchup_mask
+        not_self_base = np.arange(len(self.names))
+
         recommendations = []
         for rank, idx in enumerate(order[: req.top_k], 1):
+            not_self = not_self_base != idx
+            strong_ids = self._top_related(self.adv_mat[idx], opp_meta_mask & not_self) if len(enemy) < 5 else []
+            watch_ids = self._top_related(self.adv_mat[:, idx], opp_meta_mask & not_self) if len(enemy) < 5 else []
+            synergy_ids = self._top_related(self.synergy[idx], ally_meta_mask & not_self) if len(ally) < 4 else []
             default: RankedReason = (
                 "safe_first" if len(enemy) < 5 and safety[idx] >= 0.68 and known[idx] >= -0.035 else "fits_position"
             )
@@ -274,10 +295,12 @@ class RankedScorer:
                     is_flex_pick=bool(self.primary[idx] != lane),
                     reason_code=code,
                     reason_heroes=related,
+                    strong_against=[self.names[i] for i in strong_ids],
+                    watch_out=[self.names[i] for i in watch_ids],
+                    synergizes_with=[self.names[i] for i in synergy_ids],
                 )
             )
 
-        explicit_locked_lanes = set(locked_rows.values())
         return RankedPredictResponse(
             position=req.position,
             enemy_count=len(enemy),

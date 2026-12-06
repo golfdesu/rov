@@ -122,6 +122,13 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, canHid
   const matchup = hero.matchup_delta_pct;
   const synergy = hero.synergy_delta_pct;
   const names = new Intl.ListFormat(language).format(hero.reason_heroes.map(displayName));
+  const listFmt = new Intl.ListFormat(language);
+  const strongList = (hero.strong_against ?? []).map(displayName);
+  const watchList = (hero.watch_out ?? []).map(displayName);
+  const synergyList = (hero.synergizes_with ?? []).map(displayName);
+  const summaryText = hero.reason_code === "safe_first" && strongList.length > 0
+    ? t("พิกต้นได้ แพ้ทางน้อย — เด่นเมื่อเจอ {0}", listFmt.format(strongList))
+    : t(REASONS[hero.reason_code], names);
 
   return (
     <Modal labelledBy={titleId} mobileSheet className="max-w-sm" onClose={onClose}>
@@ -143,13 +150,31 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, canHid
                 )}
               </div>
             </header>
-            <p className="border-y border-line py-2 text-sm text-ink">{t(REASONS[hero.reason_code], names)}</p>
+            <p className="border-y border-line py-2 text-sm text-ink">{summaryText}</p>
             <dl className="grid min-w-0 gap-2.5 text-sm">
               <div className="grid grid-cols-[1fr_auto] gap-1.5">
                 <dt className="text-muted">{t("ความปลอดภัยพิกต้น")}</dt>
                 <dd className="font-mono font-semibold text-gold">{safety}%</dd>
                 <dd className="col-span-2 h-1.5 bg-bg" aria-hidden="true"><div className="h-full bg-gold" style={{ width: `${safety}%` }} /></dd>
               </div>
+              {strongList.length > 0 && (
+                <div className="grid grid-cols-[auto_1fr] items-start justify-between gap-2 border-t border-line pt-2">
+                  <dt className="text-muted">{t("ชนะทางเมต้า")}</dt>
+                  <dd className="min-w-0 text-right font-semibold text-good">{listFmt.format(strongList)}</dd>
+                </div>
+              )}
+              {watchList.length > 0 && (
+                <div className="grid grid-cols-[auto_1fr] items-start justify-between gap-2 border-t border-line pt-2">
+                  <dt className="text-muted">{t("ระวังตัวแก้ทาง")}</dt>
+                  <dd className="min-w-0 text-right font-semibold text-red">{listFmt.format(watchList)}</dd>
+                </div>
+              )}
+              {synergyList.length > 0 && (
+                <div className="grid grid-cols-[auto_1fr] items-start justify-between gap-2 border-t border-line pt-2">
+                  <dt className="text-muted">{t("เล่นคู่เข้าขากับ")}</dt>
+                  <dd className="min-w-0 text-right font-semibold text-blue">{listFmt.format(synergyList)}</dd>
+                </div>
+              )}
               {hasEnemies && (
                 <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2">
                   <dt className="text-muted">{t("เทียบฝั่งตรงข้าม")}</dt>
@@ -642,7 +667,9 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                     <div className="pointer-events-none relative z-10 min-w-0 bg-linear-to-t from-bg via-bg/95 to-transparent px-1.5 pb-1.5 pt-5 sm:px-2 lg:px-3 lg:pb-3">
                       <h2 title={name} className="truncate font-display text-sm font-bold leading-tight text-ink sm:text-base lg:text-lg">{name}</h2>
                       <p className={`mt-1 min-h-7 wrap-break-word border-t pb-0.5 pt-1 text-[11px] leading-snug text-ink lg:min-h-8 lg:text-xs ${REASON_DIVIDERS[hero.reason_code] ?? "border-line-strong"}`}>
-                        {t(REASONS[hero.reason_code], displayName(hero.reason_heroes[0] ?? ""))}
+                        {hero.reason_code === "safe_first" && hero.strong_against?.length
+                          ? t("พิกต้นได้ · ชนะ {0}", displayName(hero.strong_against[0]))
+                          : t(REASONS[hero.reason_code], displayName(hero.reason_heroes[0] ?? ""))}
                       </p>
                     </div>
                   </article>
