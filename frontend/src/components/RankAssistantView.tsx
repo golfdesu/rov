@@ -19,7 +19,7 @@ const RANK_DESKTOP_QUERY = "(min-width: 1024px)";
 const DEFAULT_RANK_POSITION: LaneKey = "DS_Lane";
 const NO_HEROES: readonly string[] = [];
 const PLAYMAT_CARD_SIZE = "aspect-[3/5] h-[min(100cqh,calc((100cqw_-_1.5rem)/3))] min-h-0 min-w-0 max-w-full lg:h-[min(100cqh,calc((100cqw_-_2rem)/3))]";
-const HAND_CARD_SIZE = "aspect-[3/5] h-[min(100cqh,calc(100cqw*5/3))] min-h-0 min-w-0 max-w-full";
+const HAND_CARD_SIZE = "aspect-[3/5] h-[min(100cqh,calc((100cqw_-_2.5rem)*5/9))] shrink-0";
 const POSITION_LABELS: Record<LaneKey, string> = {
   DS_Lane: "ออฟ", Jungle: "ป่า", Mid: "กลาง", Dragon_Lane: "แครี่", Roam: "โรม",
 };
@@ -36,6 +36,49 @@ const REASONS: Record<RankedReason, string> = {
   anti_threat: "เล่นรับมือตัวล้วงได้",
   fits_position: "เหมาะกับตำแหน่งนี้",
 };
+const CARD_MATCHUP_REASONS: Partial<Record<RankedReason, string>> = {
+  safe_first: "พิกต้นได้ · ชนะ {0}",
+  comfort_pool: "ฮีโร่ถนัด · ชนะ {0}",
+  fits_position: "เข้าตำแหน่ง · ชนะ {0}",
+  comp_magic: "ดาเมจเวท · ชนะ {0}",
+  comp_physical: "ดาเมจกายภาพ · ชนะ {0}",
+  comp_frontline: "เปิดไฟต์ · ชนะ {0}",
+  anti_threat: "กันล้วง · ชนะ {0}",
+};
+
+function cardDetailLines(
+  hero: RankedRecommendation,
+  t: (key: string, ...args: (string | number)[]) => string,
+): { text: string; tone: string }[] {
+  const used = new Set(hero.reason_heroes);
+  const firstStrong = hero.strong_against?.[0];
+  let primary: string;
+  if (hero.reason_heroes.length > 0) {
+    primary = t(REASONS[hero.reason_code], displayName(hero.reason_heroes[0]));
+  } else if (CARD_MATCHUP_REASONS[hero.reason_code] && firstStrong) {
+    used.add(firstStrong);
+    primary = t(CARD_MATCHUP_REASONS[hero.reason_code]!, displayName(firstStrong));
+  } else {
+    primary = t(REASONS[hero.reason_code]);
+  }
+  const lines: { text: string; tone: string }[] = [{ text: primary, tone: "text-ink" }];
+  const extraCounter = (hero.strong_against ?? []).find((name) => !used.has(name));
+  if (extraCounter) {
+    used.add(extraCounter);
+    lines.push({ text: t("ชนะทาง {0}", displayName(extraCounter)), tone: "text-good" });
+  }
+  const extraSynergy = (hero.synergizes_with ?? []).find((name) => !used.has(name));
+  if (extraSynergy && lines.length < 3) {
+    used.add(extraSynergy);
+    lines.push({ text: t("เข้าขา {0}", displayName(extraSynergy)), tone: "text-blue" });
+  }
+  const extraWatch = (hero.watch_out ?? []).find((name) => !used.has(name));
+  if (extraWatch && lines.length < 3) {
+    lines.push({ text: t("ระวัง {0}", displayName(extraWatch)), tone: "text-red/90" });
+  }
+  return lines;
+}
+
 const REASON_DIVIDERS: Partial<Record<RankedReason, string>> = {
   safe_first: "border-gold/45",
   comfort_pool: "border-gold/45",
@@ -126,8 +169,8 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, canHid
   const strongList = (hero.strong_against ?? []).map(displayName);
   const watchList = (hero.watch_out ?? []).map(displayName);
   const synergyList = (hero.synergizes_with ?? []).map(displayName);
-  const summaryText = hero.reason_code === "safe_first" && strongList.length > 0
-    ? t("พิกต้นได้ แพ้ทางน้อย — เด่นเมื่อเจอ {0}", listFmt.format(strongList))
+  const summaryText = hero.reason_heroes.length === 0 && strongList.length > 0
+    ? t("{0} — เด่นเมื่อเจอ {1}", t(REASONS[hero.reason_code]), listFmt.format(strongList))
     : t(REASONS[hero.reason_code], names);
 
   return (
@@ -622,13 +665,14 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                   {failed && <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-9 border border-line px-2 text-xs text-ink">{t("ลองอีกครั้ง")}</button>}
                 </div>
               ) : (
-              <div className="grid min-h-0 min-w-0 flex-1 grid-flow-col grid-rows-[minmax(0,1fr)] auto-cols-[calc((100%_-_2.5rem)/3)] gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain snap-x snap-mandatory lg:auto-cols-[calc((100%_-_3rem)/3.25)] lg:gap-3 [scrollbar-width:thin]">
+              <div className="min-h-0 min-w-0 flex-1 [container-type:size]">
+              <div className="flex h-full w-full items-end gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain snap-x snap-mandatory lg:items-center lg:gap-3 [scrollbar-width:thin]">
               {visible.length === 0 && pending && (
                 <>
                   <span role="status" className="sr-only">{t("กำลังเลือกฮีโร่…")}</span>
                   {Array.from({ length: 3 }, (_, card) => (
-                    <div key={card} aria-hidden="true" className="grid min-h-0 min-w-0 snap-start place-items-center [container-type:size]">
-                      <div className={`relative grid place-items-center border border-gold/40 bg-linear-to-br from-panel-2 to-bg text-gold/55 clip-chamfer-sm ${HAND_CARD_SIZE}`}>
+                    <div key={card} aria-hidden="true" className={`${HAND_CARD_SIZE} snap-start`}>
+                      <div className="relative grid h-full w-full place-items-center border border-gold/40 bg-linear-to-br from-panel-2 to-bg text-gold/55 clip-chamfer-sm">
                         <span className="pointer-events-none absolute inset-1 border border-gold/20 clip-chamfer-sm" />
                         <LaneIcon lane={position} className="size-8 motion-safe:animate-pulse" />
                       </div>
@@ -642,14 +686,15 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                 const comfortPick = hero.in_pool && mode !== "off";
                 const signal = comfortPick ? t("ตัวถนัด") : hero.is_flex_pick ? t("โยกเลนได้")
                   : opponentCount === 0 ? t("เซฟ {0}%", Math.round(hero.early_safety_pct)) : null;
+                const detailLines = cardDetailLines(hero, t);
                 return (
-                  <div key={index} className={`grid min-h-0 min-w-0 snap-start place-items-end justify-items-center [container-type:size] lg:place-items-center ${featured ? "drop-shadow-[0_5px_7px_rgba(245,196,81,0.26)]" : "motion-safe:transition-transform motion-safe:duration-150 motion-safe:lg:hover:-translate-y-0.5"}`}>
-                  <article className={`relative flex flex-col justify-between overflow-hidden border bg-panel clip-chamfer-sm ${HAND_CARD_SIZE} ${featured ? "border-gold/90" : "border-line-strong"}`}>
+                  <div key={index} className={`${HAND_CARD_SIZE} snap-start ${featured ? "drop-shadow-[0_5px_7px_rgba(245,196,81,0.26)]" : "motion-safe:transition-transform motion-safe:duration-150 motion-safe:lg:hover:-translate-y-0.5"}`}>
+                  <article className={`relative flex h-full w-full flex-col justify-between overflow-hidden border bg-panel clip-chamfer-sm ${featured ? "border-gold/90" : "border-line-strong"}`}>
                     <div key={hero.hero_name} className="absolute inset-0 motion-safe:animate-lock-in">
                       <HeroPortrait name={hero.hero_name} {...cardArtwork(hero.hero_name)} alt="" />
                     </div>
                     <span aria-hidden="true" className={`pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ${featured ? "bg-linear-to-b from-gold/20 via-transparent to-transparent ring-gold/40" : "ring-white/10"}`} />
-                    <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[55%] bg-linear-to-t from-bg via-bg/85 to-transparent" />
+                    <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[68%] bg-linear-to-t from-bg via-bg/90 to-transparent" />
                     <button type="button" aria-label={t("ดูรายละเอียด {0}", name)}
                       onClick={() => setInspected({ hero, rank: index + 1, hasEnemies: enemyEntries.length > 0, hasAllies: allyEntries.length > 0 })}
                       className="absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold" />
@@ -664,18 +709,19 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                         <EyeOff className="size-4" aria-hidden="true" />
                       </button>
                     </div>
-                    <div className="pointer-events-none relative z-10 min-w-0 bg-linear-to-t from-bg via-bg/95 to-transparent px-1.5 pb-1.5 pt-5 sm:px-2 lg:px-3 lg:pb-3">
+                    <div className="pointer-events-none relative z-10 min-w-0 bg-linear-to-t from-bg via-bg/95 to-transparent px-1.5 pb-1.5 pt-4 sm:px-2 lg:px-3 lg:pb-2.5">
                       <h2 title={name} className="truncate font-display text-sm font-bold leading-tight text-ink sm:text-base lg:text-lg">{name}</h2>
-                      <p className={`mt-1 min-h-7 wrap-break-word border-t pb-0.5 pt-1 text-[11px] leading-snug text-ink lg:min-h-8 lg:text-xs ${REASON_DIVIDERS[hero.reason_code] ?? "border-line-strong"}`}>
-                        {hero.reason_code === "safe_first" && hero.strong_against?.length
-                          ? t("พิกต้นได้ · ชนะ {0}", displayName(hero.strong_against[0]))
-                          : t(REASONS[hero.reason_code], displayName(hero.reason_heroes[0] ?? ""))}
+                      <p className={`mt-0.5 grid min-h-7 gap-0.5 wrap-break-word border-t pb-0.5 pt-1 text-[10px] leading-snug lg:min-h-8 lg:text-xs ${REASON_DIVIDERS[hero.reason_code] ?? "border-line-strong"}`}>
+                        {detailLines.map((line, lineIndex) => (
+                          <span key={lineIndex} className={line.tone}>{line.text}</span>
+                        ))}
                       </p>
                     </div>
                   </article>
                   </div>
                 );
               })}
+              </div>
               </div>
               )}
               {failed && visible.length > 0 && <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-8 shrink-0 self-start px-2 text-xs text-gold">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</button>}

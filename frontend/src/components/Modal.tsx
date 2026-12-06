@@ -36,13 +36,14 @@ interface ModalProps {
 export function Modal({
   labelledBy,
   className = "",
-  mobileSheet = false,
+  mobileSheet: _mobileSheet = false,
   initialFocusRef,
   dismissDisabled = false,
   isClosing = false,
   onClose,
   children,
 }: ModalProps) {
+  void _mobileSheet;
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const dismissDisabledRef = useRef(dismissDisabled);
@@ -149,9 +150,7 @@ export function Modal({
   const show = isEntered && !isClosing && !internalClosing;
   const content = (
     <div
-      className={`fixed inset-0 z-50 flex justify-center bg-black/80 backdrop-blur-sm transition-opacity duration-200 ease-out motion-reduce:transition-none ${
-        mobileSheet ? "items-end sm:items-center sm:p-3" : "items-center p-3"
-      } ${
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm transition-opacity duration-200 ease-out motion-reduce:transition-none ${
         show ? "opacity-100" : "opacity-0"
       }`}
       onMouseDown={(e) => {
@@ -170,8 +169,8 @@ export function Modal({
         aria-labelledby={labelledBy}
         tabIndex={-1}
         className={`flex max-h-[92dvh] w-full flex-col overflow-y-auto border border-line bg-panel shadow-2xl outline-none transition-all duration-200 ease-out motion-reduce:transition-none clip-chamfer ${
-          show ? "translate-y-0 scale-100 opacity-100" : `translate-y-2 opacity-0 ${mobileSheet ? "sm:scale-95" : "scale-95"}`
-        } ${mobileSheet ? "max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:pb-[env(safe-area-inset-bottom)] max-sm:[clip-path:none]" : ""} ${className}`}
+          show ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-95 opacity-0"
+        } ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
         {typeof children === "function" ? children(requestClose) : children}
