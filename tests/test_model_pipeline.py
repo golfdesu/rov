@@ -748,3 +748,28 @@ def test_gnn_cache_inference_equivalence_and_train_invalidation():
     predictor.model.eval()
     cached = predictor.model.precompute_gnn_embeddings()
     assert torch.isfinite(cached).all()
+
+
+def test_empirical_dragon_lane_flex_fighters_surface_when_carries_banned():
+    from src.predictor import RoVDraftPredictor
+    from src.schemas import DraftStateRequest
+
+    predictor = RoVDraftPredictor()
+    req = DraftStateRequest(
+        mode="pick",
+        side="blue",
+        phase=2,
+        ally_picks=["Florentino", "Billow", "Liliana", "Thane"],
+        enemy_picks=["Marja", "Nakroth", "Iggy", "Violet", "Toro"],
+        ally_bans=["Rouie", "Tamyn", "Dolia", "Valhein"],
+        enemy_bans=["Eland'orr", "Hayate", "Capheny", "Fennik"],
+        blue_global_bans=["Stuart", "Elsu", "Flowborn (Marksman)", "Wisp", "Slimz", "Moren"],
+        top_k=10,
+        use_lookahead=False,
+    )
+    resp = predictor.predict(req)
+    assert resp.missing_ally_lanes == ["Dragon_Lane (แครี่)"]
+    top5_names = [r.hero_name for r in resp.recommendations[:5]]
+    assert any(r.primary_role != "Carry" for r in resp.recommendations[:5])
+    assert any(h in top5_names for h in ("Ryoma", "Taara", "Maloch", "Edras", "Mina", "Murad"))
+    assert "Biron" not in top5_names and "Airi" not in top5_names

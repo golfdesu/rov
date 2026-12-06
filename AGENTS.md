@@ -19,7 +19,7 @@ Repository: **RoV Pro Draft Intelligence** (`https://github.com/golfdesu/rov.git
 | **Draft Web UI** | React 19 + Vite + Tailwind 4 (`frontend/`), served by FastAPI via `frontend/dist` (dev) or `frontend/dist-prod` (`VITE_DRAFT_ONLY=true` prod); 130 square icons (`frontend/public/avatars/`), Thai canonical names, Guest/Account portal (Username/Password, Google/Discord OAuth 2.0 PKCE, `/privacy`, `logo.png`). |
 | **SOTA Architecture** | `RoVDraftGNNTransformer` (`src/train_sota_model.py`): Multi-Relational Hero GNN (`adj_copick`, `adj_synergy`, `adj_counter`, `adj_countered_by`) + Transformer + Bounded Neural Temperature Gate + Policy & Win Heads. |
 | **H100 Optuna HPO** | 80 Policy-Focused Trials on ERAWAN HPC (`best_params/sota_rov_top5_trials.json`, `configs/selected_production_params.json`, 37-dim hero features, 90d recency decay, Global Ban context). |
-| **Champion Performance** | (Selector 2026-11-20) **Served Val Loss = `2.81796`**, WinAcc = `51.69%` \| **HPO Rank #1 & Safest (Trial #31) Val = `2.76992`**, Gap = `+0.15773`, Top-1 = `24.70%`, Top-5 = `61.92%`, WinAcc = `51.18%`, `2,606,112` params. Always re-quote from the selector script (Rule 12). |
+| **Champion Performance** | (Selector 2026-12-06) **Served Val Loss = `2.78369`**, WinAcc = `58.21%` \| **HPO Rank #1 & Safest (Trial #50) Val = `2.78369`**, Gap = `+0.15511`, Top-1 = `23.46%`, Top-5 = `61.91%`, WinAcc = `58.21%`, `2,643,177` params (Parsimonious SOTA v2, Job 88146). Always re-quote from the selector script (Rule 12). |
 
 ---
 

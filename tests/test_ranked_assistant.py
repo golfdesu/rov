@@ -137,3 +137,114 @@ def test_pro_coord_dampener_applies_to_solo_ranked_meta():
     )
     # Even with S+ smooth override, the -0.06 solo-coordination dampener reduces Rouie below uncapped meta.
     assert scorer.meta[rouie_idx] < baseline + 0.18 - 0.04
+
+
+def test_low_sample_heroes_no_longer_saturate_first_pick_safety():
+    for pos in ("DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"):
+        result = predictor.predict_ranked(RankedPredictRequest(position=pos))  # type: ignore[arg-type]
+        top3 = result.recommendations[:3]
+        assert all(row.early_safety_pct < 95.0 for row in top3)
+    jg = predictor.predict_ranked(RankedPredictRequest(position="Jungle"))
+    assert all(row.hero_name not in {"Wukong", "Quillen"} for row in jg.recommendations[:3])
+    roam = predictor.predict_ranked(RankedPredictRequest(position="Roam"))
+    assert roam.recommendations[0].hero_name != "Dextra"
+
+
+def test_off_lane_pool_heroes_do_not_leak_in_boost_mode():
+    pool = ["Liliana", "Thane", "Paine", "Florentino", "Aoi", "Dolia", "Zip", "Aleister"]
+    boost = predictor.predict_ranked(RankedPredictRequest(position="Dragon_Lane", pool_heroes=pool, pool_mode="boost"))
+    assert all(
+        predictor.draft_lane_probability(row.hero_name, "Dragon_Lane") >= 0.04
+        or predictor.draft_primary_lane(row.hero_name) == "Dragon_Lane"
+        for row in boost.recommendations
+    )
+    assert all(row.hero_name not in {"Aleister", "Paine"} for row in boost.recommendations[:3])
+
+
+def test_squishy_mages_not_flagged_as_frontline_and_explicit_open_lanes_excluded():
+    scorer = predictor._ranked_scorer
+    for mage in ("Aleister", "D'Arcy", "The Flash"):
+        assert not scorer.frontline[predictor.hero_to_id[mage]]
+
+    result = predictor.predict_ranked(
+        RankedPredictRequest(position="Mid", enemy_picks=["Allain"], enemy_pick_lanes={"Allain": "DS_Lane"})
+    )
+    assert "DS_Lane" not in result.open_enemy_lanes
+
+    ap_allies = ["Krixi", "Liliana", "Iggy", "Alice"]
+    phys = predictor.predict_ranked(RankedPredictRequest(position="Dragon_Lane", ally_picks=ap_allies))
+    assert phys.needs_physical_damage is True
+    for row in phys.recommendations:
+        assert str(row.matchup_delta_pct) != "-0.0"
+        assert str(row.synergy_delta_pct) != "-0.0"
+
+
+def test_ranked_pool_sync_isolated_from_tournament_hero_pools(tmp_path, monkeypatch):
+    from src.config import config
+
+    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "ranked_sync.db")
+    client = TestClient(app)
+
+    assert client.get("/draft/ranked-pool").status_code == 401
+    reg = client.post("/auth/register", json={"username": "rank_sync_user", "password": "strong-password-123"})
+    assert reg.status_code == 201
+
+    initial = client.get("/draft/ranked-pool")
+    assert initial.status_code == 200
+    assert initial.headers.get("Cache-Control") == "no-store"
+    assert initial.json()["updated_at"] == 0
+
+    mismatch = client.get("/draft/ranked-pool", headers={"X-Expected-User": "other_user"})
+    assert mismatch.status_code == 409
+
+    payload = {
+        "position": "Mid",
+        "mode": "only",
+        "lanes": {"Mid": ["Liliana", "Krixi"], "DS_Lane": ["Florentino"]},
+    }
+    mismatch_put = client.put("/draft/ranked-pool", json=payload, headers={"X-Expected-User": "other_user"})
+    assert mismatch_put.status_code == 409
+
+    saved = client.put("/draft/ranked-pool", json=payload)
+    assert saved.status_code == 200
+    data = saved.json()
+    assert data["position"] == "Mid"
+    assert data["mode"] == "only"
+    assert data["lanes"]["Mid"] == ["Liliana", "Krixi"]
+    assert data["lanes"]["DS_Lane"] == ["Florentino"]
+    assert data["updated_at"] > 0
+
+    reloaded = client.get("/draft/ranked-pool")
+    assert reloaded.status_code == 200
+    assert reloaded.json()["lanes"]["Mid"] == ["Liliana", "Krixi"]
+
+    # Confirm tournament hero_pools table remains completely untouched.
+    from src.api import get_user_db
+
+    user = get_user_db().authenticate_user("rank_sync_user", "strong-password-123")
+    assert user is not None
+    tourn_pools = get_user_db().list_hero_pools(user.id)
+    assert tourn_pools["personal"] == [] and tourn_pools["team"] == []
+
+
+def test_predict_ranked_cache_order_independent_and_isolated():
+    req_a = RankedPredictRequest(
+        position="Mid",
+        ally_picks=["Murad", "Valhein"],
+        enemy_picks=["Liliana", "Florentino"],
+        enemy_pick_lanes={"Florentino": "DS_Lane", "Liliana": "Mid"},
+        excluded_heroes=["Krixi", "Veera"],
+        pool_heroes=["Tulen", "Zata"],
+    )
+    req_b = RankedPredictRequest(
+        position="Mid",
+        ally_picks=["Valhein", "Murad"],
+        enemy_picks=["Florentino", "Liliana"],
+        enemy_pick_lanes={"Liliana": "Mid", "Florentino": "DS_Lane"},
+        excluded_heroes=["Veera", "Krixi"],
+        pool_heroes=["Zata", "Tulen"],
+    )
+    res_a = predictor.predict_ranked(req_a)
+    res_a.recommendations[0].hero_name = "MUTATED_TEST_SENTINEL"
+    res_b = predictor.predict_ranked(req_b)
+    assert res_b.recommendations[0].hero_name != "MUTATED_TEST_SENTINEL"

@@ -27,6 +27,92 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-06 22:15 (UTC+7) — Production Deploy: SOTA v2 (Trial #50), Live Ranked Mode (`/rank`) & Full-Stack Optimization (`d1b508c`)
+**Agent:** Antigravity (Execution Mode)
+
+### ✅ Completed Work
+- Enabled `/rank`, `POST /predict/ranked`, and `GET/PUT /draft/ranked-pool` in production (`src/api.py`, `frontend/src/App.tsx`), eliminated the `oxlint` effect warning in `frontend/src/components/RankedHeroPickerSheet.tsx` with pure side-keyed state, verified `VITE_DRAFT_ONLY=true` build (`251.50 kB` entry, `RankAssistantView` `34.32 kB`), pushed production commit `d1b508c` to `origin/main`, backed up VM SQLite (`/app/db/rov_app.db.bak-20261206-r4`), pulled on `rov-draft-vm` (21 sparse-checkout paths), and rebuilt `deploy-app-1`.
+- Verified live `https://minidraft.app/health` (`200`), `/rank` (`200`, Playwright `360x740` `h1=1`, `cards=3`, `overflow=False`, `errs=[]`), `/predict/ranked` (`200`), and `/draft/ranked-pool` (`401 no-store`).
+
+### 📁 Modified Files
+- `src/api.py`, `frontend/src/App.tsx`, `frontend/src/components/RankedHeroPickerSheet.tsx`, `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`
+
+### 🧪 Verification
+- `ruff check .` & `ruff format --check .`, `oxlint` (0 warnings/errors), `VITE_DRAFT_ONLY=true npm run build`, `audit_copy_i18n.py`, `audit_security.py`, `pytest -q tests/test_ranked_assistant.py tests/test_security.py tests/test_bugfix_regressions.py tests/test_predictor_golden.py` (46 passed), and live production smoke checks.
+
+---
+
+## 📅 2026-12-06 22:05 (UTC+7) — Full-Stack Bug-Fix, Security Concurrency & Inference Optimization Sweep
+**Agent:** Antigravity (Execution Mode)
+
+### ✅ Completed Work
+- **Pydantic Bounds & API Guards (`src/schemas.py`, `src/billing.py`, `src/api.py`, `src/db.py`):** Bounded `RankedPoolSyncSchema.updated_at` (`le=MAX_EPOCH_MS`), `CombatBuildRequest` (`skill_charges`, `arcana`, `skill_levels`, `skill_hits`), `HeroPoolUpsertRequest.lanes` (`HeroStr`), and `PromoClaimRequest.expected_username`; enforced `Depends(require_development)` and `Cache-Control: no-store` on `/draft/ranked-pool`; added `len(hero) <= 64` guard in `_sanitize_pool_lanes`.
+- **SQLite Atomicity & Pass Precedence (`src/db.py`):** Added `BEGIN IMMEDIATE` (with `SAVEPOINT oauth_create_user` rollback handling on username collisions) to `upsert_oauth_user`, `save_user_practice_history`, `record_pricing_survey`, and `record_daily_visit`; aligned `get_admin_stats` and `get_admin_users_report` pass source & team-member precedence with `_own_pass_status` / `_user_pass_status`.
+- **Inference & Frontend Performance/Sync (`src/predictor.py`, `src/ranked_assistant.py`, `frontend/`):** Moved `model_copy(deep=True)` outside `_predict_cache_lock`, canonicalized `_ranked_cache_key` and `RankAssistantView` `context` keys, fixed `self.picks[idx]` tier lookup in `RankedScorer`, added `/draft/ranked-pool` to `X-Expected-User` sync headers (`client.ts`), converted `serverReadyRef` to React state and moved swapped ally heroes on remote `position` hydration (`RankAssistantView.tsx`), reset picker `query`/`movingTarget` on side switch, prevented `PracticeDraftView` focus-sync race conditions, cleared stale billing error banners on retry, added offline `503` catch in SW `cacheFirst`, prevented `375px` mobile table overflow in `ScrimDashboardView`, and added `pageshow` bfcache refresh in `App.tsx`.
+- **Audits & Regression Tests:** Documented `user_ranked_pools` in `.wikiskill/wiki/production_deployment_and_ui.md`, updated Playwright heading check in `audit_ux_ui.py` (mirrored to `.claude/skills/`), regenerated `tests/fixtures/predict_golden.json` for SOTA v2 (Trial #50), and added regression tests in `tests/test_ranked_assistant.py` and `tests/test_bugfix_regressions.py`.
+
+### 📁 Modified Files
+- `src/schemas.py`, `src/billing.py`, `src/db.py`, `src/api.py`, `src/predictor.py`, `src/ranked_assistant.py`
+- `frontend/src/api/client.ts`, `frontend/src/App.tsx`, `frontend/public/sw.js`, `frontend/src/components/RankAssistantView.tsx`, `frontend/src/components/RankedHeroPickerSheet.tsx`, `frontend/src/components/PracticeDraftView.tsx`, `frontend/src/components/BillingSandbox.tsx`, `frontend/src/components/ScrimDashboardView.tsx`
+- `.wikiskill/wiki/production_deployment_and_ui.md`, `.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py`, `.claude/skills/...`, `tests/fixtures/predict_golden.json`, `tests/test_ranked_assistant.py`, `tests/test_bugfix_regressions.py`
+
+### 🧪 Verification
+- Verified via `ruff check --fix .`, `ruff format .`, and `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py`.
+
+---
+
+## 📅 2026-12-06 21:48 (UTC+7) — Dedicated Ranked Pool Sync & Fix 9 Ranked Assistant Audit Findings
+**Agent:** Antigravity / Gemini
+
+### ✅ Completed Work
+- Added dedicated SQLite table `user_ranked_pools` (`src/db.py`) and authenticated sync routes `GET/PUT /draft/ranked-pool` (`src/api.py`, `RankedPoolSyncSchema` in `src/schemas.py`) to sync per-user Ranked position, pool mode, and 5-lane comfort picks across devices without mutating tournament `hero_pools`.
+- Fixed zero-sample survivorship bias in `RankedScorer._early_safety()` (`src/ranked_assistant.py`) via sample-size shrinkage `picks / (picks + 25.0)` toward neutral `0.50`, preventing 1–7 game heroes (`Allain`, `Wukong`, `Quillen`, `Dextra`) from saturating blind-pick safety at 97%.
+- Prevented off-lane pool heroes (`lane_fit == 0`) from leaking into `pool_mode="boost"` recommendations, restricted `self.frontline` to Tank and engage Fighter roles (excluding `Aleister`, `D'Arcy`, `The Flash`), balanced `0..5` enemy score scale weights, excluded explicitly slotted lanes from `open_enemy_lanes`, exposed `needs_physical_damage`, and eliminated `-0.0` rounding artifacts.
+- Updated `RankAssistantView.tsx`, `RankedHeroPickerSheet.tsx`, `frontend/src/api/ranked.ts`, `App.tsx`, and `englishMessages.ts` to use debounced serialized `/draft/ranked-pool` sync, allow picking hidden heroes onto Enemy/Ally board slots, clear `movingTarget` on side/lane switch, guard reserved-lane move styling, add `key={scope}`, and sync i18n keys.
+- Added comprehensive tests in `tests/test_ranked_assistant.py`.
+
+### 📁 Modified Files
+- `src/db.py`, `src/schemas.py`, `src/api.py`, `src/ranked_assistant.py`, `tests/test_ranked_assistant.py`
+- `frontend/src/api/ranked.ts`, `frontend/src/components/RankAssistantView.tsx`, `frontend/src/components/RankedHeroPickerSheet.tsx`, `frontend/src/App.tsx`, `frontend/src/i18n/englishMessages.ts`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Verified with `ruff check --fix . && ruff format .`, `pytest` (`test_ranked_assistant.py`, `test_model_pipeline.py`, `test_security.py`), `npm --prefix frontend run lint && npm --prefix frontend run build`, and `audit_copy_i18n.py`.
+
+---
+
+## 📅 2026-12-06 21:35 (UTC+7) — Allow Empirical Flex & Dragon-Lane Fighter Picks in Lane Filter
+**Agent:** Antigravity / Gemini
+
+### ✅ Completed Work
+- Updated `_apply_lane_filter()` and `hero_fits_needed_lanes()` in `src/predictor.py` to consult `self._lane_probs` rather than hard-locking strictly to `primary_lane`.
+- Flex picks with `>= 1.5%` historical share in a needed lane (`EMERGING_FLEX_LANE_PROB`, such as Dragon-Lane `Ryoma`, `Taara`, `Edras`, `Murad`, `Maloch`, `Mina`, `Marja`) receive relaxed `0.50` lane weight (`EMERGING_FLEX_WEIGHT`, keeping primary-lane `1.0` priority intact) and qualify as needed-lane candidates when model confidence reaches `>= 2.5%` (`EMERGING_FLEX_MIN_PROB`) or share `>= 4.0%` (`FLEX_MIN_LANE_PROB`).
+- Added `test_empirical_dragon_lane_flex_fighters_surface_when_carries_banned` in `tests/test_model_pipeline.py`.
+
+### 📁 Modified Files
+- `src/predictor.py`, `tests/test_model_pipeline.py`, `CHANGELOG.md`
+
+### 🧪 Verification
+- Ran `ruff check --fix . && ruff format .` and `pytest -q --tb=short tests/test_model_pipeline.py tests/test_rl_search.py tests/test_ranked_assistant.py`.
+
+---
+
+## 📅 2026-12-06 21:26 (UTC+7) — Promote Parsimonious SOTA v2 Trial #50 Checkpoint & Export ONNX
+**Agent:** Antigravity / Gemini
+
+### ✅ Completed Work
+- Pulled ERAWAN HPO Job 88146 outputs (`best_params/sota_rov_top5_trials.json`, `sota_rov_best_params.json`, `models/sota_draft_gnn_transformer.pt`).
+- Updated `configs/selected_production_params.json`, `AGENTS.md`, and `.wikiskill/traces/h100_hpo_and_training_trace.md` to Trial #50 (`Val Loss = 2.78369`, `Gap = +0.15511`, `Top-1 = 23.46%`, `Top-5 = 61.91%`, `WinAcc = 58.21%`, `Term Brier = 0.2339`, `win_logit_scale = 0.63`, `2,643,177` params across `3,570` games).
+- Exported `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) and `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`) via `python -m scripts.export_onnx` (max parity diff `<= 4.29e-06`, CPU latency `0.81 ms`).
+
+### 📁 Modified Files
+- `configs/selected_production_params.json`, `models/sota_draft_gnn_transformer.onnx`, `models/sota_draft_gnn_transformer.meta.npz`, `AGENTS.md`, `.wikiskill/traces/h100_hpo_and_training_trace.md`, `CHANGELOG.md`
+
+### 🧪 Verification
+- `python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py`: config and checkpoint in sync (`Val = 2.78369`, `WinAcc = 58.21%`).
+- Verified pipeline, RL search, Ranked, regression-guard, and `preflight_check.py`.
+
+---
+
 ## 📅 2026-12-06 20:45 (UTC+7) — Scrape AIC 2026 Dec 6 Matches (All 8 Games) & Ingest All 8 Draft Screenshots
 **Agent:** Antigravity / Gemini
 

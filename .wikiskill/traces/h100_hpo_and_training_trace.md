@@ -38,3 +38,11 @@ This trace records the empirical findings from ERAWAN HPC H100 optimization and 
   1. L2-normalizing `H_gnn` (`cosine_policy=True`) stripped hero norm salience essential for Ban Phase 1 (`34.61% -> 33.21%`), and hard `pair_alpha=0.35` pushed 35% probability mass off the evaluated 1-hot target.
   2. Heavy 660K-param cross-attention value heads (`DraftCrossValueHead`) overfit binary 3,027-game outcomes, whereas compact 34K-param odd anti-symmetric `anti_sym_mlp` with `.detach()` backbone inputs + temperature scaling delivered `+4.67%` `TermWin` and `-0.0113` Brier improvement without hurting Policy `Val Loss`.
   3. Full architecture reference & research citations: [`../wiki/sota_v2_architecture_and_principles.md`](../wiki/sota_v2_architecture_and_principles.md).
+
+---
+
+## 4. Parsimonious SOTA v2 Full 80-Trial HPO (ERAWAN Job 88146, Dec 6, 2026)
+
+- **Run Metadata**: `80` Optuna trials on ERAWAN `mixed` (`compute3`, `1571.9s`), `3,570` games (`3,034` train / `536` val, `52.3%` true pick order, Dec 6, 2026 AIC Swiss Stage).
+- **Rank #1 & `[SAFEST]` (`Trial #50`)**: `val_loss = 2.78369`, `train_pol_loss = 2.62858`, `overfit_gap = +0.15511`, `best_epoch = 5`, `Top-1 = 23.46%`, `Top-3 = 48.36%`, `Top-5 = 61.91%`, `Top-10 = 79.51%`, **`WinAcc = 58.21%`** (`+6.52%` over v1 served checkpoint `51.69%`), `Term Brier = 0.2339` (`win_logit_scale = 0.63`), `num_params = 2,643,177`, `batch_size = 1024`, `augment_factor = 1`.
+- **ONNX Export**: `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`, 14-input Dual-GB graph) + `.meta.npz` (`73.9 KB`), parity diff `logits <= 4.29e-06` (`bs=1`) / `3.84e-06` (`bs=8`), CPU latency `0.81 ms` vs PyTorch `2.02 ms`.

@@ -13,12 +13,12 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | :--- | :--- |
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
-| **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `0ae895a` (`main`: Unify match terminology, simplify History Manage menu, inline team rename, combined match editor, and mobile Game 7/dialog polish over `5d8e04c`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-CAMBukNh.js` (`250.86 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/englishMessages-B1kETUDn.js` (`221.03 kB`) + `dist-prod/assets/index-CvNpp7ld.css` (`122.50 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
+| **Git Base Commit on VM** | `d1b508c` (`main`: Deploy SOTA v2 Trial #50 + flex fighter, launch Live Ranked Mode `/rank` & `/draft/ranked-pool`, and ship full-stack bugfixes & optimizations over `0ae895a`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-CEA_Fzoq.js` (`251.50 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-C8SfTyqS.js` (`34.32 kB`) + `dist-prod/assets/englishMessages-Ml5FwOW8.js` (`225.16 kB`) + `dist-prod/assets/index-CUtZ_UPI.css` (`135.92 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
-| **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`7.93 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`74.0 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.81796`, `win_acc = 51.69%`, Trial #31) |
-| **Last Updated** | `2026-12-06 11:27 (UTC+7)` |
+| **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
+| **Last Updated** | `2026-12-06 22:15 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,18 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-06 22:15 (UTC+7) — SOTA v2 (Trial #50), Live Ranked Mode (`/rank`) Launch & Full-Stack Optimization Release (`d1b508c`)
+- **Pulled & Rebuilt from `main` (`d1b508c`, fast-forward from `0ae895a`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261206-r4` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `d1b508c`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Model & Meta Intelligence Upgrade:** Upgraded production checkpoint to Parsimonious SOTA v2 (`Trial #50`, `Val Loss = 2.78369`, `WinAcc = 58.21%`) trained on `3,570` 2025–2026 games (`100%` screenshot-verified 2026 pick order) plus empirical emerging Dragon Lane flex-Fighter support in `src/predictor.py`.
+  - **Live Ranked Pick Assistant Launch (`/rank`, `/predict/ranked`, `/draft/ranked-pool`):** Enabled the interactive TCG-style Live Ranked Mode on production with pre-warmed `RankedScorer`, thread-safe order-independent LRU cache (`256` entries server-side, `64` entries client-side), survivorship-bias safety shrinkage, strict lane filtering, and isolated cross-device Ranked comfort pool sync (`user_ranked_pools` SQLite table with `X-Expected-User` and `Cache-Control: no-store`).
+  - **Full-Stack Security, DB Atomicity & Frontend Perf Fixes:** Added `MAX_EPOCH_MS` and NaN/range bounds (`src/schemas.py`, `src/billing.py`), `BEGIN IMMEDIATE` + `SAVEPOINT` atomicity across OAuth/history/survey/visit writes (`src/db.py`), lock-free `.model_copy(deep=True)` (`src/predictor.py`), `PracticeDraftView` focus-sync race protection, `BillingSandbox` error clearing, `sw.js` offline `503` guard, `ScrimDashboardView` 375px `min-w-0`/`overflow-auto`, and `App.tsx` `pageshow` bfcache refresh.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-CEA_Fzoq.js` (`251.50 kB`), `RankAssistantView-C8SfTyqS.js` (`34.32 kB`), `englishMessages-Ml5FwOW8.js` (`225.16 kB`), and `dist-prod/assets/index-CUtZ_UPI.css` (`135.92 kB`).
+- **Verification:** Local `ruff check/format`, `oxlint` (`0` warnings/errors), `VITE_DRAFT_ONLY=true` `vite build`, `audit_copy_i18n.py`, `audit_security.py`, and `pytest` (46 passed across ranked, security, regressions, golden snapshots) all passed before push. Live VM containers (`deploy-app-1`, `rov-cloudflared`, `deploy-caddy-1`), SQLite DB integrity (`users: 1261`, `billing_orders: 7`, `billing_passes: 130`, `user_ranked_pools: 0`), `https://minidraft.app/health` (`200`), `POST https://minidraft.app/predict/ranked` (`200`), `GET /draft/ranked-pool` (`401 no-store`), and live Playwright mobile `360x740` E2E on `https://minidraft.app/rank` (`h1=1`, `cards=3`, `overflow=False`, `errs=[]`) all passed.
+- **VM Sync Policy Note:** Only production commit `d1b508c` was pulled on the VM; follow-up docs/tests/wiki/skills commit is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-06 11:27 (UTC+7) — Match Terminology Unification, Simplified History Manage Menu, Inline Team Rename & Combined Match Editor (`0ae895a`)
 - **Pulled & Rebuilt from `main` (`0ae895a`, fast-forward from `5d8e04c`):**

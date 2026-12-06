@@ -8,12 +8,15 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from src.billing import HeroPoolUpsertRequest, PromoClaimRequest
 from src.db import UserDatabase
 from src.schemas import (
     MAX_EPOCH_MS,
+    CombatBuildRequest,
     CombatBuildsSyncSchema,
     DraftSessionStateSchema,
     PracticeHistorySyncSchema,
+    RankedPoolSyncSchema,
 )
 
 
@@ -32,6 +35,23 @@ def test_sync_schemas_reject_updated_at_above_max_epoch_ms() -> None:
         PracticeHistorySyncSchema(updatedAt=huge)
     with pytest.raises(ValidationError):
         PracticeHistorySyncSchema(clearedAt=huge)
+    with pytest.raises(ValidationError):
+        RankedPoolSyncSchema(updated_at=huge)
+
+
+def test_combat_and_billing_input_bounds_reject_nan_and_oversized() -> None:
+    with pytest.raises(ValidationError):
+        CombatBuildRequest(hero="Yena", skill_charges={"Skill 3": float("nan")})
+    with pytest.raises(ValidationError):
+        CombatBuildRequest(hero="Yena", arcana={"Onslaught": -1})
+    with pytest.raises(ValidationError):
+        CombatBuildRequest(hero="Yena", skill_levels={"Skill 1": 11})
+    with pytest.raises(ValidationError):
+        CombatBuildRequest(hero="Yena", skill_hits={"Skill 1": 0})
+    with pytest.raises(ValidationError):
+        HeroPoolUpsertRequest(team_name="Team", lanes={"Mid": ["x" * 65]})
+    with pytest.raises(ValidationError):
+        PromoClaimRequest(expected_username="a")
 
     ok_state = DraftSessionStateSchema(updatedAt=MAX_EPOCH_MS)
     assert ok_state.updatedAt == MAX_EPOCH_MS
