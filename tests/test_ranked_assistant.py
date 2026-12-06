@@ -252,3 +252,19 @@ def test_predict_ranked_cache_order_independent_and_isolated():
     res_a.recommendations[0].hero_name = "MUTATED_TEST_SENTINEL"
     res_b = predictor.predict_ranked(req_b)
     assert res_b.recommendations[0].hero_name != "MUTATED_TEST_SENTINEL"
+
+
+def test_ranked_recommendations_include_available_matchup_and_synergy_insights():
+    empty = predictor.predict_ranked(RankedPredictRequest(position="DS_Lane"))
+    top = empty.recommendations[0]
+    assert len(top.strong_against) >= 1
+    assert len(top.watch_out) >= 1
+    assert len(top.synergizes_with) >= 1
+
+    # Excluded/picked heroes must never appear in insights.
+    banned_or_picked = set(top.strong_against + top.watch_out + top.synergizes_with)
+    filtered = predictor.predict_ranked(
+        RankedPredictRequest(position="DS_Lane", excluded_heroes=sorted(banned_or_picked))
+    )
+    for row in filtered.recommendations:
+        assert not banned_or_picked.intersection(row.strong_against + row.watch_out + row.synergizes_with)

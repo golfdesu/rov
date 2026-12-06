@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `3efc196` (`main`: Tune Top-5 horizontal scroller column sizing so the 4th card visibly peeks on mobile & desktop over `619ccf1`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-B2m_-lsF.js` (`251.50 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-DJloWwiF.js` (`34.52 kB`) + `dist-prod/assets/englishMessages-Ml5FwOW8.js` (`225.16 kB`) + `dist-prod/assets/index-bSGktgYz.css` (`136.33 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `5b543ac` (`main`: Surface cross-lane 130x130 meta matchups, counter threats, and synergies on Ranked cards & Inspect dialog over `3efc196`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-ChAT_5k3.js` (`251.50 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-DtCTsFe4.js` (`35.93 kB`) + `dist-prod/assets/englishMessages-C7x8JVG7.js` (`225.55 kB`) + `dist-prod/assets/index-DUrZn_XI.css` (`136.39 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-06 22:41 (UTC+7)` |
+| **Last Updated** | `2026-12-06 22:47 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,17 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-06 22:47 (UTC+7) — Cross-Lane Matchup & Synergy Insights on Ranked Cards and Inspect Dialog (`5b543ac`)
+- **Pulled & Rebuilt from `main` (`5b543ac`, fast-forward from `3efc196`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261206-r7` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `5b543ac`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Backend & Schema (`src/schemas.py`, `src/ranked_assistant.py`):** Added `strong_against`, `watch_out`, and `synergizes_with` (up to 3 open-lane meta heroes each, derived from precomputed `adv_mat` and `synergy` matrices while excluding picked/excluded heroes and closed enemy lanes).
+  - **UI & i18n (`frontend/src/api/ranked.ts`, `frontend/src/components/RankAssistantView.tsx`, `frontend/src/i18n/englishMessages.ts`):** Updated `safe_first` cards to highlight the top meta matchup (`พิกต้นได้ · ชนะ {0}`), expanded the Inspect dialog summary, and added `ชนะทางเมต้า`, `ระวังตัวแก้ทาง`, and `เล่นคู่เข้าขากับ` detail rows below the Early Pick Safety meter.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-ChAT_5k3.js` (`251.50 kB`), `RankAssistantView-DtCTsFe4.js` (`35.93 kB`), `englishMessages-C7x8JVG7.js` (`225.55 kB`), and `dist-prod/assets/index-DUrZn_XI.css` (`136.39 kB`).
+- **Verification:** Local `ruff`, `oxlint` (`0` warnings/errors), `dist` + `dist-prod` builds, `audit_copy_i18n.py`, `pytest` (`36 passed`), and `audit_ux_ui.py` (`[PASS]`) passed. Live VM containers (`deploy-app-1`, `rov-cloudflared`, `deploy-caddy-1`), `/health` (`200`), `/predict/ranked` insight lists (`Marja`, `Qi`, `Florentino`), and live Playwright `360x740` (`CARD_TEXTS` + `Qi` dialog showing `strong_against`/`watch_out`/`synergizes_with`, `OVF: False`, `ERRS: []`) all verified.
+- **VM Sync Policy Note:** Only production commit `5b543ac` was pulled on the VM; follow-up docs/tests commit is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-06 22:41 (UTC+7) — Ranked Top-5 Horizontal Scroller Peek Fix (`3efc196`)
 - **Pulled & Rebuilt from `main` (`3efc196`, fast-forward from `619ccf1`):**

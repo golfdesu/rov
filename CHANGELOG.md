@@ -27,6 +27,22 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-06 22:47 (UTC+7) — Ranked Cross-Lane Matchup, Threat & Synergy Insights (`5b543ac`)
+**Agent:** Antigravity (Execution Mode)
+
+### ✅ Completed Work
+- **Backend & Schema (`src/schemas.py`, `src/ranked_assistant.py`, `tests/test_ranked_assistant.py`):** Added `strong_against`, `watch_out`, and `synergizes_with` (up to 3 open-lane meta heroes each from `130x130` `counter`/`synergy` matrices, filtering out closed enemy lanes and unavailable/excluded heroes).
+- **Frontend UI & i18n (`frontend/src/api/ranked.ts`, `frontend/src/components/RankAssistantView.tsx`, `frontend/src/i18n/englishMessages.ts`):** Differentiated `safe_first` card subtitles (`พิกต้นได้ · ชนะ {0}`), expanded Inspect dialog summary (`พิกต้นได้ แพ้ทางน้อย — เด่นเมื่อเจอ {0}`), and added `ชนะทางเมต้า`, `ระวังตัวแก้ทาง`, and `เล่นคู่เข้าขากับ` detail rows.
+- **Deployed (`5b543ac`):** Backed up VM SQLite (`rov_app.db.bak-20261206-r7`), pulled `5b543ac`, rebuilt `deploy-app-1`, and verified live `https://minidraft.app/rank` cards and `Qi` Inspect dialog (`OVF: False`, `ERRS: []`).
+
+### 📁 Modified Files
+- `src/schemas.py`, `src/ranked_assistant.py`, `frontend/src/api/ranked.ts`, `frontend/src/components/RankAssistantView.tsx`, `frontend/src/i18n/englishMessages.ts`, `tests/test_ranked_assistant.py`, `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`
+
+### 🧪 Verification
+- `ruff`, `oxlint`, `dist` + `dist-prod` builds, `audit_copy_i18n.py`, `pytest` (`36 passed`), `audit_ux_ui.py` (`[PASS]`), live `/health`, `/predict/ranked`, and Playwright dialog inspection passed.
+
+---
+
 ## 📅 2026-12-06 22:41 (UTC+7) — Ranked Top-5 Scroller Card #4 Peek Hotfix (`3efc196`)
 **Agent:** Antigravity (Execution Mode)
 
