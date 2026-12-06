@@ -27,6 +27,22 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-07 00:26 (UTC+7) — Pair-Game Counter Grounding, Kit Reasons & Lane-Aware Card Wording (`3fca636`)
+**Agent:** Antigravity (Execution Mode)
+
+### ✅ Completed Work
+- **Backend Matchup Honesty & Kit-Grounded Reasons (`src/schemas.py`, `src/ranked_assistant.py`, `tests/test_ranked_assistant.py`):** Loaded actual pairwise pro game counts (`pair_games`) from `data/matches_training.json` into `RankedScorer` to shrink `_enemy_matchups()` (`pair_games / (pair_games + 25)`) and gate `strong_against` / `watch_out` (`adv_mat`) at `>= 20` games. Removed cross-lane raw 5v5 `counter_enemy` labels, tightened `survives_lane` to same-lane pairs with `>= 15` pro lane games and `> 4.5%` edge, narrowed `escape` to mobile heroes, and added kit-grounded reasons `anti_phys_burst` (e.g., `Stuart` vs physical-burst divers like `Aoi`/`Nakroth`) and `anti_cc` (Roam cleanse/CC-immune tanks like `Toro`/`Thane`/`Y'bneth` vs `Grakk`).
+- **Same-Lane vs Cross-Lane Card Wording & Unit Bugfix (`frontend/src/api/ranked.ts`, `frontend/src/components/RankAssistantView.tsx`, `frontend/src/i18n/englishMessages.ts`):** Added `lane_strong_against` (`lanes[i, lane] >= 0.30`) so same-lane highlights read `"ชนะ {0}"` / `"ชนะทาง {0}"` while cross-lane highlights read `"รับมือ {0} ดี"` / `"รับมือ {0} ได้ดี"`, updated dialog label to `"รับมือได้ดีเมื่อเจอ"`, synced EN i18n keys, and fixed the 100x dialog threshold bug (`±3.5` and `2.5` for percentage deltas instead of `±0.05`).
+- **Deployed (`3fca636`):** Created online VM SQLite backup `/app/db/rov_app.db.bak-20261207-r10`, verified sparse-checkout lock (`21` paths), pulled `3fca636`, rebuilt `deploy-app-1`, and verified live `https://minidraft.app/health` and `/predict/ranked`.
+
+### 📁 Modified Files
+- `src/schemas.py`, `src/ranked_assistant.py`, `frontend/src/api/ranked.ts`, `frontend/src/components/RankAssistantView.tsx`, `frontend/src/i18n/englishMessages.ts`, `tests/test_ranked_assistant.py`, `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`
+
+### 🧪 Verification
+- `ruff`, `oxlint` (`0` warnings/errors), `dist` + `dist-prod` builds, `audit_copy_i18n.py` (`0` missing keys), `preflight_check.py`, `pytest` (`243 passed`), and live `https://minidraft.app/health` + `/predict/ranked` checks passed.
+
+---
+
 ## 📅 2026-12-06 23:16 (UTC+7) — Ranked Filled-Ally-Lane Synergy Filtering & Position Label (`49cdf63`)
 **Agent:** Antigravity (Execution Mode)
 

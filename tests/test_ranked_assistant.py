@@ -104,23 +104,17 @@ def test_flex_hero_in_enemy_pick_lanes_retains_secondary_lane_mass():
 
 
 def test_pool_hero_still_shows_counter_reason_with_one_enemy():
-    scorer = predictor._ranked_scorer
-    # Find a (candidate, enemy) pair with strong positive counter edge in the loaded matrix.
-    cand_idx, enemy_idx = np.unravel_index(int(np.argmax(scorer.counter)), scorer.counter.shape)
-    cand_name = scorer.names[int(cand_idx)]
-    enemy_name = scorer.names[int(enemy_idx)]
-    cand_lane = predictor.draft_primary_lane(cand_name)
     result = predictor.predict_ranked(
         RankedPredictRequest(
-            position=cand_lane,  # type: ignore[arg-type]
-            enemy_picks=[enemy_name],
-            pool_heroes=[cand_name],
+            position="Jungle",
+            enemy_picks=["Aoi"],
+            pool_heroes=["Sinestrea"],
             pool_mode="boost",
         )
     )
-    top_pool = next((row for row in result.recommendations if row.hero_name == cand_name), None)
+    top_pool = next((row for row in result.recommendations if row.hero_name == "Sinestrea"), None)
     assert top_pool is not None
-    assert top_pool.reason_code in {"counter_enemy", "survives_lane"}
+    assert top_pool.reason_code == "survives_lane"
 
 
 def test_pro_coord_dampener_applies_to_solo_ranked_meta():
@@ -285,3 +279,59 @@ def test_ranked_synergies_exclude_filled_ally_lanes_and_user_position():
                 predictor.draft_lane_probability(ally_name, "Jungle") >= 0.15
                 or predictor.draft_lane_probability(ally_name, "Mid") >= 0.15
             )
+
+
+def test_low_sample_enemy_does_not_emit_false_counter_label():
+    for position in ("Dragon_Lane", "Mid", "Jungle", "Roam", "DS_Lane"):
+        res = predictor.predict_ranked(RankedPredictRequest(position=position, enemy_picks=["D'Arcy"], top_k=5))
+        assert all(
+            row.reason_code not in ("counter_enemy", "survives_lane", "anti_phys_burst") for row in res.recommendations
+        ), f"Unexpected counter label in {position}: {res.recommendations}"
+
+
+def test_enzo_chaugnar_and_immobile_adc_do_not_emit_false_counters():
+    roam = predictor.predict_ranked(RankedPredictRequest(position="Roam", enemy_picks=["Chaugnar"], top_k=5))
+    enzo = next((row for row in roam.recommendations if row.hero_name == "Enzo"), None)
+    assert enzo is None or enzo.reason_code not in ("counter_enemy", "survives_lane")
+
+    for enemy in ("Zata", "Enzo", "Keera"):
+        adc = predictor.predict_ranked(RankedPredictRequest(position="Dragon_Lane", enemy_picks=[enemy], top_k=5))
+        for row in adc.recommendations:
+            if row.hero_name in ("Capheny", "Wisp"):
+                assert row.reason_code != "counter_enemy"
+
+
+def test_kit_grounded_counters_and_pairwise_insight_floors():
+    scorer = predictor._ranked_scorer
+    for threat in ("Aoi", "Nakroth"):
+        adc = predictor.predict_ranked(RankedPredictRequest(position="Dragon_Lane", enemy_picks=[threat], top_k=5))
+        by_name = {row.hero_name: row for row in adc.recommendations}
+        assert "Eland'orr" in by_name
+        assert "Stuart" in by_name
+        assert by_name["Stuart"].reason_code == "anti_phys_burst"
+        assert by_name["Stuart"].reason_heroes == [threat]
+
+    roam = predictor.predict_ranked(RankedPredictRequest(position="Roam", enemy_picks=["Grakk"], top_k=5))
+    roam_by_name = {row.hero_name: row for row in roam.recommendations}
+    assert any(
+        roam_by_name[hero].reason_code == "anti_cc" and roam_by_name[hero].reason_heroes == ["Grakk"]
+        for hero in ("Toro", "Thane")
+        if hero in roam_by_name
+    )
+
+    arduin = predictor.predict_ranked(RankedPredictRequest(position="Roam", enemy_picks=["Arduin"], top_k=5))
+    assert any(row.reason_code == "survives_lane" for row in arduin.recommendations)
+
+    for pos in ("DS_Lane", "Dragon_Lane"):
+        res = predictor.predict_ranked(RankedPredictRequest(position=pos, top_k=5))
+        for row in res.recommendations:
+            assert set(row.lane_strong_against).issubset(set(row.strong_against))
+            for same_hero in row.lane_strong_against:
+                assert predictor.draft_lane_probability(same_hero, pos) >= 0.30
+            for strong_hero in row.strong_against:
+                if predictor.draft_lane_probability(strong_hero, pos) < 0.30:
+                    assert strong_hero not in row.lane_strong_against
+            hid = predictor.hero_to_id[row.hero_name]
+            for related in row.strong_against + row.watch_out:
+                rid = predictor.hero_to_id[related]
+                assert scorer.pair_games[hid, rid] >= 20

@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `49cdf63` (`main`: Exclude filled ally lanes & user's own lane from Ranked synergy insights and add short `"เลือกตำแหน่ง"` label over `524dbf3`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-BwB7_34m.js` (`251.32 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-DEK27nhz.js` (`37.14 kB`) + `dist-prod/assets/englishMessages-DhJEmVHB.js` (`226.20 kB`) + `dist-prod/assets/index-C8x4B642.css` (`136.13 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `3fca636` (`main`: Pair-game counter grounding, kit reasons, 100x dialog unit fix, and same-lane vs cross-lane wording over `49cdf63`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-BDSGRxFy.js` (`251.32 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-CyqA7ubY.js` (`38.02 kB`) + `dist-prod/assets/englishMessages-iWdUFqBV.js` (`227.12 kB`) + `dist-prod/assets/index-C8x4B642.css` (`136.13 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-06 23:16 (UTC+7)` |
+| **Last Updated** | `2026-12-07 00:26 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,17 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-07 00:26 (UTC+7) — Pair-Game Counter Grounding, Kit Reasons & Lane-Aware Card Wording (`3fca636`)
+- **Pulled & Rebuilt from `main` (`3fca636`, fast-forward from `49cdf63`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261207-r10` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `3fca636`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Pairwise Counter Shrinkage & Kit Reasons (`src/schemas.py`, `src/ranked_assistant.py`):** Added pairwise pro match counting (`self.pair_games` from `data/matches_training.json`) to shrink `_enemy_matchups()` (`pair_games / (pair_games + 25)`) and filter `adv_mat` insights at `pair_games >= 20`. Replaced raw 5v5 `counter_enemy` labels with kit-grounded `anti_phys_burst` (`"กันเบิร์สกายภาพ {0}"`) and Roam `anti_cc` (`"ช่วยกัน CC จาก {0}"`), gated `survives_lane` on same-lane evidence (`lane_games >= 15`, `best_edge > 0.045`), and added `lane_strong_against` (`lanes[i, lane] >= 0.30`).
+  - **Lane-Aware UI Wording & Dialog Unit Fix (`frontend/src/api/ranked.ts`, `RankAssistantView.tsx`, `englishMessages.ts`):** Differentiated same-lane highlights (`"ชนะ {0}"` / `"ชนะทาง {0}"`) from cross-lane highlights (`"รับมือ {0} ดี"` / `"รับมือ {0} ได้ดี"`), changed dialog label to `"รับมือได้ดีเมื่อเจอ"`, synced EN translations, and corrected Inspect dialog threshold units from `±0.05` to `±3.5` (`2.5` for synergy).
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-BDSGRxFy.js` (`251.32 kB`), `RankAssistantView-CyqA7ubY.js` (`38.02 kB`), `englishMessages-iWdUFqBV.js` (`227.12 kB`), and `dist-prod/assets/index-C8x4B642.css` (`136.13 kB`).
+- **Verification:** Local `ruff`, `oxlint` (`0` warnings/errors), `dist` + `dist-prod` builds, `audit_copy_i18n.py` (`0` missing keys), `preflight_check.py`, and full `pytest` (`243 passed`) passed. Live VM containers (`deploy-app-1`, `rov-cloudflared`, `deploy-caddy-1`), `/health` (`200`), and `POST /predict/ranked` (`D'Arcy` zero false counters, `Aoi` -> `Stuart` `anti_phys_burst`, `Chaugnar` -> `Enzo` no false counter, `Grakk` -> `Y'bneth`/`Toro`/`Thane` `anti_cc`, `lane_strong_against` subset checks) verified.
+- **VM Sync Policy Note:** Only production commit `3fca636` was pulled on the VM; follow-up tests/docs commit is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-06 23:16 (UTC+7) — Ally-Lane Synergy Filtering & Short `"เลือกตำแหน่ง"` Toolbar Label (`49cdf63`)
 - **Pulled & Rebuilt from `main` (`49cdf63`, fast-forward from `524dbf3`):**
