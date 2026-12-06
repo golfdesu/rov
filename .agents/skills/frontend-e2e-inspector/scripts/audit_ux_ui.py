@@ -588,6 +588,11 @@ def _audit_ranked_playmat(browser, base_url: str) -> None:
             boxes = [card.bounding_box() for card in cards.all()]
             assert all(box and abs(box["width"] - box["height"] * 3 / 5) < 1.2 for box in boxes), boxes
             assert all(box and abs(box["y"] - boxes[0]["y"]) < 1 for box in boxes), boxes
+            scroller_box = suggested.locator("div.overflow-x-auto").bounding_box()
+            assert scroller_box and scroller_box["x"] + scroller_box["width"] - boxes[3]["x"] >= 10, (
+                scroller_box,
+                boxes[3],
+            )
             hand = suggested.bounding_box()
             mat = page.locator("[data-rank-playmat]").bounding_box()
             arena = page.locator("[data-rank-arena]").bounding_box()

@@ -27,6 +27,21 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-06 22:41 (UTC+7) — Ranked Top-5 Scroller Card #4 Peek Hotfix (`3efc196`)
+**Agent:** Antigravity (Execution Mode)
+
+### ✅ Completed Work
+- Updated `frontend/src/components/RankAssistantView.tsx` scroller column widths (`auto-cols-[calc((100%_-_2.5rem)/3)] lg:auto-cols-[calc((100%_-_3rem)/3.25)]`) and added `peek >= 10px` assertion in `audit_ux_ui.py` (+ `.claude/skills/` mirror).
+- Deployed `3efc196` to `rov-draft-vm` (online DB backup `rov_app.db.bak-20261206-r6`) and verified live `https://minidraft.app/rank` shows `card3_peek=22.0px` (`360x740`) and `41.1px` (`1280x800`), `count=5`, `page_ovf=False`, `errs=[]`.
+
+### 📁 Modified Files
+- `frontend/src/components/RankAssistantView.tsx`, `.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py`, `.claude/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py`, `docs/PRODUCTION_RELEASES.md`, `CHANGELOG.md`
+
+### 🧪 Verification
+- `ruff`, `oxlint`, `npm run build`, `test_skills_sync.py`, `audit_ux_ui.py` (`[PASS]`), live `/health`, and live Playwright peek checks passed.
+
+---
+
 ## 📅 2026-12-06 22:34 (UTC+7) — Ranked Mode Meta Prior Calibration & Top-5 Horizontal Scroller (`619ccf1`)
 **Agent:** Antigravity (Execution Mode)
 

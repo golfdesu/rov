@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `619ccf1` (`main`: Anchor Ranked Mode meta scoring to SOTA v2 ONNX prior & presence + 130x130 counter-shrinkage and add horizontal Top-5 TCG card scroller over `d1b508c`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-B-HLVp5C.js` (`251.50 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-NHUPv54_.js` (`34.51 kB`) + `dist-prod/assets/englishMessages-Ml5FwOW8.js` (`225.16 kB`) + `dist-prod/assets/index-D7HjMdu8.css` (`136.33 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `3efc196` (`main`: Tune Top-5 horizontal scroller column sizing so the 4th card visibly peeks on mobile & desktop over `619ccf1`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-B2m_-lsF.js` (`251.50 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-DJloWwiF.js` (`34.52 kB`) + `dist-prod/assets/englishMessages-Ml5FwOW8.js` (`225.16 kB`) + `dist-prod/assets/index-bSGktgYz.css` (`136.33 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-06 22:34 (UTC+7)` |
+| **Last Updated** | `2026-12-06 22:41 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,16 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-06 22:41 (UTC+7) — Ranked Top-5 Horizontal Scroller Peek Fix (`3efc196`)
+- **Pulled & Rebuilt from `main` (`3efc196`, fast-forward from `619ccf1`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261206-r6` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `3efc196`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - Updated `frontend/src/components/RankAssistantView.tsx` scroller track sizing to `auto-cols-[calc((100%_-_2.5rem)/3)] lg:auto-cols-[calc((100%_-_3rem)/3.25)]` so the 4th card's left edge clearly peeks inside the horizontal scroller on both mobile (`+22.0 px` at `360x740`) and desktop (`+41.1 px` at `1280x800`) without breaking `3:5` card geometry or introducing page overflow.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-B2m_-lsF.js` (`251.50 kB`), `RankAssistantView-DJloWwiF.js` (`34.52 kB`), `englishMessages-Ml5FwOW8.js` (`225.16 kB`), and `dist-prod/assets/index-bSGktgYz.css` (`136.33 kB`).
+- **Verification:** Local `ruff`, `oxlint` (`0` warnings/errors), `vite build`, `test_skills_sync.py` (`2 passed`), and `audit_ux_ui.py` (`[PASS]` including `peek >= 10` assertion) passed before push. Live containers (`deploy-app-1`, `rov-cloudflared`, `deploy-caddy-1`), `/health` (`200 {"status":"healthy","model_loaded":true}`), and live Playwright measurements on `https://minidraft.app/rank` (`360x740`: `card3_peek=22.0px`, `1280x800`: `card3_peek=41.1px`, `count=5`, `page_ovf=False`, `errs=[]`) all verified.
+- **VM Sync Policy Note:** Only production commit `3efc196` was pulled on the VM; follow-up docs/audit commit is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-06 22:34 (UTC+7) — Ranked Mode SOTA v2 Meta Scoring & Top-5 Horizontal Card Scroller (`619ccf1`)
 - **Pulled & Rebuilt from `main` (`619ccf1`, fast-forward from `d1b508c`):**
