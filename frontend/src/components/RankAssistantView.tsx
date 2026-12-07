@@ -649,7 +649,8 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
   return (
     <main className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-2 overflow-hidden px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] [container-type:inline-size] sm:gap-3 sm:px-4 lg:px-5 lg:pt-3" aria-label={t("ตัวช่วยลงแร้งก์")}>
       <h1 className="sr-only">{t("ตัวช่วยลงแร้งก์")}</h1>
-      <div data-rank-controls className="flex min-w-0 shrink-0 flex-col gap-2 sm:gap-3 lg:flex-row-reverse lg:items-center lg:justify-end">
+      <div className="shrink-0 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(380px,0.95fr)] lg:gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(420px,1fr)]">
+        <div data-rank-controls className="flex min-w-0 shrink-0 flex-col gap-2 sm:gap-3 lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-3">
         <div className="flex min-w-0 shrink-0 items-center gap-1.5">
           <span className="mr-auto min-w-0 truncate text-xs font-medium text-muted lg:hidden">{t("เลือกตำแหน่ง")}</span>
           <button type="button" disabled={heroes.length === 0} onClick={() => openPicker({ side: "pool" })}
@@ -667,9 +668,9 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
           </button>
         </div>
 
-        <div className="flex min-w-0 shrink-0 items-center gap-2">
-          <span className="hidden shrink-0 text-xs font-medium text-muted lg:inline">{t("เลือกตำแหน่ง")}</span>
-          <div className="grid min-w-0 flex-1 grid-cols-5 gap-1.5 lg:w-[460px] lg:flex-none xl:w-[520px]" role="group" aria-label={t("ตำแหน่งของคุณ")}>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="hidden shrink-0 text-xs font-medium text-muted xl:inline">{t("เลือกตำแหน่ง")}</span>
+          <div className="grid min-w-0 flex-1 grid-cols-5 gap-1.5 lg:max-w-[460px] xl:max-w-[520px]" role="group" aria-label={t("ตำแหน่งของคุณ")}>
           {LANE_CYCLE.map((lane) => (
             <button key={lane} type="button" aria-pressed={position === lane} onClick={() => selectPosition(lane)}
               aria-label={t(LANE_SHORT[lane].th)}
@@ -679,6 +680,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
             </button>
           ))}
           </div>
+        </div>
         </div>
       </div>
 
