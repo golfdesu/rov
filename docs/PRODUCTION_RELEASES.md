@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `1b02d1b` (`main`: Enable supported `Dragon_Lane` emerging flex picks (`Maloch`, `Ryoma`, etc.) from Game 1 with 0 Global Bans over `f23f9ea`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-CdvLruCK.js` (`251.36 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-BqJYeZ8v.js` (`39.65 kB`) + `dist-prod/assets/PracticeDraftView-CM4Kj_xS.js` (`30.08 kB`) + `dist-prod/assets/englishMessages-C5B1vsIt.js` (`226.81 kB`) + `dist-prod/assets/index-CyDnYHNC.css` (`135.58 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `2d0b9b4` (`main`: Rename top navigation tabs cleanly across TH and EN UI over `1b02d1b`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-CazNw-Jr.js` (`251.50 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-BqYBjPjr.js` (`39.68 kB`) + `dist-prod/assets/PracticeDraftView-B2oKi1OY.js` (`30.09 kB`) + `dist-prod/assets/englishMessages-DWbmcEQv.js` (`227.01 kB`) + `dist-prod/assets/index-CyDnYHNC.css` (`135.58 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-07 12:17 (UTC+7)` |
+| **Last Updated** | `2026-12-07 15:35 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,12 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-07 15:35 (UTC+7) — Standardize Top Navigation Tab Labels Across TH & EN (`2d0b9b4`)
+- **Pulled & Rebuilt from `main` (`2d0b9b4`, fast-forward from `1b02d1b`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261207-r14` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `2d0b9b4`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Unified Navigation Labels (`frontend/src/`):** Renamed the four main tabs to `กระดานดราฟต์` (`Draft Board`), `ซ้อมดราฟต์บอท` (`Draft vs AI`), `ตัวช่วยลงแร้งก์` (`Ranked Helper`), and `วิเคราะห์ซ้อมทีม` (`Scrim Analytics`), updating page headings/landmarks, share cards, user guide, team setup, pricing comparison, and `englishMessages.ts`.
+  - **Live Verification:** `index-CazNw-Jr.js` (`251.50 kB`) built inside `deploy-app-1` contains all 4 Thai tab labels, `/health` returned `{"status":"healthy","model_loaded":true}`, and `https://minidraft.app/` + `https://minidraft.app/assets/index-CazNw-Jr.js` returned `200 OK`.
 
 ### 📅 2026-12-07 12:17 (UTC+7) — Enable Supported `Dragon_Lane` Emerging Flex Picks from Game 1 (`1b02d1b`)
 - **Pulled & Rebuilt from `main` (`1b02d1b`, fast-forward from `f23f9ea`):**
