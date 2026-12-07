@@ -59,7 +59,7 @@ const tierDetails: Record<Tier, TierDetails> = {
     benefits: [
       "ประวัติส่วนตัว 500 เกม",
       "Hero Pools ส่วนตัว 50 ชุด",
-      "สถิติซ้อมทีมจากข้อมูลตัวเอง",
+      "วิเคราะห์ซ้อมทีมจากข้อมูลตัวเอง",
     ],
     Icon: Crosshair,
     cardClass: "border-gold/50 from-gold/12 ring-1 ring-gold/25",
@@ -125,7 +125,7 @@ const comparisonRows: readonly { feature: string; free: string | null; pro: stri
     team_pro: "คนละ 50 ชุด",
   },
   {
-    feature: "สถิติซ้อมทีม",
+    feature: "วิเคราะห์ซ้อมทีม",
     free: "โหมดตัวอย่าง",
     pro: "ข้อมูลตัวเอง",
     duo: "ข้อมูลตัวเอง",
@@ -416,7 +416,7 @@ export function BillingSandbox({
                   <p className="font-display text-sm font-bold text-gold">{t("รับสิทธิ์ Pro ฟรี")}</p>
                   <p className="text-xs leading-relaxed text-ink">
                     {t(
-                      "ปลดล็อกประวัติ 500 เกม, Hero Pools 50 ชุด และสถิติซ้อมทีมฟรี (หมดอายุ {0} โดยข้อมูลไม่หาย)",
+                      "ปลดล็อกประวัติ 500 เกม, Hero Pools 50 ชุด และวิเคราะห์ซ้อมทีมฟรี (หมดอายุ {0} โดยข้อมูลไม่หาย)",
                       dateFormat.format(summary.promo_expires_at * 1000),
                     )}
                   </p>
@@ -704,7 +704,7 @@ export function BillingSandbox({
               <p className="font-display text-sm font-bold text-gold">{t("รับสิทธิ์ Pro ฟรี")}</p>
               <p className="text-xs leading-relaxed text-ink">
                 {t(
-                  "ปลดล็อกประวัติ 500 เกม, Hero Pools 50 ชุด และสถิติซ้อมทีมฟรี (หมดอายุ {0} โดยข้อมูลไม่หาย)",
+                  "ปลดล็อกประวัติ 500 เกม, Hero Pools 50 ชุด และวิเคราะห์ซ้อมทีมฟรี (หมดอายุ {0} โดยข้อมูลไม่หาย)",
                   dateFormat.format(summary.promo_expires_at * 1000),
                 )}
               </p>

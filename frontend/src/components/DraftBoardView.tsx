@@ -945,8 +945,8 @@ export function DraftBoardView({
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             <p className="min-w-0 flex-1 basis-44 text-xs text-ink">
               {isAuthenticated
-                ? t("รับ Pro ฟรีถึง {0} เก็บได้ 500 เกม พร้อม Hero Pools และสถิติซ้อมทีม", freePromoShortDate)
-                : t("เข้าสู่ระบบแล้วรับ Pro ฟรีถึง {0} เก็บได้ 500 เกม พร้อม Hero Pools และสถิติซ้อมทีม", freePromoShortDate)}
+                ? t("รับ Pro ฟรีถึง {0} เก็บได้ 500 เกม พร้อม Hero Pools และวิเคราะห์ซ้อมทีม", freePromoShortDate)
+                : t("เข้าสู่ระบบแล้วรับ Pro ฟรีถึง {0} เก็บได้ 500 เกม พร้อม Hero Pools และวิเคราะห์ซ้อมทีม", freePromoShortDate)}
             </p>
             <button
               type="button"

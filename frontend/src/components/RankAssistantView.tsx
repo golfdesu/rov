@@ -647,8 +647,8 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
   };
 
   return (
-    <main className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-2 overflow-hidden px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] [container-type:inline-size] sm:gap-3 sm:px-4 lg:px-5 lg:pt-3" aria-label={t("โหมดแร้งก์")}>
-      <h1 className="sr-only">{t("โหมดแร้งก์")}</h1>
+    <main className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-2 overflow-hidden px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] [container-type:inline-size] sm:gap-3 sm:px-4 lg:px-5 lg:pt-3" aria-label={t("ตัวช่วยลงแร้งก์")}>
+      <h1 className="sr-only">{t("ตัวช่วยลงแร้งก์")}</h1>
       <div data-rank-controls className="flex min-w-0 shrink-0 flex-col gap-2 sm:gap-3 lg:flex-row-reverse lg:items-center lg:justify-between">
         <div className="flex min-w-0 shrink-0 items-center gap-1.5">
           <span className="mr-auto min-w-0 truncate text-xs font-medium text-muted lg:hidden">{t("เลือกตำแหน่ง")}</span>

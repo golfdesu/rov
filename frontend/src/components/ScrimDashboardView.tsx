@@ -1316,17 +1316,17 @@ export function ScrimDashboardView({
             <button
               type="button"
               onClick={onBack}
-              aria-label={t("กลับหน้า Draft Board")}
+              aria-label={t("กลับหน้ากระดานดราฟต์")}
               className="inline-flex h-9 shrink-0 items-center gap-1.5 border border-line-strong bg-panel px-2 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold sm:px-3"
             >
               <ArrowLeft className="size-4" />
-              <span className="hidden sm:inline"><StableButtonLabel message="กลับหน้า Draft Board" /></span>
+              <span className="hidden sm:inline"><StableButtonLabel message="กลับหน้ากระดานดราฟต์" /></span>
             </button>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <BarChart3 className="size-5 shrink-0 text-gold" />
                 <h1 className="font-display text-base font-extrabold tracking-wider text-ink sm:text-xl">
-                  {t("สถิติซ้อมทีม")}
+                  {t("วิเคราะห์ซ้อมทีม")}
                 </h1>
                 <span className="border border-gold/45 bg-gold/10 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-gold uppercase">
                   Beta

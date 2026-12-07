@@ -197,7 +197,7 @@ export async function renderDraftShareCard(data: DraftShareCardData): Promise<Bl
   label(ctx, data.gameLabel, gameX + gameWidth / 2, 63, gameWidth - 24, `600 22px ${FONT}`, GOLD, "center");
 
   const title = isPractice
-    ? (isThai ? "ฝึกดราฟต์ vs AI" : "Draft vs AI")
+    ? (isThai ? "ซ้อมดราฟต์บอท" : "Draft vs AI")
     : `${teamName.blue} vs ${teamName.red}`;
   label(ctx, title, MARGIN, 116, CONTENT_WIDTH, `700 52px ${FONT}`);
   if (data.contextLabel) {

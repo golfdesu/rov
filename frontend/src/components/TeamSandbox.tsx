@@ -151,7 +151,7 @@ export function TeamSandbox({ currentUsername }: { currentUsername: string }) {
               </li>
               <li>
                 <span className="font-bold text-gold">2. </span>
-                {t("แชร์ประวัติทีม: เปิด 'ประวัติเกม' บนกระดานดราฟต์ (แท็บทีม) เพื่อบันทึกหรือย้ายเกมเข้าทีม แล้วดูผลรวมในหน้าสถิติซ้อมทีม")}
+                {t("แชร์ประวัติทีม: เปิด 'ประวัติเกม' บนกระดานดราฟต์ (แท็บทีม) เพื่อบันทึกหรือย้ายเกมเข้าทีม แล้วดูผลรวมในหน้าวิเคราะห์ซ้อมทีม")}
               </li>
               <li>
                 <span className="font-bold text-gold">3. </span>
@@ -171,7 +171,7 @@ export function TeamSandbox({ currentUsername }: { currentUsername: string }) {
                 onClick={(e) => handleSpaLinkClick(e, "/analytics")}
                 className="inline-flex min-h-8 items-center border border-blue/50 bg-panel px-2.5 font-display text-xs font-semibold text-blue hover:bg-blue/20"
               >
-                {t("เปิดสถิติซ้อมทีม")}
+                {t("เปิดวิเคราะห์ซ้อมทีม")}
               </a>
             </div>
           </div>

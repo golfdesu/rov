@@ -25,7 +25,7 @@ const UPDATE_HIGHLIGHTS = [
   },
   {
     title: "แชร์ภาพดราฟต์ & แมตช์ Bo1–Bo7",
-    detail: "ส่งออกการ์ดภาพ PNG ทั้งรายเกมและทั้งแมตช์ รวมถึงการ์ดสรุปสถิติซ้อมทีม",
+    detail: "ส่งออกการ์ดภาพ PNG ทั้งรายเกมและทั้งแมตช์ รวมถึงการ์ดสรุปวิเคราะห์ซ้อมทีม",
   },
   {
     title: "บันทึกเกมโดยไม่เลือกผู้ชนะ & กล่องข้อความ (Inbox)",
@@ -141,7 +141,7 @@ export function PricingSurveyModal({
                       {t("แจกสิทธิ์ Pro ฟรี")}
                     </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-ink">
-                      {t("กดรับสิทธิ์ได้ที่หน้าโปรไฟล์ เพื่อลองใช้ประวัติ 500 เกม, Hero Pools 50 ชุด และสถิติซ้อมทีมฟรี (หมดอายุ {0})", promoExpiryText)}
+                      {t("กดรับสิทธิ์ได้ที่หน้าโปรไฟล์ เพื่อลองใช้ประวัติ 500 เกม, Hero Pools 50 ชุด และวิเคราะห์ซ้อมทีมฟรี (หมดอายุ {0})", promoExpiryText)}
                     </p>
                   </div>
                 </div>
@@ -197,7 +197,7 @@ export function PricingSurveyModal({
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <BarChart3 className="h-4 w-4 shrink-0" />
-                  <span><StableButtonLabel message="ลองดูสถิติซ้อมทีม" /></span>
+                  <span><StableButtonLabel message="ลองดูวิเคราะห์ซ้อมทีม" /></span>
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0" />
               </button>

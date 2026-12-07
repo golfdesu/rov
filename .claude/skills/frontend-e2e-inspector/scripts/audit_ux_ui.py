@@ -561,7 +561,7 @@ def _audit_ranked_playmat(browser, base_url: str) -> None:
                 lambda response: response.url.endswith("/predict/ranked") and response.ok
             ) as first_result:
                 page.goto(f"{base_url}/rank", wait_until="domcontentloaded")
-            expect(page.get_by_role("heading", name="โหมดแร้งก์" if thai else "Ranked")).to_have_count(1)
+            expect(page.get_by_role("heading", name="ตัวช่วยลงแร้งก์" if thai else "Ranked Helper")).to_have_count(1)
             positions = page.get_by_role("group", name="ตำแหน่งของคุณ" if thai else "Your position").get_by_role("button")
             expect(positions).to_have_count(5)
             expect(positions.first).to_have_attribute("aria-pressed", "true")

@@ -73,12 +73,12 @@ export type Tab = "draft" | "practice" | "rank" | "profile" | "plans" | "analyti
 export type DraftToolModal = "pools";
 
 const TABS: { key: Tab; label: string }[] = [
-  { key: "draft", label: "Draft Board" },
-  { key: "practice", label: "ฝึกดราฟต์ vs AI" },
-  { key: "rank", label: "โหมดแร้งก์" },
+  { key: "draft", label: "กระดานดราฟต์" },
+  { key: "practice", label: "ซ้อมดราฟต์บอท" },
+  { key: "rank", label: "ตัวช่วยลงแร้งก์" },
 ];
 
-const ANALYTICS_TAB: { key: Tab; label: string } = { key: "analytics", label: "สถิติซ้อมทีม" };
+const ANALYTICS_TAB: { key: Tab; label: string } = { key: "analytics", label: "วิเคราะห์ซ้อมทีม" };
 
 function visibleTabs(sandboxBilling: boolean): { key: Tab; label: string }[] {
   return sandboxBilling ? [...TABS, ANALYTICS_TAB] : TABS;
@@ -220,10 +220,10 @@ function Workspace({
       : tab === "plans"
         ? "แพ็ก"
         : tab === "analytics"
-          ? "สถิติซ้อมทีม"
+          ? "วิเคราะห์ซ้อมทีม"
           : tab === "admin"
             ? "สถิติระบบ"
-            : TABS.find((item) => item.key === tab)?.label ?? "Draft Board",
+            : TABS.find((item) => item.key === tab)?.label ?? "กระดานดราฟต์",
   );
 
   // Unified Draft Machine isolated per user account (or local-only in Guest mode)
@@ -390,7 +390,7 @@ function Workspace({
             <div className="flex min-w-0 items-center gap-2">
               <Gift className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
               <span className="min-w-0">
-                {t("คุณเคยแจ้งสนใจแพ็กเกจ — ตอนนี้รับ Pro ฟรีได้ถึง {0} เพื่อปลดล็อก 500 เกม & สถิติซ้อมทีม", freePromoShortDate)}
+                {t("คุณเคยแจ้งสนใจแพ็กเกจ — ตอนนี้รับ Pro ฟรีได้ถึง {0} เพื่อปลดล็อก 500 เกม & วิเคราะห์ซ้อมทีม", freePromoShortDate)}
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">

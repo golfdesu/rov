@@ -387,7 +387,7 @@ function PracticeRound({
             <div className="hidden items-center gap-1.5 sm:flex">
               <Bot className="size-4 shrink-0 text-gold" aria-hidden="true" />
               <span className="font-display text-xs font-bold tracking-wider text-ink sm:text-sm">
-                {t("ฝึกดราฟต์ vs AI")}
+                {t("ซ้อมดราฟต์บอท")}
               </span>
             </div>
 
