@@ -44,8 +44,8 @@ STANDARD_FLEX_LANE_PROB = 0.015
 EMERGING_FLEX_LANE_PROB = 0.012
 EMERGING_FLEX_MIN_WEIGHTED_PICKS = 9.0
 EMERGING_FLEX_WEIGHT = 0.50
-EMERGING_FLEX_MIN_PROB = 0.025
-_DRAGON_LANE_INDEX = _LANE_INDEX["Dragon_Lane"]
+STANDARD_FLEX_MIN_PROB = 0.025
+EMERGING_FLEX_MIN_PROB = 0.015
 
 
 class TeamDraft(NamedTuple):
@@ -835,7 +835,7 @@ class RoVDraftPredictor:
         needed_lanes: set[str],
         penalty: float = 0.05,
         pool_lanes_by_id: dict[int, set[str]] | None = None,
-        depleted_dragon_flex: np.ndarray | None = None,
+        supported_pick_flex: np.ndarray | None = None,
     ) -> np.ndarray:
         """Down-weight heroes outside `needed_lanes` while allowing empirical pro flex picks."""
         if not needed_lanes or len(needed_lanes) >= len(ALL_LANE_KEYS):
@@ -856,8 +856,8 @@ class RoVDraftPredictor:
         if lane_probs is not None and needed_lane_indices:
             max_flex_prob = np.asarray(lane_probs, dtype=np.float32)[:, needed_lane_indices].max(axis=1)
             emerging = max_flex_prob >= STANDARD_FLEX_LANE_PROB
-            if depleted_dragon_flex is not None:
-                emerging |= depleted_dragon_flex
+            if supported_pick_flex is not None:
+                emerging |= supported_pick_flex
             emerging &= ~primary_keep
             weights = np.where(emerging, EMERGING_FLEX_WEIGHT, weights)
 
@@ -1371,13 +1371,9 @@ class RoVDraftPredictor:
         enemy_needed_lanes = self._needed_lanes_for_picks(enemy_picks, ep_row, explicit_lanes=enemy_pick_lanes)
         target_needed_lanes = ally_needed_lanes if req.mode == "pick" else enemy_needed_lanes
 
-        depleted_dragon_flex = None
-        if req.mode == "pick" and target_needed_lanes == {"Dragon_Lane"}:
-            dragon_heroes = self._lane_hero_mask["Dragon_Lane"]
-            # Use the lower cutoff only when at least half of the lane's primary heroes are Global Banned.
-            dragon_global_bans = sum(bool(dragon_heroes[self.hero_to_id[hero]]) for hero in acting_gb)
-            if dragon_global_bans * 2 >= np.count_nonzero(dragon_heroes):
-                depleted_dragon_flex = self._supported_emerging_flex[:, _DRAGON_LANE_INDEX]
+        supported_pick_flex = None
+        if req.mode == "pick" and "Dragon_Lane" in target_needed_lanes:
+            supported_pick_flex = self._supported_emerging_flex[:, _LANE_INDEX["Dragon_Lane"]]
 
         def hero_fits_needed_lanes(h_idx: int) -> bool:
             if not target_needed_lanes or len(target_needed_lanes) >= len(ALL_LANE_KEYS):
@@ -1390,12 +1386,11 @@ class RoVDraftPredictor:
                 (float(self._lane_probs[h_idx, _LANE_INDEX[lk]]) for lk in target_needed_lanes if lk in _LANE_INDEX),
                 default=0.0,
             )
-            return flex_prob >= FLEX_MIN_LANE_PROB or (
-                float(probs[h_idx]) >= EMERGING_FLEX_MIN_PROB
-                and (
-                    flex_prob >= STANDARD_FLEX_LANE_PROB
-                    or (depleted_dragon_flex is not None and depleted_dragon_flex[h_idx])
-                )
+            score = float(probs[h_idx])
+            return (
+                flex_prob >= FLEX_MIN_LANE_PROB
+                or (flex_prob >= STANDARD_FLEX_LANE_PROB and score >= STANDARD_FLEX_MIN_PROB)
+                or (supported_pick_flex is not None and supported_pick_flex[h_idx] and score >= EMERGING_FLEX_MIN_PROB)
             )
 
         # Outcome-weighted policy modulation:
@@ -1419,7 +1414,7 @@ class RoVDraftPredictor:
             probs,
             target_needed_lanes,
             pool_lanes_by_id=pool_lanes_by_id if req.mode == "pick" else None,
-            depleted_dragon_flex=depleted_dragon_flex,
+            supported_pick_flex=supported_pick_flex,
         )
 
         # 3. Hero Pool prioritization (HIGH = strict pool filter in pick/ban mode, LOW = mixture prior boost, OFF = pure meta)
