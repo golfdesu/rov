@@ -11,7 +11,7 @@
 ```text
 ROV/
 ├── AGENTS.md                        # Master operational manual & guardrails for AI agents
-├── CHANGELOG.md                     # Cross-session log of what each AI agent did (read first, append on finish)
+├── CHANGELOG.md                     # Index of recent and previous changelog periods
 ├── CLAUDE.md                        # Pointer to @AGENTS.md
 ├── DESIGN.md                        # Draft UI design system (tokens, typography, layout)
 ├── Dockerfile                       # Multi-stage: builds frontend/, then FastAPI serving image
@@ -47,6 +47,7 @@ ROV/
 │   ├── Caddyfile                    # Reverse proxy TLS + security headers -> app:8000
 │   └── compose.yaml                 # Production Compose stack (app + Caddy + persistent /app/db volume)
 ├── docs/
+│   ├── changelog/                   # 14-day work logs, named by the opening Sunday
 │   ├── ARCHITECTURE_MAP.md          # Complete file-by-file repository & architecture index (this file)
 │   ├── PRODUCTION_RELEASES.md       # Live production (minidraft.app) commit snapshot, bundle ledger & deploy history
 │   ├── MECHANICAL_MATCHUP_DISCOVERY.md # 130x130 combat simulation matchup & counter-item flip report

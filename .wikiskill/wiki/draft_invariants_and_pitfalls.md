@@ -6,9 +6,17 @@ Every rule below was learned from hard bugs or empirical training failures. Viol
 
 ## Live Ranked Pick Assistant
 
-- The development route `/rank` renders `RankAssistantView.tsx`, a mobile playmat with three suggestions, two rows of hero sockets, and one player socket. It calls `POST /predict/ranked` with a position, up to five opponents, up to four allies, and optional hero exclusions and pool preferences. `src/ranked_assistant.py` scores unordered partial lineups with the loaded pro-draft graphs and hero kit facts.
-- Unknown opponents contribute a plausible counter-risk penalty that falls as the entered lineup fills. The scorer honors manual opponent lane assignments and estimates the lane only for picks without an explicit assignment. Entered and hidden heroes are excluded from recommendations.
-- This score is a recommendation heuristic informed by pro data. The Ranked UI shows short reasons. Tournament recommendations continue through the sequence-based `/predict` path.
+- The production route `/rank` uses fixed lane slots and reserves the player's position on the allied side. `RankAssistantView.tsx` requests eight recommendations from `POST /predict/ranked` and shows up to five. The order-independent scorer accepts up to five opponents and four allies, explicit lane assignments, excluded heroes, and an optional Ranked comfort pool. Unknown opponents contribute a risk estimate that falls as the enemy lineup fills.
+- `RankedScorer` in `src/ranked_assistant.py` shrinks team-level counter edges by the number of opposing games for the hero pair, using `n / (n + 25)` from `matches_training.json`. The `strong_against` and `watch_out` lists require at least 20 opposing games. Allied synergy suggestions omit filled lanes and the player's position.
+- `survives_lane` requires a likely same-lane opponent, positive lane evidence, at least 15 same-lane games, and a modeled edge above 0.045. That evidence describes team outcomes for those lineups. Kit-grounded reasons such as `anti_phys_burst` and `anti_cc` describe a specific defensive interaction. Preserve the distinction when translating or presenting matchup reasons.
+
+## Tournament Draft Flex Picks
+
+- The sequence-based `POST /predict` returns `primary_lane` and `flex_lanes`. Secondary lanes require observed pro play. A lane qualifies at a checkpoint share of at least 4% with observed picks, or at least 1.2% with nine or more recency-weighted lane picks in the serving stats. This also filters out lanes produced solely by a role fallback.
+- Evidence-supported emerging Dragon Lane picks qualify from Game 1 whenever ADL remains among the required lanes. Their 1.5% recommendation-score floor applies to current pick recommendations. Other emerging candidates retain the 2.5% floor, and ban and forecast scoring retain their existing behavior. An open-ADL board with no allied Marksman should still lead with available Carries.
+- `matchingHeroLane`, `heroFitsLaneSet`, and `prioritizeMissingLanes` in `frontend/src/utils/draft.ts` carry those lanes through the recommendation panel, lane tabs, and hero-grid ranks. Explicit Hero Pool lane assignments take precedence. Display the matched lane when the recommendation is filling a missing slot.
+
+See the [Ranked and ADL release trace](../traces/ranked_and_adl_flex_trace.md) for regression fixtures and release evidence.
 
 ---
 

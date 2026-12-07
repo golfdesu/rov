@@ -36,7 +36,7 @@ Comprehensive hero database covering all **130 heroes (up to Evita)**, pro match
 
 ## Agent Skills & Audits
 
-Operational runbooks for AI agents live in `.agents/skills/` (mirrored to `.claude/skills/`, enforced by `tests/test_skills_sync.py`). `AGENTS.md` is the master manual and `CHANGELOG.md` is the cross-session log.
+Operational runbooks for AI agents live in `.agents/skills/` (mirrored to `.claude/skills/`, enforced by `tests/test_skills_sync.py`). `AGENTS.md` is the master manual. The cross-session log is grouped into 14-day periods under `docs/changelog/`. [Changelog index](CHANGELOG.md)
 
 | Skill | Audit / entry command |
 | :--- | :--- |
