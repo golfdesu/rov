@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `3fca636` (`main`: Pair-game counter grounding, kit reasons, 100x dialog unit fix, and same-lane vs cross-lane wording over `49cdf63`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-BDSGRxFy.js` (`251.32 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-CyqA7ubY.js` (`38.02 kB`) + `dist-prod/assets/englishMessages-iWdUFqBV.js` (`227.12 kB`) + `dist-prod/assets/index-C8x4B642.css` (`136.13 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `75dd301` (`main`: Add Ranked PostHog telemetry, lower Free history limit from 14 to 7 while keeping 2 Hero Pools, and remove Draft vs AI history UI/sync over `3fca636`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-7wwzFH8Z.js` (`251.25 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-BMImPQ9E.js` (`39.65 kB`) + `dist-prod/assets/PracticeDraftView-CY3MHLOC.js` (`30.08 kB`) + `dist-prod/assets/englishMessages-C5B1vsIt.js` (`226.81 kB`) + `dist-prod/assets/index-CyDnYHNC.css` (`135.58 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-07 00:26 (UTC+7)` |
+| **Last Updated** | `2026-12-07 11:25 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,18 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-07 11:25 (UTC+7) — Ranked PostHog Telemetry, Free History Quota (`7`), & Draft vs AI Cleanup (`75dd301`)
+- **Pulled & Rebuilt from `main` (`75dd301`, fast-forward from `3fca636`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261207-r11` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `75dd301`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Ranked Engagement & Outcome Telemetry (`RankAssistantView.tsx`):** Added deduplicated `rank_engaged` (30-min idle session window scoped per account), explicit user-action attribution for `rank_results_shown` and `rank_results_failed` (excluding mount auto-load, `getRankedPool()` hydration, tab switches, and aborted requests), and `rank_inspect_opened`, while keeping `rank_hide_hero`.
+  - **Free Quota Update (`src/db.py`, `BillingSandbox.tsx`, `DraftBoardView.tsx`, `UserGuideModal.tsx`, `englishMessages.ts`):** Lowered `FREE_HISTORY_LIMIT` from `14` to `7` games (preserving existing over-limit saved games cleanly and keeping `FREE_HERO_POOL_LIMIT = 2` unchanged), and synced TH/EN quota copy.
+  - **Draft vs AI History Cleanup (`App.tsx`, `PracticeDraftView.tsx`, `practiceHistory.ts`, removed `PracticeHistoryModal.tsx`):** Removed Draft vs AI history recording, `/draft/practice-history` sync, modal UI, and pricing table row while leaving the legacy DB table/endpoints intact.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-7wwzFH8Z.js` (`251.25 kB`), `PracticeDraftView-CY3MHLOC.js` (`30.08 kB`), `RankAssistantView-BMImPQ9E.js` (`39.65 kB`), `englishMessages-C5B1vsIt.js` (`226.81 kB`), and `dist-prod/assets/index-CyDnYHNC.css` (`135.58 kB`).
+- **Verification:** Local `ruff`, `oxlint` (`0` warnings/errors), `dist` + `dist-prod` builds, `audit_copy_i18n.py` (`0` missing keys), `preflight_check.py`, and full `pytest` (`245 passed`, including Playwright `test_ranked_telemetry.py` and `test_billing.py` over-limit preservation test) passed. Live `deploy-app-1` confirmed `FREE_HISTORY_LIMIT = 7` / `FREE_HERO_POOL_LIMIT = 2`, `/health` (`200`), `/rank` serving `index-7wwzFH8Z.js`, and `/predict/ranked` healthy.
+- **VM Sync Policy Note:** Only production commit `75dd301` was pulled on the VM; follow-up tests/docs commit is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-07 00:26 (UTC+7) — Pair-Game Counter Grounding, Kit Reasons & Lane-Aware Card Wording (`3fca636`)
 - **Pulled & Rebuilt from `main` (`3fca636`, fast-forward from `49cdf63`):**

@@ -27,6 +27,32 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-07 11:25 (UTC+7) — Ranked Telemetry, Free History Limit (`7`), & Draft vs AI Cleanup (`75dd301`)
+**Agent:** Codex + Antigravity (Execution Mode)
+
+### ✅ Completed Work
+- Added PostHog events for the first Ranked interaction, displayed recommendation results, failed requests, and recommendation detail opens. Engagement is deduplicated within the same browser page and account scope until 30 minutes of Ranked inactivity.
+- Attributed results to explicit board actions and retries. Automatic page loads, account pool hydration, tab navigation, and canceled requests do not inflate the counts. Result events report board counts, cache status, and API latency. Kept the existing hide event and moved its capture outside the React state updater.
+- Lowered the Free personal Draft Board history limit from 14 to 7 games (keeping `FREE_HERO_POOL_LIMIT = 2` unchanged). Existing over-limit accounts keep their saved games and can edit or remove them. New saves are available once the count drops below seven. Updated the plan comparison, history limit message, and user guide in Thai and English.
+- Removed Draft vs AI history recording, cloud sync, and history controls from the frontend and plan comparison. Active rounds still retain their series and win estimates locally, and completion telemetry is counted once per round game. Kept the legacy practice history API and SQLite table for compatibility.
+
+### 📁 Modified Files
+- `frontend/src/components/RankAssistantView.tsx`, `tests/test_ranked_telemetry.py`, `CHANGELOG.md`
+- `src/db.py`, `tests/test_billing.py`, `frontend/src/App.tsx`, `frontend/src/components/DraftBoardView.tsx`, `frontend/src/components/BillingSandbox.tsx`, `frontend/src/components/UserGuideModal.tsx`, `frontend/src/i18n/englishMessages.ts`
+- `frontend/src/components/PracticeDraftView.tsx`, `frontend/src/components/PracticeHistoryModal.tsx` (removed), `frontend/src/utils/practiceHistory.ts`
+
+### 🧪 Verification
+- Frontend lint and build, copy and i18n audit, static asset audit, and Playwright UX/UI audit passed.
+- The isolated Ranked browser regression verified initial loads, remote pool hydration, API and cache results, tab re-entry, inspection, hiding, canceled requests, failures, and retries.
+- Ruff checks passed and the full pytest suite passed all 245 tests. The focused billing and Ranked telemetry suite passed 24 tests, including an account that saved 14 games before the quota changed.
+- Verified both development and production-mode frontend builds, WikiSkill preflight, and the architecture and sync audit.
+- Completed a full Draft vs AI Bo7 in the browser with side switches, Global Ban, and final win estimates. Observed seven start and seven completion events, no duplicate completion after refresh, and zero practice history requests.
+
+### ⚠️ Open Issues / Important Notes
+- Deployed to `minidraft.app` (`75dd301`, SQLite backup `/app/db/rov_app.db.bak-20261207-r11`); follow-up tests/docs commit pushed to `origin/main` only (not pulled on VM).
+
+---
+
 ## 📅 2026-12-07 00:26 (UTC+7) — Pair-Game Counter Grounding, Kit Reasons & Lane-Aware Card Wording (`3fca636`)
 **Agent:** Antigravity (Execution Mode)
 

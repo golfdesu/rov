@@ -383,7 +383,7 @@ def test_duo_checkout_invitation_and_shared_history(sandbox):
     assert client.get("/billing/team/history").status_code == 403
     assert client.post("/billing/team/history", headers=ORIGIN, json=body).status_code == 403
     assert client.get("/draft/session").json()["seriesGames"][0]["id"] == game["id"]
-    assert client.get("/auth/me").json()["user"]["draft_history_limit"] == 14
+    assert client.get("/auth/me").json()["user"]["draft_history_limit"] == 7
 
 
 def test_team_pro_seats_capacity_and_expiry(sandbox, monkeypatch):
@@ -441,21 +441,51 @@ def test_duo_schema_migrates_existing_billing_rows(tmp_path, monkeypatch):
 
 def test_sandbox_personal_history_preserves_existing_games_at_capacity(sandbox):
     client, _, db, user = sandbox
-    games = [draft_game(str(number)) for number in range(15)]
-    assert client.put("/draft/session", json={"seriesGames": games[:14], "updatedAt": 1}).status_code == 200
+    games = [draft_game(str(number)) for number in range(8)]
+    assert client.put("/draft/session", json={"seriesGames": games[:7], "updatedAt": 1}).status_code == 200
     full = client.put("/draft/session", json={"seriesGames": games, "updatedAt": 2})
     assert full.status_code == 422 and full.json()["detail"] == "history_full"
-    assert len(client.get("/draft/session").json()["seriesGames"]) == 14
+    assert len(client.get("/draft/session").json()["seriesGames"]) == 7
     order = db.reserve_billing_order(user.id, "pro", 30, 5900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_pro", 5900, "pi_pro")
     assert client.put("/draft/session", json={"seriesGames": games, "updatedAt": 3}).status_code == 200
     with db._connect() as conn:
         conn.execute("UPDATE billing_passes SET expires_at = ? WHERE user_id = ?", (int(time.time()), user.id))
     updated = client.put("/draft/session", json={"seriesGames": games, "updatedAt": 4, "stepIndex": 1})
-    assert updated.status_code == 200 and len(updated.json()["seriesGames"]) == 15
+    assert updated.status_code == 200 and len(updated.json()["seriesGames"]) == 8
     again = client.put("/draft/session", json={"seriesGames": [*games, draft_game("new")], "updatedAt": 5})
     assert again.status_code == 422
     assert client.put("/draft/session", json={"seriesGames": games[1:], "updatedAt": 6}).status_code == 200
+
+
+def test_free_history_limit_change_preserves_games_saved_under_old_limit(sandbox, monkeypatch):
+    client, _, _, _ = sandbox
+    legacy_games = [draft_game(f"legacy-{number}") for number in range(14)]
+    with monkeypatch.context() as old_config:
+        old_config.setattr(database_module, "FREE_HISTORY_LIMIT", 14)
+        assert client.put("/draft/session", json={"seriesGames": legacy_games, "updatedAt": 1}).status_code == 200
+
+    def saved_ids():
+        return [game["id"] for game in client.get("/draft/session").json()["seriesGames"]]
+
+    assert client.get("/auth/me").json()["user"]["draft_history_limit"] == 7
+    assert saved_ids() == [game["id"] for game in legacy_games]
+    edited = [{**legacy_games[0], "gameName": "Edited game"}, *legacy_games[1:]]
+    assert client.put("/draft/session", json={"seriesGames": edited, "updatedAt": 2}).status_code == 200
+    assert client.get("/draft/session").json()["seriesGames"][0]["gameName"] == "Edited game"
+
+    new_game = draft_game("new-game")
+    blocked = client.put("/draft/session", json={"seriesGames": [*edited, new_game], "updatedAt": 3})
+    assert blocked.status_code == 422 and blocked.json()["detail"] == "history_full"
+    assert saved_ids() == [game["id"] for game in legacy_games]
+    assert client.put("/draft/session", json={"seriesGames": edited[:7], "updatedAt": 4}).status_code == 200
+    still_full = client.put("/draft/session", json={"seriesGames": [*edited[:7], new_game], "updatedAt": 5})
+    assert still_full.status_code == 422 and still_full.json()["detail"] == "history_full"
+    assert client.put("/draft/session", json={"seriesGames": edited[:6], "updatedAt": 6}).status_code == 200
+    assert (
+        client.put("/draft/session", json={"seriesGames": [*edited[:6], new_game], "updatedAt": 7}).status_code == 200
+    )
+    assert saved_ids() == [game["id"] for game in edited[:6]] + ["new-game"]
 
 
 def test_hero_pools_limits_and_team_sharing(sandbox, monkeypatch):
@@ -1220,7 +1250,7 @@ def test_free_pro_promo_claim_and_expiry(sandbox, monkeypatch):
     me = client.get("/auth/me").json()
     assert me["free_promo_until"] == future_ts
     assert me["user"]["is_paid"] is False
-    assert me["user"]["draft_history_limit"] == 14
+    assert me["user"]["draft_history_limit"] == 7
 
     summary = client.get("/billing").json()
     assert summary["promo_claimable"] is True
@@ -1251,7 +1281,7 @@ def test_free_pro_promo_claim_and_expiry(sandbox, monkeypatch):
     over = client.post("/billing/promo/claim", headers=ORIGIN, json={"expected_username": "already_paid"})
     assert over.status_code == 409 and over.json()["detail"] == "pass_active"
 
-    # Save > 14 games & > 2 hero pools on promo user, then expire promo and verify data stays intact
+    # Save above both Free limits on the promo account, then expire promo and verify the data stays intact.
     client.cookies.set(SESSION_COOKIE_NAME, db.create_session(user.id))
     games = [draft_game(f"promo-g-{i}") for i in range(16)]
     assert client.put("/draft/session", json={"seriesGames": games, "updatedAt": 1}).status_code == 200
@@ -1265,7 +1295,7 @@ def test_free_pro_promo_claim_and_expiry(sandbox, monkeypatch):
     expired_me = client.get("/auth/me").json()
     assert expired_me["free_promo_until"] is None
     assert expired_me["user"]["is_paid"] is False
-    assert expired_me["user"]["draft_history_limit"] == 14
+    assert expired_me["user"]["draft_history_limit"] == 7
     assert len(client.get("/draft/session").json()["seriesGames"]) == 16
     assert len(db.list_hero_pools(user.id)["personal"]) == 3
 
