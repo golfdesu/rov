@@ -27,6 +27,29 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-07 12:04 (UTC+7) — Keep Pro Flex Picks Visible in Draft Lane Recommendations (`f23f9ea`)
+**Agent:** Codex + Antigravity (Execution Mode)
+
+### ✅ Completed Work
+- Exposed supported pro flex lane keys on recommendation responses. Secondary lanes require observed pro play, and emerging flex lanes below 4% require at least nine recency-weighted picks in the serving stats. Role fallback probabilities alone do not produce flex labels.
+- Applied the lower 1.2% cutoff when Dragon Lane is the only missing pick lane and Global Ban removes at least half of its primary heroes. Kept the existing cutoff for normal drafts, forecasts, and other lane scenarios.
+- Updated the recommendation panel and draft board to use the supported lanes for missing-lane ordering, lane tabs, rank badges, and lane labels. Explicit Hero Pool assignments retain priority.
+
+### 📁 Modified Files
+- `src/predictor.py`, `src/schemas.py`
+- `frontend/src/types/draft.ts`, `frontend/src/utils/draft.ts`, `frontend/src/components/AiPanel.tsx`, `frontend/src/components/DraftBoardView.tsx`
+- `tests/test_api.py`, `tests/test_predictor_golden.py`, `docs/ROADMAP.md`, `CHANGELOG.md`, `docs/PRODUCTION_RELEASES.md`
+
+### 🧪 Verification
+- All 72 frozen draft replay states and all three combat benchmarks passed. The fixtures were not regenerated.
+- The focused API test kept supported flex picks ahead of Lindis and Bright on a depleted Dragon Lane board and kept Carry heroes in the top five on the open board. The browser confirmed the reported order and ADL badges in the default panel and the ADL tab.
+- Ruff, all 246 pytest tests, frontend lint and both builds, the copy and i18n audit, the frontend asset and Playwright UX audits, WikiSkill preflight, and the architecture audit passed.
+
+### ⚠️ Open Issues / Important Notes
+- Deployed `f23f9ea` to `minidraft.app` (online SQLite backup `/app/db/rov_app.db.bak-20261207-r12`); added Section 16 (Recency Half-Life `45–60d` vs `90d` & `lane_probs` retrain checklist) to `docs/ROADMAP.md`; follow-up tests/roadmap/docs commit pushed to `origin/main` only (not pulled on VM).
+
+---
+
 ## 📅 2026-12-07 11:25 (UTC+7) — Ranked Telemetry, Free History Limit (`7`), & Draft vs AI Cleanup (`75dd301`)
 **Agent:** Codex + Antigravity (Execution Mode)
 

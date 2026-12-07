@@ -32,6 +32,9 @@ def regenerate() -> None:
 
 def _assert_same(expected, actual, path: str) -> None:
     if isinstance(expected, dict):
+        if "hero_name" in expected and "flex_lanes" not in expected:
+            # Keep the original scores and rankings pinned. New lane metadata has its own API test.
+            actual = {k: v for k, v in actual.items() if k != "flex_lanes"}
         assert expected.keys() == actual.keys(), path
         for k in expected:
             _assert_same(expected[k], actual[k], f"{path}.{k}")

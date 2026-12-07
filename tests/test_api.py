@@ -45,6 +45,61 @@ def test_predict_endpoint():
     assert len(data["red_next_picks"]) == 2
 
 
+def test_predict_dragon_lane_flex_after_marksman_global_bans():
+    payload = {
+        "mode": "pick",
+        "side": "red",
+        "phase": 2,
+        "ally_picks": ["Florentino", "Billow", "Lorion", "Dolia"],
+        "enemy_picks": ["Yena", "Aoi", "Liliana", "Capheny", "TeeMee"],
+        "ally_pick_lanes": {"Florentino": "DS_Lane", "Billow": "Jungle", "Lorion": "Mid", "Dolia": "Roam"},
+        "ally_bans": ["Goverra", "Dyadia", "Heino", "Sinestrea"],
+        "enemy_bans": ["Rouie", "Zata", "Bijan", "Zip"],
+        "top_k": 50,
+    }
+    open_lanes = client.post("/predict", json=payload)
+    assert open_lanes.status_code == 200
+    assert all(rec["primary_role"] == "Carry" for rec in open_lanes.json()["recommendations"][:5])
+
+    global_bans = [
+        "Violet",
+        "Valhein",
+        "Hayate",
+        "Stuart",
+        "Flowborn (Marksman)",
+        "Slimz",
+        "Elsu",
+        "Laville",
+        "Teeri",
+        "Celica",
+        "Moren",
+        "Yorn",
+        "Wisp",
+        "Tel'Annas",
+        "Thorne",
+        "Fennik",
+        "Eland'orr",
+        "Erin",
+    ]
+    depleted = client.post("/predict", json={**payload, "red_global_bans": global_bans})
+    assert depleted.status_code == 200
+    data = depleted.json()
+    assert data["missing_ally_lanes"] == ["Dragon_Lane (แครี่)"]
+    recs = {rec["hero_name"]: rec for rec in data["recommendations"]}
+    assert not set(global_bans) & recs.keys()
+
+    flex_heroes = ("Maloch", "Edras", "Bolt Baron", "Ryoma", "Taara", "Marja", "Murad", "Mina")
+    remaining_marksman_rank = min(recs["Lindis"]["rank"], recs["Bright"]["rank"])
+    for hero in flex_heroes:
+        rec = recs[hero]
+        assert "Dragon_Lane" in rec["flex_lanes"], hero
+        assert rec["rank"] < remaining_marksman_rank, hero
+        assert rec["primary_lane"] != "Dragon_Lane", hero
+    assert recs["Maloch"]["rank"] <= 5
+    assert recs["Allain"]["flex_lanes"] == ["DS_Lane"]
+    assert "Dragon_Lane" not in recs["Tulen"]["flex_lanes"]
+
+
 def test_matrix_and_heuristic_routes_removed_and_matrix_core():
     from src.api import predictor
     from src.schemas import DraftStateRequest

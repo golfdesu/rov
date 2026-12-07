@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `75dd301` (`main`: Add Ranked PostHog telemetry, lower Free history limit from 14 to 7 while keeping 2 Hero Pools, and remove Draft vs AI history UI/sync over `3fca636`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-7wwzFH8Z.js` (`251.25 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-BMImPQ9E.js` (`39.65 kB`) + `dist-prod/assets/PracticeDraftView-CY3MHLOC.js` (`30.08 kB`) + `dist-prod/assets/englishMessages-C5B1vsIt.js` (`226.81 kB`) + `dist-prod/assets/index-CyDnYHNC.css` (`135.58 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `f23f9ea` (`main`: Expose empirical pro `flex_lanes` on `HeroRecommendation`, unlock 1.2% `Dragon_Lane` flex under depleted Marksmen, and respect `flex_lanes` in `AiPanel` / `DraftBoardView` over `75dd301`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-CdvLruCK.js` (`251.36 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-BqJYeZ8v.js` (`39.65 kB`) + `dist-prod/assets/PracticeDraftView-CM4Kj_xS.js` (`30.08 kB`) + `dist-prod/assets/englishMessages-C5B1vsIt.js` (`226.81 kB`) + `dist-prod/assets/index-CyDnYHNC.css` (`135.58 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-07 11:25 (UTC+7)` |
+| **Last Updated** | `2026-12-07 12:04 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,17 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-07 12:04 (UTC+7) — Keep Pro Flex Picks (`ADL` Fighters) Visible in Draft Recommendations (`f23f9ea`)
+- **Pulled & Rebuilt from `main` (`f23f9ea`, fast-forward from `75dd301`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261207-r12` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `f23f9ea`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Empirical `flex_lanes` & Depleted-Dragon-Lane Unlock (`src/schemas.py`, `src/predictor.py`):** Added `flex_lanes: list[str]` to `HeroRecommendation` backed by observed pro play (`>= 4%` or `>= 1.2%` with `>= 9` recency-weighted lane picks), and unlocked `1.2%` emerging flex picks (`Maloch`, `Ryoma`, etc.) when `Dragon_Lane` is the sole missing lane and at least half of its primary heroes are Global Banned without perturbing normal open-board drafts.
+  - **Flex-Aware Filtering & Badges (`frontend/src/types/draft.ts`, `frontend/src/utils/draft.ts`, `AiPanel.tsx`, `DraftBoardView.tsx`):** Updated `heroFitsLaneSet()`, `prioritizeMissingLanes()`, and added `matchingHeroLane()` so `flex_lanes` are preserved ahead of low-probability primary Carries and shown in the `ADL` lane filter tab while respecting explicit Hero Pool assignments.
+- **Bundles Built:** `dist-prod/index.html` (`3.54 kB`), `dist-prod/assets/index-CdvLruCK.js` (`251.36 kB`), `RankAssistantView-BqJYeZ8v.js` (`39.65 kB`), `PracticeDraftView-CM4Kj_xS.js` (`30.08 kB`), `englishMessages-C5B1vsIt.js` (`226.81 kB`), and `dist-prod/assets/index-CyDnYHNC.css` (`135.58 kB`).
+- **Verification:** Local `ruff`, `oxlint` (`0` warnings/errors), `dist` + `dist-prod` builds, `audit_regression_guard.py` (`72/72` golden snapshots + `3/3` combat duels), `audit_copy_i18n.py`, `preflight_check.py`, and full `pytest` (`246 passed`) passed. Live VM containers (`deploy-app-1`, `rov-cloudflared`, `deploy-caddy-1`), `/health` (`200`), `/` (`index-CdvLruCK.js`), and `/predict` on a 18-Marksmen Global-Banned `Dragon_Lane` board (`#1 Taara 26.77%`, `#2 Marja 16.68%`, `#3 Maloch 8.20%`, `#4 Murad 7.76%`, `#5 Mina 7.13%`, `#6 Edras 4.30%`, `#7 Ryoma 3.49%`, `#8 Bolt Baron 3.23%` all with `"Dragon_Lane"` in `flex_lanes`) verified.
+- **VM Sync Policy Note:** Only production commit `f23f9ea` was pulled on the VM; follow-up tests, roadmap (`docs/ROADMAP.md` Section 16), and release docs commit is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-07 11:25 (UTC+7) — Ranked PostHog Telemetry, Free History Quota (`7`), & Draft vs AI Cleanup (`75dd301`)
 - **Pulled & Rebuilt from `main` (`75dd301`, fast-forward from `3fca636`):**

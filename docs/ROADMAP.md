@@ -17,6 +17,7 @@
 - [ ] **Section 13:** Future Product & Growth Backlog (`5 / 21` completed — see below)
 - [ ] **Section 14:** Vietnam (AOG) & Taiwan (GCS) Expansion (International Stripe Payments & `vi` / `zh-TW` Localization)
 - [ ] **Section 15:** Automated Pro VOD Telemetry & Macro Extraction (Top Scoreboard OCR, Early `0:00–2:30` Minimap Rotation & Synthetic Detector)
+- [ ] **Section 16:** Next SOTA Model Retrain Checklist (Tune Recency Half-Life `45–60d` vs `90d` & Recency-Weighted `lane_probs`)
 
 ---
 
@@ -277,3 +278,14 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 4. **Phase 3 — Synthetic Minimap Dataset & Full-Game Overlap Detection:**
    - To separate overlapping hero icons during mid/late teamfights without manual bounding-box labeling, generate synthetic training frames by compositing circular hero portraits (`frontend/public/avatars/`) with Blue/Red rings, 2–5x icon overlaps, and broadcast compression noise onto blank minimap backgrounds.
    - Train a lightweight object detector (e.g., YOLOv8n / YOLOv11n) combined with draft/sidebar candidate filtering and objective-banner OCR to extract full-game rotation heatmaps, split-push pressure, and `8:00` Infinite Slayer / `15:00` God Slayer setups.
+
+---
+
+## 16. Next SOTA Model Retrain Checklist (Bring Up Before Any Retrain) [ ]
+
+1. **Recency Decay Half-Life Ablation (`src/train_sota_model.py`):**
+   - A full pro competitive split in 2026 lasts **64–71 days** (RPL Summer/Winter `64d`, GCS `64–70d`, AOG `70–71d`, APL `31d`), so half a split is **32–35 days**.
+   - Current production SOTA v2 uses `recency_half_life = 90.0` days (`min_floor = 0.15`), which keeps older splits and 2025 games relatively heavy compared to rapid patch meta shifts (e.g., 60-day Fighter `Dragon_Lane` flex picks like `Edras`, `Maloch`, `Ryoma`).
+   - **Before the next HPC training / HPO run:** benchmark `recency_half_life` in `{45, 60, 90}` days (and avoid going below `35d` to prevent overfitting 2.64M params on too small an effective sample size) on the latest chronological validation split, comparing Val Loss, Top-1/Top-5, WinAcc, and Overfit Gap.
+2. **Recency-Weighted `lane_probs` & Flex Priors:**
+   - Apply the selected recency decay (e.g. `45–60d`) when computing `lane_probs` stored in `sota_draft_gnn_transformer.meta.npz` so emerging side-lane flex picks (such as Fighter `ADL` picks that surged in the latest 60 days) are not diluted below flex thresholds by 1–2 year old role distributions.
