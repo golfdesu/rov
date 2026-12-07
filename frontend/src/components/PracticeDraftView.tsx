@@ -1,6 +1,5 @@
-import { ArrowRight, Bot, History, PlusCircle, RotateCcw, Share2, Shuffle, Sparkles, Trophy, Undo2 } from "lucide-react";
+import { ArrowRight, Bot, PlusCircle, RotateCcw, Share2, Shuffle, Sparkles, Trophy, Undo2 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { deleteJson, getJson, isAbortError, putJson } from "../api/client";
 import { useDraft } from "../hooks/useDraft";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import { CANONICAL_DRAFT_STEPS, type DraftStep } from "../types/draft";
@@ -17,25 +16,12 @@ import {
 import { displayName } from "../utils/heroNames";
 import { type TelemetryMetricKey, trackTelemetryEvent } from "../utils/telemetry";
 import {
-  appendPracticeHistoryEntry,
-  buildPracticeSignature,
   clearPracticeActiveRound,
-  createPracticeSessionId,
-  DEFAULT_PRACTICE_GLOBAL_BANS,
-  filterEntriesAfterClear,
-  loadPracticeHistoryState,
   loadPracticeMeta,
-  MAX_PRACTICE_HISTORY,
-  mergePracticeHistoryEntries,
   PRACTICE_GAME_COUNTS,
   type PracticeGameCount,
-  type PracticeHistoryEntry,
-  type PracticeHistorySyncPayload,
   type PracticeRoundMeta,
   practiceDraftStorageKey,
-  practiceHistoryStorageKey,
-  sanitizePracticeHistoryEntries,
-  savePracticeHistoryState,
   savePracticeMeta,
 } from "../utils/practiceHistory";
 import { AiPanel } from "./AiPanel";
@@ -50,14 +36,10 @@ import { TeamColumn } from "./TeamColumn";
 const DraftShareModal = lazy(() =>
   import("./DraftShareModal").then((m) => ({ default: m.DraftShareModal })),
 );
-const PracticeHistoryModal = lazy(() =>
-  import("./PracticeHistoryModal").then((m) => ({ default: m.PracticeHistoryModal })),
-);
 const EMPTY_MISSING_LANES: string[] = [];
 
 type Side = DraftStep["side"];
 const AI_MIN_THINK_MS = 1000;
-const HISTORY_REFRESH_COOLDOWN_MS = 15_000;
 const SIDES = [
   { value: "blue", label: "ฝั่งน้ำเงิน", color: "text-blue" },
   { value: "red", label: "ฝั่งแดง", color: "text-red" },
@@ -68,237 +50,9 @@ const BUTTON_CLASS =
 const HEADER_ACTION_CLASS =
   "inline-flex min-h-7 min-w-7 items-center justify-center gap-1 border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:gap-1.5 sm:px-2.5";
 
-interface PracticeDraftViewProps {
-  scope: string;
-  persistSession?: boolean;
-  historyLimit?: number;
-}
-
-export function PracticeDraftView({ scope, persistSession = false, historyLimit }: PracticeDraftViewProps) {
-  const resolvedHistoryLimit = historyLimit ?? MAX_PRACTICE_HISTORY;
+export function PracticeDraftView({ scope }: { scope: string }) {
   const [meta, setMeta] = useState<PracticeRoundMeta>(() => loadPracticeMeta(scope));
-  const [historyState, setHistoryState] = useState<PracticeHistorySyncPayload>(() =>
-    loadPracticeHistoryState(scope, resolvedHistoryLimit),
-  );
   const [roundId, setRoundId] = useState(0);
-
-  const historyRef = useRef(historyState);
-  const lastSavedAtRef = useRef(historyState.updatedAt);
-  const hasDirtyLocalRef = useRef(Boolean(historyState.deletedIds?.length));
-  const lastRemoteFetchAtRef = useRef(0);
-  const pushSeqRef = useRef(0);
-
-  useEffect(() => {
-    historyRef.current = historyState;
-  }, [historyState]);
-
-  const pushToServer = useCallback(
-    async (payload: PracticeHistorySyncPayload) => {
-      if (!persistSession) return;
-      const seq = ++pushSeqRef.current;
-      try {
-        const res = await putJson<PracticeHistorySyncPayload>("/draft/practice-history", payload);
-        if (seq !== pushSeqRef.current) return;
-        const serverUpdatedAt = typeof res?.updatedAt === "number" ? res.updatedAt : payload.updatedAt;
-        const serverClearedAt = Math.max(
-          typeof res?.clearedAt === "number" ? res.clearedAt : 0,
-          payload.clearedAt ?? 0,
-          historyRef.current.clearedAt ?? 0,
-        );
-        const serverEntries = sanitizePracticeHistoryEntries(res?.entries, resolvedHistoryLimit);
-        const nextState: PracticeHistorySyncPayload = {
-          entries: filterEntriesAfterClear(res?.entries ? serverEntries : payload.entries, serverClearedAt),
-          updatedAt: Math.max(serverUpdatedAt, lastSavedAtRef.current),
-          ...(serverClearedAt > 0 ? { clearedAt: serverClearedAt } : {}),
-        };
-        lastSavedAtRef.current = nextState.updatedAt;
-        historyRef.current = nextState;
-        savePracticeHistoryState(scope, nextState, resolvedHistoryLimit);
-        setHistoryState(nextState);
-        hasDirtyLocalRef.current = false;
-      } catch (err) {
-        if (!isAbortError(err)) {
-          console.warn("Could not sync practice history to server:", err);
-        }
-      }
-    },
-    [persistSession, resolvedHistoryLimit, scope],
-  );
-
-  useEffect(() => {
-    const expectedKey = practiceHistoryStorageKey(scope);
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== expectedKey) return;
-      const reloaded = loadPracticeHistoryState(scope, resolvedHistoryLimit);
-      lastSavedAtRef.current = reloaded.updatedAt;
-      historyRef.current = reloaded;
-      setHistoryState(reloaded);
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, [resolvedHistoryLimit, scope]);
-
-  useEffect(() => {
-    if (!persistSession) return;
-    const ctrl = new AbortController();
-
-    async function syncFromServer(signal?: AbortSignal, force = false) {
-      const now = Date.now();
-      if (!force && now - lastRemoteFetchAtRef.current < HISTORY_REFRESH_COOLDOWN_MS) return;
-      lastRemoteFetchAtRef.current = now;
-      const startSeq = pushSeqRef.current;
-      try {
-        const remote = await getJson<PracticeHistorySyncPayload>("/draft/practice-history", signal);
-        if (signal?.aborted || startSeq !== pushSeqRef.current) return;
-        const remoteUpdatedAt = typeof remote?.updatedAt === "number" ? remote.updatedAt : 0;
-        const remoteClearedAt = typeof remote?.clearedAt === "number" ? remote.clearedAt : 0;
-        const effectiveClearedAt = Math.max(remoteClearedAt, historyRef.current.clearedAt ?? 0);
-        const remoteEntries = filterEntriesAfterClear(
-          sanitizePracticeHistoryEntries(remote?.entries, resolvedHistoryLimit),
-          effectiveClearedAt,
-        );
-        const remoteDeletedIds = Array.isArray(remote?.deletedIds) ? remote.deletedIds : [];
-        const pendingDeleted = historyRef.current.deletedIds ?? [];
-        const localAfterClear = filterEntriesAfterClear(historyRef.current.entries, effectiveClearedAt);
-        if (remoteUpdatedAt > lastSavedAtRef.current && !hasDirtyLocalRef.current) {
-          const mergedEntries =
-            remoteEntries.length === 0 && localAfterClear.length > 0 && remoteUpdatedAt > 0
-              ? []
-              : mergePracticeHistoryEntries(remoteEntries, localAfterClear, remoteDeletedIds, resolvedHistoryLimit);
-          lastSavedAtRef.current = remoteUpdatedAt;
-          const nextState: PracticeHistorySyncPayload = {
-            entries: mergedEntries,
-            updatedAt: remoteUpdatedAt,
-            ...(effectiveClearedAt > 0 ? { clearedAt: effectiveClearedAt } : {}),
-          };
-          historyRef.current = nextState;
-          savePracticeHistoryState(scope, nextState, resolvedHistoryLimit);
-          setHistoryState(nextState);
-        } else if (
-          lastSavedAtRef.current > remoteUpdatedAt &&
-          (localAfterClear.length > 0 || pendingDeleted.length > 0 || hasDirtyLocalRef.current)
-        ) {
-          await pushToServer({
-            entries: localAfterClear,
-            updatedAt: lastSavedAtRef.current,
-            ...(pendingDeleted.length > 0 ? { deletedIds: pendingDeleted } : {}),
-            ...(effectiveClearedAt > 0 ? { clearedAt: effectiveClearedAt } : {}),
-          });
-        } else if (pendingDeleted.length > 0 || hasDirtyLocalRef.current) {
-          const combinedDeleted = Array.from(new Set([...pendingDeleted, ...remoteDeletedIds])).slice(0, 100);
-          const mergedEntries = mergePracticeHistoryEntries(
-            localAfterClear,
-            remoteEntries,
-            combinedDeleted,
-            resolvedHistoryLimit,
-          );
-          await pushToServer({
-            entries: mergedEntries,
-            updatedAt: Math.max(lastSavedAtRef.current, remoteUpdatedAt + 1),
-            ...(pendingDeleted.length > 0 ? { deletedIds: pendingDeleted } : {}),
-            ...(effectiveClearedAt > 0 ? { clearedAt: effectiveClearedAt } : {}),
-          });
-        }
-      } catch (err) {
-        if (!isAbortError(err)) {
-          console.warn("Could not fetch practice history from server:", err);
-        }
-      }
-    }
-
-    void syncFromServer(ctrl.signal, true);
-
-    const onFocusOrVisible = () => {
-      if (document.visibilityState === "visible") {
-        void syncFromServer(ctrl.signal, false);
-      }
-    };
-    window.addEventListener("focus", onFocusOrVisible);
-    document.addEventListener("visibilitychange", onFocusOrVisible);
-    return () => {
-      ctrl.abort();
-      window.removeEventListener("focus", onFocusOrVisible);
-      document.removeEventListener("visibilitychange", onFocusOrVisible);
-    };
-  }, [persistSession, pushToServer, resolvedHistoryLimit, scope]);
-
-  const commitHistoryEntries = useCallback(
-    (nextEntries: PracticeHistoryEntry[], deletedIds?: string[]) => {
-      const nextUpdatedAt = Math.max(Date.now(), lastSavedAtRef.current + 1);
-      lastSavedAtRef.current = nextUpdatedAt;
-      hasDirtyLocalRef.current = true;
-      const mergedDeletedIds = Array.from(
-        new Set([...(historyRef.current.deletedIds ?? []), ...(deletedIds ?? [])]),
-      ).slice(0, 100);
-      const currentClearedAt = historyRef.current.clearedAt ?? 0;
-      const nextState: PracticeHistorySyncPayload = {
-        entries: nextEntries,
-        updatedAt: nextUpdatedAt,
-        ...(mergedDeletedIds.length > 0 ? { deletedIds: mergedDeletedIds } : {}),
-        ...(currentClearedAt > 0 ? { clearedAt: currentClearedAt } : {}),
-      };
-      historyRef.current = nextState;
-      savePracticeHistoryState(scope, nextState, resolvedHistoryLimit);
-      setHistoryState(nextState);
-      if (persistSession) {
-        void pushToServer(nextState);
-      }
-    },
-    [persistSession, pushToServer, resolvedHistoryLimit, scope],
-  );
-
-  const handleRecordHistoryEntry = useCallback(
-    (entryInput: Omit<PracticeHistoryEntry, "id" | "recordedAt">) => {
-      const next = appendPracticeHistoryEntry(historyRef.current.entries, entryInput, resolvedHistoryLimit);
-      if (next === historyRef.current.entries) return;
-      commitHistoryEntries(next);
-    },
-    [commitHistoryEntries, resolvedHistoryLimit],
-  );
-
-  const handleDeleteHistoryEntry = useCallback(
-    (id: string) => {
-      const next = historyRef.current.entries.filter((item) => item.id !== id);
-      commitHistoryEntries(next, [id]);
-    },
-    [commitHistoryEntries],
-  );
-
-  const handleClearHistory = useCallback(() => {
-    const nextUpdatedAt = Math.max(Date.now(), lastSavedAtRef.current + 1);
-    lastSavedAtRef.current = nextUpdatedAt;
-    hasDirtyLocalRef.current = true;
-    const cleared: PracticeHistorySyncPayload = {
-      entries: [],
-      updatedAt: nextUpdatedAt,
-      clearedAt: nextUpdatedAt,
-    };
-    historyRef.current = cleared;
-    savePracticeHistoryState(scope, cleared, resolvedHistoryLimit);
-    setHistoryState(cleared);
-    if (persistSession) {
-      const seq = ++pushSeqRef.current;
-      void (async () => {
-        try {
-          const res = await deleteJson<PracticeHistorySyncPayload>("/draft/practice-history");
-          if (seq !== pushSeqRef.current) return;
-          if (typeof res?.updatedAt === "number" && res.updatedAt >= lastSavedAtRef.current) {
-            const clearedAt = typeof res?.clearedAt === "number" && res.clearedAt > 0 ? res.clearedAt : res.updatedAt;
-            lastSavedAtRef.current = res.updatedAt;
-            const synced: PracticeHistorySyncPayload = { entries: [], updatedAt: res.updatedAt, clearedAt };
-            historyRef.current = synced;
-            savePracticeHistoryState(scope, synced, resolvedHistoryLimit);
-            setHistoryState(synced);
-          }
-          hasDirtyLocalRef.current = false;
-        } catch (err) {
-          if (!isAbortError(err)) {
-            console.warn("Could not clear remote practice history:", err);
-          }
-        }
-      })();
-    }
-  }, [persistSession, resolvedHistoryLimit, scope]);
 
   function updateMeta(updater: (prev: PracticeRoundMeta) => PracticeRoundMeta) {
     setMeta((prev) => {
@@ -319,12 +73,7 @@ export function PracticeDraftView({ scope, persistSession = false, historyLimit 
       key={roundId}
       scope={scope}
       meta={meta}
-      historyEntries={historyState.entries}
-      maxHistory={resolvedHistoryLimit}
       onUpdateMeta={updateMeta}
-      onRecordHistoryEntry={handleRecordHistoryEntry}
-      onDeleteHistoryEntry={handleDeleteHistoryEntry}
-      onClearHistory={handleClearHistory}
       onSwitchSide={startNewRound}
       onRestart={() => startNewRound(meta.startingSide)}
     />
@@ -334,12 +83,7 @@ export function PracticeDraftView({ scope, persistSession = false, historyLimit 
 interface PracticeRoundProps {
   scope: string;
   meta: PracticeRoundMeta;
-  historyEntries: PracticeHistoryEntry[];
-  maxHistory: number;
   onUpdateMeta: (updater: (prev: PracticeRoundMeta) => PracticeRoundMeta) => void;
-  onRecordHistoryEntry: (entryInput: Omit<PracticeHistoryEntry, "id" | "recordedAt">) => void;
-  onDeleteHistoryEntry: (id: string) => void;
-  onClearHistory: () => void;
   onSwitchSide: (nextSide: Side) => void;
   onRestart: () => void;
 }
@@ -347,25 +91,19 @@ interface PracticeRoundProps {
 function PracticeRound({
   scope,
   meta,
-  historyEntries,
-  maxHistory,
   onUpdateMeta,
-  onRecordHistoryEntry,
-  onDeleteHistoryEntry,
-  onClearHistory,
   onSwitchSide,
   onRestart,
 }: PracticeRoundProps) {
   const { t } = useLanguage();
   const { startingSide, gameCount, showHints, previousEstimates } = meta;
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<"reset" | "restart" | { kind: "switch_side"; side: Side } | null>(
     null,
   );
   const [laneResetKey, setLaneResetKey] = useState(0);
   const aiTurnStartedAt = useRef(0);
   const startedGamesRef = useRef(new Set<string>());
-  const handledSignaturesRef = useRef<Set<string>>(new Set(historyEntries.map((item) => item.signature)));
+  const completedGamesRef = useRef(new Set<string>());
   const playerTeam = startingSide === "blue" ? "A" : "B";
   const aiTeam = playerTeam === "A" ? "B" : "A";
   const draft = useDraft({
@@ -376,6 +114,7 @@ function PracticeRound({
   });
   const { currentStep, currentStepIndex, hasPrediction, isLoading, lockHero, recommendations, unavailableHeroes } = draft;
   const gameNumber = draft.globalBans.gameNumber;
+  const practiceGameKey = `${meta.sessionId}|G${gameNumber}`;
   const playerSide = draft.globalBans.blueSideTeam === playerTeam ? "blue" : "red";
   const playerTurn = currentStep?.side === playerSide;
   const aiTurn = currentStep !== null && !playerTurn;
@@ -411,79 +150,29 @@ function PracticeRound({
     return () => window.clearTimeout(timer);
   }, [aiCandidates, aiTurn, currentStepIndex, draft.heroMap.size, gameNumber, isLoading, lockHero]);
 
-  // Record synced remote signatures so hydrated history entries are never re-recorded as duplicates
   useEffect(() => {
-    for (const item of historyEntries) {
-      handledSignaturesRef.current.add(item.signature);
-    }
-  }, [historyEntries]);
+    if (currentStep !== null || draft.bluePicks.length !== 5 || draft.redPicks.length !== 5) return;
+    // Existing rounds stored full draft signatures. The game prefix still identifies the same round.
+    const alreadyCompleted = meta.recordedSignatures.some(
+      (signature) => signature === practiceGameKey || signature.startsWith(practiceGameKey + "|"),
+    );
+    if (alreadyCompleted || completedGamesRef.current.has(practiceGameKey)) return;
 
-  // Auto-save completed 18-step AI draft once model win evaluation is ready
-  useEffect(() => {
-    if (
-      currentStep !== null ||
-      isLoading ||
-      playerEstimate === null ||
-      draft.bluePicks.length !== 5 ||
-      draft.redPicks.length !== 5
-    ) {
-      return;
-    }
-    const signature = buildPracticeSignature(meta.sessionId, gameNumber, playerSide, {
-      bluePicks: draft.bluePicks,
-      redPicks: draft.redPicks,
-      blueBans: draft.blueBans,
-      redBans: draft.redBans,
-    });
-    if (meta.recordedSignatures.includes(signature) || handledSignaturesRef.current.has(signature)) return;
-    handledSignaturesRef.current.add(signature);
+    completedGamesRef.current.add(practiceGameKey);
     trackTelemetryEvent("practice_completed_18");
     trackTelemetryEvent(`mode_bo${gameCount}` as TelemetryMetricKey);
-    onUpdateMeta((prev) =>
-      prev.recordedSignatures.includes(signature)
-        ? prev
-        : { ...prev, recordedSignatures: [...prev.recordedSignatures.slice(-19), signature] },
-    );
-
-    onRecordHistoryEntry({
-      signature,
-      gameNumber,
-      gameCount,
-      startingSide,
-      playerSide,
-      bluePicks: [...draft.bluePicks],
-      redPicks: [...draft.redPicks],
-      blueBans: [...draft.blueBans],
-      redBans: [...draft.redBans],
-      playerEstimate,
-      previousEstimates: { ...previousEstimates },
-      globalBans: {
-        ...draft.globalBans,
-        teamAUsed: [...draft.globalBans.teamAUsed],
-        teamBUsed: [...draft.globalBans.teamBUsed],
-        universalBans: [...draft.globalBans.universalBans],
-      },
-      seriesGames: [...draft.seriesGames],
-    });
+    onUpdateMeta((prev) => ({
+      ...prev,
+      recordedSignatures: [...prev.recordedSignatures.slice(-19), practiceGameKey],
+    }));
   }, [
     currentStep,
-    draft.blueBans,
-    draft.bluePicks,
-    draft.globalBans,
-    draft.redBans,
-    draft.redPicks,
-    draft.seriesGames,
+    draft.bluePicks.length,
+    draft.redPicks.length,
     gameCount,
-    gameNumber,
-    isLoading,
     meta.recordedSignatures,
-    meta.sessionId,
-    onRecordHistoryEntry,
     onUpdateMeta,
-    playerEstimate,
-    playerSide,
-    previousEstimates,
-    startingSide,
+    practiceGameKey,
   ]);
 
   const aiError: Message | null =
@@ -513,7 +202,6 @@ function PracticeRound({
   );
   const hasAnyAction = draft.bluePicks.length + draft.redPicks.length + draft.blueBans.length + draft.redBans.length > 0;
   const canUndoPlayerTurn = Boolean(lastPlayerStep);
-  const practiceGameKey = `${meta.sessionId}::${gameNumber}`;
 
   const handlePlayerLock = useCallback(
     (hero: string): boolean => {
@@ -544,34 +232,6 @@ function PracticeRound({
       previousEstimates: { ...prev.previousEstimates, [gameNumber]: playerEstimate },
     }));
     draft.recordGameToSeries({ swapAfter: nextSide !== playerSide });
-  }
-
-  function handleLoadHistoryEntry(entry: PracticeHistoryEntry) {
-    trackTelemetryEvent("feat_practice_review");
-    const entrySessionId = entry.signature.split("|")[0] || createPracticeSessionId();
-    handledSignaturesRef.current.add(entry.signature);
-    onUpdateMeta((prev) => ({
-      ...prev,
-      sessionId: entrySessionId,
-      startingSide: entry.startingSide,
-      gameCount: entry.gameCount,
-      previousEstimates: entry.previousEstimates ?? {},
-      recordedSignatures: prev.recordedSignatures.includes(entry.signature)
-        ? prev.recordedSignatures
-        : [...prev.recordedSignatures.slice(-19), entry.signature],
-    }));
-    draft.importDraft({
-      bluePicks: entry.bluePicks,
-      redPicks: entry.redPicks,
-      blueBans: entry.blueBans,
-      redBans: entry.redBans,
-      globalBans: entry.globalBans ?? {
-        ...DEFAULT_PRACTICE_GLOBAL_BANS,
-        blueSideTeam: entry.playerSide === entry.startingSide ? "A" : "B",
-        gameNumber: entry.gameNumber,
-      },
-      seriesGames: entry.seriesGames ?? [],
-    });
   }
 
   const teamShared = {
@@ -782,7 +442,7 @@ function PracticeRound({
             )}
           </div>
 
-          {/* Right: Side switcher + AI Hints + History + New Round */}
+          {/* Right: Side switcher + AI Hints + New Round */}
           <div className="flex shrink-0 items-center gap-1 sm:flex-wrap sm:gap-1.5">
             <div className="inline-flex shrink-0 items-center border border-line bg-bg p-0.5">
               <button
@@ -847,23 +507,6 @@ function PracticeRound({
                 <span className="hidden sm:inline"><StableButtonLabel message="ตัวช่วย" /></span>
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() => {
-                trackTelemetryEvent("feat_practice_history");
-                setIsHistoryOpen(true);
-              }}
-              aria-label={t("ประวัติการดราฟต์แข่งกับ AI")}
-              title={t("ประวัติการดราฟต์แข่งกับ AI")}
-              className={`${HEADER_ACTION_CLASS} border-line-strong bg-panel-2 text-ink hover:border-gold/60 hover:text-gold`}
-            >
-              <History className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
-              <span className="hidden sm:inline"><StableButtonLabel message="ประวัติ" /></span>
-              <span className="border border-line-strong bg-bg px-1 font-mono text-[10px] leading-tight tabular-nums text-ink">
-                {historyEntries.length}
-              </span>
-            </button>
 
             <button
               type="button"
@@ -1068,19 +711,6 @@ function PracticeRound({
         </div>
       </main>
 
-      {isHistoryOpen && (
-        <Suspense fallback={null}>
-          <PracticeHistoryModal
-            entries={historyEntries}
-            maxHistory={maxHistory}
-            heroMap={draft.heroMap}
-            onLoadEntry={handleLoadHistoryEntry}
-            onDeleteEntry={onDeleteHistoryEntry}
-            onClearAll={onClearHistory}
-            onClose={() => setIsHistoryOpen(false)}
-          />
-        </Suspense>
-      )}
       {confirmAction && (
         <ConfirmDialog
           title={t(confirmAction === "reset" ? "รีเซ็ตเกมนี้?" : "เริ่มรอบใหม่ทั้งหมด?")}

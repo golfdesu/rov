@@ -1843,7 +1843,7 @@ export function DraftBoardView({
                       ? t("เพิ่มประวัติจาก {0} เป็น 500 เกม ใช้สิทธิ์ได้ถึง {1}", effectiveHistoryLimit, freePromoShortDate)
                       : t("เข้าสู่ระบบเพื่อรับ Pro ฟรีและเก็บประวัติได้ 500 เกม ใช้สิทธิ์ได้ถึง {0}", freePromoShortDate)
                     : !isAuthenticated
-                    ? t("เข้าสู่ระบบฟรีเพื่อปลดล็อก 14 เกม + ซิงก์ข้ามอุปกรณ์ หรืออัปเกรดเพื่อเก็บ 500 เกม")
+                    ? t("เข้าสู่ระบบฟรีเพื่อปลดล็อก 7 เกม + ซิงก์ข้ามอุปกรณ์ หรืออัปเกรดเพื่อเก็บ 500 เกม")
                     : t("อัปเกรดเป็น Pro, Duo หรือ Business เพื่อเก็บ 500 เกม, Hero Pools 50 ชุด และ Scrim Analytics")}
                 </p>
                 {promoClaim?.status === "error" && promoClaimNotice}

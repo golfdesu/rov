@@ -438,8 +438,6 @@ function Workspace({
           <PracticeDraftView
             key={scope}
             scope={scope}
-            persistSession={isAuthenticated}
-            historyLimit={authUser?.practice_history_limit ?? undefined}
           />
         ) : tab === "rank" && RankAssistantView ? (
           <RankAssistantView key={scope} scope={scope} signedIn={isAuthenticated} heroes={draft.heroes} heroMap={draft.heroMap} />

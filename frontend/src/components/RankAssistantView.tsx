@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, use
 import { getRankedPool, predictRanked, type RankedPoolMode, type RankedPrediction, type RankedReason, type RankedRecommendation, saveRankedPool } from "../api/ranked";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
+import { captureAnalyticsEvent } from "../utils/analytics";
 import { LANE_CYCLE, LANE_SHORT } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { loadHeroCardPaths } from "../utils/shareCardBase";
@@ -15,6 +16,20 @@ import { RankedHeroPickerPanel, RankedHeroPickerSheet, type RankedPickerSide } f
 const MAX_HIDDEN = 40;
 const MAX_RANK_PREDICT_CACHE = 64;
 const rankPredictCache = new Map<string, RankedPrediction>();
+const RANK_VISIT_IDLE_MS = 30 * 60 * 1000;
+let rankVisit: { scope: string; lastInteraction: number } | undefined;
+
+type RankPredictionAction = "position" | "enemy_pick" | "ally_pick" | "pool" | "hide_hero" | "unhide" | "reset" | "retry";
+type RankAction = { id: number; action: RankPredictionAction; previousRequest: string };
+type RankOutcome = { action: RankAction; cacheHit: boolean; latencyMs: number };
+
+function trackRankEngagement(scope: string, action: RankPredictionAction | "inspect") {
+  const now = Date.now();
+  const firstInteraction = rankVisit?.scope !== scope || now - rankVisit.lastInteraction >= RANK_VISIT_IDLE_MS;
+  rankVisit = { scope, lastInteraction: now };
+  if (firstInteraction) captureAnalyticsEvent("rank_engaged", { action });
+}
+
 const RANK_DESKTOP_QUERY = "(min-width: 1024px)";
 const DEFAULT_RANK_POSITION: LaneKey = "DS_Lane";
 const NO_HEROES: readonly string[] = [];
@@ -285,8 +300,11 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [cardPaths, setCardPaths] = useState<Readonly<Record<string, string>>>({});
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ context: string; request: string; prediction: RankedPrediction } | null>(null);
-  const [failedRequest, setFailedRequest] = useState<string | null>(null);
+  const nextActionId = useRef(0);
+  const reportedActionId = useRef(0);
+  const [rankAction, setRankAction] = useState<RankAction | null>(null);
+  const [result, setResult] = useState<{ context: string; request: string; prediction: RankedPrediction; outcome?: RankOutcome } | null>(null);
+  const [failure, setFailure] = useState<{ request: string; outcome?: RankOutcome } | null>(null);
   const selectedPool = localPools[position] ?? NO_HEROES;
   const pool = useMemo(() => [...new Set(selectedPool.filter((name) => heroes.length === 0 || heroMap.has(name)))].slice(0, 5), [selectedPool, heroes.length, heroMap]);
   const enemyEntries = useMemo(() => laneEntries(draft.enemy), [draft.enemy]);
@@ -333,6 +351,12 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
           return Array.isArray(values) && values.length > 0 ? [[lane, [...new Set(values)].slice(0, 5)]] : [];
         }));
         const nextPos = LANE_CYCLE.includes(remote.position) ? remote.position : DEFAULT_RANK_POSITION;
+        const nextMode = remote.mode === "only" || remote.mode === "off" ? remote.mode : "boost";
+        // A changed pool loaded from the account starts an automatic prediction.
+        if (nextPos !== position || nextMode !== mode ||
+          JSON.stringify(cleanRemotePools[nextPos] ?? NO_HEROES) !== JSON.stringify(selectedPool)) {
+          setRankAction(null);
+        }
         if (nextPos !== position) {
           setDraft((previous) => previous.ally[nextPos]
             ? { ...previous, ally: { ...previous.ally, [position]: previous.ally[nextPos], [nextPos]: undefined } }
@@ -341,7 +365,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
         }
         setPreferences({
           position: nextPos,
-          mode: remote.mode === "only" || remote.mode === "off" ? remote.mode : "boost",
+          mode: nextMode,
           localPools: cleanRemotePools,
         });
       } else if ((remote.updated_at ?? 0) === 0 && Object.values(preferences.localPools).some((arr) => (arr?.length ?? 0) > 0)) {
@@ -381,11 +405,15 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
   }, []);
 
   useEffect(() => {
+    const action = rankAction?.previousRequest !== request ? rankAction : null;
     const cached = rankPredictCache.get(request);
     if (cached) {
       rankPredictCache.delete(request);
       rankPredictCache.set(request, cached);
-      setResult({ context, request, prediction: cached });
+      setResult({
+        context, request, prediction: cached,
+        outcome: action ? { action, cacheHit: true, latencyMs: 0 } : undefined,
+      });
       return;
     }
     const controller = new AbortController();
@@ -407,36 +435,67 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
           if (oldestKey === undefined) break;
           rankPredictCache.delete(oldestKey);
         }
-        setResult({ context, request, prediction });
+        setResult({
+          context, request, prediction,
+          outcome: action ? { action, cacheHit: false, latencyMs: Math.round(performance.now() - started) } : undefined,
+        });
       }).catch(() => {
-        if (!controller.signal.aborted) setFailedRequest(request);
+        if (controller.signal.aborted) return;
+        setFailure({
+          request,
+          outcome: action ? { action, cacheHit: false, latencyMs: Math.round(performance.now() - started) } : undefined,
+        });
       });
     }, enemyEntries.length || allyEntries.length || hidden.length ? 90 : 0);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [position, enemyEntries, allyEntries, hidden, pool, mode, context, request]);
+  }, [position, enemyEntries, allyEntries, hidden, pool, mode, context, request, rankAction]);
 
   const prediction = result?.context === context ? result.prediction : null;
   const visible = (prediction?.recommendations ?? []).filter((hero) => !hidden.includes(hero.hero_name)).slice(0, 5);
-  const failed = failedRequest === request && result?.request !== request;
+  const failed = failure?.request === request && result?.request !== request;
   const pending = result?.request !== request && !failed;
 
   useEffect(() => {
     if (import.meta.env.DEV && result?.request === request && visible.length) performance.mark("rank-recommendations-rendered");
   }, [request, result, visible.length]);
 
-  function hideHero(name: string) {
-    setHidden((previous) => {
-      if (previous.includes(name) || previous.length >= MAX_HIDDEN) return previous;
-      trackTelemetryEvent("rank_hide_hero");
-      return [...previous, name];
+  useEffect(() => {
+    const shown = result?.request === request && visible.length > 0 ? result.outcome : undefined;
+    const outcome = shown ?? (failed ? failure?.outcome : undefined);
+    if (!outcome || outcome.action.id !== rankAction?.id || outcome.action.id <= reportedActionId.current) return;
+    reportedActionId.current = outcome.action.id;
+    captureAnalyticsEvent(shown ? "rank_results_shown" : "rank_results_failed", {
+      action: outcome.action.action,
+      latency_ms: outcome.latencyMs,
+      cache_hit: outcome.cacheHit,
+      enemy_count: enemyEntries.length,
+      ally_count: allyEntries.length,
+      hidden_count: hidden.length,
+      position,
+      pool_mode: mode,
+      visible_count: shown ? visible.length : 0,
     });
+  }, [request, result, rankAction, failed, failure, visible.length, enemyEntries.length, allyEntries.length, hidden.length, position, mode]);
+
+  function recordRankAction(action: RankPredictionAction) {
+    trackRankEngagement(scope, action);
+    nextActionId.current += 1;
+    setRankAction({ id: nextActionId.current, action, previousRequest: request });
+  }
+
+  function hideHero(name: string) {
+    if (hidden.includes(name) || hidden.length >= MAX_HIDDEN) return;
+    recordRankAction("hide_hero");
+    trackTelemetryEvent("rank_hide_hero");
+    setHidden([...hidden, name]);
   }
 
   function selectPosition(lane: LaneKey) {
     if (position === lane) return;
+    recordRankAction("position");
     if (draft.ally[lane]) {
       setDraft((previous) => ({ ...previous, ally: { ...previous.ally, [position]: previous.ally[lane], [lane]: undefined } }));
     }
@@ -477,9 +536,11 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
     if (!activePicker) return;
     if (activePicker.side === "pool") {
       const current = pool.slice(0, 5);
+      if (current.length === 5 && !current.includes(name)) return;
       const nextLaneHeroes = current.includes(name)
         ? current.filter((hero) => hero !== name)
         : [...current, name].slice(0, 5);
+      recordRankAction("pool");
       updateUserPreferences((previous) => ({
         ...previous,
         localPools: { ...previous.localPools, [position]: nextLaneHeroes },
@@ -489,6 +550,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
     const { side, lane } = activePicker;
     if (side === "ally" && lane === position) return;
     if (pickerUnavailable.has(name)) return;
+    recordRankAction(side === "enemy" ? "enemy_pick" : "ally_pick");
     const adding = draft[side][lane] !== name;
     const slots = { ...draft[side], [lane]: adding ? name : undefined };
     setDraft((previous) => ({ ...previous, [side]: slots }));
@@ -505,6 +567,9 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
     if (!activePicker || activePicker.side === "pool") return;
     const { side, lane: fromLane } = activePicker;
     if (toLane === fromLane || (side === "ally" && toLane === position)) return;
+    if (draft[side][fromLane] !== draft[side][toLane]) {
+      recordRankAction(side === "enemy" ? "enemy_pick" : "ally_pick");
+    }
     setDraft((previous) => ({
       ...previous,
       [side]: {
@@ -514,6 +579,30 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
       },
     }));
     setPickerTarget({ side, lane: toLane });
+  }
+
+  function removePickedHero(side: DraftSide, lane: LaneKey) {
+    recordRankAction(side === "enemy" ? "enemy_pick" : "ally_pick");
+    setDraft((previous) => ({ ...previous, [side]: { ...previous[side], [lane]: undefined } }));
+  }
+
+  function inspectHero(hero: RankedRecommendation, rank: number) {
+    const hasEnemies = enemyEntries.length > 0;
+    const hasAllies = allyEntries.length > 0;
+    trackRankEngagement(scope, "inspect");
+    captureAnalyticsEvent("rank_inspect_opened", {
+      hero_name: hero.hero_name,
+      rank,
+      reason_code: hero.reason_code,
+      has_enemies: hasEnemies,
+      has_allies: hasAllies,
+    });
+    setInspected({ hero, rank, hasEnemies, hasAllies });
+  }
+
+  function retryPrediction() {
+    recordRankAction("retry");
+    setAttempt((value) => value + 1);
   }
 
   const slotHero = activePicker && activePicker.side !== "pool" ? draft[activePicker.side][activePicker.lane] : undefined;
@@ -546,7 +635,11 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
     reservedLane: position, selected: activePicker.side === "pool" ? pool.slice(0, 5) : slotHero ? [slotHero] : [],
     unavailable: pickerUnavailable, enemyCount: enemyEntries.length, allyCount: allyEntries.length,
     poolCount: Math.min(pool.length, 5), poolMode: mode, poolFallback,
-    onChangePoolMode: (value: RankedPoolMode) => updateUserPreferences((previous) => ({ ...previous, mode: value })),
+    onChangePoolMode: (value: RankedPoolMode) => {
+      if (mode === value) return;
+      recordRankAction("pool");
+      updateUserPreferences((previous) => ({ ...previous, mode: value }));
+    },
     onSwitchSide: switchPickerSide,
     onSelectLane: (lane: LaneKey) => { if (activePicker.side !== "pool") setPickerTarget({ side: activePicker.side, lane }); },
     onMoveLane: movePickerLane,
@@ -566,8 +659,8 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
             <span aria-hidden="true" className="text-dim">·</span>
             <span className="shrink-0 text-gold">{t(POOL_MODE_LABELS[mode])}</span>
           </button>
-          {hidden.length > 0 && <button type="button" onClick={() => setHidden([])} className="min-h-8 shrink-0 border border-line bg-panel px-2 text-xs text-muted hover:text-ink">{t("เลิกซ่อน ({0})", hidden.length)}</button>}
-          <button type="button" onClick={() => { setDraft({ enemy: {}, ally: {} }); setHidden([]); }}
+          {hidden.length > 0 && <button type="button" onClick={() => { recordRankAction("unhide"); setHidden([]); }} className="min-h-8 shrink-0 border border-line bg-panel px-2 text-xs text-muted hover:text-ink">{t("เลิกซ่อน ({0})", hidden.length)}</button>}
+          <button type="button" onClick={() => { recordRankAction("reset"); setDraft({ enemy: {}, ally: {} }); setHidden([]); }}
             disabled={enemyEntries.length + allyEntries.length + hidden.length === 0}
             className="inline-flex min-h-8 shrink-0 items-center gap-1.5 border border-line bg-panel px-2 text-xs font-semibold text-muted hover:text-ink disabled:opacity-45">
             <RotateCcw className="size-3.5" aria-hidden="true" />{t("เริ่มเกมใหม่")}
@@ -649,7 +742,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                         {isTarget && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-2 ring-inset ring-gold/80 clip-chamfer-sm" />}
                         <span aria-hidden="true" className="pointer-events-none absolute left-0.5 top-0.5 border border-line-strong bg-bg/90 p-0.5 text-ink clip-chamfer-sm"><LaneIcon lane={lane} className="size-3" /></span>
                         <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-bg via-bg/85 to-transparent px-0.5 pb-0.5 pt-3 text-center text-[10px] font-semibold text-ink sm:text-xs">{displayName(name)}</span>
-                        <button type="button" onClick={() => setDraft((previous) => ({ ...previous, [group]: { ...previous[group], [lane]: undefined } }))}
+                        <button type="button" onClick={() => removePickedHero(group, lane)}
                           aria-label={t("เอา {0} ออก", displayName(name))} title={t("เอา {0} ออก", displayName(name))}
                           className="absolute right-0.5 top-0.5 grid size-6 place-items-center bg-bg/90 text-ink focus-visible:outline-2 focus-visible:outline-gold">
                           <X className="size-3.5" aria-hidden="true" />
@@ -686,7 +779,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
               {visible.length === 0 && !pending ? (
                 <div className="flex flex-1 items-center justify-center gap-2 border border-line bg-panel px-3 py-2 text-sm text-muted" role="status">
                   <span>{failed ? t("โหลดฮีโร่แนะนำไม่สำเร็จ") : t("ไม่มีฮีโร่ให้แนะนำ")}</span>
-                  {failed && <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-9 border border-line px-2 text-xs text-ink">{t("ลองอีกครั้ง")}</button>}
+                  {failed && <button type="button" onClick={retryPrediction} className="min-h-9 border border-line px-2 text-xs text-ink">{t("ลองอีกครั้ง")}</button>}
                 </div>
               ) : (
               <div className="min-h-0 min-w-0 flex-1 [container-type:size]">
@@ -720,7 +813,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                     <span aria-hidden="true" className={`pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ${featured ? "bg-linear-to-b from-gold/20 via-transparent to-transparent ring-gold/40" : "ring-white/10"}`} />
                     <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[68%] bg-linear-to-t from-bg via-bg/90 to-transparent" />
                     <button type="button" aria-label={t("ดูรายละเอียด {0}", name)}
-                      onClick={() => setInspected({ hero, rank: index + 1, hasEnemies: enemyEntries.length > 0, hasAllies: allyEntries.length > 0 })}
+                      onClick={() => inspectHero(hero, index + 1)}
                       className="absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold" />
                     <div className="pointer-events-none relative z-20 flex min-w-0 items-start justify-between gap-0.5 p-1.5">
                       <div className="flex min-w-0 flex-wrap items-center gap-0.5">
@@ -748,7 +841,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
               </div>
               </div>
               )}
-              {failed && visible.length > 0 && <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-8 shrink-0 self-start px-2 text-xs text-gold">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</button>}
+              {failed && visible.length > 0 && <button type="button" onClick={retryPrediction} className="min-h-8 shrink-0 self-start px-2 text-xs text-gold">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</button>}
             </div>
           </section>
         </div>

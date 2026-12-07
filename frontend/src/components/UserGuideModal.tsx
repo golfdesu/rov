@@ -81,7 +81,7 @@ const ACCOUNT_TIERS: { tier: string; detail: string; accentClass: string }[] = [
   },
   {
     tier: "Free",
-    detail: "ซิงก์คลาวด์ได้สูงสุด 14 เกม และสร้าง Hero Pools ได้ 2 ทีม",
+    detail: "ซิงก์คลาวด์ได้สูงสุด 7 เกม และสร้าง Hero Pools ได้ 2 ทีม",
     accentClass: "border-line-strong text-ink",
   },
   {
