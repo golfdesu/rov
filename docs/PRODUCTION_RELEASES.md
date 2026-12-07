@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `f23f9ea` (`main`: Expose empirical pro `flex_lanes` on `HeroRecommendation`, unlock 1.2% `Dragon_Lane` flex under depleted Marksmen, and respect `flex_lanes` in `AiPanel` / `DraftBoardView` over `75dd301`) |
+| **Git Base Commit on VM** | `1b02d1b` (`main`: Enable supported `Dragon_Lane` emerging flex picks (`Maloch`, `Ryoma`, etc.) from Game 1 with 0 Global Bans over `f23f9ea`) |
 | **Active Frontend Bundle** | `dist-prod/assets/index-CdvLruCK.js` (`251.36 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-BqJYeZ8v.js` (`39.65 kB`) + `dist-prod/assets/PracticeDraftView-CM4Kj_xS.js` (`30.08 kB`) + `dist-prod/assets/englishMessages-C5B1vsIt.js` (`226.81 kB`) + `dist-prod/assets/index-CyDnYHNC.css` (`135.58 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-07 12:04 (UTC+7)` |
+| **Last Updated** | `2026-12-07 12:17 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,15 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-07 12:17 (UTC+7) — Enable Supported `Dragon_Lane` Emerging Flex Picks from Game 1 (`1b02d1b`)
+- **Pulled & Rebuilt from `main` (`1b02d1b`, fast-forward from `f23f9ea`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261207-r13` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `1b02d1b`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (frontend Docker stage cached; `deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Game-1 Emerging `Dragon_Lane` Flex Unlock (`src/predictor.py`):** Removed the `depleted_dragon_flex` Global-Ban gate so empirically supported emerging `Dragon_Lane` (`ADL`) candidates (`_supported_emerging_flex`, `>= 1.2%` share + `>= 9` weighted pro picks) qualify from Game 1 at a `1.5%` score floor (`EMERGING_FLEX_MIN_PROB = 0.015`) whenever `Dragon_Lane` is in `target_needed_lanes`, while keeping `STANDARD_FLEX_MIN_PROB = 0.025` for other flex picks and leaving ban/forecast paths untouched.
+- **Verification:** Local `ruff`, `audit_regression_guard.py` (`72/72` golden snapshots + `3/3` combat duels), `preflight_check.py`, and full `pytest` (`249 passed`) passed. Live VM containers (`deploy-app-1`, `rov-cloudflared`, `deploy-caddy-1`), `/health` (`200`), and live `POST /predict` on the Game-1 `Eland'orr` Jungle board (`#3 Edras 9.99%`, `#6 Maloch 4.37%`, `#9 Ryoma 2.72%`, all with `"Dragon_Lane"` in `flex_lanes`, `LIVE_G1_FLEX_OK`) verified.
+- **VM Sync Policy Note:** Only production commit `1b02d1b` was pulled on the VM; follow-up tests and release docs commit is pushed to `origin/main` without another VM pull.
+
+---
 
 ### 📅 2026-12-07 12:04 (UTC+7) — Keep Pro Flex Picks (`ADL` Fighters) Visible in Draft Recommendations (`f23f9ea`)
 - **Pulled & Rebuilt from `main` (`f23f9ea`, fast-forward from `75dd301`):**

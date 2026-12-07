@@ -27,6 +27,26 @@ Maintains continuity and shared state across disparate sessions and agents.
 
 ---
 
+## 📅 2026-12-07 12:17 (UTC+7) — Allow Supported Dragon Lane Flex Picks from Game One (`1b02d1b`)
+**Agent:** Codex + Antigravity (Execution Mode)
+
+### ✅ Completed Work
+- Removed the Global Ban requirement from live pick recommendations whenever Dragon Lane is still open. Evidence-backed emerging ADL candidates can qualify with a 1.5% recommendation score, while the existing score threshold remains in effect for other emerging candidates.
+- Scoped the change to Dragon Lane pick advice to preserve ban and forecast rankings. Applying the change to every lane and output path altered 30 frozen replay states during evaluation.
+- On the zero-Global-Ban Eland'orr Jungle board, Maloch moved from rank 43 to 6. On the Fennik Jungle board, Maloch moved from 44 to 9 and Ryoma from 32 to 10. Both boards retained their original top five and predicted win rates for the measured heroes.
+
+### 📁 Modified Files
+- `tests/test_api.py`, `CHANGELOG.md`, `docs/PRODUCTION_RELEASES.md`
+
+### 🧪 Verification
+- All 72 frozen draft replay states and three combat benchmarks passed with the original fixtures.
+- All 249 pytest tests passed, including both Game 1 marksman-jungle boards, the no-marksman carry baseline, and a Global Ban board. Ruff, WikiSkill preflight, and the architecture audit passed.
+
+### ⚠️ Open Issues / Important Notes
+- Deployed `1b02d1b` to `minidraft.app` (online SQLite backup `/app/db/rov_app.db.bak-20261207-r13`); follow-up tests/docs commit pushed to `origin/main` only (not pulled on VM).
+
+---
+
 ## 📅 2026-12-07 12:04 (UTC+7) — Keep Pro Flex Picks Visible in Draft Lane Recommendations (`f23f9ea`)
 **Agent:** Codex + Antigravity (Execution Mode)
 

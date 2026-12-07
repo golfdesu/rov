@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from fastapi.testclient import TestClient
 
 from src.api import app
@@ -98,6 +99,66 @@ def test_predict_dragon_lane_flex_after_marksman_global_bans():
     assert recs["Maloch"]["rank"] <= 5
     assert recs["Allain"]["flex_lanes"] == ["DS_Lane"]
     assert "Dragon_Lane" not in recs["Tulen"]["flex_lanes"]
+
+
+@pytest.mark.parametrize(
+    ("jungler", "ally_picks", "enemy_picks", "expected_flex"),
+    [
+        (
+            "Eland'orr",
+            ["Marja", "Eland'orr", "Iggy", "Dolia"],
+            ["Qi", "Billow", "Liliana", "Toro"],
+            ("Edras", "Ryoma", "Maloch"),
+        ),
+        (
+            "Fennik",
+            ["Skud", "Fennik", "Zata", "TeeMee"],
+            ["Yena", "Billow", "Iggy", "Dolia"],
+            ("Edras", "Bolt Baron", "Ryoma", "Maloch"),
+        ),
+    ],
+)
+def test_predict_dragon_lane_flex_with_game_one_marksman_jungle(jungler, ally_picks, enemy_picks, expected_flex):
+    response = client.post(
+        "/predict",
+        json={
+            "mode": "pick",
+            "side": "blue",
+            "phase": 2,
+            "ally_picks": ally_picks,
+            "ally_pick_lanes": {jungler: "Jungle"},
+            "enemy_picks": enemy_picks,
+            "global_bans": [],
+            "top_k": 50,
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["missing_ally_lanes"] == ["Dragon_Lane (แครี่)"]
+    recs = {rec["hero_name"]: rec for rec in data["recommendations"]}
+    for hero in expected_flex:
+        assert "Dragon_Lane" in recs[hero]["flex_lanes"], hero
+        assert recs[hero]["rank"] <= 12, hero
+    assert recs["Ryoma"]["rank"] < recs["Superman"]["rank"]
+
+
+def test_predict_game_one_dragon_lane_still_prefers_carries_without_marksman():
+    response = client.post(
+        "/predict",
+        json={
+            "mode": "pick",
+            "side": "blue",
+            "phase": 2,
+            "ally_picks": ["Qi", "Billow", "Iggy", "Dolia"],
+            "enemy_picks": ["Yena", "Nakroth", "Liliana", "Toro"],
+            "top_k": 5,
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["missing_ally_lanes"] == ["Dragon_Lane (แครี่)"]
+    assert len(data["recommendations"]) == 5
+    assert all(rec["primary_role"] == "Carry" for rec in data["recommendations"])
 
 
 def test_matrix_and_heuristic_routes_removed_and_matrix_core():
