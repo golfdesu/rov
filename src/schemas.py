@@ -309,6 +309,9 @@ class HeroRecommendation(BaseModel):
         description="Minimax adversarial lookahead expected win rate percentage",
     )
     primary_lane: str
+    flex_lanes: list[str] = Field(
+        default_factory=list, description="Primary lane and supported flex lane keys from pro play"
+    )
     primary_role: str
     synergy_edge_pct: float
     counter_edge_pct: float

@@ -157,25 +157,37 @@ export function buildPoolHeroLaneMap(
   return map;
 }
 
-export function heroFitsLaneSet(
+export function matchingHeroLane(
   heroName: string,
   primaryLane: string | undefined,
-  targetLanes: Set<string>,
+  targetLanes: ReadonlySet<string>,
   allyPoolHeroLanes?: Map<string, Set<LaneKey>>,
-): boolean {
-  if (targetLanes.size === 0 || targetLanes.size >= 5) return true;
+  flexLanes?: readonly string[],
+): string | undefined {
   const poolLanes = allyPoolHeroLanes?.get(heroName);
   if (poolLanes && poolLanes.size > 0) {
     for (const lane of poolLanes) {
-      if (targetLanes.has(lane)) return true;
+      if (targetLanes.has(lane)) return lane;
     }
-    return false;
+    return undefined;
   }
-  return heroLanes(primaryLane).some((l) => targetLanes.has(l)) || targetLanes.has(laneKey(primaryLane));
+  return heroLanes(primaryLane).find((lane) => targetLanes.has(lane))
+    ?? flexLanes?.map(laneKey).find((lane) => targetLanes.has(lane));
+}
+
+export function heroFitsLaneSet(
+  heroName: string,
+  primaryLane: string | undefined,
+  targetLanes: ReadonlySet<string>,
+  allyPoolHeroLanes?: Map<string, Set<LaneKey>>,
+  flexLanes?: readonly string[],
+): boolean {
+  return targetLanes.size === 0 || targetLanes.size >= 5
+    || matchingHeroLane(heroName, primaryLane, targetLanes, allyPoolHeroLanes, flexLanes) !== undefined;
 }
 
 /**
- * Moves heroes whose main pro lane (or Hero Pool lane) fills a missing ally lane ahead of the rest,
+ * Moves heroes who cover a missing ally lane ahead of the rest,
  * keeping the model's order inside each group. No-op when every lane is still open (start of draft).
  */
 export function prioritizeMissingLanes(
@@ -185,8 +197,13 @@ export function prioritizeMissingLanes(
 ): HeroRecommendation[] {
   const missing = missingLaneKeys(missingAllyLanes);
   if (missing.size === 0 || missing.size >= 5) return recs;
-  const fits = recs.filter((r) => heroFitsLaneSet(r.hero_name, r.primary_lane, missing, allyPoolHeroLanes));
-  const rest = recs.filter((r) => !heroFitsLaneSet(r.hero_name, r.primary_lane, missing, allyPoolHeroLanes));
+  const fits: HeroRecommendation[] = [];
+  const rest: HeroRecommendation[] = [];
+  for (const rec of recs) {
+    const target = heroFitsLaneSet(rec.hero_name, rec.primary_lane, missing, allyPoolHeroLanes, rec.flex_lanes)
+      ? fits : rest;
+    target.push(rec);
+  }
   return [...fits, ...rest].map((r, i) => ({ ...r, rank: i + 1 }));
 }
 

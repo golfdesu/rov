@@ -3,7 +3,7 @@ import { StableButtonLabel } from "./StableButtonLabel";
 import { Flame, Link2, Loader2, Shield, Sparkles, Swords, Trophy, Zap } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey } from "../types/draft";
-import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, missingLaneKeys } from "../utils/draft";
+import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, missingLaneKeys } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
@@ -16,6 +16,7 @@ const LANE_FILTER_TABS = [
   { key: "Dragon_Lane", short: "ADL", label: "ADL" },
   { key: "Roam", short: "SUP", label: "SUP" },
 ] as const;
+type LaneFilter = (typeof LANE_FILTER_TABS)[number]["key"];
 
 interface AiPanelProps {
   recommendations: HeroRecommendation[];
@@ -78,12 +79,12 @@ export const AiPanel = memo(function AiPanel({
   filterByAllyPool = false,
 }: AiPanelProps) {
   const { t } = useLanguage();
-  const [laneFilterState, setLaneFilterState] = useState<{ step: number | undefined; lane: string }>({
+  const [laneFilterState, setLaneFilterState] = useState<{ step: number | undefined; lane: LaneFilter }>({
     step: currentStep?.step,
     lane: "ALL",
   });
   const selectedLane = laneFilterState.step === currentStep?.step ? laneFilterState.lane : "ALL";
-  const toggleLane = (key: string) => {
+  const toggleLane = (key: LaneFilter) => {
     setLaneFilterState((prev) => {
       const current = prev.step === currentStep?.step ? prev.lane : "ALL";
       return {
@@ -108,28 +109,33 @@ export const AiPanel = memo(function AiPanel({
         ? recommendations.filter((r) => targetPoolHeroes.has(r.hero_name))
         : [];
     const poolFiltered = poolMatches.length > 0 ? poolMatches : recommendations;
+    const rankByMissingLane = !isBan && missing.size > 0 && missing.size < 5;
     let filteredRecs: HeroRecommendation[];
     if (selectedLane === "ALL") {
       const missingMatches =
-        !isBan && missing.size > 0 && missing.size < 5
-          ? poolFiltered.filter((r) => heroFitsLaneSet(r.hero_name, r.primary_lane, missing, effectivePickPoolLanes))
+        rankByMissingLane
+          ? poolFiltered.filter((r) => heroFitsLaneSet(r.hero_name, r.primary_lane, missing, effectivePickPoolLanes, r.flex_lanes))
           : poolFiltered;
-      const baseList = missingMatches.length > 0 ? missingMatches : poolFiltered;
-      filteredRecs = baseList.map((r, i) => ({ ...r, rank: i + 1 }));
+      filteredRecs = missingMatches.length > 0 ? missingMatches : poolFiltered;
     } else {
-      filteredRecs = poolFiltered
-        .filter((r) => {
-          if (effectivePickPoolLanes?.get(r.hero_name)?.has(selectedLane as LaneKey)) return true;
-          if (laneKey(r.primary_lane) === selectedLane) return true;
-          const h = heroMap.get(r.hero_name);
-          return Boolean(h && heroLanes(h.lane).includes(selectedLane));
-        })
-        .map((r, i) => ({ ...r, rank: i + 1 }));
+      const selected = new Set([selectedLane]);
+      filteredRecs = poolFiltered.filter((r) => {
+        const poolLanes = effectivePickPoolLanes?.get(r.hero_name);
+        if (poolLanes?.size) return poolLanes.has(selectedLane);
+        if (heroFitsLaneSet(r.hero_name, r.primary_lane, selected, undefined, r.flex_lanes)) return true;
+        return heroLanes(heroMap.get(r.hero_name)?.lane).includes(selectedLane);
+      });
     }
-    const nextShown = filteredRecs.slice(0, 5);
+    const nextShown = filteredRecs.slice(0, 5).map((rec, index) => {
+      const neededLane = rankByMissingLane
+        ? matchingHeroLane(rec.hero_name, rec.primary_lane, missing, effectivePickPoolLanes, rec.flex_lanes)
+        : undefined;
+      const lane = selectedLane === "ALL" ? neededLane ?? laneKey(rec.primary_lane) : selectedLane;
+      return { rec: { ...rec, rank: index + 1 }, lane, fillsLane: lane === neededLane };
+    });
     return {
       shown: nextShown,
-      maxProb: Math.max(...nextShown.map((r) => r.probability_pct), 1),
+      maxProb: Math.max(...nextShown.map(({ rec }) => rec.probability_pct), 1),
     };
   }, [
     isBan,
@@ -201,15 +207,9 @@ export const AiPanel = memo(function AiPanel({
             <span className="py-1 font-mono text-[10px] text-muted">{t("ไม่มีคำแนะนำ")}</span>
           ) : (
             <>
-              {shown.map((rec, idx) => {
+              {shown.map(({ rec, lane, fillsLane }, idx) => {
                 const hero = heroMap.get(rec.hero_name);
                 const win = rec.lookahead_win_rate_pct ?? rec.predicted_win_rate_pct;
-                const lane = laneKey(rec.primary_lane);
-                const fillsLane =
-                  !isBan &&
-                  missing.size > 0 &&
-                  missing.size < 5 &&
-                  heroFitsLaneSet(rec.hero_name, rec.primary_lane, missing, effectivePickPoolLanes);
                 return (
                   <button
                     type="button"
@@ -376,14 +376,8 @@ export const AiPanel = memo(function AiPanel({
             {t("ไม่มีคำแนะนำสำหรับตำแหน่งนี้")}
           </li>
         )}
-        {shown.map((rec, idx) => {
+        {shown.map(({ rec, lane, fillsLane }, idx) => {
           const hero = heroMap.get(rec.hero_name);
-          const lane = laneKey(rec.primary_lane);
-          const fillsLane =
-            !isBan &&
-            missing.size > 0 &&
-            missing.size < 5 &&
-            heroFitsLaneSet(rec.hero_name, rec.primary_lane, missing, effectivePickPoolLanes);
           const triggerNames = (rec.triggered_by ?? []).map(displayName);
           const triggerTitle =
             rec.trigger_reason === "counter"

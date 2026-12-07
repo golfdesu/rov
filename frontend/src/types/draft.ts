@@ -37,6 +37,7 @@ export interface HeroRecommendation {
   predicted_win_rate_pct: number;
   lookahead_win_rate_pct?: number | null;
   primary_lane: string;
+  flex_lanes?: string[];
   primary_role: string;
   synergy_edge_pct: number;
   counter_edge_pct: number;

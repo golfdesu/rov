@@ -630,7 +630,7 @@ export function DraftBoardView({
     const missing = currentStep?.action === "ban" ? new Set<string>() : missingLaneKeys(missingAllyLanes);
     const fits =
       missing.size > 0 && missing.size < 5
-        ? recommendations.filter((r) => heroFitsLaneSet(r.hero_name, r.primary_lane, missing, effectivePoolHeroLanes))
+        ? recommendations.filter((r) => heroFitsLaneSet(r.hero_name, r.primary_lane, missing, effectivePoolHeroLanes, r.flex_lanes))
         : recommendations;
     const poolForRanks = fits.length > 0 ? fits : recommendations;
     return new Map(poolForRanks.slice(0, 10).map((r, i) => [r.hero_name, i + 1]));
