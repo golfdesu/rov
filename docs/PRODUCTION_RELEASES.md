@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `68af7bb` (`main`: Align Ranked Helper desktop utility controls next to lane buttons over `2d0b9b4`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-Cu_9GeK3.js` (`251.50 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-54s01aTx.js` (`39.67 kB`) + `dist-prod/assets/PracticeDraftView-YgJfMY2h.js` (`30.09 kB`) + `dist-prod/assets/englishMessages-DWbmcEQv.js` (`227.01 kB`) + `dist-prod/assets/index-BMQppLcn.css` (`135.62 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `ea6159e` (`main`: Match Ranked Helper desktop controls width to opponent playmat over `68af7bb`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-B25g3mma.js` (`251.50 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-Cw8ejB9e.js` (`39.85 kB`) + `dist-prod/assets/PracticeDraftView-3bXrKX8M.js` (`30.09 kB`) + `dist-prod/assets/englishMessages-DWbmcEQv.js` (`227.01 kB`) + `dist-prod/assets/index-BteK0azp.css` (`135.57 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-07 21:07 (UTC+7)` |
+| **Last Updated** | `2026-12-07 21:18 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,12 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-07 21:18 (UTC+7) — Match Ranked Helper Desktop Controls Width to Opponent Playmat (`ea6159e`)
+- **Pulled & Rebuilt from `main` (`ea6159e`, fast-forward from `68af7bb`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261207-r16` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `ea6159e`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Playmat-Aligned Controls (`frontend/src/components/RankAssistantView.tsx`):** Wrapped `data-rank-controls` inside a desktop 2-column grid matching `data-rank-arena`, used `lg:justify-between lg:gap-3` with bounded flex width (`lg:max-w-[460px] xl:max-w-[520px]`) and `hidden xl:inline` label so desktop controls match the opponent playmat edges cleanly and tighten down to `gap-3` next to `โรม` when constrained.
+  - **Live Verification:** `RankAssistantView-Cw8ejB9e.js` (`39.85 kB`) contains `lg:max-w-[460px]`, `/health` returned `200 {"status":"healthy","model_loaded":true}`, and `https://minidraft.app/` + `https://minidraft.app/assets/RankAssistantView-Cw8ejB9e.js` returned `200 OK`.
 
 ### 📅 2026-12-07 21:07 (UTC+7) — Align Ranked Helper Desktop Utility Controls Next to Lane Buttons (`68af7bb`)
 - **Pulled & Rebuilt from `main` (`68af7bb`, fast-forward from `2d0b9b4`):**
