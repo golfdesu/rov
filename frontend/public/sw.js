@@ -1,4 +1,4 @@
-const STATIC_CACHE = "minidraft-static-v2";
+const STATIC_CACHE = "minidraft-static-v3";
 const AVATAR_CACHE = "minidraft-avatars-v1";
 const ACTIVE_CACHES = new Set([STATIC_CACHE, AVATAR_CACHE]);
 
