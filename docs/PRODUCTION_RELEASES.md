@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `53c4f07` (`main`: Make browser favicon transparent with light/dark tab adaptation over `118a48d`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-DmE4VsBr.js` (`248.86 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-BCkoGiiP.js` (`39.85 kB`) + `dist-prod/assets/PracticeDraftView-Cy1SqaME.js` (`30.09 kB`) + `dist-prod/assets/englishMessages-DWbmcEQv.js` (`227.01 kB`) + `dist-prod/assets/index-BteK0azp.css` (`135.57 kB`), `favicon.svg?v=5`, `sw.js` (`minidraft-static-v3`), `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `edb7747` (`main`: Add Pro 7-day 19 THB pass and PromptPay locale/email prefill over `53c4f07`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-CflVZxtO.js` (`248.86 kB`) + `dist-prod/assets/BillingSandbox-BVaRBp5U.js` (`26.02 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-JfEwJvVn.js` (`39.85 kB`) + `dist-prod/assets/PracticeDraftView--BfJjFYL.js` (`30.09 kB`) + `dist-prod/assets/englishMessages-DWbmcEQv.js` (`227.01 kB`) + `dist-prod/assets/index-DfaDxtzI.css` (`135.64 kB`), `favicon.svg?v=5`, `sw.js` (`minidraft-static-v3`), `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-08 11:32 (UTC+7)` |
+| **Last Updated** | `2026-12-08 22:16 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,12 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-08 22:16 (UTC+7) — Add Pro 7-Day (19 THB) Pass & PromptPay Locale/Email Prefill (`edb7747`)
+- **Pulled & Rebuilt from `main` (`edb7747`, fast-forward from `53c4f07`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261208-r20` (`7.2M`) inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `edb7747`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Pro 7-Day Entry Pass & PromptPay Prefill (`src/billing.py`, `src/db.py`, `src/api.py`, `frontend/src/components/BillingSandbox.tsx`):** Added `("pro", 7): 1900` (19 THB), `422` validation for unsupported `duo/7` and `team_pro/7`, automatic SQLite `billing_orders` CHECK constraint migration to `(7, 30, 90)`, 3-column duration selector (`7 | 30 | 90 days`), and `locale` + verified OAuth `customer_email` forwarding to Stripe PromptPay Checkout.
+  - **Live Verification:** `deploy-app-1` `/health` returned `200 {"status":"healthy","model_loaded":true}`, `UserDatabase` verified `billing_orders` migrated (`7, 30, 90` in schema with `11` existing orders preserved) and `PRICE_SATANG[("pro", 7)] == 1900`, `https://minidraft.app/` returned `200 OK` referencing `index-CflVZxtO.js`, and `https://minidraft.app/assets/BillingSandbox-BVaRBp5U.js` returned `200 OK` containing `[7,30,90]` and `1900`.
 
 ### 📅 2026-12-08 11:32 (UTC+7) — Make Browser Favicon Transparent with Light/Dark Tab Adaptation (`53c4f07`)
 - **Pulled & Rebuilt from `main` (`53c4f07`, fast-forward from `118a48d`):**
