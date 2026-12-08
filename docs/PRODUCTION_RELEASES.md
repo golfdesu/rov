@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `f4e9dd2` (`main`: Update MiniDraft logo to minimal 5-bar chamfered M over `ea6159e`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-CZOHhU_Y.js` (`248.91 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-CO5ZxAPH.js` (`39.85 kB`) + `dist-prod/assets/PracticeDraftView-RAxr1nrH.js` (`30.09 kB`) + `dist-prod/assets/englishMessages-DWbmcEQv.js` (`227.01 kB`) + `dist-prod/assets/index-BteK0azp.css` (`135.57 kB`), `favicon.svg?v=4`, `sw.js` (`minidraft-static-v2`), `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `118a48d` (`main`: Make in-app `MiniDraftLogo` transparent with tightened `viewBox` over `f4e9dd2`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-DmE4VsBr.js` (`248.86 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-BCkoGiiP.js` (`39.85 kB`) + `dist-prod/assets/PracticeDraftView-Cy1SqaME.js` (`30.09 kB`) + `dist-prod/assets/englishMessages-DWbmcEQv.js` (`227.01 kB`) + `dist-prod/assets/index-BteK0azp.css` (`135.57 kB`), `favicon.svg?v=4`, `sw.js` (`minidraft-static-v2`), `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-08 11:13 (UTC+7)` |
+| **Last Updated** | `2026-12-08 11:26 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,12 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-08 11:26 (UTC+7) — Make In-App `MiniDraftLogo` Transparent with Tightened `viewBox` (`118a48d`)
+- **Pulled & Rebuilt from `main` (`118a48d`, fast-forward from `f4e9dd2`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261208-r18` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `118a48d`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Transparent In-App Mark (`frontend/src/components/MiniDraftLogo.tsx`):** Removed the opaque `#070B14` background `<rect>` and tightened `viewBox` from `0 0 680 680` to `120 120 440 440` so the 5 chamfered bars scale crisply inside UI headers, drawer, and auth modals without a dark box, while keeping solid `#070B14` on `favicon.svg`, `logo.png`, and `icon-192.png`.
+  - **Live Verification:** `deploy-app-1` `/health` returned `200 {"status":"healthy","model_loaded":true}`, `https://minidraft.app/` returned `200 OK` referencing `index-DmE4VsBr.js` (`248.86 kB`), and `https://minidraft.app/assets/index-DmE4VsBr.js` returned `200 OK` containing `120 120 440 440`.
 
 ### 📅 2026-12-08 11:13 (UTC+7) — Replace MiniDraft Logo with Minimal 5-Bar Chamfered M (`f4e9dd2`)
 - **Pulled & Rebuilt from `main` (`f4e9dd2`, fast-forward from `ea6159e`):**
