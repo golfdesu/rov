@@ -1583,6 +1583,7 @@ def test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid(sandbox):
     assert free_recs[3]["synergizes_with"] == []
     assert any(rec["has_pro_matchup_tips"] for rec in free_recs)
     assert all(rec["power_curve"] is None and rec["counter_items"] == [] for rec in free_recs)
+    assert all(rec["enemy_matchups"] == [] and rec["team_power_curve"] is None for rec in free_recs)
 
     assert create_checkout(client, tier="pro", days=7).status_code == 200
     session = dict(
@@ -1599,3 +1600,4 @@ def test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid(sandbox):
     assert with_curve[0]["power_curve"]["lv4"] in {"advantage", "even", "disadvantage"}
     assert with_curve[0]["power_curve"]["lv10"] in {"advantage", "even", "disadvantage"}
     assert with_curve[0]["power_curve"]["lv15"] in {"advantage", "even", "disadvantage"}
+    assert any(rec["enemy_matchups"] for rec in paid_recs)

@@ -273,6 +273,9 @@ def test_ranked_synergies_exclude_filled_ally_lanes_and_user_position():
         )
     )
     for row in res.recommendations:
+        if row.synergizes_with_on_board:
+            assert set(row.synergizes_with) <= {"Hayate"}
+            continue
         for ally_name in row.synergizes_with:
             assert ally_name != "Violet"
             assert predictor.draft_lane_probability(ally_name, "DS_Lane") >= 0.15 or (
@@ -335,3 +338,51 @@ def test_kit_grounded_counters_and_pairwise_insight_floors():
             for related in row.strong_against + row.watch_out:
                 rid = predictor.hero_to_id[related]
                 assert scorer.pair_games[hid, rid] >= 20
+
+
+def test_related_heroes_prefer_board_picks_and_flag_scope():
+    enemy = ["Bonnie", "Elsu", "Maloch"]
+    ally = ["Annette", "Violet"]
+    result = predictor.predict_ranked(RankedPredictRequest(position="Mid", enemy_picks=enemy, ally_picks=ally, top_k=5))
+    for rec in result.recommendations:
+        for names, on_board, board in (
+            (rec.strong_against, rec.strong_against_on_board, enemy),
+            (rec.watch_out, rec.watch_out_on_board, enemy),
+            (rec.synergizes_with, rec.synergizes_with_on_board, ally),
+        ):
+            if on_board:
+                assert names and set(names) <= set(board)
+            else:
+                assert not set(names) & set(board)
+    assert any(rec.strong_against_on_board or rec.watch_out_on_board for rec in result.recommendations)
+
+    blind = predictor.predict_ranked(RankedPredictRequest(position="Mid", top_k=5))
+    assert all(
+        not (rec.strong_against_on_board or rec.watch_out_on_board or rec.synergizes_with_on_board)
+        for rec in blind.recommendations
+    )
+
+
+def test_enemy_matchups_cover_board_and_default_to_lane_opponent():
+    enemy = ["Zata", "Murad", "Ryoma"]
+    result = predictor.predict_ranked(
+        RankedPredictRequest(position="Mid", enemy_picks=enemy, enemy_pick_lanes={"Zata": "Mid"}, top_k=5)
+    )
+    for rec in result.recommendations:
+        opponents = [m.opponent for m in rec.enemy_matchups]
+        assert opponents == [e for e in enemy if e in opponents]  # board order, no strangers
+        assert len(opponents) == len(enemy)  # 130x130 CSV covers every pair
+        by_name = {m.opponent: m for m in rec.enemy_matchups}
+        assert by_name["Zata"].same_lane  # explicit lane matches the user's position
+        if rec.power_curve and rec.power_curve.focus_opponent == "Zata":
+            zata = by_name["Zata"]
+            assert (rec.power_curve.lv4, rec.power_curve.lv10, rec.power_curve.lv15) == (zata.lv4, zata.lv10, zata.lv15)
+        for m in rec.enemy_matchups:
+            if m.counter_item is not None:
+                assert m.counter_item.against_hero == m.opponent
+        assert rec.team_power_curve is not None and rec.team_power_curve.focus_opponent is None
+
+    solo = predictor.predict_ranked(RankedPredictRequest(position="Mid", enemy_picks=["Zata"], top_k=3))
+    assert all(len(rec.enemy_matchups) == 1 and rec.team_power_curve is None for rec in solo.recommendations)
+    blind = predictor.predict_ranked(RankedPredictRequest(position="Mid", top_k=3))
+    assert all(rec.enemy_matchups == [] and rec.team_power_curve is None for rec in blind.recommendations)

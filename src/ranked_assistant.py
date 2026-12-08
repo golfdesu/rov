@@ -14,6 +14,7 @@ from src.predictor import FLEX_MIN_LANE_PROB, LANE_KEYS, RoVDraftPredictor
 from src.schemas import (
     LaneKey,
     RankedCounterItem,
+    RankedEnemyMatchup,
     RankedPowerCurve,
     RankedPredictRequest,
     RankedPredictResponse,
@@ -118,9 +119,9 @@ def _build_matchup_tips(
     position: LaneKey,
     enemy_picks: list[str],
     enemy_pick_lanes: dict[str, LaneKey],
-) -> tuple[RankedPowerCurve | None, list[RankedCounterItem]]:
+) -> tuple[RankedPowerCurve | None, list[RankedCounterItem], list[RankedEnemyMatchup], RankedPowerCurve | None]:
     if not enemy_picks:
-        return None, []
+        return None, [], [], None
     margins_by_pair, flips_by_pair = _load_mechanical_matchup_index()
 
     focus_enemy = next(
@@ -180,7 +181,36 @@ def _build_matchup_tips(
         if len(counter_items) >= 2:
             break
 
-    return power_curve, counter_items
+    enemy_matchups: list[RankedEnemyMatchup] = []
+    for enemy in enemy_picks:
+        margins = margins_by_pair.get((hero_name, enemy))
+        if margins is None:
+            continue
+        flip = flips_by_pair.get((hero_name, enemy))
+        enemy_matchups.append(
+            RankedEnemyMatchup(
+                opponent=enemy,
+                lv4=_stage_verdict(margins[0]),
+                lv10=_stage_verdict(margins[1]),
+                lv15=_stage_verdict(margins[2]),
+                same_lane=(enemy_pick_lanes[enemy] == position) if enemy in enemy_pick_lanes else margins[3],
+                counter_item=(
+                    RankedCounterItem(item_name=flip[1], against_hero=enemy, reason=flip[2]) if flip else None
+                ),
+            )
+        )
+
+    team_power_curve: RankedPowerCurve | None = None
+    matched_all = [margins_by_pair[(hero_name, e)] for e in enemy_picks if (hero_name, e) in margins_by_pair]
+    if len(matched_all) >= 2:
+        n_all = len(matched_all)
+        team_power_curve = RankedPowerCurve(
+            lv4=_stage_verdict(sum(m[0] for m in matched_all) / n_all),
+            lv10=_stage_verdict(sum(m[1] for m in matched_all) / n_all),
+            lv15=_stage_verdict(sum(m[2] for m in matched_all) / n_all),
+        )
+
+    return power_curve, counter_items, enemy_matchups, team_power_curve
 
 
 def _lane_marginals(probabilities: np.ndarray, locked: dict[int, int] | None = None) -> np.ndarray:
@@ -480,13 +510,27 @@ class RankedScorer:
             eff_ally_open[locked_lane] = 0.0
         ally_meta_mask = (~unavailable) & self.meta_matchup_mask & ((self.lanes @ eff_ally_open) >= 0.15)
         not_self_base = np.arange(len(self.names))
+        enemy_board = np.zeros(len(self.names), dtype=bool)
+        enemy_board[enemy] = True
+        ally_board = np.zeros(len(self.names), dtype=bool)
+        ally_board[ally] = True
 
         recommendations = []
         for rank, idx in enumerate(order[: req.top_k], 1):
             not_self = not_self_base != idx
-            strong_ids = self._top_related(self.adv_mat[idx], opp_meta_mask & not_self) if len(enemy) < 5 else []
-            watch_ids = self._top_related(self.adv_mat[:, idx], opp_meta_mask & not_self) if len(enemy) < 5 else []
-            synergy_ids = self._top_related(self.synergy[idx], ally_meta_mask & not_self) if len(ally) < 4 else []
+            # Prefer heroes already on the board; fall back to meta picks still open to the other side.
+            strong_ids = self._top_related(self.adv_mat[idx], enemy_board & not_self)
+            strong_on_board = bool(strong_ids)
+            if not strong_ids and len(enemy) < 5:
+                strong_ids = self._top_related(self.adv_mat[idx], opp_meta_mask & not_self)
+            watch_ids = self._top_related(self.adv_mat[:, idx], enemy_board & not_self)
+            watch_on_board = bool(watch_ids)
+            if not watch_ids and len(enemy) < 5:
+                watch_ids = self._top_related(self.adv_mat[:, idx], opp_meta_mask & not_self)
+            synergy_ids = self._top_related(self.synergy[idx], ally_board & not_self)
+            synergy_on_board = bool(synergy_ids)
+            if not synergy_ids and len(ally) < 4:
+                synergy_ids = self._top_related(self.synergy[idx], ally_meta_mask & not_self)
             default: RankedReason = (
                 "safe_first" if len(enemy) < 5 and safety[idx] >= 0.68 and known[idx] >= -0.035 else "fits_position"
             )
@@ -532,7 +576,7 @@ class RankedScorer:
                         )
                     )
             _, code, related = max(reasons, key=lambda item: item[0])
-            power_curve, counter_items = _build_matchup_tips(
+            power_curve, counter_items, enemy_matchups, team_power_curve = _build_matchup_tips(
                 self.names[idx],
                 req.position,
                 enemy_names,
@@ -554,8 +598,13 @@ class RankedScorer:
                     lane_strong_against=[self.names[i] for i in strong_ids if float(self.lanes[i, lane]) >= 0.30],
                     watch_out=[self.names[i] for i in watch_ids],
                     synergizes_with=[self.names[i] for i in synergy_ids],
+                    strong_against_on_board=strong_on_board,
+                    watch_out_on_board=watch_on_board,
+                    synergizes_with_on_board=synergy_on_board,
                     power_curve=power_curve,
                     counter_items=counter_items,
+                    enemy_matchups=enemy_matchups,
+                    team_power_curve=team_power_curve,
                     has_pro_matchup_tips=bool(power_curve is not None or counter_items),
                 )
             )

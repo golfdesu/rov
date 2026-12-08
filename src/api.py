@@ -2383,7 +2383,9 @@ def predict_ranked(
     return result.model_copy(
         update={
             "recommendations": [
-                rec.model_copy(update={"power_curve": None, "counter_items": []})
+                rec.model_copy(
+                    update={"power_curve": None, "counter_items": [], "enemy_matchups": [], "team_power_curve": None}
+                )
                 if idx < 3 and rec.hero_name in free_visible
                 else rec.model_copy(
                     update={
@@ -2400,8 +2402,13 @@ def predict_ranked(
                         "lane_strong_against": [],
                         "watch_out": [],
                         "synergizes_with": [],
+                        "strong_against_on_board": False,
+                        "watch_out_on_board": False,
+                        "synergizes_with_on_board": False,
                         "power_curve": None,
                         "counter_items": [],
+                        "enemy_matchups": [],
+                        "team_power_curve": None,
                         "has_pro_matchup_tips": False,
                     }
                 )

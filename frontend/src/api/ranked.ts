@@ -19,6 +19,15 @@ export interface RankedPowerCurve {
   focus_opponent?: string | null;
 }
 
+export interface RankedEnemyMatchup {
+  opponent: string;
+  lv4: RankedStageVerdict;
+  lv10: RankedStageVerdict;
+  lv15: RankedStageVerdict;
+  same_lane?: boolean;
+  counter_item?: RankedCounterItem | null;
+}
+
 export interface RankedRecommendation {
   rank: number;
   hero_name: string;
@@ -34,8 +43,13 @@ export interface RankedRecommendation {
   lane_strong_against?: string[];
   watch_out?: string[];
   synergizes_with?: string[];
+  strong_against_on_board?: boolean;
+  watch_out_on_board?: boolean;
+  synergizes_with_on_board?: boolean;
   power_curve?: RankedPowerCurve | null;
   counter_items?: RankedCounterItem[];
+  enemy_matchups?: RankedEnemyMatchup[];
+  team_power_curve?: RankedPowerCurve | null;
   has_pro_matchup_tips?: boolean;
 }
 

@@ -122,6 +122,17 @@ class RankedPowerCurve(BaseModel):
     focus_opponent: str | None = None
 
 
+class RankedEnemyMatchup(BaseModel):
+    """Pro 1v1 Lv.4/10/15 verdicts against one enemy on the board, selectable in the UI."""
+
+    opponent: str
+    lv4: RankedStageVerdict
+    lv10: RankedStageVerdict
+    lv15: RankedStageVerdict
+    same_lane: bool = False
+    counter_item: RankedCounterItem | None = None
+
+
 class RankedRecommendation(BaseModel):
     rank: int
     hero_name: str
@@ -137,8 +148,16 @@ class RankedRecommendation(BaseModel):
     lane_strong_against: list[str] = Field(default_factory=list, max_length=3)
     watch_out: list[str] = Field(default_factory=list, max_length=3)
     synergizes_with: list[str] = Field(default_factory=list, max_length=3)
+    # True when the list names heroes already on the board; False means forward-looking
+    # meta picks the other side (or our team) could still take.
+    strong_against_on_board: bool = False
+    watch_out_on_board: bool = False
+    synergizes_with_on_board: bool = False
     power_curve: RankedPowerCurve | None = None
     counter_items: list[RankedCounterItem] = Field(default_factory=list, max_length=2)
+    enemy_matchups: list[RankedEnemyMatchup] = Field(default_factory=list, max_length=5)
+    # Average verdicts across every enemy on the board (only when 2+ enemies have data).
+    team_power_curve: RankedPowerCurve | None = None
     has_pro_matchup_tips: bool = False
 
 
