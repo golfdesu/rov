@@ -106,6 +106,20 @@ RankedReason = Literal[
     "anti_threat",
     "fits_position",
 ]
+RankedStageVerdict = Literal["advantage", "even", "disadvantage"]
+
+
+class RankedCounterItem(BaseModel):
+    item_name: str
+    against_hero: str
+    reason: str
+
+
+class RankedPowerCurve(BaseModel):
+    lv4: RankedStageVerdict
+    lv10: RankedStageVerdict
+    lv15: RankedStageVerdict
+    focus_opponent: str | None = None
 
 
 class RankedRecommendation(BaseModel):
@@ -123,6 +137,9 @@ class RankedRecommendation(BaseModel):
     lane_strong_against: list[str] = Field(default_factory=list, max_length=3)
     watch_out: list[str] = Field(default_factory=list, max_length=3)
     synergizes_with: list[str] = Field(default_factory=list, max_length=3)
+    power_curve: RankedPowerCurve | None = None
+    counter_items: list[RankedCounterItem] = Field(default_factory=list, max_length=2)
+    has_pro_matchup_tips: bool = False
 
 
 class RankedPredictResponse(BaseModel):

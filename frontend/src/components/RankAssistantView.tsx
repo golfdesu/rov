@@ -1,4 +1,5 @@
-import { EyeOff, Plus, RotateCcw, X } from "lucide-react";
+import { EyeOff, Lock, Plus, RotateCcw, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getRankedPool, predictRanked, type RankedPoolMode, type RankedPrediction, type RankedReason, type RankedRecommendation, saveRankedPool } from "../api/ranked";
 import { useLanguage } from "../i18n/language";
@@ -6,6 +7,7 @@ import type { Hero, LaneKey } from "../types/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { LANE_CYCLE, LANE_SHORT } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
+import { navigateTo } from "../utils/navigation";
 import { loadHeroCardPaths } from "../utils/shareCardBase";
 import { trackTelemetryEvent } from "../utils/telemetry";
 import { HeroPortrait } from "./HeroPortrait";
@@ -179,17 +181,27 @@ function loadPreferences(scope: string): RankPreferences {
 interface RankAssistantViewProps {
   scope: string;
   signedIn: boolean;
+  isPaid?: boolean;
+  onOpenAuthModal?: () => void;
   heroes: Hero[];
   heroMap: Map<string, Hero>;
 }
 
-function RankedCardInspect({ inspection, heroData, artPosition, poolMode, canHide, onHide, onClose }: {
+function stageLabel(verdict: "advantage" | "even" | "disadvantage") {
+  if (verdict === "advantage") return { text: "ได้เปรียบ", tone: "border-good/45 bg-good/10 text-good" };
+  if (verdict === "disadvantage") return { text: "เสียเปรียบ", tone: "border-red/45 bg-red/10 text-red" };
+  return { text: "สูสี", tone: "border-line-strong bg-panel-2 text-ink" };
+}
+
+function RankedCardInspect({ inspection, heroData, artPosition, poolMode, isPaid, canHide, onHide, onUpgrade, onClose }: {
   inspection: RankInspection;
   heroData?: Hero;
   artPosition: string;
   poolMode: RankedPoolMode;
+  isPaid: boolean;
   canHide: boolean;
   onHide: (name: string) => void;
+  onUpgrade: () => void;
   onClose: () => void;
 }) {
   const { language, t } = useLanguage();
@@ -270,6 +282,85 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, canHid
                 </div>
               )}
             </dl>
+            {(hero.has_pro_matchup_tips || hero.power_curve || (hero.counter_items?.length ?? 0) > 0) && (
+              <section className="grid min-w-0 gap-2 border border-gold/30 bg-bg/60 p-3 clip-chamfer-sm">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <span className="font-display text-xs font-bold tracking-wide text-ink">
+                    {t("จังหวะเกม Lv.4–15 & ไอเทมแก้ทาง")}
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-0.5 border border-gold/55 bg-gold/12 px-1.5 py-0.5 text-[10px] font-bold text-gold">
+                    <Lock className="size-2.5" aria-hidden="true" />Pro
+                  </span>
+                </div>
+                {isPaid ? (
+                  <div className="grid min-w-0 gap-2">
+                    {hero.power_curve && (
+                      <div className="grid min-w-0 gap-1">
+                        {hero.power_curve.focus_opponent && (
+                          <p className="text-[11px] text-muted">
+                            {t("เทียบกับ {0}", displayName(hero.power_curve.focus_opponent))}
+                          </p>
+                        )}
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {(
+                            [
+                              ["Lv.4", hero.power_curve.lv4],
+                              ["Lv.10", hero.power_curve.lv10],
+                              ["Lv.15", hero.power_curve.lv15],
+                            ] as const
+                          ).map(([stage, verdict]) => {
+                            const info = stageLabel(verdict);
+                            return (
+                              <div key={stage} className={`flex flex-col items-center border px-1.5 py-1 text-center ${info.tone}`}>
+                                <span className="font-mono text-[10px] font-bold opacity-80">{stage}</span>
+                                <span className="text-[11px] font-semibold">{t(info.text)}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    {(hero.counter_items?.length ?? 0) > 0 && (
+                      <ul className="grid min-w-0 gap-1.5">
+                        {hero.counter_items?.map((item) => (
+                          <li key={`${item.item_name}-${item.against_hero}`} className="border border-line bg-panel px-2.5 py-1.5 text-xs">
+                            <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
+                              <span className="font-semibold text-gold">{item.item_name}</span>
+                              <span className="text-[11px] text-muted">{t("แก้ทาง {0}", displayName(item.against_hero))}</span>
+                            </div>
+                            {item.reason && <p className="mt-0.5 text-[11px] leading-snug text-ink/90">{item.reason}</p>}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ) : (
+                  <div className="relative overflow-hidden border border-line bg-panel/70 p-2.5">
+                    <div aria-hidden="true" className="pointer-events-none grid select-none gap-1.5 opacity-45 blur-[3px]">
+                      <div className="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+                        <span className="border border-good/40 px-1 py-1 text-good">Lv.4</span>
+                        <span className="border border-line-strong px-1 py-1 text-ink">Lv.10</span>
+                        <span className="border border-red/40 px-1 py-1 text-red">Lv.15</span>
+                      </div>
+                      <div className="border border-line px-2 py-1 text-[11px] text-gold">Medallion of Troy · Curse of Death</div>
+                    </div>
+                    <div className="absolute inset-0 flex items-center justify-center bg-bg/40 p-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          onUpgrade();
+                        }}
+                        className="inline-flex min-h-9 items-center gap-1.5 border border-gold bg-gold px-3 text-xs font-bold text-bg shadow-md hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold"
+                      >
+                        <Lock className="size-3" aria-hidden="true" />
+                        {t("ปลดล็อก Pro (เริ่ม 19 บ./7 วัน)")}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
           </div>
           <footer className="flex min-w-0 flex-wrap justify-end gap-2 border-t border-line px-4 py-3">
             <button type="button" disabled={!canHide} onClick={() => { onHide(hero.hero_name); close(); }}
@@ -284,7 +375,7 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, canHid
   );
 }
 
-export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssistantViewProps) {
+export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthModal, heroes, heroMap }: RankAssistantViewProps) {
   const { language, t } = useLanguage();
   const isDesktop = useSyncExternalStore(subscribeRankDesktop, getRankDesktop, () => false);
   const [preferences, setPreferences] = useState(() => loadPreferences(scope));
@@ -294,6 +385,8 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
   const [picker, setPicker] = useState<RankedPicker | null>(null);
   const [desktopTarget, setDesktopTarget] = useState<RankedPicker>({ side: "enemy", lane: DEFAULT_RANK_POSITION });
   const [inspected, setInspected] = useState<RankInspection | null>(null);
+  const [upgradeToastKey, setUpgradeToastKey] = useState(0);
+  const [showUpgradeToast, setShowUpgradeToast] = useState(false);
   const pickerOpenedAt = useRef<number | null>(null);
   const [serverReady, setServerReady] = useState(false);
   const dirtyRef = useRef(false);
@@ -309,7 +402,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
   const pool = useMemo(() => [...new Set(selectedPool.filter((name) => heroes.length === 0 || heroMap.has(name)))].slice(0, 5), [selectedPool, heroes.length, heroMap]);
   const enemyEntries = useMemo(() => laneEntries(draft.enemy), [draft.enemy]);
   const allyEntries = useMemo(() => laneEntries(draft.ally), [draft.ally]);
-  const context = JSON.stringify([position, enemyEntries, allyEntries, mode, pool]);
+  const context = JSON.stringify([position, enemyEntries, allyEntries, mode, pool, isPaid]);
   const request = JSON.stringify([context, hidden, attempt]);
   const activePicker = isDesktop ? desktopTarget : picker;
 
@@ -397,6 +490,28 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
     }, 250);
     return () => window.clearTimeout(timer);
   }, [signedIn, serverReady, preferences]);
+
+  useEffect(() => {
+    if (!showUpgradeToast || upgradeToastKey === 0) return;
+    const timer = window.setTimeout(() => setShowUpgradeToast(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [showUpgradeToast, upgradeToastKey]);
+
+  function handleLockedCardTap(rank: number) {
+    if (!showUpgradeToast) captureAnalyticsEvent("rank_upgrade_toast_shown", { rank });
+    setShowUpgradeToast(true);
+    setUpgradeToastKey((prev) => prev + 1);
+  }
+
+  function handleUpgradeAction(source: "toast" | "inspect") {
+    captureAnalyticsEvent("rank_upgrade_cta_clicked", { signed_in: signedIn, source });
+    setShowUpgradeToast(false);
+    if (signedIn || !onOpenAuthModal) {
+      navigateTo("/plans");
+      return;
+    }
+    onOpenAuthModal();
+  }
 
   useEffect(() => {
     let current = true;
@@ -618,7 +733,8 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
     : prediction?.needs_physical_damage ? t("ทีมขาดดาเมจกายภาพ")
       : prediction?.needs_frontline ? t("ทีมขาดตัวเปิด") : openLaneCue;
   const handStatus = opponentCount === 0 ? t("พิกต้น · 0 ตัวศัตรู") : t("เทียบฝั่งตรงข้าม {0} ตัว", opponentCount);
-  const poolFallback = mode === "only" && pool.length > 0 && visible.some((hero) => !hero.in_pool);
+  const poolFallback = mode === "only" && pool.length > 0
+    && visible.some((hero) => !hero.in_pool && !hero.hero_name.startsWith("__PRO_LOCKED_"));
   function cardArtwork(name: string) {
     const hero = heroMap.get(name);
     const path = cardPaths[name];
@@ -650,9 +766,11 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
     <main className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-2 overflow-hidden px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] [container-type:inline-size] sm:gap-3 sm:px-4 lg:px-5 lg:pt-3" aria-label={t("ตัวช่วยลงแร้งก์")}>
       <h1 className="sr-only">{t("ตัวช่วยลงแร้งก์")}</h1>
       <div className="shrink-0 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(380px,0.95fr)] lg:gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(420px,1fr)]">
-        <div data-rank-controls className="flex min-w-0 shrink-0 flex-col gap-2 sm:gap-3 lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-3">
+        <div data-rank-controls className="flex min-w-0 shrink-0 flex-col gap-2 sm:gap-3 xl:flex-row-reverse xl:items-center xl:justify-between xl:gap-3">
         <div className="flex min-w-0 shrink-0 items-center gap-1.5">
-          <span className="mr-auto min-w-0 truncate text-xs font-medium text-muted lg:hidden">{t("เลือกตำแหน่ง")}</span>
+          <span className="mr-auto inline-flex min-w-0 items-center gap-1.5 border border-gold/45 bg-gold/12 px-2.5 py-1 font-display text-xs font-bold tracking-wide text-gold clip-chamfer-sm xl:hidden">
+            <span className="truncate">{t("เลือกตำแหน่ง")}</span>
+          </span>
           <button type="button" disabled={heroes.length === 0} onClick={() => openPicker({ side: "pool" })}
             title={poolFallback ? t("ชุดฮีโร่ถนัดไม่ครบ จึงแสดงตัวสำรองเพิ่ม") : undefined}
             className="inline-flex min-h-8 min-w-0 items-center gap-1 border border-line bg-panel px-2 text-xs font-semibold text-muted hover:text-ink disabled:opacity-45">
@@ -669,8 +787,8 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
         </div>
 
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="hidden shrink-0 text-xs font-medium text-muted xl:inline">{t("เลือกตำแหน่ง")}</span>
-          <div className="grid min-w-0 flex-1 grid-cols-5 gap-1.5 lg:max-w-[460px] xl:max-w-[520px]" role="group" aria-label={t("ตำแหน่งของคุณ")}>
+          <span className="hidden shrink-0 items-center gap-1.5 border border-gold/45 bg-gold/12 px-2.5 py-1 font-display text-xs font-bold tracking-wide text-gold clip-chamfer-sm xl:inline-flex">{t("เลือกตำแหน่ง")}</span>
+          <div className="grid min-w-0 flex-1 grid-cols-5 gap-1.5 xl:max-w-[520px]" role="group" aria-label={t("ตำแหน่งของคุณ")}>
           {LANE_CYCLE.map((lane) => (
             <button key={lane} type="button" aria-pressed={position === lane} onClick={() => selectPosition(lane)}
               aria-label={t(LANE_SHORT[lane].th)}
@@ -800,6 +918,7 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                 </>
               )}
               {visible.map((hero, index) => {
+                const locked = (!isPaid && index >= 3) || hero.hero_name.startsWith("__PRO_LOCKED_");
                 const name = displayName(hero.hero_name);
                 const featured = index === 0;
                 const comfortPick = hero.in_pool && mode !== "off";
@@ -808,34 +927,64 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
                 const detailLines = cardDetailLines(hero, t);
                 return (
                   <div key={index} className={`${HAND_CARD_SIZE} snap-start ${featured ? "drop-shadow-[0_5px_7px_rgba(245,196,81,0.26)]" : "motion-safe:transition-transform motion-safe:duration-150 motion-safe:lg:hover:-translate-y-0.5"}`}>
-                  <article className={`relative flex h-full w-full flex-col justify-between overflow-hidden border bg-panel clip-chamfer-sm ${featured ? "border-gold/90" : "border-line-strong"}`}>
-                    <div key={hero.hero_name} className="absolute inset-0 motion-safe:animate-lock-in">
-                      <HeroPortrait name={hero.hero_name} {...cardArtwork(hero.hero_name)} alt="" />
-                    </div>
-                    <span aria-hidden="true" className={`pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ${featured ? "bg-linear-to-b from-gold/20 via-transparent to-transparent ring-gold/40" : "ring-white/10"}`} />
-                    <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[68%] bg-linear-to-t from-bg via-bg/90 to-transparent" />
-                    <button type="button" aria-label={t("ดูรายละเอียด {0}", name)}
-                      onClick={() => inspectHero(hero, index + 1)}
+                  <article className={`relative flex h-full w-full flex-col justify-between overflow-hidden border bg-panel clip-chamfer-sm ${featured ? "border-gold/90" : locked ? "border-gold/45" : "border-line-strong"}`}>
+                    {locked ? (
+                      <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-panel-2 via-panel to-bg">
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(245,196,81,0.16),transparent_65%)]" />
+                        <div className="absolute inset-0 opacity-20 [background-image:linear-gradient(to_right,rgba(148,163,196,0.14)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,196,0.14)_1px,transparent_1px)] [background-size:18px_18px]" />
+                      </div>
+                    ) : (
+                      <>
+                        <div key={hero.hero_name} className="absolute inset-0 motion-safe:animate-lock-in">
+                          <HeroPortrait name={hero.hero_name} {...cardArtwork(hero.hero_name)} alt="" />
+                        </div>
+                        <span aria-hidden="true" className={`pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ${featured ? "bg-linear-to-b from-gold/20 via-transparent to-transparent ring-gold/40" : "ring-white/10"}`} />
+                        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[68%] bg-linear-to-t from-bg via-bg/90 to-transparent" />
+                      </>
+                    )}
+                    <button type="button" aria-label={locked ? t("อันดับ #{0} สำหรับแพ็ก Pro", index + 1) : t("ดูรายละเอียด {0}", name)}
+                      onClick={() => (locked ? handleLockedCardTap(index + 1) : inspectHero(hero, index + 1))}
                       className="absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold" />
                     <div className="pointer-events-none relative z-20 flex min-w-0 items-start justify-between gap-0.5 p-1.5">
                       <div className="flex min-w-0 flex-wrap items-center gap-0.5">
                         <span className={`shrink-0 border px-1 py-0.5 font-mono text-[10px] font-extrabold leading-none ${featured ? "border-gold bg-gold text-bg" : "border-line-strong bg-bg/90 text-ink"}`}>#{index + 1}</span>
-                        {signal && <span className={`whitespace-nowrap border bg-bg/95 px-0.5 text-[9px] font-bold leading-tight ${hero.is_flex_pick && !comfortPick ? "border-blue/60 text-blue" : "border-gold/45 text-gold"}`}>{signal}</span>}
+                        {locked ? (
+                          <span className="inline-flex items-center gap-0.5 whitespace-nowrap border border-gold/55 bg-bg/95 px-1 py-0.5 text-[9px] font-bold leading-none text-gold">
+                            <Lock className="size-2.5" aria-hidden="true" />Pro
+                          </span>
+                        ) : (
+                          signal && <span className={`whitespace-nowrap border bg-bg/95 px-0.5 text-[9px] font-bold leading-tight ${hero.is_flex_pick && !comfortPick ? "border-blue/60 text-blue" : "border-gold/45 text-gold"}`}>{signal}</span>
+                        )}
                       </div>
-                      <button type="button" disabled={hidden.length >= MAX_HIDDEN} onClick={() => hideHero(hero.hero_name)}
-                        aria-label={t("ซ่อน {0} ในเกมนี้", name)} title={t("ซ่อน {0} ในเกมนี้", name)}
-                        className="pointer-events-auto grid size-8 shrink-0 place-items-center border border-line-strong bg-bg/85 text-ink hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-45">
-                        <EyeOff className="size-4" aria-hidden="true" />
-                      </button>
+                      {!locked && (
+                        <button type="button" disabled={hidden.length >= MAX_HIDDEN} onClick={() => hideHero(hero.hero_name)}
+                          aria-label={t("ซ่อน {0} ในเกมนี้", name)} title={t("ซ่อน {0} ในเกมนี้", name)}
+                          className="pointer-events-auto grid size-8 shrink-0 place-items-center border border-line-strong bg-bg/85 text-ink hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-45">
+                          <EyeOff className="size-4" aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
-                    <div className="pointer-events-none relative z-10 min-w-0 bg-linear-to-t from-bg via-bg/95 to-transparent px-1.5 pb-1.5 pt-4 sm:px-2 lg:px-3 lg:pb-2.5">
-                      <h2 title={name} className="truncate font-display text-sm font-bold leading-tight text-ink sm:text-base lg:text-lg">{name}</h2>
-                      <p className={`mt-0.5 grid min-h-7 gap-0.5 wrap-break-word border-t pb-0.5 pt-1 text-[10px] leading-snug lg:min-h-8 lg:text-xs ${REASON_DIVIDERS[hero.reason_code] ?? "border-line-strong"}`}>
-                        {detailLines.map((line, lineIndex) => (
-                          <span key={lineIndex} className={line.tone}>{line.text}</span>
-                        ))}
-                      </p>
-                    </div>
+                    {locked ? (
+                      <div className="pointer-events-none relative z-10 flex flex-1 flex-col items-center justify-center gap-1.5 px-2 pb-3 text-center">
+                        <span className="grid size-8 place-items-center border border-gold/55 bg-bg/90 text-gold shadow-[0_0_16px_rgba(245,196,81,0.18)] clip-chamfer-sm">
+                          <Lock className="size-4" aria-hidden="true" />
+                        </span>
+                        <span className="font-display text-xs font-bold text-gold sm:text-sm">{t("สำหรับ Pro")}</span>
+                        <div aria-hidden="true" className="mt-0.5 flex w-4/5 flex-col gap-1 opacity-35">
+                          <span className="h-1.5 w-full rounded-full bg-muted/50" />
+                          <span className="mx-auto h-1.5 w-2/3 rounded-full bg-muted/40" />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="pointer-events-none relative z-10 min-w-0 bg-linear-to-t from-bg via-bg/95 to-transparent px-1.5 pb-1.5 pt-4 sm:px-2 lg:px-3 lg:pb-2.5">
+                        <h2 title={name} className="truncate font-display text-sm font-bold leading-tight text-ink sm:text-base lg:text-lg">{name}</h2>
+                        <p className={`mt-0.5 grid min-h-7 gap-0.5 wrap-break-word border-t pb-0.5 pt-1 text-[10px] leading-snug lg:min-h-8 lg:text-xs ${REASON_DIVIDERS[hero.reason_code] ?? "border-line-strong"}`}>
+                          {detailLines.map((line, lineIndex) => (
+                            <span key={lineIndex} className={line.tone}>{line.text}</span>
+                          ))}
+                        </p>
+                      </div>
+                    )}
                   </article>
                   </div>
                 );
@@ -851,9 +1000,41 @@ export function RankAssistantView({ scope, signedIn, heroes, heroMap }: RankAssi
       </div>
 
       {inspected && inspectedArt && <RankedCardInspect inspection={inspected} heroData={inspectedArt.hero} artPosition={inspectedArt.position}
-        poolMode={mode} canHide={hidden.length < MAX_HIDDEN} onHide={hideHero} onClose={() => setInspected(null)} />}
+        poolMode={mode} isPaid={isPaid} canHide={hidden.length < MAX_HIDDEN} onHide={hideHero} onUpgrade={() => handleUpgradeAction("inspect")} onClose={() => setInspected(null)} />}
 
       {!isDesktop && pickerProps && <RankedHeroPickerSheet {...pickerProps} onClose={closePicker} />}
+
+      {showUpgradeToast && createPortal(
+        <div className="pointer-events-none fixed inset-x-3 top-[max(4rem,calc(env(safe-area-inset-top)+3.75rem))] z-50 flex justify-center">
+          <div
+            key={upgradeToastKey}
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto flex max-w-md items-center gap-2 border border-gold/60 bg-panel/95 px-3 py-2 text-xs text-ink shadow-[0_12px_32px_rgba(0,0,0,0.65)] backdrop-blur-sm clip-chamfer-sm motion-safe:animate-warning-shake"
+          >
+            <Lock className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
+            <span className="min-w-0 flex-1 font-medium">
+              {t("อันดับ #4–#5 สำหรับแพ็ก Pro (เริ่ม 19 บ./7 วัน)")}
+            </span>
+            <button
+              type="button"
+              onClick={() => handleUpgradeAction("toast")}
+              className="min-h-8 shrink-0 border border-gold bg-gold px-2.5 text-xs font-bold text-bg hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold"
+            >
+              {t("อัปเกรด")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowUpgradeToast(false)}
+              aria-label={t("ปิดการแจ้งเตือน")}
+              className="grid size-8 shrink-0 place-items-center text-dim hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>,
+        document.body,
+      )}
     </main>
   );
 }

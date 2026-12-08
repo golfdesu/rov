@@ -386,3 +386,106 @@ def test_coach_brief_rate_limit_cache_fast_path_and_cancel_cleanup(
     res = client.post("/draft/coach-brief", json=draft_payload, headers={"Origin": "http://localhost:8000"})
     assert res.status_code == 429
     assert game_plan is not None
+
+
+# --- Ranked Helper Pro gating & matchup tips (2026-12-08) ---
+
+_RANKED_PAYLOAD = {
+    "position": "Mid",
+    "enemy_picks": ["Bonnie"],
+    "enemy_pick_lanes": {"Bonnie": "Mid"},
+    "ally_picks": [],
+    "excluded_heroes": [],
+    "pool_heroes": [],
+    "pool_mode": "boost",
+    "top_k": 5,
+}
+
+
+@pytest.fixture
+def ranked_client(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from src import api
+    from src.db import SESSION_COOKIE_NAME, RateLimiter
+
+    monkeypatch.setattr(api.config, "env", "development")
+    monkeypatch.setattr(api.config, "stripe_secret_key", "sk_test_fixture")
+    monkeypatch.setattr(api.config, "stripe_webhook_secret", "whsec_fixture")
+    monkeypatch.setattr(api.config.paths, "app_db_path", tmp_path / "ranked.db")
+    monkeypatch.setattr(api, "_predict_rate_limiter", RateLimiter(max_attempts=100))
+    db = api.get_user_db()
+    user = db.register_user("ranked_free_user", "test-password")
+    with TestClient(api.app, base_url="http://localhost:8000") as client:
+        client.cookies.set(SESSION_COOKIE_NAME, db.create_session(user.id))
+        yield client, api
+
+
+def _is_locked(rec: dict) -> bool:
+    return rec["hero_name"].startswith("__PRO_LOCKED_")
+
+
+def test_ranked_free_tier_hiding_top3_does_not_reveal_locked_picks(ranked_client) -> None:
+    client, api = ranked_client
+    assert api.config.billing_enabled
+    base = client.post("/predict/ranked", json=_RANKED_PAYLOAD).json()["recommendations"]
+    top3 = [rec["hero_name"] for rec in base[:3]]
+    assert not any(_is_locked(rec) for rec in base[:3])
+    assert all(_is_locked(rec) for rec in base[3:])
+
+    hidden = client.post("/predict/ranked", json={**_RANKED_PAYLOAD, "excluded_heroes": top3}).json()
+    revealed = [rec["hero_name"] for rec in hidden["recommendations"] if not _is_locked(rec)]
+    assert revealed == [], f"hiding the free top 3 leaked locked picks: {revealed}"
+
+    partial = client.post("/predict/ranked", json={**_RANKED_PAYLOAD, "excluded_heroes": top3[:1]}).json()
+    visible = [rec["hero_name"] for rec in partial["recommendations"] if not _is_locked(rec)]
+    assert set(visible) <= set(top3[1:])
+
+
+def test_ranked_unlocks_everything_when_billing_disabled_or_admin(ranked_client, monkeypatch) -> None:
+    client, api = ranked_client
+    monkeypatch.setattr(api.config, "admin_usernames", ("ranked_free_user",))
+    recs = client.post("/predict/ranked", json=_RANKED_PAYLOAD).json()["recommendations"]
+    assert not any(_is_locked(rec) for rec in recs)
+
+    monkeypatch.setattr(api.config, "admin_usernames", ())
+    monkeypatch.setattr(api.config, "stripe_secret_key", "")
+    assert not api.config.billing_enabled
+    client.cookies.clear()
+    recs = client.post("/predict/ranked", json=_RANKED_PAYLOAD).json()["recommendations"]
+    assert not any(_is_locked(rec) for rec in recs)
+
+
+def test_ranked_matchup_tips_resolve_enemy_name_aliases() -> None:
+    from src import api
+    from src.schemas import RankedPredictRequest
+
+    canonical = api.predictor.predict_ranked(RankedPredictRequest(**_RANKED_PAYLOAD))
+    aliased = api.predictor.predict_ranked(
+        RankedPredictRequest(**{**_RANKED_PAYLOAD, "enemy_picks": ["bonnie"], "enemy_pick_lanes": {"bonnie": "Mid"}})
+    )
+    assert any(rec.power_curve is not None for rec in canonical.recommendations)
+    assert [rec.power_curve for rec in aliased.recommendations] == [
+        rec.power_curve for rec in canonical.recommendations
+    ]
+
+
+def test_mechanical_matchup_index_reloads_when_csv_changes(tmp_path, monkeypatch) -> None:
+    from src import ranked_assistant
+
+    monkeypatch.setattr(ranked_assistant.config.paths, "data_dir", tmp_path)
+    monkeypatch.setattr(ranked_assistant, "_matchup_index_cache", None)
+    header = "hero,opponent,margin_lv4,margin_lv10,margin_lv15,same_main_lane\n"
+    csv_path = tmp_path / "mechanical_matchups_130x130.csv"
+
+    margins, flips = ranked_assistant._load_mechanical_matchup_index()
+    assert margins == {} and flips == {}
+
+    csv_path.write_text(header + "Alpha,Beta,0.1,0.2,0.3,true\n", encoding="utf-8")
+    margins, _ = ranked_assistant._load_mechanical_matchup_index()
+    assert margins[("Alpha", "Beta")] == (0.1, 0.2, 0.3, True)
+
+    csv_path.write_text(header + "Alpha,Beta,-0.5,0.0,0.5,false\nAlpha,Gamma,0,0,0,false\n", encoding="utf-8")
+    margins, _ = ranked_assistant._load_mechanical_matchup_index()
+    assert margins[("Alpha", "Beta")] == (-0.5, 0.0, 0.5, False)
+    assert ("Alpha", "Gamma") in margins

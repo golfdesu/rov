@@ -1,20 +1,186 @@
 """Order-independent Ranked recommendations from pro draft evidence and hero kits."""
 
+import csv
 import json
+import threading
 from itertools import permutations
+from pathlib import Path
 
 import numpy as np
 
 from src.config import config
 from src.game_plan import _hero_facts, _lookup_lane_matchup, _macro_knowledge
 from src.predictor import FLEX_MIN_LANE_PROB, LANE_KEYS, RoVDraftPredictor
-from src.schemas import RankedPredictRequest, RankedPredictResponse, RankedReason, RankedRecommendation
+from src.schemas import (
+    LaneKey,
+    RankedCounterItem,
+    RankedPowerCurve,
+    RankedPredictRequest,
+    RankedPredictResponse,
+    RankedReason,
+    RankedRecommendation,
+    RankedStageVerdict,
+)
 from src.search.draft_mcts import encode_batch, run_model
 
 _LANE_ASSIGNMENTS = tuple(np.array(list(permutations(range(5), size))) for size in range(1, 6))
 _TIER_BOOST = {"S+": 0.12, "S": 0.07, "A": 0.02, "B": 0.0, "C": -0.06}
 _PRO_COORD_HEROES = frozenset({"Rouie", "Zip"})
 _COUNTER_SCALE = 0.12
+_STAGE_EDGE_THRESHOLD = 10.0
+
+
+def _stage_verdict(margin: float) -> RankedStageVerdict:
+    if margin >= _STAGE_EDGE_THRESHOLD:
+        return "advantage"
+    if margin <= -_STAGE_EDGE_THRESHOLD:
+        return "disadvantage"
+    return "even"
+
+
+_MatchupIndex = tuple[
+    dict[tuple[str, str], tuple[float, float, float, bool]],
+    dict[tuple[str, str], tuple[float, str, str]],
+]
+_matchup_index_lock = threading.Lock()
+_matchup_index_cache: tuple[tuple, _MatchupIndex] | None = None
+
+
+def _file_stamp(path: Path) -> tuple[int, int] | None:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
+
+
+def _load_mechanical_matchup_index() -> _MatchupIndex:
+    """Return the cached matchup index, reloading when either CSV changes on disk."""
+    global _matchup_index_cache
+    data_dir = config.paths.data_dir
+    matchups_path = data_dir / "mechanical_matchups_130x130.csv"
+    flips_path = data_dir / "counter_item_flips.csv"
+    stamp = (_file_stamp(matchups_path), _file_stamp(flips_path))
+    cached = _matchup_index_cache
+    if cached is not None and cached[0] == stamp:
+        return cached[1]
+    with _matchup_index_lock:
+        cached = _matchup_index_cache
+        if cached is None or cached[0] != stamp:
+            cached = (stamp, _read_mechanical_matchup_index(matchups_path, flips_path))
+            _matchup_index_cache = cached
+        return cached[1]
+
+
+def _read_mechanical_matchup_index(matchups_path: Path, flips_path: Path) -> _MatchupIndex:
+    """Load 1v1 Lv.4/10/15 margins and counter-item reversals into memory."""
+    margins_by_pair: dict[tuple[str, str], tuple[float, float, float, bool]] = {}
+    flips_by_pair: dict[tuple[str, str], tuple[float, str, str]] = {}
+
+    if matchups_path.is_file():
+        with matchups_path.open(encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                hero = (row.get("hero") or "").strip()
+                opp = (row.get("opponent") or "").strip()
+                if not hero or not opp:
+                    continue
+                try:
+                    lv4 = float(row.get("margin_lv4") or 0.0)
+                    lv10 = float(row.get("margin_lv10") or 0.0)
+                    lv15 = float(row.get("margin_lv15") or 0.0)
+                except ValueError:
+                    continue
+                same_lane = str(row.get("same_main_lane") or "").strip().lower() == "true"
+                margins_by_pair[(hero, opp)] = (lv4, lv10, lv15, same_lane)
+
+    if flips_path.is_file():
+        with flips_path.open(encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                hero = (row.get("hero") or "").strip()
+                opp = (row.get("opponent") or "").strip()
+                item_name = (row.get("counter_item") or "").strip()
+                reason = (row.get("reason") or "").strip()
+                if not hero or not opp or not item_name:
+                    continue
+                try:
+                    swing = float(row.get("swing") or 0.0)
+                except ValueError:
+                    swing = 0.0
+                prev = flips_by_pair.get((hero, opp))
+                if prev is None or swing > prev[0]:
+                    flips_by_pair[(hero, opp)] = (swing, item_name, reason)
+
+    return margins_by_pair, flips_by_pair
+
+
+def _build_matchup_tips(
+    hero_name: str,
+    position: LaneKey,
+    enemy_picks: list[str],
+    enemy_pick_lanes: dict[str, LaneKey],
+) -> tuple[RankedPowerCurve | None, list[RankedCounterItem]]:
+    if not enemy_picks:
+        return None, []
+    margins_by_pair, flips_by_pair = _load_mechanical_matchup_index()
+
+    focus_enemy = next(
+        (
+            enemy
+            for enemy in enemy_picks
+            if enemy_pick_lanes.get(enemy) == position and (hero_name, enemy) in margins_by_pair
+        ),
+        None,
+    )
+    if focus_enemy is None:
+        focus_enemy = next(
+            (
+                enemy
+                for enemy in enemy_picks
+                if (hero_name, enemy) in margins_by_pair and margins_by_pair[(hero_name, enemy)][3]
+            ),
+            None,
+        )
+
+    power_curve: RankedPowerCurve | None = None
+    if focus_enemy is not None:
+        lv4, lv10, lv15, _ = margins_by_pair[(hero_name, focus_enemy)]
+        power_curve = RankedPowerCurve(
+            lv4=_stage_verdict(lv4),
+            lv10=_stage_verdict(lv10),
+            lv15=_stage_verdict(lv15),
+            focus_opponent=focus_enemy,
+        )
+    else:
+        matched = [
+            margins_by_pair[(hero_name, enemy)] for enemy in enemy_picks if (hero_name, enemy) in margins_by_pair
+        ]
+        if matched:
+            n = len(matched)
+            power_curve = RankedPowerCurve(
+                lv4=_stage_verdict(sum(m[0] for m in matched) / n),
+                lv10=_stage_verdict(sum(m[1] for m in matched) / n),
+                lv15=_stage_verdict(sum(m[2] for m in matched) / n),
+                focus_opponent=enemy_picks[0] if len(enemy_picks) == 1 else None,
+            )
+
+    candidates: list[tuple[float, str, str, str]] = []
+    for enemy in enemy_picks:
+        flip = flips_by_pair.get((hero_name, enemy))
+        if flip is not None:
+            swing, item_name, reason = flip
+            candidates.append((swing, enemy, item_name, reason))
+    candidates.sort(key=lambda entry: entry[0], reverse=True)
+    counter_items: list[RankedCounterItem] = []
+    seen_items: set[str] = set()
+    for _, enemy, item_name, reason in candidates:
+        if item_name in seen_items:
+            continue
+        seen_items.add(item_name)
+        counter_items.append(RankedCounterItem(item_name=item_name, against_hero=enemy, reason=reason))
+        if len(counter_items) >= 2:
+            break
+
+    return power_curve, counter_items
 
 
 def _lane_marginals(probabilities: np.ndarray, locked: dict[int, int] | None = None) -> np.ndarray:
@@ -244,6 +410,18 @@ class RankedScorer:
         candidates = np.flatnonzero(viable & ~unavailable)
 
         locked_rows = self._resolve_locked_lanes(enemy, req.enemy_pick_lanes)
+        enemy_names = list(self.predictor.resolve_heroes(req.enemy_picks))
+        enemy_lanes_canonical: dict[str, LaneKey] = (
+            dict(
+                zip(
+                    self.predictor.resolve_heroes(list(req.enemy_pick_lanes)),
+                    req.enemy_pick_lanes.values(),
+                    strict=True,
+                )
+            )
+            if req.enemy_pick_lanes
+            else {}
+        )
         marginals = _lane_marginals(self.lanes[enemy], locked_rows)
         open_lanes = np.clip(1 - marginals.sum(axis=0), 0, 1)
         known_weight = len(enemy) / 5
@@ -354,6 +532,12 @@ class RankedScorer:
                         )
                     )
             _, code, related = max(reasons, key=lambda item: item[0])
+            power_curve, counter_items = _build_matchup_tips(
+                self.names[idx],
+                req.position,
+                enemy_names,
+                enemy_lanes_canonical,
+            )
             recommendations.append(
                 RankedRecommendation(
                     rank=rank,
@@ -370,6 +554,9 @@ class RankedScorer:
                     lane_strong_against=[self.names[i] for i in strong_ids if float(self.lanes[i, lane]) >= 0.30],
                     watch_out=[self.names[i] for i in watch_ids],
                     synergizes_with=[self.names[i] for i in synergy_ids],
+                    power_curve=power_curve,
+                    counter_items=counter_items,
+                    has_pro_matchup_tips=bool(power_curve is not None or counter_items),
                 )
             )
 

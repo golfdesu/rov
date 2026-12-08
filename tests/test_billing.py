@@ -1558,3 +1558,44 @@ def test_billing_orders_schema_migrates_to_allow_7_day_orders(tmp_path, monkeypa
     another = db.register_user("trial_player", "test-password", display_name="Trial")
     new_order = db.reserve_billing_order(another.id, "pro", 7, 1900, ORIGIN["Origin"])
     assert (new_order["tier"], new_order["days"], new_order["amount"]) == ("pro", 7, 1900)
+
+
+def test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid(sandbox):
+    client, fake, _, _ = sandbox
+    payload = {
+        "position": "Mid",
+        "enemy_picks": ["Bonnie"],
+        "enemy_pick_lanes": {"Bonnie": "Mid"},
+        "ally_picks": [],
+        "excluded_heroes": [],
+        "pool_heroes": [],
+        "pool_mode": "boost",
+        "top_k": 5,
+    }
+    free_res = client.post("/predict/ranked", json=payload)
+    assert free_res.status_code == 200
+    free_recs = free_res.json()["recommendations"]
+    assert len(free_recs) == 5
+    assert not free_recs[0]["hero_name"].startswith("__PRO_LOCKED_")
+    assert free_recs[3]["hero_name"] == "__PRO_LOCKED_4__"
+    assert free_recs[4]["hero_name"] == "__PRO_LOCKED_5__"
+    assert free_recs[3]["strong_against"] == []
+    assert free_recs[3]["synergizes_with"] == []
+    assert any(rec["has_pro_matchup_tips"] for rec in free_recs)
+    assert all(rec["power_curve"] is None and rec["counter_items"] == [] for rec in free_recs)
+
+    assert create_checkout(client, tier="pro", days=7).status_code == 200
+    session = dict(
+        fake.by_id["cs_test_example0"], payment_status="paid", status="complete", payment_intent="pi_ranked_pro7"
+    )
+    assert event(client, session).status_code == 204
+
+    paid_res = client.post("/predict/ranked", json=payload)
+    assert paid_res.status_code == 200
+    paid_recs = paid_res.json()["recommendations"]
+    assert all(not rec["hero_name"].startswith("__PRO_LOCKED_") for rec in paid_recs)
+    with_curve = [rec for rec in paid_recs if rec["power_curve"] is not None]
+    assert len(with_curve) >= 1
+    assert with_curve[0]["power_curve"]["lv4"] in {"advantage", "even", "disadvantage"}
+    assert with_curve[0]["power_curve"]["lv10"] in {"advantage", "even", "disadvantage"}
+    assert with_curve[0]["power_curve"]["lv15"] in {"advantage", "even", "disadvantage"}

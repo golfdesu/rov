@@ -38,6 +38,8 @@ COPY \
     data/items.json \
     data/arcana.json \
     data/enchantments.json \
+    data/mechanical_matchups_130x130.csv \
+    data/counter_item_flips.csv \
     ./data/
 COPY models/sota_draft_gnn_transformer.onnx models/sota_draft_gnn_transformer.meta.npz ./models/
 COPY configs/ ./configs/

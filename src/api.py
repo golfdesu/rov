@@ -2348,13 +2348,67 @@ async def get_coach_brief(
 
 
 @app.post("/predict/ranked", response_model=RankedPredictResponse)
-def predict_ranked(request: RankedPredictRequest, http_request: Request):
+def predict_ranked(
+    request: RankedPredictRequest,
+    http_request: Request,
+    user: AuthUser | None = Depends(get_optional_user),
+):
     if not _predict_rate_limiter.check_and_record(f"rank:{_client_ip(http_request)}"):
         raise HTTPException(status_code=429, detail="Too many prediction requests, please slow down")
     try:
-        return predictor.predict_ranked(request)
+        result = predictor.predict_ranked(request)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if not config.billing_enabled:
+        is_paid = True
+    elif user is None:
+        is_paid = False
+    elif config.is_admin_username(user.username):
+        is_paid = True
+    else:
+        ctx = get_user_db().get_auth_user_context(user.id, None, True, include_survey=False)
+        is_paid = ctx["pass_status"] is not None
+    if is_paid:
+        return result
+    # Free tier sees only the top 3 of the *unfiltered* ranking, so hiding heroes
+    # cannot promote locked #4+ picks into the visible slots.
+    if request.excluded_heroes:
+        try:
+            unfiltered = predictor.predict_ranked(request.model_copy(update={"excluded_heroes": []}))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        free_visible = {rec.hero_name for rec in unfiltered.recommendations[:3]}
+    else:
+        free_visible = {rec.hero_name for rec in result.recommendations[:3]}
+    return result.model_copy(
+        update={
+            "recommendations": [
+                rec.model_copy(update={"power_curve": None, "counter_items": []})
+                if idx < 3 and rec.hero_name in free_visible
+                else rec.model_copy(
+                    update={
+                        "hero_name": f"__PRO_LOCKED_{idx + 1}__",
+                        "score": 0.0,
+                        "early_safety_pct": 0.0,
+                        "matchup_delta_pct": 0.0,
+                        "synergy_delta_pct": 0.0,
+                        "in_pool": False,
+                        "is_flex_pick": False,
+                        "reason_code": "safe_first",
+                        "reason_heroes": [],
+                        "strong_against": [],
+                        "lane_strong_against": [],
+                        "watch_out": [],
+                        "synergizes_with": [],
+                        "power_curve": None,
+                        "counter_items": [],
+                        "has_pro_matchup_tips": False,
+                    }
+                )
+                for idx, rec in enumerate(result.recommendations)
+            ]
+        }
+    )
 
 
 @app.post("/predict", response_model=DraftPredictionResponse)

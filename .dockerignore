@@ -28,6 +28,8 @@ data/*
 !data/items.json
 !data/arcana.json
 !data/enchantments.json
+!data/mechanical_matchups_130x130.csv
+!data/counter_item_flips.csv
 models/*
 !models/sota_draft_gnn_transformer.onnx
 !models/sota_draft_gnn_transformer.meta.npz

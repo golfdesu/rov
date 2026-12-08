@@ -440,7 +440,15 @@ function Workspace({
             scope={scope}
           />
         ) : tab === "rank" && RankAssistantView ? (
-          <RankAssistantView key={scope} scope={scope} signedIn={isAuthenticated} heroes={draft.heroes} heroMap={draft.heroMap} />
+          <RankAssistantView
+            key={scope}
+            scope={scope}
+            signedIn={isAuthenticated}
+            isPaid={Boolean(authUser?.is_paid)}
+            onOpenAuthModal={onOpenAuthModal}
+            heroes={draft.heroes}
+            heroMap={draft.heroMap}
+          />
         ) : (
           <DraftBoardView
             key={`draft:${scope}`}

@@ -217,8 +217,8 @@
       "icon": "https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40044.png"
     },
     {
-      "name": "Reave",
-      "name_th": "Reave (ดูดเลือด)",
+      "name": "Essence Reaver",
+      "name_th": "Essence Reaver (ดูดเลือด)",
       "name_zh": "奪萃",
       "tier": 3,
       "color": "Purple",
@@ -251,8 +251,8 @@
       "icon": "https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40047.png"
     },
     {
-      "name": "Protect",
-      "name_th": "Protect (อมตะฟื้นฟู)",
+      "name": "Immortal",
+      "name_th": "Immortal (อมตะฟื้นฟู)",
       "name_zh": "不朽",
       "tier": 3,
       "color": "Purple",
@@ -268,8 +268,8 @@
       "icon": "https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40048.png"
     },
     {
-      "name": "Prosperity",
-      "name_th": "Prosperity (รุ่งเรือง)",
+      "name": "Feast",
+      "name_th": "Feast (รุ่งเรือง)",
       "name_zh": "繁榮",
       "tier": 3,
       "color": "Purple",
@@ -286,8 +286,8 @@
       "icon": "https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40051.png"
     },
     {
-      "name": "Blood Fiend",
-      "name_th": "Blood Fiend (ปีศาจเลือด)",
+      "name": "Blood Magic",
+      "name_th": "Blood Magic (ปีศาจเลือด)",
       "name_zh": "血魔",
       "tier": 3,
       "color": "Purple",
@@ -304,8 +304,8 @@
       "icon": "https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40045.png"
     },
     {
-      "name": "Benevolence",
-      "name_th": "Benevolence (พิทักษ์)",
+      "name": "Protect",
+      "name_th": "Protect (พิทักษ์)",
       "name_zh": "庇佑",
       "tier": 3,
       "color": "Purple",
@@ -359,8 +359,8 @@
       "icon": "https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40053.png"
     },
     {
-      "name": "Bastion",
-      "name_th": "Bastion (เกราะกำแพง)",
+      "name": "Great Wall",
+      "name_th": "Great Wall (เกราะกำแพง)",
       "name_zh": "長城",
       "tier": 3,
       "color": "Green",
@@ -375,8 +375,8 @@
       "icon": "https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40073.png"
     },
     {
-      "name": "Hercules",
-      "name_th": "Hercules (เกราะสองด้าน)",
+      "name": "Herculean Power",
+      "name_th": "Herculean Power (เกราะสองด้าน)",
       "name_zh": "金剛",
       "tier": 3,
       "color": "Green",
@@ -410,8 +410,8 @@
       "icon": "https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40068.png"
     },
     {
-      "name": "Mythril",
-      "name_th": "Mythril (ต้านเวท)",
+      "name": "Authority",
+      "name_th": "Authority (ต้านเวท)",
       "name_zh": "權柄",
       "tier": 3,
       "color": "Green",
@@ -426,8 +426,8 @@
       "icon": "https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40067.png"
     },
     {
-      "name": "Focus",
-      "name_th": "Focus (ลดคูลดาวน์เวท)",
+      "name": "Secret Incantation",
+      "name_th": "Secret Incantation (ลดคูลดาวน์เวท)",
       "name_zh": "秘咒",
       "tier": 3,
       "color": "Green",
@@ -462,8 +462,8 @@
       "icon": "https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40072.png"
     },
     {
-      "name": "Flurry",
-      "name_th": "Flurry (เจาะเกราะเวทตีเร็ว)",
+      "name": "Stain",
+      "name_th": "Stain (เจาะเกราะเวทตีเร็ว)",
       "name_zh": "玷污",
       "tier": 3,
       "color": "Green",
@@ -514,8 +514,8 @@
       "icon": "https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40075.png"
     },
     {
-      "name": "Crusader",
-      "name_th": "Crusader (แสงศักดิ์สิทธิ์)",
+      "name": "Holy Light",
+      "name_th": "Holy Light (แสงศักดิ์สิทธิ์)",
       "name_zh": "聖光",
       "tier": 3,
       "color": "Green",

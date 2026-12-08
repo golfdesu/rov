@@ -97,17 +97,24 @@ ARCANA_ALIASES: dict[str, str] = {
     "Devour": "Pray",
     "Sap": "Pray",
     "Bloodlust (Magic)": "Pray",
-    "Undying": "Protect",
-    "Greed": "Reave",
-    "Essence Reaver": "Reave",
+    "Benevolence": "Protect",
+    "Greed": "Essence Reaver",
+    "Reave": "Essence Reaver",
+    "Undying": "Immortal",
+    "Prosperity": "Feast",
+    "Blood Fiend": "Blood Magic",
     # Green aliases
     "Skewer": "Dragon's Claw",
-    "Furious": "Flurry",
-    "Stain": "Flurry",
+    "Furious": "Stain",
+    "Flurry": "Stain",
     "Valiance": "Prowess",
     "Hex": "Purity",
-    "Authority": "Mythril",
-    "Diamond": "Hercules",
+    "Bastion": "Great Wall",
+    "Hercules": "Herculean Power",
+    "Diamond": "Herculean Power",
+    "Mythril": "Authority",
+    "Focus": "Secret Incantation",
+    "Crusader": "Holy Light",
 }
 
 STAT_KEYS = (
@@ -240,7 +247,7 @@ HERO_SKILL_EFFECTS: dict[tuple[str, str], dict] = {
     },
     ("Wukong", "Skill 1"): {"invuln_duration": 0.4},
     ("Wukong", "Skill 2"): {"bonus_def": [100.0, 120.0, 140.0, 160.0, 180.0, 200.0], "duration": 3.0},
-    ("Biron", "Skill 1"): {"heal_base": 60.0, "heal_bonus_ad": 0.32, "heal_lost_hp_pct": 4.0},
+    ("Biron", "Skill 1"): {"sim_mult": 2.0, "heal_base": 120.0, "heal_bonus_ad": 0.64, "heal_lost_hp_pct": 8.0},
     ("Biron", "Ultimate"): {"shield_base": 1200.0, "duration": 6.0},
     ("Arum", "Ultimate"): {"snare_duration": 2.5},
     ("Dextra", "Ultimate"): {"invuln_duration": 2.5},
@@ -260,11 +267,11 @@ HERO_SKILL_EFFECTS: dict[tuple[str, str], dict] = {
     ("Heino", "Skill 2"): {"heal_lost_hp_pct": 10.0},
     ("Riktor", "Skill 2"): {"invuln_duration": 0.75},
     ("Murad", "Skill 2"): {"invuln_duration": 0.5},
-    ("Marja", "Ultimate"): {"invuln_duration": 1.5},
-    ("Lauriel", "Skill 2"): {"invuln_duration": 0.3},
+    ("Marja", "Ultimate"): {"invuln_duration": 2.0, "sim_mult": 2.0, "marja_summon": 2},
+    ("Lauriel", "Skill 2"): {"invuln_duration": 0.3, "sim_mult": 3.0, "sim_hit_marks": 3, "cd_refund_sec": 4.0},
     ("Zanis", "Skill 2"): {"as_pct": 50.0, "duration": 3.0},
     ("Bright", "Skill 2"): {"as_pct": 75.0, "hot_base_sec": 125.0, "duration": 3.0},
-    ("Bright", "Ultimate"): {"dr_pct": 25.0, "duration": 6.0},
+    ("Bright", "Ultimate"): {"dr_pct": 15.0, "duration": 6.0},
     ("Charlotte", "Skill 2"): {"heal_base": 420.0, "heal_bonus_hp_pct": 6.0},
     ("Mina", "Skill 1"): {"heal_max_hp_pct": 4.0},
     ("Kriknak", "Skill 2"): {"heal_base": [250.0, 300.0, 350.0, 400.0, 450.0, 500.0], "heal_bonus_ad": 1.0},
@@ -1408,6 +1415,22 @@ class CombatEngine:
         stats_a, stats_b = self.build_stats(build_a), self.build_stats(build_b)
         skills_a = self.skill_damage(stats_a, stats_b, build_a)
         skills_b = self.skill_damage(stats_b, stats_a, build_b)
+
+        def _sim_skills_with_default_charge(
+            b_self: Build, st_self: dict, st_opp: dict, base_rows: list[dict]
+        ) -> list[dict]:
+            if b_self.skill_charges:
+                return base_rows
+            charge_slots = {
+                sk["slot"]: 0.65 for sk in self.skills[b_self.hero] if "max_damage" in sk or "max_scaling" in sk
+            }
+            if not charge_slots:
+                return base_rows
+            charged_build = Build(**{**b_self.__dict__, "skill_charges": charge_slots})
+            return self.skill_damage(st_self, st_opp, charged_build)
+
+        sim_skills_a = _sim_skills_with_default_charge(build_a, stats_a, stats_b, skills_a)
+        sim_skills_b = _sim_skills_with_default_charge(build_b, stats_b, stats_a, skills_b)
         slots_a = set(build_a.active_combo_slots) if build_a.active_combo_slots is not None else set(ACTIVE_SLOTS)
         slots_b = set(build_b.active_combo_slots) if build_b.active_combo_slots is not None else set(ACTIVE_SLOTS)
         meta_a = self.hero_meta.get(build_a.hero, {})
@@ -1444,15 +1467,15 @@ class CombatEngine:
         sim = simulate_duel(
             (
                 stats_a,
-                self._sim_skills_for(skills_a, slots_a, build_a.hero),
+                self._sim_skills_for(sim_skills_a, slots_a, build_a.hero),
                 self.basic_attack(stats_a, stats_b),
-                self._procs(stats_a, build_a, stats_b, skills_a),
+                self._procs(stats_a, build_a, stats_b, sim_skills_a),
             ),
             (
                 stats_b,
-                self._sim_skills_for(skills_b, slots_b, build_b.hero),
+                self._sim_skills_for(sim_skills_b, slots_b, build_b.hero),
                 self.basic_attack(stats_b, stats_a),
-                self._procs(stats_b, build_b, stats_a, skills_b),
+                self._procs(stats_b, build_b, stats_a, sim_skills_b),
             ),
             kite_a=kite_a,
             kite_b=kite_b,
@@ -1548,7 +1571,7 @@ class CombatEngine:
             if role in ("Tank", "Support"):
                 return "Bulky Frontline (มาตรฐานแทงค์/ซัพพอร์ต)", {"Golden Body": 10, "Colossus": 10, "Prowess": 10}
             if role == "Mage" or dmg_type == "Magic":
-                return "Magic Pierce 88 (มาตรฐานเมจ)", {"Desolate": 10, "Spirit": 10, "Flurry": 10}
+                return "Magic Pierce 88 (มาตรฐานเมจ)", {"Desolate": 10, "Spirit": 10, "Stain": 10}
             return "Armor Pierce 100 (มาตรฐานไฟต์เตอร์/แอสซาซิน)", {"Onslaught": 10, "Spirit": 10, "Dragon's Claw": 10}
 
         std_my_name, std_my_runes = get_standard_rune(my_h, my_meta)
@@ -1582,7 +1605,7 @@ class CombatEngine:
                 candidates.append(
                     (
                         "Sustain & Spacing (ดูดเลือดเว้นระยะ)",
-                        {"Awake": 10, "Reave": 6, "Spirit": 4, "Dragon's Claw": 10},
+                        {"Awake": 10, "Essence Reaver": 6, "Spirit": 4, "Dragon's Claw": 10},
                         "เสริมดูดเลือด 9.6% และความเร็วโจมตีเพื่อยิงตอดและรีเจนเลือด ป้องกันการโดนเข้าประชิด",
                     )
                 )
@@ -1590,7 +1613,7 @@ class CombatEngine:
                 candidates.append(
                     (
                         "Max HP Kite (เสริมเลือดเว้นระยะ)",
-                        {"Desolate": 10, "Colossus": 10, "Flurry": 10},
+                        {"Desolate": 10, "Colossus": 10, "Stain": 10},
                         "เสริมเลือด +750 HP ป้องกันการโดนล้วงเบิร์สต์ในจังหวะเดียว",
                     )
                 )
@@ -1620,7 +1643,7 @@ class CombatEngine:
                 candidates.append(
                     (
                         "Anti-Magic Bulwark (ต้านทานเวทยืนเลน)",
-                        {"Golden Body": 10, "Benevolence": 10, "Mythril": 10},
+                        {"Golden Body": 10, "Protect": 10, "Authority": 10},
                         "ศัตรูเน้นการตอดดาเมจเวท เสริมเกราะเวท (+90) และเลือด (+787) ลดทอนดาเมจเวทลงกว่า 25%",
                     )
                 )
@@ -1628,7 +1651,7 @@ class CombatEngine:
                 candidates.append(
                     (
                         "Magic Life Steal Sustain (ดูดเลือดเวทชิงจังหวะ)",
-                        {"Desolate": 10, "Pray": 10, "Flurry": 10},
+                        {"Desolate": 10, "Pray": 10, "Stain": 10},
                         "เพิ่มดูดเลือดเวท 16% ทำให้ยืนเทรดแลกสกิลในเลนกลางได้ต่อเนื่องโดยไม่ต้องกลับบ้าน",
                     )
                 )
@@ -1636,7 +1659,7 @@ class CombatEngine:
                 candidates.append(
                     (
                         "Magic Guard Carry (กันเวท & ดูดเลือด)",
-                        {"Rampage": 10, "Prosperity": 10, "Dragon's Claw": 10},
+                        {"Rampage": 10, "Feast": 10, "Dragon's Claw": 10},
                         "เพิ่มเกราะเวท +41 และดูดเลือด +10% ต้านทานเวทตอดช่วงต้นเกม",
                     )
                 )
@@ -1660,7 +1683,7 @@ class CombatEngine:
                 candidates.append(
                     (
                         "Early Armor Shred & Sustain (เจาะเกราะ & ดูดเลือด)",
-                        {"Onslaught": 10, "Reave": 6, "Spirit": 4, "Dragon's Claw": 10},
+                        {"Onslaught": 10, "Essence Reaver": 6, "Spirit": 4, "Dragon's Claw": 10},
                         "เสริมดูดเลือด 9.6% และเจาะเกราะ 100 สำหรับเทรดระยะประชิด",
                     )
                 )
@@ -1974,6 +1997,12 @@ def _init_sim_side(
             entry["max_charges"] = 2
             entry["recharge_cd"] = max(0.5, float(sk["recharge_cooldown"]))
             entry["recharge_at"] = None
+        elif hero == "Elsu" and sk["slot"] == "Skill 2":
+            cdr = s.get("cooldown_reduction", 0.0)
+            entry["charges"] = 2
+            entry["max_charges"] = 3
+            entry["recharge_cd"] = max(7.0, 14.0 * (1.0 - cdr / 100.0))
+            entry["recharge_at"] = round(entry["recharge_cd"], 4)
         sim_skills.append(entry)
 
     # Sort so defensive/setup Ultimates or buffs trigger naturally alongside damage skills
@@ -2115,6 +2144,13 @@ def _init_sim_side(
         "dextra_until": -1.0,
         "mina_stacks": 0,
         "mina_until": -1.0,
+        "mina_spin_ready": 0.0,
+        "marja_spirits": 2 if hero == "Marja" else 0,
+        "marja_spirit_next": 1.0 if hero == "Marja" else None,
+        "marja_spirit_decay": 6.0 if hero == "Marja" else -1.0,
+        "bolt_baron_hits": 0,
+        "bright_marks": 0,
+        "bright_marks_until": -1.0,
         "qi_stacks": 0,
         "qi_until": -1.0,
         "arduin_bloodlust_ready": 0.0,
@@ -2328,11 +2364,19 @@ def _emit_damage(
         _emit_damage(defender, attacker, "Untouchable (Reflect)", ref_raw, "physical", t, is_reflect=True)
 
     # Trigger incoming damage & reactive defenses
-    _take_damage(defender, attacker, dmg, dtype, t, is_reflect=is_reflect)
+    _take_damage(defender, attacker, dmg, dtype, t, is_reflect=is_reflect, is_proc=is_proc)
     return True
 
 
-def _take_damage(defender: dict, attacker: dict, dmg: float, dtype: str, t: float, is_reflect: bool = False) -> None:
+def _take_damage(
+    defender: dict,
+    attacker: dict,
+    dmg: float,
+    dtype: str,
+    t: float,
+    is_reflect: bool = False,
+    is_proc: bool = False,
+) -> None:
     if dmg <= 0 or defender["revive_pending_until"] is not None:
         return
     if defender["invuln_until"] > t:
@@ -2457,11 +2501,12 @@ def _take_damage(defender: dict, attacker: dict, dmg: float, dtype: str, t: floa
 
     # Hero-specific defensive / reactive passives on taking damage
     if not is_reflect and defender["hp"] > 0:
-        if defender["hero"] == "Mina":
+        if defender["hero"] == "Mina" and not is_proc and t + 1e-9 >= defender.get("mina_spin_ready", 0.0):
             defender["mina_stacks"] += 1
             defender["mina_until"] = t + 5.0
             if defender["mina_stacks"] >= 10:
                 defender["mina_stacks"] -= 10
+                defender["mina_spin_ready"] = t + 2.5
                 spin_raw = 350.0 + 0.60 * defender["raw_stats"]["attack_damage"] + 0.09 * defender["max_hp"]
                 _emit_damage(defender, attacker, "Sweet Revenge (True Spin)", spin_raw, "true", t, is_reflect=True)
                 _apply_heal(defender, 140.0 + 0.08 * max(0.0, defender["max_hp"] - defender["hp"]), t)
@@ -2554,7 +2599,7 @@ def _tick_side_timers(me: dict, opp: dict, t: float) -> None:
     if me["devils_until"] > t:
         accel += 0.20
     if me["lauriel_zone_until"] > t:
-        accel += 0.25
+        accel += 1.0
     if accel > 0:
         bonus_dt = DUEL_DT * accel
         for sk in me["skills"]:
@@ -2657,6 +2702,19 @@ def _tick_side_timers(me: dict, opp: dict, t: float) -> None:
             _emit_damage(me, opp, "Static Shock (Passive)", shock_raw, "true", t, is_proc=True)
         elif t > me["max_shock_until"] + 1e-9:
             me["max_shock_next"] = None
+
+    if me["hero"] == "Marja" and me["marja_spirits"] > 0 and me["marja_spirit_next"] is not None:
+        if t + 1e-9 >= me["marja_spirit_next"]:
+            me["marja_spirit_next"] = round(t + 1.0, 4)
+            spirits = me["marja_spirits"]
+            ap = me["raw_stats"]["ability_power"]
+            spirit_raw = 50.0 + 0.07 * ap
+            spirit_heal = (20.0 + 0.04 * ap) * (1.10 if spirits >= 3 else 1.0)
+            _emit_damage(me, opp, "Soul Devourer (Passive)", spirits * spirit_raw, "magic", t, is_proc=True)
+            _apply_heal(me, spirits * spirit_heal, t)
+            if t > me["marja_spirit_decay"]:
+                me["marja_spirits"] = max(1, spirits - 1)
+                me["marja_spirit_decay"] = t + 4.0
 
 
 def _apply_effect_heal_and_shield(me: dict, eff: dict, t: float, sl: int = 1) -> None:
@@ -2836,6 +2894,9 @@ def _apply_hero_skill_effect(me: dict, opp: dict, sk: dict, t: float) -> None:
         for other in me["skills"]:
             if other["slot"] in ("Skill 1", "Skill 2"):
                 other["ready"] = t + 0.5
+    if eff.get("marja_summon"):
+        me["marja_spirits"] = min(6, me["marja_spirits"] + int(eff["marja_summon"]))
+        me["marja_spirit_decay"] = t + 6.0
 
 
 def _handle_post_hit_effects(
@@ -3017,11 +3078,16 @@ def _handle_post_hit_effects(
                 is_proc=True,
             )
         elif hero == "Bright":
+            if me["bright_marks_until"] <= t:
+                me["bright_marks"] = 0
+            me["bright_marks"] = min(5, me["bright_marks"] + 1)
+            me["bright_marks_until"] = t + 5.0
+            bright_mult = 1.0 if me["bright_marks"] >= 3 else 0.35
             _emit_damage(
                 me,
                 opp,
                 "Holy Light (Passive True)",
-                12.0 + 0.50 * me["raw_stats"]["attack_damage"],
+                (12.0 + 0.50 * me["raw_stats"]["attack_damage"]) * bright_mult,
                 "true",
                 t,
                 is_proc=True,
@@ -3219,12 +3285,18 @@ def simulate_duel(
                             if _emit_damage(me, opp, sk["name"], max(0.0, raw_dmg), sk_dtype, t, is_skill=True):
                                 did_skill = True
                                 skill_used = sk
-                                base_hit_count += sk.get("hits", 1)
+                                base_hit_count += (
+                                    int(eff["sim_hit_marks"])
+                                    if (eff and eff.get("sim_hit_marks"))
+                                    else sk.get("hits", 1)
+                                )
                         else:
                             did_skill = True
                             skill_used = sk
                         _apply_hero_skill_effect(me, opp, sk, t)
                         me["spellblade_armed"] = True
+                        if me["hero"] == "Elsu" and sk["slot"] == "Skill 2":
+                            me["next_attack"] = max(me["next_attack"], t + 1.2)
 
                         if "charges" in sk:
                             sk["charges"] -= 1
@@ -3232,7 +3304,8 @@ def simulate_duel(
                                 sk["recharge_at"] = round(t + sk["recharge_cd"], 4)
                             sk["ready"] = t + 0.5
                         else:
-                            cd_ready = t + max(sk["cooldown"], 0.5)
+                            eff_cd = sk["cooldown"] - float(eff.get("cd_refund_sec", 0.0) if eff else 0.0)
+                            cd_ready = t + max(eff_cd, 0.5)
                             if sk["ready"] <= t + 1e-9:
                                 sk["ready"] = cd_ready
                             if me["dual_form"]:
@@ -3245,10 +3318,22 @@ def simulate_duel(
 
             if t + 1e-9 >= me["next_attack"] and me["stasis_until"] <= t:
                 raw_atk = _current_ba_raw(me, t)
-                atk_dtype = "true" if (me["hero"] == "Maloch" and me["maloch_plunder_until"] > t) else "physical"
+                if me["hero"] == "Bolt Baron":
+                    atk_dtype = "magic"
+                    raw_atk += 0.25 * me["raw_stats"]["ability_power"]
+                elif me["hero"] == "Maloch" and me["maloch_plunder_until"] > t:
+                    atk_dtype = "true"
+                else:
+                    atk_dtype = "physical"
                 if _emit_damage(me, opp, "Normal Attack", raw_atk, atk_dtype, t, is_attack=True):
                     did_attack = True
                     base_hit_count += 1
+                    if me["hero"] == "Bolt Baron":
+                        me["bolt_baron_hits"] += 1
+                        if me["bolt_baron_hits"] >= 2:
+                            me["bolt_baron_hits"] = 0
+                            proc_raw = 60.0 + 10.0 * me["level"] + 0.35 * me["raw_stats"]["ability_power"]
+                            _emit_damage(me, opp, "Thunder Conductor (Passive)", proc_raw, "magic", t, is_proc=True)
                 me["next_attack"] = t + _attack_interval_for(me, t)
 
             if did_skill or did_attack:

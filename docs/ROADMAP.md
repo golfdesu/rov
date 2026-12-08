@@ -18,6 +18,7 @@
 - [ ] **Section 14:** Vietnam (AOG) & Taiwan (GCS) Expansion (International Stripe Payments & `vi` / `zh-TW` Localization)
 - [ ] **Section 15:** Automated Pro VOD Telemetry & Macro Extraction (Top Scoreboard OCR, Early `0:00–2:30` Minimap Rotation & Synthetic Detector)
 - [ ] **Section 16:** Next SOTA Model Retrain Checklist (Tune Recency Half-Life `45–60d` vs `90d` & Recency-Weighted `lane_probs`)
+- [ ] **Section 17:** Monetization & Conversion Optimization Backlog (Promo Win-Back, 7-Day Entry Pass, Core-Loop Soft Paywalls, Counter-Item Cheat Sheet)
 
 ---
 
@@ -42,11 +43,11 @@ Production remains focused on the **Draft Board** (`VITE_DRAFT_ONLY=true`; Meta 
 
 ### Prepaid Pass Pricing
 
-| Tier | 30-day pass | 90-day pass | Savings versus three 30-day passes | Price status |
-| :--- | ---: | ---: | ---: | :--- |
-| **Pro** | 59 THB | 139 THB | 38 THB (21.5%) | Confirmed |
-| **Duo** | 109 THB | 259 THB | 68 THB (20.8%) | Sandbox proposal |
-| **Business (`team_pro`)** | 239 THB | 569 THB | 148 THB (20.6%) | Confirmed |
+| Tier | 7-day entry | 30-day pass | 90-day pass | Savings versus three 30-day passes | Price status |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| **Pro** | 19 THB | 59 THB | 139 THB | 38 THB (21.5%) | Confirmed |
+| **Duo** | — | 109 THB | 259 THB | 68 THB (20.8%) | Sandbox proposal |
+| **Business (`team_pro`)** | — | 239 THB | 569 THB | 148 THB (20.6%) | Confirmed |
 
 The 90-day passes target about 20% savings and use prices ending in 9. Both durations include the same tier benefits. After the pass expires, the user can renew with another one-time payment.
 
@@ -289,3 +290,22 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
    - **Before the next HPC training / HPO run:** benchmark `recency_half_life` in `{45, 60, 90}` days (and avoid going below `35d` to prevent overfitting 2.64M params on too small an effective sample size) on the latest chronological validation split, comparing Val Loss, Top-1/Top-5, WinAcc, and Overfit Gap.
 2. **Recency-Weighted `lane_probs` & Flex Priors:**
    - Apply the selected recency decay (e.g. `45–60d`) when computing `lane_probs` stored in `sota_draft_gnn_transformer.meta.npz` so emerging side-lane flex picks (such as Fighter `ADL` picks that surged in the latest 60 days) are not diluted below flex thresholds by 1–2 year old role distributions.
+
+---
+
+## 17. Monetization & Conversion Optimization Backlog (2026-12-08 Audit) [ ]
+
+> **Baseline Context (2026-12-08 Admin DB & PostHog Audit, excluding owner accounts):** 1,280 external users (`579` MAU / `218` WAU), `68%` mobile/tablet traffic, `22.4%` pricing-survey willingness (`124 / 553`), `2` paid external orders (`628 THB` total), `5` closed/unpaid checkouts (`2` closed after claiming/holding the Free Pro promo and `3` closed without paying -> `40%` paid conversion among non-promo checkouts), `7.4%` monthly `tab_plans` reach (`58 / 785`), and `62` active users whose Free Pro promo expired on `2026-12-07`.
+
+1. **Promo Win-Back & Abandoned-Checkout Inbox Campaign:**
+   - Send targeted in-app Inbox outreach to active post-promo users (`62` active in the last 7 days) and users with closed/unpaid PromptPay checkouts, highlighting newly locked Pro benefits and a direct renewal CTA.
+2. **[x] Entry-Level Pass (`Pro 7-day = 19 THB`) & Stripe Checkout UX (local):**
+   - Added a low-friction 7-day Pro entry pass (`19 THB`) alongside 30-day (`59 THB`) and 90-day (`139 THB`) passes to lower first-payment resistance for mobile and student players.
+   - Polished Stripe PromptPay Checkout with `locale: "th"` and automatic `customer_email` prefill for OAuth accounts (while keeping manual email input for username/password accounts without a stored email).
+3. **Core-Loop Soft Paywalls & Contextual Upgrade Triggers:**
+   - Align paid value metrics with the highest-engagement loops rather than low-usage storage caps:
+     - **Ranked Helper (`/rank`) Pro Packaging:** Free keeps a daily match allowance (e.g., 3–5 games/day) or Top-3 hero names; Pro unlocks unlimited Ranked Helper, Top-5 with per-enemy matchup reasoning, full 5-lane saved Ranked Hero Pools, and Counter-Item advice.
+     - **Draft Board & Draft vs AI Soft Paywalls:** Free keeps Top-3 AI recommendations and overall win probability; Pro unlocks Top 5–10 recommendations, Opponent Forecast, Practice Review error analysis, and Pro Coach Brief (with a brief Free Game Plan teaser or 1 free weekly trial).
+     - **Contextual Upgrade Modals:** Trigger inline blurred-preview upgrade prompts directly when Free users tap locked high-intent features instead of relying on passive `#plans` navigation.
+4. **Counter-Item & Lv.4/10/15 Matchup Cheat Sheet (Pro):**
+   - Surface existing Combat Engine datasets (`data/counter_item_flips.csv` — 235 single-item 1v1 reversals; `data/mechanical_matchups_130x130.csv` — 16,770 Lv.4/10/15 matchups) as concise 3-second readable cards inside Ranked Helper (`/rank`) and Post-Draft Game Plan, directly addressing paying Business customer feedback (*"tell us how to play the matchup"*).

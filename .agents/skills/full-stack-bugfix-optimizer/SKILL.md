@@ -50,7 +50,7 @@ Spawn 2–3 read-only `research` subagents in parallel to inspect ONLY concrete 
    - Pre-serialize static startup JSON endpoints (`_public_heroes_json_bytes`) and set `Cache-Control: public, max-age=86400` on static icons/media and `immutable` on hashed assets.
    - Maintain single-query consolidated DB reads (`get_auth_user_context`, `get_billing_snapshot`) and memoized React callbacks/props in large grids and modals.
 3. **Add Regression Tests:** Add focused tests to `tests/test_bugfix_regressions.py` for every backend/DB/schema bug fixed.
-4. **Local-Only Discipline:** Do **NOT** `git commit`, `git push`, or deploy to the Azure VM (`20.2.210.230`) unless the user explicitly asks. If the user asks to deploy ONLY bug fixes while uncommitted dev features remain in the working tree, isolate production bug-fix hunks cleanly so dev-only features do not leak into `origin/main` or the 21-path VM sparse-checkout.
+4. **Local-Only Discipline:** Do **NOT** `git commit`, `git push`, or deploy to the Azure VM (`20.2.210.230`) unless the user explicitly asks. If the user asks to deploy ONLY bug fixes while uncommitted dev features remain in the working tree, isolate production bug-fix hunks cleanly so dev-only features do not leak into `origin/main` or the 23-path VM sparse-checkout.
 
 ---
 

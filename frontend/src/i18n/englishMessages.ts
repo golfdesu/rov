@@ -2291,4 +2291,12 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ย้ายเลน": "Move lane",
   "ย้ายไป {0}": "Move to {0}",
   "เลือกเลนปลายทางเพื่อย้าย {0}": "Select a lane to move {0}",
+  "อันดับ #{0} สำหรับแพ็ก Pro": "Rank #{0} is for Pro",
+  "สำหรับ Pro": "Pro only",
+  "อันดับ #4–#5 สำหรับแพ็ก Pro (เริ่ม 19 บ./7 วัน)": "Ranks #4–#5 are for Pro (from 19 THB / 7d)",
+  "อัปเกรด": "Upgrade",
+  "ปิดการแจ้งเตือน": "Dismiss notification",
+  "จังหวะเกม Lv.4–15 & ไอเทมแก้ทาง": "Lv.4–15 Power Curve & Counter Items",
+  "เทียบกับ {0}": "vs {0}",
+  "ปลดล็อก Pro (เริ่ม 19 บ./7 วัน)": "Unlock Pro (from 19 THB / 7d)",
 };

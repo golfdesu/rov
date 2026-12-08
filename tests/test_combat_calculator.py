@@ -464,7 +464,15 @@ def test_thai_canonical_arcana_names(engine):
     assert "Sword" in engine.arcana
     assert "Rage" in engine.arcana
     assert "Purity" in engine.arcana
-    assert "Mythril" in engine.arcana
+    assert "Authority" in engine.arcana
+    assert "Essence Reaver" in engine.arcana
+    assert "Immortal" in engine.arcana
+    assert "Feast" in engine.arcana
+    assert "Blood Magic" in engine.arcana
+    assert "Great Wall" in engine.arcana
+    assert "Herculean Power" in engine.arcana
+    assert "Secret Incantation" in engine.arcana
+    assert "Holy Light" in engine.arcana
     assert "Prowess" in engine.arcana
     assert "Dragon's Claw" in engine.arcana
     assert "Golden Body" in engine.arcana
@@ -476,6 +484,16 @@ def test_thai_canonical_arcana_names(engine):
     assert build.arcana["Purity"] == 10
     assert res["sources"]["arcana"]["magic_pierce_flat"] == pytest.approx(24.0)
     assert res["sources"]["arcana"]["cooldown_reduction"] == pytest.approx(10.0)
+
+    build2 = Build(
+        hero="Omen",
+        level=1,
+        arcana={"Reave": 5, "Essence Reaver": 5, "Mythril": 5, "Hercules": 5},
+    )
+    engine.build_stats(build2)
+    assert build2.arcana["Essence Reaver"] == 10
+    assert build2.arcana["Authority"] == 5
+    assert build2.arcana["Herculean Power"] == 5
 
 
 def test_ranged_carry_kites_melee_tank(engine):
@@ -892,3 +910,67 @@ def test_full_130_hero_skill_mechanics_coverage(engine):
     assert "Magic Pierce 88" in paine_runes["standard_preset"]["name"]
     roxie_runes = engine.recommend_matchup_runes("Roxie", "Omen", "DS_Lane")
     assert "Bulky Frontline" in roxie_runes["standard_preset"]["name"]
+
+
+def test_combat_duel_fixes_marja_lauriel_flash_bolt_baron_mina_elsu(engine):
+    # 1. Marja Soul Devourer Passive + multi-hit skills beat Airi at Lv.4/Lv.10 with fair items
+    res_ma = engine.duel(
+        Build(hero="Marja", level=4, items=["Gilded Greaves", "Spell Tome"]),
+        Build(hero="Airi", level=4, items=["Gilded Greaves", "Mr. Stabby"]),
+    )
+    assert res_ma["simulation"]["winner"] == "a"
+    assert "Soul Devourer (Passive)" in res_ma["simulation"]["a"]["damage_breakdown"]
+
+    # 2. Lauriel S2 3-fireball marks + 4s CD refund + 12s Ult zone procs Divine Punishment repeatedly
+    res_lm = engine.duel(
+        Build(
+            hero="Lauriel", level=15, items=["Gilded Greaves", "Berith's Agony", "Hecate's Diadem", "Rhea's Blessing"]
+        ),
+        Build(hero="Thane", level=15, items=["Sonic Boots", "Shield of the Lost", "Mail of Pain"]),
+    )
+    assert res_lm["simulation"]["winner"] == "a"
+    assert res_lm["simulation"]["a"]["damage_breakdown"].get("Divine Punishment (Passive)", 0.0) > 1500.0
+    assert res_lm["simulation"]["a"]["damage_breakdown"].get("Blink", 0.0) > 2500.0
+
+    # 3. The Flash S2 5-punch & Ult multi-ticks deal viable burst vs squishy mage
+    res_fk = engine.duel(
+        Build(hero="The Flash", level=15, items=["Enchanted Kicks", "Boomstick", "Hecate's Diadem"]),
+        Build(hero="Krixi", level=15, items=["Enchanted Kicks", "Boomstick", "Hecate's Diadem"]),
+    )
+    assert res_fk["simulation"]["winner"] == "a"
+    assert res_fk["simulation"]["a"]["damage_breakdown"].get("Mach Punch", 0.0) > 1400.0
+    assert "Sonicboom (Passive)" in res_fk["simulation"]["a"]["damage_breakdown"]
+
+    # 4. Bolt Baron basic attacks deal magic damage scaling with AP + 2-hit passive proc
+    res_bb = engine.duel(
+        Build(hero="Bolt Baron", level=15, items=["Gilded Greaves", "Zweihander", "Hecate's Diadem"]),
+        Build(hero="Thane", level=15, items=["Sonic Boots", "Shield of the Lost"]),
+    )
+    assert "Thunder Conductor (Passive)" in res_bb["simulation"]["a"]["damage_breakdown"]
+
+    # 5. Mina passive does NOT stack off item/enchantment DoT procs, and Elsu S2 uses ammo charges
+    from src.combat_calculator import _init_sim_side, _take_damage
+
+    mina_st = engine.build_stats(Build(hero="Mina", level=15))
+    opp_st = engine.build_stats(Build(hero="Maloch", level=15))
+    m_side = _init_sim_side(
+        mina_st, [], engine.basic_attack(mina_st, opp_st), [], (0.0, 1.0), {"hero": "Mina", "level": 15}
+    )
+    o_side = _init_sim_side(
+        opp_st, [], engine.basic_attack(opp_st, mina_st), [], (0.0, 1.0), {"hero": "Maloch", "level": 15}
+    )
+    _take_damage(m_side, o_side, 50.0, "magic", 1.0, is_proc=True)
+    assert m_side["mina_stacks"] == 0
+    _take_damage(m_side, o_side, 50.0, "physical", 1.1, is_proc=False)
+    assert m_side["mina_stacks"] == 1
+
+    elsu_b = Build(hero="Elsu", level=15, items=["War Boots", "Claves Sancti"])
+    elsu_st = engine.build_stats(elsu_b)
+    elsu_sks = engine._sim_skills_for(
+        engine.skill_damage(elsu_st, opp_st, elsu_b), {"Skill 1", "Skill 2", "Ultimate"}, "Elsu"
+    )
+    e_side = _init_sim_side(
+        elsu_st, elsu_sks, engine.basic_attack(elsu_st, opp_st), [], (0.0, 1.0), {"hero": "Elsu", "level": 15}
+    )
+    snipe = next(sk for sk in e_side["skills"] if sk["slot"] == "Skill 2")
+    assert snipe["max_charges"] == 3 and snipe["charges"] == 2

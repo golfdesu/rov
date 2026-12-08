@@ -201,7 +201,7 @@ ARCHETYPE_CONFIGS: dict[str, dict] = {
         ],
     },
     "Mage_Burst": {
-        "arcana": {"Desolate": 10, "Spirit": 10, "Flurry": 10},
+        "arcana": {"Desolate": 10, "Spirit": 10, "Stain": 10},
         "primary_faction": "Veda",
         "primary_ench": ["Mana Refill", "Blessing", "Holy Thunder"],
         "secondary_ench": ["Raging Inferno", "Deadly Claw"],
@@ -233,11 +233,11 @@ ARCHETYPE_CONFIGS: dict[str, dict] = {
         ],
     },
     "AP_Assassin": {
-        "arcana": {"Desolate": 10, "Spirit": 10, "Flurry": 10},
+        "arcana": {"Desolate": 10, "Spirit": 10, "Stain": 10},
         "primary_faction": "Lokheim",
         "primary_ench": ["Shadow Blade", "Deadly Claw", "Devil's Awakening"],
         "secondary_ench": ["Sacred Bead", "Blessing"],
-        "items_lv4": ["Enchanted Kicks", "Loki's Curse"],
+        "items_lv4": ["Enchanted Kicks", "Spell Tome"],
         "items_lv10": ["Enchanted Kicks", "Loki's Curse", "Apocalypse"],
         "items_lv15": [
             "Enchanted Kicks",
@@ -253,7 +253,7 @@ ARCHETYPE_CONFIGS: dict[str, dict] = {
         "primary_faction": "Lokheim",
         "primary_ench": ["Shadow Blade", "Deadly Claw", "Curse of Death"],
         "secondary_ench": ["Axe of Sacrifice", "Holy Verdict"],
-        "items_lv4": ["Gilded Greaves", "Soulreaver"],
+        "items_lv4": ["Gilded Greaves", "Mr. Stabby"],
         "items_lv10": ["Gilded Greaves", "Soulreaver", "Spear of Longinus"],
         "items_lv15": [
             "Gilded Greaves",
