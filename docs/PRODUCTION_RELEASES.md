@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `44a0d03` (`main`: Pro-gated `/rank` #4–#5, Lv.4/10/15 power curve & counter items, matchup CSVs shipped, over `edb7747`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-Dy9ldLsZ.js` (`248.90 kB`) + `dist-prod/assets/BillingSandbox-Be7RmK0M.js` (`26.03 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-DF3Uxz5K.js` (`47.23 kB`) + `dist-prod/assets/PracticeDraftView-m1bFj4zK.js` (`30.09 kB`) + `dist-prod/assets/englishMessages-DdVAz4-C.js` (`227.63 kB`) + `dist-prod/assets/index-YqLRpMN6.css` (`138.35 kB`), `favicon.svg?v=5`, `sw.js` (`minidraft-static-v3`), `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `80ed705` (`main`: selectable Lv.4/10/15 opponent, on-board counter lists & clearer `/rank` labels, over `44a0d03`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-BOntIQrG.js` (`248.90 kB`) + `dist-prod/assets/BillingSandbox-Be7RmK0M.js` (`26.03 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-BLKrJOgD.js` (`49.49 kB`) + `dist-prod/assets/PracticeDraftView-m1bFj4zK.js` (`30.09 kB`) + `dist-prod/assets/englishMessages-CiS7nW5C.js` (`228.80 kB`) + `dist-prod/assets/index-YqLRpMN6.css` (`138.35 kB`), `favicon.svg?v=5`, `sw.js` (`minidraft-static-v3`), `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-09 00:01 (UTC+7)` |
+| **Last Updated** | `2026-12-09 00:28 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,12 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-09 00:28 (UTC+7) — Selectable Lv.4/10/15 Opponent, On-Board Counter Lists & Clearer `/rank` Labels (`80ed705`)
+- **Pulled & Rebuilt from `main` (`80ed705`, fast-forward from `44a0d03`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261209-r22` inside `deploy-app-1`, verified a clean tree and VM sparse-checkout locked at `23` paths, pulled `80ed705`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Ranked Helper (`src/ranked_assistant.py`, `src/schemas.py`, `src/api.py`, `RankAssistantView.tsx`):** Pro users choose which enemy (or `ทั้งทีม`) to compare at Lv.4/10/15 via `enemy_matchups` / `team_power_curve` (default = lane opponent); counter/watch/synergy lists prefer heroes already on the board with explicit forecast labels; matchup section always visible with a hint before any enemy pick; redundant `Pro` badge removed; Thai name lists keep the space before the last name.
+- **Smoke Test:** `GET /` 200; anonymous `POST /predict/ranked` keeps `#4–#5` locked with no `enemy_matchups` / `team_power_curve` / `power_curve` leak; `strong_against` reports on-board enemies with `strong_against_on_board = true`; hiding the visible top 3 reveals no locked picks; no errors in `deploy-app-1` logs.
 
 ### 📅 2026-12-09 00:01 (UTC+7) — Pro-Gated `/rank` #4–#5, Lv.4/10/15 Power Curve & Counter Items, Ship Matchup CSVs (`44a0d03`)
 - **Pulled & Rebuilt from `main` (`44a0d03`, fast-forward from `edb7747`):**
