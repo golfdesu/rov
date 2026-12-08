@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `ea6159e` (`main`: Match Ranked Helper desktop controls width to opponent playmat over `68af7bb`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-B25g3mma.js` (`251.50 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-Cw8ejB9e.js` (`39.85 kB`) + `dist-prod/assets/PracticeDraftView-3bXrKX8M.js` (`30.09 kB`) + `dist-prod/assets/englishMessages-DWbmcEQv.js` (`227.01 kB`) + `dist-prod/assets/index-BteK0azp.css` (`135.57 kB`), `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `f4e9dd2` (`main`: Update MiniDraft logo to minimal 5-bar chamfered M over `ea6159e`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-CZOHhU_Y.js` (`248.91 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-CO5ZxAPH.js` (`39.85 kB`) + `dist-prod/assets/PracticeDraftView-RAxr1nrH.js` (`30.09 kB`) + `dist-prod/assets/englishMessages-DWbmcEQv.js` (`227.01 kB`) + `dist-prod/assets/index-BteK0azp.css` (`135.57 kB`), `favicon.svg?v=4`, `sw.js` (`minidraft-static-v2`), `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-07 21:18 (UTC+7)` |
+| **Last Updated** | `2026-12-08 11:13 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,12 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-08 11:13 (UTC+7) — Replace MiniDraft Logo with Minimal 5-Bar Chamfered M (`f4e9dd2`)
+- **Pulled & Rebuilt from `main` (`f4e9dd2`, fast-forward from `ea6159e`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261208-r17` inside `deploy-app-1`, verified VM sparse-checkout remained locked at `21` paths, pulled `f4e9dd2`, and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **Minimalist Logo Rollout (`frontend/public/`, `frontend/src/components/MiniDraftLogo.tsx`, `frontend/index.html`):** Replaced the crossed-swords emblem with the 5-bar chamfered "M" mark (`viewBox="0 0 680 680"`) in `favicon.svg`, `MiniDraftLogo.tsx`, 4x supersampled `logo.png` (`512x512`, `4,455` bytes), and `icon-192.png` (`192x192`, `2,310` bytes); bumped `/favicon.svg?v=4` across `index.html`, `manifest.webmanifest`, and `privacy.html` and bumped `sw.js` cache to `minidraft-static-v2`.
+  - **Live Verification:** `deploy-app-1` `/health` returned `200 {"status":"healthy","model_loaded":true}`, container `logo.png` (`4,455` bytes) / `icon-192.png` (`2,310` bytes) verified, `https://minidraft.app/` (`index-CZOHhU_Y.js`, `/favicon.svg?v=4`) and `https://minidraft.app/favicon.svg?v=4` (`580` bytes, `viewBox="0 0 680 680"`) returned `200 OK` (unversioned `/logo.png` and `/icon-192.png` remain on Cloudflare's `max-age=86400` edge cache until TTL/purge, while `?v=4` queries serve the new PNGs immediately).
 
 ### 📅 2026-12-07 21:18 (UTC+7) — Match Ranked Helper Desktop Controls Width to Opponent Playmat (`ea6159e`)
 - **Pulled & Rebuilt from `main` (`ea6159e`, fast-forward from `68af7bb`):**
