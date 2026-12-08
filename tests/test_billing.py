@@ -107,6 +107,8 @@ def test_checkout_uses_server_price_and_keeps_one_open_order(sandbox):
     client, fake, _, _ = sandbox
     assert create_checkout(client, amount=1).status_code == 200
     assert fake.last_params["mode"] == "payment"
+    assert fake.last_params["locale"] == "th"
+    assert "customer_email" not in fake.last_params
     assert fake.last_params["allowed_payment_method_types"] == ["promptpay"]
     assert fake.last_params["line_items"][0]["price_data"]["unit_amount"] == 5900
     assert fake.last_params["success_url"] == "http://localhost:3000/profile"
@@ -209,7 +211,7 @@ def test_paid_webhook_validates_payment_and_grants_access_once(sandbox):
         conn.execute("UPDATE billing_passes SET expires_at = ? WHERE user_id = ?", (int(time.time()) - 1, user.id))
     state = client.get("/billing").json()
     assert state["active_pass"] is None
-    assert len(state["packages"]) == 6
+    assert len(state["packages"]) == 7
     assert create_checkout(client, days=90).status_code == 200
     renewal = {
         **fake.by_id["cs_test_example2"],
@@ -1484,3 +1486,75 @@ def test_practice_history_limit_free_100_and_paid_1000(sandbox):
     assert len(db_capped["entries"]) == 1000
     assert db_capped["entries"][0]["id"] == "p-1009"
     assert db_capped["entries"][-1]["id"] == "p-0010"
+
+
+def test_checkout_prefills_verified_email_and_omits_blank_or_invalid_email(sandbox):
+    client, fake, db, user = sandbox
+    with db._connect() as conn:
+        conn.execute("UPDATE users SET email = ? WHERE id = ?", ("  player@example.com  ", user.id))
+    assert create_checkout(client).status_code == 200
+    assert fake.last_params["locale"] == "th"
+    assert fake.last_params["customer_email"] == "player@example.com"
+
+    order = client.get("/billing").json()["orders"][0]
+    assert (
+        client.post(
+            f"/billing/orders/{order['id']}/cancel", headers=ORIGIN, json={"expected_username": USERNAME}
+        ).status_code
+        == 204
+    )
+
+    with db._connect() as conn:
+        conn.execute("UPDATE users SET email = ? WHERE id = ?", ("not-an-email", user.id))
+    assert create_checkout(client, days=90).status_code == 200
+    assert fake.last_params["locale"] == "th"
+    assert "customer_email" not in fake.last_params
+
+
+def test_pro_7_day_pass_checkout_settlement_and_validation(sandbox):
+    client, fake, _, _ = sandbox
+    summary = client.get("/billing").json()
+    packages = {(pkg["tier"], pkg["days"]): pkg["amount"] for pkg in summary["packages"]}
+    assert packages[("pro", 7)] == 1900
+    assert ("duo", 7) not in packages
+    assert ("team_pro", 7) not in packages
+
+    assert create_checkout(client, tier="duo", days=7).status_code == 422
+    assert create_checkout(client, tier="team_pro", days=7).status_code == 422
+
+    res = create_checkout(client, tier="pro", days=7)
+    assert res.status_code == 200
+    assert fake.last_params["line_items"][0]["price_data"]["unit_amount"] == 1900
+    assert fake.last_params["line_items"][0]["price_data"]["product_data"]["name"] == "MiniDraft Pro · 7 days"
+
+    order_id = fake.last_params["client_reference_id"]
+    session = dict(fake.by_id["cs_test_example0"], payment_status="paid", status="complete", payment_intent="pi_pro_7")
+    assert event(client, session).status_code == 204
+    after = client.get("/billing").json()
+    assert after["active_pass"]["tier"] == "pro"
+    assert after["active_pass"]["source"] == "paid"
+    assert after["orders"][0]["id"] == order_id
+    assert after["orders"][0]["days"] == 7
+    assert after["orders"][0]["status"] == "paid"
+
+
+def test_billing_orders_schema_migrates_to_allow_7_day_orders(tmp_path, monkeypatch):
+    path = tmp_path / "legacy-30-90-billing.db"
+    with monkeypatch.context() as context:
+        context.setattr(
+            database_module,
+            "BILLING_TABLES",
+            {
+                table: definition.replace("CHECK(days IN (7, 30, 90))", "CHECK(days IN (30, 90))")
+                for table, definition in database_module.BILLING_TABLES.items()
+            },
+        )
+        legacy = UserDatabase(path)
+        user = legacy.register_user("pro_player", "test-password", display_name="Player")
+        old_order = legacy.reserve_billing_order(user.id, "pro", 30, 5900, ORIGIN["Origin"])
+        legacy.settle_billing_order(old_order["id"], "cs_test_old30", 5900, "pi_old30")
+    db = UserDatabase(path)
+    assert db.get_billing_order(user.id, old_order["id"])["stripe_payment_id"] == "pi_old30"
+    another = db.register_user("trial_player", "test-password", display_name="Trial")
+    new_order = db.reserve_billing_order(another.id, "pro", 7, 1900, ORIGIN["Origin"])
+    assert (new_order["tier"], new_order["days"], new_order["amount"]) == ("pro", 7, 1900)

@@ -13,7 +13,7 @@ type OrderStatus = "pending" | "paid" | "closed";
 
 interface PrepaidPass {
   tier: Tier;
-  days: 30 | 90;
+  days: 7 | 30 | 90;
   amount: number;
 }
 
@@ -139,7 +139,7 @@ const comparisonRows: readonly { feature: string; free: string | null; pro: stri
     team_pro: "500 เกม · 50 ชุด",
   },
 ];
-const passDurations = [30, 90] as const;
+const passDurations = [7, 30, 90] as const;
 const statusMessages: Record<OrderStatus, string> = {
   pending: "รอชำระเงิน",
   paid: "จ่ายสำเร็จ",
@@ -182,6 +182,7 @@ export function BillingSandbox({
   const showPromoExpiringAlert = promoDaysLeft !== null && promoDaysLeft <= 4;
   const packages = summary?.packages ?? [];
   const proDisplayPackages: PrepaidPass[] = [
+    { tier: "pro", days: 7, amount: 1900 },
     { tier: "pro", days: 30, amount: 5900 },
     { tier: "pro", days: 90, amount: 13900 },
   ];
@@ -456,13 +457,13 @@ export function BillingSandbox({
                 </p>
               )}
               <fieldset
-                className="relative mx-auto grid w-full max-w-72 grid-cols-2 border border-line-strong bg-bg/75 p-1"
+                className="relative mx-auto grid w-full max-w-sm grid-cols-3 border border-line-strong bg-bg/75 p-1"
                 disabled={busy}
               >
                 <legend className="sr-only">{t("ระยะเวลาแพ็ก")}</legend>
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] border border-gold/35 bg-gold/10 transition-transform duration-200 motion-reduce:transition-none ${duration === 90 ? "translate-x-full" : ""}`}
+                  className={`pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] border border-gold/35 bg-gold/10 transition-transform duration-200 motion-reduce:transition-none ${duration === 7 ? "" : duration === 30 ? "translate-x-full" : "translate-x-[200%]"}`}
                 />
                 {passDurations.map((days) => (
                   <label key={days} className="relative min-w-0 cursor-pointer">

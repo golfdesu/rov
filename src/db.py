@@ -96,7 +96,7 @@ BILLING_TABLES = {
         id TEXT PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
         tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),
-        days INTEGER NOT NULL CHECK(days IN (30, 90)),
+        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),
         amount INTEGER NOT NULL CHECK(amount > 0),
         return_origin TEXT NOT NULL,
         created_at INTEGER NOT NULL,
@@ -638,7 +638,7 @@ class UserDatabase:
             source = conn.execute("SELECT sql FROM sqlite_master WHERE name = ?", (table,)).fetchone()
             if source is None:
                 conn.execute(f"CREATE TABLE {table} ({definition})")
-            elif "'duo'" not in source["sql"]:
+            elif "'duo'" not in source["sql"] or (table == "billing_orders" and "7, 30, 90" not in source["sql"]):
                 conn.execute(f"ALTER TABLE {table} RENAME TO {table}_previous")
                 conn.execute(f"CREATE TABLE {table} ({definition})")
                 conn.execute(f"INSERT INTO {table} SELECT * FROM {table}_previous")

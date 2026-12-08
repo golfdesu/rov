@@ -1419,7 +1419,13 @@ def start_billing_checkout(
     livemode = config.stripe_livemode
     try:
         order = db.reserve_billing_order(user.id, body.tier, body.days, PRICE_SATANG[(body.tier, body.days)], origin)
-        session = checkout_session(make_stripe_client(config.stripe_secret_key), db, order, livemode=livemode)
+        session = checkout_session(
+            make_stripe_client(config.stripe_secret_key),
+            db,
+            order,
+            livemode=livemode,
+            customer_email=user.email,
+        )
         if session.status != "open":
             apply_checkout_result(db, session, "", expected_livemode=livemode)
             return CheckoutResponse(url=None)

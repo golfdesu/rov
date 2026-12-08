@@ -21,8 +21,9 @@ from src.schemas import (
 )
 
 Tier = Literal["pro", "duo", "team_pro"]
-PassDays = Literal[30, 90]
+PassDays = Literal[7, 30, 90]
 PRICE_SATANG: dict[tuple[Tier, PassDays], int] = {
+    ("pro", 7): 1900,
     ("pro", 30): 5900,
     ("pro", 90): 13900,
     ("duo", 30): 10900,
@@ -45,6 +46,12 @@ class CheckoutRequest(BaseModel):
     tier: Tier
     days: PassDays
     expected_username: str = Field(min_length=3, max_length=32)
+
+    @model_validator(mode="after")
+    def validate_package(self):
+        if (self.tier, self.days) not in PRICE_SATANG:
+            raise ValueError("Unsupported tier and duration combination")
+        return self
 
 
 class CancelCheckoutRequest(BaseModel):
@@ -236,7 +243,13 @@ def make_stripe_client(secret_key: str) -> stripe.StripeClient:
 
 
 def checkout_session(
-    client: stripe.StripeClient, db: UserDatabase, order: sqlite3.Row, *, livemode: bool = False
+    client: stripe.StripeClient,
+    db: UserDatabase,
+    order: sqlite3.Row,
+    *,
+    livemode: bool = False,
+    customer_email: str | None = None,
+    locale: Literal["th", "en"] = "th",
 ) -> stripe.checkout.Session:
     sessions = client.v1.checkout.sessions
     session_id = order["stripe_session_id"]
@@ -247,28 +260,33 @@ def checkout_session(
     tier_name = TIER_NAMES[order["tier"]]
     days = order["days"]
     mode_prefix = "live" if livemode else "sandbox"
+    params: dict[str, object] = {
+        "mode": "payment",
+        "locale": locale,
+        "allowed_payment_method_types": ["promptpay"],
+        "adaptive_pricing": {"enabled": False},
+        "client_reference_id": order["id"],
+        "metadata": {"minidraft_order_id": order["id"]},
+        "success_url": f"{origin}/profile",
+        "cancel_url": f"{origin}/profile",
+        "expires_at": max(order["created_at"] + 3600, int(time.time()) + 1860),
+        "line_items": [
+            {
+                "quantity": 1,
+                "price_data": {
+                    "currency": "thb",
+                    "unit_amount": order["amount"],
+                    "product_data": {"name": f"MiniDraft {tier_name} · {days} days"},
+                },
+            }
+        ],
+    }
+    clean_email = (customer_email or "").strip()
+    if clean_email and "@" in clean_email and len(clean_email) <= 254 and not any(ch.isspace() for ch in clean_email):
+        params["customer_email"] = clean_email
     try:
         session = sessions.create(
-            {
-                "mode": "payment",
-                "allowed_payment_method_types": ["promptpay"],
-                "adaptive_pricing": {"enabled": False},
-                "client_reference_id": order["id"],
-                "metadata": {"minidraft_order_id": order["id"]},
-                "success_url": f"{origin}/profile",
-                "cancel_url": f"{origin}/profile",
-                "expires_at": max(order["created_at"] + 3600, int(time.time()) + 1860),
-                "line_items": [
-                    {
-                        "quantity": 1,
-                        "price_data": {
-                            "currency": "thb",
-                            "unit_amount": order["amount"],
-                            "product_data": {"name": f"MiniDraft {tier_name} · {days} days"},
-                        },
-                    }
-                ],
-            },
+            params,
             {"idempotency_key": f"minidraft-{mode_prefix}-{order['id']}"},
         )
     except stripe.InvalidRequestError as error:
