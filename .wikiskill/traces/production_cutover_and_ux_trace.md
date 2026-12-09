@@ -72,3 +72,18 @@ Distilled lessons from `CHANGELOG.md` and `docs/PRODUCTION_RELEASES.md` covering
 - PNG exports previously lost ban portraits when opened before the hero catalog loaded. The renderer now falls back to the local avatar manifest. Practice history retains valid 50% estimates, and Analysis exports reflect the selected opponents and date scope.
 - Regression checks reproduced both Checkout cancellation and session attachment orders using a mocked Stripe client. A separate browser test verified that a failed history clear preserves the saved games.
 - A Service Worker test recorded zero fetch calls across 100 warm reads of immutable assets. The previous implementation issued 100 fetch calls for the same reads.
+
+## 9. Admin Growth Counters and Release Log Split (2026-12-09, `131600b` -> `5d6d320`)
+
+- **Retiring storage freezes metrics.** Synced practice history was retired on 2026-12-07, so the admin Draft vs AI columns stopped moving. That looked like a usage drop.
+  - **Fix:** signed-in `practice_completed_18` events now increment `user_usage_daily.practice_complete_count`. Admin totals sum legacy history entries and the counter.
+  - **Lesson:** when removing a data source, check which reports read from it.
+- **Migrations are lazy.** `ensure_schema()` runs on the first DB-touching request, not at container start.
+  - **Verify:** read-only `PRAGMA table_info` after real traffic arrives.
+  - **Do not** force the migration from a second process inside the container, which can race the app.
+- **Page usage counts people, not loads.**
+  - **Gating:** `notePageView()` sends `/telemetry/page` only after the first pointer or key interaction, and dedupes per day, scope and page in `localStorage`. This keeps bots and reloads out of the unique-users-per-page counts.
+  - **Validation:** the server allow-lists pages and returns `422` for others.
+- **Ranked game definition.** A Ranked game counts once, when the board goes from empty to having a hero. Clearing the board re-arms the counter.
+- **Timestamps.** Git Bash `TZ=Asia/Bangkok date` returned UTC on this Windows host. Take Bangkok time from Python (`datetime.timezone(timedelta(hours=7))`) for changelog and release entries, and never estimate it.
+- **Release log split.** `docs/PRODUCTION_RELEASES.md` keeps only the live snapshot, VM rules and a period index. The 111 history entries moved verbatim into 14-day files under `docs/releases/`.

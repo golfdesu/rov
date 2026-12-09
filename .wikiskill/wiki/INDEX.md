@@ -3,7 +3,7 @@
 Welcome to the **WikiSkill Knowledge Base** for **RoV Pro Draft Intelligence** (`golfdesu/rov`).
 Constructed under the 3-layer **WikiSkill** institutional memory architecture (*Google Research, arXiv:2608.27454*), this directory compiles verified system architecture, non-negotiable domain invariants, H100 HPO benchmarks, combat engine physics, and production deployment lessons into cross-linked markdown pages and automated gating scripts so AI agents never repeat solved mistakes.
 
-Use the [changelog index](../../CHANGELOG.md) for development history and the [production release ledger](../../docs/PRODUCTION_RELEASES.md) for deployed behavior. The changelog points to 14-day work logs under `docs/changelog/`, from Sunday through the second Saturday in Bangkok time.
+Use the [changelog index](../../CHANGELOG.md) for development history and the [production release ledger](../../docs/PRODUCTION_RELEASES.md) for the live production snapshot. Deploy and hotfix history lives in 14-day period files under [`docs/releases/`](../../docs/releases/). The changelog points to 14-day work logs under `docs/changelog/`, from Sunday through the second Saturday in Bangkok time.
 
 ---
 
@@ -14,7 +14,7 @@ Use the [changelog index](../../CHANGELOG.md) for development history and the [p
 | [`system_architecture_and_data.md`](system_architecture_and_data.md) | **System Architecture & SSOT Data** | End-to-end map of the 130-hero dataset, screenshot provenance, `RoVDraftGNNTransformer`, FastAPI + SQLite/OAuth backend, and React 19 UI |
 | [`sota_v2_architecture_and_principles.md`](sota_v2_architecture_and_principles.md) | **SOTA v2 Architecture & Principles** | Parsimonious SOTA v2 upgrades, research foundations (R-GCN, AlphaZero/JueWuDraft, Temperature Scaling, Label Smoothing), Dual Global Ban, and anti-symmetric value head |
 | [`draft_invariants_and_pitfalls.md`](draft_invariants_and_pitfalls.md) | **Draft Invariants & Pitfalls** | Ranked matchup evidence, tournament Flex lanes, chronological picks, and dataset guardrails |
-| [`production_hyperparameters_and_hpo.md`](production_hyperparameters_and_hpo.md) | **Production Hyperparameters & HPO** | Served SOTA v2 Trial #50, verified selector metrics, and model capacity locks |
+| [`production_hyperparameters_and_hpo.md`](production_hyperparameters_and_hpo.md) | **Production Hyperparameters & HPO** | Served SOTA v2 Trial #41 (60d release-masked full refit), verified selector metrics, and model capacity locks |
 | [`erawan_hpc_playbook.md`](erawan_hpc_playbook.md) | **ERAWAN HPC & H100 Playbook** | `compute4` (`gpu-h100`) SLURM rules, `torch.compile()` ban, `GPUTensorBatcher`, and vectorized evaluation requirements |
 | [`combat_engine_and_mechanics.md`](combat_engine_and_mechanics.md) | **Combat Engine & 130x130 Matchups** | Mitigation math, stat stacking, `skill_mechanics.py` passives/overrides, 16,770 matchup duels, 235 counter-item flips, and known data gaps |
 | [`production_deployment_and_ui.md`](production_deployment_and_ui.md) | **Production Deployment & UI/UX** | ONNX serving, Ranked telemetry, account quotas, Practice state, and SQLite operations |
@@ -26,7 +26,7 @@ Use the [changelog index](../../CHANGELOG.md) for development history and the [p
 | Trace | Scope |
 | :--- | :--- |
 | [`h100_hpo_and_training_trace.md`](../traces/h100_hpo_and_training_trace.md) | Historical H100 HPO and True Pick Order experiments |
-| [`production_cutover_and_ux_trace.md`](../traces/production_cutover_and_ux_trace.md) | Distilled engineering lessons from `CHANGELOG.md` and `docs/PRODUCTION_RELEASES.md` (`981b773` -> `6fec71a`, including stochastic telemetry & `/#admin` UX) |
+| [`production_cutover_and_ux_trace.md`](../traces/production_cutover_and_ux_trace.md) | Distilled engineering lessons from `CHANGELOG.md` and `docs/PRODUCTION_RELEASES.md` (`981b773` -> `5d6d320`, including stochastic telemetry, `/#admin` UX, and the 2026-12-09 admin growth counters) |
 | [`ranked_and_adl_flex_trace.md`](../traces/ranked_and_adl_flex_trace.md) | Regression cases for Ranked matchup labels, Ranked telemetry, and Game 1 Dragon Lane Flex |
 
 ---
