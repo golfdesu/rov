@@ -61,6 +61,7 @@ type SortColumn =
   | "active_days"
   | "saved_series_games"
   | "practice_games"
+  | "rank_games"
   | "predict_calls"
   | "p_alive"
   | "last_activity"
@@ -433,6 +434,8 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
         cmp = a.saved_series_games - b.saved_series_games || a.active_days - b.active_days;
       } else if (sortBy === "practice_games") {
         cmp = a.practice_games - b.practice_games || a.active_days - b.active_days;
+      } else if (sortBy === "rank_games") {
+        cmp = (a.rank_games ?? 0) - (b.rank_games ?? 0) || a.active_days - b.active_days;
       } else if (sortBy === "predict_calls") {
         cmp = a.predict_calls - b.predict_calls || a.saved_series_games - b.saved_series_games;
       } else if (sortBy === "p_alive") {
@@ -1104,11 +1107,9 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                   { label: t("แท็บโปรไฟล์"), value: analytics.feature_usage.tabs?.profile ?? 0 },
                   { label: t("สลับฮีโร่"), value: analytics.feature_usage.tools.replace_hero },
                   { label: t("เลือกเลน"), value: analytics.feature_usage.tools.pick_lane },
-                  { label: t("ประวัติซ้อม AI"), value: analytics.feature_usage.tools.practice_history ?? 0 },
                   { label: "Global Ban", value: analytics.feature_usage.tools.global_ban ?? 0 },
                   { label: t("ปิดคำใบ้ตอนซ้อม"), value: analytics.feature_usage.tools.practice_hints_off ?? 0 },
                   { label: t("จับเวลา"), value: analytics.feature_usage.tools.timer_start },
-                  { label: t("ทบทวนเกมซ้อม"), value: analytics.feature_usage.tools.practice_review ?? 0 },
                   { label: t("ฮีโร่พูล"), value: analytics.feature_usage.tools.hero_pools ?? 0 },
                   { label: t("รายงาน PDF"), value: analytics.feature_usage.tools.scouting_pdf ?? 0 },
                   { label: t("กดเข้าแบบ Guest"), value: analytics.feature_usage.funnel?.auth_skip_guest ?? 0 },
@@ -1480,6 +1481,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                 <th className="px-3 py-2.5 text-right">{sortHeaderBtn("active_days", "วันใช้งาน")}</th>
                 <th className="px-3 py-2.5 text-right">{sortHeaderBtn("saved_series_games", "Draft (เกม)")}</th>
                 <th className="px-3 py-2.5 text-right">{sortHeaderBtn("practice_games", "vs AI (เกม)")}</th>
+                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("rank_games", "Ranked (เกม)")}</th>
                 <th className="px-3 py-2.5 text-right">{sortHeaderBtn("predict_calls", "เรียก AI")}</th>
                 <th className="px-3 py-2.5 text-right">{sortHeaderBtn("p_alive", "โอกาสกลับมาใช้")}</th>
                 <th className="px-3 py-2.5 text-center text-xs font-bold text-muted">แพ็ก / หมดอายุ</th>
@@ -1491,7 +1493,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
             <tbody className="divide-y divide-line">
               {visibleUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="px-4 py-8 text-center text-dim">
+                  <td colSpan={12} className="px-4 py-8 text-center text-dim">
                     {loading ? "กำลังโหลดรายชื่อผู้ใช้..." : "ไม่พบบัญชีที่ตรงกับตัวกรอง"}
                   </td>
                 </tr>
@@ -1545,6 +1547,11 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                       <td className="px-3 py-2.5 text-right">
                         <span className={u.practice_games > 0 ? "font-bold text-gold" : "text-dim"}>
                           {u.practice_games}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        <span className={(u.rank_games ?? 0) > 0 ? "font-bold text-gold" : "text-dim"}>
+                          {u.rank_games ?? 0}
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-right">

@@ -70,6 +70,7 @@ import { APP_NAVIGATE_EVENT, handleSpaLinkClick, navigateTo } from "./utils/navi
 import { useAppUpdateAvailable } from "./utils/pwa";
 import { FREE_RANK_POOL_LANE_LIMIT, RANK_POOL_LANE_LIMIT } from "./components/rankPoolLimits";
 import { trackTelemetryEvent } from "./utils/telemetry";
+import { notePageView } from "./utils/pageUsage";
 
 export type Tab = "draft" | "practice" | "rank" | "profile" | "plans" | "analytics" | "admin";
 export type DraftToolModal = "pools";
@@ -958,6 +959,12 @@ export function App() {
       });
     return () => ctrl.abort();
   }, [updateGuestEntered]);
+
+  // Unique per-page usage for the owner dashboard (once per day, account scope and page; interaction-gated)
+  useEffect(() => {
+    if (authLoading) return;
+    notePageView(tab, authUser?.username ?? "guest");
+  }, [authLoading, tab, authUser?.username]);
 
   // Lightweight first-party daily visit ping (at most once per UTC+7 day per browser/user,
   // gated on visible tab + first real user interaction so background/suspended tab reloads do not inflate DAU)

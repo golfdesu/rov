@@ -25,6 +25,7 @@ export type TelemetryMetricKey =
   | "tab_practice"
   | "tab_rank"
   | "rank_hide_hero"
+  | "rank_game_started"
   | "tab_analytics"
   | "tab_plans"
   | "tab_profile"

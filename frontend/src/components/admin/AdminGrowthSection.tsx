@@ -1,4 +1,4 @@
-import { Crosshair, Filter, Send, TrendingUp } from "lucide-react";
+import { Crosshair, Filter, LayoutGrid, Send, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { AdminGrowthDay, AdminGrowthResponse, AdminPromoExpiredUser } from "../../types/auth";
@@ -137,7 +137,7 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
       <details className="min-w-0 border-t border-line pt-2 lg:col-span-2">
         <summary className="min-h-8 cursor-pointer text-xs font-semibold text-muted">{t("ดูเป็นตาราง")}</summary>
         <div className="max-h-72 min-w-0 overflow-auto">
-          <table className="w-full min-w-[640px] text-right font-mono text-xs">
+          <table className="w-full min-w-[700px] text-right font-mono text-xs">
             <thead className="sticky top-0 bg-panel text-muted">
               <tr>
                 {[
@@ -150,6 +150,7 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
                   t("เล่นจบ"),
                   t("หน้าแพ็ก"),
                   "Ranked",
+                  t("เกม Ranked"),
                   t("สั่งซื้อ"),
                   t("จ่ายแล้ว"),
                   t("บาท"),
@@ -170,6 +171,7 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
                   <td className="px-2 py-1">{fmt(d.games_completed)}</td>
                   <td className="px-2 py-1">{fmt(d.plans_views)}</td>
                   <td className="px-2 py-1">{fmt(d.rank_opens)}</td>
+                  <td className="px-2 py-1">{fmt(d.rank_games ?? 0)}</td>
                   <td className="px-2 py-1">{fmt(d.orders_created)}</td>
                   <td className="px-2 py-1">{fmt(d.orders_paid)}</td>
                   <td className="px-2 py-1">{fmt(d.revenue_thb)}</td>
@@ -229,6 +231,7 @@ function FunnelPanel({ funnel }: { funnel: AdminGrowthResponse["funnel"] }) {
 function RankedPanel({ ranked }: { ranked: AdminGrowthResponse["ranked"] }) {
   const { t } = useLanguage();
   const tiles = [
+    { label: t("เกม Ranked (7 วัน)"), value: ranked.games_7d ?? 0, note: t("เริ่มนับเมื่อใส่ฮีโร่ตัวแรก") },
     { label: t("เปิด Ranked (7 วัน)"), value: ranked.opens_7d, note: t("{0} ครั้งใน 30 วัน", fmt(ranked.opens_window)) },
     { label: t("ตั้งฮีโร่ถนัดไว้"), value: ranked.pool_users, note: t("แก้ไขใน 7 วัน {0} คน", fmt(ranked.pool_users_updated_7d)) },
     { label: t("ซ่อนฮีโร่ (7 วัน)"), value: ranked.hide_hero_7d, note: t("ครั้ง") },
@@ -239,7 +242,7 @@ function RankedPanel({ ranked }: { ranked: AdminGrowthResponse["ranked"] }) {
         <Crosshair className="h-4 w-4 shrink-0 text-gold" />
         <h3 className="font-display text-sm font-bold text-ink">{t("ตัวช่วยลงแร้งก์")}</h3>
       </div>
-      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
         {tiles.map((tile) => (
           <div key={tile.label} className="min-w-0 border border-line bg-panel p-2.5">
             <div className="text-xs font-semibold text-muted">{tile.label}</div>
@@ -248,6 +251,50 @@ function RankedPanel({ ranked }: { ranked: AdminGrowthResponse["ranked"] }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+function PageUsagePanel({ usage }: { usage: NonNullable<AdminGrowthResponse["pages_7d"]> }) {
+  const { t } = useLanguage();
+  const labels: Record<string, string> = {
+    draft: t("กระดานดราฟต์"),
+    practice: t("ซ้อมดราฟต์บอท"),
+    rank: t("ตัวช่วยลงแร้งก์"),
+    analytics: t("วิเคราะห์ซ้อมทีม"),
+    plans: t("แพ็ก"),
+    profile: t("โปรไฟล์"),
+  };
+  const max = Math.max(1, ...usage.pages.map((p) => p.clients));
+  return (
+    <div className="grid min-w-0 content-start gap-2.5 border border-line bg-bg/60 p-3.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <LayoutGrid className="h-4 w-4 shrink-0 text-blue" />
+          <h3 className="font-display text-sm font-bold text-ink">{t("คนที่ใช้แต่ละหน้า (7 วันล่าสุด)")}</h3>
+        </div>
+        <span className="font-mono text-xs text-dim">{t("เครื่อง (สมาชิก)")}</span>
+      </div>
+      {usage.pages.length === 0 ? (
+        <p className="py-2 text-xs text-dim">{t("เริ่มเก็บข้อมูลหลังอัปเดตนี้ รอข้อมูลจากผู้ใช้")}</p>
+      ) : (
+        <ul className="grid min-w-0 gap-1.5">
+          {usage.pages.map((p) => (
+            <li key={p.page} className="grid min-w-0 grid-cols-[minmax(0,9rem)_minmax(0,1fr)_5.5rem] items-center gap-2 text-xs">
+              <span className="truncate text-muted" title={labels[p.page] ?? p.page}>{labels[p.page] ?? p.page}</span>
+              <span className="h-2 bg-panel-2">
+                <span className="block h-full" style={{ width: `${(p.clients / max) * 100}%`, backgroundColor: SERIES_RETURNING }} />
+              </span>
+              <span className="text-right font-mono text-ink">
+                {fmt(p.clients)} <span className="text-dim">({fmt(p.members)})</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {usage.tracked_since && (
+        <p className="text-xs text-dim">{t("นับไม่ซ้ำต่อเครื่องต่อวัน · ไม่นับแอดมิน · เริ่มเก็บ {0}", usage.tracked_since)}</p>
+      )}
     </div>
   );
 }
@@ -375,8 +422,9 @@ export function AdminGrowthSection({ growth, onComposeWinback }: AdminGrowthSect
         <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">{t("ภาพรวมการเติบโต")}</h2>
       </div>
       <TrendPanel trend={growth.trend} />
-      <div className="grid min-w-0 gap-3.5 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-3.5 lg:grid-cols-3">
         <FunnelPanel funnel={growth.funnel} />
+        {growth.pages_7d && <PageUsagePanel usage={growth.pages_7d} />}
         <RankedPanel ranked={growth.ranked} />
       </div>
       <PromoWinbackPanel promo={growth.promo_expired} onCompose={onComposeWinback} />

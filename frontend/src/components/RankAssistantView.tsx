@@ -482,6 +482,18 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
   const { position, mode, localPools } = preferences;
   const [draft, setDraft] = useState<Record<DraftSide, LaneSlots>>({ enemy: {}, ally: {} });
   const [hidden, setHidden] = useState<string[]>([]);
+  // One Ranked game = the board going from empty to its first hero; resets when the board is empty again.
+  const rankGameCountedRef = useRef(false);
+  const boardHeroCount =
+    Object.values(draft.enemy).filter(Boolean).length + Object.values(draft.ally).filter(Boolean).length;
+  useEffect(() => {
+    if (boardHeroCount === 0) {
+      rankGameCountedRef.current = false;
+    } else if (!rankGameCountedRef.current) {
+      rankGameCountedRef.current = true;
+      trackTelemetryEvent("rank_game_started");
+    }
+  }, [boardHeroCount]);
   const [picker, setPicker] = useState<RankedPicker | null>(null);
   const [poolEditorOpen, setPoolEditorOpen] = useState(false);
   const poolModeHintId = useId();

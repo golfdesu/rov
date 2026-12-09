@@ -1497,6 +1497,46 @@ def test_admin_growth_report_funnel_promo_winback_and_ranked(sandbox, monkeypatc
     assert ranked["opens_7d"] == 2
 
 
+def test_member_practice_counter_and_unique_page_usage(sandbox, monkeypatch):
+    client, _, db, admin_user = sandbox
+    monkeypatch.setattr(api.config, "admin_usernames", frozenset({USERNAME}))
+    member = db.register_user("practice_member", "test-password", display_name="Practice Member")
+    member_session = db.create_session(member.id)
+    admin_session = client.cookies.get(SESSION_COOKIE_NAME)
+
+    # Signed-in member: Draft vs AI completions feed the per-user counter; page visits dedupe per client/day/page.
+    client.cookies.set(SESSION_COOKIE_NAME, member_session)
+    assert client.post("/telemetry/event", json={"events": {"practice_completed_18": 2}}).status_code == 200
+    assert (
+        client.post("/telemetry/event", json={"events": {"practice_completed_18": 1, "tab_practice": 1}}).status_code
+        == 200
+    )
+    assert client.post("/telemetry/event", json={"events": {"rank_game_started": 2}}).status_code == 200
+    for page in ("practice", "practice", "rank"):
+        assert client.post("/telemetry/page", json={"client_id": "member-client-1", "page": page}).status_code == 200
+    assert client.post("/telemetry/page", json={"client_id": "member-client-1", "page": "admin"}).status_code == 422
+
+    # Guest completions only reach aggregate counters; guest page visits count as clients, not members.
+    client.cookies.clear()
+    assert client.post("/telemetry/event", json={"events": {"practice_completed_18": 5}}).status_code == 200
+    assert client.post("/telemetry/page", json={"client_id": "guest-client-01", "page": "practice"}).status_code == 200
+
+    # Owner traffic is excluded from page usage.
+    client.cookies.set(SESSION_COOKIE_NAME, admin_session)
+    assert client.post("/telemetry/page", json={"client_id": "owner-client-1", "page": "rank"}).status_code == 200
+
+    users = {u["username"]: u for u in client.get("/admin/users").json()["users"]}
+    assert users["practice_member"]["practice_games"] == 3
+    assert users["practice_member"]["rank_games"] == 2
+    assert users[USERNAME]["rank_games"] == 0
+
+    pages = {p["page"]: p for p in client.get("/admin/growth").json()["pages_7d"]["pages"]}
+    assert pages["practice"] == {"page": "practice", "clients": 2, "members": 1}
+    assert pages["rank"] == {"page": "rank", "clients": 1, "members": 1}
+    growth = client.get("/admin/growth").json()
+    assert growth["ranked"]["games_7d"] == 2 and growth["trend"][-1]["rank_games"] == 2
+
+
 def test_practice_history_limit_free_100_and_paid_1000(sandbox):
     client, _, db, free_user = sandbox
 

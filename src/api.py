@@ -117,6 +117,7 @@ from src.schemas import (
     InboxMessageCreate,
     InboxReadRequest,
     InboxResponse,
+    PageVisitRequest,
     PracticeHistorySyncSchema,
     PricingSurveyRequest,
     PricingSurveyResponse,
@@ -1928,14 +1929,44 @@ def record_daily_visit(
 def record_telemetry_events(
     payload: TelemetryEventRequest,
     request: Request,
+    user: AuthUser | None = Depends(get_optional_user),
 ):
-    """Record privacy-preserving aggregate feature & AI adoption telemetry."""
+    """Record privacy-preserving aggregate feature & AI adoption telemetry.
+
+    Draft vs AI completions and Ranked games from a signed-in user also feed that user's daily counters
+    (Draft vs AI replaced the retired synced practice history of 2026-12-07) for per-user admin reporting.
+    """
     client_ip = _client_ip(request)
     if not _telemetry_event_limiter.check_and_record(f"evt:{client_ip}"):
         raise HTTPException(status_code=429, detail="Too many telemetry event requests")
     if payload.events:
-        get_user_db().record_site_events(dict(payload.events))
+        db = get_user_db()
+        db.record_site_events(dict(payload.events))
+        if user is not None:
+            db.record_user_usage(
+                user.id,
+                practice_complete_delta=payload.events.get("practice_completed_18", 0),
+                rank_game_delta=payload.events.get("rank_game_started", 0),
+            )
     return TelemetryEventResponse(recorded=True)
+
+
+@app.post("/telemetry/page", response_model=DailyVisitResponse)
+def record_page_visit(
+    payload: PageVisitRequest,
+    request: Request,
+    user: AuthUser | None = Depends(get_optional_user),
+):
+    """Record one row per browser client, day and page for unique per-page usage in the owner dashboard."""
+    client_ip = _client_ip(request)
+    if not _telemetry_event_limiter.check_and_record(f"page:{client_ip}"):
+        raise HTTPException(status_code=429, detail="Too many telemetry requests")
+    visit_date = get_user_db().record_page_visit(
+        client_id=payload.client_id,
+        user_id=user.id if user is not None else None,
+        page=payload.page,
+    )
+    return DailyVisitResponse(recorded=True, visit_date=visit_date)
 
 
 @app.post("/survey/pricing", response_model=PricingSurveyResponse)

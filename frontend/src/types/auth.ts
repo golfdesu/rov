@@ -209,6 +209,7 @@ export interface AdminUserActivityItem {
   draft_step_index: number;
   last_draft_save_th?: string | null;
   practice_games: number;
+  rank_games?: number;
   last_practice_save_th?: string | null;
   predict_calls: number;
   draft_save_calls: number;
@@ -306,6 +307,7 @@ export interface AdminGrowthDay {
   games_completed: number;
   plans_views: number;
   rank_opens: number;
+  rank_games?: number;
   orders_created: number;
   orders_paid: number;
   revenue_thb: number;
@@ -351,6 +353,11 @@ export interface AdminGrowthResponse {
     opens_7d: number;
     opens_window: number;
     hide_hero_7d: number;
+    games_7d?: number;
+  };
+  pages_7d?: {
+    tracked_since: string | null;
+    pages: { page: string; clients: number; members: number }[];
   };
 }
 

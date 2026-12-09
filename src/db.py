@@ -543,6 +543,17 @@ class UserDatabase:
                     CREATE INDEX IF NOT EXISTS idx_site_events_daily_key
                         ON site_events_daily(metric_key, event_date);
 
+                    CREATE TABLE IF NOT EXISTS page_visits_daily (
+                        client_id TEXT NOT NULL,
+                        visit_date TEXT NOT NULL,
+                        page TEXT NOT NULL,
+                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        PRIMARY KEY (client_id, visit_date, page)
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_page_visits_daily_date
+                        ON page_visits_daily(visit_date, page);
+
                     CREATE TABLE IF NOT EXISTS team_memberships (
                         user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
                         owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -621,6 +632,10 @@ class UserDatabase:
                     conn.execute("ALTER TABLE daily_visits ADD COLUMN predict_count INTEGER NOT NULL DEFAULT 0")
                 if "device_type" not in visit_cols:
                     conn.execute("ALTER TABLE daily_visits ADD COLUMN device_type TEXT")
+                usage_cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(user_usage_daily)").fetchall()}
+                for column in ("practice_complete_count", "rank_game_count"):
+                    if column not in usage_cols:
+                        conn.execute(f"ALTER TABLE user_usage_daily ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL")
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at)")
                 conn.execute(
@@ -2921,6 +2936,22 @@ class UserDatabase:
                 )
         return today_str
 
+    def record_page_visit(self, *, client_id: str, user_id: int | None, page: str) -> str:
+        """Record at most one row per client_id, UTC+7 day and page for unique per-page usage."""
+        self.ensure_schema()
+        today_str = datetime.fromtimestamp(int(time.time()), timezone(timedelta(hours=7))).strftime("%Y-%m-%d")
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO page_visits_daily (client_id, visit_date, page, user_id)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(client_id, visit_date, page) DO UPDATE SET
+                    user_id = COALESCE(page_visits_daily.user_id, excluded.user_id)
+                """,
+                (client_id, today_str, page, user_id),
+            )
+        return today_str
+
     def record_site_events(self, events: dict[str, int]) -> None:
         """Batch-increment daily site_events_daily counters."""
         clean = [(str(k), int(v)) for k, v in events.items() if int(v) > 0]
@@ -3572,6 +3603,7 @@ class UserDatabase:
                 "tab_plans",
                 "tab_rank",
                 "rank_hide_hero",
+                "rank_game_started",
             )
             events: dict[str, dict[str, int]] = {d: dict.fromkeys(event_keys, 0) for d in dates}
             placeholders = ",".join("?" for _ in event_keys)
@@ -3621,6 +3653,7 @@ class UserDatabase:
                     "games_completed": events[d]["draft_completed_18"] + events[d]["practice_completed_18"],
                     "plans_views": events[d]["tab_plans"],
                     "rank_opens": events[d]["tab_rank"],
+                    "rank_games": events[d]["rank_game_started"],
                     "orders_created": orders_created.get(d, 0),
                     "orders_paid": orders_paid.get(d, 0),
                     "revenue_thb": round(revenue.get(d, 0.0), 2),
@@ -3730,6 +3763,28 @@ class UserDatabase:
                 "users": expired_users[:ADMIN_GROWTH_PROMO_LIST_LIMIT],
             }
 
+            page_usage: dict[str, dict[str, set]] = {}
+            for r in conn.execute(
+                "SELECT page, client_id, user_id FROM page_visits_daily WHERE visit_date >= ?", (week_start,)
+            ).fetchall():
+                if not not_admin(r["user_id"]):
+                    continue
+                bucket = page_usage.setdefault(str(r["page"]), {"clients": set(), "members": set()})
+                bucket["clients"].add(str(r["client_id"]))
+                if r["user_id"] is not None:
+                    bucket["members"].add(int(r["user_id"]))
+            tracked_since = conn.execute("SELECT MIN(visit_date) FROM page_visits_daily").fetchone()[0]
+            pages_7d = {
+                "tracked_since": tracked_since,
+                "pages": sorted(
+                    (
+                        {"page": page, "clients": len(b["clients"]), "members": len(b["members"])}
+                        for page, b in page_usage.items()
+                    ),
+                    key=lambda item: -item["clients"],
+                ),
+            }
+
             pool_rows = conn.execute("SELECT user_id, lanes_json, updated_at FROM user_ranked_pools").fetchall()
             week_ms = (now - 7 * 86400) * 1000  # user_ranked_pools.updated_at is in milliseconds
             pools = [
@@ -3744,6 +3799,7 @@ class UserDatabase:
                 "opens_7d": sum(events[d]["tab_rank"] for d in dates if d >= week_start),
                 "opens_window": sum(events[d]["tab_rank"] for d in dates),
                 "hide_hero_7d": sum(events[d]["rank_hide_hero"] for d in dates if d >= week_start),
+                "games_7d": sum(events[d]["rank_game_started"] for d in dates if d >= week_start),
             }
 
         return {
@@ -3752,6 +3808,7 @@ class UserDatabase:
             "funnel": funnel,
             "promo_expired": promo_expired,
             "ranked": ranked,
+            "pages_7d": pages_7d,
         }
 
     def record_user_usage(
@@ -3760,9 +3817,11 @@ class UserDatabase:
         *,
         predict_delta: int = 0,
         draft_save_delta: int = 0,
+        practice_complete_delta: int = 0,
+        rank_game_delta: int = 0,
     ) -> None:
-        """Increment daily AI prediction and draft save counters for an authenticated user."""
-        if predict_delta <= 0 and draft_save_delta <= 0:
+        """Increment daily AI prediction, draft save, Draft vs AI completion and Ranked game counters for a user."""
+        if predict_delta <= 0 and draft_save_delta <= 0 and practice_complete_delta <= 0 and rank_game_delta <= 0:
             return
         self.ensure_schema()
         now = int(time.time())
@@ -3771,14 +3830,26 @@ class UserDatabase:
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
-                INSERT INTO user_usage_daily (user_id, usage_date, predict_count, draft_save_count, last_seen_at)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO user_usage_daily
+                    (user_id, usage_date, predict_count, draft_save_count, practice_complete_count, rank_game_count,
+                     last_seen_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(user_id, usage_date) DO UPDATE SET
                     predict_count = user_usage_daily.predict_count + excluded.predict_count,
                     draft_save_count = user_usage_daily.draft_save_count + excluded.draft_save_count,
+                    practice_complete_count = user_usage_daily.practice_complete_count + excluded.practice_complete_count,
+                    rank_game_count = user_usage_daily.rank_game_count + excluded.rank_game_count,
                     last_seen_at = MAX(user_usage_daily.last_seen_at, excluded.last_seen_at)
                 """,
-                (user_id, today_str, max(0, int(predict_delta)), max(0, int(draft_save_delta)), now),
+                (
+                    user_id,
+                    today_str,
+                    max(0, int(predict_delta)),
+                    max(0, int(draft_save_delta)),
+                    max(0, int(practice_complete_delta)),
+                    max(0, int(rank_game_delta)),
+                    now,
+                ),
             )
 
     def get_admin_users_report(self) -> dict[str, Any]:
@@ -3814,7 +3885,9 @@ class UserDatabase:
                     SELECT
                         user_id,
                         COALESCE(SUM(predict_count), 0) AS predict_calls,
-                        COALESCE(SUM(draft_save_count), 0) AS draft_save_calls
+                        COALESCE(SUM(draft_save_count), 0) AS draft_save_calls,
+                        COALESCE(SUM(practice_complete_count), 0) AS practice_completed,
+                        COALESCE(SUM(rank_game_count), 0) AS rank_games
                     FROM user_usage_daily
                     GROUP BY user_id
                 ),
@@ -3866,10 +3939,13 @@ class UserDatabase:
                         COALESCE(json_array_length(json_extract(ds.payload_json, '$.seriesGames')), 0) AS saved_series_games,
                         COALESCE(CAST(json_extract(ds.payload_json, '$.stepIndex') AS INTEGER), 0) AS draft_step_index,
                         COALESCE(ds.updated_at, 0) AS draft_updated_at,
-                        COALESCE(json_array_length(json_extract(ph.payload_json, '$.entries')), 0) AS practice_games,
+                        -- legacy synced history (frozen 2026-12-07) + per-user completion counter
+                        COALESCE(json_array_length(json_extract(ph.payload_json, '$.entries')), 0)
+                            + COALESCE(ua.practice_completed, 0) AS practice_games,
                         COALESCE(ph.updated_at, 0) AS practice_updated_at,
                         COALESCE(ua.predict_calls, 0) AS predict_calls,
                         COALESCE(ua.draft_save_calls, 0) AS draft_save_calls,
+                        COALESCE(ua.rank_games, 0) AS rank_games,
                         COALESCE(sa.active_sessions, 0) AS active_sessions,
                         ps.choice AS survey_choice,
                         bp.tier AS pass_tier,
@@ -3967,6 +4043,7 @@ class UserDatabase:
                     "draft_step_index": int(r["draft_step_index"] or 0),
                     "last_draft_save_th": _fmt_epoch(int(r["draft_updated_at"] or 0), is_ms=True),
                     "practice_games": int(r["practice_games"] or 0),
+                    "rank_games": int(r["rank_games"] or 0),
                     "last_practice_save_th": _fmt_epoch(int(r["practice_updated_at"] or 0), is_ms=True),
                     "predict_calls": int(r["predict_calls"] or 0),
                     "draft_save_calls": int(r["draft_save_calls"] or 0),

@@ -701,6 +701,7 @@ class AdminUserActivitySchema(BaseModel):
     draft_step_index: int = 0
     last_draft_save_th: str | None = None
     practice_games: int = 0
+    rank_games: int = 0
     last_practice_save_th: str | None = None
     predict_calls: int = 0
     draft_save_calls: int = 0
@@ -752,6 +753,7 @@ TelemetryMetricKey = Literal[
     "tab_practice",
     "tab_rank",
     "rank_hide_hero",
+    "rank_game_started",
     "tab_analytics",
     "tab_plans",
     "tab_profile",
@@ -810,6 +812,7 @@ class AdminGrowthResponse(BaseModel):
     funnel: dict[str, Any]
     promo_expired: dict[str, Any]
     ranked: dict[str, Any]
+    pages_7d: dict[str, Any] = Field(default_factory=dict)
 
 
 class DailyVisitRequest(BaseModel):
@@ -820,6 +823,14 @@ class DailyVisitRequest(BaseModel):
 class DailyVisitResponse(BaseModel):
     recorded: bool
     visit_date: str
+
+
+TrackedPage = Literal["draft", "practice", "rank", "analytics", "plans", "profile"]
+
+
+class PageVisitRequest(BaseModel):
+    client_id: str = Field(..., min_length=8, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
+    page: TrackedPage
 
 
 class PricingSurveyRequest(BaseModel):

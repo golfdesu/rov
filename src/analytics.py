@@ -640,7 +640,10 @@ def build_statistical_analytics(conn: sqlite3.Connection, today_str: str) -> dic
             GROUP BY user_id
         ),
         usage_agg AS (
-            SELECT user_id, COALESCE(SUM(predict_count), 0) AS predict_calls
+            SELECT
+                user_id,
+                COALESCE(SUM(predict_count), 0) AS predict_calls,
+                COALESCE(SUM(practice_complete_count), 0) AS practice_completed
             FROM user_usage_daily
             GROUP BY user_id
         )
@@ -651,7 +654,8 @@ def build_statistical_analytics(conn: sqlite3.Connection, today_str: str) -> dic
             COALESCE(va.active_days, 0) AS active_days,
             COALESCE(ua.predict_calls, 0) AS predict_calls,
             COALESCE(json_array_length(json_extract(ds.payload_json, '$.seriesGames')), 0) AS draft_games,
-            COALESCE(json_array_length(json_extract(ph.payload_json, '$.entries')), 0) AS practice_games,
+            COALESCE(json_array_length(json_extract(ph.payload_json, '$.entries')), 0)
+                + COALESCE(ua.practice_completed, 0) AS practice_games,
             ps.choice AS survey_choice
         FROM users u
         LEFT JOIN visit_agg va ON va.user_id = u.id
