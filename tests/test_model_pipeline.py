@@ -844,3 +844,46 @@ def test_train_sota_ablate_half_life_and_refit_full_smoke(tmp_path):
     assert ckpt["refit_epochs"] == 1
     assert ckpt["recency_half_life"] in (45.0, 90.0)
     assert ckpt["val_loss"] > 0.0
+
+
+def test_new_hero_release_masking_and_eligible_presence():
+    """Pre-release games mask new heroes; their presence feature uses post-release games only."""
+    from datetime import date
+
+    import numpy as np
+
+    from src.hero_releases import NEW_HERO_RELEASES, game_ordinal, load_hero_release_ordinals
+    from src.train_sota_model import build_tensor_dataset, load_sota_data_and_graphs
+
+    releases = load_hero_release_ordinals()
+    assert date.fromordinal(releases["Evita"]) == date(2026, 10, 23)
+    # Legacy heroes that were merely unpicked for a while are never treated as new releases.
+    assert not {"Quillen", "D'Arcy", "Wukong", "Allain"} & set(NEW_HERO_RELEASES)
+
+    hero_names, hero_to_id, hero_features, lane_probs, priority_scores, *_, train_games, _ = load_sota_data_and_graphs(
+        recency_half_life=45.0, train_ratio=1.0
+    )
+    evita = hero_to_id["Evita"]
+    quillen = hero_to_id["Quillen"]
+
+    def without(g: dict, names: set[str]) -> bool:
+        seen = set(g["blue_picks"] + g["red_picks"] + g["blue_bans"] + g["red_bans"])
+        seen |= set(g.get("blue_global_bans") or []) | set(g.get("red_global_bans") or [])
+        return not seen & names
+
+    pre = next(g for g in train_games if game_ordinal(g) < releases["Evita"] and without(g, {"Evita", "Quillen"}))
+    post = next(g for g in train_games if game_ordinal(g) >= releases["Evita"] and without(g, {"Evita", "Quillen"}))
+    for game, evita_masked in ((pre, True), (post, False)):
+        ds = build_tensor_dataset([game], hero_to_id, lane_probs, priority_scores)
+        mask = ds.tensors[4].numpy()
+        assert mask.shape[0] == 18
+        assert bool(mask[:, evita].all()) is evita_masked
+        assert not mask[:, quillen].any()
+
+    # Presence feature (index 23 = presence / 100) reflects the post-release rate, not the archive rate.
+    post_games = [g for g in train_games if game_ordinal(g) >= releases["Evita"]]
+    raw_post_presence = sum(not without(g, {"Evita"}) for g in post_games) / len(post_games)
+    archive_presence = sum(not without(g, {"Evita"}) for g in train_games) / len(train_games)
+    assert hero_features[evita, 23] > 3 * archive_presence
+    assert abs(float(hero_features[evita, 23]) - raw_post_presence) < 0.25
+    assert np.isfinite(hero_features).all()

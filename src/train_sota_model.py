@@ -71,6 +71,7 @@ DRAFT_STEPS = [
     (17, 2, 1, 1),  # Red Pick 5
 ]
 
+from src.hero_releases import game_ordinal, load_hero_release_ordinals  # noqa: E402
 from src.league_utils import (
     LEAGUE_NAMES,
     LEAGUE_SAMPLE_WEIGHTS,
@@ -139,6 +140,10 @@ def compute_rolling_team_elo(
             ratings[rt] = re_ + k_factor * (float(1 - bw) - (1.0 - exp_b))
 
     return pre_game_elos
+
+
+# Floor for a new hero's feature denominator, as a share of total train weight (tiny debut samples).
+NEW_HERO_MIN_ELIGIBLE_SHARE = 0.08
 
 
 def _compute_match_recency_weight(
@@ -391,6 +396,11 @@ def load_sota_data_and_graphs(
         if train_games
         else datetime(2026, 1, 1).toordinal()
     )
+    # New heroes are rated only against games played after their release (see src/hero_releases.py).
+    release_ord_by_id = {
+        hero_to_id[name]: rel_ord for name, rel_ord in load_hero_release_ordinals().items() if name in hero_to_id
+    }
+    eligible_w = np.zeros(num_heroes, dtype=np.float64)
     for g in train_games:
         bw = g.get("blue_win")
         if bw not in (0, 1):
@@ -399,6 +409,11 @@ def load_sota_data_and_graphs(
         w = _compute_match_recency_weight(g, ref_train_ord, half_life_days=recency_half_life)
         w_patch = _compute_match_recency_weight(g, ref_train_ord, half_life_days=35.0, min_floor=0.03)
         total_effective_w += w
+        if release_ord_by_id:
+            g_ord = game_ordinal(g)
+            for hid, rel_ord in release_ord_by_id.items():
+                if g_ord >= rel_ord:
+                    eligible_w[hid] += w
         w_2026 = w_patch
         blue_win_mult = 1.25 if bw == 1 else 0.75
         red_win_mult = 1.25 if bw == 0 else 0.75
@@ -550,9 +565,14 @@ def load_sota_data_and_graphs(
 
         wp = float(raw_pick_counts[i])
         wb = float(ban_all_counts[i])
-        pick_rate_pct = (wp / denom_w) * 100.0
-        ban_rate_pct = (wb / denom_w) * 100.0
-        presence_pct = ((wp + wb) / denom_w) * 100.0
+        # Pre-release games would count as pros skipping a new hero: divide by post-release weight,
+        # floored so a handful of debut games cannot blow up the rates.
+        hero_denom_w = (
+            max(float(eligible_w[i]), NEW_HERO_MIN_ELIGIBLE_SHARE * denom_w, 1.0) if i in release_ord_by_id else denom_w
+        )
+        pick_rate_pct = (wp / hero_denom_w) * 100.0
+        ban_rate_pct = (wb / hero_denom_w) * 100.0
+        presence_pct = ((wp + wb) / hero_denom_w) * 100.0
         smoothed_wr_pct = ((float(hero_wins_train[i]) + 3.0) / (wp + 6.0)) * 100.0
         meta_stats = [
             pick_rate_pct / 50.0,
@@ -798,6 +818,9 @@ def build_tensor_dataset(
     partner_target_arr = np.full(total_steps, -1, dtype=np.int64)
 
     elo_to_logit = math.log(10.0) / 400.0
+    release_ord_by_id = {
+        hero_to_id[name]: rel_ord for name, rel_ord in load_hero_release_ordinals().items() if name in hero_to_id
+    }
     ref_ord = (
         max(datetime(*_parse_game_sort_key(g)[:3]).toordinal() for g, *_ in valid_games)
         if valid_games
@@ -811,6 +834,9 @@ def build_tensor_dataset(
         lg_id = encode_league_id(g.get("league", ""))
         lg_vec = [1.0 if i == lg_id else 0.0 for i in range(4)]
         recency_w = _compute_match_recency_weight(g, ref_ord, half_life_days=recency_half_life)
+        g_ord = game_ordinal(g)
+        # Heroes not yet released were unavailable, not skipped: keep them out of the softmax.
+        unreleased = [hid for hid, rel_ord in release_ord_by_id.items() if rel_ord > g_ord]
         blue_win = int(g["blue_win"])
         is_true_order = bool(g.get("is_true_order", False))
 
@@ -891,6 +917,9 @@ def build_tensor_dataset(
                     if h != -1:
                         eb_arr[row_idx, h] = 1.0
                         mask_arr[row_idx, h] = True
+
+                for h in unreleased:
+                    mask_arr[row_idx, h] = True
 
                 if action_type == 1:
                     for h in ally_gbans:

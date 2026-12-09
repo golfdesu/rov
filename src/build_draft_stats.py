@@ -1,4 +1,5 @@
 import math
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -6,7 +7,16 @@ import numpy as np
 import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:  # allow `python src/build_draft_stats.py`
+    sys.path.insert(0, str(BASE_DIR))
+
+from src.hero_releases import game_ordinal, load_hero_release_ordinals  # noqa: E402
+
 DATA_DIR = BASE_DIR / "data"
+
+
+# Prior strength (in weighted games) pulling a new hero's post-release presence toward its archive presence.
+ELIGIBLE_PRESENCE_PRIOR_GAMES = 20.0
 
 
 def get_recency_weight(year_val: int) -> float:
@@ -67,6 +77,8 @@ def main():
     co_ban_same_team = defaultdict(float)
     co_p2ban_same_team = defaultdict(float)
     total_effective_games = 0.0
+    release_ords = {name: o for name, o in load_hero_release_ordinals().items() if name in stats}
+    eligible_games = dict.fromkeys(release_ords, 0.0)
 
     for _, row in matches_df.iterrows():
         blue_win = int(row["blue_win"])
@@ -75,6 +87,11 @@ def main():
         yr = int(row["year"]) if str(row.get("year", "2025")).isdigit() else 2025
         weight = get_recency_weight(yr)
         total_effective_games += weight
+        if release_ords:
+            g_ord = game_ordinal(row)
+            for name, rel_ord in release_ords.items():
+                if g_ord >= rel_ord:
+                    eligible_games[name] += weight
 
         b_picks_by_lane = [(idx, row[c]) for idx, c in enumerate(blue_pick_cols) if row[c] in stats]
         r_picks_by_lane = [(idx, row[c]) for idx, c in enumerate(red_pick_cols) if row[c] in stats]
@@ -215,6 +232,11 @@ def main():
         wp = s["weighted_picks"]
         wb = s["weighted_bans"]
         presence_pct = (wp + wb) / total_effective_games * 100.0
+        # New heroes: presence among games played since release, shrunk toward the archive rate.
+        eligible_presence_pct = presence_pct
+        if h in eligible_games:
+            k = ELIGIBLE_PRESENCE_PRIOR_GAMES
+            eligible_presence_pct = (wp + wb + k * presence_pct / 100.0) / (eligible_games[h] + k) * 100.0
         wr = (s["wins"] / p * 100.0) if p > 0 else 50.0
         smoothed_wr = ((s["weighted_wins"] + 3.0) / (wp + 6.0)) * 100.0
         lane_counts = [s[k] for k in lane_keys]
@@ -230,6 +252,7 @@ def main():
                 "pick_rate_pct": round(wp / total_effective_games * 100.0, 2),
                 "ban_rate_pct": round(wb / total_effective_games * 100.0, 2),
                 "presence_pct": round(presence_pct, 2),
+                "eligible_presence_pct": round(eligible_presence_pct, 2),
                 "blue_picks": s["blue_picks"],
                 "red_picks": s["red_picks"],
                 "ds_lane_picks": round(s["ds_lane_picks"], 1),

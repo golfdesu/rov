@@ -79,6 +79,15 @@ See the [Ranked and ADL release trace](../traces/ranked_and_adl_flex_trace.md) f
 
 ---
 
+## 8. New-Hero Meta Dilution (`src/hero_releases.py`)
+
+- **Trap:** before its release a new hero could not be picked, but training and presence stats treated those games as pros skipping it. Evita (pro debut 2026-10-23) had only 135 post-debut games of 3,570, so her presence feature was 6.6% (#58) and she sat outside the Ranked Helper Mid top 12.
+- **Fix:** `src/hero_releases.py` lists owner-confirmed new releases (`NEW_HERO_RELEASES`: Evita, Tamyn, Flowborn (Marksman), Flowborn (Mage)); each release date is the first pick/ban/global-ban in `data/matches_draft_full.json`, never typed by hand.
+  - `build_tensor_dataset()` masks unreleased heroes (`mask_arr = True`) in pre-release games.
+  - `load_sota_data_and_graphs()` divides new heroes' pick/ban/presence rates by post-release weight `eligible_w`, floored at `NEW_HERO_MIN_ELIGIBLE_SHARE = 0.08` of total weight (full refit: Evita 51.7%, #7).
+  - `src/build_draft_stats.py` writes `eligible_presence_pct` (post-release games, shrunk toward archive presence with a 20-game prior); `src/ranked_assistant.py` prefers it (Evita Mid #7).
+- **Never** add legacy heroes that were merely unpicked for a while (Quillen, D'Arcy, Wukong, Allain): first appearance is not release.
+
 ## Related Wiki Articles
 
 - [`system_architecture_and_data.md`](system_architecture_and_data.md)

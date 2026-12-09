@@ -17,7 +17,7 @@
 - [ ] **Section 13:** Future Product & Growth Backlog (`5 / 21` completed — see below)
 - [ ] **Section 14:** Vietnam (AOG) & Taiwan (GCS) Expansion (International Stripe Payments & `vi` / `zh-TW` Localization)
 - [ ] **Section 15:** Automated Pro VOD Telemetry & Macro Extraction (Top Scoreboard OCR, Early `0:00–2:30` Minimap Rotation & Synthetic Detector)
-- [ ] **Section 16:** Next SOTA Model Retrain Checklist (Tune Recency Half-Life `45–60d` vs `90d` & Recency-Weighted `lane_probs`)
+- [x] **Section 16:** Next SOTA Model Retrain Checklist (Tune Recency Half-Life `45–60d` vs `90d` & Recency-Weighted `lane_probs` — Job 88409: `45d` won, Val Loss `2.76335` + Stage-2 Full Refit)
 - [ ] **Section 17:** Monetization & Conversion Optimization Backlog (Promo Win-Back, 7-Day Entry Pass, Core-Loop Soft Paywalls, Counter-Item Cheat Sheet)
 
 ---
@@ -282,14 +282,13 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 
 ---
 
-## 16. Next SOTA Model Retrain Checklist (Bring Up Before Any Retrain) [ ]
+## 16. Next SOTA Model Retrain Checklist (Completed in Job 88409, 2026-12-09) [x]
 
 1. **Recency Decay Half-Life Ablation (`src/train_sota_model.py`):**
    - A full pro competitive split in 2026 lasts **64–71 days** (RPL Summer/Winter `64d`, GCS `64–70d`, AOG `70–71d`, APL `31d`), so half a split is **32–35 days**.
-   - Current production SOTA v2 uses `recency_half_life = 90.0` days (`min_floor = 0.15`), which keeps older splits and 2025 games relatively heavy compared to rapid patch meta shifts (e.g., 60-day Fighter `Dragon_Lane` flex picks like `Edras`, `Maloch`, `Ryoma`).
-   - **Before the next HPC training / HPO run:** benchmark `recency_half_life` in `{45, 60, 90}` days (and avoid going below `35d` to prevent overfitting 2.64M params on too small an effective sample size) on the latest chronological validation split, comparing Val Loss, Top-1/Top-5, WinAcc, and Overfit Gap.
+   - **Completed (Job 88409):** Added `--ablate-half-life 45 60 90` + `--refit-full` in `src/train_sota_model.py`. Stage-1 chronological 85/15 validation selected **`45d` half-life**, lowering served Val Loss from `2.78369` to **`2.76335`** (`WinAcc = 57.98%`), and Stage-2 refit trained across 100% of `3,570` games (`6` epochs through `December 6, 2026`).
 2. **Recency-Weighted `lane_probs` & Flex Priors:**
-   - Apply the selected recency decay (e.g. `45–60d`) when computing `lane_probs` stored in `sota_draft_gnn_transformer.meta.npz` so emerging side-lane flex picks (such as Fighter `ADL` picks that surged in the latest 60 days) are not diluted below flex thresholds by 1–2 year old role distributions.
+   - **Completed (Job 88409):** Stage-2 full refit computed `lane_probs` with the winning `45d` recency decay across all `3,570` games and exported them into `models/sota_draft_gnn_transformer.meta.npz`.
 
 ---
 

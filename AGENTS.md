@@ -18,8 +18,8 @@ Repository: **RoV Pro Draft Intelligence** (`https://github.com/golfdesu/rov.git
 | **Curated Training Dataset** | **3,570 Games (2025–2026)** (`data/matches_training.json`). All 817 games from 2024 are strictly excluded to remove legacy meta noise; includes all 1,868 games from 2026 with 100% verified true pick order. **True Pick Order coverage = 52.3%** (1,868 / 3,570 games). |
 | **Draft Web UI** | React 19 + Vite + Tailwind 4 (`frontend/`), served by FastAPI via `frontend/dist` (dev) or `frontend/dist-prod` (`VITE_DRAFT_ONLY=true` prod); 130 square icons (`frontend/public/avatars/`), Thai canonical names, Guest/Account portal (Username/Password, Google/Discord OAuth 2.0 PKCE, `/privacy`, `logo.png`). |
 | **SOTA Architecture** | `RoVDraftGNNTransformer` (`src/train_sota_model.py`): Multi-Relational Hero GNN (`adj_copick`, `adj_synergy`, `adj_counter`, `adj_countered_by`) + Transformer + Bounded Neural Temperature Gate + Policy & Win Heads. |
-| **H100 Optuna HPO** | 80 Policy-Focused Trials on ERAWAN HPC (`best_params/sota_rov_top5_trials.json`, `configs/selected_production_params.json`, 37-dim hero features, 90d recency decay, Global Ban context). |
-| **Champion Performance** | (Selector 2026-12-06) **Served Val Loss = `2.78369`**, WinAcc = `58.21%` \| **HPO Rank #1 & Safest (Trial #50) Val = `2.78369`**, Gap = `+0.15511`, Top-1 = `23.46%`, Top-5 = `61.91%`, WinAcc = `58.21%`, `2,643,177` params (Parsimonious SOTA v2, Job 88146). Always re-quote from the selector script (Rule 12). |
+| **H100 Optuna HPO** | 80 Policy-Focused Trials on ERAWAN HPC (`best_params/sota_rov_top5_trials.json`, `configs/selected_production_params.json`, 37-dim hero features, 45d winning recency decay, Global Ban context, Stage-2 full refit). |
+| **Champion Performance** | (Selector 2026-12-09) **Served Val Loss = `2.76335`**, WinAcc = `57.98%` (45d half-life, Stage-2 Full Refit on 3,570 games through Dec 6, 2026) \| **HPO Rank #1 & Safest (Trial #41) Val = `2.78153`**, Gap = `+0.15366`, Top-1 = `24.03%`, Top-5 = `61.14%`, WinAcc = `58.12%`, `2,643,177` params (Parsimonious SOTA v2, Job 88409). Always re-quote from the selector script (Rule 12). |
 
 ---
 
