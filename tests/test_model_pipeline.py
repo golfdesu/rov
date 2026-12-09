@@ -773,3 +773,74 @@ def test_empirical_dragon_lane_flex_fighters_surface_when_carries_banned():
     assert any(r.primary_role != "Carry" for r in resp.recommendations[:5])
     assert any(h in top5_names for h in ("Ryoma", "Taara", "Maloch", "Edras", "Mina", "Murad"))
     assert "Biron" not in top5_names and "Airi" not in top5_names
+
+
+def test_load_sota_data_and_graphs_full_refit_ratio():
+    """Verify train_ratio=1.0 includes 100% of curated games up to the latest date without val holdout."""
+    import numpy as np
+
+    from src.train_sota_model import load_sota_data_and_graphs
+
+    hero_names, hero_to_id, hero_features, _, _, _, _, train_games, val_games = load_sota_data_and_graphs(
+        recency_half_life=60.0,
+        train_ratio=1.0,
+    )
+    assert len(val_games) == 0
+    assert len(train_games) == 3570
+    assert "December 6, 2026" in str(train_games[-1].get("date", ""))
+    assert hero_features.shape == (130, 37)
+    assert np.isfinite(hero_features).all()
+    evita_id = hero_to_id["Evita"]
+    assert hero_features[evita_id, 21] > 0.0 or hero_features[evita_id, 23] > 0.0
+
+
+def test_train_sota_ablate_half_life_and_refit_full_smoke(tmp_path):
+    """Verify two-stage half-life ablation + full-data refit produces a valid checkpoint."""
+    import json
+    import subprocess
+    import sys
+
+    import torch
+
+    with open("data/matches_training.json", "r", encoding="utf-8") as f:
+        all_games = json.load(f)
+    mini_games = all_games[-40:]
+    mini_dataset = tmp_path / "mini_train.json"
+    mini_dataset.write_text(json.dumps(mini_games, ensure_ascii=False), encoding="utf-8")
+    out_ckpt = tmp_path / "mini_refit.pt"
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "src/train_sota_model.py",
+            "--dataset-path",
+            str(mini_dataset),
+            "--output-model-path",
+            str(out_ckpt),
+            "--epochs",
+            "1",
+            "--batch-size",
+            "256",
+            "--d-model",
+            "32",
+            "--nhead",
+            "4",
+            "--num-layers",
+            "1",
+            "--ablate-half-life",
+            "45",
+            "90",
+            "--refit-full",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"Training failed:\n{proc.stdout}\n{proc.stderr}"
+    assert out_ckpt.exists()
+    ckpt = torch.load(out_ckpt, map_location="cpu", weights_only=False)
+    assert ckpt["refit_full"] is True
+    assert ckpt["refit_num_games"] == 40
+    assert ckpt["refit_epochs"] == 1
+    assert ckpt["recency_half_life"] in (45.0, 90.0)
+    assert ckpt["val_loss"] > 0.0

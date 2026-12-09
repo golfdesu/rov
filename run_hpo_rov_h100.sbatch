@@ -85,7 +85,7 @@ echo ""
 echo "=============================================================================="
 echo ">>> [STEP 2/3] Training Final SOTA Model with Safest Top-5 HPO Candidate..."
 echo "=============================================================================="
-python -u src/train_sota_model.py --preset h100 --use-safest
+python -u src/train_sota_model.py --preset h100 --use-safest --ablate-half-life 45 60 90 --refit-full
 
 echo ""
 echo "=============================================================================="

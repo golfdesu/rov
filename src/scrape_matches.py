@@ -189,6 +189,8 @@ TEAM_ALIASES = {
     "SECRET": "TS",
     "TEAM SECRET": "TS",
     "TS": "TS",
+    "BOOM ESPORTS VN": "BOOM",
+    "BOOM ESPORTS": "BOOM",
     "BOOM VN": "BOOM",
     "BOOM": "BOOM",
     "RRQ VN": "RRQ",
@@ -228,6 +230,34 @@ TEAM_ALIASES = {
 MANUAL_LENGTH_OVERRIDES = {
     ("Arena of Glory", "2026/Spring/Group Stage 1", "April 10, 2026 - 19:30", frozenset({"GAM", "BOX"}), 4): "21:25",
 }
+
+
+_ABBR_MONTHS = {
+    "Jan": "January",
+    "Feb": "February",
+    "Mar": "March",
+    "Apr": "April",
+    "Jun": "June",
+    "Jul": "July",
+    "Aug": "August",
+    "Sep": "September",
+    "Sept": "September",
+    "Oct": "October",
+    "Nov": "November",
+    "Dec": "December",
+}
+
+
+def normalize_match_date(raw_date: str) -> str:
+    """Expand abbreviated English month names (e.g. 'Dec 3, 2026') to full month names."""
+    s = (raw_date or "").strip()
+    if not s:
+        return ""
+    return re.sub(
+        r"^(" + "|".join(_ABBR_MONTHS.keys()) + r")\.?(?=\s+\d)",
+        lambda m: _ABBR_MONTHS[m.group(1)],
+        s,
+    )
 
 
 def normalize_team(raw_team: str) -> str:
@@ -303,7 +333,7 @@ def parse_match_block(match_wt: str, tournament_page: str, series_idx: int, norm
     bestof = int(bestof_m.group(1)) if bestof_m else 5
 
     date_m = re.search(r"\|\s*date\s*=\s*([^\n|]+)", match_wt)
-    match_date = re.sub(r"\{\{[^}]+\}\}", "", date_m.group(1)).strip() if date_m else ""
+    match_date = normalize_match_date(re.sub(r"\{\{[^}]+\}\}", "", date_m.group(1))) if date_m else ""
 
     opp1_m = re.search(r"\|\s*opponent1\s*=\s*\{\{(?:TeamOpponent|LiteralOpponent)\|([^|\n}]+)", match_wt)
     opp2_m = re.search(r"\|\s*opponent2\s*=\s*\{\{(?:TeamOpponent|LiteralOpponent)\|([^|\n}]+)", match_wt)
@@ -484,7 +514,7 @@ def format_flat_row(g: dict) -> dict:
 
 def _make_game_key(m: dict) -> tuple:
     """Build a deduplication key tolerant of minor match-time edits on Liquipedia."""
-    date_day = (m.get("date") or "").split(" - ")[0].strip()
+    date_day = normalize_match_date((m.get("date") or "").split(" - ")[0])
     return (
         m.get("league"),
         m.get("stage"),

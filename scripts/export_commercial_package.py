@@ -194,9 +194,9 @@ def build_dataframes():
     p1_tot = 0
     p2_tot = 0
     p3_tot = 0
-    p1_months = {"January", "February", "March", "April", "May"}
-    p2_months = {"June", "July", "August"}
-    p3_months = {"September", "October", "November", "December"}
+    p1_months = {"January", "Jan", "February", "Feb", "March", "Mar", "April", "Apr", "May"}
+    p2_months = {"June", "Jun", "July", "Jul", "August", "Aug"}
+    p3_months = {"September", "Sep", "Sept", "October", "Oct", "November", "Nov", "December", "Dec"}
     evita_first_idx = None
 
     duo_games = Counter()
@@ -221,10 +221,13 @@ def build_dataframes():
         if not isinstance(d_str, str):
             return datetime(2026, 1, 1), key[0], key[1]
         clean_d = d_str.split(" - ")[0].strip()
-        try:
-            dt = datetime.strptime(clean_d, "%B %d, %Y")
-        except Exception:
-            dt = datetime(2026, 1, 1)
+        dt = datetime(2026, 1, 1)
+        for fmt in ("%B %d, %Y", "%b %d, %Y"):
+            try:
+                dt = datetime.strptime(clean_d, fmt)
+                break
+            except ValueError:
+                continue
         return dt, key[0], key[1]
 
     true_order_games = sorted(true_order_games, key=parse_date_key)
@@ -1214,9 +1217,9 @@ def style_worksheet(ws, pct_cols: list[str], color_scale_cols: list[str], hero_t
 def compute_draft_split_bounds(ws_drafts) -> dict[str, int]:
     """Compute 1-based Excel row bounds and denominators for P1/P2/P3 splits and hero eligibility."""
     max_draft_row = ws_drafts.max_row
-    p1_months = {"January", "February", "March", "April", "May"}
-    p2_months = {"June", "July", "August"}
-    p3_months = {"September", "October", "November", "December"}
+    p1_months = {"January", "Jan", "February", "Feb", "March", "Mar", "April", "Apr", "May"}
+    p2_months = {"June", "Jun", "July", "Jul", "August", "Aug"}
+    p3_months = {"September", "Sep", "Sept", "October", "Oct", "November", "Nov", "December", "Dec"}
     p1_tot = 0
     p2_tot = 0
     p3_tot = 0

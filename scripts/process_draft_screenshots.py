@@ -81,7 +81,10 @@ SKIP_CONFLICT_MARGIN = 20.0
 TEAM_CODES = {
     # AOG
     "RRQ VN": "rrq",
+    "BOOM ESPORTS VN": "boom",
+    "BOOM ESPORTS": "boom",
     "BOOM VN": "boom",
+    "BOOM": "boom",
     "FL": "fpt",
     "FPT": "fpt",
     "FPT FLASH": "fpt",

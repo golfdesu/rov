@@ -64,7 +64,23 @@ def build_sample_workbook(
     ]
     evita_hits = df_drafts[pb_cols].eq("Evita").any(axis=1)
     evita_eligible = int(total_games - evita_hits.idxmax()) if evita_hits.any() else total_games
-    p1_p2_months = {"January", "February", "March", "April", "May", "June", "July", "August"}
+    p1_p2_months = {
+        "January",
+        "Jan",
+        "February",
+        "Feb",
+        "March",
+        "Mar",
+        "April",
+        "Apr",
+        "May",
+        "June",
+        "Jun",
+        "July",
+        "Jul",
+        "August",
+        "Aug",
+    }
     volkath_eligible = int(df_drafts["Date"].astype(str).str.split().str[0].isin(p1_p2_months).sum())
 
     # 2. Slice datasets for sample preview

@@ -88,7 +88,7 @@ echo "==========================================================================
 echo ">>> [STARTED] Training SOTA RoVDraftGNNTransformer (--preset h100)..."
 echo "=============================================================================="
 
-python -u src/train_sota_model.py --preset h100 --use-safest
+python -u src/train_sota_model.py --preset h100 --use-safest --ablate-half-life 45 60 90 --refit-full
 
 echo ""
 echo "=============================================================================="
