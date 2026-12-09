@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `f271728` (`main`: `60d` release-masked full-refit ONNX model, Ranked Helper comfort limits & UX pass, board pool shortcuts, PWA updates, over `80ed705`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-Su5BrXz-.js` (`252.53 kB`) + `dist-prod/assets/BillingSandbox-Eu6A7aI9.js` (`26.13 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-B77C4Y_4.js` (`60.59 kB`) + `dist-prod/assets/PracticeDraftView-D-0trAwW.js` (`30.06 kB`) + `dist-prod/assets/englishMessages-B5y_89kp.js` (`231.01 kB`) + `dist-prod/assets/index-DjbGNdbz.css` (`138.56 kB`), `favicon.svg?v=5`, `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `131600b` (`main`: owner dashboard growth trend, purchase funnel, promo win-back & Ranked usage via `GET /admin/growth`, over `f271728`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-BN6Kiok9.js` + `dist-prod/assets/BillingSandbox-Eu6A7aI9.js` (`26.13 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-B77C4Y_4.js` (`60.59 kB`) + `dist-prod/assets/PracticeDraftView-D-0trAwW.js` (`30.06 kB`) + `dist-prod/assets/englishMessages-B5y_89kp.js` (`231.01 kB`) + `dist-prod/assets/index-DjbGNdbz.css` (`138.56 kB`), `favicon.svg?v=5`, `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`76.7 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.75513`, `win_acc = 57.04%`, `Top-1 = 24.97%`, `Top-5 = 63.34%`, `60d` half-life + release-date masking + Stage-2 full refit on `3,570` games through `Dec 6, 2026`, Trial #41, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-09 13:30 (UTC+7)` |
+| **Last Updated** | `2026-12-09 19:05 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,26 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-09 19:05 (UTC+7) — Owner Dashboard Growth Trend, Purchase Funnel, Promo Win-Back & Ranked Usage (`131600b`)
+- **Pulled & Rebuilt from `main` (`131600b`, fast-forward from `f271728`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261209-r24` (`7.6M`, `PRAGMA integrity_check = ok`) inside `deploy-app-1`.
+  - Verified a clean VM tree, sparse-checkout locked at `23` paths, and no non-production directories.
+  - Pulled `131600b` and rebuilt only `deploy-app-1` via `cd ~/rov/deploy && sudo docker compose up -d --build app`. `deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` were left untouched.
+  - **Owner Dashboard (`src/db.py`, `src/api.py`, `src/schemas.py`, `frontend/src/components/admin/AdminGrowthSection.tsx`, `AdminDashboardView.tsx`, `AdminInboxComposer.tsx`):**
+    - New owner-only `GET /admin/growth` adds a 30-day trend, member funnel, expired Free Pro win-back list (prefills the inbox composer), and Ranked usage.
+    - Feature-usage bars replace the text wall; the advanced statistics are collapsed.
+    - No schema, telemetry, or model changes.
+- **Live Verification:**
+  - `/health` returns `200 {"status":"healthy","model_loaded":true}`, and `https://minidraft.app/` serves `index-BN6Kiok9.js`.
+  - Anonymous `/admin/growth` and `/admin/stats` return `404`; `/admin` (SPA shell) returns `200`.
+  - Zero error lines in `deploy-app-1` logs.
+  - `get_admin_growth_report()` on a `/tmp` snapshot of the live DB returned:
+    - funnel: `2,256` devices -> `735` active members -> `8` checkout users -> `2` paid (`628 THB`);
+    - promo: `129` expired, `46` win-back targets;
+    - Ranked: `11` comfort pools.
+- **Open Note:** `@golfdesu` is not in the VM `ROV_ADMIN_USERNAMES`, so its test checkout counts toward the funnel and the existing billing badges. Adding it is a separate, owner-approved env change.
+- **VM Sync Policy Note:** Only release commit `131600b` was pulled on the VM. This release-log commit stays off the VM.
 
 ### 📅 2026-12-09 13:30 (UTC+7) — `60d` Release-Masked Full-Refit Model, Ranked Comfort Limits, Board Pool Shortcuts & PWA Polish (`f271728`)
 - **Pulled & Rebuilt from `main` (`f271728`, fast-forward from `80ed705`):**
