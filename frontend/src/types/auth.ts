@@ -296,6 +296,64 @@ export interface UserBtydScore {
   behavior_score: number;
 }
 
+export interface AdminGrowthDay {
+  date: string;
+  dau: number;
+  new_clients: number;
+  returning_clients: number;
+  signups: number;
+  sessions_started: number;
+  games_completed: number;
+  plans_views: number;
+  rank_opens: number;
+  orders_created: number;
+  orders_paid: number;
+  revenue_thb: number;
+}
+
+export interface AdminPromoExpiredUser {
+  user_id: number;
+  username: string;
+  display_name: string;
+  claimed_at_th: string;
+  expired_at_th: string;
+  last_active_date: string | null;
+  days_since_active: number | null;
+  returned_after_expiry: boolean;
+  paid: boolean;
+  has_active_pass: boolean;
+}
+
+export interface AdminGrowthResponse {
+  generated_at_th: string;
+  trend: AdminGrowthDay[];
+  funnel: {
+    window_days: number;
+    visitor_clients: number;
+    active_members: number;
+    checkout_users: number;
+    paid_users: number;
+    revenue_thb: number;
+    plans_views: number;
+    games_completed: number;
+  };
+  promo_expired: {
+    total: number;
+    returned_after_expiry: number;
+    active_7d: number;
+    converted_paid: number;
+    win_back_targets: number;
+    users: AdminPromoExpiredUser[];
+  };
+  ranked: {
+    pool_users: number;
+    pool_users_updated_7d: number;
+    opens_7d: number;
+    opens_window: number;
+    hide_hero_7d: number;
+  };
+}
+
 export interface AdminAnalyticsResponse {
   generated_at_th: string;
   markov_retention: {

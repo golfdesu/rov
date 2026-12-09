@@ -1430,6 +1430,73 @@ def test_admin_stats_separates_admin_test_orders_and_promo_status(sandbox, monke
     )
 
 
+def test_admin_growth_report_funnel_promo_winback_and_ranked(sandbox, monkeypatch):
+    client, _, db, admin_user = sandbox
+    monkeypatch.setattr(api.config, "admin_usernames", frozenset({USERNAME}))
+    now = int(time.time())
+    expired_key = f"free_pro_{now - 2 * 86400}"
+
+    returner = db.register_user("promo_returner", "test-password", display_name="Returner")
+    gone = db.register_user("promo_gone", "test-password", display_name="Gone")
+    buyer = db.register_user("promo_buyer", "test-password", display_name="Buyer")
+    with db._connect() as conn:
+        for uid in (returner.id, gone.id, buyer.id, admin_user.id):
+            conn.execute(
+                "INSERT INTO promo_claims(user_id, promo_key, claimed_at) VALUES (?, ?, ?)",
+                (uid, expired_key, now - 9 * 86400),
+            )
+        conn.execute(
+            "INSERT INTO promo_claims(user_id, promo_key, claimed_at) VALUES (?, ?, ?)",
+            (gone.id, f"free_pro_{now + 86400}", now),
+        )
+    db.record_daily_visit(client_id="client-returner", user_id=returner.id)
+    db.record_daily_visit(client_id="client-guest-01", user_id=None)
+    db.record_daily_visit(client_id="client-owner-01", user_id=admin_user.id)
+    db.record_site_events({"tab_plans": 3, "tab_rank": 2, "draft_completed_18": 4, "practice_started": 1})
+
+    paid = db.reserve_billing_order(buyer.id, "pro", 30, 5900, ORIGIN["Origin"])
+    db.settle_billing_order(paid["id"], "cs_growth_paid", 5900, "pi_growth_paid")
+    db.reserve_billing_order(returner.id, "pro", 7, 1900, ORIGIN["Origin"])
+    owner_order = db.reserve_billing_order(admin_user.id, "pro", 30, 5900, ORIGIN["Origin"])
+    db.settle_billing_order(owner_order["id"], "cs_growth_owner", 5900, "pi_growth_owner")
+    db.save_user_ranked_pool(returner.id, "Mid", "boost", {"Mid": ["Tulen"]})
+    db.save_user_ranked_pool(gone.id, "Mid", "boost", {})
+
+    guest = TestClient(api.app, base_url="http://localhost:8000")
+    assert guest.get("/admin/growth").status_code == 404
+
+    res = client.get("/admin/growth")
+    assert res.status_code == 200
+    body = res.json()
+
+    assert len(body["trend"]) == 30
+    today = body["trend"][-1]
+    assert today["dau"] == 3 and today["new_clients"] == 3
+    assert today["plans_views"] == 3 and today["rank_opens"] == 2
+    assert today["games_completed"] == 4 and today["sessions_started"] == 1
+    assert today["orders_created"] == 2 and today["orders_paid"] == 1 and today["revenue_thb"] == 59.0
+
+    funnel = body["funnel"]
+    assert funnel["visitor_clients"] == 3
+    assert funnel["active_members"] == 1  # owner visit excluded
+    assert funnel["checkout_users"] == 2 and funnel["paid_users"] == 1 and funnel["revenue_thb"] == 59.0
+
+    promo = body["promo_expired"]
+    by_name = {u["username"]: u for u in promo["users"]}
+    assert set(by_name) == {"promo_returner", "promo_gone", "promo_buyer"}  # owner and unexpired claim excluded
+    assert by_name["promo_returner"]["returned_after_expiry"] is True
+    assert by_name["promo_returner"]["days_since_active"] == 0
+    assert by_name["promo_gone"]["last_active_date"] is None
+    assert by_name["promo_buyer"]["paid"] is True and by_name["promo_buyer"]["has_active_pass"] is True
+    assert promo["total"] == 3 and promo["converted_paid"] == 1
+    assert promo["win_back_targets"] == 1
+    assert promo["users"][0]["username"] == "promo_returner"
+
+    ranked = body["ranked"]
+    assert ranked["pool_users"] == 1 and ranked["pool_users_updated_7d"] == 1
+    assert ranked["opens_7d"] == 2
+
+
 def test_practice_history_limit_free_100_and_paid_1000(sandbox):
     client, _, db, free_user = sandbox
 

@@ -27,6 +27,8 @@ USERNAME_RE = re.compile(r"^[a-zA-Z0-9_.-]{3,32}$")
 SESSION_COOKIE_NAME = "rov_session"
 SESSION_TTL_SECONDS = 30 * 24 * 60 * 60  # 30 days (> 15-day open window)
 MAX_USERS_DEFAULT = 2000
+ADMIN_GROWTH_WINDOW_DAYS = 30
+ADMIN_GROWTH_PROMO_LIST_LIMIT = 300
 DISPLAY_NAME_FREE_CHANGES = 3
 DISPLAY_NAME_COOLDOWN_SECONDS = 14 * 24 * 60 * 60
 GROUP_CAPACITY = {"duo": 2, "team_pro": 5}
@@ -3513,6 +3515,243 @@ class UserDatabase:
                 "d1_pct": d1_pct,
                 "daily_breakdown": daily_breakdown,
             },
+        }
+
+    def get_admin_growth_report(
+        self, admin_usernames: frozenset[str] = frozenset(), days: int = ADMIN_GROWTH_WINDOW_DAYS
+    ) -> dict[str, Any]:
+        """Daily trend, member conversion funnel, expired-promo win-back list and Ranked usage (owners excluded)."""
+        self.ensure_schema()
+        admin_set = {u.strip().lower() for u in admin_usernames if u and u.strip()}
+        now = int(time.time())
+        tz_th = timezone(timedelta(hours=7))
+        now_dt = datetime.fromtimestamp(now, tz_th)
+        dates = [(now_dt - timedelta(days=offset)).strftime("%Y-%m-%d") for offset in range(days - 1, -1, -1)]
+        start_date = dates[0]
+        start_ts = int(datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=tz_th).timestamp())
+        week_start = dates[-7] if len(dates) >= 7 else start_date
+
+        def bkk_date(column: str) -> str:
+            return f"date({column}, 'unixepoch', '+7 hours')"
+
+        with self._connect() as conn:
+            admin_ids = {
+                int(r["id"])
+                for r in conn.execute("SELECT id, username FROM users").fetchall()
+                if str(r["username"]).lower() in admin_set
+            }
+
+            def not_admin(user_id: Any) -> bool:
+                return user_id is None or int(user_id) not in admin_ids
+
+            visits: dict[str, dict[str, int]] = {d: {"dau": 0, "new": 0} for d in dates}
+            for r in conn.execute(
+                """
+                SELECT visit_date, COUNT(*) AS dau,
+                       SUM(CASE WHEN first_seen_date = visit_date THEN 1 ELSE 0 END) AS new_clients
+                FROM daily_visits WHERE visit_date >= ? GROUP BY visit_date
+                """,
+                (start_date,),
+            ).fetchall():
+                if r["visit_date"] in visits:
+                    visits[r["visit_date"]] = {"dau": int(r["dau"]), "new": int(r["new_clients"] or 0)}
+
+            signups: dict[str, int] = {}
+            for r in conn.execute(
+                f"SELECT {bkk_date('created_at')} AS d, id FROM users WHERE created_at >= ?",
+                (start_ts,),
+            ).fetchall():
+                if not_admin(r["id"]):
+                    signups[r["d"]] = signups.get(r["d"], 0) + 1
+
+            event_keys = (
+                "draft_started",
+                "practice_started",
+                "draft_completed_18",
+                "practice_completed_18",
+                "tab_plans",
+                "tab_rank",
+                "rank_hide_hero",
+            )
+            events: dict[str, dict[str, int]] = {d: dict.fromkeys(event_keys, 0) for d in dates}
+            placeholders = ",".join("?" for _ in event_keys)
+            for r in conn.execute(
+                f"""
+                SELECT event_date, metric_key, count FROM site_events_daily
+                WHERE event_date >= ? AND metric_key IN ({placeholders})
+                """,
+                (start_date, *event_keys),
+            ).fetchall():
+                if r["event_date"] in events:
+                    events[r["event_date"]][r["metric_key"]] = int(r["count"])
+
+            orders_created: dict[str, int] = {}
+            orders_paid: dict[str, int] = {}
+            revenue: dict[str, float] = {}
+            checkout_users: set[int] = set()
+            paid_users: set[int] = set()
+            for r in conn.execute(
+                f"""
+                SELECT user_id, status, amount,
+                       {bkk_date("created_at")} AS created_d,
+                       CASE WHEN paid_at IS NOT NULL THEN {bkk_date("paid_at")} END AS paid_d,
+                       created_at, paid_at
+                FROM billing_orders WHERE created_at >= ? OR paid_at >= ?
+                """,
+                (start_ts, start_ts),
+            ).fetchall():
+                if not not_admin(r["user_id"]):
+                    continue
+                if int(r["created_at"]) >= start_ts:
+                    orders_created[r["created_d"]] = orders_created.get(r["created_d"], 0) + 1
+                    checkout_users.add(int(r["user_id"]))
+                if r["status"] == "paid" and r["paid_at"] and int(r["paid_at"]) >= start_ts:
+                    orders_paid[r["paid_d"]] = orders_paid.get(r["paid_d"], 0) + 1
+                    revenue[r["paid_d"]] = revenue.get(r["paid_d"], 0.0) + int(r["amount"] or 0) / 100.0
+                    paid_users.add(int(r["user_id"]))
+
+            trend = [
+                {
+                    "date": d,
+                    "dau": visits[d]["dau"],
+                    "new_clients": visits[d]["new"],
+                    "returning_clients": max(0, visits[d]["dau"] - visits[d]["new"]),
+                    "signups": signups.get(d, 0),
+                    "sessions_started": events[d]["draft_started"] + events[d]["practice_started"],
+                    "games_completed": events[d]["draft_completed_18"] + events[d]["practice_completed_18"],
+                    "plans_views": events[d]["tab_plans"],
+                    "rank_opens": events[d]["tab_rank"],
+                    "orders_created": orders_created.get(d, 0),
+                    "orders_paid": orders_paid.get(d, 0),
+                    "revenue_thb": round(revenue.get(d, 0.0), 2),
+                }
+                for d in dates
+            ]
+
+            visitor_clients = int(
+                conn.execute(
+                    "SELECT COUNT(DISTINCT client_id) FROM daily_visits WHERE visit_date >= ?", (start_date,)
+                ).fetchone()[0]
+            )
+            active_members = {
+                int(r["user_id"])
+                for r in conn.execute(
+                    """
+                    SELECT user_id FROM daily_visits WHERE visit_date >= ? AND user_id IS NOT NULL
+                    UNION
+                    SELECT user_id FROM user_usage_daily WHERE usage_date >= ?
+                    """,
+                    (start_date, start_date),
+                ).fetchall()
+                if not_admin(r["user_id"])
+            }
+            funnel = {
+                "window_days": days,
+                "visitor_clients": visitor_clients,
+                "active_members": len(active_members),
+                "checkout_users": len(checkout_users),
+                "paid_users": len(paid_users),
+                "revenue_thb": round(sum(revenue.values()), 2),
+                "plans_views": sum(t["plans_views"] for t in trend),
+                "games_completed": sum(t["games_completed"] for t in trend),
+            }
+
+            last_active: dict[int, str] = {}
+            for r in conn.execute(
+                """
+                SELECT user_id, MAX(d) AS last_d FROM (
+                    SELECT user_id, visit_date AS d FROM daily_visits WHERE user_id IS NOT NULL
+                    UNION ALL
+                    SELECT user_id, usage_date AS d FROM user_usage_daily
+                ) GROUP BY user_id
+                """
+            ).fetchall():
+                last_active[int(r["user_id"])] = str(r["last_d"])
+            paid_ever = {
+                int(r["user_id"])
+                for r in conn.execute("SELECT DISTINCT user_id FROM billing_orders WHERE status = 'paid'").fetchall()
+            }
+            active_pass = {
+                int(r["user_id"])
+                for r in conn.execute("SELECT user_id FROM billing_passes WHERE expires_at > ?", (now,)).fetchall()
+            }
+
+            expired_users: list[dict[str, Any]] = []
+            for r in conn.execute(
+                """
+                SELECT pc.user_id, pc.promo_key, pc.claimed_at, u.username, u.display_name
+                FROM promo_claims pc JOIN users u ON u.id = pc.user_id
+                WHERE pc.promo_key LIKE 'free_pro_%'
+                """
+            ).fetchall():
+                uid = int(r["user_id"])
+                suffix = str(r["promo_key"]).removeprefix("free_pro_")
+                if not suffix.isdigit() or int(suffix) > now or not not_admin(uid):
+                    continue
+                expired_at = datetime.fromtimestamp(int(suffix), tz_th)
+                last_d = last_active.get(uid)
+                days_since = (now_dt.date() - datetime.strptime(last_d, "%Y-%m-%d").date()).days if last_d else None
+                expired_users.append(
+                    {
+                        "user_id": uid,
+                        "username": str(r["username"]),
+                        "display_name": str(r["display_name"]),
+                        "claimed_at_th": datetime.fromtimestamp(int(r["claimed_at"]), tz_th).strftime("%Y-%m-%d"),
+                        "expired_at_th": expired_at.strftime("%Y-%m-%d"),
+                        "last_active_date": last_d,
+                        "days_since_active": days_since,
+                        "returned_after_expiry": bool(last_d and last_d >= expired_at.strftime("%Y-%m-%d")),
+                        "paid": uid in paid_ever,
+                        "has_active_pass": uid in active_pass,
+                    }
+                )
+            expired_users.sort(
+                key=lambda u: (
+                    u["paid"] or u["has_active_pass"],
+                    u["days_since_active"] is None,
+                    u["days_since_active"] or 0,
+                )
+            )
+            promo_expired = {
+                "total": len(expired_users),
+                "returned_after_expiry": sum(1 for u in expired_users if u["returned_after_expiry"]),
+                "active_7d": sum(
+                    1 for u in expired_users if u["days_since_active"] is not None and u["days_since_active"] < 7
+                ),
+                "converted_paid": sum(1 for u in expired_users if u["paid"]),
+                "win_back_targets": sum(
+                    1
+                    for u in expired_users
+                    if not u["paid"]
+                    and not u["has_active_pass"]
+                    and u["days_since_active"] is not None
+                    and u["days_since_active"] < 7
+                ),
+                "users": expired_users[:ADMIN_GROWTH_PROMO_LIST_LIMIT],
+            }
+
+            pool_rows = conn.execute("SELECT user_id, lanes_json, updated_at FROM user_ranked_pools").fetchall()
+            week_ms = (now - 7 * 86400) * 1000  # user_ranked_pools.updated_at is in milliseconds
+            pools = [
+                r
+                for r in pool_rows
+                if not_admin(r["user_id"])
+                and any(isinstance(v, list) and v for v in (_safe_json_loads(str(r["lanes_json"])) or {}).values())
+            ]
+            ranked = {
+                "pool_users": len(pools),
+                "pool_users_updated_7d": sum(1 for r in pools if int(r["updated_at"] or 0) >= week_ms),
+                "opens_7d": sum(events[d]["tab_rank"] for d in dates if d >= week_start),
+                "opens_window": sum(events[d]["tab_rank"] for d in dates),
+                "hide_hero_7d": sum(events[d]["rank_hide_hero"] for d in dates if d >= week_start),
+            }
+
+        return {
+            "generated_at_th": now_dt.strftime("%Y-%m-%d %H:%M:%S"),
+            "trend": trend,
+            "funnel": funnel,
+            "promo_expired": promo_expired,
+            "ranked": ranked,
         }
 
     def record_user_usage(

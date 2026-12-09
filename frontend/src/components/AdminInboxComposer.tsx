@@ -9,8 +9,17 @@ interface ReplyTarget {
   username: string;
 }
 
+export interface InboxComposerPreset {
+  username: string;
+  category: InboxCategory;
+  title: string;
+  body: string;
+}
+
 interface AdminInboxComposerProps {
   reply?: ReplyTarget;
+  /** Prefills a personal message (remount with a new key to apply another preset). */
+  preset?: InboxComposerPreset;
   onCancel?: () => void;
   onSent: (item: SentInboxMessage) => void;
 }
@@ -19,13 +28,13 @@ const FIELD_CLASS = "min-h-9 w-full min-w-0 border border-line-strong bg-bg px-2
 const GLOBAL_CATEGORIES: InboxCategory[] = ["update", "promo", "billing"];
 const PERSONAL_CATEGORIES: InboxCategory[] = ["direct", ...GLOBAL_CATEGORIES];
 
-export function AdminInboxComposer({ reply, onCancel, onSent }: AdminInboxComposerProps) {
+export function AdminInboxComposer({ reply, preset, onCancel, onSent }: AdminInboxComposerProps) {
   const { t } = useLanguage();
-  const [mode, setMode] = useState<"global" | "personal">(reply ? "personal" : "global");
-  const [username, setUsername] = useState("");
-  const [category, setCategory] = useState<InboxCategory>(reply ? "direct" : "update");
-  const [title, setTitle] = useState(() => reply ? t("ตอบกลับความคิดเห็น") : "");
-  const [body, setBody] = useState("");
+  const [mode, setMode] = useState<"global" | "personal">(reply || preset ? "personal" : "global");
+  const [username, setUsername] = useState(preset?.username ?? "");
+  const [category, setCategory] = useState<InboxCategory>(preset?.category ?? (reply ? "direct" : "update"));
+  const [title, setTitle] = useState(() => preset?.title ?? (reply ? t("ตอบกลับความคิดเห็น") : ""));
+  const [body, setBody] = useState(preset?.body ?? "");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<"sent" | "failed" | "missing" | null>(null);
 

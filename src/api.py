@@ -85,6 +85,7 @@ from src.sample_analytics import get_sample_analytics
 from src.schemas import (
     AdminAnalyticsResponse,
     AdminFeedbackResponse,
+    AdminGrowthResponse,
     AdminInboxMessageSchema,
     AdminStatsResponse,
     AdminUsersResponse,
@@ -2241,6 +2242,13 @@ def get_admin_analytics(user: AuthUser | None = Depends(get_optional_user)):
     if user is None or not config.is_admin_username(user.username):
         raise HTTPException(status_code=404, detail="Not Found")
     return AdminAnalyticsResponse.model_validate(get_user_db().get_admin_statistical_analytics())
+
+
+@app.get("/admin/growth", response_model=AdminGrowthResponse)
+def get_admin_growth(_admin: AuthUser = Depends(get_admin_user)):
+    """Owner-only 30-day trend, conversion funnel, expired-promo win-back list and Ranked usage."""
+    report = get_user_db().get_admin_growth_report(admin_usernames=frozenset(config.admin_usernames))
+    return AdminGrowthResponse.model_validate(report)
 
 
 def _coach_daily_limit(db: UserDatabase, user: AuthUser) -> int:

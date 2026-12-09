@@ -802,6 +802,16 @@ class AdminAnalyticsResponse(BaseModel):
     user_btyd_scores: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
 
+class AdminGrowthResponse(BaseModel):
+    """Owner growth report: daily trend, member funnel, expired-promo win-back list and Ranked usage."""
+
+    generated_at_th: str
+    trend: list[dict[str, Any]]
+    funnel: dict[str, Any]
+    promo_expired: dict[str, Any]
+    ranked: dict[str, Any]
+
+
 class DailyVisitRequest(BaseModel):
     client_id: str = Field(..., min_length=8, max_length=64, pattern=r"^[a-zA-Z0-9_-]+$")
     device_type: Literal["mobile", "desktop"] | None = None
