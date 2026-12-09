@@ -136,4 +136,4 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
 
 - [`system_architecture_and_data.md`](system_architecture_and_data.md)
 - [`../traces/production_cutover_and_ux_trace.md`](../traces/production_cutover_and_ux_trace.md)
-- [`../../docs/PRODUCTION_RELEASES.md`](../../docs/PRODUCTION_RELEASES.md)
+- [`../../docs/PRODUCTION_RELEASES.md`](../../docs/PRODUCTION_RELEASES.md) (live snapshot and index; deploy history lives in [`../../docs/releases/`](../../docs/releases/))

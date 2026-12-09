@@ -37,7 +37,7 @@ Every AI agent (including fast models like `3.8flash`) MUST strictly obey these 
 8. **Combat Calculator (`src/combat_calculator.py`)**: Mitigation is `600 / (600 + max(0, (def - flat_pierce) * (1 - pct_pierce)))`; only `ENCHANTMENT_EFFECTS` entries affect stats (never invent unverified values); base attack speed assumes `BASE_ATTACKS_PER_SEC = 1.0`.
 9. **Changelog, Production Log, WikiSkill & English Docs**:
    - Start at the [changelog index](CHANGELOG.md) and read at least the three latest entries before starting. Before finishing, prepend an English entry to its Bangkok date group in the matching `docs/changelog/YYYY-MM-DD.md` file. Use the index's 14-day Sunday-to-Saturday cadence and update the index when a new period starts.
-   - Before touching/deploying to `20.2.210.230` / `minidraft.app`, read `docs/PRODUCTION_RELEASES.md` and update it on release/hotfix; **never** run `git pull` on the VM for docs/wiki/tests/scripts-only commits.
+   - Before touching/deploying to `20.2.210.230` / `minidraft.app`, read `docs/PRODUCTION_RELEASES.md` (live snapshot, VM rules, period index) and on release/hotfix update its snapshot and prepend the entry to the matching 14-day period file in `docs/releases/`; **never** run `git pull` on the VM for docs/wiki/tests/scripts-only commits.
    - Update `.wikiskill/wiki/` (and `.wikiskill/traces/` for major changes) when adding modules/tables/views; sync metrics via `python scripts/sync_metadata.py` and verify via `python .wikiskill/skills/scripts/preflight_check.py`.
    - **STRICT English Requirement**: All markdown docs, `CHANGELOG.md`, `docs/PRODUCTION_RELEASES.md`, and `SKILL.md` MUST be strictly in English.
 10. **Off-Limits Folder (`data/vod_analytics/`)**: **NEVER** read, modify, delete, move, tidy, or propose work in `data/vod_analytics/` unless explicitly requested by the user in the current session.
@@ -66,7 +66,7 @@ Every AI agent (including fast models like `3.8flash`) MUST strictly obey these 
 | :--- | :--- |
 | `AGENTS.md` / `frontend/AGENTS.md` / `DESIGN.md` | Root and scoped agent rules, UI design spec |
 | `CHANGELOG.md` / `docs/changelog/` | Changelog index and 14-day work logs |
-| `docs/PRODUCTION_RELEASES.md` / `docs/ARCHITECTURE_MAP.md` | Prod state & VM hotfix ledger; full file map |
+| `docs/PRODUCTION_RELEASES.md` / `docs/releases/` / `docs/ARCHITECTURE_MAP.md` | Prod state, VM rules & release index; 14-day deploy/hotfix logs; full file map |
 | `.agents/skills/` (mirrored to `.claude/skills/`) | 11 skills: `rov-data-guardian`, `hpo-parsimony-selector`, `erawan-hpc-ops`, `rov-draft-serving`, `draft-screenshot-reader`, `security-audit`, `frontend-e2e-inspector`, `moba-meta-intel`, `regression-guard`, `arch-perf-auditor`, `full-stack-bugfix-optimizer` |
 | `.wikiskill/` | LLM Wiki (`wiki/INDEX.md`, `traces/`, `skills/scripts/`) |
 | `src/` | FastAPI (`api.py`, `db.py`, `schemas.py`, `config.py`), Predictor/MCTS (`predictor.py`, `search/draft_mcts.py`), Combat Engine (`combat_calculator.py`, `skill_mechanics.py`), Trainer/HPO (`train_sota_model.py`, `hpo_sota_optuna.py`), scrapers/builders |
