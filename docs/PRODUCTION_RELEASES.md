@@ -18,7 +18,7 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Active Frontend Bundle** | `dist-prod/assets/index-BN6Kiok9.js` + `dist-prod/assets/BillingSandbox-Eu6A7aI9.js` (`26.13 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-B77C4Y_4.js` (`60.59 kB`) + `dist-prod/assets/PracticeDraftView-D-0trAwW.js` (`30.06 kB`) + `dist-prod/assets/englishMessages-B5y_89kp.js` (`231.01 kB`) + `dist-prod/assets/index-DjbGNdbz.css` (`138.56 kB`), `favicon.svg?v=5`, `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`76.7 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.75513`, `win_acc = 57.04%`, `Top-1 = 24.97%`, `Top-5 = 63.34%`, `60d` half-life + release-date masking + Stage-2 full refit on `3,570` games through `Dec 6, 2026`, Trial #41, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-09 18:41 (UTC+7)` |
+| **Last Updated** | `2026-12-09 11:47 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,17 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-09 11:47 (UTC+7) — Data Op: Free Pro Win-Back Inbox Messages to 45 Users (no code change, still `131600b`)
+- **Action:**
+  - Owner-approved one-off script piped via `docker exec -i deploy-app-1 python -`. Nothing was copied onto the VM.
+  - Sent one personal `promo` inbox message from `@chayanin5392` to each of the `45` users in the dashboard's "worth contacting" group: Free Pro expired, active within 7 days, not paid, and no active pass.
+  - Recipients were selected via `get_admin_growth_report()`. Messages were sent with `create_inbox_message()`.
+  - Title: `Pro ฟรีหมดแล้ว ใช้ต่อได้ในราคาเริ่มต้น 19 บาท`.
+- **Verification:**
+  - The dry run reported `targets=45`; the live run reported `sent=45`.
+  - A post-run dry run reported `already_sent=45` and `to_send=0`. The script skips users who already received this title, so reruns do not duplicate.
+- **Rollback:** individual messages can be deleted from `/admin` (`DELETE /admin/inbox/messages/{id}`).
 
 ### 📅 2026-12-09 18:41 (UTC+7) — Config: Add `@golfdesu` to `ROV_ADMIN_USERNAMES` (no code change, still `131600b`)
 - **Change:**
