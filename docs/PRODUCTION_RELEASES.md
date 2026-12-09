@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `80ed705` (`main`: selectable Lv.4/10/15 opponent, on-board counter lists & clearer `/rank` labels, over `44a0d03`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-BOntIQrG.js` (`248.90 kB`) + `dist-prod/assets/BillingSandbox-Be7RmK0M.js` (`26.03 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-BLKrJOgD.js` (`49.49 kB`) + `dist-prod/assets/PracticeDraftView-m1bFj4zK.js` (`30.09 kB`) + `dist-prod/assets/englishMessages-CiS7nW5C.js` (`228.80 kB`) + `dist-prod/assets/index-YqLRpMN6.css` (`138.35 kB`), `favicon.svg?v=5`, `sw.js` (`minidraft-static-v3`), `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `f271728` (`main`: `60d` release-masked full-refit ONNX model, Ranked Helper comfort limits & UX pass, board pool shortcuts, PWA updates, over `80ed705`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-Su5BrXz-.js` (`252.53 kB`) + `dist-prod/assets/BillingSandbox-Eu6A7aI9.js` (`26.13 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-B77C4Y_4.js` (`60.59 kB`) + `dist-prod/assets/PracticeDraftView-D-0trAwW.js` (`30.06 kB`) + `dist-prod/assets/englishMessages-B5y_89kp.js` (`231.01 kB`) + `dist-prod/assets/index-DjbGNdbz.css` (`138.56 kB`), `favicon.svg?v=5`, `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
-| **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`73.9 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.78369`, `win_acc = 58.21%`, Trial #50, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-09 00:28 (UTC+7)` |
+| **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`76.7 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.75513`, `win_acc = 57.04%`, `Top-1 = 24.97%`, `Top-5 = 63.34%`, `60d` half-life + release-date masking + Stage-2 full refit on `3,570` games through `Dec 6, 2026`, Trial #41, Parsimonious SOTA v2) |
+| **Last Updated** | `2026-12-09 13:30 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,14 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-09 13:30 (UTC+7) — `60d` Release-Masked Full-Refit Model, Ranked Comfort Limits, Board Pool Shortcuts & PWA Polish (`f271728`)
+- **Pulled & Rebuilt from `main` (`f271728`, fast-forward from `80ed705`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261209-r23` (`7.3M`) inside `deploy-app-1`, verified a clean tree and VM sparse-checkout locked at `23` paths, pulled `f271728`, and rebuilt only `deploy-app-1` via `cd /home/azureuser/rov/deploy && sudo docker compose up -d --build app` (`deploy-caddy-1`, `rov-cloudflared`, and `deploy_rov_db_data` left untouched).
+  - **SOTA Model & Meta Data (`models/sota_draft_gnn_transformer.onnx`, `.meta.npz`, `data/hero_draft_stats.csv`, `data/matches_training.json`):** Shipped `60d` release-masked Stage-2 full-refit ONNX model (`3,570` games through `Dec 6, 2026`, `Val Loss = 2.75513`, `Top-5 = 63.34%`, Trial #41), normalized AIC `Dec` dates and `BOOM` team code, and `eligible_presence_pct` for Ranked Helper (`Evita` promoted to `#5` Mid).
+  - **Ranked Helper, Hero Pools & UX/PWA (`src/api.py`, `src/db.py`, `src/ranked_assistant.py`, `src/schemas.py`, `frontend/`):** Added `RankComfortPoolModal.tsx` (`rankPoolLimits.ts`: Free `5`/lane, Pro `10`/lane), `POOL: LOW/HIGH/OFF` cycle button, free hide allowance (`FREE_RANK_HIDE_ALLOWANCE = 2`), board `Pool ✓` / `+ Pool` team shortcuts (`DraftBoardView.tsx`, `HeroPoolsModal.tsx`, `ScoreBar.tsx`), `ทางลัด` drawer section (`MobileNavDrawer.tsx`), and SW/PWA updates (`sw.js`, `pwa.ts`).
+- **Live Verification:** `deploy-app-1` healthy (`200 {"status":"healthy","model_loaded":true}`), `https://minidraft.app/` (`200`) serves `index-Su5BrXz-.js` & `index-DjbGNdbz.css`; `POST /predict` (AIC Mid-open P1) returns `#1 Billow (14.06%)`, `#2 Evita (12.4%)`; anonymous `POST /predict/ranked` (Mid) returns `#1 Rouie`, `#2 Lorion`, `#3 Zata`, `#4–#6` locked (`__PRO_LOCKED_n__`) with zero `power_curve`/`enemy_matchups` leak, and hide allowance (`2` promotes `['Zata', 'Annette', 'Evita']`, `3` yields `__PRO_LOCKED_3__`).
+- **VM Sync Policy Note:** Only production release commit `f271728` was pulled on the VM; this release-log/changelog commit stays off the VM.
 
 ### 📅 2026-12-09 00:28 (UTC+7) — Selectable Lv.4/10/15 Opponent, On-Board Counter Lists & Clearer `/rank` Labels (`80ed705`)
 - **Pulled & Rebuilt from `main` (`80ed705`, fast-forward from `44a0d03`):**
