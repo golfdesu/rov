@@ -1,7 +1,8 @@
-import { EyeOff, Lock, Plus, RotateCcw, X } from "lucide-react";
+import { EyeOff, Lock, Plus, RotateCcw, Users, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { getRankedPool, predictRanked, type RankedPoolMode, type RankedPrediction, type RankedReason, type RankedRecommendation, saveRankedPool } from "../api/ranked";
+import { ApiError } from "../api/client";
+import { getRankedPool, predictRanked, type RankedPoolMode, type RankedPoolPayload, type RankedPrediction, type RankedReason, type RankedRecommendation, saveRankedPool } from "../api/ranked";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
@@ -13,9 +14,20 @@ import { trackTelemetryEvent } from "../utils/telemetry";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { Modal } from "./Modal";
+import { RankComfortPoolModal, type RankComfortLanes, RANK_POOL_LANE_LIMIT } from "./RankComfortPoolModal";
 import { RankedHeroPickerPanel, RankedHeroPickerSheet, type RankedPickerSide } from "./RankedHeroPickerSheet";
 
 const MAX_HIDDEN = 40;
+// Mirrors FREE_RANK_HIDE_ALLOWANCE in src/api.py: free hides that still promote the next pick.
+const POOL_LOAD_TIMEOUT_MS = 8000;
+
+function staleRankedPool(error: unknown): RankedPoolPayload | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  const detail = error.detail as { code?: string; current?: RankedPoolPayload } | null;
+  return detail?.code === "stale_ranked_pool" && detail.current ? detail.current : null;
+}
+
+const FREE_HIDE_ALLOWANCE = 2;
 const MAX_RANK_PREDICT_CACHE = 64;
 const rankPredictCache = new Map<string, RankedPrediction>();
 const RANK_VISIT_IDLE_MS = 30 * 60 * 1000;
@@ -40,7 +52,17 @@ const HAND_CARD_SIZE = "aspect-[3/5] h-[min(100cqh,calc((100cqw_-_2.5rem)*5/9))]
 const POSITION_LABELS: Record<LaneKey, string> = {
   DS_Lane: "ออฟ", Jungle: "ป่า", Mid: "กลาง", Dragon_Lane: "แครี่", Roam: "โรม",
 };
-const POOL_MODE_LABELS: Record<RankedPoolMode, string> = { boost: "เน้น", only: "เฉพาะ", off: "ไม่เน้น" };
+// Same LOW / HIGH / OFF wording as the draft board POOL toggle.
+const POOL_MODE_NOTES: Record<RankedPoolMode, string> = {
+  boost: "ทุกฮีโร่ · เน้นฮีโร่ถนัด",
+  only: "เฉพาะฮีโร่ถนัด",
+  off: "ไม่ใช้ฮีโร่ถนัด",
+};
+const POOL_MODE_CODES: Record<RankedPoolMode, { full: string; short: string }> = {
+  boost: { full: "LOW", short: "P:LO" },
+  only: { full: "HIGH", short: "P:HI" },
+  off: { full: "OFF", short: "P:OFF" },
+};
 const REASONS: Record<RankedReason, string> = {
   safe_first: "พิกต้นได้ แพ้ทางน้อย",
   comfort_pool: "ฮีโร่ถนัดที่เข้าแผน",
@@ -138,7 +160,7 @@ interface RankPreferences {
 
 type DraftSide = "enemy" | "ally";
 type LaneSlots = Partial<Record<LaneKey, string>>;
-type RankedPicker = { side: DraftSide; lane: LaneKey } | { side: "pool" };
+type RankedPicker = { side: DraftSide; lane: LaneKey };
 type RankInspection = { hero: RankedRecommendation; rank: number; hasEnemies: boolean; hasAllies: boolean };
 
 function subscribeRankDesktop(onChange: () => void) {
@@ -171,7 +193,7 @@ function loadPreferences(scope: string): RankPreferences {
     const localPools = Object.fromEntries(LANE_CYCLE.flatMap((lane) => {
       const values: unknown = raw.localPools?.[lane];
       return Array.isArray(values)
-        ? [[lane, [...new Set(values.filter((value): value is string => typeof value === "string" && value.length > 0 && value.length <= 64))].slice(0, 5)]]
+        ? [[lane, [...new Set(values.filter((value): value is string => typeof value === "string" && value.length > 0 && value.length <= 64))].slice(0, RANK_POOL_LANE_LIMIT)]]
         : [];
     }));
     return {
@@ -188,6 +210,8 @@ interface RankAssistantViewProps {
   scope: string;
   signedIn: boolean;
   isPaid?: boolean;
+  /** Comfort picks per lane this account may use (free 5, Pro 10). */
+  comfortPoolLimit?: number;
   onOpenAuthModal?: () => void;
   heroes: Hero[];
   heroMap: Map<string, Hero>;
@@ -221,6 +245,8 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, isPaid
 }) {
   const { language, t } = useLanguage();
   const titleId = useId();
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const itemsHeadingId = useId();
   const { hero, rank, hasEnemies, hasAllies } = inspection;
   const name = displayName(hero.hero_name);
   const safety = Math.round(hero.early_safety_pct);
@@ -235,9 +261,13 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, isPaid
   const enemyMatchups = hero.enemy_matchups ?? [];
   // Trust the server payload: if Pro data arrived (paid, admin, or billing off), show it.
   const unlocked = isPaid || Boolean(hero.power_curve) || (hero.counter_items?.length ?? 0) > 0 || enemyMatchups.length > 0;
-  const matchupOptions: { key: string; label: string; sameLane: boolean }[] = [
-    ...(hero.team_power_curve ? [{ key: TEAM_FOCUS, label: t("ทั้งทีม"), sameLane: false }] : []),
-    ...enemyMatchups.map((m) => ({ key: m.opponent, label: displayName(m.opponent), sameLane: Boolean(m.same_lane) })),
+  const matchupOptions: { key: string; label: string; sameLane: boolean; hasItem: boolean }[] = [
+    ...(hero.team_power_curve
+      ? [{ key: TEAM_FOCUS, label: t("ทั้งทีม"), sameLane: false, hasItem: (hero.counter_items?.length ?? 0) > 0 }]
+      : []),
+    ...enemyMatchups.map((m) => ({
+      key: m.opponent, label: displayName(m.opponent), sameLane: Boolean(m.same_lane), hasItem: Boolean(m.counter_item),
+    })),
   ];
   const laneFocus = hero.power_curve?.focus_opponent;
   const defaultFocusKey = laneFocus && enemyMatchups.some((m) => m.opponent === laneFocus && m.same_lane)
@@ -260,7 +290,7 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, isPaid
     : t(REASONS[hero.reason_code], names);
 
   return (
-    <Modal labelledBy={titleId} mobileSheet className="max-w-sm" onClose={onClose}>
+    <Modal labelledBy={titleId} mobileSheet className="max-w-sm" initialFocusRef={closeButtonRef} onClose={onClose}>
       {(close) => (
         <>
           <div className="grid min-w-0 gap-4 p-4">
@@ -324,7 +354,7 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, isPaid
             <section className="grid min-w-0 gap-2 border border-gold/30 bg-bg/60 p-3 clip-chamfer-sm">
               <div className="flex min-w-0 items-center justify-between gap-2">
                 <span className="font-display text-xs font-bold tracking-wide text-ink">
-                  {t("จังหวะเกม Lv.4–15 & ไอเทมแก้ทาง")}
+                  {t("จังหวะเกม Lv.4/10/15")}
                 </span>
               </div>
               {!hasEnemies ? (
@@ -348,6 +378,11 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, isPaid
                               className={`inline-flex min-h-8 min-w-0 items-center gap-1 whitespace-normal border px-2 text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-gold ${selected ? "border-gold bg-gold/15 text-gold" : "border-line-strong bg-panel text-ink hover:border-gold/60"}`}
                             >
                               <span className="min-w-0 break-words">{option.label}</span>
+                              {option.hasItem && (
+                                <span className="size-1.5 shrink-0 rounded-full bg-gold" title={t("มีไอเทมแก้ทาง")}>
+                                  <span className="sr-only">{t("มีไอเทมแก้ทาง")}</span>
+                                </span>
+                              )}
                               {option.sameLane && <span className="shrink-0 text-[10px] font-normal text-good">{t("เลนเดียวกัน")}</span>}
                             </button>
                           );
@@ -378,7 +413,9 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, isPaid
                     </div>
                   )}
                   {activeItems.length > 0 && (
-                    <ul className="grid min-w-0 gap-1.5">
+                    <div className="grid min-w-0 gap-1.5">
+                    <p id={itemsHeadingId} className="text-[11px] font-semibold text-gold">{t("ไอเทมแก้ทาง")}</p>
+                    <ul className="grid min-w-0 gap-1.5" aria-labelledby={itemsHeadingId}>
                       {activeItems.map((item) => (
                         <li key={`${item.item_name}-${item.against_hero}`} className="border border-line bg-panel px-2.5 py-1.5 text-xs">
                           <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
@@ -389,6 +426,10 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, isPaid
                         </li>
                       ))}
                     </ul>
+                    </div>
+                  )}
+                  {focusedMatchup && activeCurve && activeItems.length === 0 && (
+                    <p className="text-[11px] leading-snug text-muted">{t("ไม่มีไอเทมที่พลิกผลดวลกับ {0}", displayName(focusedMatchup.opponent))}</p>
                   )}
                   {!activeCurve && activeItems.length === 0 && (
                     <p className="text-[11px] leading-snug text-muted">{t("ยังไม่มีข้อมูลเทียบกับศัตรูที่เลือก")}</p>
@@ -426,7 +467,7 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, isPaid
               className="inline-flex min-h-11 items-center gap-1.5 border border-line-strong bg-bg px-3 text-sm font-semibold text-ink hover:border-gold/60 disabled:opacity-45">
               <EyeOff className="size-4" aria-hidden="true" />{t("ซ่อนตัวนี้ในเกมนี้")}
             </button>
-            <button type="button" onClick={() => close()} className="min-h-11 border border-gold bg-gold px-4 text-sm font-bold text-bg">{t("ปิด")}</button>
+            <button ref={closeButtonRef} type="button" onClick={() => close()} className="min-h-11 border border-gold bg-gold px-4 text-sm font-bold text-bg">{t("ปิด")}</button>
           </footer>
         </>
       )}
@@ -434,7 +475,7 @@ function RankedCardInspect({ inspection, heroData, artPosition, poolMode, isPaid
   );
 }
 
-export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthModal, heroes, heroMap }: RankAssistantViewProps) {
+export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPoolLimit = RANK_POOL_LANE_LIMIT, onOpenAuthModal, heroes, heroMap }: RankAssistantViewProps) {
   const { language, t } = useLanguage();
   const isDesktop = useSyncExternalStore(subscribeRankDesktop, getRankDesktop, () => false);
   const [preferences, setPreferences] = useState(() => loadPreferences(scope));
@@ -442,6 +483,17 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
   const [draft, setDraft] = useState<Record<DraftSide, LaneSlots>>({ enemy: {}, ally: {} });
   const [hidden, setHidden] = useState<string[]>([]);
   const [picker, setPicker] = useState<RankedPicker | null>(null);
+  const [poolEditorOpen, setPoolEditorOpen] = useState(false);
+  const poolModeHintId = useId();
+  // Brief explanation after each POOL tap: hover titles never show on touch screens.
+  const [poolNoteVisible, setPoolNoteVisible] = useState(false);
+  const poolNoteTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(poolNoteTimer.current), []);
+  const showPoolNote = () => {
+    setPoolNoteVisible(true);
+    window.clearTimeout(poolNoteTimer.current);
+    poolNoteTimer.current = window.setTimeout(() => setPoolNoteVisible(false), 2400);
+  };
   const [desktopTarget, setDesktopTarget] = useState<RankedPicker>({ side: "enemy", lane: DEFAULT_RANK_POSITION });
   const [inspected, setInspected] = useState<RankInspection | null>(null);
   const [upgradeToastKey, setUpgradeToastKey] = useState(0);
@@ -450,6 +502,8 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
   const [serverReady, setServerReady] = useState(false);
   const dirtyRef = useRef(false);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const remoteVersionRef = useRef(0);
+  const poolLoading = signedIn && !serverReady;
   const [cardPaths, setCardPaths] = useState<Readonly<Record<string, string>>>({});
   const [attempt, setAttempt] = useState(0);
   const nextActionId = useRef(0);
@@ -458,7 +512,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
   const [result, setResult] = useState<{ context: string; request: string; prediction: RankedPrediction; outcome?: RankOutcome } | null>(null);
   const [failure, setFailure] = useState<{ request: string; outcome?: RankOutcome } | null>(null);
   const selectedPool = localPools[position] ?? NO_HEROES;
-  const pool = useMemo(() => [...new Set(selectedPool.filter((name) => heroes.length === 0 || heroMap.has(name)))].slice(0, 5), [selectedPool, heroes.length, heroMap]);
+  const pool = useMemo(() => [...new Set(selectedPool.filter((name) => heroes.length === 0 || heroMap.has(name)))].slice(0, comfortPoolLimit), [selectedPool, heroes.length, heroMap, comfortPoolLimit]);
   const enemyEntries = useMemo(() => laneEntries(draft.enemy), [draft.enemy]);
   const allyEntries = useMemo(() => laneEntries(draft.ally), [draft.ally]);
   const context = JSON.stringify([position, enemyEntries, allyEntries, mode, pool, isPaid]);
@@ -487,49 +541,82 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
     }
   }, [preferences, scope]);
 
+  // Applies a pool loaded from the account (initial load, tab refocus, or a rejected stale save).
+  const applyRemotePoolRef = useRef<(remote: RankedPoolPayload) => void>(() => undefined);
+  useEffect(() => {
+    applyRemotePoolRef.current = (remote) => {
+      remoteVersionRef.current = remote.updated_at ?? 0;
+      if ((remote.updated_at ?? 0) <= 0) return;
+      const cleanRemotePools = Object.fromEntries(LANE_CYCLE.flatMap((lane) => {
+        const values = remote.lanes?.[lane];
+        return Array.isArray(values) && values.length > 0 ? [[lane, [...new Set(values)].slice(0, RANK_POOL_LANE_LIMIT)]] : [];
+      }));
+      const nextPos = LANE_CYCLE.includes(remote.position) ? remote.position : DEFAULT_RANK_POSITION;
+      const nextMode = remote.mode === "only" || remote.mode === "off" ? remote.mode : "boost";
+      const samePools = JSON.stringify(cleanRemotePools) === JSON.stringify(localPools);
+      if (nextPos === position && nextMode === mode && samePools) return;
+      // A changed pool loaded from the account starts an automatic prediction.
+      if (nextPos !== position || nextMode !== mode ||
+        JSON.stringify(cleanRemotePools[nextPos] ?? NO_HEROES) !== JSON.stringify(selectedPool)) {
+        setRankAction(null);
+      }
+      if (nextPos !== position) {
+        setDraft((previous) => previous.ally[nextPos]
+          ? { ...previous, ally: { ...previous.ally, [position]: previous.ally[nextPos], [nextPos]: undefined } }
+          : previous);
+        setDesktopTarget((target) => target.side === "ally" && target.lane === nextPos ? { side: "ally", lane: position } : target);
+      }
+      setPreferences({ position: nextPos, mode: nextMode, localPools: cleanRemotePools });
+    };
+  });
+
   useEffect(() => {
     if (!signedIn) {
       setServerReady(false);
       dirtyRef.current = false;
+      remoteVersionRef.current = 0;
       return;
     }
     const controller = new AbortController();
+    let timedOut = false;
+    // A hanging request must not keep the comfort-pick editor disabled.
+    const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, POOL_LOAD_TIMEOUT_MS);
     setServerReady(false);
     void getRankedPool(controller.signal).then((remote) => {
       if (controller.signal.aborted) return;
       if (!dirtyRef.current && (remote.updated_at ?? 0) > 0) {
-        const cleanRemotePools = Object.fromEntries(LANE_CYCLE.flatMap((lane) => {
-          const values = remote.lanes?.[lane];
-          return Array.isArray(values) && values.length > 0 ? [[lane, [...new Set(values)].slice(0, 5)]] : [];
-        }));
-        const nextPos = LANE_CYCLE.includes(remote.position) ? remote.position : DEFAULT_RANK_POSITION;
-        const nextMode = remote.mode === "only" || remote.mode === "off" ? remote.mode : "boost";
-        // A changed pool loaded from the account starts an automatic prediction.
-        if (nextPos !== position || nextMode !== mode ||
-          JSON.stringify(cleanRemotePools[nextPos] ?? NO_HEROES) !== JSON.stringify(selectedPool)) {
-          setRankAction(null);
+        applyRemotePoolRef.current(remote);
+      } else {
+        remoteVersionRef.current = remote.updated_at ?? 0;
+        if ((remote.updated_at ?? 0) === 0 && Object.values(preferences.localPools).some((arr) => (arr?.length ?? 0) > 0)) {
+          dirtyRef.current = true;
         }
-        if (nextPos !== position) {
-          setDraft((previous) => previous.ally[nextPos]
-            ? { ...previous, ally: { ...previous.ally, [position]: previous.ally[nextPos], [nextPos]: undefined } }
-            : previous);
-          setDesktopTarget((target) => target.side === "ally" && target.lane === nextPos ? { side: "ally", lane: position } : target);
-        }
-        setPreferences({
-          position: nextPos,
-          mode: nextMode,
-          localPools: cleanRemotePools,
-        });
-      } else if ((remote.updated_at ?? 0) === 0 && Object.values(preferences.localPools).some((arr) => (arr?.length ?? 0) > 0)) {
-        dirtyRef.current = true;
       }
       setServerReady(true);
     }).catch(() => {
-      if (!controller.signal.aborted) setServerReady(true);
-    });
-    return () => controller.abort();
+      if (!controller.signal.aborted || timedOut) setServerReady(true);
+    }).finally(() => window.clearTimeout(timeout));
+    return () => { window.clearTimeout(timeout); controller.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hydrate once per signed-in session mount
   }, [signedIn]);
+
+  useEffect(() => {
+    if (!signedIn || !serverReady) return;
+    // Another tab or device may have changed the pool while this one was hidden.
+    let controller: AbortController | null = null;
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || dirtyRef.current) return;
+      controller?.abort();
+      const current = new AbortController();
+      controller = current;
+      void getRankedPool(current.signal).then((remote) => {
+        if (current.signal.aborted || dirtyRef.current) return;
+        if ((remote.updated_at ?? 0) > remoteVersionRef.current) applyRemotePoolRef.current(remote);
+      }).catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", refresh);
+    return () => { document.removeEventListener("visibilitychange", refresh); controller?.abort(); };
+  }, [signedIn, serverReady]);
 
   useEffect(() => {
     if (!signedIn || !serverReady || !dirtyRef.current) return;
@@ -541,10 +628,13 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
         lanes: preferences.localPools,
       };
       saveQueueRef.current = saveQueueRef.current
-        .then(() => saveRankedPool(payload))
-        .then(() => undefined)
-        .catch(() => {
-          // Keep local comfort pool working offline or on transient errors.
+        .then(() => saveRankedPool({ ...payload, base_updated_at: remoteVersionRef.current || undefined }))
+        .then((saved) => { remoteVersionRef.current = saved.updated_at ?? remoteVersionRef.current; })
+        .catch((error: unknown) => {
+          // A newer pool was saved elsewhere: adopt it instead of overwriting it.
+          const current = staleRankedPool(error);
+          if (current && !dirtyRef.current) applyRemotePoolRef.current(current);
+          // Otherwise keep the local comfort pool working offline or on transient errors.
         });
     }, 250);
     return () => window.clearTimeout(timer);
@@ -562,7 +652,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
     setUpgradeToastKey((prev) => prev + 1);
   }
 
-  function handleUpgradeAction(source: "toast" | "inspect") {
+  function handleUpgradeAction(source: "toast" | "inspect" | "comfort_pool") {
     captureAnalyticsEvent("rank_upgrade_cta_clicked", { signed_in: signedIn, source });
     setShowUpgradeToast(false);
     if (signedIn || !onOpenAuthModal) {
@@ -683,16 +773,12 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
   }
 
   function openPicker(target: RankedPicker) {
-    if (import.meta.env.DEV && !isDesktop && target.side !== "pool") pickerOpenedAt.current = performance.now();
+    if (import.meta.env.DEV && !isDesktop) pickerOpenedAt.current = performance.now();
     setPickerTarget(target);
   }
 
   function switchPickerSide(side: RankedPickerSide) {
     if (side === activePicker?.side) return;
-    if (side === "pool") {
-      setPickerTarget({ side });
-      return;
-    }
     const reserved = side === "ally" ? position : null;
     const lane = nextEmptyLane(draft[side], reserved) ?? LANE_CYCLE.find((key) => key !== reserved);
     if (lane) setPickerTarget({ side, lane });
@@ -708,19 +794,6 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
 
   function togglePickerHero(name: string) {
     if (!activePicker) return;
-    if (activePicker.side === "pool") {
-      const current = pool.slice(0, 5);
-      if (current.length === 5 && !current.includes(name)) return;
-      const nextLaneHeroes = current.includes(name)
-        ? current.filter((hero) => hero !== name)
-        : [...current, name].slice(0, 5);
-      recordRankAction("pool");
-      updateUserPreferences((previous) => ({
-        ...previous,
-        localPools: { ...previous.localPools, [position]: nextLaneHeroes },
-      }));
-      return;
-    }
     const { side, lane } = activePicker;
     if (side === "ally" && lane === position) return;
     if (pickerUnavailable.has(name)) return;
@@ -738,7 +811,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
   }
 
   function movePickerLane(toLane: LaneKey) {
-    if (!activePicker || activePicker.side === "pool") return;
+    if (!activePicker) return;
     const { side, lane: fromLane } = activePicker;
     if (toLane === fromLane || (side === "ally" && toLane === position)) return;
     if (draft[side][fromLane] !== draft[side][toLane]) {
@@ -774,13 +847,22 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
     setInspected({ hero, rank, hasEnemies, hasAllies });
   }
 
+  function cyclePoolMode() {
+    recordRankAction("pool");
+    showPoolNote();
+    updateUserPreferences((previous) => ({
+      ...previous,
+      mode: previous.mode === "boost" ? "only" : previous.mode === "only" ? "off" : "boost",
+    }));
+  }
+
   function retryPrediction() {
     recordRankAction("retry");
     setAttempt((value) => value + 1);
   }
 
-  const slotHero = activePicker && activePicker.side !== "pool" ? draft[activePicker.side][activePicker.lane] : undefined;
-  const pickerUnavailable = new Set(activePicker?.side === "pool" ? [] : [
+  const slotHero = activePicker ? draft[activePicker.side][activePicker.lane] : undefined;
+  const pickerUnavailable = new Set([
     ...enemyEntries.map(([hero]) => hero), ...allyEntries.map(([hero]) => hero),
   ].filter((hero) => hero !== slotHero));
   const opponentCount = enemyEntries.length;
@@ -805,18 +887,12 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
   }
   const inspectedArt = inspected ? cardArtwork(inspected.hero.hero_name) : null;
   const pickerProps = activePicker && {
-    heroes, side: activePicker.side, activeLane: activePicker.side === "pool" ? undefined : activePicker.lane,
-    sideSlots: activePicker.side === "pool" ? undefined : draft[activePicker.side],
-    reservedLane: position, selected: activePicker.side === "pool" ? pool.slice(0, 5) : slotHero ? [slotHero] : [],
+    heroes, side: activePicker.side, activeLane: activePicker.lane,
+    sideSlots: draft[activePicker.side],
+    reservedLane: position, selected: slotHero ? [slotHero] : [],
     unavailable: pickerUnavailable, enemyCount: enemyEntries.length, allyCount: allyEntries.length,
-    poolCount: Math.min(pool.length, 5), poolMode: mode, poolFallback,
-    onChangePoolMode: (value: RankedPoolMode) => {
-      if (mode === value) return;
-      recordRankAction("pool");
-      updateUserPreferences((previous) => ({ ...previous, mode: value }));
-    },
     onSwitchSide: switchPickerSide,
-    onSelectLane: (lane: LaneKey) => { if (activePicker.side !== "pool") setPickerTarget({ side: activePicker.side, lane }); },
+    onSelectLane: (lane: LaneKey) => setPickerTarget({ side: activePicker.side, lane }),
     onMoveLane: movePickerLane,
     onToggle: togglePickerHero,
   };
@@ -827,16 +903,43 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
       <div className="shrink-0 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(380px,0.95fr)] lg:gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(420px,1fr)]">
         <div data-rank-controls className="flex min-w-0 shrink-0 flex-col gap-2 sm:gap-3 xl:flex-row-reverse xl:items-center xl:justify-between xl:gap-3">
         <div className="flex min-w-0 shrink-0 items-center gap-1.5">
-          <span className="mr-auto inline-flex min-w-0 items-center gap-1.5 border border-gold/45 bg-gold/12 px-2.5 py-1 font-display text-xs font-bold tracking-wide text-gold clip-chamfer-sm xl:hidden">
+          <span className="mr-auto hidden min-w-0 items-center gap-1.5 border border-gold/45 bg-gold/12 px-2.5 py-1 font-display text-xs font-bold tracking-wide text-gold clip-chamfer-sm sm:inline-flex xl:hidden">
             <span className="truncate">{t("เลือกตำแหน่ง")}</span>
           </span>
-          <button type="button" disabled={heroes.length === 0} onClick={() => openPicker({ side: "pool" })}
-            title={poolFallback ? t("ชุดฮีโร่ถนัดไม่ครบ จึงแสดงตัวสำรองเพิ่ม") : undefined}
-            className="inline-flex min-h-8 min-w-0 items-center gap-1 border border-line bg-panel px-2 text-xs font-semibold text-muted hover:text-ink disabled:opacity-45">
-            <span className="truncate">{t("ฮีโร่ถนัด ({0})", pool.length)}</span>
-            <span aria-hidden="true" className="text-dim">·</span>
-            <span className="shrink-0 text-gold">{t(POOL_MODE_LABELS[mode])}</span>
+          {/* Wait for the account pool to load so saving cannot overwrite it with a stale local copy. */}
+          <button type="button" disabled={heroes.length === 0 || poolLoading} onClick={() => setPoolEditorOpen(true)}
+            aria-busy={poolLoading || undefined} title={poolLoading ? t("กำลังโหลดฮีโร่ถนัด…") : undefined}
+            className="inline-flex min-h-8 min-w-0 items-center gap-1.5 border border-line-strong bg-panel-2 px-2.5 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold disabled:opacity-45">
+            <Users className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
+            <span className="truncate">{t("ฮีโร่ถนัด")}</span>
+            <span className="shrink-0 font-mono">{poolLoading ? "…" : `${pool.length}/${comfortPoolLimit}`}</span>
+            {poolLoading && <span className="sr-only">{t("กำลังโหลดฮีโร่ถนัด…")}</span>}
           </button>
+          <span className="relative shrink-0">
+          <button type="button" disabled={pool.length === 0} onClick={cyclePoolMode}
+            aria-label={`${POOL_MODE_CODES[mode].short} · POOL: ${POOL_MODE_CODES[mode].full} · ${t("โหมดฮีโร่ถนัด")}`}
+            aria-describedby={pool.length === 0 ? poolModeHintId : undefined}
+            aria-pressed={pool.length > 0 && mode !== "off"}
+            title={pool.length === 0
+              ? t("เลนนี้ยังไม่มีฮีโร่ถนัด")
+              : mode === "only" ? (poolFallback ? t("ชุดฮีโร่ถนัดไม่ครบ จึงแสดงตัวสำรองเพิ่ม") : t("เฉพาะฮีโร่ถนัด"))
+                : mode === "boost" ? t("ทุกฮีโร่ · เน้นฮีโร่ถนัด") : t("ไม่ใช้ฮีโร่ถนัด")}
+            className={`inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:px-2.5 ${
+              pool.length > 0 && mode === "only"
+                ? "border-gold/55 bg-panel-2 text-gold shadow-sm"
+                : pool.length > 0 && mode === "boost"
+                  ? "border-blue/70 bg-blue/15 text-blue shadow-sm"
+                  : "border-line-strong bg-panel text-muted hover:border-gold/50 hover:text-ink"
+            }`}>
+            <Users className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="font-mono text-[10px] font-bold sm:hidden">{POOL_MODE_CODES[mode].short}</span>
+            <span className="hidden sm:inline">{`POOL: ${POOL_MODE_CODES[mode].full}`}</span>
+          </button>
+          {pool.length === 0 && <span id={poolModeHintId} className="sr-only">{t("เลนนี้ยังไม่มีฮีโร่ถนัด")}</span>}
+          <span role="status" className={`absolute top-full left-0 z-30 mt-1 w-max max-w-[min(16rem,calc(100vw-10.5rem))] whitespace-normal border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink shadow-lg ${poolNoteVisible ? "" : "sr-only"}`}>
+            {poolNoteVisible && `${POOL_MODE_CODES[mode].full} · ${t(POOL_MODE_NOTES[mode])}`}
+          </span>
+          </span>
           {hidden.length > 0 && <button type="button" onClick={() => { recordRankAction("unhide"); setHidden([]); }} className="min-h-8 shrink-0 border border-line bg-panel px-2 text-xs text-muted hover:text-ink">{t("เลิกซ่อน ({0})", hidden.length)}</button>}
           <button type="button" onClick={() => { recordRankAction("reset"); setDraft({ enemy: {}, ally: {} }); setHidden([]); }}
             disabled={enemyEntries.length + allyEntries.length + hidden.length === 0}
@@ -977,7 +1080,8 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
                 </>
               )}
               {visible.map((hero, index) => {
-                const locked = (!isPaid && index >= 3) || hero.hero_name.startsWith("__PRO_LOCKED_");
+                // The server already redacts Pro-only picks (admins and billing-off get them all).
+                const locked = hero.hero_name.startsWith("__PRO_LOCKED_");
                 const name = displayName(hero.hero_name);
                 const featured = index === 0;
                 const comfortPick = hero.in_pool && mode !== "off";
@@ -1051,6 +1155,11 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
               </div>
               </div>
               )}
+              {!isPaid && hidden.length > FREE_HIDE_ALLOWANCE && visible.some((hero) => hero.hero_name.startsWith("__PRO_LOCKED_")) && (
+                <p className="text-[11px] leading-snug text-muted">
+                  {t("บัญชีฟรีซ่อนแล้วเลื่อนอันดับขึ้นมาแทนได้ {0} ครั้งต่อเกม กด เลิกซ่อน เพื่อเริ่มนับใหม่", FREE_HIDE_ALLOWANCE)}
+                </p>
+              )}
               {failed && visible.length > 0 && <button type="button" onClick={retryPrediction} className="min-h-8 shrink-0 self-start px-2 text-xs text-gold">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</button>}
             </div>
           </section>
@@ -1062,6 +1171,22 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, onOpenAuthM
         poolMode={mode} isPaid={isPaid} canHide={hidden.length < MAX_HIDDEN} onHide={hideHero} onUpgrade={() => handleUpgradeAction("inspect")} onClose={() => setInspected(null)} />}
 
       {!isDesktop && pickerProps && <RankedHeroPickerSheet {...pickerProps} onClose={closePicker} />}
+
+      {poolEditorOpen && (
+        <RankComfortPoolModal heroes={heroes} heroMap={heroMap} initialLanes={localPools} initialLane={position}
+          limit={comfortPoolLimit}
+          onSave={(lanes: RankComfortLanes) => {
+            recordRankAction("pool");
+            updateUserPreferences((previous) => ({ ...previous, localPools: lanes }));
+          }}
+          onUpgrade={(lanes: RankComfortLanes) => {
+            recordRankAction("pool");
+            updateUserPreferences((previous) => ({ ...previous, localPools: lanes }));
+            setPoolEditorOpen(false);
+            handleUpgradeAction("comfort_pool");
+          }}
+          onClose={() => setPoolEditorOpen(false)} />
+      )}
 
       {showUpgradeToast && createPortal(
         <div className="pointer-events-none fixed inset-x-3 top-[max(4rem,calc(env(safe-area-inset-top)+3.75rem))] z-50 flex justify-center">

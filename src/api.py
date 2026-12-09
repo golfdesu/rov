@@ -73,6 +73,7 @@ from src.db import (
     AuthUser,
     CoachBriefAdmission,
     DisplayNameCooldownError,
+    RankedPoolConflict,
     RateLimiter,
     UserDatabase,
     billing_purchase_block,
@@ -739,6 +740,11 @@ def _clear_session_cookie(response: Response, request: Request) -> None:
     )
 
 
+def _has_paid_access(username: str, pass_status: object | None) -> bool:
+    """Single source of truth for Pro access when billing is on: a live pass or an admin account."""
+    return pass_status is not None or config.is_admin_username(username)
+
+
 def _to_user_schema(user: AuthUser, auth_ctx: dict | None = None) -> AuthUserSchema:
     if config.billing_enabled:
         ctx = auth_ctx or get_user_db().get_auth_user_context(user.id, None, True, include_survey=False)
@@ -763,7 +769,7 @@ def _to_user_schema(user: AuthUser, auth_ctx: dict | None = None) -> AuthUserSch
         stripe_livemode=config.stripe_livemode,
         draft_history_limit=draft_history_limit,
         practice_history_limit=practice_history_limit,
-        is_paid=pass_status is not None if config.billing_enabled else False,
+        is_paid=_has_paid_access(user.username, pass_status) if config.billing_enabled else False,
         pass_tier=pass_status[0] if pass_status else None,  # type: ignore[arg-type]
         pass_source=pass_status[1] if pass_status else None,  # type: ignore[arg-type]
         pass_expires_at=pass_status[2] if pass_status else None,
@@ -1838,12 +1844,17 @@ def save_ranked_pool(
     x_expected_user: str | None = Header(default=None, alias="X-Expected-User"),
 ):
     _verify_expected_user(user, x_expected_user)
-    stored = get_user_db().save_user_ranked_pool(
-        user.id,
-        payload.position,
-        payload.mode,
-        {k: list(v) for k, v in payload.lanes.items()},
-    )
+    try:
+        stored = get_user_db().save_user_ranked_pool(
+            user.id,
+            payload.position,
+            payload.mode,
+            {k: list(v) for k, v in payload.lanes.items()},
+            base_updated_at=payload.base_updated_at,
+        )
+    except RankedPoolConflict as conflict:
+        current = RankedPoolSyncSchema.model_validate(conflict.current or {}).model_dump()
+        raise HTTPException(status_code=409, detail={"code": "stale_ranked_pool", "current": current}) from None
     return RankedPoolSyncSchema.model_validate(stored)
 
 
@@ -2347,6 +2358,13 @@ async def get_coach_brief(
     return CoachBriefResponse(brief=brief, cached=False, **quota.model_dump())
 
 
+# Free accounts may hide this many recommendations per game and still see 3 picks.
+FREE_RANK_HIDE_ALLOWANCE = 2
+# Free accounts' comfort picks per lane (Pro: RANKED_POOL_LANE_LIMIT). Storage keeps up to the Pro
+# limit so an expired pass loses nothing; only the first picks count for free predictions.
+FREE_RANKED_POOL_LANE_LIMIT = 5
+
+
 @app.post("/predict/ranked", response_model=RankedPredictResponse)
 def predict_ranked(
     request: RankedPredictRequest,
@@ -2355,10 +2373,6 @@ def predict_ranked(
 ):
     if not _predict_rate_limiter.check_and_record(f"rank:{_client_ip(http_request)}"):
         raise HTTPException(status_code=429, detail="Too many prediction requests, please slow down")
-    try:
-        result = predictor.predict_ranked(request)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
     if not config.billing_enabled:
         is_paid = True
     elif user is None:
@@ -2367,17 +2381,27 @@ def predict_ranked(
         is_paid = True
     else:
         ctx = get_user_db().get_auth_user_context(user.id, None, True, include_survey=False)
-        is_paid = ctx["pass_status"] is not None
+        is_paid = _has_paid_access(user.username, ctx["pass_status"])
+    if not is_paid and len(request.pool_heroes) > FREE_RANKED_POOL_LANE_LIMIT:
+        # Free comfort picks are capped per lane; a lane-sized pool would also surface locked #4+ picks.
+        request = request.model_copy(update={"pool_heroes": request.pool_heroes[:FREE_RANKED_POOL_LANE_LIMIT]})
+    try:
+        result = predictor.predict_ranked(request)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     if is_paid:
         return result
-    # Free tier sees only the top 3 of the *unfiltered* ranking, so hiding heroes
-    # cannot promote locked #4+ picks into the visible slots.
-    if request.excluded_heroes:
+    # Free tier sees the top 3 after honouring only its first FREE_RANK_HIDE_ALLOWANCE
+    # hides, so hiding more heroes cannot keep promoting locked #4+ picks.
+    if len(request.excluded_heroes) > FREE_RANK_HIDE_ALLOWANCE:
         try:
-            unfiltered = predictor.predict_ranked(request.model_copy(update={"excluded_heroes": []}))
+            allowed = predictor.predict_ranked(
+                request.model_copy(update={"excluded_heroes": request.excluded_heroes[:FREE_RANK_HIDE_ALLOWANCE]})
+            )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        free_visible = {rec.hero_name for rec in unfiltered.recommendations[:3]}
+        # Hiding shifts early-safety scores, so allowed picks may sit past slot 3: match by name.
+        free_visible = {rec.hero_name for rec in allowed.recommendations[:3]}
     else:
         free_visible = {rec.hero_name for rec in result.recommendations[:3]}
     return result.model_copy(
@@ -2386,7 +2410,7 @@ def predict_ranked(
                 rec.model_copy(
                     update={"power_curve": None, "counter_items": [], "enemy_matchups": [], "team_power_curve": None}
                 )
-                if idx < 3 and rec.hero_name in free_visible
+                if rec.hero_name in free_visible
                 else rec.model_copy(
                     update={
                         "hero_name": f"__PRO_LOCKED_{idx + 1}__",

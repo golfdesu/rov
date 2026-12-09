@@ -425,21 +425,30 @@ def _is_locked(rec: dict) -> bool:
     return rec["hero_name"].startswith("__PRO_LOCKED_")
 
 
-def test_ranked_free_tier_hiding_top3_does_not_reveal_locked_picks(ranked_client) -> None:
+def test_ranked_free_tier_hides_promote_only_within_allowance(ranked_client) -> None:
+    from src.schemas import RankedPredictRequest
+
     client, api = ranked_client
     assert api.config.billing_enabled
+    allowance = api.FREE_RANK_HIDE_ALLOWANCE
+    assert allowance == 2
+    full = [r.hero_name for r in api.predictor.predict_ranked(RankedPredictRequest(**_RANKED_PAYLOAD)).recommendations]
     base = client.post("/predict/ranked", json=_RANKED_PAYLOAD).json()["recommendations"]
-    top3 = [rec["hero_name"] for rec in base[:3]]
-    assert not any(_is_locked(rec) for rec in base[:3])
+    assert [rec["hero_name"] for rec in base[:3]] == full[:3]
     assert all(_is_locked(rec) for rec in base[3:])
 
-    hidden = client.post("/predict/ranked", json={**_RANKED_PAYLOAD, "excluded_heroes": top3}).json()
-    revealed = [rec["hero_name"] for rec in hidden["recommendations"] if not _is_locked(rec)]
-    assert revealed == [], f"hiding the free top 3 leaked locked picks: {revealed}"
+    def visible(hidden: list[str]) -> list[str]:
+        recs = client.post("/predict/ranked", json={**_RANKED_PAYLOAD, "excluded_heroes": hidden}).json()
+        return [rec["hero_name"] for rec in recs["recommendations"] if not _is_locked(rec)]
 
-    partial = client.post("/predict/ranked", json={**_RANKED_PAYLOAD, "excluded_heroes": top3[:1]}).json()
-    visible = [rec["hero_name"] for rec in partial["recommendations"] if not _is_locked(rec)]
-    assert set(visible) <= set(top3[1:])
+    # Hides within the allowance promote the next picks, so free users still see 3.
+    assert visible(full[:1]) == full[1:4]
+    assert visible(full[:2]) == full[2:5]
+    # Further hides never reveal anything beyond the allowance window (original #1-#5).
+    allowed = api.predictor.predict_ranked(RankedPredictRequest(**{**_RANKED_PAYLOAD, "excluded_heroes": full[:2]}))
+    allowed_top3 = {r.hero_name for r in allowed.recommendations[:3]}
+    assert set(visible(full[:3])) == allowed_top3 - set(full[:3])
+    assert visible(full[:5]) == []
 
 
 def test_ranked_unlocks_everything_when_billing_disabled_or_admin(ranked_client, monkeypatch) -> None:
@@ -454,6 +463,103 @@ def test_ranked_unlocks_everything_when_billing_disabled_or_admin(ranked_client,
     client.cookies.clear()
     recs = client.post("/predict/ranked", json=_RANKED_PAYLOAD).json()["recommendations"]
     assert not any(_is_locked(rec) for rec in recs)
+
+
+def test_ranked_free_tier_comfort_pool_cannot_reveal_locked_picks(ranked_client) -> None:
+    """A free 'comfort pool' covering the whole lane must not surface the locked #4+ picks."""
+    from src.schemas import RankedPredictRequest
+
+    client, api = ranked_client
+    limit = api.FREE_RANKED_POOL_LANE_LIMIT
+    assert limit == 5
+    full = [
+        r.hero_name
+        for r in api.predictor.predict_ranked(RankedPredictRequest(**{**_RANKED_PAYLOAD, "top_k": 12})).recommendations
+    ]
+    lane_pool = [name for name in full[3:] + sorted(api.predictor.hero_names) if name not in full[:3]]
+    lane_pool = list(dict.fromkeys(lane_pool))[:60]
+    for mode in ("only", "boost"):
+        recs = client.post(
+            "/predict/ranked", json={**_RANKED_PAYLOAD, "pool_heroes": lane_pool, "pool_mode": mode}
+        ).json()["recommendations"]
+        visible = {rec["hero_name"] for rec in recs if not _is_locked(rec)}
+        # Only the first FREE_RANKED_POOL_LANE_LIMIT pool heroes may influence a free answer.
+        assert visible <= set(full[:3]) | set(lane_pool[:limit]), mode
+        assert not visible & set(lane_pool[limit:]), mode
+
+
+def test_ranked_comfort_pool_free_uses_5_per_lane_and_pro_uses_10(ranked_client, monkeypatch) -> None:
+    from src.schemas import RANKED_POOL_LANE_LIMIT, RankedPredictRequest
+
+    client, api = ranked_client
+    full = [
+        r.hero_name
+        for r in api.predictor.predict_ranked(RankedPredictRequest(**{**_RANKED_PAYLOAD, "top_k": 12})).recommendations
+    ]
+    pool = full[2 : 2 + RANKED_POOL_LANE_LIMIT]  # 10 lane-fit heroes, all outside the free top 2
+    payload = {**_RANKED_PAYLOAD, "pool_heroes": pool, "pool_mode": "only", "top_k": 12}
+
+    def names(resp_json: dict) -> list[str]:
+        return [rec["hero_name"] for rec in resp_json["recommendations"] if not _is_locked(rec)]
+
+    free_expected = api.predictor.predict_ranked(
+        RankedPredictRequest(**{**payload, "pool_heroes": pool[: api.FREE_RANKED_POOL_LANE_LIMIT]})
+    )
+    free = names(client.post("/predict/ranked", json=payload).json())
+    assert free == [r.hero_name for r in free_expected.recommendations[:3]]
+    assert set(free) <= set(pool[: api.FREE_RANKED_POOL_LANE_LIMIT])
+
+    monkeypatch.setattr(api.config, "admin_usernames", ("ranked_free_user",))
+    pro_expected = api.predictor.predict_ranked(RankedPredictRequest(**payload))
+    pro = names(client.post("/predict/ranked", json=payload).json())
+    assert pro == [r.hero_name for r in pro_expected.recommendations]
+    assert set(pro) & set(pool[api.FREE_RANKED_POOL_LANE_LIMIT :])  # Pro picks 6-10 count
+
+
+def test_auth_me_reports_admin_as_paid_like_predict_ranked(ranked_client, monkeypatch) -> None:
+    client, api = ranked_client
+    assert client.get("/auth/me").json()["user"]["is_paid"] is False
+    monkeypatch.setattr(api.config, "admin_usernames", ("ranked_free_user",))
+    assert client.get("/auth/me").json()["user"]["is_paid"] is True
+
+
+def test_ranked_matchups_do_not_depend_on_enemy_entry_order() -> None:
+    """The ranked cache ignores enemy order, so the focus opponent and matchup list must too."""
+    from src import api
+    from src.schemas import RankedPredictRequest
+
+    base = {**_RANKED_PAYLOAD, "enemy_picks": ["Valhein", "Bonnie"], "enemy_pick_lanes": {}}
+    first = api.predictor._ranked_scorer.predict(RankedPredictRequest(**base))
+    swapped = api.predictor._ranked_scorer.predict(
+        RankedPredictRequest(**{**base, "enemy_picks": ["Bonnie", "Valhein"]})
+    )
+    assert first == swapped
+
+
+def test_ranked_pool_rejects_stale_writes(ranked_client) -> None:
+    """An old tab (or old bundle without base_updated_at) must not overwrite a newer pool."""
+    client, _api = ranked_client
+    first = client.put("/draft/ranked-pool", json={"position": "Mid", "mode": "boost", "lanes": {"Mid": ["Krixi"]}})
+    assert first.status_code == 200
+    v1 = first.json()["updated_at"]
+    newer = client.put(
+        "/draft/ranked-pool",
+        json={"position": "Mid", "mode": "boost", "lanes": {"Mid": ["Krixi", "Liliana"]}, "base_updated_at": v1},
+    )
+    assert newer.status_code == 200
+    v2 = newer.json()["updated_at"]
+    assert v2 > v1 > 10**12  # strictly increasing milliseconds
+
+    for stale in ({"base_updated_at": v1}, {}):
+        resp = client.put(
+            "/draft/ranked-pool", json={"position": "Mid", "mode": "boost", "lanes": {"Mid": ["Krixi"]}, **stale}
+        )
+        assert resp.status_code == 409
+        detail = resp.json()["detail"]
+        assert detail["code"] == "stale_ranked_pool"
+        assert detail["current"]["lanes"]["Mid"] == ["Krixi", "Liliana"]
+        assert detail["current"]["updated_at"] == v2
+    assert client.get("/draft/ranked-pool").json()["lanes"]["Mid"] == ["Krixi", "Liliana"]
 
 
 def test_ranked_matchup_tips_resolve_enemy_name_aliases() -> None:

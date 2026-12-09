@@ -66,6 +66,8 @@ export interface RankedPoolPayload {
   mode: RankedPoolMode;
   lanes: Partial<Record<LaneKey, string[]>>;
   updated_at?: number;
+  /** Version this client last loaded; the server rejects older writes with 409. */
+  base_updated_at?: number;
 }
 
 export function getRankedPool(signal?: AbortSignal) {

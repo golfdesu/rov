@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-09T12:20:00+07:00",
+  "last_updated": "2026-12-09T13:10:00+07:00",
   "selection_protocol": "epsilon-tolerance parsimony rule (Hastie et al., 2009; Breiman et al., 1984)",
   "tolerance_threshold": "delta <= 1.0%",
   "dataset_summary": {
@@ -10,7 +10,7 @@
   },
   "study_config": {
     "use_global_ban_context": true,
-    "recency_half_life": 45.0,
+    "recency_half_life": 60.0,
     "hero_feat_dim": 37,
     "max_neural_temp": 3.0,
     "use_ban_unlock_edges": true,
@@ -35,7 +35,7 @@
         "top10_pct": 79.52,
         "win_acc_pct": 58.12,
         "num_params": 2643177,
-        "selection_rationale": "Global Rank #1 and safest parsimony candidate (Trial #41: Val=2.78153, Gap=+0.15366, 24.03% Top-1, 61.14% Top-5, WinAcc=58.12% at 90d HPO); Stage-1 half-life ablation selected 45.0d (Val=2.76335, WinAcc=57.98%) followed by Stage-2 full-data refit (6 epochs, 3,570 games through Dec 6, 2026) in Job 88409.",
+        "selection_rationale": "Global Rank #1 and safest parsimony candidate (Trial #41: Val=2.78153, Gap=+0.15366, 24.03% Top-1, 61.14% Top-5, WinAcc=58.12% at 90d HPO); with release-date masking (src/hero_releases.py), Stage-1 half-life ablation selected 60.0d (Val=2.75513, Gap=+0.17291, Top-1=24.97%, Top-5=63.34%, WinAcc=57.04%, TermBrier=0.2393) followed by Stage-2 full-data refit (6 epochs, 3,570 games through Dec 6, 2026).",
         "params": {
           "d_model": 256,
           "nhead": 4,
@@ -63,7 +63,7 @@
         "top10_pct": 79.52,
         "win_acc_pct": 58.12,
         "num_params": 2643177,
-        "selection_rationale": "Global minimum Val Loss (2.78153) among 80 Parsimonious SOTA v2 Optuna trials on ERAWAN HPC (Job 88409), achieving 24.03% Top-1, 61.14% Top-5, and 58.12% WinAcc; served 45d full-refit checkpoint achieves Stage-1 Val=2.76335 and WinAcc=57.98% across 3,570 games through Dec 6, 2026.",
+        "selection_rationale": "Global minimum Val Loss (2.78153) among 80 Parsimonious SOTA v2 Optuna trials on ERAWAN HPC (Job 88409), achieving 24.03% Top-1, 61.14% Top-5, and 58.12% WinAcc; served release-masked 60d full-refit checkpoint achieves Stage-1 Val=2.75513, Top-1=24.97%, Top-5=63.34%, WinAcc=57.04% across 3,570 games through Dec 6, 2026.",
         "params": {
           "d_model": 256,
           "nhead": 4,

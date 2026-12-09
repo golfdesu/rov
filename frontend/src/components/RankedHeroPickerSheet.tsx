@@ -1,6 +1,5 @@
 import { Check, Search, X } from "lucide-react";
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { RankedPoolMode } from "../api/ranked";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
 import { LANE_CYCLE, heroLanes, LANE_SHORT } from "../utils/draft";
@@ -9,7 +8,7 @@ import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { Modal } from "./Modal";
 
-export type RankedPickerSide = "enemy" | "ally" | "pool";
+export type RankedPickerSide = "enemy" | "ally";
 
 interface RankedHeroPickerProps {
   heroes: readonly Hero[];
@@ -21,28 +20,22 @@ interface RankedHeroPickerProps {
   unavailable: ReadonlySet<string>;
   enemyCount: number;
   allyCount: number;
-  poolCount: number;
-  poolMode: RankedPoolMode;
-  poolFallback: boolean;
   onSwitchSide: (side: RankedPickerSide) => void;
   onSelectLane: (lane: LaneKey) => void;
   onMoveLane?: (toLane: LaneKey) => void;
-  onChangePoolMode: (mode: RankedPoolMode) => void;
   onToggle: (name: string) => void;
 }
 
 const HERO_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base" });
-const DESKTOP_TARGETS = ["enemy", "ally", "pool"] as const;
 const DRAFT_TARGETS = ["enemy", "ally"] as const;
 const ACTIVE_TARGET_TONE: Record<RankedPickerSide, string> = {
   enemy: "border-red/70 bg-red/10 text-ink",
   ally: "border-blue/70 bg-blue/10 text-ink",
-  pool: "border-gold/70 bg-gold/10 text-gold",
 };
 
 function RankedHeroPickerContent({
-  heroes, side, activeLane, sideSlots, reservedLane, selected, unavailable, enemyCount, allyCount, poolCount,
-  poolMode, poolFallback, onSwitchSide, onSelectLane, onMoveLane, onChangePoolMode, onToggle, titleId, onDismiss,
+  heroes, side, activeLane, sideSlots, reservedLane, selected, unavailable, enemyCount, allyCount,
+  onSwitchSide, onSelectLane, onMoveLane, onToggle, titleId, onDismiss,
 }: RankedHeroPickerProps & { titleId: string; onDismiss?: () => void }) {
   const { t } = useLanguage();
   const embedded = onDismiss === undefined;
@@ -50,7 +43,6 @@ function RankedHeroPickerContent({
   const query = queryState.side === side ? queryState.text : "";
   const setQuery = (text: string) => setQueryState({ side, text });
   const deferredQuery = useDeferredValue(query);
-  const [poolFilter, setPoolFilter] = useState<LaneKey | null>(null);
   const [movingState, setMovingState] = useState<{ side: RankedPickerSide; target: string | null }>({ side, target: null });
   const movingTarget = movingState.side === side ? movingState.target : null;
   const setMovingTarget = (target: string | null) => setMovingState({ side, target });
@@ -65,10 +57,9 @@ function RankedHeroPickerContent({
       }))
       .sort((a, b) => HERO_COLLATOR.compare(a.label, b.label))
   ), [heroes]);
-  const inPool = side === "pool";
-  const limit = inPool || side === "enemy" ? 5 : 4;
+  const limit = side === "enemy" ? 5 : 4;
   const selectedSet = useMemo(() => new Set(selected), [selected]);
-  const moveKey = !inPool && activeLane && selected.length > 0 && onMoveLane ? `${side}:${activeLane}:${selected[0]}` : null;
+  const moveKey = activeLane && selected.length > 0 && onMoveLane ? `${side}:${activeLane}:${selected[0]}` : null;
   const movingLane = Boolean(moveKey && movingTarget === moveKey);
   useEffect(() => {
     if (embedded) resultsRef.current?.scrollTo(0, 0);
@@ -79,7 +70,6 @@ function RankedHeroPickerContent({
     const fallback: Hero[] = [];
     for (const item of indexedHeroes) {
       if (q && !matchesHeroQuery(item.hero.name, q)) continue;
-      if (inPool && poolFilter && !item.lanes.has(poolFilter)) continue;
       if (activeLane && item.lanes.has(activeLane)) {
         preferred.push(item.hero);
       } else {
@@ -87,12 +77,12 @@ function RankedHeroPickerContent({
       }
     }
     return preferred.length > 0 ? [...preferred, ...fallback] : fallback;
-  }, [activeLane, deferredQuery, inPool, indexedHeroes, poolFilter]);
+  }, [activeLane, deferredQuery, indexedHeroes]);
   const laneName = activeLane ? t(LANE_SHORT[activeLane].th) : "";
   const sideName = side === "enemy" ? t("ฝั่งตรงข้าม") : t("ทีมเรา");
   const header = embedded
-    ? inPool ? t("ตั้งฮีโร่ถนัด · {0}", reservedLane ? t(LANE_SHORT[reservedLane].th) : "") : t("กำลังใส่ {0} · {1}", sideName, laneName)
-    : activeLane ? t("เลือกฮีโร่ตำแหน่ง {0}", laneName) : t("ฮีโร่ถนัด");
+    ? t("กำลังใส่ {0} · {1}", sideName, laneName)
+    : t("เลือกฮีโร่ตำแหน่ง {0}", laneName);
 
   return (
     <>
@@ -105,34 +95,18 @@ function RankedHeroPickerContent({
             <X className="size-4" aria-hidden="true" />
           </button>}
         </div>
-        {(embedded || !inPool) && (
-          <div className={`grid min-w-0 gap-1 ${embedded ? "grid-cols-3" : "grid-cols-2"}`}>
-            {(embedded ? DESKTOP_TARGETS : DRAFT_TARGETS).map((target) => (
+        <div className="grid min-w-0 grid-cols-2 gap-1">
+            {DRAFT_TARGETS.map((target) => (
               <button
                 key={target} type="button" aria-pressed={side === target} disabled={target === "ally" && !reservedLane}
                 onClick={() => { setMovingTarget(null); if (target !== side) setQuery(""); onSwitchSide(target); }}
                 className={`min-h-10 min-w-0 border px-1 text-xs font-bold disabled:opacity-50 ${side === target
-                  ? ACTIVE_TARGET_TONE[embedded ? target : "pool"] : "border-line text-muted hover:text-ink"}`}
+                  ? embedded ? ACTIVE_TARGET_TONE[target] : "border-gold/70 bg-gold/10 text-gold" : "border-line text-muted hover:text-ink"}`}
               >
-                {target === "enemy" ? t("ฝั่งตรงข้าม ({0}/5)", enemyCount)
-                  : target === "ally" ? t("ทีมเรา ({0}/4)", allyCount) : t("ฮีโร่ถนัด ({0}/5)", poolCount)}
+                {target === "enemy" ? t("ฝั่งตรงข้าม ({0}/5)", enemyCount) : t("ทีมเรา ({0}/4)", allyCount)}
               </button>
             ))}
-          </div>
-        )}
-        {inPool && (
-          <>
-            <div className="grid min-w-0 grid-cols-3 gap-1" role="group" aria-label={t("การใช้ฮีโร่ถนัด")}>
-              {([["boost", "เน้นฮีโร่ถนัด"], ["only", "เฉพาะฮีโร่ถนัด"], ["off", "ทั้งหมด"]] as const).map(([value, label]) => (
-                <button key={value} type="button" aria-pressed={poolMode === value} onClick={() => onChangePoolMode(value)}
-                  className={`min-h-10 min-w-0 border px-1 text-xs font-semibold ${poolMode === value ? "border-gold/70 bg-gold/10 text-gold" : "border-line text-muted hover:text-ink"}`}>
-                  {t(label)}
-                </button>
-              ))}
-            </div>
-            {poolFallback && <p className="text-xs text-muted">{t("ชุดฮีโร่ถนัดไม่ครบ จึงแสดงตัวสำรองเพิ่ม")}</p>}
-          </>
-        )}
+        </div>
         <div className="relative min-w-0">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
           <input
@@ -142,11 +116,8 @@ function RankedHeroPickerContent({
           />
         </div>
         <div className="flex min-w-0 items-center gap-1 overflow-x-auto" role="group" aria-label={t("ตำแหน่ง")}>
-          {inPool && <button type="button" aria-pressed={poolFilter === null} onClick={() => setPoolFilter(null)} className={`h-9 shrink-0 border px-2 text-xs ${poolFilter === null ? "border-gold/60 text-gold" : "border-line text-muted"}`}>
-            {t("ทั้งหมด")}
-          </button>}
           {LANE_CYCLE.map((key) => {
-            const active = (inPool ? poolFilter : activeLane) === key;
+            const active = activeLane === key;
             const name = sideSlots?.[key];
             const laneName = t(LANE_SHORT[key].th);
             const laneDisabled = side === "ally" && key === reservedLane;
@@ -159,9 +130,7 @@ function RankedHeroPickerContent({
             return (
               <button key={key} type="button" disabled={laneDisabled || (movingLane && key === activeLane)}
                 onClick={() => {
-                  if (inPool) {
-                    setPoolFilter(key);
-                  } else if (isMoveTarget && onMoveLane) {
+                  if (isMoveTarget && onMoveLane) {
                     onMoveLane(key);
                     setMovingTarget(null);
                   } else {
@@ -197,11 +166,11 @@ function RankedHeroPickerContent({
           <div className={`grid min-w-0 gap-1.5 ${embedded ? "grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7" : "grid-cols-4 sm:grid-cols-6"}`}>
             {filtered.map((hero) => {
               const active = selectedSet.has(hero.name);
-              const disabled = !active && (unavailable.has(hero.name) || (inPool && selected.length >= limit));
+              const disabled = !active && unavailable.has(hero.name);
               return (
                 <button key={hero.name} type="button" aria-pressed={active} disabled={disabled} onClick={() => {
                   onToggle(hero.name);
-                  if (!inPool && !active) {
+                  if (!active) {
                     setQuery("");
                     resultsRef.current?.scrollTo(0, 0);
                   }
@@ -221,7 +190,7 @@ function RankedHeroPickerContent({
         )}
       </div>
       {onDismiss && <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line px-3 py-2.5">
-        <span className="font-mono text-xs text-muted" aria-live="polite">{(inPool ? selected.length : side === "enemy" ? enemyCount : allyCount)}/{limit}</span>
+        <span className="font-mono text-xs text-muted" aria-live="polite">{(side === "enemy" ? enemyCount : allyCount)}/{limit}</span>
         <button type="button" onClick={onDismiss} className="min-h-11 border border-gold bg-gold px-4 text-sm font-bold text-bg">
           {t("เสร็จสิ้น")}
         </button>

@@ -54,10 +54,22 @@ export function registerServiceWorker(): void {
   if (typeof window === "undefined" || !import.meta.env.PROD || !("serviceWorker" in navigator)) {
     return;
   }
+  // Tell the service worker this tab runs the current bundle, so it is never treated as stale.
+  const reportBuild = () => navigator.serviceWorker.controller?.postMessage({ type: "minidraft-build" });
+  navigator.serviceWorker.addEventListener("controllerchange", reportBuild);
   const register = () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      // Service worker registration never blocks app startup
-    });
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then((registration) => {
+        reportBuild();
+        // Pick up a new deploy's service worker when the user comes back to the tab.
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") registration.update().catch(() => {});
+        });
+      })
+      .catch(() => {
+        // Service worker registration never blocks app startup
+      });
   };
   if (document.readyState === "complete") {
     register();
@@ -111,4 +123,39 @@ export function usePwaInstall() {
   }, []);
 
   return { canInstall, canInstallIos, promptInstall, dismissInstall };
+}
+
+const ENTRY_SCRIPT_PATTERN = /\/assets\/index-[\w-]+\.js/;
+const UPDATE_CHECK_INTERVAL_MS = 60_000;
+
+/** True once the server's index.html points at a newer entry bundle than the one this tab runs. */
+export function useAppUpdateAvailable(): boolean {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    if (!import.meta.env.PROD || available) return;
+    const script = document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]');
+    const current = script ? new URL(script.src).pathname : null;
+    if (!current) return;
+    let lastCheck = Date.now();
+    let controller: AbortController | null = null;
+    const check = () => {
+      if (document.visibilityState !== "visible" || Date.now() - lastCheck < UPDATE_CHECK_INTERVAL_MS) return;
+      lastCheck = Date.now();
+      controller?.abort();
+      controller = new AbortController();
+      fetch("/", { cache: "no-store", headers: { Accept: "text/html" }, signal: controller.signal })
+        .then((res) => (res.ok ? res.text() : ""))
+        .then((html) => {
+          const latest = html.match(ENTRY_SCRIPT_PATTERN)?.[0];
+          if (latest && latest !== current) setAvailable(true);
+        })
+        .catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      controller?.abort();
+    };
+  }, [available]);
+  return available;
 }

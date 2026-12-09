@@ -110,6 +110,32 @@ export function ScoreBar({
   canRedo = false,
 }: ScoreBarProps) {
   const { t } = useLanguage();
+  // Brief explanation after each POOL tap: hover titles never show on touch screens.
+  const [poolNoteVisible, setPoolNoteVisible] = useState(false);
+  const poolNoteTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(poolNoteTimer.current), []);
+  const showPoolNote = () => {
+    setPoolNoteVisible(true);
+    window.clearTimeout(poolNoteTimer.current);
+    poolNoteTimer.current = window.setTimeout(() => setPoolNoteVisible(false), 2400);
+  };
+  const poolTitle = !poolToggle
+    ? ""
+    : poolToggle.disabled
+      ? poolToggle.activeTeamName
+        ? t("เทิร์นนี้ ({0}) ยังไม่มี Hero Pool", poolToggle.activeTeamName)
+        : t("ดราฟต์เสร็จสิ้นแล้ว")
+      : poolToggle.mode === "high"
+        ? poolToggle.activeTeamName
+          ? t("เฉพาะใน Pool ของ {0}", poolToggle.activeTeamName)
+          : t("เฉพาะใน Hero Pool")
+        : poolToggle.mode === "low"
+          ? poolToggle.activeTeamName
+            ? t("ทุกฮีโร่ · เน้น Pool ของ {0}", poolToggle.activeTeamName)
+            : t("ทุกฮีโร่ · เน้น Hero Pool")
+          : poolToggle.activeTeamName
+            ? t("เมต้าล้วน (ไม่ใช้ Pool ของ {0})", poolToggle.activeTeamName)
+            : t("เมต้าล้วน (ไม่ใช้ Hero Pool)");
   const [timerSettingsOpen, setTimerSettingsOpen] = useState(false);
   const timerSettingsTitleId = useId();
   const headerRef = useRef<HTMLElement>(null);
@@ -400,7 +426,7 @@ export function ScoreBar({
     );
 
   return (
-    <header ref={headerRef} className="shrink-0 border-b border-line bg-bg/95 backdrop-blur-md">
+    <header ref={headerRef} className="relative z-30 shrink-0 border-b border-line bg-bg/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1920px] items-center justify-between gap-2 px-2.5 py-1.5 sm:gap-4 sm:px-4 sm:py-2">
         {/* Turn indicator + Desktop/Tablet Timer */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -483,29 +509,17 @@ export function ScoreBar({
             </button>
           )}
           {poolToggle && (
+            <span className="relative shrink-0">
             <button
               type="button"
               disabled={poolToggle.disabled}
-              onClick={poolToggle.onCycle}
+              onClick={() => {
+                poolToggle.onCycle();
+                showPoolNote();
+              }}
               aria-label={`${poolToggle.activeTeamName ? `POOL (${poolToggle.activeTeamName})` : "POOL"}: ${poolToggle.mode.toUpperCase()}`}
               aria-pressed={!poolToggle.disabled && poolToggle.mode !== "off"}
-              title={
-                poolToggle.disabled
-                  ? poolToggle.activeTeamName
-                    ? t("เทิร์นนี้ ({0}) ยังไม่มี Hero Pool", poolToggle.activeTeamName)
-                    : t("ดราฟต์เสร็จสิ้นแล้ว")
-                  : poolToggle.mode === "high"
-                    ? poolToggle.activeTeamName
-                      ? t("เฉพาะใน Pool ของ {0}", poolToggle.activeTeamName)
-                      : t("เฉพาะใน Hero Pool")
-                    : poolToggle.mode === "low"
-                      ? poolToggle.activeTeamName
-                        ? t("ทุกฮีโร่ · เน้น Pool ของ {0}", poolToggle.activeTeamName)
-                        : t("ทุกฮีโร่ · เน้น Hero Pool")
-                      : poolToggle.activeTeamName
-                        ? t("เมต้าล้วน (ไม่ใช้ Pool ของ {0})", poolToggle.activeTeamName)
-                        : t("เมต้าล้วน (ไม่ใช้ Hero Pool)")
-              }
+              title={poolTitle}
               className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:h-8.5 sm:px-2.5 ${
                 poolToggle.mode === "high"
                   ? "border-gold/55 bg-panel-2 text-gold shadow-sm"
@@ -522,6 +536,10 @@ export function ScoreBar({
                 {`POOL: ${poolToggle.mode.toUpperCase()}`}
               </span>
             </button>
+            <span role="status" className={`absolute top-full right-0 z-30 mt-1 w-max max-w-[min(16rem,70vw)] whitespace-normal border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink shadow-lg ${poolNoteVisible ? "" : "sr-only"}`}>
+              {poolNoteVisible && `POOL: ${poolToggle.mode.toUpperCase()} · ${poolTitle}`}
+            </span>
+            </span>
           )}
           <span className="hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
           <button

@@ -13,7 +13,7 @@ import {
   POOL_LANES,
   saveHeroPool,
 } from "../api/heroPools";
-import { useLanguage } from "../i18n/language";
+import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
 import { LANE_SHORT } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
@@ -29,6 +29,8 @@ interface HeroPoolsModalProps {
   heroes: Hero[];
   heroMap: Map<string, Hero>;
   initialTeamName?: string;
+  /** Opened from a board team button: start a new pool named after that team when none matches. */
+  createIfMissing?: boolean;
   onChanged: (overview: HeroPoolOverview) => void;
   onClose: () => void;
 }
@@ -37,6 +39,7 @@ export function HeroPoolsModal({
   heroes,
   heroMap,
   initialTeamName = "",
+  createIfMissing = false,
   onChanged,
   onClose,
 }: HeroPoolsModalProps) {
@@ -53,7 +56,7 @@ export function HeroPoolsModal({
   const [busy, setBusy] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Message | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<HeroPoolItem | null>(null);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -69,6 +72,25 @@ export function HeroPoolsModal({
         const target = initialTeamName.trim().toLowerCase();
         const teamMatch = data.team.find((p) => p.team_name.trim().toLowerCase() === target);
         const personalMatch = data.personal.find((p) => p.team_name.trim().toLowerCase() === target);
+        if (createIfMissing && !teamMatch && !personalMatch) {
+          // A new pool goes into a free personal slot first; Business members fall back to a free team slot.
+          const useTeam = Boolean(data.team_tier) && data.personal.length >= data.personal_limit
+            && data.team.length < data.team_limit;
+          if (useTeam || data.personal.length < data.personal_limit) {
+            setScope(useTeam ? "team" : "personal");
+            setSelectedId("new");
+            setTeamName(initialTeamName.trim());
+            setLanes(emptyPoolLanes());
+            setIsEditing(true);
+            if (!target) setNotice("ตั้งชื่อทีมก่อน แล้วค่อยสร้าง Hero Pool");
+            return;
+          }
+          const label = initialTeamName.trim() || "—";
+          setNotice(data.team_tier
+            ? ["Pool เต็มแล้ว (ส่วนตัว {0}/{1} · ทีม {2}/{3}) ลบหรือแก้ทีมเดิมก่อนเพิ่ม {4}", data.personal.length, data.personal_limit, data.team.length, data.team_limit, label]
+            : ["Pool เต็มแล้ว ({0}/{1}) ลบหรือแก้ทีมเดิมก่อนเพิ่ม {2}", data.personal.length, data.personal_limit, label]);
+          if (!data.is_paid) setUpgradeModalOpen(true);
+        }
         const initial = teamMatch ?? personalMatch ?? data.personal[0] ?? data.team[0];
         if (initial) {
           setScope(initial.scope);
@@ -334,7 +356,7 @@ export function HeroPoolsModal({
           {error && <Alert className="mx-4 mt-3 shrink-0">{t(error)}</Alert>}
           {notice && (
             <p role="status" className="shrink-0 px-4 pt-2 text-xs font-semibold text-good">
-              {t(notice)}
+              {translateMessage(t, notice)}
             </p>
           )}
 

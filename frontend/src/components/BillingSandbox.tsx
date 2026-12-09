@@ -222,17 +222,30 @@ export function BillingSandbox({
   useEffect(() => {
     const controller = new AbortController();
     let timer: number | undefined;
+    let pending = false;
+    let failures = 0;
     async function load() {
+      // Pending-order polling pauses in a hidden tab; the focus listener refreshes on return.
+      if (pending && document.hidden) {
+        timer = window.setTimeout(load, 4000);
+        return;
+      }
       try {
         const data = await getJson<BillingSummary>("/billing", controller.signal);
         if (controller.signal.aborted) return;
+        failures = 0;
         setSummary(data);
         setError((prev) => (prev === "โหลดข้อมูลการชำระเงินไม่สำเร็จ" ? null : prev));
-        if (data.orders.some((order) => order.status === "pending")) {
-          timer = window.setTimeout(load, 4000);
-        }
+        pending = data.orders.some((order) => order.status === "pending");
+        if (pending) timer = window.setTimeout(load, 4000);
       } catch {
-        if (!controller.signal.aborted) setError("โหลดข้อมูลการชำระเงินไม่สำเร็จ");
+        if (controller.signal.aborted) return;
+        setError("โหลดข้อมูลการชำระเงินไม่สำเร็จ");
+        // Keep watching a pending payment through brief network drops, backing off up to 60 s.
+        if (pending) {
+          failures += 1;
+          timer = window.setTimeout(load, Math.min(60_000, 4000 * 2 ** failures));
+        }
       }
     }
     const reloadOnReturn = () => setRefresh((value) => value + 1);

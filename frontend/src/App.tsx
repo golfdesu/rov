@@ -67,6 +67,8 @@ import type { DraftSessionPayload } from "./types/draft";
 import { identifyAnalyticsUser, resetAnalyticsUser } from "./utils/analytics";
 import { accountLabel, restorePreviewAccountStorage } from "./utils/auth";
 import { APP_NAVIGATE_EVENT, handleSpaLinkClick, navigateTo } from "./utils/navigation";
+import { useAppUpdateAvailable } from "./utils/pwa";
+import { FREE_RANK_POOL_LANE_LIMIT, RANK_POOL_LANE_LIMIT } from "./components/rankPoolLimits";
 import { trackTelemetryEvent } from "./utils/telemetry";
 
 export type Tab = "draft" | "practice" | "rank" | "profile" | "plans" | "analytics" | "admin";
@@ -139,6 +141,7 @@ function Workspace({
   onSaveDisplayName,
 }: WorkspaceProps) {
   const { language, t } = useLanguage();
+  const updateAvailable = useAppUpdateAvailable();
   const [nowMs, setNowMs] = useState(Date.now);
   const isAuthenticated = authUser !== null;
   const accountName = isAuthenticated ? accountLabel(authUser) : "";
@@ -412,6 +415,18 @@ function Workspace({
             </div>
           </div>
         )}
+        {updateAvailable && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-t border-gold/35 bg-gold/10 px-3 py-1.5 text-xs text-ink sm:px-4">
+            <span className="min-w-0">{t("มีเวอร์ชันใหม่")}</span>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="inline-flex min-h-7 shrink-0 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90"
+            >
+              {t("รีโหลด")}
+            </button>
+          </div>
+        )}
       </nav>
 
       <ErrorBoundary resetKey={`${tab}:${scope}`}>
@@ -445,6 +460,7 @@ function Workspace({
             scope={scope}
             signedIn={isAuthenticated}
             isPaid={Boolean(authUser?.is_paid)}
+            comfortPoolLimit={!sandboxBilling || authUser?.is_paid ? RANK_POOL_LANE_LIMIT : FREE_RANK_POOL_LANE_LIMIT}
             onOpenAuthModal={onOpenAuthModal}
             heroes={draft.heroes}
             heroMap={draft.heroMap}

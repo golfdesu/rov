@@ -198,6 +198,38 @@ export function MobileNavDrawer<T extends string>({
             })}
           </div>
 
+          {/* Shortcuts: frequently used tools right under mode navigation */}
+          <div className="flex flex-col gap-2">
+            <span className="font-mono text-[10px] font-semibold tracking-wider text-dim uppercase">{t("ทางลัด")}</span>
+            <button
+              type="button"
+              aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : undefined}
+              onClick={() => requestClose(onOpenInbox)}
+              className="flex min-h-10 w-full items-center justify-between gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Bell className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+                <StableButtonLabel message="กล่องข้อความ" className="inline-grid items-center text-left" />
+              </span>
+              {unreadInbox > 0 && (
+                <span aria-hidden="true" className="min-w-5 shrink-0 rounded-full bg-red px-1 text-center font-mono text-[11px] leading-5 font-bold text-bg">
+                  {unreadInbox}
+                </span>
+              )}
+            </button>
+            {sandboxBilling && (authUser ? onOpenHeroPools : onOpenAuth) && (
+              <button
+                type="button"
+                // Guests see the feature too; Hero Pools are saved per account, so they sign in first.
+                onClick={() => requestClose(authUser ? onOpenHeroPools : onOpenAuth)}
+                className="flex min-h-10 w-full items-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
+              >
+                <Users className="h-4 w-4 shrink-0 text-gold" />
+                <span>{t("Hero Pools")}</span>
+              </button>
+            )}
+          </div>
+
           <LanguageSwitch />
           {/* Account Section */}
           <div className="border border-line bg-bg/60 p-3">
@@ -250,22 +282,6 @@ export function MobileNavDrawer<T extends string>({
             )}
           </div>
 
-          {sandboxBilling && authUser && onOpenHeroPools && (
-            <div className="flex flex-col gap-2">
-              <span className="font-mono text-[10px] font-semibold tracking-wider text-dim uppercase">
-                {t("เครื่องมือดราฟต์")}
-              </span>
-              <button
-                type="button"
-                onClick={() => requestClose(onOpenHeroPools)}
-                className="flex min-h-10 w-full items-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
-              >
-                <Users className="h-4 w-4 shrink-0 text-gold" />
-                <span>{t("Hero Pools")}</span>
-              </button>
-            </div>
-          )}
-
           {/* Actions */}
           <div className="flex flex-col gap-2">
             <span className="font-mono text-[10px] font-semibold tracking-wider text-dim uppercase">
@@ -278,22 +294,6 @@ export function MobileNavDrawer<T extends string>({
             >
               <BookOpen className="h-4 w-4 shrink-0 text-gold" />
               <StableButtonLabel message="คู่มือการใช้งาน" className="inline-grid text-left" />
-            </button>
-            <button
-              type="button"
-              aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : undefined}
-              onClick={() => requestClose(onOpenInbox)}
-              className="flex min-h-10 w-full items-center justify-between gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <Bell className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
-                <StableButtonLabel message="กล่องข้อความ" className="inline-grid items-center text-left" />
-              </span>
-              {unreadInbox > 0 && (
-                <span aria-hidden="true" className="min-w-5 shrink-0 rounded-full bg-red px-1 text-center font-mono text-[11px] leading-5 font-bold text-bg">
-                  {unreadInbox}
-                </span>
-              )}
             </button>
 
             {(canInstall || canInstallIos) && (

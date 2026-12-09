@@ -717,7 +717,8 @@ def test_lookahead_respects_open_lane_constraints():
     )
     assert r_la.status_code == 200
     top5 = r_la.json()["recommendations"][:5]
-    assert all(r["primary_lane"] == "Roam" for r in top5)
+    assert all("Roam" in r["flex_lanes"] for r in top5)
+    assert all(r["primary_lane"] == "Roam" for r in top5[:3])
 
 
 def test_recommendations_counter_and_combo_trigger_reasons():

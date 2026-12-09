@@ -63,7 +63,7 @@ export function ProfileView({ user, onSaveDisplayName }: ProfileViewProps) {
   );
   useEffect(() => {
     if (!coolingDown) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, unlockAt - Date.now()));
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(Math.max(0, unlockAt - Date.now()), 2_147_483_647));
     return () => window.clearTimeout(timer);
   }, [coolingDown, now, unlockAt]);
 

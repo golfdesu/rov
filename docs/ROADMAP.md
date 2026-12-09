@@ -17,8 +17,9 @@
 - [ ] **Section 13:** Future Product & Growth Backlog (`5 / 21` completed — see below)
 - [ ] **Section 14:** Vietnam (AOG) & Taiwan (GCS) Expansion (International Stripe Payments & `vi` / `zh-TW` Localization)
 - [ ] **Section 15:** Automated Pro VOD Telemetry & Macro Extraction (Top Scoreboard OCR, Early `0:00–2:30` Minimap Rotation & Synthetic Detector)
-- [x] **Section 16:** Next SOTA Model Retrain Checklist (Tune Recency Half-Life `45–60d` vs `90d` & Recency-Weighted `lane_probs` — Job 88409: `45d` won, Val Loss `2.76335` + Stage-2 Full Refit)
+- [x] **Section 16:** Next SOTA Model Retrain Checklist (Tune Recency Half-Life `45–60d` vs `90d` & Recency-Weighted `lane_probs` — Release-masked refit: `60d` won, Val Loss `2.75513`, Top-5 `63.34%` + Stage-2 Full Refit)
 - [ ] **Section 17:** Monetization & Conversion Optimization Backlog (Promo Win-Back, 7-Day Entry Pass, Core-Loop Soft Paywalls, Counter-Item Cheat Sheet)
+- [ ] **Section 18:** Reworked-Hero Meta Reset (Preyta first; extend `src/hero_releases.py` release-date masking to kit reworks)
 
 ---
 
@@ -282,13 +283,13 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 
 ---
 
-## 16. Next SOTA Model Retrain Checklist (Completed in Job 88409, 2026-12-09) [x]
+## 16. Next SOTA Model Retrain Checklist (Completed 2026-12-09) [x]
 
 1. **Recency Decay Half-Life Ablation (`src/train_sota_model.py`):**
    - A full pro competitive split in 2026 lasts **64–71 days** (RPL Summer/Winter `64d`, GCS `64–70d`, AOG `70–71d`, APL `31d`), so half a split is **32–35 days**.
-   - **Completed (Job 88409):** Added `--ablate-half-life 45 60 90` + `--refit-full` in `src/train_sota_model.py`. Stage-1 chronological 85/15 validation selected **`45d` half-life**, lowering served Val Loss from `2.78369` to **`2.76335`** (`WinAcc = 57.98%`), and Stage-2 refit trained across 100% of `3,570` games (`6` epochs through `December 6, 2026`).
+   - **Completed (Job 88409 + Release-Masked Retrain):** Added `--ablate-half-life 45 60 90`, `--refit-full`, and `src/hero_releases.py` release-date masking. Stage-1 chronological 85/15 validation selected **`60d` half-life** (`Val Loss = 2.75513`, `Gap = +0.17291`, `Top-1 = 24.97%`, `Top-5 = 63.34%`, `WinAcc = 57.04%`, `TermBrier = 0.2393`), and Stage-2 refit trained across 100% of `3,570` games (`6` epochs through `December 6, 2026`).
 2. **Recency-Weighted `lane_probs` & Flex Priors:**
-   - **Completed (Job 88409):** Stage-2 full refit computed `lane_probs` with the winning `45d` recency decay across all `3,570` games and exported them into `models/sota_draft_gnn_transformer.meta.npz`.
+   - **Completed:** Stage-2 full refit computed `lane_probs` with the winning `60d` recency decay across all `3,570` games and exported them into `models/sota_draft_gnn_transformer.meta.npz`.
 
 ---
 
@@ -308,3 +309,24 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
      - **Contextual Upgrade Modals:** Trigger inline blurred-preview upgrade prompts directly when Free users tap locked high-intent features instead of relying on passive `#plans` navigation.
 4. **Counter-Item & Lv.4/10/15 Matchup Cheat Sheet (Pro):**
    - Surface existing Combat Engine datasets (`data/counter_item_flips.csv` — 235 single-item 1v1 reversals; `data/mechanical_matchups_130x130.csv` — 16,770 Lv.4/10/15 matchups) as concise 3-second readable cards inside Ranked Helper (`/rank`) and Post-Draft Game Plan, directly addressing paying Business customer feedback (*"tell us how to play the matchup"*).
+
+---
+
+## 18. Reworked-Hero Meta Reset (Planned 2026-12-09) [ ]
+
+> **Problem:** A full kit rework behaves like a new release: pre-rework games describe a different kit, so the model and Ranked Helper learn "pros skip this hero" from the old version. Unlike a new hero, the rework date cannot be inferred from the archive (the hero already has games), and pre-rework picks/bans must be dropped from the numerator too, not only the denominator.
+
+1. **Evidence (2026-12-09 local scan):**
+   - `data/hero_patch_history.json` (363 Garena TW changes, 101 heroes, fetched 2026-11-17) labels exactly one full rework: **Preyta**, all four skills marked `Hero Rework`, dated `2026-09-24` (`Beta 55`). Hayate's `Piercing rework` (2026-10-30) is a single-skill tweak, not a kit rework.
+   - Preyta in `data/matches_draft_full.json`: 4 appearances in 2024–2025 (last `2025-07-13`), silent for 418 days, 1 AOG game on `2026-09-04` (likely the old kit), then 25 appearances across RPL/AOG/GCS on `2026-10-01..11`.
+   - Dormant-then-surge scan (silent >= 180 days, then >= 8 appearances within 90 days): Annette, Astrid, D'Arcy, Ilumia, Preyta, Rourke, Thorne, Wisp, Xeniel. Only Preyta has rework patch notes; **D'Arcy** (silent 733 days, back `2026-09-03`, damage/cooldown buffs `2026-08-27` and a new effect `2026-09-24`) and **Rourke** (silent 309 days, back `2026-09-06`, no patch entries) are candidates pending owner confirmation. The rest look like meta shifts.
+2. **Design (pending approval):**
+   - `src/hero_releases.py`: add `HERO_REWORKS` — auto from `hero_patch_history.json` entries whose field starts with `Hero Rework`, plus owner-confirmed manual entries (`name -> YYYY-MM-DD`). Never infer a rework from the dormancy pattern alone; use it only as a warning report.
+   - `src/train_sota_model.py`: mask a reworked hero in games before its rework date (same as unreleased heroes); compute its pick/ban/presence/win-rate features from post-rework games only (numerator and denominator), with the existing `NEW_HERO_MIN_ELIGIBLE_SHARE` floor.
+   - `src/build_draft_stats.py` / `src/ranked_assistant.py`: `eligible_presence_pct` for reworked heroes counts post-rework games only and shrinks toward the hero's lane average presence, not its old-kit archive presence.
+   - Skills and mechanical matchups need no change: `data/hero_skills_full.json` already reflects the current kit from owner in-game screenshots.
+   - Ordinary buffs/nerfs stay on the recency half-life; only kit-changing reworks belong in `HERO_REWORKS`.
+3. **Open Questions for the Owner:**
+   - Preyta's effective date: `2026-09-24` (Beta 55 notice) vs. live-server date (pro play suggests ~`2026-10-01`). Either choice masks the `2026-09-04` old-kit game.
+   - Should D'Arcy and/or Rourke count as reworks, and with which live dates?
+4. **After Implementation:** add tests (Preyta masked before the rework date, old-kit appearances excluded from its features), rebuild `data/hero_draft_stats.csv`, retrain on ERAWAN, export ONNX, regenerate golden snapshots, and re-quote metrics from the selector.

@@ -643,16 +643,16 @@ def _audit_ranked_playmat(browser, base_url: str) -> None:
 
             pool = controls.get_by_role("button", name=re.compile("^ฮีโร่ถนัด" if thai else "^Comfort picks"))
             pool.click()
-            if desktop:
-                expect(sheet).to_have_count(0)
-                expect(deck.get_by_role("button", name="Comfort picks (0/5)", exact=True)).to_have_attribute(
-                    "aria-pressed", "true"
-                )
-            pool_modes = picker.get_by_role("group", name="การใช้ฮีโร่ถนัด" if thai else "Comfort pick mode")
-            pool_modes.get_by_role("button").nth(1).click()
-            expect(pool_modes.get_by_role("button").nth(1)).to_have_attribute("aria-pressed", "true")
-            pool_modes.get_by_role("button").first.click()
-            finish_picker()
+            pool_editor = page.get_by_role("dialog", name="ฮีโร่ถนัด" if thai else "Comfort picks")
+            expect(pool_editor).to_be_visible()
+            pool_lanes = pool_editor.get_by_role("group", name="ตำแหน่ง" if thai else "Position")
+            expect(pool_lanes.get_by_role("button")).to_have_count(5)
+            assert not _audit_viewport_metrics(page)[0]
+            pool_editor.get_by_role("button", name="ยกเลิก" if thai else "Cancel", exact=True).click()
+            expect(pool_editor).to_have_count(0)
+            pool_mode = controls.get_by_role("button", name=re.compile("โหมดฮีโร่ถนัด" if thai else "Comfort pick mode"))
+            expect(pool_mode).to_be_disabled()  # no comfort picks saved for this lane yet
+            assert pool_mode.bounding_box()["height"] >= 32
 
             expected_lanes = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]
             for side in (enemy, ally):

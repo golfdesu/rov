@@ -29,6 +29,8 @@ _TIER_BOOST = {"S+": 0.12, "S": 0.07, "A": 0.02, "B": 0.0, "C": -0.06}
 _PRO_COORD_HEROES = frozenset({"Rouie", "Zip"})
 _COUNTER_SCALE = 0.12
 _STAGE_EDGE_THRESHOLD = 10.0
+# Score bonus for comfort picks in "boost" mode (scores span roughly 0.2-0.9).
+_COMFORT_BOOST = 0.15
 
 
 def _stage_verdict(margin: float) -> RankedStageVerdict:
@@ -123,6 +125,11 @@ def _build_matchup_tips(
     if not enemy_picks:
         return None, [], [], None
     margins_by_pair, flips_by_pair = _load_mechanical_matchup_index()
+    # Board order (lane, then name), never entry order: the result is cached order-independently.
+    lane_rank = {lane: idx for idx, lane in enumerate(LANE_KEYS)}
+    enemy_picks = sorted(
+        enemy_picks, key=lambda enemy: (lane_rank.get(enemy_pick_lanes.get(enemy, ""), len(LANE_KEYS)), enemy)
+    )
 
     focus_enemy = next(
         (
@@ -300,7 +307,9 @@ class RankedScorer:
         )
         stats = predictor.stats_df.loc[self.names]
         self.picks = stats["picks"].fillna(0).to_numpy(dtype=float)
-        self.presence = stats["presence_pct"].fillna(0).to_numpy() / 100.0
+        # New heroes are rated on games since their release (eligible_presence_pct, src/build_draft_stats.py).
+        presence_col = "eligible_presence_pct" if "eligible_presence_pct" in stats.columns else "presence_pct"
+        self.presence = stats[presence_col].fillna(0).to_numpy() / 100.0
         self.meta_matchup_mask = self.presence >= 0.08
         nz_counter = (self.exposure > 0.12).sum(axis=0)
         self.safety_confidence = np.minimum(
@@ -475,7 +484,7 @@ class RankedScorer:
             (0.08 * self.escape + 0.025 * self.control) if dive_remedy and lane in (2, 3) else np.zeros(len(self.names))
         )
         tank_penalty = 0.045 * self.tank if self.tank[ally].sum() >= 2 else 0.0
-        comfort = 0.105 * in_pool if req.pool_mode != "off" else np.zeros(len(self.names))
+        comfort = _COMFORT_BOOST * in_pool if req.pool_mode != "off" else np.zeros(len(self.names))
         combo = 0.12 * (len(ally) / 4) * ally_score
         score = (
             (0.54 - 0.14 * known_weight) * self.meta

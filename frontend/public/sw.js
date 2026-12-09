@@ -1,6 +1,29 @@
 const STATIC_CACHE = "minidraft-static-v3";
 const AVATAR_CACHE = "minidraft-avatars-v1";
 const ACTIVE_CACHES = new Set([STATIC_CACHE, AVATAR_CACHE]);
+const BUILD_MARKER = "/__minidraft-build-entry__";
+const ENTRY_PATTERN = /\/assets\/index-[\w-]+\.js/;
+const ASSET_PATTERN = /\/assets\/[\w.-]+/g;
+
+// Hashed bundles pile up across deploys; when the entry bundle changes, drop cached
+// assets the new index.html no longer references (lazy chunks refetch on demand).
+async function pruneStaleAssets(cache, html) {
+  const entry = html.match(ENTRY_PATTERN);
+  if (!entry) return;
+  const marker = await cache.match(BUILD_MARKER);
+  if (marker && (await marker.text()) === entry[0]) return;
+  const keep = new Set(html.match(ASSET_PATTERN) || []);
+  const keys = await cache.keys();
+  await Promise.all(
+    keys
+      .filter((req) => {
+        const path = new URL(req.url).pathname;
+        return path.startsWith("/assets/") && !keep.has(path);
+      })
+      .map((req) => cache.delete(req)),
+  );
+  await cache.put(BUILD_MARKER, new Response(entry[0]));
+}
 
 const NETWORK_ONLY_PREFIXES = [
   "/auth",
@@ -26,12 +49,67 @@ self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
 });
 
+// Tabs still running a pre-update bundle. Current pages report themselves ("minidraft-build"),
+// so a window open at activation that never reports is stale: reload it once, never mid-use —
+// when it is hidden, or when it refreshes its session on return to the tab (GET /auth/me).
+const LEGACY_CLIENTS_KEY = "/__minidraft-legacy-clients__";
+const reportedClients = new Set();
+let legacyClients = null;
+
+async function loadLegacyClients() {
+  if (legacyClients) return legacyClients;
+  const cache = await caches.open(STATIC_CACHE);
+  const stored = await cache.match(LEGACY_CLIENTS_KEY);
+  legacyClients = new Set(stored ? await stored.json().catch(() => []) : []);
+  return legacyClients;
+}
+
+async function saveLegacyClients() {
+  const cache = await caches.open(STATIC_CACHE);
+  await cache.put(LEGACY_CLIENTS_KEY, new Response(JSON.stringify([...(legacyClients || [])])));
+}
+
+async function reloadLegacyClient(client, force) {
+  if (!client || client.type !== "window" || reportedClients.has(client.id)) return;
+  const legacy = await loadLegacyClients();
+  if (!legacy.has(client.id) || (!force && client.visibilityState !== "hidden")) return;
+  legacy.delete(client.id); // at most one reload per stale tab
+  await saveLegacyClients();
+  await client.navigate(client.url).catch(() => {});
+}
+
+async function sweepHiddenLegacyClients() {
+  const windows = await self.clients.matchAll({ type: "window" });
+  await Promise.all(windows.map((client) => reloadLegacyClient(client, false)));
+}
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => !ACTIVE_CACHES.has(k)).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: "window" }))
+      .then((windows) => {
+        legacyClients = new Set(windows.map((client) => client.id).filter((id) => !reportedClients.has(id)));
+        return saveLegacyClients();
+      }),
+  );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "minidraft-build" || !event.source) return;
+  reportedClients.add(event.source.id);
+  // A current page is alive: give stale tabs a short window to get hidden, then reload them.
+  event.waitUntil(
+    (async () => {
+      const legacy = await loadLegacyClients();
+      if (legacy.delete(event.source.id)) await saveLegacyClients();
+      for (let i = 0; i < 8 && legacy.size > 0; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 15000));
+        await sweepHiddenLegacyClients();
+      }
+    })(),
   );
 });
 
@@ -78,6 +156,11 @@ async function networkFirstNavigation(request) {
     const contentType = response.headers.get("content-type") || "";
     if (response && response.ok && !response.redirected && contentType.includes("text/html")) {
       cache.put("/", response.clone()).catch(() => {});
+      response
+        .clone()
+        .text()
+        .then((html) => pruneStaleAssets(cache, html))
+        .catch(() => {});
     }
     return response;
   } catch {
@@ -91,8 +174,17 @@ async function networkFirstNavigation(request) {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
   const url = new URL(request.url);
+  if (event.clientId && (!legacyClients || legacyClients.size > 0)) {
+    const onReturn = request.method === "GET" && url.origin === self.location.origin && url.pathname === "/auth/me";
+    event.waitUntil(
+      self.clients
+        .get(event.clientId)
+        .then((client) => reloadLegacyClient(client, onReturn))
+        .catch(() => {}),
+    );
+  }
+  if (request.method !== "GET") return;
   if (url.origin !== self.location.origin) return;
 
   const { pathname } = url;

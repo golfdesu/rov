@@ -104,15 +104,25 @@ def test_flex_hero_in_enemy_pick_lanes_retains_secondary_lane_mass():
 
 
 def test_pool_hero_still_shows_counter_reason_with_one_enemy():
+    baseline = predictor.predict_ranked(
+        RankedPredictRequest(
+            position="Jungle",
+            enemy_picks=["Aoi"],
+            pool_mode="off",
+            limit=40,
+        )
+    )
+    counter_hero = next((row.hero_name for row in baseline.recommendations if row.reason_code == "survives_lane"), None)
+    assert counter_hero is not None
     result = predictor.predict_ranked(
         RankedPredictRequest(
             position="Jungle",
             enemy_picks=["Aoi"],
-            pool_heroes=["Sinestrea"],
+            pool_heroes=[counter_hero],
             pool_mode="boost",
         )
     )
-    top_pool = next((row for row in result.recommendations if row.hero_name == "Sinestrea"), None)
+    top_pool = next((row for row in result.recommendations if row.hero_name == counter_hero), None)
     assert top_pool is not None
     assert top_pool.reason_code == "survives_lane"
 
@@ -215,6 +225,20 @@ def test_ranked_pool_sync_isolated_from_tournament_hero_pools(tmp_path, monkeypa
     reloaded = client.get("/draft/ranked-pool")
     assert reloaded.status_code == 200
     assert reloaded.json()["lanes"]["Mid"] == ["Liliana", "Krixi"]
+
+    # Comfort picks hold up to RANKED_POOL_LANE_LIMIT (10) heroes per lane.
+    from src.schemas import RANKED_POOL_LANE_LIMIT
+
+    ten = sorted(predictor.hero_names)[:RANKED_POOL_LANE_LIMIT]
+    version = data["updated_at"]
+    full = client.put("/draft/ranked-pool", json={**payload, "lanes": {"Mid": ten}, "base_updated_at": version})
+    assert full.status_code == 200
+    assert full.json()["lanes"]["Mid"] == ten
+    assert client.get("/draft/ranked-pool").json()["lanes"]["Mid"] == ten
+    version = full.json()["updated_at"]
+    too_many = sorted(predictor.hero_names)[: RANKED_POOL_LANE_LIMIT + 1]
+    assert client.put("/draft/ranked-pool", json={**payload, "lanes": {"Mid": too_many}}).status_code == 422
+    assert client.put("/draft/ranked-pool", json={**payload, "base_updated_at": version}).status_code == 200
 
     # Confirm tournament hero_pools table remains completely untouched.
     from src.api import get_user_db
@@ -386,3 +410,18 @@ def test_enemy_matchups_cover_board_and_default_to_lane_opponent():
     assert all(len(rec.enemy_matchups) == 1 and rec.team_power_curve is None for rec in solo.recommendations)
     blind = predictor.predict_ranked(RankedPredictRequest(position="Mid", top_k=3))
     assert all(rec.enemy_matchups == [] and rec.team_power_curve is None for rec in blind.recommendations)
+
+
+def test_new_hero_presence_is_rated_on_post_release_games():
+    """Evita (debut 2026-10-23) must not be diluted by pre-release games in the Mid helper."""
+    stats = predictor.stats_df
+    assert "eligible_presence_pct" in stats.columns
+    assert stats.loc["Evita", "eligible_presence_pct"] > 5 * stats.loc["Evita", "presence_pct"]
+    legacy = stats.drop(index=["Evita", "Tamyn", "Flowborn (Marksman)", "Flowborn (Mage)"])
+    assert (legacy["eligible_presence_pct"] == legacy["presence_pct"]).all()
+
+    recs = [
+        r.hero_name
+        for r in predictor._ranked_scorer.predict(RankedPredictRequest(position="Mid", top_k=12)).recommendations
+    ]
+    assert "Evita" in recs[:8]

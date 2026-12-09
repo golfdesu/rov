@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from src.schemas import MAX_EPOCH_MS, RecordedDraftGameSchema
+from src.schemas import MAX_EPOCH_MS, RANKED_POOL_LANE_LIMIT, RecordedDraftGameSchema
 
 if TYPE_CHECKING:
     from src.schemas import DraftHistoryNameTarget
@@ -126,6 +126,14 @@ def normalize_username(username: str) -> str:
     if not USERNAME_RE.fullmatch(cleaned):
         raise ValueError("Username must be 3-32 characters using only letters, numbers, '_', '-', or '.'")
     return cleaned.lower()
+
+
+class RankedPoolConflict(Exception):
+    """A Ranked comfort-pool write was based on an older version than the stored one."""
+
+    def __init__(self, current: dict | None) -> None:
+        super().__init__("stale_ranked_pool")
+        self.current = current
 
 
 @dataclass(frozen=True)
@@ -1744,7 +1752,7 @@ class UserDatabase:
                     continue
                 seen.add(hero)
                 clean.append(hero)
-                if len(clean) >= 5:
+                if len(clean) >= RANKED_POOL_LANE_LIMIT:
                     break
             sanitized[lane] = clean
         return sanitized
@@ -1779,14 +1787,28 @@ class UserDatabase:
         position: str,
         mode: str,
         lanes: dict[str, list[str]],
+        base_updated_at: int | None = None,
     ) -> dict:
+        """Upsert the Ranked comfort pool with optimistic concurrency.
+
+        Once a pool exists, the caller must send the ``updated_at`` it last loaded; an older (or missing)
+        base raises ``RankedPoolConflict`` so a stale tab or old bundle cannot overwrite newer edits.
+        """
         clean_pos = position if position in HERO_POOL_LANES else "DS_Lane"
         clean_mode = mode if mode in ("off", "boost", "only") else "boost"
         clean_lanes = self._sanitize_ranked_pool_lanes(lanes)
         encoded_lanes = json.dumps(clean_lanes, ensure_ascii=False, allow_nan=False)
-        now = int(time.time())
         self.ensure_schema()
         with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            current = conn.execute("SELECT updated_at FROM user_ranked_pools WHERE user_id = ?", (user_id,)).fetchone()
+            stored_at = int(current["updated_at"]) if current is not None else None
+            if stored_at is not None and (base_updated_at is None or base_updated_at < stored_at):
+                conn.rollback()
+                raise RankedPoolConflict(self.get_user_ranked_pool(user_id))
+            now = int(time.time() * 1000)  # milliseconds, strictly increasing per user
+            if stored_at is not None:
+                now = max(now, stored_at + 1)
             row = conn.execute(
                 """
                 INSERT INTO user_ranked_pools (user_id, position, mode, lanes_json, updated_at)

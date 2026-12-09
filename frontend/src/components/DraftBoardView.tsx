@@ -3,6 +3,7 @@ import { handleSpaLinkClick } from "../utils/navigation";
 import {
   ArrowLeftRight,
   ArrowRight,
+  Check,
   CheckCircle2,
   ChevronDown,
   ClipboardList,
@@ -11,6 +12,7 @@ import {
   LayoutGrid,
   Lock,
   Pencil,
+  Plus,
   PlusCircle,
   Share2,
   Sparkles,
@@ -158,6 +160,38 @@ function InlineTeamName({ name, side, locked, onRename }: {
     >
       <span className="min-w-0 truncate">{name}</span>
       {!locked && <Pencil className="size-3 shrink-0 opacity-50 group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true" />}
+    </button>
+  );
+}
+
+const DEFAULT_TEAM_NAMES = new Set(["TEAM A", "TEAM B"]);
+
+function TeamPoolButton({ name, side, hasPool, onOpen }: {
+  name: string;
+  side: "blue" | "red";
+  hasPool: boolean;
+  onOpen: () => void;
+}) {
+  const { t } = useLanguage();
+  const label = hasPool ? t("เปิด Hero Pool ของ {0}", name) : t("ตั้ง Hero Pool ให้ {0}", name);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={label}
+      title={label}
+      className={`inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center gap-0.5 border px-1 font-mono text-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:px-1.5 ${side === "red" ? "flex-row-reverse" : ""} ${hasPool
+        ? "border-gold/60 bg-gold/10 text-gold hover:bg-gold/20"
+        : "border-line-strong bg-panel-2 text-muted hover:border-gold/60 hover:text-gold"}`}
+    >
+      <span className="relative shrink-0">
+        <Users className="size-3.5" aria-hidden="true" />
+        {/* Shape cue for the icon-only mobile button: check = pool ready, plus = create one. */}
+        <span aria-hidden="true" className="absolute -right-1 -bottom-1 grid size-2.5 place-items-center bg-panel-2 sm:hidden">
+          {hasPool ? <Check className="size-2.5" strokeWidth={3} /> : <Plus className="size-2.5" strokeWidth={3} />}
+        </span>
+      </span>
+      <span className="hidden sm:inline">{hasPool ? t("Pool ✓") : t("+ Pool")}</span>
     </button>
   );
 }
@@ -326,7 +360,8 @@ export function DraftBoardView({
     }
   });
   const historyUpgradeTitleId = useId();
-  const isPoolsModalOpen = activeDraftTool === "pools";
+  const [boardPoolTeam, setBoardPoolTeam] = useState<string | null>(null);
+  const isPoolsModalOpen = activeDraftTool === "pools" || boardPoolTeam !== null;
   const [heroPoolOverview, setHeroPoolOverview] = useState<HeroPoolOverview | null>(null);
   const [poolRevision, setPoolRevision] = useState(0);
   const lastPoolRefreshAtRef = useRef(0);
@@ -616,6 +651,17 @@ export function DraftBoardView({
   const bluePool = useMemo(() => findMatchingHeroPool(bName, activePoolOverview), [bName, activePoolOverview]);
   const redPool = useMemo(() => findMatchingHeroPool(rName, activePoolOverview), [rName, activePoolOverview]);
   const bluePoolHeroes = useMemo(() => getPoolHeroSet(bluePool), [bluePool]);
+  // Board shortcut to Hero Pools: signed-in accounts open the editor, guests are sent to sign in.
+  const showBoardPoolButtons = sandboxBilling && (Boolean(teamHistoryUsername) || (!isAuthenticated && Boolean(onOpenAuthModal)));
+  const openBoardPool = (teamName: string) => {
+    if (!teamHistoryUsername) {
+      onOpenAuthModal?.();
+      return;
+    }
+    trackTelemetryEvent("feat_hero_pools");
+    // Placeholder names ("TEAM A"/"TEAM B") would create a pool nobody can match later: open empty instead.
+    setBoardPoolTeam(DEFAULT_TEAM_NAMES.has(teamName.trim().toUpperCase()) ? "" : teamName);
+  };
   const redPoolHeroes = useMemo(() => getPoolHeroSet(redPool), [redPool]);
   const savedPoolTeamNames = useMemo(() => getSavedPoolTeamNames(activePoolOverview), [activePoolOverview]);
   const activeAllyPool = currentStep?.side === "red" ? redPool : bluePool;
@@ -1721,9 +1767,13 @@ export function DraftBoardView({
         <HeroPoolsModal
           heroes={heroes}
           heroMap={heroMap}
-          initialTeamName={bName}
+          initialTeamName={boardPoolTeam ?? bName}
+          createIfMissing={boardPoolTeam !== null}
           onChanged={(overview) => setHeroPoolOverview(overview)}
-          onClose={() => onCloseDraftTool?.()}
+          onClose={() => {
+            setBoardPoolTeam(null);
+            onCloseDraftTool?.();
+          }}
         />
       )}
 
@@ -1996,6 +2046,9 @@ export function DraftBoardView({
 
         <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 border border-line bg-panel px-2 py-0.5 md:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] md:gap-x-3 md:px-3">
           <div className="flex min-w-0 items-center gap-1.5 text-blue">
+            {showBoardPoolButtons && (
+              <TeamPoolButton name={bName} side="blue" hasPool={bluePoolHeroes.size > 0} onOpen={() => openBoardPool(bName)} />
+            )}
             <InlineTeamName key={blueTeamId} name={bName} side="blue" locked={isCurrentGameLocked}
               onRename={(name) => renameTeamOnBoard(blueTeamId, name)} />
             <span className="min-w-5 shrink-0 border border-blue/40 bg-blue/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{blueWins}</span>
@@ -2015,6 +2068,9 @@ export function DraftBoardView({
             <span className="min-w-5 shrink-0 border border-red/40 bg-red/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{redWins}</span>
             <InlineTeamName key={redTeamId} name={rName} side="red" locked={isCurrentGameLocked}
               onRename={(name) => renameTeamOnBoard(redTeamId, name)} />
+            {showBoardPoolButtons && (
+              <TeamPoolButton name={rName} side="red" hasPool={redPoolHeroes.size > 0} onOpen={() => openBoardPool(rName)} />
+            )}
           </div>
           <nav aria-label={t("ความคืบหน้าแมตช์")} className="relative isolate col-span-3 row-start-2 grid min-w-0 grid-cols-7 gap-1 md:col-span-1 md:col-start-3 md:row-start-1">
             <span

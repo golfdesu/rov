@@ -172,11 +172,18 @@ class RankedPredictResponse(BaseModel):
     recommendations: list[RankedRecommendation]
 
 
+RANKED_POOL_LANE_LIMIT = 10  # comfort picks per lane in the Ranked Helper
+
+
 class RankedPoolSyncSchema(BaseModel):
     position: LaneKey = "DS_Lane"
     mode: Literal["off", "boost", "only"] = "boost"
-    lanes: dict[LaneKey, Annotated[list[HeroStr], Field(max_length=5)]] = Field(default_factory=dict)
+    lanes: dict[LaneKey, Annotated[list[HeroStr], Field(max_length=RANKED_POOL_LANE_LIMIT)]] = Field(
+        default_factory=dict
+    )
     updated_at: StrictInt = Field(default=0, ge=0, le=MAX_EPOCH_MS)
+    # Version the client last loaded; required once a pool exists (stale writes get 409).
+    base_updated_at: StrictInt | None = Field(default=None, ge=0, le=MAX_EPOCH_MS)
 
 
 class DraftStateRequest(BaseModel):
