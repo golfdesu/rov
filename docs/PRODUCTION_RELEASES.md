@@ -14,11 +14,11 @@ Dedicated operational record for the live production deployment of **MiniDraft (
 | **Live Domain** | `https://minidraft.app/` (`www.minidraft.app`) |
 | **Host VM** | Azure VM `rov-draft-vm` (`20.2.210.230`, `azureuser`, `~/rov` via `git sparse-checkout --no-cone` production-only working tree) |
 | **Container Stack** | `deploy-app-1` (`VITE_DRAFT_ONLY=true` serving **Draft Board + Draft vs AI + Live Ranked Pick Assistant (`/rank`) + Scrim Analytics + Live PromptPay Billing & Promo**, `ROV_ENV=production`), `deploy-caddy-1`, `rov-cloudflared` |
-| **Git Base Commit on VM** | `131600b` (`main`: owner dashboard growth trend, purchase funnel, promo win-back & Ranked usage via `GET /admin/growth`, over `f271728`) |
-| **Active Frontend Bundle** | `dist-prod/assets/index-BN6Kiok9.js` + `dist-prod/assets/BillingSandbox-Eu6A7aI9.js` (`26.13 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-B77C4Y_4.js` (`60.59 kB`) + `dist-prod/assets/PracticeDraftView-D-0trAwW.js` (`30.06 kB`) + `dist-prod/assets/englishMessages-B5y_89kp.js` (`231.01 kB`) + `dist-prod/assets/index-DjbGNdbz.css` (`138.56 kB`), `favicon.svg?v=5`, `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
+| **Git Base Commit on VM** | `5d6d320` (`main`: per-user Draft vs AI & Ranked game counters, unique users per page via `POST /telemetry/page`, over `131600b`) |
+| **Active Frontend Bundle** | `dist-prod/assets/index-5HcdimUU.js` + `dist-prod/assets/BillingSandbox-Eu6A7aI9.js` (`26.13 kB`) + `dist-prod/assets/react-vendor-DpjQJ7Lb.js` (`218.79 kB`) + `dist-prod/assets/module-nirBTNJt.js` (`363.95 kB` lazy PostHog) + `dist-prod/assets/RankAssistantView-B77C4Y_4.js` (`60.59 kB`) + `dist-prod/assets/PracticeDraftView-D-0trAwW.js` (`30.06 kB`) + `dist-prod/assets/englishMessages-B5y_89kp.js` (`231.01 kB`) + `dist-prod/assets/index-DjbGNdbz.css` (`138.56 kB`), `favicon.svg?v=5`, `sw.js`, `icon-192.png`, `hero_cards.json`, 130 `/cards/*.jpg` |
 | **Persistent Database** | Docker volume `deploy_rov_db_data` -> `/app/db/rov_app.db` (SQLite; **NEVER** delete or overwrite) |
 | **Active Model Checkpoint** | `models/sota_draft_gnn_transformer.onnx` (`8.08 MB`) + `models/sota_draft_gnn_transformer.meta.npz` (`76.7 KB`), exported from `sota_draft_gnn_transformer.pt` (`val_loss = 2.75513`, `win_acc = 57.04%`, `Top-1 = 24.97%`, `Top-5 = 63.34%`, `60d` half-life + release-date masking + Stage-2 full refit on `3,570` games through `Dec 6, 2026`, Trial #41, Parsimonious SOTA v2) |
-| **Last Updated** | `2026-12-09 18:47 (UTC+7)` |
+| **Last Updated** | `2026-12-09 19:13 (UTC+7)` |
 
 ---
 
@@ -53,6 +53,27 @@ These features exist in the local workspace (`main`) and remain **excluded** fro
 ---
 
 ## Production Deploy & Hotfix History
+
+### 📅 2026-12-09 19:13 (UTC+7) — Per-User Draft vs AI & Ranked Game Counters, Unique Users per Page (`5d6d320`)
+- **Pulled & Rebuilt from `main` (`5d6d320`, fast-forward from `131600b`):**
+  - Created online SQLite backup `/app/db/rov_app.db.bak-20261209-r25` (`7.6M`, integrity `ok`).
+  - Verified a clean tree and `23` sparse-checkout paths.
+  - Pulled `5d6d320` and rebuilt only `deploy-app-1`. `ROV_ADMIN_USERNAMES=chayanin5392,golfdesu` persisted.
+  - **Schema (lazy `ensure_schema()` migration on first DB request):**
+    - `user_usage_daily.practice_complete_count`
+    - `user_usage_daily.rank_game_count`
+    - new table `page_visits_daily`
+  - **Telemetry and admin:**
+    - `/telemetry/event` feeds per-user Draft vs AI and Ranked game counters for signed-in users.
+    - New `POST /telemetry/page` (allow-listed pages) is sent from `frontend/src/utils/pageUsage.ts`.
+    - `/admin/growth` adds `pages_7d`, `ranked.games_7d` and `trend[].rank_games`.
+    - The admin users table gains a "Ranked (games)" column.
+- **Live Verification:**
+  - `/health` returns `200` with the model loaded, and `https://minidraft.app/` serves `index-5HcdimUU.js`.
+  - Anonymous `/admin/growth` returns `404`; `POST /telemetry/page` with `page=admin` returns `422`.
+  - Zero error lines in container logs.
+  - The migration runs on the first real DB-touching request; it was not forced from a second process, to avoid racing the app.
+- **VM Sync Policy Note:** Only release commit `5d6d320` was pulled on the VM. This release-log commit stays off the VM.
 
 ### 📅 2026-12-09 18:47 (UTC+7) — Data Op: Free Pro Win-Back Inbox Messages to 45 Users (no code change, still `131600b`)
 - **Action:**
