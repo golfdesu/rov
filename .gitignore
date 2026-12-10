@@ -30,6 +30,8 @@ frontend/dist-prod/
 *.mov
 *.mkv
 downloads/
+# Local tool projects (e.g. build-editor) kept out of the repo
+tools/
 data/vod_analytics/
 data/draft_screenshots/
 
