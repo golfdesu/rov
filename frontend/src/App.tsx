@@ -69,7 +69,7 @@ import { accountLabel, restorePreviewAccountStorage } from "./utils/auth";
 import { APP_NAVIGATE_EVENT, handleSpaLinkClick, navigateTo } from "./utils/navigation";
 import { useAppUpdateAvailable } from "./utils/pwa";
 import { FREE_RANK_POOL_LANE_LIMIT, RANK_POOL_LANE_LIMIT } from "./components/rankPoolLimits";
-import { trackTelemetryEvent } from "./utils/telemetry";
+import { flushTelemetryNow, trackTelemetryEvent } from "./utils/telemetry";
 import { notePageView } from "./utils/pageUsage";
 
 export type Tab = "draft" | "practice" | "rank" | "profile" | "plans" | "analytics" | "admin";
@@ -1094,6 +1094,7 @@ export function App() {
   const handleLogout = async () => {
     authRefreshAbortRef.current?.abort();
     pendingForceRefreshRef.current = false;
+    await flushTelemetryNow();
     try {
       await postJson<AuthStatusResponse>("/auth/logout", {});
     } catch {

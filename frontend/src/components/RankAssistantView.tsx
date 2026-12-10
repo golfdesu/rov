@@ -185,6 +185,44 @@ function nextEmptyLane(slots: LaneSlots, reserved: LaneKey | null, after?: LaneK
   return [...LANE_CYCLE.slice(start), ...LANE_CYCLE.slice(0, start)].find((lane) => lane !== reserved && !slots[lane]);
 }
 
+type RankBoard = { draft: Record<DraftSide, LaneSlots>; hidden: string[] };
+const EMPTY_RANK_BOARD: RankBoard = { draft: { enemy: {}, ally: {} }, hidden: [] };
+const rankBoardKey = (scope: string) => `minidraft_rank_board_v1:${scope}`;
+const isHeroName = (value: unknown): value is string =>
+  typeof value === "string" && value.length > 0 && value.length <= 64;
+
+// The live board lives in sessionStorage so a reload (for example the service worker refreshing a tab
+// left open across a deploy) keeps the picks of a game in progress. It stays per tab and per account.
+function loadRankBoard(scope: string): RankBoard {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(rankBoardKey(scope)) ?? "null");
+    if (!raw || typeof raw !== "object") return EMPTY_RANK_BOARD;
+    const slots = (value: unknown): LaneSlots =>
+      Object.fromEntries(LANE_CYCLE.flatMap((lane) => {
+        const hero: unknown = (value as Record<string, unknown> | null)?.[lane];
+        return isHeroName(hero) ? [[lane, hero]] : [];
+      }));
+    const hidden: unknown = raw.hidden;
+    return {
+      draft: { enemy: slots(raw.draft?.enemy), ally: slots(raw.draft?.ally) },
+      hidden: Array.isArray(hidden) ? [...new Set(hidden.filter(isHeroName))].slice(0, MAX_HIDDEN) : [],
+    };
+  } catch {
+    return EMPTY_RANK_BOARD;
+  }
+}
+
+function saveRankBoard(scope: string, board: RankBoard) {
+  try {
+    const empty =
+      board.hidden.length === 0 && !Object.values(board.draft.enemy).some(Boolean) && !Object.values(board.draft.ally).some(Boolean);
+    if (empty) sessionStorage.removeItem(rankBoardKey(scope));
+    else sessionStorage.setItem(rankBoardKey(scope), JSON.stringify(board));
+  } catch {
+    // Storage may be full or blocked; the board still works in memory.
+  }
+}
+
 function loadPreferences(scope: string): RankPreferences {
   const defaults: RankPreferences = { position: DEFAULT_RANK_POSITION, mode: "boost", localPools: {} };
   try {
@@ -480,12 +518,15 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
   const isDesktop = useSyncExternalStore(subscribeRankDesktop, getRankDesktop, () => false);
   const [preferences, setPreferences] = useState(() => loadPreferences(scope));
   const { position, mode, localPools } = preferences;
-  const [draft, setDraft] = useState<Record<DraftSide, LaneSlots>>({ enemy: {}, ally: {} });
-  const [hidden, setHidden] = useState<string[]>([]);
-  // One Ranked game = the board going from empty to its first hero; resets when the board is empty again.
-  const rankGameCountedRef = useRef(false);
+  const [initialBoard] = useState(() => loadRankBoard(scope));
+  const [draft, setDraft] = useState<Record<DraftSide, LaneSlots>>(initialBoard.draft);
+  const [hidden, setHidden] = useState<string[]>(initialBoard.hidden);
   const boardHeroCount =
     Object.values(draft.enemy).filter(Boolean).length + Object.values(draft.ally).filter(Boolean).length;
+  // One Ranked game = the board going from empty to its first hero; resets when the board is empty again.
+  // A board restored after a reload was already counted.
+  const rankGameCountedRef = useRef(boardHeroCount > 0);
+  useEffect(() => saveRankBoard(scope, { draft, hidden }), [scope, draft, hidden]);
   useEffect(() => {
     if (boardHeroCount === 0) {
       rankGameCountedRef.current = false;
@@ -645,7 +686,15 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
         .catch((error: unknown) => {
           // A newer pool was saved elsewhere: adopt it instead of overwriting it.
           const current = staleRankedPool(error);
-          if (current && !dirtyRef.current) applyRemotePoolRef.current(current);
+          if (!current) return;
+          if (!dirtyRef.current) {
+            applyRemotePoolRef.current(current);
+          } else {
+            // The user kept editing while this save was in flight: their newer edit is queued, so base it on
+            // the server's current version instead of the stale one, or it would also be rejected and then
+            // replaced by the server copy.
+            remoteVersionRef.current = current.updated_at ?? remoteVersionRef.current;
+          }
           // Otherwise keep the local comfort pool working offline or on transient errors.
         });
     }, 250);

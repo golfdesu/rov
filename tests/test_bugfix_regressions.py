@@ -595,3 +595,201 @@ def test_mechanical_matchup_index_reloads_when_csv_changes(tmp_path, monkeypatch
     margins, _ = ranked_assistant._load_mechanical_matchup_index()
     assert margins[("Alpha", "Beta")] == (-0.5, 0.0, 0.5, False)
     assert ("Alpha", "Gamma") in margins
+
+
+def _age_account(db: UserDatabase, user_id: int, days: int = 60) -> None:
+    with db._connect() as conn:
+        conn.execute("UPDATE users SET created_at = ? WHERE id = ?", (int(time.time()) - days * 86400, user_id))
+        conn.execute("DELETE FROM auth_sessions WHERE user_id = ?", (user_id,))
+
+
+def test_full_server_prune_keeps_accounts_with_passes_promos_or_pools(tmp_path: Path) -> None:
+    db = UserDatabase(tmp_path / "prune.db", max_users=6)
+    stale = _create_user(db, "stale_user")
+    kept = {name: _create_user(db, name) for name in ("pass_user", "promo_user", "ranked_user", "pool_user")}
+    now = int(time.time())
+    with db._connect() as conn:
+        conn.execute(
+            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'pro', ?)",
+            (kept["pass_user"], now + 86400),
+        )
+        conn.execute(
+            "INSERT INTO promo_claims (user_id, promo_key, claimed_at) VALUES (?, 'free_pro_1', ?)",
+            (kept["promo_user"], now),
+        )
+        conn.execute(
+            'INSERT INTO user_ranked_pools (user_id, lanes_json, updated_at) VALUES (?, \'{"Jungle": ["Keera"]}\', 1)',
+            (kept["ranked_user"],),
+        )
+        conn.execute(
+            """
+            INSERT INTO hero_pools (owner_id, scope, tier, team_name, normalized_name, lanes_json, updated_at)
+            VALUES (?, 'personal', '', 'Team', 'team', '{}', 1)
+            """,
+            (kept["pool_user"],),
+        )
+    for user_id in (stale, *kept.values()):
+        _age_account(db, user_id)
+    _create_user(db, "fills_the_cap")
+    _create_user(db, "signup_after_cap")  # triggers the prune
+
+    with db._connect() as conn:
+        remaining = {int(r[0]) for r in conn.execute("SELECT id FROM users").fetchall()}
+    assert stale not in remaining
+    assert set(kept.values()) <= remaining
+
+
+def test_settlement_never_fails_when_a_higher_pass_appears_after_checkout(tmp_path: Path) -> None:
+    db = UserDatabase(tmp_path / "settle.db")
+    user_id = _create_user(db, "paying_user")
+    order = db.reserve_billing_order(user_id, "pro", 30, 5900, "http://localhost:3000")
+    granted_until = int(time.time()) + 3 * 86400
+    with db._connect() as conn:  # an owner grants Business by hand while PromptPay is pending
+        conn.execute(
+            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'team_pro', ?)",
+            (user_id, granted_until),
+        )
+
+    db.settle_billing_order(order["id"], "cs_test_late", 5900, "pi_late")
+
+    active, orders = db.billing_summary(user_id)
+    paid = next(o for o in orders if o["id"] == order["id"])
+    assert paid["status"] == "paid"
+    assert active["tier"] == "team_pro"
+    assert active["expires_at"] == paid["paid_at"] + 30 * 86400  # at least what was paid for
+
+
+def test_user_game_counters_are_capped_per_day(tmp_path: Path) -> None:
+    from src.db import USER_DAILY_PRACTICE_COMPLETE_CAP, USER_DAILY_RANK_GAME_CAP
+
+    db = UserDatabase(tmp_path / "usage.db")
+    user_id = _create_user(db, "counter_user")
+    for _ in range(80):
+        db.record_user_usage(user_id, practice_complete_delta=50, rank_game_delta=50)
+    with db._connect() as conn:
+        row = conn.execute(
+            "SELECT practice_complete_count, rank_game_count FROM user_usage_daily WHERE user_id = ?", (user_id,)
+        ).fetchone()
+    assert row["practice_complete_count"] == USER_DAILY_PRACTICE_COMPLETE_CAP
+    assert row["rank_game_count"] == USER_DAILY_RANK_GAME_CAP
+
+
+def test_page_visits_count_each_member_on_a_shared_browser_and_migrate(tmp_path: Path) -> None:
+    import sqlite3
+
+    path = tmp_path / "pages.db"
+    db = UserDatabase(path)
+    first, second = _create_user(db, "first_member"), _create_user(db, "second_member")
+    # Rebuild the table in its pre-migration shape with one legacy row, then reopen to migrate it.
+    with db._connect() as conn:
+        conn.execute("DROP TABLE page_visits_daily")
+        conn.execute(
+            """
+            CREATE TABLE page_visits_daily (
+                client_id TEXT NOT NULL, visit_date TEXT NOT NULL, page TEXT NOT NULL,
+                user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                PRIMARY KEY (client_id, visit_date, page)
+            )
+            """
+        )
+        conn.execute(
+            "INSERT INTO page_visits_daily VALUES ('legacy-client', '2026-12-01', 'rank', ?)",
+            (first,),
+        )
+    db = UserDatabase(path)
+    for user_id in (first, second, None, first):
+        db.record_page_visit(client_id="shared-browser", user_id=user_id, page="rank")
+
+    conn = sqlite3.connect(path)
+    rows = conn.execute(
+        "SELECT client_id, user_id, user_key FROM page_visits_daily ORDER BY client_id, user_key"
+    ).fetchall()
+    conn.close()
+    assert ("legacy-client", first, first) in rows
+    shared = [r for r in rows if r[0] == "shared-browser"]
+    assert sorted(r[2] for r in shared) == [0, first, second]
+    report = db.get_admin_growth_report()
+    rank = next(p for p in report["pages_7d"]["pages"] if p["page"] == "rank")
+    assert rank["members"] == 2 and rank["clients"] == 1
+
+
+def test_growth_report_leaves_out_browsers_admins_signed_in_on(tmp_path: Path) -> None:
+    db = UserDatabase(tmp_path / "growth.db")
+    owner = _create_user(db, "owner_admin")
+    member = _create_user(db, "regular_member")
+    db.record_daily_visit(client_id="owner-browser", user_id=owner, device_type="desktop")
+    db.record_daily_visit(client_id="owner-phone", user_id=None, device_type="mobile")
+    db.record_page_visit(client_id="owner-phone", user_id=owner, page="rank")
+    db.record_daily_visit(client_id="member-browser", user_id=member, device_type="desktop")
+    db.record_daily_visit(client_id="guest-browser", user_id=None, device_type="mobile")
+
+    report = db.get_admin_growth_report(frozenset({"owner_admin"}))
+
+    assert report["trend"][-1]["dau"] == 2
+    assert report["funnel"]["visitor_clients"] == 2
+    assert all(p["clients"] == 0 for p in report["pages_7d"]["pages"] if p["page"] == "rank")
+
+
+def test_page_visits_migration_failure_restores_the_original_table(tmp_path: Path) -> None:
+    import sqlite3
+
+    path = tmp_path / "failed_migration.db"
+    UserDatabase(path).ensure_schema()
+    conn = sqlite3.connect(path)
+    conn.execute("DROP TABLE page_visits_daily")
+    # Legacy shape without NOT NULL, holding a row the new table rejects: the copy step fails mid-migration.
+    conn.execute("CREATE TABLE page_visits_daily (client_id TEXT, visit_date TEXT, page TEXT, user_id INTEGER)")
+    conn.execute("INSERT INTO page_visits_daily VALUES ('kept-client', '2026-12-01', 'rank', NULL)")
+    conn.execute("INSERT INTO page_visits_daily VALUES ('bad-client', '2026-12-01', NULL, NULL)")
+    conn.commit()
+    conn.close()
+
+    with pytest.raises(sqlite3.IntegrityError):
+        UserDatabase(path).ensure_schema()
+
+    conn = sqlite3.connect(path)
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(page_visits_daily)").fetchall()]
+    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()}
+    count = conn.execute("SELECT COUNT(*) FROM page_visits_daily").fetchone()[0]
+    conn.close()
+    assert "user_key" not in cols
+    assert "page_visits_daily_previous" not in tables
+    assert count == 2
+
+
+def test_growth_report_reads_legacy_second_ranked_pool_stamps(tmp_path: Path) -> None:
+    db = UserDatabase(tmp_path / "pool_stamps.db")
+    legacy, current, stale = (_create_user(db, name) for name in ("legacy_secs", "current_ms", "stale_secs"))
+    now = int(time.time())
+    with db._connect() as conn:
+        for user_id, stamp in ((legacy, now - 86400), (current, (now - 86400) * 1000), (stale, now - 30 * 86400)):
+            conn.execute(
+                "INSERT INTO user_ranked_pools (user_id, lanes_json, updated_at) VALUES (?, ?, ?)",
+                (user_id, '{"Mid": ["Tulen"]}', stamp),
+            )
+    ranked = db.get_admin_growth_report()["ranked"]
+    assert ranked["pool_users"] == 3
+    assert ranked["pool_users_updated_7d"] == 2
+
+
+def test_telemetry_events_from_admins_and_their_browsers_are_dropped(tmp_path: Path, monkeypatch) -> None:
+    from fastapi.testclient import TestClient
+
+    import src.api as api
+
+    db = UserDatabase(tmp_path / "admin_events.db")
+    monkeypatch.setattr(api, "get_user_db", lambda: db)
+    monkeypatch.setattr(api.config, "admin_usernames", ("owner_admin",))
+    api._admin_client_cache.clear()
+    owner = _create_user(db, "owner_admin")
+    db.record_daily_visit(client_id="owner-phone-01", user_id=owner, device_type="mobile")
+
+    client = TestClient(api.app, base_url="http://localhost:8000")
+    events = {"rank_game_started": 1}
+    assert client.post("/telemetry/event", json={"events": events, "client_id": "owner-phone-01"}).status_code == 200
+    assert client.post("/telemetry/event", json={"events": events, "client_id": "guest-browser-01"}).status_code == 200
+
+    with db._connect() as conn:
+        row = conn.execute("SELECT SUM(count) FROM site_events_daily WHERE metric_key = 'rank_game_started'").fetchone()
+    assert row[0] == 1  # only the guest browser's event is counted
+    api._admin_client_cache.clear()

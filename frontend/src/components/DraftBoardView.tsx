@@ -659,8 +659,10 @@ export function DraftBoardView({
       return;
     }
     trackTelemetryEvent("feat_hero_pools");
-    // Placeholder names ("TEAM A"/"TEAM B") would create a pool nobody can match later: open empty instead.
-    setBoardPoolTeam(DEFAULT_TEAM_NAMES.has(teamName.trim().toUpperCase()) ? "" : teamName);
+    // A saved pool opens under its name, even a placeholder one ("TEAM A"/"TEAM B") that users keep as their
+    // default-board pool. Only a new pool skips the placeholder, so the user names the team first.
+    const isPlaceholder = DEFAULT_TEAM_NAMES.has(teamName.trim().toUpperCase());
+    setBoardPoolTeam(isPlaceholder && !findMatchingHeroPool(teamName, activePoolOverview) ? "" : teamName);
   };
   const redPoolHeroes = useMemo(() => getPoolHeroSet(redPool), [redPool]);
   const savedPoolTeamNames = useMemo(() => getSavedPoolTeamNames(activePoolOverview), [activePoolOverview]);
@@ -682,6 +684,9 @@ export function DraftBoardView({
     return new Map(poolForRanks.slice(0, 10).map((r, i) => [r.hero_name, i + 1]));
   }, [assistantEnabled, currentStep?.action, missingAllyLanes, recommendations, effectivePoolHeroLanes]);
 
+  // Board size right after the user's latest lock. A draft counts as newly completed only when the board
+  // still has that size, so loading, importing or syncing a finished draft is not counted.
+  const userLockedSizeRef = useRef(-1);
   const handleLockHeroWithTimer = useCallback(
     (heroName: string) => {
       if (isCurrentGameLocked) return false;
@@ -709,6 +714,7 @@ export function DraftBoardView({
       if (assistantEnabled && recommendations.length > 0) {
         trackTelemetryEvent(aiAdoptionMetricForRank(recommendedRanks.get(heroName)));
       }
+      userLockedSizeRef.current = bluePicks.length + redPicks.length + blueBans.length + redBans.length + 1;
       lockDraftHero(heroName);
     },
     [
@@ -1025,8 +1031,10 @@ export function DraftBoardView({
   useEffect(() => {
     const justCompleted = !prevDraftCompleteRef.current && isDraftComplete;
     prevDraftCompleteRef.current = isDraftComplete;
-    if (justCompleted) trackTelemetryEvent("draft_completed_18");
-  }, [isDraftComplete]);
+    const boardSize = bluePicks.length + redPicks.length + blueBans.length + redBans.length;
+    if (justCompleted && userLockedSizeRef.current === boardSize) trackTelemetryEvent("draft_completed_18");
+    if (justCompleted) userLockedSizeRef.current = -1;
+  }, [isDraftComplete, bluePicks.length, redPicks.length, blueBans.length, redBans.length]);
 
   const canAutoPromptResult = isDraftComplete && isActiveTab && !isResultSaved && !conflictMessage &&
     !fromTeamHistory && !isCurrentGameLocked && !isPersonalHistoryBlocked && !activeSlotEditor &&

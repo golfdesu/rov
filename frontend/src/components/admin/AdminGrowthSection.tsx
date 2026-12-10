@@ -223,7 +223,7 @@ function FunnelPanel({ funnel }: { funnel: AdminGrowthResponse["funnel"] }) {
       <p className="border-t border-line pt-2 font-mono text-xs text-dim">
         {t("รายได้ {0} บาท · เปิดหน้าแพ็ก {1} ครั้ง · เล่นจบ {2} เกม", fmt(funnel.revenue_thb), fmt(funnel.plans_views), fmt(funnel.games_completed))}
       </p>
-      <p className="text-xs text-dim">{t("ไม่นับบัญชีแอดมิน · ขั้นแรกนับเป็นเครื่อง ขั้นอื่นนับเป็นคน")}</p>
+      <p className="text-xs text-dim">{t("ไม่นับบัญชีและเครื่องของแอดมิน · ขั้นแรกนับเป็นเครื่อง ขั้นอื่นนับเป็นคน")}</p>
     </div>
   );
 }

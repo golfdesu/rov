@@ -51,17 +51,20 @@ export function getStoredClientId(): string | null {
 const queuedCounts: Partial<Record<TelemetryMetricKey, number>> = {};
 let flushTimer: number | null = null;
 
-function flushTelemetryQueue(): void {
+function flushTelemetryQueue(): Promise<void> {
+  if (flushTimer !== null) {
+    window.clearTimeout(flushTimer);
+  }
   flushTimer = null;
   const entries = Object.entries(queuedCounts).filter(([, count]) => typeof count === "number" && count > 0);
-  if (entries.length === 0) return;
+  if (entries.length === 0) return Promise.resolve();
   const payloadEvents: Record<string, number> = {};
   for (const [key, count] of entries) {
     payloadEvents[key] = Math.min(50, count);
     delete queuedCounts[key as TelemetryMetricKey];
   }
   const clientId = getStoredClientId();
-  void fetch("/telemetry/event", {
+  return fetch("/telemetry/event", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     keepalive: true,
@@ -69,9 +72,22 @@ function flushTelemetryQueue(): void {
       events: payloadEvents,
       ...(clientId ? { client_id: clientId } : {}),
     }),
-  }).catch(() => {
-    // Fire-and-forget telemetry never blocks UI
-  });
+  }).then(
+    () => undefined,
+    () => undefined, // Fire-and-forget telemetry never blocks UI
+  );
+}
+
+/**
+ * Send queued events now, under the account that produced them. Call before a sign-in, sign-out or
+ * account switch so the server does not credit them to the next session cookie. Waits at most 1.5 s.
+ */
+export function flushTelemetryNow(): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  return Promise.race([
+    flushTelemetryQueue(),
+    new Promise<void>((resolve) => window.setTimeout(resolve, 1500)),
+  ]);
 }
 
 export function trackTelemetryEvent(metric: TelemetryMetricKey, delta = 1): void {
@@ -79,7 +95,7 @@ export function trackTelemetryEvent(metric: TelemetryMetricKey, delta = 1): void
   captureAnalyticsEvent(metric, { delta });
   queuedCounts[metric] = Math.min(50, (queuedCounts[metric] ?? 0) + delta);
   if (flushTimer === null) {
-    flushTimer = window.setTimeout(flushTelemetryQueue, 2000);
+    flushTimer = window.setTimeout(() => void flushTelemetryQueue(), 2000);
   }
 }
 

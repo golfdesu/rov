@@ -27,6 +27,11 @@ USERNAME_RE = re.compile(r"^[a-zA-Z0-9_.-]{3,32}$")
 SESSION_COOKIE_NAME = "rov_session"
 SESSION_TTL_SECONDS = 30 * 24 * 60 * 60  # 30 days (> 15-day open window)
 MAX_USERS_DEFAULT = 2000
+# Client-reported per-user game counters (Draft vs AI completions, Ranked games) are capped per day so a
+# scripted client cannot inflate its own admin figures; real play stays far below these.
+USER_DAILY_PRACTICE_COMPLETE_CAP = 100
+USER_DAILY_RANK_GAME_CAP = 100
+PAGE_VISIT_RETENTION_DAYS = 90
 ADMIN_GROWTH_WINDOW_DAYS = 30
 ADMIN_GROWTH_PROMO_LIST_LIMIT = 300
 DISPLAY_NAME_FREE_CHANGES = 3
@@ -108,6 +113,12 @@ BILLING_TABLES = {
         paid_at INTEGER
     """,
 }
+
+
+def _epoch_ms(value: Any) -> int:
+    """Read a stored epoch in milliseconds; values below 10**12 are legacy seconds and are scaled up."""
+    stamp = int(value or 0)
+    return stamp * 1000 if 0 < stamp < 10**12 else stamp
 
 
 def billing_purchase_block(active_tier: str | None, requested_tier: str) -> str | None:
@@ -332,6 +343,7 @@ class UserDatabase:
         self._lock = threading.Lock()
         self._initialized_path: Path | None = None
         self._coach_cache_cleanup_after = 0
+        self._page_visits_pruned_on: str | None = None
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
 
     @contextmanager
@@ -548,7 +560,8 @@ class UserDatabase:
                         visit_date TEXT NOT NULL,
                         page TEXT NOT NULL,
                         user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-                        PRIMARY KEY (client_id, visit_date, page)
+                        user_key INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY (client_id, visit_date, page, user_key)
                     );
 
                     CREATE INDEX IF NOT EXISTS idx_page_visits_daily_date
@@ -636,6 +649,21 @@ class UserDatabase:
                 for column in ("practice_complete_count", "rank_game_count"):
                     if column not in usage_cols:
                         conn.execute(f"ALTER TABLE user_usage_daily ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
+                page_cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(page_visits_daily)").fetchall()}
+                if "user_key" not in page_cols:
+                    # One row per account (0 = guest) so two members sharing a browser on one day both count.
+                    # The rebuild runs inside one savepoint: a failure at any step restores the original table.
+                    conn.execute("SAVEPOINT migrate_page_visits")
+                    try:
+                        self._rebuild_page_visits_with_user_key(conn)
+                    except BaseException:
+                        conn.execute("ROLLBACK TO migrate_page_visits")
+                        conn.execute("RELEASE migrate_page_visits")
+                        raise
+                    conn.execute("RELEASE migrate_page_visits")
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_page_visits_daily_date ON page_visits_daily(visit_date, page)"
+                )
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL")
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at)")
                 conn.execute(
@@ -656,6 +684,31 @@ class UserDatabase:
                     """
                 )
             self._initialized_path = self.db_path
+
+    @staticmethod
+    def _rebuild_page_visits_with_user_key(conn: sqlite3.Connection) -> None:
+        conn.execute("ALTER TABLE page_visits_daily RENAME TO page_visits_daily_previous")
+        conn.execute("DROP INDEX IF EXISTS idx_page_visits_daily_date")
+        conn.execute(
+            """
+            CREATE TABLE page_visits_daily (
+                client_id TEXT NOT NULL,
+                visit_date TEXT NOT NULL,
+                page TEXT NOT NULL,
+                user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                user_key INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (client_id, visit_date, page, user_key)
+            )
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO page_visits_daily (client_id, visit_date, page, user_id, user_key)
+            SELECT client_id, visit_date, page, user_id, COALESCE(user_id, 0)
+            FROM page_visits_daily_previous
+            """
+        )
+        conn.execute("DROP TABLE page_visits_daily_previous")
 
     @staticmethod
     def _ensure_billing_schema(conn: sqlite3.Connection) -> None:
@@ -693,7 +746,8 @@ class UserDatabase:
     def _prune_stale_if_full(self, conn: sqlite3.Connection, now: int) -> None:
         count_row = conn.execute("SELECT COUNT(*) AS cnt FROM users").fetchone()
         if count_row and int(count_row["cnt"]) >= self.max_users:
-            # Prune stale unused accounts (>30d old, no active session, no saved states) before denying signup.
+            # Prune stale unused accounts (>30d old, no active session, no saved data, never billed or granted a
+            # pass or promo) before denying signup. Deleting a user cascades to all of these tables.
             stale_cutoff = now - SESSION_TTL_SECONDS
             conn.execute(
                 """
@@ -708,6 +762,10 @@ class UserDatabase:
                       AND NOT EXISTS (SELECT 1 FROM user_combat_builds c WHERE c.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM user_practice_histories p WHERE p.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM billing_orders o WHERE o.user_id = u.id)
+                      AND NOT EXISTS (SELECT 1 FROM billing_passes bp WHERE bp.user_id = u.id)
+                      AND NOT EXISTS (SELECT 1 FROM promo_claims pc WHERE pc.user_id = u.id)
+                      AND NOT EXISTS (SELECT 1 FROM user_ranked_pools rp WHERE rp.user_id = u.id)
+                      AND NOT EXISTS (SELECT 1 FROM hero_pools hp WHERE hp.owner_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM team_memberships m WHERE m.user_id = u.id AND EXISTS (
                           SELECT 1 FROM billing_passes b
                           WHERE b.user_id = m.owner_id AND b.tier = m.tier AND b.expires_at > ?
@@ -990,7 +1048,11 @@ class UserDatabase:
                     remaining_days = (current["expires_at"] - now) // day
                     expires_at += remaining_days // 3 * day
                 else:
-                    raise ValueError("team_active")
+                    # A higher-tier pass appeared after checkout (e.g. granted by hand). The payment is already
+                    # taken, so never fail settlement: keep the higher tier and make it last at least as long
+                    # as the paid pass would have.
+                    tier = current["tier"]
+                    expires_at = max(current["expires_at"], expires_at)
             conn.execute(
                 """
                 INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, ?, ?)
@@ -2937,20 +2999,49 @@ class UserDatabase:
         return today_str
 
     def record_page_visit(self, *, client_id: str, user_id: int | None, page: str) -> str:
-        """Record at most one row per client_id, UTC+7 day and page for unique per-page usage."""
+        """Record at most one row per client_id, UTC+7 day, page and account for unique per-page usage.
+
+        Rows older than PAGE_VISIT_RETENTION_DAYS are pruned once per day; the dashboard reads only 7 days.
+        """
         self.ensure_schema()
-        today_str = datetime.fromtimestamp(int(time.time()), timezone(timedelta(hours=7))).strftime("%Y-%m-%d")
+        now_th = datetime.fromtimestamp(int(time.time()), timezone(timedelta(hours=7)))
+        today_str = now_th.strftime("%Y-%m-%d")
         with self._lock, self._connect() as conn:
             conn.execute(
                 """
-                INSERT INTO page_visits_daily (client_id, visit_date, page, user_id)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(client_id, visit_date, page) DO UPDATE SET
-                    user_id = COALESCE(page_visits_daily.user_id, excluded.user_id)
+                INSERT INTO page_visits_daily (client_id, visit_date, page, user_id, user_key)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(client_id, visit_date, page, user_key) DO NOTHING
                 """,
-                (client_id, today_str, page, user_id),
+                (client_id, today_str, page, user_id, user_id or 0),
             )
+            if self._page_visits_pruned_on != today_str:
+                cutoff = (now_th - timedelta(days=PAGE_VISIT_RETENTION_DAYS)).strftime("%Y-%m-%d")
+                conn.execute("DELETE FROM page_visits_daily WHERE visit_date < ?", (cutoff,))
+                self._page_visits_pruned_on = today_str
         return today_str
+
+    def client_used_by_admin(self, client_id: str, admin_usernames: tuple[str, ...] | frozenset[str]) -> bool:
+        """Whether an admin account was ever signed in on this browser client (its activity is owner testing)."""
+        admins = sorted({u.strip().lower() for u in admin_usernames if u and u.strip()})
+        if not admins or not client_id:
+            return False
+        self.ensure_schema()
+        marks = ",".join("?" for _ in admins)
+        with self._connect() as conn:
+            row = conn.execute(
+                f"""
+                SELECT 1 FROM users u
+                WHERE lower(u.username) IN ({marks})
+                  AND (
+                      EXISTS (SELECT 1 FROM daily_visits v WHERE v.client_id = ? AND v.user_id = u.id)
+                      OR EXISTS (SELECT 1 FROM page_visits_daily p WHERE p.client_id = ? AND p.user_id = u.id)
+                  )
+                LIMIT 1
+                """,
+                (*admins, client_id, client_id),
+            ).fetchone()
+        return row is not None
 
     def record_site_events(self, events: dict[str, int]) -> None:
         """Batch-increment daily site_events_daily counters."""
@@ -3551,7 +3642,12 @@ class UserDatabase:
     def get_admin_growth_report(
         self, admin_usernames: frozenset[str] = frozenset(), days: int = ADMIN_GROWTH_WINDOW_DAYS
     ) -> dict[str, Any]:
-        """Daily trend, member conversion funnel, expired-promo win-back list and Ranked usage (owners excluded)."""
+        """Daily trend, member conversion funnel, expired-promo win-back list and Ranked usage.
+
+        Owner accounts, and browsers they signed in on, are left out of visit, page, member and order figures.
+        The site_events_daily counters have no user column; /telemetry/event drops owner events before they
+        are counted (from 2026-12-10), so only figures recorded before then still include owner testing.
+        """
         self.ensure_schema()
         admin_set = {u.strip().lower() for u in admin_usernames if u and u.strip()}
         now = int(time.time())
@@ -3575,17 +3671,35 @@ class UserDatabase:
             def not_admin(user_id: Any) -> bool:
                 return user_id is None or int(user_id) not in admin_ids
 
+            # Browsers an admin ever signed in on: their guest visits are owner testing too.
+            admin_clients: set[str] = set()
+            if admin_ids:
+                id_marks = ",".join("?" for _ in admin_ids)
+                admin_clients = {
+                    str(r[0])
+                    for r in conn.execute(
+                        f"""
+                        SELECT client_id FROM daily_visits WHERE user_id IN ({id_marks})
+                        UNION SELECT client_id FROM page_visits_daily WHERE user_id IN ({id_marks})
+                        """,
+                        (*admin_ids, *admin_ids),
+                    ).fetchall()
+                }
+
             visits: dict[str, dict[str, int]] = {d: {"dau": 0, "new": 0} for d in dates}
+            visitor_client_ids: set[str] = set()
             for r in conn.execute(
-                """
-                SELECT visit_date, COUNT(*) AS dau,
-                       SUM(CASE WHEN first_seen_date = visit_date THEN 1 ELSE 0 END) AS new_clients
-                FROM daily_visits WHERE visit_date >= ? GROUP BY visit_date
-                """,
+                "SELECT visit_date, client_id, first_seen_date FROM daily_visits WHERE visit_date >= ?",
                 (start_date,),
             ).fetchall():
-                if r["visit_date"] in visits:
-                    visits[r["visit_date"]] = {"dau": int(r["dau"]), "new": int(r["new_clients"] or 0)}
+                client_id = str(r["client_id"])
+                if client_id in admin_clients or r["visit_date"] not in visits:
+                    continue
+                visitor_client_ids.add(client_id)
+                bucket = visits[r["visit_date"]]
+                bucket["dau"] += 1
+                if r["first_seen_date"] == r["visit_date"]:
+                    bucket["new"] += 1
 
             signups: dict[str, int] = {}
             for r in conn.execute(
@@ -3661,11 +3775,7 @@ class UserDatabase:
                 for d in dates
             ]
 
-            visitor_clients = int(
-                conn.execute(
-                    "SELECT COUNT(DISTINCT client_id) FROM daily_visits WHERE visit_date >= ?", (start_date,)
-                ).fetchone()[0]
-            )
+            visitor_clients = len(visitor_client_ids)
             active_members = {
                 int(r["user_id"])
                 for r in conn.execute(
@@ -3767,7 +3877,7 @@ class UserDatabase:
             for r in conn.execute(
                 "SELECT page, client_id, user_id FROM page_visits_daily WHERE visit_date >= ?", (week_start,)
             ).fetchall():
-                if not not_admin(r["user_id"]):
+                if not not_admin(r["user_id"]) or str(r["client_id"]) in admin_clients:
                     continue
                 bucket = page_usage.setdefault(str(r["page"]), {"clients": set(), "members": set()})
                 bucket["clients"].add(str(r["client_id"]))
@@ -3786,7 +3896,7 @@ class UserDatabase:
             }
 
             pool_rows = conn.execute("SELECT user_id, lanes_json, updated_at FROM user_ranked_pools").fetchall()
-            week_ms = (now - 7 * 86400) * 1000  # user_ranked_pools.updated_at is in milliseconds
+            week_ms = (now - 7 * 86400) * 1000  # user_ranked_pools.updated_at is in ms (seconds before f271728)
             pools = [
                 r
                 for r in pool_rows
@@ -3795,7 +3905,7 @@ class UserDatabase:
             ]
             ranked = {
                 "pool_users": len(pools),
-                "pool_users_updated_7d": sum(1 for r in pools if int(r["updated_at"] or 0) >= week_ms),
+                "pool_users_updated_7d": sum(1 for r in pools if _epoch_ms(r["updated_at"]) >= week_ms),
                 "opens_7d": sum(events[d]["tab_rank"] for d in dates if d >= week_start),
                 "opens_window": sum(events[d]["tab_rank"] for d in dates),
                 "hide_hero_7d": sum(events[d]["rank_hide_hero"] for d in dates if d >= week_start),
@@ -3837,8 +3947,10 @@ class UserDatabase:
                 ON CONFLICT(user_id, usage_date) DO UPDATE SET
                     predict_count = user_usage_daily.predict_count + excluded.predict_count,
                     draft_save_count = user_usage_daily.draft_save_count + excluded.draft_save_count,
-                    practice_complete_count = user_usage_daily.practice_complete_count + excluded.practice_complete_count,
-                    rank_game_count = user_usage_daily.rank_game_count + excluded.rank_game_count,
+                    practice_complete_count = MIN(
+                        ?, user_usage_daily.practice_complete_count + excluded.practice_complete_count
+                    ),
+                    rank_game_count = MIN(?, user_usage_daily.rank_game_count + excluded.rank_game_count),
                     last_seen_at = MAX(user_usage_daily.last_seen_at, excluded.last_seen_at)
                 """,
                 (
@@ -3846,9 +3958,11 @@ class UserDatabase:
                     today_str,
                     max(0, int(predict_delta)),
                     max(0, int(draft_save_delta)),
-                    max(0, int(practice_complete_delta)),
-                    max(0, int(rank_game_delta)),
+                    min(USER_DAILY_PRACTICE_COMPLETE_CAP, max(0, int(practice_complete_delta))),
+                    min(USER_DAILY_RANK_GAME_CAP, max(0, int(rank_game_delta))),
                     now,
+                    USER_DAILY_PRACTICE_COMPLETE_CAP,
+                    USER_DAILY_RANK_GAME_CAP,
                 ),
             )
 

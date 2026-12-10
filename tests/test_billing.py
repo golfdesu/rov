@@ -1471,13 +1471,14 @@ def test_admin_growth_report_funnel_promo_winback_and_ranked(sandbox, monkeypatc
 
     assert len(body["trend"]) == 30
     today = body["trend"][-1]
-    assert today["dau"] == 3 and today["new_clients"] == 3
+    # The owner's browser is left out of visit counts, so only the returner and the guest remain.
+    assert today["dau"] == 2 and today["new_clients"] == 2
     assert today["plans_views"] == 3 and today["rank_opens"] == 2
     assert today["games_completed"] == 4 and today["sessions_started"] == 1
     assert today["orders_created"] == 2 and today["orders_paid"] == 1 and today["revenue_thb"] == 59.0
 
     funnel = body["funnel"]
-    assert funnel["visitor_clients"] == 3
+    assert funnel["visitor_clients"] == 2
     assert funnel["active_members"] == 1  # owner visit excluded
     assert funnel["checkout_users"] == 2 and funnel["paid_users"] == 1 and funnel["revenue_thb"] == 59.0
 

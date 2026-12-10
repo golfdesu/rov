@@ -756,6 +756,10 @@ export function useDraft(options: UseDraftOptions = {}) {
   const lastSyncedSnapshotKeyRef = useRef<string | null>(null);
   const hasCompletedInitialSyncRef = useRef<boolean>(!persistSession);
   const hasDirtyLocalChangesRef = useRef<boolean>(false);
+  // A clear must reach the server after any session save already sent, and no debounced save may start
+  // while it runs, or the older save could land after the server's tombstone and bring the draft back.
+  const inflightSessionSaveRef = useRef<Promise<void> | null>(null);
+  const clearingSessionRef = useRef<boolean>(false);
   const [initialSyncTick, setInitialSyncTick] = useState(0);
 
   const { stepIndex, bluePicks, redPicks, blueBans, redBans, pickLanes } = state;
@@ -1033,7 +1037,16 @@ export function useDraft(options: UseDraftOptions = {}) {
 
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => {
-      putJson<DraftSessionPayload>("/draft/session", payload, ctrl.signal)
+      if (clearingSessionRef.current) return;
+      const save = putJson<DraftSessionPayload>("/draft/session", payload, ctrl.signal);
+      const settled: Promise<void> = save.then(
+        () => undefined,
+        () => undefined,
+      ).finally(() => {
+        if (inflightSessionSaveRef.current === settled) inflightSessionSaveRef.current = null;
+      });
+      inflightSessionSaveRef.current = settled;
+      save
         .then((res) => {
           if (!ctrl.signal.aborted) {
             if (res && typeof res.updatedAt === "number" && res.updatedAt > payload.updatedAt) {
@@ -1995,7 +2008,9 @@ export function useDraft(options: UseDraftOptions = {}) {
     if (seriesGames.some((g) => g.locked)) return false;
 
     if (persistSession) {
+      clearingSessionRef.current = true;
       try {
+        await inflightSessionSaveRef.current;
         const cleared = await deleteJson<DraftSessionPayload>("/draft/session");
         unsavedDraftsRef.current = {};
         lastPredictedKeyRef.current = "";
@@ -2005,6 +2020,8 @@ export function useDraft(options: UseDraftOptions = {}) {
         return true;
       } catch {
         return false;
+      } finally {
+        clearingSessionRef.current = false;
       }
     }
 

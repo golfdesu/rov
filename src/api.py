@@ -13,6 +13,7 @@ import sqlite3
 import threading
 import time
 import uuid
+from collections import OrderedDict
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
@@ -1903,6 +1904,36 @@ def clear_combat_builds(
 
 _telemetry_rate_limiter = RateLimiter(max_attempts=30, window_seconds=60)
 _telemetry_event_limiter = RateLimiter(max_attempts=120, window_seconds=60)
+_USER_GAME_EVENTS_PER_REQUEST = 3
+_ADMIN_CLIENT_CACHE_TTL_SECONDS = 600
+_ADMIN_CLIENT_CACHE_MAX = 4096
+_admin_client_cache: OrderedDict[str, tuple[float, bool]] = OrderedDict()
+_admin_client_cache_lock = threading.Lock()
+
+
+def _is_admin_activity(user: AuthUser | None, client_id: str | None) -> bool:
+    """True for an admin account, or for a browser an admin has signed in on (owner testing as a guest)."""
+    if user is not None and config.is_admin_username(user.username):
+        return True
+    if not client_id or not config.admin_usernames:
+        return False
+    now = time.monotonic()
+    with _admin_client_cache_lock:
+        cached = _admin_client_cache.get(client_id)
+        if cached is not None and now - cached[0] < _ADMIN_CLIENT_CACHE_TTL_SECONDS:
+            return cached[1]
+    used = get_user_db().client_used_by_admin(client_id, config.admin_usernames)
+    with _admin_client_cache_lock:
+        _admin_client_cache[client_id] = (now, used)
+        _admin_client_cache.move_to_end(client_id)
+        while len(_admin_client_cache) > _ADMIN_CLIENT_CACHE_MAX:
+            _admin_client_cache.popitem(last=False)
+    return used
+
+
+# A real browser sends at most one ping per tracked page a day, so a tight per-IP limit only stops floods.
+_page_visit_limiter = RateLimiter(max_attempts=30, window_seconds=60)
+_page_visit_daily_limiter = RateLimiter(max_attempts=600, window_seconds=86400)
 
 
 @app.post("/telemetry/visit", response_model=DailyVisitResponse)
@@ -1936,18 +1967,22 @@ def record_telemetry_events(
 
     Draft vs AI completions and Ranked games from a signed-in user also feed that user's daily counters
     (Draft vs AI replaced the retired synced practice history of 2026-12-07) for per-user admin reporting.
+    Events from admin accounts, or from browsers an admin signed in on, are dropped as owner testing.
     """
     client_ip = _client_ip(request)
     if not _telemetry_event_limiter.check_and_record(f"evt:{client_ip}"):
         raise HTTPException(status_code=429, detail="Too many telemetry event requests")
-    if payload.events:
+    if payload.events and not _is_admin_activity(user, payload.client_id):
         db = get_user_db()
         db.record_site_events(dict(payload.events))
         if user is not None:
+            # One flush covers ~2 s of play, so a real client reports at most a game or two per request.
             db.record_user_usage(
                 user.id,
-                practice_complete_delta=payload.events.get("practice_completed_18", 0),
-                rank_game_delta=payload.events.get("rank_game_started", 0),
+                practice_complete_delta=min(
+                    _USER_GAME_EVENTS_PER_REQUEST, payload.events.get("practice_completed_18", 0)
+                ),
+                rank_game_delta=min(_USER_GAME_EVENTS_PER_REQUEST, payload.events.get("rank_game_started", 0)),
             )
     return TelemetryEventResponse(recorded=True)
 
@@ -1960,7 +1995,9 @@ def record_page_visit(
 ):
     """Record one row per browser client, day and page for unique per-page usage in the owner dashboard."""
     client_ip = _client_ip(request)
-    if not _telemetry_event_limiter.check_and_record(f"page:{client_ip}"):
+    if not _page_visit_limiter.check_and_record(f"page:{client_ip}") or not _page_visit_daily_limiter.check_and_record(
+        f"page-day:{client_ip}"
+    ):
         raise HTTPException(status_code=429, detail="Too many telemetry requests")
     visit_date = get_user_db().record_page_visit(
         client_id=payload.client_id,

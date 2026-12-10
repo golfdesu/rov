@@ -4,6 +4,7 @@ import { LanguageSwitch } from "../i18n/LanguageProvider";
 import { ArrowRight, Eye, EyeOff, Lock, LogIn, Sparkles, User, UserCheck, UserPlus, X } from "lucide-react";
 import { type FormEvent, type RefObject, useRef, useState } from "react";
 import { postJson } from "../api/client";
+import { flushTelemetryNow } from "../utils/telemetry";
 import type { AuthStatusResponse, AuthUser } from "../types/auth";
 import { Alert } from "./Alert";
 import { Modal } from "./Modal";
@@ -145,6 +146,7 @@ function AuthForm({
         mode === "register"
           ? { username: trimmedUser, password, display_name: displayName.trim() || undefined }
           : { username: trimmedUser, password };
+      await flushTelemetryNow();
       const res = await postJson<AuthStatusResponse>(endpoint, body);
       if (res.authenticated && res.user) {
         onSuccess(

@@ -213,17 +213,25 @@ export function BillingSandbox({
   });
 
   useEffect(() => headingRef.current?.focus(), []);
+  // Tell the app only when the pass changes while this page is open, not on the first summary load:
+  // the app already knows the pass it loaded with, and each event forces an /auth/me refresh.
+  const passKey = activePass?.tier ? `${activePass.tier}:${activePass.expires_at}` : null;
+  const seenPassKeyRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (activePass?.tier) {
+    if (!summary) return;
+    const previous = seenPassKeyRef.current;
+    seenPassKeyRef.current = passKey;
+    if (previous !== undefined && previous !== passKey && passKey !== null) {
       window.dispatchEvent(new Event("activepasschange"));
     }
-  }, [activePass?.tier, activePass?.expires_at]);
+  }, [summary, passKey]);
 
   useEffect(() => {
     const controller = new AbortController();
     let timer: number | undefined;
     let pending = false;
     let failures = 0;
+    let lastLoadedAt = 0;
     async function load() {
       // Pending-order polling pauses in a hidden tab; the focus listener refreshes on return.
       if (pending && document.hidden) {
@@ -234,6 +242,7 @@ export function BillingSandbox({
         const data = await getJson<BillingSummary>("/billing", controller.signal);
         if (controller.signal.aborted) return;
         failures = 0;
+        lastLoadedAt = Date.now();
         setSummary(data);
         setError((prev) => (prev === "โหลดข้อมูลการชำระเงินไม่สำเร็จ" ? null : prev));
         pending = data.orders.some((order) => order.status === "pending");
@@ -249,6 +258,11 @@ export function BillingSandbox({
       }
     }
     const reloadOnReturn = () => setRefresh((value) => value + 1);
+    // Focus also fires the app's own auth refresh; skip a /billing refetch that would repeat a fresh one,
+    // unless a payment is still pending and its status matters right away.
+    const reloadOnFocus = () => {
+      if (pending || Date.now() - lastLoadedAt >= 15_000) reloadOnReturn();
+    };
     const handlePageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
         setProcessing(null);
@@ -256,13 +270,13 @@ export function BillingSandbox({
       }
     };
     void load();
-    window.addEventListener("focus", reloadOnReturn);
+    window.addEventListener("focus", reloadOnFocus);
     window.addEventListener("pageshow", handlePageShow);
     window.addEventListener("billingchange", reloadOnReturn);
     return () => {
       controller.abort();
       window.clearTimeout(timer);
-      window.removeEventListener("focus", reloadOnReturn);
+      window.removeEventListener("focus", reloadOnFocus);
       window.removeEventListener("pageshow", handlePageShow);
       window.removeEventListener("billingchange", reloadOnReturn);
     };
