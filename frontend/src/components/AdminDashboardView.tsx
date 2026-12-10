@@ -69,6 +69,14 @@ type SortColumn =
 
 const INITIAL_VISIBLE_USERS = 50;
 
+type SignupRange = "all" | "today" | "3d" | "7d" | "30d" | "custom";
+const SIGNUP_RANGE_DAYS: Record<"today" | "3d" | "7d" | "30d", number> = { today: 1, "3d": 3, "7d": 7, "30d": 30 };
+
+// Bangkok calendar date (YYYY-MM-DD) `daysAgo` days before today; signups are stamped in UTC+7.
+function bangkokDate(daysAgo = 0): string {
+  return new Date(Date.now() + 7 * 3_600_000 - daysAgo * 86_400_000).toISOString().slice(0, 10);
+}
+
 const FEATURE_LABELS_TH: Record<string, string> = {
   active_days: "เข้าเว็บซ้ำ (2+ วัน)",
   predict_calls: "กดเรียก AI ช่วยคิด (5+ ครั้ง)",
@@ -256,6 +264,9 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
   const [sortBy, setSortBy] = useState<SortColumn>("active_days");
   const [sortDesc, setSortDesc] = useState(true);
   const [showAllUsers, setShowAllUsers] = useState(false);
+  const [signupRange, setSignupRange] = useState<SignupRange>("all");
+  const [signupFrom, setSignupFrom] = useState("");
+  const [signupTo, setSignupTo] = useState("");
   const [refererRange, setRefererRange] = useState<"today" | "7d">("today");
   const [confirmDeleteInboxId, setConfirmDeleteInboxId] = useState<number | null>(null);
   const [deletingInboxId, setDeletingInboxId] = useState<number | null>(null);
@@ -399,7 +410,18 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
   const filteredUsers = useMemo(() => {
     const list = usersReport?.users ?? [];
     const q = query.trim().toLowerCase();
+    let signupStart = "";
+    let signupEnd = "";
+    if (signupRange === "custom") {
+      signupStart = signupFrom;
+      signupEnd = signupTo;
+    } else if (signupRange !== "all") {
+      signupStart = bangkokDate(SIGNUP_RANGE_DAYS[signupRange] - 1);
+    }
     const matched = list.filter((u) => {
+      const signupDay = u.created_at_th.slice(0, 10);
+      if (signupStart && signupDay < signupStart) return false;
+      if (signupEnd && signupDay > signupEnd) return false;
       if (filterMode === "paid" && u.pass_source !== "paid") return false;
       if (filterMode === "promo_free" && u.pass_source !== "promo_free") return false;
       if (filterMode === "team_member" && u.pass_source !== "team_member") return false;
@@ -450,7 +472,16 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
       if (cmp === 0) cmp = a.id - b.id;
       return sortDesc ? -cmp : cmp;
     });
-  }, [usersReport, query, filterMode, sortBy, sortDesc, userScores]);
+  }, [usersReport, query, filterMode, sortBy, sortDesc, userScores, signupRange, signupFrom, signupTo]);
+
+  const chooseSignupRange = (range: SignupRange) => {
+    setSignupRange(range);
+    if (range !== "all") {
+      // Looking at a signup window means looking for the newest accounts first.
+      setSortBy("created_at");
+      setSortDesc(true);
+    }
+  };
 
   const visibleUsers = showAllUsers ? filteredUsers : filteredUsers.slice(0, INITIAL_VISIBLE_USERS);
   const estimatedGuests =
@@ -1470,6 +1501,67 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
               {label}
             </button>
           ))}
+        </div>
+
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="font-display text-xs font-semibold text-dim">สมัครเมื่อ</span>
+          {(
+            [
+              ["all", "ทั้งหมด"],
+              ["today", "วันนี้"],
+              ["3d", "3 วัน"],
+              ["7d", "7 วัน"],
+              ["30d", "30 วัน"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setSignupFrom("");
+                setSignupTo("");
+                chooseSignupRange(key);
+              }}
+              aria-pressed={signupRange === key}
+              className={`h-8 border px-3 font-display text-xs font-semibold transition-colors ${
+                signupRange === key
+                  ? "border-gold bg-gold font-bold text-bg"
+                  : "border-line-strong bg-bg text-muted hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          <label className="flex items-center gap-1.5 font-mono text-xs text-muted">
+            <span>ตั้งแต่</span>
+            <input
+              type="date"
+              value={signupFrom}
+              max={signupTo || undefined}
+              onChange={(e) => {
+                setSignupFrom(e.target.value);
+                chooseSignupRange(e.target.value || signupTo ? "custom" : "all");
+              }}
+              className={`h-8 border bg-bg px-2 font-mono text-xs text-ink focus:border-gold focus:outline-none ${
+                signupRange === "custom" && signupFrom ? "border-gold" : "border-line-strong"
+              }`}
+            />
+          </label>
+          <label className="flex items-center gap-1.5 font-mono text-xs text-muted">
+            <span>ถึง</span>
+            <input
+              type="date"
+              value={signupTo}
+              min={signupFrom || undefined}
+              onChange={(e) => {
+                setSignupTo(e.target.value);
+                chooseSignupRange(e.target.value || signupFrom ? "custom" : "all");
+              }}
+              className={`h-8 border bg-bg px-2 font-mono text-xs text-ink focus:border-gold focus:outline-none ${
+                signupRange === "custom" && signupTo ? "border-gold" : "border-line-strong"
+              }`}
+            />
+          </label>
         </div>
 
         <div className="overflow-x-auto border border-line bg-bg/50">
