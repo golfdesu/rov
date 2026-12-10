@@ -1,6 +1,6 @@
 import { StableButtonLabel } from "./components/StableButtonLabel";
 import { type Message, translateMessage, useLanguage } from "./i18n/language";
-import { ChevronDown, CirclePlay, Crown, Gift, Inbox, LogIn, Menu, User, X } from "lucide-react";
+import { ChevronDown, CirclePlay, Crown, Gift, LogIn, Mail, Menu, User, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { ApiError, getJson, postJson, putJson, setExpectedAuthUser, setSessionMismatchHandler } from "./api/client";
 import { DraftBoardView } from "./components/DraftBoardView";
@@ -344,7 +344,7 @@ function Workspace({
               title={t("กล่องข้อความ")}
               className="relative hidden size-8 place-items-center border border-line-strong bg-panel-2 text-ink transition-colors hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold lg:grid"
             >
-              <Inbox className="size-4" aria-hidden="true" />
+              <Mail className="size-4" aria-hidden="true" />
               {unreadInbox > 0 && (
                 <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-4 rounded-full bg-red px-0.5 text-center font-mono text-[10px] leading-4 font-bold text-bg">
                   {unreadInbox}

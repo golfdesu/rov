@@ -1,4 +1,4 @@
-import { Inbox, MessageSquare, X } from "lucide-react";
+import { Mail, MessageSquare, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import { INBOX_CATEGORY_LABEL, type InboxCategory, type InboxMessage } from "../types/inbox";
@@ -64,7 +64,7 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
         <>
           <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
             <h2 id={titleId} className="flex items-center gap-2 font-display text-base font-bold text-ink">
-              <Inbox className="size-4 text-gold" aria-hidden="true" />
+              <Mail className="size-4 text-gold" aria-hidden="true" />
               {t("กล่องข้อความ")}
             </h2>
             <button type="button" aria-label={t("ปิด")} onClick={() => close()}
@@ -188,7 +188,7 @@ export function AnnouncementPopupModal({ message, onDismiss, onOpenInbox }: Anno
         <>
           <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
             <div className="flex min-w-0 items-center gap-2">
-              <Inbox className="size-4 shrink-0 text-gold" aria-hidden="true" />
+              <Mail className="size-4 shrink-0 text-gold" aria-hidden="true" />
               <h2 id={titleId} className="truncate font-display text-base font-bold text-ink">
                 {t("ประกาศ")}
               </h2>

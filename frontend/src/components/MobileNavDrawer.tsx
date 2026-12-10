@@ -1,7 +1,7 @@
 import { StableButtonLabel } from "./StableButtonLabel";
 import { useLanguage } from "../i18n/language";
 import { LanguageSwitch } from "../i18n/LanguageProvider";
-import { BarChart3, CirclePlay, Coffee, Crown, Download, Inbox, LogIn, LogOut, Share, User, Users, X } from "lucide-react";
+import { BarChart3, CirclePlay, Coffee, Crown, Download, LogIn, LogOut, Mail, Share, User, Users, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
@@ -208,7 +208,7 @@ export function MobileNavDrawer<T extends string>({
               className="flex min-h-10 w-full items-center justify-between gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
             >
               <span className="flex min-w-0 items-center gap-2">
-                <Inbox className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+                <Mail className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
                 <StableButtonLabel message="กล่องข้อความ" className="inline-grid items-center text-left" />
               </span>
               {unreadInbox > 0 && (
