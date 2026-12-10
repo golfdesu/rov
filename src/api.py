@@ -193,6 +193,7 @@ _SECURITY_HEADERS = {
         "font-src 'self' https://fonts.gstatic.com data:; "
         "img-src 'self' data: blob:; "
         "connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; "
+        "frame-src https://www.youtube-nocookie.com; "
         "object-src 'none'; "
         "base-uri 'self'; "
         "form-action 'self'; "
