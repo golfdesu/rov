@@ -2,7 +2,7 @@
 
 Deploy and hotfix log for **MiniDraft (`https://minidraft.app/`)**. Entries are grouped into consecutive 14-day periods in Bangkok time (UTC+7), on the same cadence as [`CHANGELOG.md`](../CHANGELOG.md). The newest entry of the latest period is the live production state: there is no separate snapshot.
 
-VM facts, sparse-checkout rules, diagnostics and safety rules live in [`PRODUCTION_VM.md`](PRODUCTION_VM.md). Read it and the newest entry before touching the production VM (`20.2.210.230`). Strictly English only.
+VM facts, sparse-checkout rules, diagnostics and safety rules live in Section 6 of the [production deployment wiki page](../.wikiskill/wiki/production_deployment_and_ui.md#6-production-vm-operations-rov-draft-vm). Read it and the newest entry before touching the production VM (`20.2.210.230`). Strictly English only.
 
 **Latest period:** [2026-12-06 to 2026-12-19](releases/2026-12-06.md)
 

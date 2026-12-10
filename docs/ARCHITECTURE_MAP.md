@@ -50,7 +50,6 @@ ROV/
 │   ├── changelog/                   # 14-day work logs, named by the opening Sunday
 │   ├── ARCHITECTURE_MAP.md          # Complete file-by-file repository & architecture index (this file)
 │   ├── PRODUCTION_RELEASES.md       # Production release period index (CHANGELOG-style; newest entry = live state)
-│   ├── PRODUCTION_VM.md             # Production environment, VM sparse-checkout rules, diagnostics & safety rules
 │   ├── releases/                    # 14-day production deploy/hotfix logs, named by the opening Sunday
 │   ├── MECHANICAL_MATCHUP_DISCOVERY.md # 130x130 combat simulation matchup & counter-item flip report
 │   ├── COMPETITORS.md               # Competitive landscape vs other draft tools
