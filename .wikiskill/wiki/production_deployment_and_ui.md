@@ -1,6 +1,6 @@
 # Production Deployment (`minidraft.app`) & Frontend UI Invariants
 
-Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` (`20.2.210.230`) and is tracked in [`docs/PRODUCTION_RELEASES.md`](../../docs/PRODUCTION_RELEASES.md). Always read `PRODUCTION_RELEASES.md` before inspecting or deploying to the VM.
+Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` (`20.2.210.230`) and is tracked in [`docs/PRODUCTION_RELEASES.md`](../../docs/PRODUCTION_RELEASES.md) (period index; the newest entry in `docs/releases/` is the live state). Always read [`docs/PRODUCTION_VM.md`](../../docs/PRODUCTION_VM.md) and the newest release entry before inspecting or deploying to the VM.
 
 ---
 
@@ -137,4 +137,5 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
 
 - [`system_architecture_and_data.md`](system_architecture_and_data.md)
 - [`../traces/production_cutover_and_ux_trace.md`](../traces/production_cutover_and_ux_trace.md)
-- [`../../docs/PRODUCTION_RELEASES.md`](../../docs/PRODUCTION_RELEASES.md) (live snapshot and index; deploy history lives in [`../../docs/releases/`](../../docs/releases/))
+- [`../../docs/PRODUCTION_RELEASES.md`](../../docs/PRODUCTION_RELEASES.md) (period index; deploy history and the live state live in [`../../docs/releases/`](../../docs/releases/))
+- [`../../docs/PRODUCTION_VM.md`](../../docs/PRODUCTION_VM.md) (environment, VM rules, diagnostics and safety rules)
