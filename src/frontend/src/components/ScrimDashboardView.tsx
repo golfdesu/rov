@@ -1,6 +1,6 @@
 import { browserStorage } from "../utils/storage";
-import { ArrowLeft, BarChart3, ChevronDown, FileText, Gift, RotateCcw, Share2, Trophy } from "lucide-react";
-import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { ArrowLeft, BarChart3, FileText, Gift, RotateCcw, Share2, Trophy } from "lucide-react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { ApiError, getJson, isAbortError } from "../api/client";
 import {
   fetchSampleAnalytics,
@@ -25,7 +25,17 @@ import { Alert } from "./Alert";
 import { PeriodDiffCard } from "./scrim/ScrimAdvancedCards";
 import { SampleSizeNotice } from "./scrim/ScrimDashboardCards";
 import { ScrimDashboardResults } from "./scrim/ScrimDashboardResults";
-import { LANES, filterAndSortHeroes, type HeroSortKey, type LaneFilterKey, type ScrimDashboardTab } from "./scrim/scrimPresentation";
+import { filterAndSortHeroes, type HeroSortKey, type LaneFilterKey, type ScrimDashboardTab } from "./scrim/scrimPresentation";
+import {
+  DEFAULT_SAMPLE_TEAM,
+  DEFAULT_SAMPLE_TOURNAMENT_ID,
+  FILTER_CONTROL_CLASS,
+  SAVED_FILTERS_KEY_PREFIX,
+  readSavedFilters,
+  type DatePreset,
+  type SavedScrimFilters,
+} from "./scrim/scrimFilters";
+import { SeriesPicker } from "./scrim/ScrimSeriesPicker";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { trackTelemetryEvent } from "../utils/telemetry";
@@ -49,18 +59,14 @@ interface ScrimDashboardViewProps {
   onBack: () => void;
 }
 
-type DatePreset = "all" | "last7" | "last30" | "custom";
 type TeamHistory = {
   team: Team | null;
   games: RecordedDraftGame[];
   status: "loading" | "ready" | "error";
 };
 
-const SAVED_FILTERS_KEY_PREFIX = "minidraft_scrim_filters_v1:";
 const ALL_TOURNAMENTS = "*";
 const EMPTY_GAMES: RecordedDraftGame[] = [];
-const DEFAULT_SAMPLE_TOURNAMENT_ID: SampleDatasetId = "rpl-2026-winter";
-const DEFAULT_SAMPLE_TEAM = "BRU";
 const SAMPLE_TOURNAMENT_DEFAULTS: readonly SampleTournamentOption[] = [
   { id: "rpl-2026-winter", name: "RPL 2026 Winter", totalGames: 307 },
   { id: "rpl-2026-summer", name: "RPL 2026 Summer", totalGames: 291 },
@@ -73,169 +79,6 @@ function resolveSampleDatasetId(value: string): SampleDatasetId {
 
 function isSampleTournamentId(value: string): boolean {
   return value === "rpl-2026-winter" || value === "rpl-2026-summer" || value === "sample-league-2026";
-}
-const FILTER_CONTROL_CLASS = "min-h-9 min-w-0 w-full border border-line-strong bg-panel px-2.5 font-display text-base font-semibold text-ink focus-visible:outline-2 focus-visible:outline-gold sm:text-xs";
-
-const VALID_DATE_PRESETS: ReadonlySet<DatePreset> = new Set(["all", "last7", "last30", "custom"]);
-const VALID_LANE_FILTERS: ReadonlySet<LaneFilterKey> = new Set(["ALL", ...LANES]);
-const VALID_SORT_KEYS: ReadonlySet<HeroSortKey> = new Set(["games", "contest", "bayesian", "delta", "winRate", "phase1"]);
-
-interface SavedScrimFilters {
-  source: "personal" | "team" | "sample";
-  tournamentFilter: string;
-  allTeamsSelected: boolean;
-  selectedTeam: string;
-  opponentFilter: string;
-  seriesFilter: string[];
-  datePreset: DatePreset;
-  dateFrom: string;
-  dateTo: string;
-  laneFilter: LaneFilterKey;
-  sortBy: HeroSortKey;
-  showAdvanced: boolean;
-}
-
-function defaultScrimFilters(): SavedScrimFilters {
-  return {
-    source: "sample",
-    tournamentFilter: DEFAULT_SAMPLE_TOURNAMENT_ID,
-    allTeamsSelected: false,
-    selectedTeam: DEFAULT_SAMPLE_TEAM,
-    opponentFilter: "ALL",
-    seriesFilter: [],
-    datePreset: "all",
-    dateFrom: "",
-    dateTo: "",
-    laneFilter: "ALL",
-    sortBy: "games",
-    showAdvanced: false,
-  };
-}
-
-function readSavedFilters(isPaid: boolean): SavedScrimFilters {
-  const defaults = defaultScrimFilters();
-  try {
-    const raw: unknown = JSON.parse(browserStorage.getItem(`${SAVED_FILTERS_KEY_PREFIX}${isPaid ? "paid" : "demo"}`) ?? "null");
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return defaults;
-    const obj = raw as Record<string, unknown>;
-    const datePreset = typeof obj.datePreset === "string" && VALID_DATE_PRESETS.has(obj.datePreset as DatePreset)
-      ? (obj.datePreset as DatePreset)
-      : defaults.datePreset;
-    const laneFilter = typeof obj.laneFilter === "string" && VALID_LANE_FILTERS.has(obj.laneFilter as LaneFilterKey)
-      ? (obj.laneFilter as LaneFilterKey)
-      : defaults.laneFilter;
-    const sortBy = typeof obj.sortBy === "string" && VALID_SORT_KEYS.has(obj.sortBy as HeroSortKey)
-      ? (obj.sortBy as HeroSortKey)
-      : defaults.sortBy;
-    const savedSource = !isPaid
-      ? "sample"
-      : obj.source === "team"
-        ? "team"
-        : obj.source === "personal"
-          ? "personal"
-          : "sample";
-    return {
-      source: savedSource,
-      tournamentFilter: typeof obj.tournamentFilter === "string" ? obj.tournamentFilter : defaults.tournamentFilter,
-      allTeamsSelected: typeof obj.allTeamsSelected === "boolean" ? obj.allTeamsSelected : defaults.allTeamsSelected,
-      selectedTeam: typeof obj.selectedTeam === "string" ? obj.selectedTeam : defaults.selectedTeam,
-      opponentFilter: typeof obj.opponentFilter === "string" && obj.opponentFilter ? obj.opponentFilter : defaults.opponentFilter,
-      seriesFilter: Array.isArray(obj.seriesFilter) ? obj.seriesFilter.filter((v): v is string => typeof v === "string") : [],
-      datePreset,
-      dateFrom: typeof obj.dateFrom === "string" ? obj.dateFrom : "",
-      dateTo: typeof obj.dateTo === "string" ? obj.dateTo : "",
-      laneFilter,
-      sortBy,
-      showAdvanced: obj.showAdvanced === true,
-    };
-  } catch {
-    return defaults;
-  }
-}
-
-function useDetailsDismiss(detailsRef: RefObject<HTMLDetailsElement | null>) {
-  useEffect(() => {
-    function closeOutside(event: PointerEvent) {
-      const details = detailsRef.current;
-      if (details?.open && event.target instanceof Node && !details.contains(event.target)) {
-        details.open = false;
-      }
-    }
-    document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
-  }, [detailsRef]);
-}
-
-function handleDetailsEscape(event: React.KeyboardEvent<HTMLDetailsElement>) {
-  if (event.key !== "Escape" || !event.currentTarget.open) return;
-  event.preventDefault();
-  event.currentTarget.open = false;
-  event.currentTarget.querySelector("summary")?.focus();
-}
-
-function SeriesPicker({
-  options,
-  selected,
-  onChange,
-}: {
-  options: { key: string; name: string }[];
-  selected: ReadonlySet<string>;
-  onChange: (names: string[]) => void;
-}) {
-  const { t } = useLanguage();
-  const labelId = useId();
-  const detailsRef = useRef<HTMLDetailsElement>(null);
-  const label = selected.size > 1
-    ? t("เลือกแล้ว {0}", formatMatchCount(t, selected.size))
-    : options.find(({ key }) => selected.has(key))?.name ?? t("ทุกแมตช์");
-
-  useDetailsDismiss(detailsRef);
-
-  return (
-    <div className="grid min-w-0 gap-1 text-xs text-muted">
-      <span id={labelId} className="truncate font-mono text-[11px]">{t("เลือกแมตช์")}</span>
-      <details
-        ref={detailsRef}
-        className="group relative min-w-0"
-        onKeyDown={handleDetailsEscape}
-      >
-        <summary
-          aria-labelledby={`${labelId} ${labelId}-selection`}
-          className={`${FILTER_CONTROL_CLASS} flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden`}
-        >
-          <span id={`${labelId}-selection`} className="min-w-0 truncate" title={label}>{label}</span>
-          <ChevronDown className="size-3.5 shrink-0 text-muted group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <div className="absolute top-full right-0 z-30 mt-1 w-[min(18rem,calc(100vw-2rem))] border border-line-strong bg-panel shadow-xl sm:right-auto sm:left-0 sm:w-80">
-          <button
-            type="button"
-            aria-pressed={selected.size === 0}
-            onClick={() => onChange([])}
-            className="min-h-9 w-full border-b border-line px-3 text-left font-semibold text-muted hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold aria-pressed:text-gold"
-          >
-            {t("ทุกแมตช์")}
-          </button>
-          <div className="max-h-48 overflow-y-auto overscroll-contain p-1">
-            {options.length === 0 ? (
-              <p className="px-2 py-2 text-xs text-dim">{t("ไม่พบแมตช์ในขอบเขตนี้")}</p>
-            ) : options.map(({ key, name }) => (
-              <label key={key} className="flex min-h-9 cursor-pointer items-center gap-2 px-2 py-1.5 text-ink hover:bg-panel-2">
-                <input
-                  type="checkbox"
-                  className="size-4 shrink-0 accent-gold"
-                  checked={selected.has(key)}
-                  onChange={(event) => onChange(
-                    event.target.checked ? [...selected, key] : [...selected].filter((value) => value !== key),
-                  )}
-                />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      </details>
-    </div>
-  );
 }
 
 export function ScrimDashboardView({
