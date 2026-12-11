@@ -1,0 +1,251 @@
+import { Crown } from "lucide-react";
+import type { AdminBillingSummary } from "../../types/auth";
+import { formatPassTierLabel, type PassSourceFilter } from "./adminFormat";
+
+interface AdminBillingPanelProps {
+  billing: AdminBillingSummary;
+  passSourceFilter: PassSourceFilter;
+  onPassSourceFilterChange: (filter: PassSourceFilter) => void;
+}
+
+export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilterChange }: AdminBillingPanelProps) {
+  return (
+    <section className="flex flex-col gap-3.5 border border-gold/35 bg-panel p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Crown className="h-5 w-5 text-gold" />
+          <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">
+            แพ็กเกจ &amp; สิทธิ์ Pro ที่กำลังใช้งาน
+          </h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              ["all", `ทั้งหมด (${billing.active_total.toLocaleString()})`],
+              ["paid", `เติมเงินจริง (${billing.active_paid_users.toLocaleString()})`],
+              ["team_member", `สมาชิกทีม (${(billing.active_team_members ?? 0).toLocaleString()})`],
+              ["promo_free", `รับ Pro ฟรี (${billing.active_promo_users.toLocaleString()})`],
+              ...((billing.active_admin_passes ?? 0) > 0
+                ? ([["admin_test", `แอดมิน / Owner (${(billing.active_admin_passes ?? 0).toLocaleString()})`]] as const)
+                : []),
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onPassSourceFilterChange(key)}
+              className={`h-8 border px-3 font-display text-xs font-semibold transition-colors ${
+                passSourceFilter === key
+                  ? "border-gold bg-gold font-bold text-bg"
+                  : "border-line-strong bg-bg text-muted hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="border border-line bg-bg/60 p-3.5">
+          <div className="font-display text-xs font-bold text-muted">เติมเงินจริง (กำลังใช้งาน)</div>
+          <div className="mt-1 font-mono text-2xl font-extrabold text-good">
+            {billing.active_paid_users.toLocaleString()}{" "}
+            <span className="text-sm font-normal text-muted">คน</span>
+          </div>
+          <div className="mt-1 font-mono text-xs text-dim">
+            {`Pro ${billing.active_paid_by_tier.pro ?? 0} · Duo ${billing.active_paid_by_tier.duo ?? 0} · Business ${billing.active_paid_by_tier.team_pro ?? 0}`}
+          </div>
+          <div className="mt-0.5 font-mono text-[11px] text-dim/90">
+            {`ยอดชำระรวม ${billing.total_revenue_thb.toLocaleString()} บาท (${billing.total_paid_orders.toLocaleString()} ออเดอร์)`}
+          </div>
+          {(billing.admin_test_orders ?? 0) > 0 && (
+            <div className="mt-0.5 font-mono text-[11px] text-dim">
+              {`ไม่รวมทดสอบแอดมิน ${billing.admin_test_orders} รายการ (${(billing.admin_test_revenue_thb ?? 0).toLocaleString()} บ.)`}
+            </div>
+          )}
+        </div>
+
+        <div className="border border-line bg-bg/60 p-3.5">
+          <div className="font-display text-xs font-bold text-muted">รับ Pro ฟรี (กำลังใช้งาน)</div>
+          <div className="mt-1 font-mono text-2xl font-extrabold text-gold">
+            {billing.active_promo_users.toLocaleString()}{" "}
+            <span className="text-sm font-normal text-muted">คน</span>
+          </div>
+          <div className="mt-1 font-mono text-xs text-dim">
+            {`กดรับโปรสะสมทั้งหมด ${billing.total_promo_claims.toLocaleString()} บัญชี`}
+          </div>
+        </div>
+
+        <div className="border border-line bg-bg/60 p-3.5">
+          <div className="font-display text-xs font-bold text-muted">สิทธิ์ที่กำลังใช้งานรวม</div>
+          <div className="mt-1 font-mono text-2xl font-extrabold text-ink">
+            {billing.active_total.toLocaleString()}{" "}
+            <span className="text-sm font-normal text-muted">คน</span>
+          </div>
+          <div className="mt-1 font-mono text-xs text-dim">
+            {`Pro ${billing.active_by_tier.pro ?? 0} · Duo ${billing.active_by_tier.duo ?? 0} · Business ${billing.active_by_tier.team_pro ?? 0}`}
+          </div>
+          <div className="mt-0.5 font-mono text-[11px] text-dim/90">
+            {`สมาชิกทีม (Duo/Business) ${(billing.active_team_members ?? 0).toLocaleString()} คน`}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-h-80 overflow-auto border border-line bg-bg/50">
+        <table className="w-full min-w-[780px] border-collapse text-left font-mono text-xs sm:text-sm">
+          <thead>
+            <tr className="border-b border-line bg-panel-2/70 text-muted">
+              <th className="px-3 py-2 text-xs font-bold text-dim">#</th>
+              <th className="px-3 py-2 text-xs font-bold">บัญชี</th>
+              <th className="px-3 py-2 text-xs font-bold">แพ็ก</th>
+              <th className="px-3 py-2 text-xs font-bold">ประเภท</th>
+              <th className="px-3 py-2 text-right text-xs font-bold">ซื้อ / รับสิทธิ์ (เวลาไทย)</th>
+              <th className="px-3 py-2 text-right text-xs font-bold">หมดอายุ (เวลาไทย)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {(() => {
+              const list = (billing.active_passes ?? []).filter((item) => {
+                if (passSourceFilter === "admin_test") return Boolean(item.is_admin);
+                if (item.is_admin) return false;
+                if (passSourceFilter === "paid") return item.source === "paid";
+                if (passSourceFilter === "team_member") return item.source === "team_member";
+                if (passSourceFilter === "promo_free") return item.source === "promo_free";
+                return true;
+              });
+              if (list.length === 0) {
+                return (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-6 text-center text-dim">
+                      ยังไม่มีผู้ใช้ที่มีสิทธิ์กำลังใช้งาน
+                    </td>
+                  </tr>
+                );
+              }
+              return list.map((item, idx) => (
+                <tr key={`${item.user_id}-${item.tier}`} className="hover:bg-panel-2/40">
+                  <td className="px-3 py-2 text-dim">{idx + 1}</td>
+                  <td className="max-w-[260px] px-3 py-2">
+                    <div className="truncate font-bold text-gold">@{item.username}</div>
+                    <div className="truncate text-xs text-ink">{item.display_name}</div>
+                    {item.email && <div className="truncate text-[11px] text-dim">{item.email}</div>}
+                  </td>
+                  <td className="px-3 py-2">
+                    <span className="border border-line-strong bg-panel px-2 py-0.5 text-xs font-bold text-ink">
+                      {formatPassTierLabel(item.tier)}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="flex flex-col items-start gap-0.5">
+                      {item.is_admin ? (
+                        <span className="border border-blue/50 bg-blue/15 px-2 py-0.5 text-xs font-bold text-blue">
+                          Owner / แอดมิน
+                        </span>
+                      ) : item.source === "paid" ? (
+                        <span className="border border-good/40 bg-good/15 px-2 py-0.5 text-xs font-bold text-good">
+                          {`เติมเงิน · ${item.paid_amount_thb.toLocaleString()} บ.`}
+                        </span>
+                      ) : item.source === "team_member" ? (
+                        <span className="border border-blue/40 bg-blue/15 px-2 py-0.5 text-xs font-bold text-blue">
+                          {`สมาชิกทีม (@${item.team_owner_username ?? "-"})`}
+                        </span>
+                      ) : item.source === "promo_free" ? (
+                        <span className="border border-gold/40 bg-gold/15 px-2 py-0.5 text-xs font-bold text-gold">
+                          Pro ฟรี
+                        </span>
+                      ) : (
+                        <span className="border border-line-strong bg-panel-2 px-2 py-0.5 text-xs text-muted">
+                          Manual
+                        </span>
+                      )}
+                      {item.is_admin && item.paid_orders > 0 && (
+                        <span className="text-[11px] text-dim">
+                          {`ทดสอบ · ${item.paid_amount_thb.toLocaleString()} บ.`}
+                        </span>
+                      )}
+                      {item.source !== "team_member" && item.team_owner_username && (
+                        <span className="text-[11px] text-dim">
+                          {`ทีม @${item.team_owner_username}`}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-3 py-2 text-right">
+                    <div className="font-bold text-ink">{item.acquired_at_th ?? item.claimed_at_th ?? "-"}</div>
+                    <div className="text-[11px] text-dim">
+                      {item.source === "paid"
+                        ? "ชำระเงิน"
+                        : item.source === "promo_free"
+                          ? "กดรับฟรี"
+                          : item.source === "team_member"
+                            ? "สิทธิ์ทีม"
+                            : "กำหนดเอง"}
+                    </div>
+                  </td>
+                  <td className="px-3 py-2 text-right">
+                    <div className="font-bold text-ink">{item.expires_at_th}</div>
+                    <div className="text-[11px] text-dim">{`เหลือ ${item.days_left} วัน`}</div>
+                  </td>
+                </tr>
+              ));
+            })()}
+          </tbody>
+        </table>
+      </div>
+
+      {(billing.recent_orders ?? []).length > 0 && (
+        <details className="border border-line bg-bg/50 px-3.5 py-2.5 text-xs">
+          <summary className="cursor-pointer font-display font-bold text-ink select-none hover:text-gold">
+            {`ประวัติคำสั่งซื้อทั้งหมด (${(billing.recent_orders ?? []).length.toLocaleString()} รายการล่าสุด)`}
+          </summary>
+          <div className="mt-2.5 max-h-64 overflow-auto border-t border-line pt-2.5">
+            <table className="w-full min-w-[680px] border-collapse text-left font-mono text-xs">
+              <thead>
+                <tr className="border-b border-line bg-panel-2/70 text-muted">
+                  <th className="px-2.5 py-1.5 font-bold">บัญชี</th>
+                  <th className="px-2.5 py-1.5 font-bold">แพ็ก</th>
+                  <th className="px-2.5 py-1.5 font-bold">ราคา</th>
+                  <th className="px-2.5 py-1.5 font-bold">สถานะ</th>
+                  <th className="px-2.5 py-1.5 text-right font-bold">สร้างเมื่อ (เวลาไทย)</th>
+                  <th className="px-2.5 py-1.5 text-right font-bold">ชำระเมื่อ (เวลาไทย)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {(billing.recent_orders ?? []).map((order) => (
+                  <tr key={order.id} className="hover:bg-panel-2/40">
+                    <td className="px-2.5 py-1.5">
+                      <span className="font-bold text-gold">@{order.username}</span>
+                      {order.is_admin && (
+                        <span className="ml-1.5 border border-blue/40 bg-blue/10 px-1.5 py-0.5 text-xs text-blue">
+                          แอดมิน
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-2.5 py-1.5 text-ink">{`${formatPassTierLabel(order.tier)} · ${order.days} วัน`}</td>
+                    <td className="px-2.5 py-1.5 tabular-nums text-ink">{`${order.amount_thb.toLocaleString()} บ.`}</td>
+                    <td className="px-2.5 py-1.5">
+                      <span
+                        className={`border px-2 py-0.5 text-xs font-bold ${
+                          order.status === "paid"
+                            ? "border-good/40 bg-good/15 text-good"
+                            : order.status === "pending"
+                              ? "border-gold/40 bg-gold/15 text-gold"
+                              : "border-line-strong bg-panel-2 text-dim"
+                        }`}
+                      >
+                        {order.status === "paid" ? "จ่ายสำเร็จ" : order.status === "pending" ? "รอชำระ" : "ปิดรายการ"}
+                      </span>
+                    </td>
+                    <td className="px-2.5 py-1.5 text-right text-dim">{order.created_at_th}</td>
+                    <td className="px-2.5 py-1.5 text-right text-ink">{order.paid_at_th ?? "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </section>
+  );
+}

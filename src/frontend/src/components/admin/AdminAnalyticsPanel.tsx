@@ -1,0 +1,584 @@
+import { Activity, BookOpen, Cpu, ShieldCheck, Sigma, Sparkles } from "lucide-react";
+import { useLanguage } from "../../i18n/language";
+import type { AdminAnalyticsResponse, GuardrailPowerSummary, KaplanMeierPoint } from "../../types/auth";
+import { FeatureUsageBars } from "./AdminGrowthSection";
+
+const FEATURE_LABELS_TH: Record<string, string> = {
+  active_days: "เข้าเว็บซ้ำ (2+ วัน)",
+  predict_calls: "กดเรียก AI ช่วยคิด (5+ ครั้ง)",
+  draft_games: "เซฟเกมดราฟต์ไว้ (1+ เกม)",
+  practice_games: "เล่นโหมดซ้อม vs AI (1+ เกม)",
+  oauth_linked: "ล็อกอิน Google / Discord",
+  tenure_days: "สมัครมานานกว่า 1 วัน",
+};
+
+const MARKOV_STATE_LABELS_TH: Record<string, string> = {
+  "New (D0)": "เข้าเว็บวันแรก",
+  "Active (D1+)": "เคยกลับมาใช้แล้ว",
+  Dormant: "เคยเงียบหายไป",
+};
+
+function PowerBadge({ summary }: { summary?: GuardrailPowerSummary }) {
+  if (!summary) return null;
+  let label = `ข้อมูลยังไม่พอสรุป (ต้องรอ ~${summary.required_n_per_arm_mde10} คน/กลุ่ม)`;
+  let cls = "border-gold/40 bg-gold/10 text-gold";
+  if (summary.status === "reliable_significant") {
+    label = `มั่นใจได้ทางสถิติ (${summary.achieved_power_pct}%)`;
+    cls = "border-good/50 bg-good/15 text-good";
+  } else if (summary.status === "significant_moderate_power") {
+    label = `ผลเริ่มชัด (p=${summary.p_value ?? "-"})`;
+    cls = "border-blue/50 bg-blue/15 text-blue";
+  } else if (summary.status === "no_material_effect") {
+    label = "ข้อมูลพอแล้ว: แทบไม่ต่างกัน";
+    cls = "border-line-strong bg-panel-2 text-muted";
+  }
+  return <span className={`border px-2 py-0.5 font-mono text-xs font-bold ${cls}`}>{label}</span>;
+}
+
+function ConfidenceIntervalBar({
+  label,
+  ratePct,
+  ci,
+  bayesPct,
+  n,
+  willing,
+  accentClass = "bg-gold",
+}: {
+  label: string;
+  ratePct: number;
+  ci: [number, number];
+  bayesPct?: number;
+  n: number;
+  willing: number;
+  accentClass?: string;
+}) {
+  const lo = Math.max(0, Math.min(100, ci[0]));
+  const hi = Math.max(lo, Math.min(100, ci[1]));
+  const pt = Math.max(0, Math.min(100, ratePct));
+  return (
+    <div className="flex flex-col gap-1.5 border border-line bg-panel p-2.5 font-mono text-xs sm:text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-bold text-ink">{label}</span>
+        <span className="text-muted">
+          <strong className="text-ink">{ratePct}%</strong> ({willing}/{n} คน)
+          {bayesPct !== undefined && <span className="text-xs text-dim"> · ปรับฐาน {bayesPct}%</span>}
+        </span>
+      </div>
+      <div className="relative h-3 w-full bg-bg">
+        <div
+          className="absolute top-1/2 h-1.5 -translate-y-1/2 bg-line-strong"
+          style={{ left: `${lo}%`, width: `${Math.max(1.5, hi - lo)}%` }}
+        />
+        <div
+          className={`absolute top-1/2 h-3 w-2 -translate-x-1/2 -translate-y-1/2 ${accentClass}`}
+          style={{ left: `${pt}%` }}
+        />
+      </div>
+      <div className="flex justify-between text-xs text-dim">
+        <span>0%</span>
+        <span>
+          ค่าจริงที่น่าจะเป็นไปได้: [{lo}% – {hi}%]
+        </span>
+        <span>100%</span>
+      </div>
+    </div>
+  );
+}
+
+function KaplanMeierChart({ member, guest }: { member: KaplanMeierPoint[]; guest: KaplanMeierPoint[] }) {
+  const maxDay = Math.max(1, member[member.length - 1]?.day ?? 0, guest[guest.length - 1]?.day ?? 0);
+  const W = 460;
+  const H = 175;
+  const padL = 42;
+  const padR = 16;
+  const padT = 14;
+  const padB = 28;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const toX = (day: number) => padL + (day / maxDay) * plotW;
+  const toY = (pct: number) => padT + ((100 - Math.max(0, Math.min(100, pct))) / 100) * plotH;
+
+  const buildPolyline = (pts: KaplanMeierPoint[]) =>
+    pts.map((p) => `${toX(p.day).toFixed(1)},${toY(p.survival_pct).toFixed(1)}`).join(" ");
+
+  const buildBand = (pts: KaplanMeierPoint[]) => {
+    if (pts.length < 2) return "";
+    const upper = pts.map((p) => `${toX(p.day).toFixed(1)},${toY(p.ci_high).toFixed(1)}`);
+    const lower = [...pts].reverse().map((p) => `${toX(p.day).toFixed(1)},${toY(p.ci_low).toFixed(1)}`);
+    return [...upper, ...lower].join(" ");
+  };
+
+  const dayTicks = Array.from({ length: maxDay + 1 }, (_, i) => i).filter(
+    (d) => maxDay <= 7 || d === 0 || d === maxDay || d % Math.ceil(maxDay / 5) === 0,
+  );
+
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      className="h-44 w-full select-none"
+      role="img"
+      aria-label="กราฟสัดส่วนคนที่ยังกลับมาใช้งานเทียบ สมาชิก vs Guest"
+    >
+      {[0, 25, 50, 75, 100].map((yVal) => {
+        const y = toY(yVal);
+        return (
+          <g key={yVal}>
+            <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="rgba(255,255,255,0.08)" strokeDasharray="2 3" />
+            <text x={padL - 6} y={y + 4} textAnchor="end" fill="#a2aec0" fontSize="11" fontFamily="monospace">
+              {yVal}%
+            </text>
+          </g>
+        );
+      })}
+      {dayTicks.map((d) => {
+        const x = toX(d);
+        return (
+          <text key={d} x={x} y={H - 7} textAnchor="middle" fill="#a2aec0" fontSize="11" fontFamily="monospace">
+            วันที่ {d}
+          </text>
+        );
+      })}
+
+      {guest.length >= 2 && <polygon points={buildBand(guest)} fill="rgba(201,158,64,0.12)" />}
+      {member.length >= 2 && <polygon points={buildBand(member)} fill="rgba(56,152,236,0.14)" />}
+
+      {guest.length >= 2 && (
+        <polyline fill="none" stroke="#c99e40" strokeWidth="2.2" strokeDasharray="4 2" points={buildPolyline(guest)} />
+      )}
+      {member.length >= 2 && <polyline fill="none" stroke="#3898ec" strokeWidth="2.5" points={buildPolyline(member)} />}
+
+      {guest.map((p) => (
+        <circle key={`g-${p.day}`} cx={toX(p.day)} cy={toY(p.survival_pct)} r="3.2" fill="#c99e40" />
+      ))}
+      {member.map((p) => (
+        <circle key={`m-${p.day}`} cx={toX(p.day)} cy={toY(p.survival_pct)} r="3.4" fill="#3898ec" />
+      ))}
+    </svg>
+  );
+}
+
+interface AdminAnalyticsPanelProps {
+  analytics: AdminAnalyticsResponse;
+}
+
+export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
+  const { t } = useLanguage();
+  const btyd = analytics.btyd_alive;
+  const btydTotal = Math.max(1, btyd?.total_clients ?? 1);
+  const kmMember = analytics.kaplan_meier_survival?.member ?? [];
+  const kmGuest = analytics.kaplan_meier_survival?.guest ?? [];
+  const aiTrustLiftVsRandom =
+    analytics.ai_trust.random_top5_baseline_pct > 0
+      ? (analytics.ai_trust.top5_pct / analytics.ai_trust.random_top5_baseline_pct).toFixed(1)
+      : null;
+
+  return (
+    <section className="flex flex-col gap-4 border border-gold/35 bg-panel p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Sigma className="h-5 w-5 text-gold" />
+          <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">
+            พฤติกรรมผู้ใช้ &amp; ประสิทธิภาพ AI
+          </h2>
+        </div>
+      </div>
+
+      {/* Row 3: Operational AI Usage, Trust & Devices */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="border border-line bg-bg/60 p-4 font-mono text-xs sm:text-sm">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-display text-sm font-bold text-ink sm:text-base">
+            <span className="flex items-center gap-1.5">
+              <Cpu className="h-4 w-4 text-gold" /> ยอดเรียก AI (สมาชิก vs Guest) &amp; ความเร็ว
+            </span>
+            <span
+              className={`flex items-center gap-1 border px-2 py-0.5 font-mono text-xs font-bold ${
+                analytics.experiment_guardrails?.latency_sla.status === "pass"
+                  ? "border-good/50 bg-good/15 text-good"
+                  : analytics.experiment_guardrails?.latency_sla.status === "warn"
+                    ? "border-red/50 bg-red/15 text-red"
+                    : "border-line bg-panel text-dim"
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              {analytics.experiment_guardrails?.latency_sla.status === "pass"
+                ? `ตอบเร็วมาก (${analytics.latency.p95_ms} ms)`
+                : analytics.experiment_guardrails?.latency_sla.status === "warn"
+                  ? "ช้าเกิน 500 ms"
+                  : "รอเก็บข้อมูล"}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-muted">
+            <span>
+              สมาชิก: <strong className="text-blue">{analytics.guest_vs_member_predicts.member}</strong> (
+              {analytics.guest_vs_member_predicts.member_share_pct}%)
+            </span>
+            <span>
+              Guest: <strong className="text-gold">{analytics.guest_vs_member_predicts.guest}</strong> (
+              {analytics.guest_vs_member_predicts.guest_share_pct}%)
+            </span>
+          </div>
+          <div className="mt-2 text-xs text-dim">
+            รวม {analytics.latency.total_requests} ครั้ง · เฉลี่ย{" "}
+            <strong className="text-ink">{analytics.latency.mean_ms} ms</strong> · ปกติ{" "}
+            <strong className="text-good">{analytics.latency.p50_ms} ms</strong>
+          </div>
+        </div>
+
+        <div className="border border-line bg-bg/60 p-4 font-mono text-xs sm:text-sm">
+          <div className="mb-2 flex items-center justify-between font-display text-sm font-bold text-ink sm:text-base">
+            <span className="flex items-center gap-1.5">
+              <Sparkles className="h-4 w-4 text-good" /> คนเชื่อคำแนะนำ AI แค่ไหน?
+            </span>
+            <span className="font-mono text-xs text-dim">{analytics.ai_trust.total_logged_picks} ตัวที่หยิบ</span>
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted">
+            <span>
+              หยิบตัวอันดับ #1: <strong className="text-good">{analytics.ai_trust.top1_pct}%</strong>
+            </span>
+            <span>
+              ติด Top 5: <strong className="text-gold">{analytics.ai_trust.top5_pct}%</strong>
+            </span>
+            <span>
+              ติด Top 10: <strong className="text-ink">{analytics.ai_trust.top10_pct}%</strong>
+            </span>
+          </div>
+          <div className="mt-2 text-xs text-dim">
+            {analytics.ai_trust.total_logged_picks > 0
+              ? `เลือกตาม Top-5 สูงกว่าเดาสุ่ม (3.85%) ถึง ${aiTrustLiftVsRandom ?? "-"} เท่า`
+              : "กำลังรอเก็บข้อมูลการกดหยิบฮีโร่หลัง Deploy"}
+          </div>
+        </div>
+
+        <div className="border border-line bg-bg/60 p-4 font-mono text-xs sm:text-sm">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-display text-sm font-bold text-ink sm:text-base">
+            <span className="flex items-center gap-1.5">
+              <Activity className="h-4 w-4 text-blue" /> เล่นจบเกม, อุปกรณ์ &amp; เครื่องมือ
+            </span>
+            <span className="font-mono text-xs text-dim">
+              เริ่ม/จบ 18 ตัว: ดราฟต์ {analytics.feature_usage.draft_started ?? "-"}/
+              {analytics.feature_usage.draft_completed_18} · ซ้อม {analytics.feature_usage.practice_started ?? "-"}/
+              {analytics.feature_usage.practice_completed_18}
+            </span>
+          </div>
+          <FeatureUsageBars
+            items={[
+              { label: t("แท็บซ้อมกับ AI"), value: analytics.feature_usage.tabs?.practice ?? 0 },
+              { label: t("แท็บวิเคราะห์"), value: analytics.feature_usage.tabs?.analytics ?? 0 },
+              { label: t("แท็บแพ็กเกจ"), value: analytics.feature_usage.tabs?.plans ?? 0 },
+              { label: t("แท็บโปรไฟล์"), value: analytics.feature_usage.tabs?.profile ?? 0 },
+              { label: t("สลับฮีโร่"), value: analytics.feature_usage.tools.replace_hero },
+              { label: t("เลือกเลน"), value: analytics.feature_usage.tools.pick_lane },
+              { label: "Global Ban", value: analytics.feature_usage.tools.global_ban ?? 0 },
+              { label: t("ปิดคำใบ้ตอนซ้อม"), value: analytics.feature_usage.tools.practice_hints_off ?? 0 },
+              { label: t("จับเวลา"), value: analytics.feature_usage.tools.timer_start },
+              { label: t("ฮีโร่พูล"), value: analytics.feature_usage.tools.hero_pools ?? 0 },
+              { label: t("รายงาน PDF"), value: analytics.feature_usage.tools.scouting_pdf ?? 0 },
+              { label: t("กดเข้าแบบ Guest"), value: analytics.feature_usage.funnel?.auth_skip_guest ?? 0 },
+            ]}
+          />
+          <div className="mt-2 text-xs text-dim">
+            มือถือ {analytics.feature_usage.devices.mobile} / คอม {analytics.feature_usage.devices.desktop} · ลีก:{" "}
+            {Object.entries(analytics.feature_usage.leagues)
+              .map(([k, v]) => `${k}:${v}`)
+              .join(" · ")}
+          </div>
+        </div>
+      </div>
+
+      {/* Advanced statistics (collapsed by default) */}
+      <details className="border border-line bg-bg/40 px-3.5 py-2.5">
+        <summary className="flex min-h-8 cursor-pointer items-center gap-2 font-display text-xs font-bold text-ink select-none hover:text-gold sm:text-sm">
+          <Sigma className="h-4 w-4 text-gold" />
+          <span>{t("สถิติขั้นสูง: โอกาสกลับมา, กลุ่มผู้ใช้ และความเต็มใจจ่าย")}</span>
+        </summary>
+        <div className="mt-3 flex flex-col gap-4">
+        {/* Row 1: 3 Core Plain-Thai Insight Cards */}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+          {/* Card 1: Tomorrow Return Probability */}
+          <div className="flex flex-col gap-3 border border-line bg-bg/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-display text-sm font-bold text-good sm:text-base">
+                1. โอกาสที่คนจะกลับมาใช้วันพรุ่งนี้
+              </span>
+              <span className="font-mono text-xs text-dim">
+                14 วันข้างหน้าใช้เฉลี่ย{" "}
+                {analytics.markov_retention.expected_active_days_14d ??
+                  analytics.markov_retention.expected_active_streak_days}{" "}
+                วัน
+              </span>
+            </div>
+
+            {analytics.markov_retention.matrix_3x3 ? (
+              <div className="overflow-x-auto">
+              <table className="w-full min-w-[320px] border-collapse border border-line font-mono text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-line bg-panel text-muted">
+                    <th className="px-2.5 py-2 text-left">กลุ่มผู้ใช้เดิม</th>
+                    <th className="px-2.5 py-2 text-right">วัดจาก</th>
+                    <th className="px-2.5 py-2 text-right text-good">กลับมาวันถัดไป</th>
+                    <th className="px-2.5 py-2 text-right text-dim">เงียบหายไป</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {analytics.markov_retention.matrix_3x3.map((row) => (
+                    <tr key={row.from_state} className="bg-panel/40">
+                      <td className="px-2.5 py-2 font-bold text-ink">
+                        {MARKOV_STATE_LABELS_TH[row.from_state] ?? row.from_state}
+                      </td>
+                      <td className="px-2.5 py-2 text-right text-dim">{row.sample}</td>
+                      <td
+                        className="px-2.5 py-2 text-right font-bold text-good"
+                        style={{ backgroundColor: `rgba(74, 222, 128, ${Math.min(0.28, row.to_active_pct / 220)})` }}
+                      >
+                        {row.to_active_pct}%
+                      </td>
+                      <td
+                        className="px-2.5 py-2 text-right text-muted"
+                        style={{ backgroundColor: `rgba(255, 255, 255, ${Math.min(0.08, row.to_dormant_pct / 900)})` }}
+                      >
+                        {row.to_dormant_pct}%
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              </div>
+            ) : null}
+
+            <div className="border-l-2 border-good/60 bg-panel/60 px-3 py-2 font-mono text-xs leading-relaxed text-ink sm:text-sm">
+              <strong className="text-good">สรุป:</strong> คนเข้าวันแรก 100 คน จะกลับมาพรุ่งนี้ ~
+              {Math.round(analytics.markov_retention.transitions.new_to_active_pct)} คน · แต่ถ้ากลับมาแล้ว โอกาสใช้ต่อจะเพิ่มเป็น{" "}
+              <strong className="text-good">{analytics.markov_retention.transitions.retained_to_active_pct}%</strong>{" "}
+              (ระยะยาวเหลือแอคทีฟ ~{analytics.markov_retention.steady_state_active_pct ?? 0}%)
+            </div>
+          </div>
+
+          {/* Card 2: Do Heavy Users Actually Want to Pay More? */}
+          <div className="flex flex-col gap-3 border border-line bg-bg/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-display text-sm font-bold text-gold sm:text-base">
+                2. คนที่ใช้เว็บจริง ยอมจ่ายมากกว่าขาจรไหม?
+              </span>
+              <PowerBadge summary={analytics.experiment_guardrails?.wtp_engaged_vs_casual} />
+            </div>
+
+            <ConfidenceIntervalBar
+              label="กลุ่มใช้จริง (เข้าซ้ำ 2+ วัน / เล่นเกม / เรียก AI 10+)"
+              ratePct={analytics.bayesian_wtp.engaged.empirical_pct}
+              ci={analytics.bayesian_wtp.engaged.wilson_ci_95}
+              bayesPct={analytics.bayesian_wtp.engaged.bayes_posterior_pct}
+              n={analytics.bayesian_wtp.engaged.n}
+              willing={analytics.bayesian_wtp.engaged.willing}
+              accentClass="bg-good"
+            />
+            <ConfidenceIntervalBar
+              label="กลุ่มขาจร (เพิ่งลองเข้าครั้งแรก)"
+              ratePct={analytics.bayesian_wtp.casual.empirical_pct}
+              ci={analytics.bayesian_wtp.casual.wilson_ci_95}
+              bayesPct={analytics.bayesian_wtp.casual.bayes_posterior_pct}
+              n={analytics.bayesian_wtp.casual.n}
+              willing={analytics.bayesian_wtp.casual.willing}
+              accentClass="bg-blue"
+            />
+
+            <div className="border-l-2 border-gold/60 bg-panel/60 px-3 py-2 font-mono text-xs leading-relaxed text-ink sm:text-sm">
+              <strong className="text-gold">สรุป:</strong>{" "}
+              {analytics.bayesian_wtp.engaged_vs_casual_test.significant_95
+                ? `กลุ่มใช้จริงพร้อมจ่ายสูงกว่าขาจรอย่างชัดเจน (+${analytics.bayesian_wtp.engaged_vs_casual_test.diff_pct}%)`
+                : `ผลต่างยังไม่ชัดเจนทางสถิติ (p=${analytics.bayesian_wtp.engaged_vs_casual_test.p_value}) · Guest พร้อมจ่าย ${analytics.bayesian_wtp.guests.empirical_pct}%`}
+            </div>
+          </div>
+
+          {/* Card 3: Active Users Remaining + Member vs Guest Loyalty */}
+          <div className="flex flex-col gap-3 border border-line bg-bg/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-display text-sm font-bold text-blue sm:text-base">
+                3. เหลือคนใช้งานอยู่จริงกี่เครื่อง &amp; สมาชิกติดเว็บแค่ไหน?
+              </span>
+              <PowerBadge summary={analytics.experiment_guardrails?.member_vs_guest_retention} />
+            </div>
+
+            {btyd && (
+              <div className="flex flex-col gap-2 border border-line bg-panel p-3 font-mono text-xs sm:text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <span className="font-bold text-ink">
+                    คาดว่ายังไม่เลิกใช้: <strong className="text-good">{btyd.expected_alive_clients}</strong> /{" "}
+                    {btyd.total_clients} เครื่อง
+                  </span>
+                  <span className="text-xs text-dim">7 วันหน้า ~{btyd.expected_7d_repeat_visits} ครั้ง</span>
+                </div>
+                <div className="flex h-3 w-full overflow-hidden bg-bg">
+                  <div
+                    className="bg-blue"
+                    style={{ width: `${(btyd.segments.new_today / btydTotal) * 100}%` }}
+                    title={`เข้าใหม่วันนี้: ${btyd.segments.new_today}`}
+                  />
+                  <div
+                    className="bg-good"
+                    style={{ width: `${(btyd.segments.active_core / btydTotal) * 100}%` }}
+                    title={`ขาประจำ (>=70%): ${btyd.segments.active_core}`}
+                  />
+                  <div
+                    className="bg-gold"
+                    style={{ width: `${(btyd.segments.slipping / btydTotal) * 100}%` }}
+                    title={`กำลังจะหาย (30-69%): ${btyd.segments.slipping}`}
+                  />
+                  <div
+                    className="bg-line-strong"
+                    style={{ width: `${(btyd.segments.dormant / btydTotal) * 100}%` }}
+                    title={`หายไปแล้ว (<30%): ${btyd.segments.dormant}`}
+                  />
+                </div>
+                <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-dim">
+                  <span className="text-blue">ใหม่วันนี้ {btyd.segments.new_today}</span>
+                  <span className="text-good">ขาประจำ {btyd.segments.active_core}</span>
+                  <span className="text-gold">ใกล้หาย {btyd.segments.slipping}</span>
+                  <span>หายแล้ว {btyd.segments.dormant}</span>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-2 font-mono text-xs sm:grid-cols-2 sm:text-sm">
+              <div className="border border-line bg-panel p-2.5">
+                <div className="text-xs text-dim">สมาชิก vs คนไม่ล็อกอิน</div>
+                <div className="mt-0.5 font-extrabold text-blue">
+                  กลับมาบ่อยกว่า {analytics.member_vs_guest_retention.relative_risk} เท่า
+                </div>
+                <div className="mt-0.5 text-xs text-dim">
+                  สมาชิก {analytics.member_vs_guest_retention.member.rate_pct}% vs Guest{" "}
+                  {analytics.member_vs_guest_retention.guest.rate_pct}%
+                </div>
+              </div>
+              <div className="border border-line bg-panel p-2.5">
+                <div className="text-xs text-dim">ยอดใช้งานกระจุกตัวสูง</div>
+                <div className="mt-0.5 font-extrabold text-gold">
+                  Top 10% สร้าง {analytics.usage_distribution.top_10pct_share_pct}% เกม
+                </div>
+                <div className="mt-0.5 text-xs text-dim">
+                  พรุ่งนี้คาดว่าเข้า ~<strong className="text-good">{analytics.load_forecast.dau_next_day.expected_next_day}</strong> คน
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Row 2: Retention Survival Chart + What Behavior Drives WTP? */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {/* Card 4: Visual Survival Curve */}
+          <div className="flex flex-col gap-3 border border-line bg-bg/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-display text-sm font-bold text-ink sm:text-base">
+                4. กราฟความอยู่รอด: ผ่านไปกี่วันคนถึงเลิกเข้าเว็บ?
+              </span>
+              <div className="flex items-center gap-3 font-mono text-xs">
+                <span className="flex items-center gap-1.5 text-blue">
+                  <span className="inline-block h-2 w-3.5 bg-blue" /> สมาชิก ({kmMember[0]?.at_risk ?? 0})
+                </span>
+                <span className="flex items-center gap-1.5 text-gold">
+                  <span className="inline-block h-2 w-3.5 bg-gold" /> ไม่ล็อกอิน ({kmGuest[0]?.at_risk ?? 0})
+                </span>
+              </div>
+            </div>
+
+            <div className="border border-line bg-panel/70 px-2 pt-2 pb-1">
+              <KaplanMeierChart member={kmMember} guest={kmGuest} />
+            </div>
+
+            <div className="font-mono text-xs leading-relaxed text-dim">
+              เส้นยิ่งอยู่สูง = คนยังอยู่เยอะ · อัตรากลับมาใช้ซ้ำจริง:{" "}
+              {analytics.markov_retention.survival_curve
+                .map((s) => `วันที่ ${s.day}: ${s.pct}% (${s.survived}/${s.eligible})`)
+                .join(" · ")}
+            </div>
+          </div>
+
+          {/* Card 5: Which Behavior Makes People Willing to Pay? */}
+          <div className="flex flex-col gap-3 border border-line bg-bg/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-display text-sm font-bold text-ink sm:text-base">
+                5. พฤติกรรมแบบไหน ทำให้คนอยากจ่ายเงินมากที่สุด?
+              </span>
+              <span className="font-mono text-xs text-dim">
+                {analytics.bayesian_wtp.spearman_engagement_vs_wtp.p_value < 0.05
+                  ? "ภาพรวมการใช้งานสัมพันธ์กับการพร้อมจ่าย"
+                  : "ภาพรวม: ความถี่ใช้งานยังไม่ค่อยตรงกับปุ่มพร้อมจ่าย"}
+              </span>
+            </div>
+
+            <div className="overflow-x-auto border border-line bg-panel/70">
+              <table className="w-full border-collapse font-mono text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-line bg-panel text-muted">
+                    <th className="px-2.5 py-2 text-left">พฤติกรรมการใช้งาน</th>
+                    <th className="px-2.5 py-2 text-left">ความเชื่อมโยง</th>
+                    <th className="px-2.5 py-2 text-right">กลุ่มทำบ่อย</th>
+                    <th className="px-2.5 py-2 text-right">กลุ่มไม่ทำ</th>
+                    <th className="px-2.5 py-2 text-right">ต่างกัน</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {(analytics.behavioral_signals ?? []).map((sig) => {
+                    let statusText = "ยังไม่ชัด (คนตอบน้อย)";
+                    let statusClass = "text-dim";
+                    if (sig.p_value < 0.05) {
+                      statusText = sig.rho >= 0 ? "ยิ่งทำยิ่งอยากจ่าย" : "ยิ่งทำยิ่งไม่อยากจ่าย";
+                      statusClass = "font-bold text-good";
+                    } else if (Math.abs(sig.rho) >= 0.1) {
+                      statusText = sig.rho >= 0 ? "เริ่มมีแนวโน้ม +" : "เริ่มมีแนวโน้ม -";
+                      statusClass = "text-gold";
+                    }
+                    return (
+                      <tr key={sig.key} className="hover:bg-panel-2/40">
+                        <td className="px-2.5 py-2 text-ink">{FEATURE_LABELS_TH[sig.key] ?? sig.label}</td>
+                        <td className={`px-2.5 py-2 ${statusClass}`} title={`rho=${sig.rho}, p=${sig.p_value}`}>
+                          {statusText}
+                        </td>
+                        <td className="px-2.5 py-2 text-right text-ink">
+                          {sig.high_wtp_pct}% <span className="text-xs text-dim">({sig.high_n})</span>
+                        </td>
+                        <td className="px-2.5 py-2 text-right text-dim">
+                          {sig.low_wtp_pct}% ({sig.low_n})
+                        </td>
+                        <td className="px-2.5 py-2 text-right font-bold text-gold">
+                          {sig.lift > 0 ? `${sig.lift} เท่า` : "-"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        </div>
+      </details>
+
+      {/* Collapsible Deep Math / Citations Reference for Optional Reading */}
+      <details className="border border-line bg-bg/40 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-muted">
+        <summary className="flex cursor-pointer items-center gap-2 font-display text-xs font-bold text-ink select-none hover:text-gold sm:text-sm">
+          <BookOpen className="h-4 w-4 text-gold" />
+          <span>วิธีคำนวณ &amp; ทฤษฎีอ้างอิง</span>
+        </summary>
+        <div className="mt-2.5 grid grid-cols-1 gap-3 border-t border-line pt-2.5 md:grid-cols-2">
+          <div>
+            <strong className="text-ink">1. BTYD P(Alive) &amp; Gamma-Poisson (Fader, Hardie &amp; Lee 2005, 2009):</strong>{" "}
+            ใช้ความถี่การเข้า, วันที่ล่าสุด และอายุบัญชี คำนวณโอกาสที่ผู้ใช้ยังไม่เลิกใช้แบบ Non-contractual
+          </div>
+          <div>
+            <strong className="text-ink">2. Markov Retention (Pfeifer &amp; Carraway 2000):</strong>{" "}
+            ตาราง 3×3 คำนวณโอกาสย้ายสถานะรายวัน (เข้าใหม่ / แอคทีฟ / หายไป) และคาดการณ์จำนวนวันที่เข้าใน 14 วัน
+          </div>
+          <div>
+            <strong className="text-ink">3. Kaplan–Meier Survival (Kaplan &amp; Meier 1958):</strong>{" "}
+            เส้นอัตราอยู่รอดที่หักลบคนที่เพิ่งเข้ามาใหม่ไม่ให้ตัวหารเพี้ยน พร้อมช่วงความเชื่อมั่น 95% Greenwood
+          </div>
+          <div>
+            <strong className="text-ink">4. Wilson (1927), Katz (1978), Kohavi (2020) &amp; Sifa (2015):</strong>{" "}
+            ช่วงความเชื่อมั่นสำหรับ sample เล็ก, การคำนวณ Power กันด่วนสรุป และอันดับพฤติกรรมที่สัมพันธ์กับ WTP
+          </div>
+        </div>
+      </details>
+    </section>
+  );
+}

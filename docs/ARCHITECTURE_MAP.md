@@ -127,13 +127,14 @@ ROV/
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
 │   │       ├── ScrimDashboardView.tsx # /analytics shell: filters, sample/personal data, advanced switch, insights
 │   │       ├── scrim/               # /analytics results: ScrimDashboardResults, ScrimAllTeamsResults, ScrimTeamResults, ScrimTeamOverview, ScrimDashboardCards, ScrimAdvancedCards, ScoutingReportModal, ScrimShareModal
-│   │       ├── AdminDashboardView.tsx # Full-screen owner analytics dashboard (/#admin)
+│   │       ├── AdminDashboardView.tsx # Full-screen owner analytics dashboard shell (state, toolbar, composer)
+│   │       ├── admin/               # Owner dashboard panels: AdminKpiCards, AdminBillingPanel, AdminFeedbackInbox, AdminUsersTable, AdminAnalyticsPanel, AdminFooterPanels, AdminGrowthSection, adminFormat
 │   │       ├── AiPanel.tsx          # Top-K AI recommendations, synergy/counter badges & opponent forecasts
 │   │       ├── HeroGrid.tsx         # 130-hero filterable grid with Global Ban & rank overlays
 │   │       ├── GlobalBanModal.tsx   # Bo1-Bo7 Team A/B used heroes & Universal Ban manager
 │   │       ├── AuthModal.tsx        # Login/Register + Google/Discord OAuth 2.0 PKCE modal & landing
 │   │       ├── BillingSandbox.tsx   # Profile checkout, payment status, and recent orders
-│   │       ├── admin/, lab/         # Admin sub-panels; Combat Lab
+│   │       ├── lab/                 # Combat Lab
 │   │       └── ...                  # Remaining modals and views (see docs/FEATURE_MAP.md)
 │   └── public/
 │       ├── avatars/                 # 130 square 160x160 hero icons

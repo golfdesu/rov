@@ -92,7 +92,6 @@ def test_source_file_line_budgets():
         "src/backend/predictor.py": 1896,
         "src/backend/sample_analytics.py": 1640,
         "src/frontend/src/App.tsx": 1536,
-        "src/frontend/src/components/AdminDashboardView.tsx": 1840,
         "src/frontend/src/components/DraftHistoryModal.tsx": 1941,
         "src/ml/train_sota_model.py": 2631,
     }
