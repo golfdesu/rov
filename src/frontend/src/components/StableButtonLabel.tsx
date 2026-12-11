@@ -1,4 +1,5 @@
 import { createTranslator, type Language, type Message, type Translate, translateMessage, useLanguage } from "../i18n/language";
+import { EMPTY_LIST } from "../utils/emptyDefaults";
 
 const translateToThai = createTranslator("th");
 const translateToEnglish = createTranslator("en");
@@ -15,7 +16,7 @@ function formatLabel(translate: Translate, message: Message, suffixes: readonly 
 }
 
 /** Keeps the button the same size for each translation and listed state. */
-export function StableButtonLabel({ message, alternatives = [], suffixes = [], className = "inline-grid" }: StableButtonLabelProps) {
+export function StableButtonLabel({ message, alternatives = EMPTY_LIST, suffixes = EMPTY_LIST, className = "inline-grid" }: StableButtonLabelProps) {
   const { language, t } = useLanguage();
   const label = formatLabel(t, message, suffixes);
   const variants = new Map<string, Language | undefined>();

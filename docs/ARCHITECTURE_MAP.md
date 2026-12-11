@@ -111,6 +111,7 @@ ROV/
 │   │   │   ├── draftSession.ts      # Draft imports, session normalization, guest migration and saved snapshots
 │   │   │   ├── appStorage.ts        # Guest/account draft storage, announcement state, OAuth error copy & auth sync
 │   │   │   ├── storage.ts           # browserStorage: the only allowed localStorage access (oxlint enforced)
+│   │   │   ├── emptyDefaults.ts     # Frozen EMPTY_LIST / EMPTY_RECORD for optional prop defaults (oxlint no-object-type-as-default-prop)
 │   │   │   ├── scrimStats.ts        # Scrim analytics core (W/L, side, CI, Bayesian hero rates, EWMA form)
 │   │   │   ├── scrimAdvancedStats.ts # Lane pools, draft slots, flex, comps, period diff (mirrored by src/backend/sample_analytics_advanced.py and sample_analytics_period.py)
 │   │   │   ├── scrimInsights.ts     # Rule-based strength/weakness cards for /analytics

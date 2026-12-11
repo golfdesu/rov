@@ -6,6 +6,7 @@ import { LANE_SHORT, TIER_STYLE, heroLanes, laneKey, missingLaneKeys } from "../
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
+import { EMPTY_LIST } from "../utils/emptyDefaults";
 
 interface HeroGridProps {
   heroes: Hero[];
@@ -37,9 +38,9 @@ export const HeroGrid = memo(
   {
     heroes,
     unavailableHeroes,
-    blueUsedHeroes = [],
-    redUsedHeroes = [],
-    universalBans = [],
+    blueUsedHeroes = EMPTY_LIST,
+    redUsedHeroes = EMPTY_LIST,
+    universalBans = EMPTY_LIST,
     blueTeamName = "BLUE",
     redTeamName = "RED",
     recommendedRanks,

@@ -7,6 +7,7 @@ import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { TeamGlobalBanSummary } from "./TeamGlobalBanSummary";
+import { EMPTY_LIST, EMPTY_RECORD } from "../utils/emptyDefaults";
 
 interface TeamColumnProps {
   side: "blue" | "red";
@@ -70,21 +71,21 @@ export const TeamColumn = memo(function TeamColumn({
   teamName,
   picks,
   bans,
-  pickLanes = {},
-  timedOutHeroes = {},
-  conflictingSlots = [],
+  pickLanes = EMPTY_RECORD,
+  timedOutHeroes = EMPTY_RECORD,
+  conflictingSlots = EMPTY_LIST,
   editingSlot = null,
   banOpensDialog = false,
   onEditSlot,
-  usedHeroes = [],
-  usedHeroOriginGames = {},
+  usedHeroes = EMPTY_LIST,
+  usedHeroOriginGames = EMPTY_RECORD,
   rawUsedCount = 0,
   gameNumber = 1,
-  poolLaneStats = [],
+  poolLaneStats = EMPTY_LIST,
   heroMap,
   currentStep,
-  predictedNextPicks = [],
-  predictedNextBans = [],
+  predictedNextPicks = EMPTY_LIST,
+  predictedNextBans = EMPTY_LIST,
   onLockHero,
   onOpenGlobalBanForTeam,
   onRemoveUsedHero,

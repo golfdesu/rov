@@ -17,6 +17,7 @@ import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HeroPortrait } from "./HeroPortrait";
 import { Modal } from "./Modal";
+import { EMPTY_LIST } from "../utils/emptyDefaults";
 
 export type GlobalBanCategoryKey = "teamAUsed" | "teamBUsed" | "universalBans";
 
@@ -53,7 +54,7 @@ export function GlobalBanModal({
   heroes,
   heroMap,
   globalBans,
-  seriesGames = [],
+  seriesGames = EMPTY_LIST,
   fromTeamHistory = false,
   activeBoardHeroes,
   initialCategory = "teamAUsed",

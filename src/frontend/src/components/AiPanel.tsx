@@ -7,6 +7,7 @@ import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, miss
 import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
+import { EMPTY_LIST } from "../utils/emptyDefaults";
 
 const LANE_FILTER_TABS = [
   { key: "ALL", short: "ALL", label: "ALL" },
@@ -61,7 +62,7 @@ function Sparkline({ values }: { values: number[] }) {
 
 export const AiPanel = memo(function AiPanel({
   recommendations,
-  banUnlockedHeroes = [],
+  banUnlockedHeroes = EMPTY_LIST,
   missingAllyLanes,
   currentStep,
   heroMap,

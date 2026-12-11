@@ -7,6 +7,7 @@ import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { Modal } from "./Modal";
+import { EMPTY_RECORD } from "../utils/emptyDefaults";
 
 interface PickLaneModalProps {
   heroName: string;
@@ -26,7 +27,7 @@ export function PickLaneModal({
   teamName,
   hero,
   currentLane,
-  lockedByLane = {},
+  lockedByLane = EMPTY_RECORD,
   onSelectLane,
   onReplaceHero,
   onClose,

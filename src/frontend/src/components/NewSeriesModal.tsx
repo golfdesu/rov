@@ -6,6 +6,7 @@ import type { TournamentRef } from "../types/draft";
 import { findDuplicateTournament, normalizeTournament } from "../utils/draft";
 import { Modal } from "./Modal";
 import { TournamentField } from "./TournamentField";
+import { EMPTY_LIST } from "../utils/emptyDefaults";
 
 interface TeamPoolComboboxProps {
   id: string;
@@ -189,11 +190,11 @@ function resolveUniqueSeriesName(base: string, existing: readonly string[]): str
 
 export function NewSeriesModal({
   currentSeriesName,
-  existingSeriesNames = [],
-  savedPoolTeamNames = [],
+  existingSeriesNames = EMPTY_LIST,
+  savedPoolTeamNames = EMPTY_LIST,
   defaultTeamA = "BAC",
   defaultTeamB = "TLN",
-  tournaments = [],
+  tournaments = EMPTY_LIST,
   initialTournament = null,
   hasCurrentActions,
   onConfirm,
