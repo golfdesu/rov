@@ -41,6 +41,8 @@ jobs:
         working-directory: src/frontend
         run: |
           npm ci
+          npm run gen:api
+          git diff --exit-code -- src/api/generated.ts
           npm run lint
           npm test
           git diff --exit-code -- ../../tests/fixtures/scrim_parity_expected.json

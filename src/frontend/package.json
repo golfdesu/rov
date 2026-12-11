@@ -10,7 +10,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "gen:scrim-parity": "vitest run src/utils/scrimParity.test.ts --update"
+    "gen:scrim-parity": "vitest run src/utils/scrimParity.test.ts --update",
+    "gen:api": "node scripts/gen-api.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -20,12 +21,18 @@
     "react-dom": "^19.2.8",
     "tailwindcss": "^4.3.3"
   },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
+  },
   "devDependencies": {
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
     "fast-check": "^4.11.0",
+    "openapi-typescript": "7.13.0",
     "oxlint": "^1.81.0",
     "typescript": "~6.0.2",
     "vite": "^8.3.0",

@@ -1,16 +1,13 @@
 import type { LaneKey } from "../types/draft";
 import { getJson, postJson, putJson } from "./client";
+import type { components } from "./generated";
 
 export type RankedPoolMode = "off" | "boost" | "only";
 export type RankedStageVerdict = "advantage" | "even" | "disadvantage";
 export type RankedReason = "safe_first" | "comfort_pool" | "counter_enemy" | "survives_lane" | "anti_phys_burst"
   | "anti_cc" | "combo_ally" | "comp_magic" | "comp_physical" | "comp_frontline" | "anti_threat" | "fits_position";
 
-export interface RankedCounterItem {
-  item_name: string;
-  against_hero: string;
-  reason: string;
-}
+export type RankedCounterItem = components["schemas"]["RankedCounterItem"];
 
 export interface RankedPowerCurve {
   lv4: RankedStageVerdict;

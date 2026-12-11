@@ -1,33 +1,13 @@
 import type { HistorySeriesEdit, RecordedDraftGame, TournamentRef } from "../types/draft";
 import { ApiError, getJson, postJson, putJson } from "./client";
+import type { components } from "./generated";
 
 export const teamPath = "/billing/team";
-export type GroupTier = "duo" | "team_pro";
+export type GroupTier = components["schemas"]["TeamInvitation"]["tier"];
 export const groupName: Record<GroupTier, string> = { duo: "Duo", team_pro: "Business" };
 
-interface TeamAccount {
-  id: number;
-  username: string;
-}
-
-interface TeamInvitation {
-  owner_id: number;
-  owner_username: string;
-  tier: GroupTier;
-}
-
-export interface Team extends TeamInvitation {
-  is_owner: boolean;
-  expires_at: number;
-  capacity: number;
-  members: TeamAccount[];
-  sent: TeamAccount[];
-}
-
-export interface TeamOverview {
-  team: Team | null;
-  received: TeamInvitation[];
-}
+export type Team = components["schemas"]["TeamDetails"];
+export type TeamOverview = components["schemas"]["TeamOverview"];
 
 export interface TeamGame {
   id: number;
@@ -39,10 +19,7 @@ export function getTeam(signal?: AbortSignal) {
   return getJson<TeamOverview>(teamPath, signal);
 }
 
-export interface TeamSeriesCopyResult {
-  copied: number;
-  skipped: number;
-}
+export type TeamSeriesCopyResult = components["schemas"]["TeamSeriesCopyResponse"];
 
 export function shareTeamGame(team: Team, sourceId: string, game?: RecordedDraftGame) {
   return postJson<void>(`${teamPath}/history`, {
