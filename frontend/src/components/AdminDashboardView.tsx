@@ -619,8 +619,6 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
         </section>
       )}
 
-      {growth && <AdminGrowthSection growth={growth} onComposeWinback={handleComposeWinback} />}
-
       {/* Active Passes & Billing Summary */}
       {stats?.billing && (
         <section className="flex flex-col gap-3.5 border border-gold/35 bg-panel p-4 sm:p-5">
@@ -862,6 +860,8 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
         </section>
       )}
 
+      {growth && <AdminGrowthSection growth={growth} onComposeWinback={handleComposeWinback} />}
+
       <section ref={composerRef} className="grid min-w-0 scroll-mt-4 gap-3 border border-line bg-panel p-4 sm:p-5">
         <h2 className="font-display text-base font-bold text-ink">{t("ส่งประกาศหรือข้อความส่วนตัว")}</h2>
         <AdminInboxComposer
@@ -1040,6 +1040,293 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
         )}
       </section>
       )}
+
+      {/* Power Users & User Activity Table */}
+      <section className="flex flex-col gap-3.5 border border-line bg-panel p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-gold" />
+            <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">
+              อันดับการใช้งานรายบัญชี ({filteredUsers.length.toLocaleString()} / {usersReport?.total_users ?? 0})
+            </h2>
+          </div>
+
+          <div className="relative w-full sm:w-80">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-dim" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ค้นหา @username, ชื่อ, email..."
+              className="h-9 w-full border border-line-strong bg-bg pr-3 pl-9 font-mono text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              ["all", "ทั้งหมด"],
+              ["paid", "เติมเงินจริง"],
+              ["team_member", "สมาชิกทีม"],
+              ["promo_free", "รับ Pro ฟรี"],
+              ["returning", "เข้าซ้ำ 2+ วัน"],
+              ["engaged", "ใช้งานจริง"],
+              ["draft_saved", "เซฟ Draft 1+ เกม"],
+              ["practice_played", "เล่น vs AI"],
+              ["willing", "พร้อมจ่าย"],
+              ["not_willing", "ไม่พร้อม"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilterMode(key)}
+              className={`h-8 border px-3 font-display text-xs font-semibold transition-colors ${
+                filterMode === key
+                  ? "border-gold bg-gold font-bold text-bg"
+                  : "border-line-strong bg-bg text-muted hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="font-display text-xs font-semibold text-dim">สมัครเมื่อ</span>
+          {(
+            [
+              ["all", "ทั้งหมด"],
+              ["today", "วันนี้"],
+              ["3d", "3 วัน"],
+              ["7d", "7 วัน"],
+              ["30d", "30 วัน"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setSignupFrom("");
+                setSignupTo("");
+                chooseSignupRange(key);
+              }}
+              aria-pressed={signupRange === key}
+              className={`h-8 border px-3 font-display text-xs font-semibold transition-colors ${
+                signupRange === key
+                  ? "border-gold bg-gold font-bold text-bg"
+                  : "border-line-strong bg-bg text-muted hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          <label className="flex items-center gap-1.5 font-mono text-xs text-muted">
+            <span>ตั้งแต่</span>
+            <input
+              type="date"
+              value={signupFrom}
+              max={signupTo || undefined}
+              onChange={(e) => {
+                setSignupFrom(e.target.value);
+                chooseSignupRange(e.target.value || signupTo ? "custom" : "all");
+              }}
+              className={`h-8 border bg-bg px-2 font-mono text-xs text-ink focus:border-gold focus:outline-none ${
+                signupRange === "custom" && signupFrom ? "border-gold" : "border-line-strong"
+              }`}
+            />
+          </label>
+          <label className="flex items-center gap-1.5 font-mono text-xs text-muted">
+            <span>ถึง</span>
+            <input
+              type="date"
+              value={signupTo}
+              min={signupFrom || undefined}
+              onChange={(e) => {
+                setSignupTo(e.target.value);
+                chooseSignupRange(e.target.value || signupFrom ? "custom" : "all");
+              }}
+              className={`h-8 border bg-bg px-2 font-mono text-xs text-ink focus:border-gold focus:outline-none ${
+                signupRange === "custom" && signupTo ? "border-gold" : "border-line-strong"
+              }`}
+            />
+          </label>
+        </div>
+
+        <div className="overflow-x-auto border border-line bg-bg/50">
+          <table className="w-full min-w-[1040px] border-collapse text-left font-mono text-xs sm:text-sm">
+            <thead>
+              <tr className="border-b border-line bg-panel-2/70">
+                <th className="px-3 py-2.5 text-xs font-bold text-dim">#</th>
+                <th className="px-3 py-2.5 text-xs font-bold text-muted">บัญชี / ชื่อ / Email</th>
+                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("active_days", "วันใช้งาน")}</th>
+                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("saved_series_games", "Draft (เกม)")}</th>
+                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("practice_games", "vs AI (เกม)")}</th>
+                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("rank_games", "Ranked (เกม)")}</th>
+                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("predict_calls", "เรียก AI")}</th>
+                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("p_alive", "โอกาสกลับมาใช้")}</th>
+                <th className="px-3 py-2.5 text-center text-xs font-bold text-muted">แพ็ก / หมดอายุ</th>
+                <th className="px-3 py-2.5 text-center text-xs font-bold text-muted">แบบสอบถาม</th>
+                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("last_activity", "ใช้งานล่าสุด")}</th>
+                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("created_at", "สมัครเมื่อ")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {visibleUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={12} className="px-4 py-8 text-center text-dim">
+                    {loading ? "กำลังโหลดรายชื่อผู้ใช้..." : "ไม่พบบัญชีที่ตรงกับตัวกรอง"}
+                  </td>
+                </tr>
+              ) : (
+                visibleUsers.map((u, idx) => {
+                  const bScore = userScores[String(u.id)];
+                  let tierLabel = "-";
+                  let tierBadge = "text-dim";
+                  if (bScore) {
+                    if (bScore.btyd_tier === "Core") {
+                      tierLabel = `ขาประจำ (${bScore.p_alive_pct}%)`;
+                      tierBadge = "text-good";
+                    } else if (bScore.btyd_tier === "At-Risk") {
+                      tierLabel = `กำลังจะหาย (${bScore.p_alive_pct}%)`;
+                      tierBadge = "text-gold";
+                    } else if (bScore.btyd_tier === "New") {
+                      tierLabel = "เพิ่งเข้าใหม่";
+                      tierBadge = "text-blue";
+                    } else {
+                      tierLabel = `หายไปนาน (${bScore.p_alive_pct}%)`;
+                      tierBadge = "text-dim";
+                    }
+                  }
+                  return (
+                    <tr key={u.id} className="hover:bg-panel-2/40">
+                      <td className="px-3 py-2.5 text-dim">{idx + 1}</td>
+                      <td className="max-w-[300px] px-3 py-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate font-bold text-gold">@{u.username}</span>
+                          <span className="shrink-0 border border-line bg-panel px-1.5 py-0.5 text-xs text-muted uppercase">
+                            {u.auth_provider}
+                          </span>
+                        </div>
+                        <div className="truncate text-xs text-ink sm:text-sm">{u.display_name}</div>
+                        {u.email && <div className="truncate text-xs text-dim">{u.email}</div>}
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        <span className={u.active_days >= 2 ? "font-extrabold text-good" : "text-ink"}>
+                          {u.active_days}
+                        </span>
+                        {u.last_visit && <div className="text-xs text-dim">{u.last_visit.slice(5)}</div>}
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        <span className={u.saved_series_games > 0 ? "font-bold text-blue" : "text-dim"}>
+                          {u.saved_series_games}
+                        </span>
+                        {u.draft_step_index > 0 && (
+                          <div className="text-xs text-dim">ถึงตัวที่ {u.draft_step_index}</div>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        <span className={u.practice_games > 0 ? "font-bold text-gold" : "text-dim"}>
+                          {u.practice_games}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        <span className={(u.rank_games ?? 0) > 0 ? "font-bold text-gold" : "text-dim"}>
+                          {u.rank_games ?? 0}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        <span className={u.predict_calls > 0 ? "font-bold text-ink" : "text-dim"}>
+                          {u.predict_calls.toLocaleString()}
+                        </span>
+                        {u.draft_save_calls > 0 && (
+                          <div className="text-xs text-dim">เซฟ {u.draft_save_calls}</div>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        {bScore ? (
+                          <>
+                            <div className={`font-bold ${tierBadge}`}>{tierLabel}</div>
+                            <div className="text-xs text-dim">คะแนน {bScore.behavior_score}/100</div>
+                          </>
+                        ) : (
+                          <span className="text-dim">-</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 text-center">
+                        {u.pass_tier ? (
+                          <div className="inline-flex flex-col items-center gap-0.5">
+                            <span
+                              className={`border px-1.5 py-0.5 text-[11px] font-bold ${
+                                u.pass_source === "paid"
+                                  ? "border-good/40 bg-good/15 text-good"
+                                  : u.pass_source === "team_member"
+                                    ? "border-blue/40 bg-blue/15 text-blue"
+                                    : u.pass_source === "promo_free"
+                                      ? "border-gold/40 bg-gold/15 text-gold"
+                                      : "border-line-strong bg-panel-2 text-ink"
+                              }`}
+                            >
+                              {formatPassTierLabel(u.pass_tier)}{" "}
+                              {u.pass_source === "paid"
+                                ? "เติมเงิน"
+                                : u.pass_source === "team_member"
+                                  ? "สมาชิก"
+                                  : u.pass_source === "promo_free"
+                                    ? "ฟรี"
+                                    : ""}
+                            </span>
+                            {u.pass_source === "team_member" && u.pass_team_owner && (
+                              <span className="text-[11px] text-dim">{`@${u.pass_team_owner}`}</span>
+                            )}
+                            {u.pass_expires_at_th && (
+                              <span className="text-[11px] text-dim">{u.pass_expires_at_th.slice(5)}</span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-dim">-</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 text-center">
+                        {u.survey_choice === "willing" ? (
+                          <span className="border border-good/40 bg-good/15 px-2 py-0.5 text-xs font-bold text-good">
+                            พร้อมจ่าย
+                          </span>
+                        ) : u.survey_choice === "not_willing" ? (
+                          <span className="border border-line-strong bg-panel-2 px-2 py-0.5 text-xs text-muted">
+                            ไม่พร้อม
+                          </span>
+                        ) : (
+                          <span className="text-dim">-</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-xs text-muted">
+                        {lastActivityKey(u).slice(5, 16) || "-"}
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-xs text-dim">{u.created_at_th.slice(5, 16)}</td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {filteredUsers.length > INITIAL_VISIBLE_USERS && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowAllUsers((prev) => !prev)}
+              className="border border-line-strong bg-panel-2 px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold sm:text-sm"
+            >
+              {showAllUsers
+                ? `ย่อแสดง ${INITIAL_VISIBLE_USERS} อันดับแรก`
+                : `แสดงทั้งหมด (${filteredUsers.length.toLocaleString()} บัญชี)`}
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* Plain-Thai Behavior & AI Summary Section */}
       {analytics && (
@@ -1450,293 +1737,6 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
           </details>
         </section>
       )}
-
-      {/* Power Users & User Activity Table */}
-      <section className="flex flex-col gap-3.5 border border-line bg-panel p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-gold" />
-            <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">
-              อันดับการใช้งานรายบัญชี ({filteredUsers.length.toLocaleString()} / {usersReport?.total_users ?? 0})
-            </h2>
-          </div>
-
-          <div className="relative w-full sm:w-80">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-dim" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหา @username, ชื่อ, email..."
-              className="h-9 w-full border border-line-strong bg-bg pr-3 pl-9 font-mono text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              ["all", "ทั้งหมด"],
-              ["paid", "เติมเงินจริง"],
-              ["team_member", "สมาชิกทีม"],
-              ["promo_free", "รับ Pro ฟรี"],
-              ["returning", "เข้าซ้ำ 2+ วัน"],
-              ["engaged", "ใช้งานจริง"],
-              ["draft_saved", "เซฟ Draft 1+ เกม"],
-              ["practice_played", "เล่น vs AI"],
-              ["willing", "พร้อมจ่าย"],
-              ["not_willing", "ไม่พร้อม"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilterMode(key)}
-              className={`h-8 border px-3 font-display text-xs font-semibold transition-colors ${
-                filterMode === key
-                  ? "border-gold bg-gold font-bold text-bg"
-                  : "border-line-strong bg-bg text-muted hover:text-ink"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="font-display text-xs font-semibold text-dim">สมัครเมื่อ</span>
-          {(
-            [
-              ["all", "ทั้งหมด"],
-              ["today", "วันนี้"],
-              ["3d", "3 วัน"],
-              ["7d", "7 วัน"],
-              ["30d", "30 วัน"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => {
-                setSignupFrom("");
-                setSignupTo("");
-                chooseSignupRange(key);
-              }}
-              aria-pressed={signupRange === key}
-              className={`h-8 border px-3 font-display text-xs font-semibold transition-colors ${
-                signupRange === key
-                  ? "border-gold bg-gold font-bold text-bg"
-                  : "border-line-strong bg-bg text-muted hover:text-ink"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-          <label className="flex items-center gap-1.5 font-mono text-xs text-muted">
-            <span>ตั้งแต่</span>
-            <input
-              type="date"
-              value={signupFrom}
-              max={signupTo || undefined}
-              onChange={(e) => {
-                setSignupFrom(e.target.value);
-                chooseSignupRange(e.target.value || signupTo ? "custom" : "all");
-              }}
-              className={`h-8 border bg-bg px-2 font-mono text-xs text-ink focus:border-gold focus:outline-none ${
-                signupRange === "custom" && signupFrom ? "border-gold" : "border-line-strong"
-              }`}
-            />
-          </label>
-          <label className="flex items-center gap-1.5 font-mono text-xs text-muted">
-            <span>ถึง</span>
-            <input
-              type="date"
-              value={signupTo}
-              min={signupFrom || undefined}
-              onChange={(e) => {
-                setSignupTo(e.target.value);
-                chooseSignupRange(e.target.value || signupFrom ? "custom" : "all");
-              }}
-              className={`h-8 border bg-bg px-2 font-mono text-xs text-ink focus:border-gold focus:outline-none ${
-                signupRange === "custom" && signupTo ? "border-gold" : "border-line-strong"
-              }`}
-            />
-          </label>
-        </div>
-
-        <div className="overflow-x-auto border border-line bg-bg/50">
-          <table className="w-full min-w-[1040px] border-collapse text-left font-mono text-xs sm:text-sm">
-            <thead>
-              <tr className="border-b border-line bg-panel-2/70">
-                <th className="px-3 py-2.5 text-xs font-bold text-dim">#</th>
-                <th className="px-3 py-2.5 text-xs font-bold text-muted">บัญชี / ชื่อ / Email</th>
-                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("active_days", "วันใช้งาน")}</th>
-                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("saved_series_games", "Draft (เกม)")}</th>
-                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("practice_games", "vs AI (เกม)")}</th>
-                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("rank_games", "Ranked (เกม)")}</th>
-                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("predict_calls", "เรียก AI")}</th>
-                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("p_alive", "โอกาสกลับมาใช้")}</th>
-                <th className="px-3 py-2.5 text-center text-xs font-bold text-muted">แพ็ก / หมดอายุ</th>
-                <th className="px-3 py-2.5 text-center text-xs font-bold text-muted">แบบสอบถาม</th>
-                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("last_activity", "ใช้งานล่าสุด")}</th>
-                <th className="px-3 py-2.5 text-right">{sortHeaderBtn("created_at", "สมัครเมื่อ")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {visibleUsers.length === 0 ? (
-                <tr>
-                  <td colSpan={12} className="px-4 py-8 text-center text-dim">
-                    {loading ? "กำลังโหลดรายชื่อผู้ใช้..." : "ไม่พบบัญชีที่ตรงกับตัวกรอง"}
-                  </td>
-                </tr>
-              ) : (
-                visibleUsers.map((u, idx) => {
-                  const bScore = userScores[String(u.id)];
-                  let tierLabel = "-";
-                  let tierBadge = "text-dim";
-                  if (bScore) {
-                    if (bScore.btyd_tier === "Core") {
-                      tierLabel = `ขาประจำ (${bScore.p_alive_pct}%)`;
-                      tierBadge = "text-good";
-                    } else if (bScore.btyd_tier === "At-Risk") {
-                      tierLabel = `กำลังจะหาย (${bScore.p_alive_pct}%)`;
-                      tierBadge = "text-gold";
-                    } else if (bScore.btyd_tier === "New") {
-                      tierLabel = "เพิ่งเข้าใหม่";
-                      tierBadge = "text-blue";
-                    } else {
-                      tierLabel = `หายไปนาน (${bScore.p_alive_pct}%)`;
-                      tierBadge = "text-dim";
-                    }
-                  }
-                  return (
-                    <tr key={u.id} className="hover:bg-panel-2/40">
-                      <td className="px-3 py-2.5 text-dim">{idx + 1}</td>
-                      <td className="max-w-[300px] px-3 py-2.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate font-bold text-gold">@{u.username}</span>
-                          <span className="shrink-0 border border-line bg-panel px-1.5 py-0.5 text-xs text-muted uppercase">
-                            {u.auth_provider}
-                          </span>
-                        </div>
-                        <div className="truncate text-xs text-ink sm:text-sm">{u.display_name}</div>
-                        {u.email && <div className="truncate text-xs text-dim">{u.email}</div>}
-                      </td>
-                      <td className="px-3 py-2.5 text-right">
-                        <span className={u.active_days >= 2 ? "font-extrabold text-good" : "text-ink"}>
-                          {u.active_days}
-                        </span>
-                        {u.last_visit && <div className="text-xs text-dim">{u.last_visit.slice(5)}</div>}
-                      </td>
-                      <td className="px-3 py-2.5 text-right">
-                        <span className={u.saved_series_games > 0 ? "font-bold text-blue" : "text-dim"}>
-                          {u.saved_series_games}
-                        </span>
-                        {u.draft_step_index > 0 && (
-                          <div className="text-xs text-dim">ถึงตัวที่ {u.draft_step_index}</div>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 text-right">
-                        <span className={u.practice_games > 0 ? "font-bold text-gold" : "text-dim"}>
-                          {u.practice_games}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 text-right">
-                        <span className={(u.rank_games ?? 0) > 0 ? "font-bold text-gold" : "text-dim"}>
-                          {u.rank_games ?? 0}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 text-right">
-                        <span className={u.predict_calls > 0 ? "font-bold text-ink" : "text-dim"}>
-                          {u.predict_calls.toLocaleString()}
-                        </span>
-                        {u.draft_save_calls > 0 && (
-                          <div className="text-xs text-dim">เซฟ {u.draft_save_calls}</div>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 text-right">
-                        {bScore ? (
-                          <>
-                            <div className={`font-bold ${tierBadge}`}>{tierLabel}</div>
-                            <div className="text-xs text-dim">คะแนน {bScore.behavior_score}/100</div>
-                          </>
-                        ) : (
-                          <span className="text-dim">-</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 text-center">
-                        {u.pass_tier ? (
-                          <div className="inline-flex flex-col items-center gap-0.5">
-                            <span
-                              className={`border px-1.5 py-0.5 text-[11px] font-bold ${
-                                u.pass_source === "paid"
-                                  ? "border-good/40 bg-good/15 text-good"
-                                  : u.pass_source === "team_member"
-                                    ? "border-blue/40 bg-blue/15 text-blue"
-                                    : u.pass_source === "promo_free"
-                                      ? "border-gold/40 bg-gold/15 text-gold"
-                                      : "border-line-strong bg-panel-2 text-ink"
-                              }`}
-                            >
-                              {formatPassTierLabel(u.pass_tier)}{" "}
-                              {u.pass_source === "paid"
-                                ? "เติมเงิน"
-                                : u.pass_source === "team_member"
-                                  ? "สมาชิก"
-                                  : u.pass_source === "promo_free"
-                                    ? "ฟรี"
-                                    : ""}
-                            </span>
-                            {u.pass_source === "team_member" && u.pass_team_owner && (
-                              <span className="text-[11px] text-dim">{`@${u.pass_team_owner}`}</span>
-                            )}
-                            {u.pass_expires_at_th && (
-                              <span className="text-[11px] text-dim">{u.pass_expires_at_th.slice(5)}</span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-dim">-</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 text-center">
-                        {u.survey_choice === "willing" ? (
-                          <span className="border border-good/40 bg-good/15 px-2 py-0.5 text-xs font-bold text-good">
-                            พร้อมจ่าย
-                          </span>
-                        ) : u.survey_choice === "not_willing" ? (
-                          <span className="border border-line-strong bg-panel-2 px-2 py-0.5 text-xs text-muted">
-                            ไม่พร้อม
-                          </span>
-                        ) : (
-                          <span className="text-dim">-</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-xs text-muted">
-                        {lastActivityKey(u).slice(5, 16) || "-"}
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-xs text-dim">{u.created_at_th.slice(5, 16)}</td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {filteredUsers.length > INITIAL_VISIBLE_USERS && (
-          <div className="flex justify-center">
-            <button
-              type="button"
-              onClick={() => setShowAllUsers((prev) => !prev)}
-              className="border border-line-strong bg-panel-2 px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold sm:text-sm"
-            >
-              {showAllUsers
-                ? `ย่อแสดง ${INITIAL_VISIBLE_USERS} อันดับแรก`
-                : `แสดงทั้งหมด (${filteredUsers.length.toLocaleString()} บัญชี)`}
-            </button>
-          </div>
-        )}
-      </section>
 
       {/* Bottom 2 Columns: Returning Unlinked Guests + Cloudflare Sources */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
