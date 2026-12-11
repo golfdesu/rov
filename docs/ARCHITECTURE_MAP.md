@@ -3,6 +3,8 @@
 > [!IMPORTANT]
 > **AI Agent Navigation Index (Progressive Disclosure)**
 > Referenced by [AGENTS.md](file:///C:/Users/chaya/Documents/Program/Project/ROV/AGENTS.md). Read this file when locating modules, datasets, frontend components, scripts, or test suites.
+>
+> For user workflows and the tests that cover them, see the [feature map](FEATURE_MAP.md).
 
 ---
 
@@ -49,6 +51,7 @@ ROV/
 ├── docs/
 │   ├── changelog/                   # 14-day work logs, named by the opening Sunday
 │   ├── ARCHITECTURE_MAP.md          # Complete file-by-file repository & architecture index (this file)
+│   ├── FEATURE_MAP.md               # User workflows, frontend entry points, API routes, and verification
 │   ├── PRODUCTION_RELEASES.md       # Production release period index (CHANGELOG-style; newest entry = live state)
 │   ├── releases/                    # 14-day production deploy/hotfix logs, named by the opening Sunday
 │   ├── MECHANICAL_MATCHUP_DISCOVERY.md # 130x130 combat simulation matchup & counter-item flip report

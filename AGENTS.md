@@ -61,6 +61,7 @@ Every AI agent (including fast models like `3.8flash`) MUST strictly obey these 
 ## 2. Repository Structure & Architecture
 
 > Full directory map: [`docs/ARCHITECTURE_MAP.md`](file:///C:/Users/chaya/Documents/Program/Project/ROV/docs/ARCHITECTURE_MAP.md).
+> User workflows, API routes, and test coverage: [`docs/FEATURE_MAP.md`](docs/FEATURE_MAP.md).
 
 | Path | Purpose |
 | :--- | :--- |
