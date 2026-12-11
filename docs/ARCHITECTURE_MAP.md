@@ -103,7 +103,7 @@ ROV/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from src/backend/schemas.py via `npm run gen:api` (do not edit)
 │   │   │   └── billing.ts, team.ts, ranked.ts, heroPools.ts, sampleAnalytics.ts # Endpoint clients
-│   │   ├── hooks/                   # useDraft (board state, /draft/session sync, /predict), useDraftHistoryActions, useHeroCatalog, useDraftTimer, useInbox
+│   │   ├── hooks/                   # useDraft (board state, /draft/session sync, /predict), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useHeroCatalog, useDraftTimer, useInbox
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
