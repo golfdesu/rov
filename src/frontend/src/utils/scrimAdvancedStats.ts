@@ -1023,6 +1023,8 @@ export function computePeriodDiff(
   const allHeroes = new Set([...sumA.heroCounts.keys(), ...sumB.heroCounts.keys()]);
   const teamView = Boolean(focusTeam.trim());
 
+  // Same tie-break as Python's str ordering in sample_analytics.py, so ties list the same heroes.
+  const compareCodePoints = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
   const deltas: PeriodHeroDelta[] = [];
   for (const hero of allHeroes) {
     const a = sumA.heroCounts.get(hero) ?? { picks: 0, bans: 0, wins: 0, decided: 0 };
@@ -1056,11 +1058,11 @@ export function computePeriodDiff(
 
   const risingHeroes = deltas
     .filter((d) => d.deltaPct >= 4)
-    .sort((a, b) => b.deltaPct - a.deltaPct || b.gamesB - a.gamesB);
+    .sort((a, b) => b.deltaPct - a.deltaPct || b.gamesB - a.gamesB || compareCodePoints(a.hero, b.hero));
 
   const fallingHeroes = deltas
     .filter((d) => d.deltaPct <= -4)
-    .sort((a, b) => a.deltaPct - b.deltaPct || b.gamesA - a.gamesA);
+    .sort((a, b) => a.deltaPct - b.deltaPct || b.gamesA - a.gamesA || compareCodePoints(a.hero, b.hero));
 
   return {
     periodA: sumA.metrics,

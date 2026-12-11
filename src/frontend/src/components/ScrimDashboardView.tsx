@@ -1224,6 +1224,8 @@ export function ScrimDashboardView({
               <SampleSizeNotice decided={allTeamsMode && allStats ? allStats.decided : stats.decided} />
             )}
             <ScrimDashboardResults
+              // Remount per scope so card-local View All state does not carry over to another team or dataset.
+              key={`${source}|${tournamentFilter}|${focusTeam}|${opponentFilter}`}
               allStats={allStats}
               stats={stats}
               focusTeam={focusTeam}

@@ -1503,7 +1503,7 @@ def _compute_period_diff(
     team_view = bool(focus_team.strip())
 
     deltas = []
-    for hero in set(hc_a.keys()) | set(hc_b.keys()):
+    for hero in sorted(set(hc_a) | set(hc_b)):  # name order = stable tie-break for the sorts below (matches TS)
         a = hc_a.get(hero, {"picks": 0, "bans": 0, "wins": 0, "decided": 0})
         b = hc_b.get(hero, {"picks": 0, "bans": 0, "wins": 0, "decided": 0})
         if a["picks"] + a["bans"] + b["picks"] + b["bans"] < 2:

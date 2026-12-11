@@ -5,6 +5,7 @@ from pathlib import Path
 from src.backend.sample_analytics import (
     _compute_advanced_stats,
     _compute_all_teams_analytics,
+    _compute_period_diff,
     _compute_scrim_analytics,
 )
 
@@ -79,3 +80,23 @@ def test_lane_pools_and_draft_slots_keep_every_hero():
     slot_heroes = {hero["hero"] for slot in stats["draftSlots"] for hero in slot["topHeroes"]}
     picked = {hero for game in _wide_pool_games() for hero in game["bluePicks"]}
     assert slot_heroes == picked
+
+
+def test_period_diff_breaks_ties_by_hero_name():
+    """Tied deltas must list in a fixed order: Python set order changes per process, and the TS side matches."""
+    games = _wide_pool_games(4)
+    old_pool, new_pool = (
+        ["Yorn", "Arum", "Lauriel", "Krixi", "Butterfly"],
+        ["Zata", "Aleister", "Natalya", "Errol", "Mina"],
+    )
+    for i, game in enumerate(games):
+        game["bluePicks"] = list(old_pool if i < 2 else new_pool)
+        game["pickLanes"] = {}
+    diff = _compute_period_diff(games, "Falcons", "ALL", "split_half")
+    for key, sign in (("risingHeroes", -1), ("fallingHeroes", 1)):
+        rows = diff[key]
+        assert rows, key
+        games_key = "gamesB" if key == "risingHeroes" else "gamesA"
+        expected = sorted(rows, key=lambda d: (sign * d["deltaPct"], -d[games_key], d["hero"]))
+        assert [d["hero"] for d in rows] == [d["hero"] for d in expected]
+        assert len({(d["deltaPct"], d[games_key]) for d in rows}) < len(rows), "fixture must contain ties"

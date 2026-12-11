@@ -18,7 +18,7 @@ It scans living markdown, which is every tracked `*.md` except `.claude/` (mirro
 
 | Check | Source of truth |
 | :--- | :--- |
-| Pre-restructure paths (`src/api.py`, `src.predictor`, `src/search/`, `frontend/src` without `src/`, `--prefix frontend`) and `cd src/frontend ... cd ..` (lands in `src/`) | `git ls-files src/backend src/ml` |
+| <!-- docs-sync: ignore (examples) -->Pre-restructure paths (`src/api.py`, `src.predictor`, `src/search/`, `frontend/src` without `src/`, `--prefix frontend`) and `cd src/frontend ... cd ..` (lands in `src/`) | `git ls-files src/backend src/ml` |
 | Broken relative and `file:///` markdown links | The working tree |
 | Archive / training game counts | `data/dataset_metadata.json` |
 | VM sparse-checkout path count | `SPARSE_PATHS` in `scripts/deploy_prod.py` |
