@@ -48,7 +48,7 @@ export function DraftHistoryExportPicker({
       className="max-w-md overflow-hidden"
       onClose={onClose}
     >
-      {() => {
+      {(closePicker) => {
         const allVisibleSelected =
           filteredExportGroups.length > 0 &&
           filteredExportGroups.every((grp) => selectedExportGroups.has(grp.key));
@@ -63,7 +63,7 @@ export function DraftHistoryExportPicker({
               </div>
               <button
                 type="button"
-                onClick={() => onClose()}
+                onClick={() => closePicker()}
                 aria-label={t("ปิด")}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-dim hover:bg-panel-2 hover:text-ink"
               >
@@ -158,7 +158,7 @@ export function DraftHistoryExportPicker({
             <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-bg px-4 py-2.5">
               <button
                 type="button"
-                onClick={() => onClose()}
+                onClick={() => closePicker()}
                 className="min-h-8 border border-line-strong bg-panel px-3 font-display text-xs font-semibold text-muted hover:text-ink"
               >
                 <StableButtonLabel message="ยกเลิก" />
