@@ -513,7 +513,7 @@ def fetch_liquipedia_skills(hero_names):
             cards = re.findall(r"\{\{SkillCard(.*?)\n\}\}", wt, flags=re.DOTALL)
             for idx, card in enumerate(cards):
 
-                def get_field(f):
+                def get_field(f, card=card):
                     m = re.search(rf"\|\s*{f}\s*=\s*(.*?)(?=\n\||\Z)", card, flags=re.DOTALL)
                     return clean_wikitext(m.group(1)) if m else ""
 

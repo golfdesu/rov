@@ -2674,7 +2674,7 @@ def get_hero_screenshots(hero: str, _guard: None = Depends(require_development))
         if resolved_target.parent != resolved_base or not resolved_target.is_relative_to(resolved_base):
             raise HTTPException(status_code=400, detail="Invalid hero name")
     except (ValueError, RuntimeError):
-        raise HTTPException(status_code=400, detail="Invalid hero name")
+        raise HTTPException(status_code=400, detail="Invalid hero name") from None
 
     if not hero_dir.is_dir():
         return {"hero": hero, "folder": actual_folder, "skill_screenshots": [], "status_screenshots": []}
@@ -2745,7 +2745,7 @@ def get_item_screenshots(item_name: str, _guard: None = Depends(require_developm
         if resolved_target.parent != resolved_base or not resolved_target.is_relative_to(resolved_base):
             raise HTTPException(status_code=400, detail="Invalid item name")
     except (ValueError, RuntimeError):
-        raise HTTPException(status_code=400, detail="Invalid item name")
+        raise HTTPException(status_code=400, detail="Invalid item name") from None
 
     pages_info = _manifest_items_cache.get(resolved_name, _manifest_items_cache.get(item_name, []))
     details = pages_info[0] if pages_info else None

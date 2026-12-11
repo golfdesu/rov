@@ -52,3 +52,7 @@ data/patch_skills_batch1.json
 data/draft_session_state.json
 data/draft_session_state.json.tmp
 exports/
+
+# Local-only owner files (never commit)
+data/hero_meta_builds.json
+data/*.db.bak-*

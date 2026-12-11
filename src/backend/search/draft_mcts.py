@@ -564,7 +564,7 @@ class DraftMinimaxSearch:
         leaf_fallback: dict[tuple[int, int], float] = {}
 
         sub_branch = max(2, branch_factor - 1)
-        for idx, (st, (p_next, actions)) in enumerate(zip(nodes, node_actions)):
+        for idx, (st, (_p_next, actions)) in enumerate(zip(nodes, node_actions)):
             if not actions or st.is_terminal:
                 v = float(win_np[idx].max())
                 leaf_fallback[(idx, -1)] = v if st.acting_side == root_side else 1.0 - v
@@ -597,7 +597,7 @@ class DraftMinimaxSearch:
         )
 
         out_vals: list[float] = []
-        for idx, start, count in child_slices:
+        for idx, start, _count in child_slices:
             st = nodes[idx]
             p_next, actions = node_actions[idx]
             if start < 0:

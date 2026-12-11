@@ -104,7 +104,7 @@ def fetch_arcana() -> list[dict]:
     )
 
     arcana_list = []
-    for tags_str, filter_str, raw_name, desc_html, img_url in boxes:
+    for tags_str, _filter_str, raw_name, desc_html, img_url in boxes:
         desc_clean = html.unescape(desc_html).replace("&lt;br&gt;", " ").replace("<br>", " ").strip()
         name_clean = raw_name.replace("：", ":").strip()
 

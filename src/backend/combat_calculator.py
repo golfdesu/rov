@@ -3219,7 +3219,7 @@ def simulate_duel(
     sides[1]["opp_items"] = sides[0]["items"]
 
     # Immediate opener actives (e.g., Magic Eye reveals & hits, Eclipsing Bow Reach)
-    for i, me in enumerate(sides):
+    for me in sides:
         if me["enable_actives"] and any("Magic Eye" in it for it in me["items"]):
             me["magic_eye_ready"] = 45.0
             me["magic_eye_next_tick"] = 0.0

@@ -26,7 +26,7 @@ def golden_requests() -> list[tuple[str, DraftStateRequest]]:
         m = matches[g]
         for step in STEP_INDICES:
             done = {("blue", "pick"): 0, ("red", "pick"): 0, ("blue", "ban"): 0, ("red", "ban"): 0}
-            for phase, action, side in _STEPS[:step]:
+            for _phase, action, side in _STEPS[:step]:
                 done[(side, action)] += 1
             phase, action, side = _STEPS[step]
             other = "red" if side == "blue" else "blue"

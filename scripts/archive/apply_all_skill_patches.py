@@ -72,7 +72,7 @@ def main():
 
     # Final cleanup of any lingering artifacts across the whole catalog
     cleared_placeholders = 0
-    for hero_name, skills in heroes_dict.items():
+    for skills in heroes_dict.values():
         for s in skills:
             for k in ["desc_th", "description"]:
                 v = s.get(k)

@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/data/vod_analytics/**)",
+      "Edit(**/data/vod_analytics/**)"
+    ]
+  }
+}
