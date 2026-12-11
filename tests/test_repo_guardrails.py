@@ -87,7 +87,6 @@ def test_source_file_line_budgets():
     default_limit = 1500
     existing_limits = {
         "src/backend/combat_calculator.py": 3382,
-        "src/backend/db.py": 4191,
         "src/backend/predictor.py": 1896,
         "src/backend/sample_analytics.py": 1640,
         "src/ml/train_sota_model.py": 2631,

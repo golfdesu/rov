@@ -48,6 +48,11 @@ def test_dry_run_has_no_network_and_refuses_docs_only(monkeypatch, capsys):
     assert "Draft entry for docs/releases/" in output
     assert len(calls) == 6
 
+    # SQL moved into the UserDatabase mixins also needs the backup.
+    changed = "src/backend/userdb/teams.py\0"
+    assert deploy_prod.main() == 0
+    assert deploy_prod.BACKUP_COMMAND in capsys.readouterr().out
+
 
 def test_sparse_mismatch_prints_exact_owner_command(capsys):
     old = [path for path in deploy_prod.SPARSE_PATHS if not path.startswith("/src/")]

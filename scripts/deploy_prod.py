@@ -58,6 +58,9 @@ except BaseException:
     raise
 print(backup)
 """.strip()
+# A release that touches these needs the online SQLite backup first (schema, migrations and SQL live here).
+DB_PATHS = ("src/backend/db.py", "src/db.py")
+DB_PACKAGE = "src/backend/userdb/"
 BACKUP_COMMAND = "cd ~/rov/deploy && " + shlex.join(
     ["sudo", "docker", "compose", "exec", "-T", "app", "python", "-c", BACKUP_CODE]
 )
@@ -161,7 +164,7 @@ def main() -> int:
 
         print(f"{'Read-only checks' if args.ssh else 'Dry run'}: {live[:12]} -> {head[:12]}")
         print("Production paths:\n" + "\n".join(f"  {path}" for path in production))
-        db_changed = "src/backend/db.py" in paths or "src/db.py" in paths
+        db_changed = any(path in DB_PATHS or path.startswith(DB_PACKAGE) for path in paths)
         if db_changed:
             print(f"Run this online SQLite backup before deployment:\n{BACKUP_COMMAND}")
 

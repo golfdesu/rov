@@ -167,9 +167,24 @@ ROV/
 │   ├── __init__.py
 │   ├── backend/                     # SERVED code only (the prod image copies just this); must not import src/ml (tests/test_architecture_boundaries.py)
 │   │   ├── api.py                   # FastAPI app: middleware, CSP/cache headers, shared state, rate limiters & auth helpers; includes routes/ in order, then serves src/frontend/dist[-prod]
-│   │   ├── routes/                  # APIRouter modules: auth (health, public pages, auth, inbox), billing (checkout, promo, team, hero pools), sync (session, practice, ranked pool, combat builds), admin (telemetry, survey, feedback, owner dashboard), predict (game plan, coach, ranked, /predict), combat (dev combat lab, /analytics/sample)
+│   │   ├── routes/                  # APIRouter modules, included by api.py in the original route order
+│   │   │   ├── auth.py                  # Health, heroes, draft steps, privacy/robots/sitemap, password/Google/Discord auth, inbox
+│   │   │   ├── billing.py               # Billing, PromptPay checkout, promo, team membership, team history, hero pools
+│   │   │   ├── sync.py                  # Draft session, practice history, ranked pool and combat build sync
+│   │   │   ├── admin.py                 # Telemetry, pricing survey, feedback, owner-only admin dashboard
+│   │   │   ├── predict.py               # Game plan, coach brief, /predict/ranked and /predict
+│   │   │   └── combat.py                # Dev-only combat lab and /analytics/sample
 │   │   ├── config.py                # Centralized configuration (paths, model, HPO, auto-.env load, OAuth env)
-│   │   ├── db.py                    # SQLite UserDatabase (users, sessions, OAuth, draft/combat state, billing, telemetry, RateLimiter)
+│   │   ├── db.py                    # SQLite UserDatabase: schema & migrations, connection, AuthUser, RateLimiter, limits/constants; composes the userdb/ mixins
+│   │   ├── userdb/                  # UserDatabase mixins by domain (SQL lives here; deploy_prod.py asks for a DB backup)
+│   │   │   ├── billing.py               # Free Pro promo, PromptPay orders, pass status, history/practice limits
+│   │   │   ├── teams.py                 # Duo/Business teams, team history, hero pools, ranked comfort pool
+│   │   │   ├── accounts.py              # Registration, display names, OAuth users, password login, sessions
+│   │   │   ├── user_state.py            # Per-user draft session, combat builds, practice history
+│   │   │   ├── inbox.py                 # Pricing survey, feedback, inbox, pass reminders, coach brief quota
+│   │   │   ├── telemetry.py             # Admin feedback list, visits, site events, predict telemetry
+│   │   │   ├── admin_stats.py           # Owner dashboard statistics and analytics
+│   │   │   └── admin_reports.py         # Growth report, per-user usage, users report
 │   │   ├── schemas.py               # Pydantic V2 request/response schemas (source of src/frontend/src/api/generated.ts)
 │   │   ├── billing.py               # PromptPay pass prices (Pro/Duo/Business), checkout & order confirmation
 │   │   ├── analytics.py             # Owner analytics engine (BG/NBD, Markov, Kaplan-Meier, Wilson/Katz)
