@@ -129,6 +129,7 @@ ROV/
 │   │       ├── scrim/               # /analytics results: ScrimDashboardResults, ScrimAllTeamsResults, ScrimTeamResults, ScrimTeamOverview, ScrimDashboardCards, ScrimAdvancedCards, ScoutingReportModal, ScrimShareModal
 │   │       ├── AdminDashboardView.tsx # Full-screen owner analytics dashboard shell (state, toolbar, composer)
 │   │       ├── admin/               # Owner dashboard panels: AdminKpiCards, AdminBillingPanel, AdminFeedbackInbox, AdminUsersTable, AdminAnalyticsPanel, AdminFooterPanels, AdminGrowthSection, adminFormat
+│   │       ├── history/             # Draft history modal parts: DraftHistoryTeamList, DraftHistoryExportPicker, DraftHistoryOverlays, DraftHistoryFooter, DraftHistoryPreviews
 │   │       ├── AiPanel.tsx          # Top-K AI recommendations, synergy/counter badges & opponent forecasts
 │   │       ├── HeroGrid.tsx         # 130-hero filterable grid with Global Ban & rank overlays
 │   │       ├── GlobalBanModal.tsx   # Bo1-Bo7 Team A/B used heroes & Universal Ban manager

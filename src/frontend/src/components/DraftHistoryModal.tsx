@@ -2,12 +2,10 @@ import { StableButtonLabel } from "./StableButtonLabel";
 import { formatMatchCount, useLanguage } from "../i18n/language";
 import {
   BookmarkPlus,
-  CheckCircle2,
   ChevronDown,
   Clock,
   Copy,
   Download,
-  FolderOpen,
   History,
   Layers,
   Lock,
@@ -23,31 +21,27 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { type ChangeEvent, type ReactNode, lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { type ChangeEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { deleteJson, getJson } from "../api/client";
-import { assignTeamSeriesTournaments, editTeamHistorySeries, getTeam, renameTeamHistoryTournament, shareTeamGame, shareTeamSeries, teamErrorMessage, teamPath, type Team, type TeamGame } from "../api/team";
+import { assignTeamSeriesTournaments, editTeamHistorySeries, getTeam, renameTeamHistoryTournament, shareTeamGame, teamErrorMessage, teamPath, type Team, type TeamGame } from "../api/team";
 import { MAX_SERIES_GAMES, parseImportedDraftGames } from "../hooks/useDraft";
 import type { Hero, HistorySeriesEdit, RecordedDraftGame, TeamId, TournamentRef } from "../types/draft";
 import { getGameSeriesGroup, getGameSeriesKey, getRecordedTeamNames, listTournaments } from "../utils/draft";
 import type { DraftShareCardData } from "../utils/draftShareCard";
 import { displayName } from "../utils/heroNames";
+import { groupByTournament, groupHistoryEntries } from "../utils/historyGrouping";
 import type { SeriesShareCardData } from "../utils/seriesShareCard";
+import { shareTeamSeriesInChunks } from "../utils/teamHistoryShare";
 import { Alert } from "./Alert";
-import { ConfirmDialog } from "./ConfirmDialog";
-import { CreateTournamentDialog } from "./CreateTournamentDialog";
-import { HeroPortrait } from "./HeroPortrait";
+import { DraftHistoryExportPicker } from "./history/DraftHistoryExportPicker";
+import { DraftHistoryFooter } from "./history/DraftHistoryFooter";
+import { DraftHistoryOverlays } from "./history/DraftHistoryOverlays";
+import { DraftHeroPreview, ShareSeriesButton } from "./history/DraftHistoryPreviews";
+import { DraftHistoryTeamList } from "./history/DraftHistoryTeamList";
 import { Modal } from "./Modal";
-import { type HistoryNameEditor, RenameHistoryButton, RenameHistoryItemDialog } from "./RenameHistoryItemDialog";
+import { RenameHistoryButton, type HistoryNameEditor } from "./RenameHistoryItemDialog";
 
 const historyMenuItemClass = "flex min-h-9 w-full min-w-0 items-center gap-2 px-2.5 py-1.5 text-left font-display text-xs font-semibold hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50";
-
-const DraftShareModal = lazy(() =>
-  import("./DraftShareModal").then((m) => ({ default: m.DraftShareModal })),
-);
-const SeriesShareModal = lazy(() =>
-  import("./SeriesShareModal").then((m) => ({ default: m.SeriesShareModal })),
-);
 
 const UNKNOWN_UPLOADER = "?";
 const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024;
@@ -80,217 +74,8 @@ interface DraftHistoryModalProps {
   onClose: () => void;
 }
 
-function groupHistoryEntries<T>(entries: readonly T[], getGame: (entry: T) => RecordedDraftGame) {
-  const groups = new Map<string, {
-    key: string;
-    name: string;
-    commonGameName: string | null;
-    tournament: TournamentRef | null;
-    items: T[];
-    count: number;
-    aWins: number;
-    bWins: number;
-    latestTimestamp: string;
-  }>();
-  for (const entry of entries) {
-    const game = getGame(entry);
-    const key = getGameSeriesKey(game);
-    let group = groups.get(key);
-    if (!group) {
-      group = {
-        key,
-        name: getGameSeriesGroup(game),
-        commonGameName: game.gameName ?? "",
-        tournament: game.tournament ?? null,
-        items: [],
-        count: 0,
-        aWins: 0,
-        bWins: 0,
-        latestTimestamp: game.timestamp,
-      };
-      groups.set(key, group);
-    }
-    group.items.push(entry);
-    group.count += 1;
-    if (game.winner === "A") group.aWins += 1;
-    else if (game.winner === "B") group.bWins += 1;
-    if (group.commonGameName !== (game.gameName ?? "")) group.commonGameName = null;
-  }
-  return [...groups.values()];
-}
-
-async function shareTeamSeriesInChunks(team: Team, gamesList: readonly RecordedDraftGame[]) {
-  let totalCopied = 0;
-  let totalSkipped = 0;
-  for (let i = 0; i < gamesList.length; i += 50) {
-    const chunk = gamesList.slice(i, i + 50);
-    const res = await shareTeamSeries(
-      team,
-      chunk.map((item) => item.id),
-      chunk,
-    );
-    totalCopied += res.copied;
-    totalSkipped += res.skipped;
-  }
-  return { copied: totalCopied, skipped: totalSkipped };
-}
-
 function canEditTeamSeries(items: readonly TeamGame[], team: Team | null, username?: string) {
   return team?.is_owner || items.every(({ author }) => author === username);
-}
-
-function groupByTournament<T extends { tournament: TournamentRef | null; count?: number; items: readonly unknown[]; visibleItems?: readonly unknown[] }>(
-  groups: readonly T[],
-) {
-  const buckets = new Map<string, {
-    id: string;
-    tournament: TournamentRef | null;
-    groups: T[];
-    gameCount: number;
-  }>();
-  for (const group of groups) {
-    const id = group.tournament?.id ?? "";
-    const gameCount = group.visibleItems ? group.visibleItems.length : (group.count ?? group.items.length);
-    const existing = buckets.get(id);
-    if (existing) {
-      existing.groups.push(group);
-      existing.gameCount += gameCount;
-    } else {
-      buckets.set(id, {
-        id,
-        tournament: group.tournament,
-        groups: [group],
-        gameCount,
-      });
-    }
-  }
-  return [...buckets.values()].sort((a, b) => {
-    if (a.id === "" && b.id !== "") return 1;
-    if (a.id !== "" && b.id === "") return -1;
-    return (a.tournament?.name ?? "").localeCompare(b.tournament?.name ?? "");
-  });
-}
-
-function ShareSeriesButton({ onClick }: { onClick: () => void }) {
-  const { t } = useLanguage();
-  const label = t("แชร์แมตช์");
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      onClick={onClick}
-      className="inline-flex h-8 w-8 items-center justify-center gap-1 border border-line bg-bg text-xs font-semibold text-muted hover:border-gold/50 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold lg:w-auto lg:px-2"
-    >
-      <Share2 className="size-3.5 shrink-0" aria-hidden="true" />
-      <span className="hidden lg:inline"><StableButtonLabel message="แชร์" /></span>
-    </button>
-  );
-}
-
-function DraftHeroPreview({ game, heroMap }: { game: RecordedDraftGame; heroMap: Map<string, Hero> }) {
-  const { t } = useLanguage();
-  const sides = [
-    { side: "BLUE", name: game.blueTeamName, picks: game.bluePicks, bans: game.blueBans },
-    { side: "RED", name: game.redTeamName, picks: game.redPicks, bans: game.redBans },
-  ];
-
-  return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      {sides.map(({ side, name, picks, bans }) => {
-        const isBlue = side === "BLUE";
-        return (
-          <div key={side} className={`flex min-w-0 flex-col gap-1.5 border-l-2 bg-bg/50 p-2 lg:p-2.5 ${isBlue ? "border-blue" : "border-red"}`}>
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-              <span className={`min-w-0 font-display text-[11px] font-bold break-words lg:text-[13px] ${isBlue ? "text-blue" : "text-red"}`}>
-                {side} · {name}
-              </span>
-              <span className="font-mono text-[10px] text-dim lg:text-xs">
-                PICKS ({picks.length}/5) · BANS ({bans.length}/4)
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
-              {picks.map((hero, index) => (
-                <div
-                  key={`${index}-${hero}`}
-                  title={`Pick ${index + 1}: ${displayName(hero)}`}
-                  className={`h-9 w-9 shrink-0 overflow-hidden border bg-panel sm:h-11 sm:w-11 lg:h-12 lg:w-12 ${isBlue ? "border-blue/50" : "border-red/50"}`}
-                >
-                  <HeroPortrait name={hero} hero={heroMap.get(hero)} />
-                </div>
-              ))}
-              {picks.length === 0 && <span className="text-[11px] text-dim lg:text-xs">{t("ไม่มีตัวที่เลือก")}</span>}
-            </div>
-            {bans.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
-                <span className="mr-0.5 font-mono text-[9px] font-bold text-red sm:text-[10px] lg:text-[11px]">BANS:</span>
-                {bans.map((hero, index) => (
-                  <div
-                    key={`${index}-${hero}`}
-                    title={`Ban ${index + 1}: ${displayName(hero)}`}
-                    className="relative h-7 w-7 overflow-hidden border border-red/40 sm:h-8 sm:w-8 lg:h-9 lg:w-9"
-                  >
-                    <HeroPortrait name={hero} hero={heroMap.get(hero)} className="grayscale opacity-65" />
-                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,transparent_45%,var(--color-red)_47%,var(--color-red)_53%,transparent_55%)] opacity-80" />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function TeamGlobalBanPreview({ game, heroMap }: { game: RecordedDraftGame; heroMap: Map<string, Hero> }) {
-  const { t } = useLanguage();
-  const [expanded, setExpanded] = useState(false);
-  const lists = game.globalBans;
-  const teamAIsBlue = game.blueSideTeam === "A";
-  const groups = lists ? [
-    { label: t("{0} เคยใช้", game.blueTeamName), heroes: teamAIsBlue ? lists.teamAUsed : lists.teamBUsed, color: "text-blue" },
-    { label: t("{0} เคยใช้", game.redTeamName), heroes: teamAIsBlue ? lists.teamBUsed : lists.teamAUsed, color: "text-red" },
-    { label: t("แบนร่วมทั้งแมตช์"), heroes: lists.universalBans, color: "text-gold" },
-  ] : [];
-
-  return (
-    <details className="group mt-2 border border-line bg-bg/50" onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 px-2 font-display text-xs font-semibold text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
-        <ChevronDown className="size-3.5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
-        Global Ban
-      </summary>
-      {expanded && (
-        <div className="border-t border-line p-2">
-          {!lists ? (
-            <p className="text-xs text-muted">{t("เกมนี้ไม่ได้เก็บข้อมูล Global Ban ไว้")}</p>
-          ) : (
-            <div className="grid gap-3 md:grid-cols-3">
-              {groups.map(({ label, heroes, color }) => (
-                <div key={color} className="min-w-0 space-y-1.5">
-                  <p className={`font-display text-xs font-semibold break-words ${color}`}>{label}</p>
-                  {heroes.length === 0 ? (
-                    <p className="text-xs text-muted">{t("ไม่มีฮีโร่")}</p>
-                  ) : (
-                    <ul className="flex flex-wrap gap-1">
-                      {heroes.map((name) => (
-                        <li key={name} className="flex max-w-full items-center gap-1 border border-line bg-panel pr-1.5 text-[11px] font-semibold text-ink">
-                          <div className="size-6 shrink-0 overflow-hidden">
-                            <HeroPortrait name={name} hero={heroMap.get(name)} />
-                          </div>
-                          <span className="min-w-0 truncate">{displayName(name)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </details>
-  );
 }
 
 export function DraftHistoryModal({
@@ -389,6 +174,14 @@ export function DraftHistoryModal({
       toastTimerRef.current = null;
       setToast(null);
     }, 4000);
+  }
+
+  function dismissToast() {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
   }
 
   function openShareCard(game: RecordedDraftGame, seriesLabel?: string, isTeamHistory = false) {
@@ -542,6 +335,18 @@ export function DraftHistoryModal({
       setTeamRevision((value) => value + 1);
       setTeamBusy(false);
     }
+  }
+
+  async function onRenameTeamTournament(gameId: number, name: string) {
+    await renameTeamHistoryTournament(gameId, name);
+  }
+
+  async function onSaveSeriesEdit(anchorId: number, edit: HistorySeriesEdit) {
+    await editTeamHistorySeries(anchorId, edit);
+  }
+
+  function onDeleteTeamGame(id: number) {
+    void updateTeamHistory(() => deleteJson<void>(`${teamPath}/history/${id}`));
   }
 
   function openSeriesShare(
@@ -1173,142 +978,31 @@ export function DraftHistoryModal({
         </div>
       )}
       {showTeamHistory ? (
-        <div className="min-h-[240px] p-3 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:p-4">
-          {teamGames === null && !teamError && <p role="status">{t("กำลังโหลด…")}</p>}
-          {teamGames?.length === 0 && (
-            <div className="flex flex-col items-center gap-2 border border-dashed border-line px-4 py-8 text-center">
-              <UsersRound className="size-5 text-muted" aria-hidden="true" />
-              <p className="text-sm font-semibold text-ink">{t("ยังไม่มีเกมในประวัติทีม")}</p>
-              <p className="text-xs text-muted">{t("บันทึกกระดานปัจจุบัน หรือคัดลอกแมตช์จากประวัติส่วนตัว")}</p>
-            </div>
-          )}
-          {teamGames && teamGames.length > 0 && displayedTeamGroups.length === 0 && (
-            <p className="border border-dashed border-line p-4 text-center text-xs text-muted">{t("ไม่พบเกมตามตัวกรอง")}</p>
-          )}
-          <div className="space-y-3.5">
-            {teamTournamentBuckets.map((bucket) => {
-              const tKey = `team:${bucket.id || "__none"}`;
-              const tExpanded = isTournamentExpanded(tKey, teamTournamentBuckets.length);
-              const isNamed = bucket.tournament !== null;
-              return (
-                <section
-                  key={tKey}
-                  className={isNamed
-                    ? "border border-gold/35 border-l-2 border-l-gold bg-panel/40"
-                    : "border border-line bg-panel/25"}
-                >
-                  <div className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 ${isNamed ? "border-b border-gold/25 bg-gradient-to-r from-gold/12 via-gold/5 to-transparent" : "border-b border-line bg-panel-2/40"}`}>
-                    <button
-                      type="button"
-                      aria-expanded={tExpanded}
-                      onClick={() => setCollapsedTournaments((prev) => ({ ...prev, [tKey]: tExpanded }))}
-                      className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                    >
-                      <ChevronDown
-                        className={`size-4 shrink-0 transition-transform ${isNamed ? "text-gold" : "text-muted"} ${tExpanded ? "rotate-0" : "-rotate-90"}`}
-                        aria-hidden="true"
-                      />
-                      {isNamed
-                        ? <Trophy className="size-4 shrink-0 text-gold" aria-hidden="true" />
-                        : <Layers className="size-3.5 shrink-0 text-muted" aria-hidden="true" />}
-                      <h3 className={`min-w-0 truncate font-display text-xs font-extrabold tracking-wide sm:text-sm ${isNamed ? "text-gold" : "text-muted"}`}>
-                        {bucket.tournament?.name ?? t("ไม่มีทัวร์นาเมนต์")}
-                      </h3>
-                      <span className="shrink-0 border border-line bg-bg/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink sm:px-2">
-                        <span className="sm:hidden">{bucket.groups.length}s·{bucket.gameCount}g</span>
-                        <span className="hidden sm:inline">{t("{0} · {1} เกม", formatMatchCount(t, bucket.groups.length), bucket.gameCount)}</span>
-                      </span>
-                    </button>
-                    <div className="flex shrink-0 items-center gap-1">
-                      {bucket.tournament && !restrictedTeamTournaments.has(bucket.tournament.id) && (
-                        <RenameHistoryButton target="tournament" disabled={teamBusy}
-                          onClick={() => {
-                            const tournament = bucket.tournament;
-                            if (!tournament) return;
-                            const firstGame = bucket.groups[0]?.items[0];
-                            if (!firstGame) return;
-                            setNameEdit({
-                              target: "tournament",
-                              currentName: tournament.name,
-                              onSave: (name) => saveTeamNames(() => renameTeamHistoryTournament(firstGame.id, name)),
-                            });
-                          }} />
-                      )}
-                    </div>
-                  </div>
-                  {tExpanded && (
-                    <div className="space-y-2.5 p-2.5 sm:p-3">
-                      {bucket.groups.map((group) => (
-                        <section key={group.key} className="space-y-2 border border-line bg-panel/70 p-2.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="min-w-0 break-words">
-                              <h4 className="font-display text-sm font-bold text-ink">{group.name}</h4>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <ShareSeriesButton onClick={() => openSeriesShare(group.name, group.tournament, group.items.map(({ game }) => game), true)} />
-                              {editableTeamSeriesKeys.has(group.key) && (
-                                <RenameHistoryButton target="series" disabled={teamBusy}
-                                  onClick={() => {
-                                    const anchor = group.items[0];
-                                    openSeriesEditor(group.name, group.commonGameName, anchor.game, (edit) =>
-                                      saveTeamNames(() => editTeamHistorySeries(anchor.id, edit)));
-                                  }} />
-                              )}
-                            </div>
-                          </div>
-                          <ul className="space-y-2">
-                            {group.visibleItems.map(({ id, game, author }) => (
-                              <li key={id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border border-line bg-panel p-2.5 text-sm">
-                                <div className="flex min-w-0 flex-1 basis-40 items-center gap-2.5 break-words">
-                                  <span className="shrink-0 border border-blue/30 bg-blue/10 px-2 py-1 font-mono text-xs font-bold text-blue">G{game.gameNumber}</span>
-                                  <div className="min-w-0">
-                                    {game.gameName && <p className="font-semibold break-words text-ink">{game.gameName}</p>}
-                                    <p className="text-xs text-muted">{game.blueTeamName} vs {game.redTeamName} · {author ? `@${author}` : t("ไม่ทราบผู้บันทึก")}</p>
-                                  </div>
-                                </div>
-                                <div className="ml-auto flex shrink-0 gap-1.5">
-                                  <button type="button" title={t("แชร์รูปการ์ดดราฟต์")} className="inline-flex min-h-8 items-center gap-1.5 border border-line-strong bg-panel-2 px-2 font-display text-xs font-bold text-ink hover:border-gold/50 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold" onClick={() => openShareCard(game, group.name, true)}>
-                                    <Share2 className="size-3.5" aria-hidden="true" />
-                                    <StableButtonLabel message="แชร์รูป" />
-                                  </button>
-                                  <button type="button" className="inline-flex min-h-8 items-center gap-1.5 border border-gold/50 bg-gold/10 px-2 font-display text-xs font-bold text-gold hover:bg-gold/20 focus-visible:outline-2 focus-visible:outline-gold" onClick={() => {
-                                    onLoadGame(game, "team");
-                                    requestClose();
-                                  }}>
-                                    <FolderOpen className="size-3.5" aria-hidden="true" />
-                                    <StableButtonLabel message="เปิดเกม" />
-                                  </button>
-                                  {(team?.is_owner || author === teamHistoryUsername) && (
-                                    <button type="button" disabled={teamBusy} className="inline-flex min-h-8 items-center gap-1.5 border border-line px-2 font-display text-xs text-muted enabled:hover:border-red/40 enabled:hover:text-red focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50" onClick={() => setConfirmState({
-                                      title: t("ลบเกมนี้"),
-                                      message: t("ลบเกมออกจากประวัติทีมใช่ไหม"),
-                                      confirmLabel: "ลบเกมนี้",
-                                      onConfirm: () => {
-                                        setConfirmState(null);
-                                        void updateTeamHistory(() => deleteJson<void>(`${teamPath}/history/${id}`));
-                                      },
-                                    })}>
-                                      <Trash2 className="size-3.5" aria-hidden="true" />
-                                      <StableButtonLabel message="ลบเกมนี้" />
-                                    </button>
-                                  )}
-                                </div>
-                                <div className="min-w-0 basis-full">
-                                  <DraftHeroPreview game={game} heroMap={heroMap} />
-                                  <TeamGlobalBanPreview game={game} heroMap={heroMap} />
-                                </div>
-                              </li>
-                            ))}
-                          </ul>
-                        </section>
-                      ))}
-                    </div>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        </div>
+        <DraftHistoryTeamList
+          teamGames={teamGames}
+          teamError={teamError}
+          displayedTeamGroups={displayedTeamGroups}
+          teamTournamentBuckets={teamTournamentBuckets}
+          isTournamentExpanded={isTournamentExpanded}
+          setCollapsedTournaments={setCollapsedTournaments}
+          restrictedTeamTournaments={restrictedTeamTournaments}
+          editableTeamSeriesKeys={editableTeamSeriesKeys}
+          teamBusy={teamBusy}
+          setNameEdit={setNameEdit}
+          saveTeamNames={saveTeamNames}
+          onRenameTeamTournament={onRenameTeamTournament}
+          onSaveSeriesEdit={onSaveSeriesEdit}
+          onDeleteTeamGame={onDeleteTeamGame}
+          openSeriesShare={openSeriesShare}
+          openSeriesEditor={openSeriesEditor}
+          onLoadGame={onLoadGame}
+          requestClose={requestClose}
+          setConfirmState={setConfirmState}
+          heroMap={heroMap}
+          team={team}
+          teamHistoryUsername={teamHistoryUsername}
+          openShareCard={openShareCard}
+        />
       ) : (
         <>
       {/* Series Filter & Search Bar */}
@@ -1703,238 +1397,48 @@ export function DraftHistoryModal({
       </div>
 
       {/* Footer */}
-      <div inert={clearing} className="flex shrink-0 items-center justify-between gap-2 border-t border-line bg-bg px-3 py-2 sm:px-4 sm:py-2.5">
-        <span className="min-w-0 truncate font-mono text-[11px] text-muted sm:text-xs">
-          {showTeamHistory ? (
-            <>
-              {t("ประวัติทีม")} · <strong className="text-ink">{teamGames?.length ?? 0}/500</strong>
-            </>
-          ) : personalHistoryLimit !== undefined ? (
-            `${games.length}/${historyLimit}`
-          ) : (
-            <>
-              <span className="hidden sm:inline">{t("เก็บสูงสุด {0} เกมล่าสุด", MAX_SERIES_GAMES)} · </span>
-              <strong className={games.length >= MAX_SERIES_GAMES - 10 ? "text-gold" : "text-ink"}>
-                {games.length}/{MAX_SERIES_GAMES}
-              </strong>
-            </>
-          )}
-        </span>
-        <button
-          type="button"
-          onClick={() => requestClose()}
-          className="ml-auto shrink-0 border border-line-strong bg-panel-2 px-3 py-1.5 font-display text-xs font-bold tracking-wider whitespace-nowrap text-ink transition-colors hover:border-gold/50 hover:text-gold sm:px-4 lg:text-sm"
-        >
-          <StableButtonLabel message="ปิดหน้าต่าง" />
-        </button>
-      </div>
+      <DraftHistoryFooter
+        showTeamHistory={showTeamHistory}
+        teamGames={teamGames}
+        personalHistoryLimit={personalHistoryLimit}
+        games={games}
+        historyLimit={historyLimit}
+        clearing={clearing}
+        requestClose={() => requestClose()}
+      />
 
-      {confirmState && (
-        <ConfirmDialog
-          title={confirmState.title}
-          message={confirmState.message}
-          confirmLabel={confirmState.confirmLabel}
-          cancelLabel="ยกเลิก"
-          tone="danger"
-          onConfirm={confirmState.onConfirm}
-          onCancel={() => setConfirmState(null)}
-        />
-      )}
-      {createTournamentOpen && createPortal(
-        <CreateTournamentDialog series={tournamentChoices} tournaments={tournaments}
-          onCreate={createTournament} onClose={() => setCreateTournamentOpen(false)} />,
-        document.body,
-      )}
-      {nameEdit && createPortal(
-        <RenameHistoryItemDialog {...nameEdit} onClose={() => setNameEdit(null)} />,
-        document.body,
-      )}
-      {exportPickerOpen &&
-        createPortal(
-          <Modal
-            labelledBy={exportTitleId}
-            className="max-w-md overflow-hidden"
-            onClose={() => setExportPickerOpen(false)}
-          >
-            {(closePicker) => {
-              const allVisibleSelected =
-                filteredExportGroups.length > 0 &&
-                filteredExportGroups.every((grp) => selectedExportGroups.has(grp.key));
-              return (
-                <>
-                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <Upload className="size-4 text-gold" aria-hidden="true" />
-                      <h3 id={exportTitleId} className="font-display text-sm font-bold text-ink">
-                        {t("เลือกแมตช์ที่ต้องการส่งออก")}
-                      </h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => closePicker()}
-                      aria-label={t("ปิด")}
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-dim hover:bg-panel-2 hover:text-ink"
-                    >
-                      <X size={18} />
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-panel-2/60 px-4 py-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedExportGroups((prev) => {
-                          const next = new Set(prev);
-                          if (allVisibleSelected) {
-                            for (const grp of filteredExportGroups) next.delete(grp.key);
-                          } else {
-                            for (const grp of filteredExportGroups) next.add(grp.key);
-                          }
-                          return next;
-                        });
-                      }}
-                      className="min-h-8 border border-gold/60 bg-gold/10 px-2.5 font-display text-xs font-bold text-gold transition-colors hover:bg-gold hover:text-bg"
-                    >
-                      <StableButtonLabel
-                        message={allVisibleSelected ? "ล้างการเลือก" : "เลือกทั้งหมด"}
-                        alternatives={["ล้างการเลือก", "เลือกทั้งหมด"]}
-                      />
-                    </button>
-                    <span className="font-mono text-xs text-muted">
-                      {t(
-                        "เลือกแล้ว {0} ({1} เกม)",
-                        formatMatchCount(t, selectedExportGroupList.length),
-                        selectedExportGames.length,
-                      )}
-                    </span>
-                  </div>
-
-                  {exportGroups.length > 6 && (
-                    <div className="border-b border-line px-4 py-2">
-                      <div className="relative">
-                        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-dim" />
-                        <input
-                          type="text"
-                          value={exportSearch}
-                          onChange={(e) => setExportSearch(e.target.value)}
-                          placeholder={t("ค้นหาแมตช์ / ทีม / ฮีโร่…")}
-                          className="h-8 w-full border border-line-strong bg-bg pr-3 pl-8 text-xs text-ink focus:border-gold focus:outline-none"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="max-h-[48vh] min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3">
-                    {filteredExportGroups.length === 0 ? (
-                      <p className="py-6 text-center text-xs text-muted">
-                        {t("ไม่พบแมตช์หรือฮีโร่ที่ตรงกับคำค้นหา")}
-                      </p>
-                    ) : (
-                      filteredExportGroups.map((grp) => {
-                        const checked = selectedExportGroups.has(grp.key);
-                        return (
-                          <label
-                            key={grp.key}
-                            className={`flex min-h-10 cursor-pointer items-center justify-between gap-2 border px-3 py-2 text-xs transition-colors ${
-                              checked
-                                ? "border-gold bg-gold/10 text-ink"
-                                : "border-line bg-bg/60 text-muted hover:border-line-strong hover:text-ink"
-                            }`}
-                          >
-                            <span className="flex min-w-0 items-center gap-2.5">
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => toggleExportGroup(grp.key)}
-                                className="size-4 accent-gold"
-                              />
-                              <span className="truncate font-display font-bold text-ink">
-                                {grp.name}
-                                {grp.tournament && <span className="ml-1.5 font-normal text-muted">· {grp.tournament.name}</span>}
-                              </span>
-                            </span>
-                            <span className="shrink-0 font-mono text-[11px] text-dim">
-                              {t("{0} เกม", grp.count)}
-                              {grp.latestTimestamp && <span className="hidden sm:inline"> · {grp.latestTimestamp}</span>}
-                            </span>
-                          </label>
-                        );
-                      })
-                    )}
-                  </div>
-
-                  <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-bg px-4 py-2.5">
-                    <button
-                      type="button"
-                      onClick={() => closePicker()}
-                      className="min-h-8 border border-line-strong bg-panel px-3 font-display text-xs font-semibold text-muted hover:text-ink"
-                    >
-                      <StableButtonLabel message="ยกเลิก" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={selectedExportGames.length === 0}
-                      onClick={handleConfirmExport}
-                      className="inline-flex min-h-8 items-center gap-1.5 border border-gold bg-gold px-3.5 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-40"
-                    >
-                      <Upload className="size-3.5" aria-hidden="true" />
-                      <span>
-                        {t("ส่งออก JSON")} ({selectedExportGames.length})
-                      </span>
-                    </button>
-                  </div>
-                </>
-              );
-            }}
-          </Modal>,
-          document.body,
-        )}
-      {toast &&
-        createPortal(
-          <div
-            role="status"
-            aria-live="polite"
-            className="fixed right-4 bottom-4 left-4 z-[60] flex items-start gap-3 border border-good/60 bg-panel px-4 py-3 shadow-2xl sm:left-auto sm:w-96"
-          >
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-good" aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <p className="font-display text-xs font-bold text-good sm:text-sm">{toast.title}</p>
-              <p className="mt-0.5 break-words text-xs text-ink">{toast.detail}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                if (toastTimerRef.current !== null) {
-                  window.clearTimeout(toastTimerRef.current);
-                  toastTimerRef.current = null;
-                }
-                setToast(null);
-              }}
-              aria-label={t("ปิด")}
-              className="inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center rounded text-dim hover:bg-panel-2 hover:text-ink"
-            >
-              <X className="size-4" />
-            </button>
-          </div>,
-          document.body,
-        )}
-      {shareCardData &&
-        createPortal(
-          <Suspense fallback={null}>
-            <DraftShareModal
-              data={shareCardData}
-              onClose={() => setShareCardData(null)}
-            />
-          </Suspense>,
-          document.body,
-        )}
-      {seriesShareData && createPortal(
-        <Suspense fallback={null}>
-          <SeriesShareModal data={seriesShareData} onClose={() => setSeriesShareData(null)} />
-        </Suspense>,
-        document.body,
-      )}
-        </>
+      <DraftHistoryOverlays
+        confirmState={confirmState}
+        onCancelConfirm={() => setConfirmState(null)}
+        createTournamentOpen={createTournamentOpen}
+        tournamentChoices={tournamentChoices}
+        tournaments={tournaments}
+        onCreateTournament={createTournament}
+        onCloseCreateTournament={() => setCreateTournamentOpen(false)}
+        nameEdit={nameEdit}
+        onCloseNameEdit={() => setNameEdit(null)}
+        toast={toast}
+        onDismissToast={dismissToast}
+        shareCardData={shareCardData}
+        onCloseShareCard={() => setShareCardData(null)}
+        seriesShareData={seriesShareData}
+        onCloseSeriesShare={() => setSeriesShareData(null)}
+      />
+      <DraftHistoryExportPicker
+        open={exportPickerOpen}
+        exportTitleId={exportTitleId}
+        exportGroups={exportGroups}
+        filteredExportGroups={filteredExportGroups}
+        exportSearch={exportSearch}
+        onExportSearchChange={setExportSearch}
+        selectedExportGroups={selectedExportGroups}
+        setSelectedExportGroups={setSelectedExportGroups}
+        selectedExportGroupList={selectedExportGroupList}
+        selectedExportGames={selectedExportGames}
+        onToggleGroup={toggleExportGroup}
+        onConfirm={handleConfirmExport}
+        onClose={() => setExportPickerOpen(false)}
+      />        </>
       )}
     </Modal>
   );
