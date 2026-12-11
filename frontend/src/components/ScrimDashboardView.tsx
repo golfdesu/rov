@@ -11,12 +11,15 @@ import {
   Gift,
   Info,
   Layers,
+  Lightbulb,
   RotateCcw,
   Search,
   Share2,
   ShieldBan,
   Sparkles,
   Swords,
+  TrendingDown,
+  TrendingUp,
   Trophy,
   Users,
   X,
@@ -30,11 +33,12 @@ import {
   type SampleTournamentOption,
 } from "../api/sampleAnalytics";
 import { getTeam, teamPath, type Team, type TeamGame } from "../api/team";
-import { formatMatchCount, useLanguage } from "../i18n/language";
+import { formatMatchCount, translateMessage, useLanguage } from "../i18n/language";
 import type { Hero, LaneKey, RecordedDraftGame } from "../types/draft";
 import { getGameSeriesGroup, getGameSeriesKey, LANE_SHORT, listTournaments } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { computePeriodDiff, computeScrimAdvancedStats, splitGamesForPeriodDiff } from "../utils/scrimAdvancedStats";
+import { buildAllTeamsInsights, buildTeamInsights, type ScrimInsight } from "../utils/scrimInsights";
 import type { ScrimShareCardData } from "../utils/scrimShareCard";
 import {
   computeAllTeamsAnalytics,
@@ -134,6 +138,7 @@ interface SavedScrimFilters {
   dateTo: string;
   laneFilter: LaneFilterKey;
   sortBy: HeroSortKey;
+  showAdvanced: boolean;
 }
 
 function defaultScrimFilters(): SavedScrimFilters {
@@ -149,6 +154,7 @@ function defaultScrimFilters(): SavedScrimFilters {
     dateTo: "",
     laneFilter: "ALL",
     sortBy: "games",
+    showAdvanced: false,
   };
 }
 
@@ -186,6 +192,7 @@ function readSavedFilters(isPaid: boolean): SavedScrimFilters {
       dateTo: typeof obj.dateTo === "string" ? obj.dateTo : "",
       laneFilter,
       sortBy,
+      showAdvanced: obj.showAdvanced === true,
     };
   } catch {
     return defaults;
@@ -336,6 +343,7 @@ function HeroTableToolbar({
   onSortChange,
   includeContestSort,
   includeDeltaSort,
+  showAdvanced,
 }: {
   laneFilter: LaneFilterKey;
   onLaneChange: (lane: LaneFilterKey) => void;
@@ -345,6 +353,7 @@ function HeroTableToolbar({
   onSortChange: (key: HeroSortKey) => void;
   includeContestSort?: boolean;
   includeDeltaSort?: boolean;
+  showAdvanced: boolean;
 }) {
   const { t } = useLanguage();
   return (
@@ -400,8 +409,8 @@ function HeroTableToolbar({
           >
             <option value="games">{t("เรียงตามจำนวนเกม")}</option>
             {includeContestSort && <option value="contest">{t("เรียงตาม Contest Rate")}</option>}
-            <option value="bayesian">{t("เรียงตาม WR ถ่วงน้ำหนัก")}</option>
-            {includeDeltaSort && <option value="delta">{t("เรียงตามส่วนต่างเทียบทีม")}</option>}
+            {showAdvanced && <option value="bayesian">{t("เรียงตาม WR ถ่วงน้ำหนัก")}</option>}
+            {showAdvanced && includeDeltaSort && <option value="delta">{t("เรียงตามส่วนต่างเทียบทีม")}</option>}
             <option value="winRate">{t("เรียงตาม Win Rate")}</option>
             <option value="phase1">{t("เรียงตาม % หยิบ Phase 1")}</option>
           </select>
@@ -415,11 +424,13 @@ function PhasePickCard({
   phase2Top,
   heroMap,
   previewLimit = 6,
+  showAdvanced,
 }: {
   phase1Top: readonly HeroPerf[];
   phase2Top: readonly HeroPerf[];
   heroMap: Map<string, Hero>;
   previewLimit?: number;
+  showAdvanced: boolean;
 }) {
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
@@ -450,8 +461,14 @@ function PhasePickCard({
                     </div>
                     <span className="shrink-0 font-mono text-muted">
                       {getCount(h)}g ·{" "}
-                      <strong className="text-good">{(h.bayesianWr * 100).toFixed(1)}%</strong>
-                      <span className="text-[10px] text-dim"> ({wrPct(h.wins, h.decided)})</span>
+                      {showAdvanced ? (
+                        <>
+                          <strong className="text-good">{(h.bayesianWr * 100).toFixed(1)}%</strong>
+                          <span className="text-[10px] text-dim"> ({wrPct(h.wins, h.decided)})</span>
+                        </>
+                      ) : (
+                        <strong className="text-good">{wrPct(h.wins, h.decided)}</strong>
+                      )}
                     </span>
                   </li>
                 ))}
@@ -505,7 +522,15 @@ function ExpandScrollButton({
   );
 }
 
-function DuosCard({ duos, heroMap }: { duos: readonly DuoStat[]; heroMap: Map<string, Hero> }) {
+function DuosCard({
+  duos,
+  heroMap,
+  showAdvanced,
+}: {
+  duos: readonly DuoStat[];
+  heroMap: Map<string, Hero>;
+  showAdvanced: boolean;
+}) {
   const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const previewLimit = 8;
@@ -549,7 +574,7 @@ function DuosCard({ duos, heroMap }: { duos: readonly DuoStat[]; heroMap: Map<st
                   </span>
                   <span className="text-ink">{wrPct(d.wins, d.decided)}</span>
                   <span className="text-[11px] text-dim">
-                    ({d.wins}W-{d.losses}L · {t("เสริมจริง")} {d.probSynergyPct.toFixed(0)}%)
+                    ({d.wins}W-{d.losses}L{showAdvanced && <> · {t("เสริมจริง")} {d.probSynergyPct.toFixed(0)}%</>})
                   </span>
                 </div>
               </li>
@@ -671,10 +696,12 @@ function EwmaSparkline({
   points,
   currentPct,
   deltaPct,
+  showChart,
 }: {
   points: EwmaPoint[];
   currentPct: number | null;
   deltaPct: number | null;
+  showChart: boolean;
 }) {
   const { t } = useLanguage();
   if (points.length < 2 || currentPct === null) {
@@ -742,6 +769,8 @@ function EwmaSparkline({
         ))}
       </div>
 
+      {showChart && (
+      <>
       <svg viewBox={`0 0 ${w} ${h}`} className="h-20 w-full overflow-visible">
         <line
           x1={padLeft}
@@ -780,6 +809,8 @@ function EwmaSparkline({
           {t("ล่าสุด:")} {last.label} ({last.win ? t("ชนะ") : t("แพ้")})
         </span>
       </div>
+      </>
+      )}
     </div>
   );
 }
@@ -818,6 +849,94 @@ function ScrimTabBar({
         );
       })}
     </div>
+  );
+}
+
+const INSIGHT_TONE_STYLE = {
+  good: { card: "border-good/35 border-l-good", Icon: TrendingUp, icon: "text-good" },
+  bad: { card: "border-red/35 border-l-red", Icon: TrendingDown, icon: "text-red" },
+  info: { card: "border-gold/30 border-l-gold", Icon: Info, icon: "text-gold" },
+} as const;
+
+function ScrimInsightCards({
+  heading,
+  insights,
+  heroMap,
+  onOpen,
+}: {
+  heading: string;
+  insights: readonly ScrimInsight[];
+  heroMap: Map<string, Hero>;
+  onOpen: (insight: ScrimInsight) => void;
+}) {
+  const { t } = useLanguage();
+  return (
+    <section aria-label={heading} className="space-y-2">
+      <h2 className="flex min-w-0 items-center gap-1.5 font-display text-sm font-bold text-ink">
+        <Lightbulb className="size-4 shrink-0 text-gold" aria-hidden="true" />
+        <span className="min-w-0 [overflow-wrap:anywhere]">{heading}</span>
+      </h2>
+      {insights.length === 0 ? (
+        <p className="border border-dashed border-line bg-panel/40 px-3 py-2.5 text-xs text-muted">
+          {t("ยังไม่เจอจุดเด่นที่ชัดพอ เก็บเกมเพิ่มอีกนิดแล้วสรุปจะขึ้นตรงนี้")}
+        </p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          {insights.map((item) => {
+            const tone = INSIGHT_TONE_STYLE[item.tone];
+            return (
+              <li key={item.id} className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => onOpen(item)}
+                  className={`group flex h-full min-h-14 w-full min-w-0 items-center gap-2.5 border border-l-2 bg-panel px-3 py-2.5 text-left transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold ${tone.card}`}
+                >
+                  {item.heroes.length > 0 ? (
+                    <span className="flex shrink-0 -space-x-2" aria-hidden="true">
+                      {item.heroes.slice(0, 2).map((hero) => (
+                        <span key={hero} className="size-8 overflow-hidden border border-line-strong bg-bg">
+                          <HeroPortrait name={hero} hero={heroMap.get(hero)} />
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <tone.Icon className={`size-5 shrink-0 ${tone.icon}`} aria-hidden="true" />
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-bold leading-snug text-ink [overflow-wrap:anywhere]">
+                      {translateMessage(t, item.title)}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] leading-snug text-muted [overflow-wrap:anywhere]">
+                      {translateMessage(t, item.detail)}
+                    </span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-dim group-hover:text-gold" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function KpiStrip({ items, label }: { items: { label: string; value: string; sub?: string; valueClass?: string }[]; label: string }) {
+  return (
+    <dl aria-label={label} className="grid grid-cols-2 border border-line bg-panel/70 sm:grid-cols-4">
+      {items.map((item, index) => (
+        <div
+          key={item.label}
+          className={`min-w-0 px-3 py-2 ${index % 2 === 1 ? "border-l border-line" : ""} ${index >= 2 ? "border-t border-line sm:border-t-0" : ""} ${index === 2 ? "sm:border-l" : ""}`}
+        >
+          <dt className="truncate font-mono text-[11px] text-muted">{item.label}</dt>
+          <dd className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+            <span className={`font-mono text-base font-extrabold tabular-nums ${item.valueClass ?? "text-ink"}`}>{item.value}</span>
+            {item.sub && <span className="font-mono text-[11px] tabular-nums text-dim">{item.sub}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -869,6 +988,7 @@ export function ScrimDashboardView({
   const [laneFilter, setLaneFilter] = useState<LaneFilterKey>(initialFilters.laneFilter);
   const [heroSearch, setHeroSearch] = useState("");
   const [sortBy, setSortBy] = useState<HeroSortKey>(initialFilters.sortBy);
+  const [showAdvanced, setShowAdvanced] = useState(initialFilters.showAdvanced);
   const [samplePeriodMode, setSamplePeriodMode] = useState<"split_half" | "last7_vs_prev">("split_half");
   const [sampleReload, setSampleReload] = useState(0);
   const [sampleState, setSampleState] = useState<{
@@ -959,6 +1079,7 @@ export function ScrimDashboardView({
         dateTo,
         laneFilter,
         sortBy,
+        showAdvanced,
       };
       localStorage.setItem(`${SAVED_FILTERS_KEY_PREFIX}${isPaid ? "paid" : "demo"}`, JSON.stringify(payload));
     } catch {
@@ -977,6 +1098,7 @@ export function ScrimDashboardView({
     dateTo,
     laneFilter,
     sortBy,
+    showAdvanced,
   ]);
 
   useEffect(() => {
@@ -1202,14 +1324,35 @@ export function ScrimDashboardView({
   }, [showSampleData, scopedGames, activeGames, tournaments, focusTeam, opponentFilter]);
   const modalPeriodDiff = showSampleData ? (sampleData?.periodDiff ?? null) : localPeriodDiff;
 
+  // Weighted sorts belong to the advanced view; fall back to game count while it is hidden.
+  const effectiveSortBy: HeroSortKey = !showAdvanced && (sortBy === "bayesian" || sortBy === "delta") ? "games" : sortBy;
   const filteredHeroRows = useMemo(
-    () => filterAndSortHeroes(stats.allyList, laneFilter, heroSearch, sortBy),
-    [stats.allyList, laneFilter, heroSearch, sortBy],
+    () => filterAndSortHeroes(stats.allyList, laneFilter, heroSearch, effectiveSortBy),
+    [stats.allyList, laneFilter, heroSearch, effectiveSortBy],
   );
   const filteredAllHeroRows = useMemo(
-    () => (allStats ? filterAndSortHeroes(allStats.heroList, laneFilter, heroSearch, sortBy) : []),
-    [allStats, laneFilter, heroSearch, sortBy],
+    () => (allStats ? filterAndSortHeroes(allStats.heroList, laneFilter, heroSearch, effectiveSortBy) : []),
+    [allStats, laneFilter, heroSearch, effectiveSortBy],
   );
+  const insights = useMemo(
+    () => (allTeamsMode ? (allStats ? buildAllTeamsInsights(allStats) : []) : buildTeamInsights(stats)),
+    [allTeamsMode, allStats, stats],
+  );
+
+  function openInsight(insight: ScrimInsight) {
+    if (insight.team) {
+      selectSpecificTeam(insight.team);
+      return;
+    }
+    if (insight.heroSearch !== undefined) {
+      setHeroSearch(insight.heroSearch);
+      setLaneFilter("ALL");
+    }
+    setActiveTab(insight.tab);
+    window.requestAnimationFrame(() => {
+      document.getElementById(insight.anchor)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
 
   const hasActiveFilters =
     (!showSampleData && (activeTournament !== ALL_TOURNAMENTS || activeSeries.size > 0)) ||
@@ -1631,6 +1774,24 @@ export function ScrimDashboardView({
                   {!showSampleData && <option value="custom">{t("กำหนดวันที่เอง")}</option>}
                 </select>
               </label>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showAdvanced}
+                onClick={() => setShowAdvanced((value) => !value)}
+                title={t("แสดงช่วงความน่าเชื่อถือ กราฟฟอร์ม อัตราชนะถ่วงน้ำหนัก และคำอธิบายค่าสถิติ")}
+                className="inline-flex min-h-9 min-w-0 items-center justify-between gap-2 self-end border border-line-strong bg-panel px-2.5 font-display text-xs font-semibold text-ink hover:border-gold/60 focus-visible:outline-2 focus-visible:outline-gold aria-checked:border-gold/60 aria-checked:text-gold lg:flex-none"
+              >
+                <span className="min-w-0 truncate">{t("สถิติขั้นสูง")}</span>
+                <span
+                  aria-hidden="true"
+                  className={`relative h-4 w-7 shrink-0 border transition-colors ${showAdvanced ? "border-gold bg-gold/30" : "border-line-strong bg-bg"}`}
+                >
+                  <span
+                    className={`absolute top-0.5 size-2.5 transition-all ${showAdvanced ? "left-3.5 bg-gold" : "left-0.5 bg-dim"}`}
+                  />
+                </span>
+              </button>
             </div>
 
             {!showSampleData && datePreset === "custom" && (
@@ -1761,7 +1922,15 @@ export function ScrimDashboardView({
             )}
             {allTeamsMode && allStats ? (
           <>
+            <ScrimInsightCards
+              heading={t("สรุปภาพรวมทัวร์นาเมนต์")}
+              insights={insights}
+              heroMap={heroMap}
+              onOpen={openInsight}
+            />
+
             {/* All Teams Executive KPIs */}
+            {showAdvanced ? (
             <section id="scrim-overview" aria-label={t("ภาพรวมทัวร์นาเมนต์")} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <div className="border border-line bg-panel p-4 clip-chamfer-sm">
                 <p className="font-mono text-xs text-muted">{t("จำนวนเกมทั้งหมด")}</p>
@@ -1852,6 +2021,20 @@ export function ScrimDashboardView({
                 })()}
               </div>
             </section>
+            ) : (
+              <KpiStrip
+                label={t("ภาพรวมทัวร์นาเมนต์")}
+                items={[
+                  { label: t("จำนวนเกมทั้งหมด"), value: String(allStats.total), sub: formatMatchCount(t, allStats.seriesCount) },
+                  {
+                    label: t("อัตราชนะแยกฝั่ง"),
+                    value: `B ${Math.round((allStats.blueWins / Math.max(1, allStats.decided)) * 100)}% · R ${Math.round((allStats.redWins / Math.max(1, allStats.decided)) * 100)}%`,
+                  },
+                  { label: t("คลังฮีโร่ที่ใช้"), value: String(allStats.uniqueHeroCount), sub: t("ตัว") },
+                  { label: t("ทีม"), value: String(allStats.teamRows.length) },
+                ]}
+              />
+            )}
 
             {/* 4-Tab Bar */}
             <ScrimTabBar activeTab={activeTab} onSelectTab={setActiveTab} />
@@ -1954,7 +2137,7 @@ export function ScrimDashboardView({
             {activeTab === "draft" && (
               <div className="space-y-4">
                 <section id="scrim-draft" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-                  <PhasePickCard phase1Top={allStats.phase1Top} phase2Top={allStats.phase2Top} heroMap={heroMap} previewLimit={6} />
+                  <PhasePickCard phase1Top={allStats.phase1Top} phase2Top={allStats.phase2Top} heroMap={heroMap} previewLimit={6} showAdvanced={showAdvanced} />
 
                   <CollapsibleCard
                     icon={<ShieldBan className="size-4 text-red" />}
@@ -2030,9 +2213,10 @@ export function ScrimDashboardView({
                     onLaneChange={setLaneFilter}
                     heroSearch={heroSearch}
                     onSearchChange={setHeroSearch}
-                    sortBy={sortBy}
+                    sortBy={effectiveSortBy}
                     onSortChange={setSortBy}
                     includeContestSort
+                    showAdvanced={showAdvanced}
                   />
                   <div className="max-h-[32rem] overflow-auto border border-line">
                     <table className="w-full border-collapse text-left text-xs">
@@ -2045,12 +2229,14 @@ export function ScrimDashboardView({
                           <th className="whitespace-nowrap px-3 py-2 text-right">Contest%</th>
                           <th className="whitespace-nowrap px-3 py-2 text-right">W - L</th>
                           <th className="whitespace-nowrap px-3 py-2">{t("Win Rate")}</th>
-                          <th
-                            className="whitespace-nowrap px-3 py-2 text-right"
-                            title={t("ลดความเพี้ยนของฮีโร่ที่เพิ่งเล่นไม่กี่เกม")}
-                          >
-                            {t("WR ถ่วงน้ำหนัก")}
-                          </th>
+                          {showAdvanced && (
+                            <th
+                              className="whitespace-nowrap px-3 py-2 text-right"
+                              title={t("ลดความเพี้ยนของฮีโร่ที่เพิ่งเล่นไม่กี่เกม")}
+                            >
+                              {t("WR ถ่วงน้ำหนัก")}
+                            </th>
+                          )}
                           <th className="whitespace-nowrap px-3 py-2 text-right">{t("หยิบ P1")}</th>
                         </tr>
                       </thead>
@@ -2096,9 +2282,11 @@ export function ScrimDashboardView({
                                   </span>
                                 </div>
                               </td>
-                              <td className="px-3 py-2 text-right font-mono font-bold text-ink">
-                                {(row.bayesianWr * 100).toFixed(1)}%
-                              </td>
+                              {showAdvanced && (
+                                <td className="px-3 py-2 text-right font-mono font-bold text-ink">
+                                  {(row.bayesianWr * 100).toFixed(1)}%
+                                </td>
+                              )}
                               <td className="px-3 py-2 text-right font-mono text-gold">
                                 {row.games > 0 ? `${p1Pct.toFixed(0)}%` : "—"}
                               </td>
@@ -2127,7 +2315,7 @@ export function ScrimDashboardView({
             {activeTab === "matchups" && (
               <div className="space-y-4">
                 <section id="scrim-matchups" className="grid items-start gap-4 lg:grid-cols-2">
-                  <DuosCard duos={allStats.topDuos} heroMap={heroMap} />
+                  <DuosCard duos={allStats.topDuos} heroMap={heroMap} showAdvanced={showAdvanced} />
 
                   <CollapsibleCard
                     icon={<Swords className="size-4 text-gold" />}
@@ -2189,11 +2377,19 @@ export function ScrimDashboardView({
               </div>
             )}
 
-            <MethodsReferenceCard />
+            {showAdvanced && <MethodsReferenceCard />}
           </>
         ) : (
           <>
+            <ScrimInsightCards
+              heading={t("สรุปจุดแข็ง-จุดอ่อนของ {0}", focusTeam || t("ทีมของคุณ"))}
+              insights={insights}
+              heroMap={heroMap}
+              onOpen={openInsight}
+            />
+
             {/* Team View Executive KPIs */}
+            {showAdvanced ? (
             <section id="scrim-overview" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <div className="border border-line bg-panel p-4 clip-chamfer-sm">
                 <p className="font-mono text-xs text-muted">{t("จำนวนเกมทั้งหมด")}</p>
@@ -2306,6 +2502,20 @@ export function ScrimDashboardView({
                 </p>
               </div>
             </section>
+            ) : (
+              <KpiStrip
+                label={t("ภาพรวมทีม")}
+                items={[
+                  { label: t("จำนวนเกมทั้งหมด"), value: String(stats.total), sub: `${stats.wins}W-${stats.losses}L` },
+                  { label: t("Win Rate รวม"), value: wrPct(stats.wins, stats.decided), valueClass: "text-gold" },
+                  {
+                    label: t("อัตราชนะแยกฝั่ง"),
+                    value: `B ${stats.blueDecided > 0 ? `${Math.round((stats.blueWins / stats.blueDecided) * 100)}%` : "—"} · R ${stats.redDecided > 0 ? `${Math.round((stats.redWins / stats.redDecided) * 100)}%` : "—"}`,
+                  },
+                  { label: t("คลังฮีโร่ที่ใช้"), value: String(stats.uniqueHeroCount), sub: t("ตัว") },
+                ]}
+              />
+            )}
 
             {/* 4-Tab Bar */}
             <ScrimTabBar activeTab={activeTab} onSelectTab={setActiveTab} />
@@ -2337,7 +2547,8 @@ export function ScrimDashboardView({
                     ) : (
                       <span className="text-dim">{t("เช็กความแข็งแกร่งช่วงต้นแมตช์ vs เกมตัดสิน G5–G7")}</span>
                     )}
-                    {[1, 2, 3].some((n) => (stats.byGameNum.get(n)?.decided ?? 0) > 0) &&
+                    {showAdvanced &&
+                      [1, 2, 3].some((n) => (stats.byGameNum.get(n)?.decided ?? 0) > 0) &&
                       [4, 5, 6, 7].some((n) => (stats.byGameNum.get(n)?.decided ?? 0) > 0) && (
                         <span className="text-dim">
                           G1–3 vs G4–7: {t("มั่นใจ")} {stats.earlyVsLateTest.probDominantPct.toFixed(0)}%
@@ -2389,6 +2600,7 @@ export function ScrimDashboardView({
                   points={stats.ewmaSeries}
                   currentPct={stats.ewmaCurrentPct}
                   deltaPct={stats.ewmaDeltaPct}
+                  showChart={showAdvanced}
                 />
               </CollapsibleCard>
             </section>
@@ -2482,7 +2694,7 @@ export function ScrimDashboardView({
             {activeTab === "draft" && (
               <div className="space-y-4">
                 <section id="scrim-draft" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-              <PhasePickCard phase1Top={stats.phase1Top} phase2Top={stats.phase2Top} heroMap={heroMap} previewLimit={9} />
+              <PhasePickCard phase1Top={stats.phase1Top} phase2Top={stats.phase2Top} heroMap={heroMap} previewLimit={9} showAdvanced={showAdvanced} />
 
               <CollapsibleCard
                 icon={<ShieldBan className="size-4 text-red" />}
@@ -2602,9 +2814,10 @@ export function ScrimDashboardView({
                 onLaneChange={setLaneFilter}
                 heroSearch={heroSearch}
                 onSearchChange={setHeroSearch}
-                sortBy={sortBy}
+                sortBy={effectiveSortBy}
                 onSortChange={setSortBy}
                 includeDeltaSort
+                showAdvanced={showAdvanced}
               />
 
               <div className="max-h-[32rem] overflow-auto border border-line">
@@ -2616,12 +2829,14 @@ export function ScrimDashboardView({
                       <th className="whitespace-nowrap px-3 py-2 text-right">{t("เกม")}</th>
                       <th className="whitespace-nowrap px-3 py-2 text-right">W - L</th>
                       <th className="whitespace-nowrap px-3 py-2">{t("Win Rate")}</th>
-                      <th
-                        className="whitespace-nowrap px-3 py-2 text-right"
-                        title={t("อัตราชนะถ่วงน้ำหนักเทียบค่าเฉลี่ยของทีม")}
-                      >
-                        {t("ฟอร์มเทียบทีม")}
-                      </th>
+                      {showAdvanced && (
+                        <th
+                          className="whitespace-nowrap px-3 py-2 text-right"
+                          title={t("อัตราชนะถ่วงน้ำหนักเทียบค่าเฉลี่ยของทีม")}
+                        >
+                          {t("ฟอร์มเทียบทีม")}
+                        </th>
+                      )}
                       <th
                         className="whitespace-nowrap px-3 py-2 text-right"
                         title={t("สัดส่วนที่หยิบใน Phase 1 (P1–P3)")}
@@ -2677,16 +2892,18 @@ export function ScrimDashboardView({
                               </span>
                             </div>
                           </td>
-                          <td className="px-3 py-2 text-right font-mono">
-                            <strong className="text-ink">{bayWrPct.toFixed(1)}%</strong>{" "}
-                            <span
-                              className={`text-[11px] font-bold ${
-                                row.bayesianDeltaPct >= 0 ? "text-good" : "text-red"
-                              }`}
-                            >
-                              ({fmtSignedPct(row.bayesianDeltaPct)})
-                            </span>
-                          </td>
+                          {showAdvanced && (
+                            <td className="px-3 py-2 text-right font-mono">
+                              <strong className="text-ink">{bayWrPct.toFixed(1)}%</strong>{" "}
+                              <span
+                                className={`text-[11px] font-bold ${
+                                  row.bayesianDeltaPct >= 0 ? "text-good" : "text-red"
+                                }`}
+                              >
+                                ({fmtSignedPct(row.bayesianDeltaPct)})
+                              </span>
+                            </td>
+                          )}
                           <td className="px-3 py-2 text-right font-mono">
                             <div className="text-gold">{p1Pct.toFixed(0)}%</div>
                             {(row.b1Count > 0 || row.r5Count > 0) && (
@@ -2738,7 +2955,7 @@ export function ScrimDashboardView({
             {activeTab === "matchups" && (
               <div className="space-y-4">
                 <section id="scrim-matchups" className="grid items-start gap-4 lg:grid-cols-2">
-              <DuosCard duos={stats.topDuos} heroMap={heroMap} />
+              <DuosCard duos={stats.topDuos} heroMap={heroMap} showAdvanced={showAdvanced} />
 
               {(() => {
                 const isToughTab = enemyTab === "tough";
@@ -2800,8 +3017,13 @@ export function ScrimDashboardView({
                                 <span className={`font-bold ${isToughTab ? "text-red" : "text-good"}`}>{fmtSignedPct(e.threatDeltaPct)}</span>
                                 <span className="text-ink">{wrPct(e.ourWins, e.decided)}</span>
                                 <span className="text-[11px] text-dim">
-                                  ({e.ourWins}W-{e.ourLosses}L · {t(isToughTab ? "แพ้ทางจริง" : "ชนะทางจริง")}{" "}
-                                  {(isToughTab ? e.probThreatPct : 100 - e.probThreatPct).toFixed(0)}%)
+                                  ({e.ourWins}W-{e.ourLosses}L
+                                  {showAdvanced && (
+                                    <>
+                                      {" · "}{t(isToughTab ? "แพ้ทางจริง" : "ชนะทางจริง")}{" "}
+                                      {(isToughTab ? e.probThreatPct : 100 - e.probThreatPct).toFixed(0)}%
+                                    </>
+                                  )})
                                 </span>
                               </div>
                             </li>
@@ -2907,7 +3129,7 @@ export function ScrimDashboardView({
               </div>
             )}
 
-            <MethodsReferenceCard />
+            {showAdvanced && <MethodsReferenceCard />}
           </>
         )}
           </div>
