@@ -21,6 +21,8 @@ cd src/frontend
 npm run build   # tsc + vite build -> src/frontend/dist (all tabs)
 VITE_DRAFT_ONLY=true VITE_OUT_DIR=dist-prod npm run build:prod  # isolated Draft-only prod bundle
 npm run lint    # oxlint
+npm test        # vitest + fast-check property tests + TS scrim parity snapshot
+npm run gen:api # regenerate src/api/generated.ts from the FastAPI OpenAPI schema
 ```
 
 Then open `http://localhost:8000` with uvicorn running (`ROV_ENV=production` serves `src/frontend/dist-prod/`). The Docker image builds `dist-prod` in its own stage.

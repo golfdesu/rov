@@ -1,14 +1,14 @@
 ---
 name: moba-meta-intel
 description: >-
-  Professional tournament meta analytics engine for RPL, APL, AIC, AOG, and GCS (4,329 pro games).
+  Professional tournament meta analytics engine for RPL, APL, AIC, AOG, and GCS (4,387 pro games).
   Extracts contested pick/ban rates, lane presence, duo/trio synergies, flex-pick versatility,
   counter-pick effectiveness, and win-rate trends across seasons (2024-2026).
 ---
 
 # RoV MOBA Meta Intelligence Skill
 
-Use this skill to query, analyze, and synthesize competitive esports draft data across **4,329 professional games** from RPL, APL, AIC, AOG, and GCS tournaments. Incorporates patch recency weighting, hand-maintained tier overrides (`data/hero_tier_overrides.json`), patch history alignment (`data/hero_patch_history.json`), and Bayesian smoothed win rates.
+Use this skill to query, analyze, and synthesize competitive esports draft data across **4,387 professional games** from RPL, APL, AIC, AOG, and GCS tournaments. Incorporates patch recency weighting, hand-maintained tier overrides (`data/hero_tier_overrides.json`), patch history alignment (`data/hero_patch_history.json`), and Bayesian smoothed win rates.
 
 ---
 

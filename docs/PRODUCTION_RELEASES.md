@@ -25,7 +25,7 @@ VM facts, sparse-checkout rules, diagnostics and safety rules live in Section 6 
 ```markdown
 ### 📅 YYYY-MM-DD HH:MM (UTC+7) — Title (`commit`)
 - **Pulled & Rebuilt from `main` (`commit`, fast-forward from `previous`):**
-  - Clean tree and `23` sparse-checkout paths verified; online SQLite backup `/app/db/rov_app.db.bak-...` (integrity `ok`), or why none was needed.
+  - Clean tree and `24` sparse-checkout paths verified; online SQLite backup `/app/db/rov_app.db.bak-...` (integrity `ok`), or why none was needed.
   - Rebuilt only `deploy-app-1`.
 - **Changes:** ...
 - **Model:** only when the served checkpoint changes (file, size, metrics quoted from the selector script).

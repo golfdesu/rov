@@ -49,6 +49,8 @@ Operational runbooks for AI agents live in `.agents/skills/` (mirrored to `.clau
 | `moba-meta-intel` | `python .agents/skills/moba-meta-intel/scripts/query_meta_intel.py --tier-list` |
 | `hpo-parsimony-selector` | `python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py` (source of truth for model metrics) |
 | `erawan-hpc-ops` | SLURM / H100 training and HPO runbook |
+| `arch-perf-auditor` | `python .agents/skills/arch-perf-auditor/scripts/audit_arch_perf.py` |
+| `full-stack-bugfix-optimizer` | `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py` (one-command gate, same checks as CI) |
 
 ---
 
@@ -95,7 +97,7 @@ python src/ml/predict_draft_cli.py \
 cd src/frontend
 npm install
 npm run build
-cd ..
+cd ../..
 uvicorn src.backend.api:app --port 8000
 ```
 

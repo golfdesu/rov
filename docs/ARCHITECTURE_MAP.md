@@ -32,8 +32,11 @@ ROV/
 │       ├── security-audit/          # Cloudflare-based 5-phase security auditing & threat verification
 │       ├── frontend-e2e-inspector/  # UI & asset verification: React 19 draft board, combat modals & hero media
 │       ├── moba-meta-intel/         # Esports tournament intelligence CLI (tier lists, flex picks, duo synergies)
-│       └── regression-guard/        # Regression testing: 72 golden draft states & combat duel simulation stability
+│       ├── regression-guard/        # Regression testing: 72 golden draft states & combat duel simulation stability
+│       ├── arch-perf-auditor/       # Architecture, complexity, SQLite query-plan, sync & ML leakage audit
+│       └── full-stack-bugfix-optimizer/ # One-command audit runner (scripts/run_all_audits.py, 16 checks) & bug-hunt loop
 ├── .claude/
+│   ├── settings.json                # Tracked agent permissions: denies Read/Edit on data/vod_analytics/**
 │   └── skills/                      # Copy of .agents/skills/ for Claude Code (kept in sync by tests/test_skills_sync.py)
 ├── .wikiskill/                      # 3-Layer LLM Wiki (Google Research WikiSkill)
 │   ├── wiki/                        # Compiled knowledge articles (INDEX.md, architecture, invariants, HPO, HPC, combat, prod UI)
@@ -86,35 +89,44 @@ ROV/
 │   ├── hero_skills_full.json        # 534 structured hero skills with numerical cooldowns, mana costs & scalings
 │   ├── arcana.json                  # 30 Tier-III Arcana runes (10 Red, 10 Purple, 10 Green, Thai server names)
 │   └── enchantments.json            # 33 official Enchantments across 4 factions (Veda, Lokheim, Afata, Humans)
-├── src/frontend/                        # React 19 + Vite + Tailwind 4 draft UI (see src/frontend/README.md)
+├── src/frontend/                    # React 19 + Vite + Tailwind 4 draft UI (see src/frontend/README.md, src/frontend/AGENTS.md)
+│   ├── package.json                 # Scripts: dev, build, lint (oxlint), test (vitest), gen:api, gen:scrim-parity
+│   ├── .oxlintrc.json               # oxlint rules: rules-of-hooks, exhaustive-deps, no direct localStorage
 │   ├── vite.config.ts               # Dev proxy & VITE_DRAFT_ONLY production asset pruning
+│   ├── scripts/gen-api.mjs          # Dumps FastAPI OpenAPI -> src/api/generated.ts (openapi-typescript; CI drift check)
 │   ├── src/
 │   │   ├── App.tsx                  # Auth portal, workspace routing, session refresh & error boundary
-│   │   ├── api/client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
-│   │   ├── hooks/
-│   │   │   ├── useDraft.ts          # Draft board state, /draft/session sync, /predict orchestration & series management
-│   │   │   └── useCombatLab.ts      # Combat Lab build state, /combat/builds sync & /combat/duel simulation
+│   │   ├── api/
+│   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
+│   │   │   ├── generated.ts         # GENERATED from src/backend/schemas.py via `npm run gen:api` (do not edit)
+│   │   │   └── billing.ts, team.ts, ranked.ts, heroPools.ts, sampleAnalytics.ts # Endpoint clients
+│   │   ├── hooks/                   # useDraft (board state, /draft/session sync, /predict), useDraftTimer, useInbox
+│   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
+│   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
 │   │   │   ├── draft.ts             # Pure draftReducer, flex-lane bipartite matcher, Global Ban helpers & payload builder
+│   │   │   ├── storage.ts           # browserStorage: the only allowed localStorage access (oxlint enforced)
+│   │   │   ├── scrimStats.ts        # Scrim analytics core (W/L, side, CI, Bayesian hero rates, EWMA form)
+│   │   │   ├── scrimAdvancedStats.ts # Lane pools, draft slots, flex, comps, period diff (mirrored by src/backend/sample_analytics.py)
+│   │   │   ├── scrimInsights.ts     # Rule-based strength/weakness cards for /analytics
+│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage)
 │   │   │   ├── telemetry.ts         # Client ID persistence, device detection & batched /telemetry/event emitter
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching
-│   │   │   ├── heroForms.ts         # Multi-form stance badges (Liliana, Yena, Edras, Dirak)
-│   │   │   └── skillEffects.ts      # Skill description effect tag parser
+│   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards & printable scouting report
 │   │   └── components/
 │   │       ├── DraftBoardView.tsx   # Main broadcast-style draft board, lane filters & series controls
 │   │       ├── PracticeDraftView.tsx # Draft vs AI practice board, Bo1-Bo7 series & synced history
-│   │       ├── AdminStatsModal.tsx  # Owner quick stats modal with new-tab launcher to /#admin
-│   │       ├── AdminDashboardView.tsx # Full-screen owner analytics dashboard (/#admin, plain-Thai stochastic & user insights)
+│   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
+│   │       ├── ScrimDashboardView.tsx # /analytics shell: filters, sample/personal data, advanced switch, insights
+│   │       ├── scrim/               # /analytics results: ScrimDashboardResults, ScrimDashboardCards, ScrimAdvancedCards, ScoutingReportModal, ScrimShareModal
+│   │       ├── AdminDashboardView.tsx # Full-screen owner analytics dashboard (/#admin)
 │   │       ├── AiPanel.tsx          # Top-K AI recommendations, synergy/counter badges & opponent forecasts
 │   │       ├── HeroGrid.tsx         # 130-hero filterable grid with Global Ban & rank overlays
-│   │       ├── TeamColumn.tsx       # Blue/Red pick & ban slots with manual lane assignment modal triggers
 │   │       ├── GlobalBanModal.tsx   # Bo1-Bo7 Team A/B used heroes & Universal Ban manager
-│   │       ├── PickLaneModal.tsx    # Manual in-game lane assignment override modal
 │   │       ├── AuthModal.tsx        # Login/Register + Google/Discord OAuth 2.0 PKCE modal & landing
-│   │       ├── BillingSandbox.tsx   # Profile checkout, payment status, and recent sandbox orders
-│   │       ├── lab/                 # Combat Lab (CombatLab, BuildEditor, SkillDamageTable, HeroSkillsModal, ItemCardModal, ArcanaBoard, EnchantmentBoard)
-│   │       ├── meta_lab/            # SOTA + Synergy/Counter Matrix sandbox (MetaLab.tsx)
-│   │       └── tierlist/            # Tournament Meta Tier List & hero inspector (TierListView.tsx)
+│   │       ├── BillingSandbox.tsx   # Profile checkout, payment status, and recent orders
+│   │       ├── admin/, lab/         # Admin sub-panels; Combat Lab
+│   │       └── ...                  # Remaining modals and views (see docs/FEATURE_MAP.md)
 │   └── public/
 │       ├── avatars/                 # 130 square 160x160 hero icons
 │       ├── items/                   # 114 item icons (scripts/fetch_item_icons.py)
@@ -126,32 +138,42 @@ ROV/
 ├── heroes/                          # Local, gitignored: in-game skill/status screenshots per hero (served at /heroes-media)
 ├── item/                            # Local, gitignored: in-game item card screenshots (served at /items-media)
 ├── models/
-│   ├── sota_draft_gnn_transformer.pt # Production SOTA RoVDraftGNNTransformer checkpoint
+│   ├── sota_draft_gnn_transformer.onnx # Served ONNX graph (production inference, ROV_INFERENCE_BACKEND=onnx)
+│   ├── sota_draft_gnn_transformer.meta.npz # Served metadata companion for the ONNX graph
+│   ├── sota_draft_gnn_transformer.pt # Production SOTA RoVDraftGNNTransformer PyTorch checkpoint (export source)
 │   ├── sota_draft_gnn_transformer_heuristic.pt # 0% true pick order experiment checkpoint
 │   ├── archive/                     # Previous production checkpoints
 │   └── draft_predictor.pt           # Baseline Deep Sets + MLP checkpoint (not committed; created by src/ml/train_draft_model.py)
 ├── src/
 │   ├── __init__.py
-│   ├── config.py                    # Centralized OOP configuration (PathConfig, DraftModelConfig, HPOConfig, auto-.env load, OAuth env)
-│   ├── db.py                        # SQLite UserDatabase (users, auth_sessions, user_oauth_accounts, per-user draft/combat state, telemetry, RateLimiter)
-│   ├── analytics.py                 # Pure-Python probabilistic, stochastic & statistical inference engine (BG/NBD, Markov 3x3, Kaplan-Meier, Wilson/Katz, Kohavi, Sifa)
-│   ├── schemas.py                   # Pydantic V2 request/response validation schemas
-│   ├── billing.py                   # Prepaid pass prices, Stripe Sandbox Checkout, and order confirmation
-│   ├── predictor.py                 # Production OOP inference engine (RoVDraftPredictor)
-│   ├── search/
-│   │   └── draft_mcts.py            # DRAFT_STEPS, ModelInput/encode_batch/run_model, DraftMinimaxSearch lookahead
-│   ├── api.py                       # FastAPI endpoints (/health, /heroes, /auth/*, /privacy, /draft/*, /predict, /combat/*) + serves dist/dist-prod
-│   ├── combat_calculator.py         # Stat builder (level+items+T3 arcana+enchantments), skill damage w/ mitigation, 1v1 duel sim
-│   ├── skill_mechanics.py           # 100% 130-hero/534-skill mechanics extractor, curated skill effects, stack/stateful passives & poke spacing
-│   ├── train_sota_model.py          # SOTA RoVDraftGNNTransformer model & training pipeline
-│   ├── hpo_sota_optuna.py           # Fast GPU-Resident Optuna HPO engine (saves Top 5 trials)
-│   ├── predict_draft_cli.py         # CLI draft simulator & tournament scenario runner
-│   ├── build_training_dataset.py    # Builds data/matches_training.json (2025+ filter, true pick order merge)
-│   ├── scrape_heroes.py             # Liquipedia 130-hero & skill scraper
-│   ├── scrape_matches.py            # Liquipedia pro tournament match scraper
-│   ├── build_draft_stats.py         # Lane distribution & synergy/counter matrix builder
-│   └── train_draft_model.py         # Baseline Deep Sets + MLP trainer
+│   ├── backend/                     # SERVED code only (the prod image copies just this); must not import src/ml (tests/test_architecture_boundaries.py)
+│   │   ├── api.py                   # FastAPI endpoints (/health, /heroes, /auth/*, /draft/*, /predict, /billing/*, /admin/*, /analytics/*) + serves src/frontend/dist[-prod]
+│   │   ├── config.py                # Centralized configuration (paths, model, HPO, auto-.env load, OAuth env)
+│   │   ├── db.py                    # SQLite UserDatabase (users, sessions, OAuth, draft/combat state, billing, telemetry, RateLimiter)
+│   │   ├── schemas.py               # Pydantic V2 request/response schemas (source of src/frontend/src/api/generated.ts)
+│   │   ├── billing.py               # PromptPay pass prices (Pro/Duo/Business), checkout & order confirmation
+│   │   ├── analytics.py             # Owner analytics engine (BG/NBD, Markov, Kaplan-Meier, Wilson/Katz)
+│   │   ├── sample_analytics.py      # Server-side /analytics sample-mode stats (Python twin of scrimStats/scrimAdvancedStats; tests/test_scrim_parity.py)
+│   │   ├── predictor.py             # Production inference engine (RoVDraftPredictor; ONNX in prod, lazy PyTorch fallback)
+│   │   ├── search/draft_mcts.py     # DRAFT_STEPS, ModelInput/encode_batch/run_model, DraftMinimaxSearch lookahead
+│   │   ├── ranked_assistant.py      # Ranked Pick Assistant scoring
+│   │   ├── game_plan.py             # Post-draft Game Plan & Coach Brief
+│   │   ├── league_utils.py          # League code helpers
+│   │   ├── combat_calculator.py     # Stat builder (level+items+T3 arcana+enchantments), skill damage w/ mitigation, 1v1 duel sim
+│   │   └── skill_mechanics.py       # 130-hero/534-skill mechanics extractor, curated skill effects & passives
+│   └── ml/                          # OFFLINE only (never on the VM or in the image)
+│       ├── train_sota_model.py      # SOTA RoVDraftGNNTransformer model & training pipeline
+│       ├── hpo_sota_optuna.py       # GPU-resident Optuna HPO engine (saves Top 5 trials)
+│       ├── predict_draft_cli.py     # CLI draft simulator & tournament scenario runner (--mode pick|ban)
+│       ├── build_training_dataset.py # Builds data/matches_training.json (2025+ filter, true pick order merge)
+│       ├── build_draft_stats.py     # Lane distribution & synergy/counter matrix builder
+│       ├── hero_releases.py         # Hero release dates for release-date masking
+│       ├── scrape_heroes.py         # Liquipedia 130-hero & skill scraper
+│       ├── scrape_matches.py        # Liquipedia pro tournament match scraper
+│       └── train_draft_model.py     # Baseline Deep Sets + MLP trainer
 ├── scripts/
+│   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts
+│   ├── export_onnx.py               # Exports the served PyTorch checkpoint to models/*.onnx + meta.npz
 │   ├── discover_mechanical_matchups.py # 130x130 3-stage duel sweep + counter-item flip generator -> data/mechanical_matchups_130x130.csv
 │   ├── fetch_hero_icons.py          # Square hero icons (rovmeta/Garena TH + Liquipedia overrides)
 │   ├── fetch_items.py               # Item catalog from rovmeta.com -> data/items.json
@@ -172,11 +194,21 @@ ROV/
 └── tests/
     ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,387 match mappings, and item catalog
     ├── test_model_pipeline.py       # Verifies SOTA checkpoint, masking, and predictor output
-    ├── test_api.py                  # Verifies FastAPI endpoints and the served frontend build
-    ├── test_combat_calculator.py    # Verifies mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel
+    ├── test_onnx_inference.py       # ONNX vs PyTorch inference parity
+    ├── test_api.py                  # FastAPI endpoints and the served frontend build
+    ├── test_billing.py              # Passes, Duo/Business groups, shared history, quotas
+    ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug
+    ├── test_perf_optimizations.py   # Pre-serialized endpoints, cache headers, consolidated queries
+    ├── test_inbox_game_plan.py      # Inbox, Game Plan & Coach Brief
+    ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked Pick Assistant scoring & telemetry
+    ├── test_combat_calculator.py    # Mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel
     ├── test_predictor_golden.py     # Pins predict() output on 72 replayed pro-game states (fixtures/predict_golden.json)
     ├── golden_scenarios.py          # The 4 pro games x 9 steps replayed by the golden test and regression-guard
     ├── test_rl_search.py            # DraftSearchState transitions & DraftMinimaxSearch lookahead (src/backend/search/draft_mcts.py)
+    ├── test_scrim_parity.py         # Python sample_analytics vs the TS snapshot (fixtures/scrim_parity_*.json); full lists kept
+    ├── test_deploy_prod.py          # scripts/deploy_prod.py: path filter, dry run, sparse check, SSH key, backup
+    ├── test_architecture_boundaries.py # backend never imports ml; prod image ships backend only
+    ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
     ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit)
     └── test_skills_sync.py          # Fails if .claude/skills/ drifts from .agents/skills/
 ```

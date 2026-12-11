@@ -17,7 +17,7 @@ Use this skill to autonomously test, verify, and audit the React 19 + Tailwind C
 
 ```bash
 # 1. Lint & build production bundle
-cd src/frontend && npm run lint && npm run build && cd ../..
+cd src/frontend && npm run lint && npm test && npm run build && cd ../..   # npm test = vitest + fast-check + TS scrim parity
 
 # 2. Static UI copy, AI-slop, i18n coverage & nowrap-menu audit
 python .agents/skills/frontend-e2e-inspector/scripts/audit_copy_i18n.py
@@ -82,7 +82,7 @@ When conducting live UI walkthroughs or checking layout regressions, use the **P
 2. **Item Card Page Ordering**: Multi-page items (Jungle/Support) must always start at Page 1 (`item_card_1.jpg`) as the top card view.
 3. **Hero Name Localization**: Thai canonical server names (`Mortos`, `Celica`, `Riktor`) are the display default.
 4. **WCAG 2.2 AA Contrast & Target Size**: Maintain `--color-dim: #7383a5` (`>= 4.5:1` on `panel-2`, `panel`, `bg`) and `--color-muted: #94a3c4`. Interactive buttons, links, and selects MUST be `>= 24x24px`.
-5. **No Native Dialogs & Portal Layering**: Never call `window.confirm()`, `window.alert()`, or `window.prompt()`. Use [`ConfirmDialog`](file:///C:/Users/chaya/Documents/Program/Project/ROV/frontend/src/components/ConfirmDialog.tsx) via `createPortal(..., document.body)` so blurred headers or chamfered modals never trap pointer events.
+5. **No Native Dialogs & Portal Layering**: Never call `window.confirm()`, `window.alert()`, or `window.prompt()`. Use [`ConfirmDialog`](file:///C:/Users/chaya/Documents/Program/Project/ROV/src/frontend/src/components/ConfirmDialog.tsx) via `createPortal(..., document.body)` so blurred headers or chamfered modals never trap pointer events.
 6. **Mobile Modal & Compact Card Discipline**: Never auto-focus text inputs on touch open; use unified scroll bodies on `< sm` (`max-h-[92dvh]`) so footers stay on screen; keep `< sm` `variant="compact"` hero slots portrait-only (`hidden sm:block` on text/gradient overlays).
 7. **Manual-Only Side Switching**: Never auto-swap `blueSideTeam` when recording winners, deleting games, switching series, or changing game numbers (`G1..G7`). Side swaps occur strictly via explicit user click on Swap Sides or when loading an existing historical game snapshot.
 8. **Anti-Slop Copy, i18n & Popover Wrapping**: Keep 1 language per label (no `ไทย (English)` pairs), sync all keys to `src/frontend/src/i18n/englishMessages.ts`, never split `<StableButtonLabel>` mid-sentence, never put `line-clamp-1` on multi-stat cards, always add `min-w-0` on scrolling grid items, and always set `whitespace-normal` + viewport-safe bounds on `role="menu"` / `top-full` popovers inside `whitespace-nowrap` toolbars.

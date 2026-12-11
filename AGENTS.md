@@ -32,7 +32,7 @@ Every AI agent (including fast models like `3.8flash`) MUST strictly obey these 
 3. **Locked SOTA Capacity**: Production architecture is locked to **`d_model = 256`, `num_layers = 1`, `nhead = 4`** (`head_dim = 64`, 2.47M params; sequence `<= 17` tokens, `>= 3` layers overfit). Edge CPU candidate is **`d_model = 128`, `num_layers = 1`, `nhead = 4`** (643K params).
 4. **ERAWAN HPC (`compute4` H100)**: Require `#SBATCH --partition=gpu-h100` and `#SBATCH --gres=gpu:1`. **NEVER** call `torch.compile()` (no `Python.h`). Always use `GPUTensorBatcher` + vectorized `evaluate_sota_model()` (zero `.item()` loops).
 5. **CLI Flag Naming (`predict_draft_cli.py`)**: Action flag is `--mode pick` or `--mode ban` (NOT `--action`).
-6. **Linting & Frontend Rules**: Autonomously run `ruff check --fix .` and `ruff format .` after Python edits; for `src/frontend/` changes follow scoped `src/frontend/AGENTS.md` and run `npm run lint && npm run build`.
+6. **Linting & Frontend Rules**: Autonomously run `ruff check --fix .` and `ruff format .` after Python edits; for `src/frontend/` changes follow scoped `src/frontend/AGENTS.md` and run `npm run lint && npm test && npm run build` (after `src/backend/schemas.py` changes also run `npm run gen:api`; after scrim-stat changes keep `tests/test_scrim_parity.py` green). The one-command gate is `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py` (same checks as CI).
 7. **Hero Canonical Names (Thai Server Default)**: Canonical default across `data/`, `models/`, `src/`, `src/frontend/` is Thai server naming (`Mortos`, `Celica`, `Riktor`, `Kaine`, `Stuart`, `Helen`). Aliases (`Arthur->Mortos`, `Brunhilda->Celica`, `Richter->Riktor`) normalize in `src/ml/scrape_matches.py` and `src/backend/predictor.py`. Regenerate icons only via `python scripts/fetch_hero_icons.py` (`src/frontend/public/hero_images.json`).
 8. **Combat Calculator (`src/backend/combat_calculator.py`)**: Mitigation is `600 / (600 + max(0, (def - flat_pierce) * (1 - pct_pierce)))`; only `ENCHANTMENT_EFFECTS` entries affect stats (never invent unverified values); base attack speed assumes `BASE_ATTACKS_PER_SEC = 1.0`.
 9. **Changelog, Production Log, WikiSkill & English Docs**:
@@ -49,7 +49,7 @@ Every AI agent (including fast models like `3.8flash`) MUST strictly obey these 
     - **Left (Blue)** reads L->R; **Right (Red)** reads R->L (mirrored). Pick order: `B1 | R1 R2 | B2 B3 | R3 | (bans) | R4 | B4 B5 | R5`.
     - Verify portraits against `src/frontend/public/avatars/` (`src/frontend/public/hero_images.json`); hero set must match Liquipedia (flag mismatches; safe elimination only if 4 slots certain & 1 hidden).
 12. **Skills Mirror & Metric Quoting**: Edit skills only in `.agents/skills/`, then mirror via `cp -r .agents/skills/. .claude/skills/` (`tests/test_skills_sync.py` enforces parity). End every skill with `**Related Skills**` (updating neighbors & Section 2 on additions). Always quote model metrics from `python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py`.
-13. **Curated Training Dataset (`data/matches_training.json`)**: `data/matches_draft_full.json` (4,387 games) is archival (2024–2026). **STRICTLY FORBIDDEN to train production on 2024 data**: All 817 games from 2024 are excluded due to legacy meta noise. `data/matches_training.json` is active, containing **3,570 games strictly from 2025–2026** (1,702 from 2025 + 1,868 from 2026, through Nov 7, 2026 AOG Winter Finals) with **52.3% True Pick Order coverage** (1,868 / 3,570 games = 100% of 2026 games, verified from broadcast screenshots) — auto-loaded by `src/ml/train_sota_model.py`. Regenerate only via `python src/ml/build_training_dataset.py --min-year 2025`.
+13. **Curated Training Dataset (`data/matches_training.json`)**: `data/matches_draft_full.json` (4,387 games) is archival (2024–2026). **STRICTLY FORBIDDEN to train production on 2024 data**: All 817 games from 2024 are excluded due to legacy meta noise. `data/matches_training.json` is active, containing **3,570 games strictly from 2025–2026** (1,702 from 2025 + 1,868 from 2026, through Dec 6, 2026 AIC) with **52.3% True Pick Order coverage** (1,868 / 3,570 games = 100% of 2026 games, verified from broadcast screenshots) — auto-loaded by `src/ml/train_sota_model.py`. Regenerate only via `python src/ml/build_training_dataset.py --min-year 2025`.
 14. **Hero/Skill/Item Data Provenance (In-Game Screenshots Ground Truth)**: Exact hero level scalings (`data/hero_level_stats.*`, `hero_status_lv1.json`, `hero_status_lv15.json`), skills (`data/hero_skills_full.json`, 534 skills), and items (`data/items.json`, 114 items) come directly from **owner-captured in-game screenshots** (`heroes/*/skill/` 566, `heroes/*/status/` 268, `item/*/` 159). External wikis (Liquipedia/Fandom) were only a rough EN skeleton and are outdated; **always tell the truth** that these numbers come from owner in-game screenshots, never web scrapers.
 15. **Billing, Owner Identity, Retired Controls, OAuth Secrets & VM Sparse-Checkout Lock**:
     - `minidraft.app` runs live PromptPay billing (`Pro`/`Duo`/`Business` — **STRICTLY use `Business` everywhere in UI, docs, and agent replies; never say `Team Pro`**, preserving `team_pro` only as the legacy SQLite/API enum) alongside a time-limited Free Pro promo (`free_pro_1796576400`, Dec 7, 2026). **Owner / Admin accounts are `@chayanin5392` (Admin) and `@golfdesu` (owner secondary/test account)** (do not mistake their test orders or feedback for external customers). **The `useLookahead` UI toggle was retired/removed** — never propose adjusting/moving a Lookahead button (see `.wikiskill/wiki/production_deployment_and_ui.md`).
@@ -70,11 +70,11 @@ Every AI agent (including fast models like `3.8flash`) MUST strictly obey these 
 | `docs/PRODUCTION_RELEASES.md` / `docs/releases/` / `docs/ARCHITECTURE_MAP.md` | Release period index; 14-day deploy/hotfix logs (newest entry = live state); full file map |
 | `.agents/skills/` (mirrored to `.claude/skills/`) | 11 skills: `rov-data-guardian`, `hpo-parsimony-selector`, `erawan-hpc-ops`, `rov-draft-serving`, `draft-screenshot-reader`, `security-audit`, `frontend-e2e-inspector`, `moba-meta-intel`, `regression-guard`, `arch-perf-auditor`, `full-stack-bugfix-optimizer` |
 | `.wikiskill/` | LLM Wiki (`wiki/INDEX.md`, `traces/`, `skills/scripts/`) |
-| `src/backend/` | Served code only: FastAPI (`api.py`, `db.py`, `schemas.py`, `config.py`), Predictor/MCTS (`predictor.py`, `search/draft_mcts.py`), Combat Engine (`combat_calculator.py`, `skill_mechanics.py`). Must not import `src/ml/` (enforced by `tests/test_architecture_boundaries.py`; the prod image ships without it) |
+| `src/backend/` | Served code only: FastAPI (`api.py`, `db.py`, `schemas.py`, `config.py`, `billing.py`, `sample_analytics.py`), Predictor/MCTS (`predictor.py`, `search/draft_mcts.py`), Combat Engine (`combat_calculator.py`, `skill_mechanics.py`). Must not import `src/ml/` (enforced by `tests/test_architecture_boundaries.py`; the prod image ships without it) |
 | `src/ml/` | Offline only: Trainer/HPO (`train_sota_model.py`, `hpo_sota_optuna.py`), dataset builders, scrapers, `predict_draft_cli.py` |
-| `src/frontend/` | React 19 + TS + Vite + Tailwind 4 UI (`DraftBoardView`, `components/lab/`, `meta_lab/`, `tierlist/`, OAuth/Accounts; `dist/`, `dist-prod/`) |
-| `data/` & `models/` & `configs/` & `best_params/` | 130 heroes, 534 skills, 114 items, 30 arcana, 33 enchantments, 4,352 pro games, 3,535 training games, `true_pick_order.json`, 130x130 matchups; served checkpoint, `selected_production_params.json`, HPO trials |
-| `scripts/` (`+ scripts/archive/`), `deploy/`, `Dockerfile`, `tests/` | Pipelines (`discover_mechanical_matchups.py`, `sync_metadata.py`, `simulate_draft_selfplay.py`), Docker/Caddy prod configs, Pytest suite |
+| `src/frontend/` | React 19 + TS + Vite + Tailwind 4 UI (`DraftBoardView`, `/analytics` in `ScrimDashboardView` + `components/scrim/`, OAuth/Accounts; `dist/`, `dist-prod/`); vitest + fast-check tests (`npm test`), generated OpenAPI types (`src/api/generated.ts`), `utils/storage.ts` as the only localStorage access |
+| `data/` & `models/` & `configs/` & `best_params/` | 130 heroes, 534 skills, 114 items, 30 arcana, 33 enchantments, 4,387 pro games, 3,570 training games, `true_pick_order.json`, 130x130 matchups; served checkpoint, `selected_production_params.json`, HPO trials |
+| `scripts/` (`+ scripts/archive/`), `deploy/`, `Dockerfile`, `tests/` | Pipelines (`discover_mechanical_matchups.py`, `sync_metadata.py`, `export_onnx.py`), release preflight (`deploy_prod.py`, dry run by default), Docker/Caddy prod configs, Pytest suite incl. repo guardrails (`test_repo_guardrails.py`), backend/ml boundary and TS/Python scrim parity |
 
 ---
 
@@ -86,6 +86,8 @@ pytest -v
 python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py
 python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py
 python .agents/skills/regression-guard/scripts/audit_regression_guard.py
+python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py   # one-command gate (add --fast while iterating)
+python scripts/deploy_prod.py --live <live commit>                             # release preflight dry run (no network)
 python .agents/skills/security-audit/scripts/audit_security.py
 python .agents/skills/arch-perf-auditor/scripts/audit_arch_perf.py
 python .agents/skills/moba-meta-intel/scripts/query_meta_intel.py --tier-list --top 25
@@ -99,7 +101,8 @@ python src/ml/train_sota_model.py --preset h100 --use-safest
 python src/ml/train_sota_model.py --preset h100 --top-rank 1
 
 # 3. Backend / Frontend servers & QA
-cd src/frontend && npm install && npm run lint && npm run build && cd ../..
+cd src/frontend && npm install && npm run lint && npm test && npm run build && cd ../..
+cd src/frontend && npm run gen:api && cd ../..          # after src/backend/schemas.py changes; CI fails on drift
 uvicorn src.backend.api:app --reload --port 8000     # http://localhost:8000
 cd src/frontend && npm run dev                   # http://localhost:3000 (hot reload)
 python .agents/skills/frontend-e2e-inspector/scripts/audit_copy_i18n.py

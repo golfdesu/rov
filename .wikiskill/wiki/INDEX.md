@@ -3,7 +3,7 @@
 Welcome to the **WikiSkill Knowledge Base** for **RoV Pro Draft Intelligence** (`golfdesu/rov`).
 Constructed under the 3-layer **WikiSkill** institutional memory architecture (*Google Research, arXiv:2608.27454*), this directory compiles verified system architecture, non-negotiable domain invariants, H100 HPO benchmarks, combat engine physics, and production deployment lessons into cross-linked markdown pages and automated gating scripts so AI agents never repeat solved mistakes.
 
-Use the [changelog index](../../CHANGELOG.md) for development history and the [production release index](../../docs/PRODUCTION_RELEASES.md) for deploys. Deploy and hotfix history lives in 14-day period files under [`docs/releases/`](../../docs/releases/); the newest entry is the live production state. VM facts and rules live in Section 6 of [`production_deployment_and_ui.md`](production_deployment_and_ui.md). The changelog points to 14-day work logs under `docs/changelog/`, from Sunday through the second Saturday in Bangkok time.
+For file locations use the [architecture map](../../docs/ARCHITECTURE_MAP.md); for user workflows, API routes and covering tests use the [feature map](../../docs/FEATURE_MAP.md). Use the [changelog index](../../CHANGELOG.md) for development history and the [production release index](../../docs/PRODUCTION_RELEASES.md) for deploys. Deploy and hotfix history lives in 14-day period files under [`docs/releases/`](../../docs/releases/); the newest entry is the live production state. VM facts and rules live in Section 6 of [`production_deployment_and_ui.md`](production_deployment_and_ui.md). The changelog points to 14-day work logs under `docs/changelog/`, from Sunday through the second Saturday in Bangkok time.
 
 ---
 
@@ -50,4 +50,7 @@ python .wikiskill/skills/scripts/validate_gating.py
 
 # 3. Always re-quote live model metrics from the HPO selector
 python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py
+
+# 4. One-command code gate (ruff, pytest, oxlint, vitest, build, bundle budget, OpenAPI drift, audits)
+python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py
 ```
