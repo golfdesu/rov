@@ -92,3 +92,13 @@ def test_online_backup_writes_to_unique_files(tmp_path):
         with closing(sqlite3.connect(backup)) as db:
             assert db.execute("SELECT game FROM recorded").fetchall() == [("g1",)]
     assert source.read_bytes() == original
+
+
+def test_ssh_uses_the_owner_vm_key(monkeypatch):
+    calls = []
+    monkeypatch.setattr(deploy_prod, "run", lambda *args: calls.append(args) or "")
+    deploy_prod.ssh("true")
+    args = calls[0]
+    assert args[:3] == ("ssh", "-i", str(deploy_prod.SSH_KEY))
+    assert deploy_prod.SSH_KEY.name == "rov-draft-vm_key.pem"
+    assert args[-2:] == (deploy_prod.VM, "true")

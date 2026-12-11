@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 VM = "azureuser@20.2.210.230"
+SSH_KEY = Path.home() / ".ssh" / "rov-draft-vm_key.pem"
 SITE = "https://minidraft.app"
 SPARSE_PATHS = (
     "/Dockerfile",
@@ -70,7 +71,7 @@ def run(*args: str) -> str:
 
 
 def ssh(command: str) -> str:
-    return run("ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", VM, command)
+    return run("ssh", "-i", str(SSH_KEY), "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", VM, command)
 
 
 def commit(ref: str) -> str:
