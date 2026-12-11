@@ -98,12 +98,12 @@ ROV/
 │   ├── src/
 │   │   ├── App.tsx                  # Auth portal, session refresh, inbox/announcements & app-level modals
 │   │   ├── Workspace.tsx            # Top navigation, promo badges & lazy tab routing (draft/practice/rank/analytics/profile/plans/admin)
-│   │   ├── appTabs.ts               # Tab/DraftToolModal types and visible tab list
+│   │   ├── appTabs.ts               # Tab/DraftToolModal types, visible tab list and initial tab from the URL
 │   │   ├── api/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from src/backend/schemas.py via `npm run gen:api` (do not edit)
 │   │   │   └── billing.ts, team.ts, ranked.ts, heroPools.ts, sampleAnalytics.ts # Endpoint clients
-│   │   ├── hooks/                   # useDraft (board state, /draft/session sync, /predict), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardShortcuts (board keyboard shortcuts), useHeroCatalog, useDraftTimer, useInbox
+│   │   ├── hooks/                   # useDraft (board state, /draft/session sync, /predict), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardShortcuts (board keyboard shortcuts), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useHeroCatalog, useDraftTimer, useInbox
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
