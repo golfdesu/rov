@@ -78,6 +78,12 @@ def test_local_only_files_are_gitignored():
 
 
 def test_source_file_line_budgets():
+    """New files stay under 1,500 lines; the listed legacy files may not grow silently.
+
+    When a change genuinely needs a listed file to grow, raise its number here in the same commit
+    and say why in the commit message, or split the file. Never compress or relocate code just to
+    stay under a limit. Data files (generated API types, the English message dictionary) are exempt.
+    """
     default_limit = 1500
     existing_limits = {
         "src/backend/api.py": 2861,
@@ -90,10 +96,9 @@ def test_source_file_line_budgets():
         "src/frontend/src/components/DraftBoardView.tsx": 2523,
         "src/frontend/src/components/DraftHistoryModal.tsx": 1941,
         "src/frontend/src/hooks/useDraft.ts": 2158,
-        "src/frontend/src/i18n/englishMessages.ts": 2417,
         "src/ml/train_sota_model.py": 2631,
     }
-    generated = "src/frontend/src/api/generated.ts"
+    exempt = {"src/frontend/src/api/generated.ts", "src/frontend/src/i18n/englishMessages.ts"}
     result = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "src/"],
         cwd=ROOT,
@@ -108,7 +113,7 @@ def test_source_file_line_budgets():
         if (
             path.suffix not in {".py", ".ts", ".tsx", ".css", ".js", ".jsx", ".mjs"}
             or rel.startswith("src/frontend/public/")
-            or rel == generated
+            or rel in exempt
             or not path.is_file()
         ):
             continue
@@ -116,4 +121,7 @@ def test_source_file_line_budgets():
         limit = existing_limits.get(rel, default_limit)
         if line_count > limit:
             failures.append(f"{rel}: {line_count} lines (limit {limit})")
-    assert not failures, "Split the file before it grows further:\n" + "\n".join(failures)
+    assert not failures, (
+        "Split the file, or raise its limit in this commit with a reason (never compress code to fit):\n"
+        + "\n".join(failures)
+    )

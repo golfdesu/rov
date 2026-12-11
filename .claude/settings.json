@@ -2,7 +2,8 @@
   "permissions": {
     "deny": [
       "Read(**/data/vod_analytics/**)",
-      "Edit(**/data/vod_analytics/**)"
+      "Edit(**/data/vod_analytics/**)",
+      "Read(**/src/frontend/src/api/generated.ts)"
     ]
   }
 }
