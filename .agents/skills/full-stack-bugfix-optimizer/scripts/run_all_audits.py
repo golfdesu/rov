@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 FRONTEND_DIR = ROOT / "src" / "frontend"
 DIST_ASSETS_DIR = FRONTEND_DIR / "dist" / "assets"
+GENERATED_API_TS = FRONTEND_DIR / "src" / "api" / "generated.ts"
 
 
 def _force_utf8_stdio() -> None:
@@ -70,13 +71,29 @@ def _check_entry_bundle_budget(max_entry_kb: float) -> tuple[bool, float, str]:
     return True, elapsed, f"Entry bundle {entry.name}: {size_kb:.2f} KiB <= {max_entry_kb:.1f} KiB"
 
 
+def _check_generated_api_types(npm: str) -> tuple[bool, float, str]:
+    """Regenerate the OpenAPI types and compare them with the working tree, then restore the file."""
+    start = time.perf_counter()
+    before = GENERATED_API_TS.read_bytes() if GENERATED_API_TS.exists() else None
+    ok, _elapsed, out = _run_step("gen:api", [npm, "run", "gen:api"], FRONTEND_DIR)
+    after = GENERATED_API_TS.read_bytes() if GENERATED_API_TS.exists() else None
+    if before is not None:
+        GENERATED_API_TS.write_bytes(before)
+    elapsed = time.perf_counter() - start
+    if not ok:
+        return False, elapsed, out
+    if before is None or after is None or before.replace(b"\r\n", b"\n") != after.replace(b"\r\n", b"\n"):
+        return False, elapsed, "src/frontend/src/api/generated.ts is stale: run `npm run gen:api` and commit it."
+    return True, elapsed, "generated.ts matches the backend OpenAPI schema."
+
+
 def main() -> int:
     _force_utf8_stdio()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--fast",
         action="store_true",
-        help="Run fast lint/build/bundle/i18n/preflight checks only (skip pytest, regression, and Playwright)",
+        help="Run fast lint/vitest/build/bundle/i18n/preflight checks only (skip pytest, OpenAPI drift, regression, Playwright)",
     )
     parser.add_argument(
         "--max-entry-kb",
@@ -93,6 +110,7 @@ def main() -> int:
         ("ruff check", ["ruff", "check", "."], ROOT),
         ("ruff format --check", ["ruff", "format", "--check", "."], ROOT),
         ("oxlint (frontend)", [npm, "run", "lint"], FRONTEND_DIR),
+        ("vitest + parity snapshot (frontend)", [npm, "test"], FRONTEND_DIR),
         ("vite build (frontend)", [npm, "run", "build"], FRONTEND_DIR),
     ]
 
@@ -130,6 +148,11 @@ def main() -> int:
             b_ok, b_elapsed, b_msg = _check_entry_bundle_budget(args.max_entry_kb)
             results.append(("entry bundle budget", b_ok, b_elapsed, b_msg))
             print(f"[{'PASS' if b_ok else 'FAIL'}] entry bundle budget — {b_msg}")
+
+    if not args.fast:
+        ok, elapsed, out = _check_generated_api_types(npm)
+        results.append(("OpenAPI types drift", ok, elapsed, out))
+        print(f"[{'PASS' if ok else 'FAIL'}] OpenAPI types drift ({elapsed:.1f}s)")
 
     for name, cmd, cwd in tail_checks:
         ok, elapsed, out = _run_step(name, cmd, cwd)
