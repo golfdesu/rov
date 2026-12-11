@@ -34,7 +34,8 @@ ROV/
 │       ├── moba-meta-intel/         # Esports tournament intelligence CLI (tier lists, flex picks, duo synergies)
 │       ├── regression-guard/        # Regression testing: 72 golden draft states & combat duel simulation stability
 │       ├── arch-perf-auditor/       # Architecture, complexity, SQLite query-plan, sync & ML leakage audit
-│       └── full-stack-bugfix-optimizer/ # One-command audit runner (scripts/run_all_audits.py, 16 checks) & bug-hunt loop
+│       ├── full-stack-bugfix-optimizer/ # One-command audit runner (scripts/run_all_audits.py) & bug-hunt loop
+│       └── docs-sync/               # Docs/skills/wiki drift audit (scripts/audit_docs_drift.py; tests/test_docs_drift.py)
 ├── .claude/
 │   ├── settings.json                # Tracked agent permissions: denies Read/Edit on data/vod_analytics/**
 │   └── skills/                      # Copy of .agents/skills/ for Claude Code (kept in sync by tests/test_skills_sync.py)
@@ -190,6 +191,16 @@ ROV/
 │   ├── sync_metadata.py             # SSOT dataset metadata generator & automatic documentation synchronizer
 │   ├── start_public_15d.ps1         # Launches production uvicorn + Cloudflare Tunnel (minidraft.app) with auto-restart
 │   ├── simulate_draft_selfplay.py   # 18-step AI vs AI self-play draft simulation
+│   ├── build_broadcast_templates.py # Hero card templates from verified pro draft screenshots
+│   ├── build_macro_knowledge.py     # configs/macro_knowledge.json from match durations, map rules & macro profiles
+│   ├── export_sample_package.py     # 2026 pro draft commercial sample package export
+│   ├── extract_minimap_rotations.py # Minimap 10-hero rotation tracker (paused experiment)
+│   ├── fetch_hero_cards.py          # Vertical hero portraits for the draft share card
+│   ├── fetch_hero_skills.py         # Skill icons & Thai descriptions (rovmeta.com, Liquipedia)
+│   ├── classify_items.py / make_item_groups.py # Item categories & screenshot groups -> scripts/item_categories.json, item_groups.json
+│   ├── crop_all_item_panels.py / crop_enchantments_circle.py # Crop item card panels & circular enchantment icons
+│   ├── merge_and_apply_items.py     # Merge extracted item cards into data/items.json (+ items_overrides.json)
+│   ├── update_lv15_status.py        # Apply level-15 status panels -> data/hero_status_lv15.json
 │   └── archive/                     # Archived one-off patch & migration scripts (21 scripts)
 └── tests/
     ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,387 match mappings, and item catalog
@@ -210,5 +221,6 @@ ROV/
     ├── test_architecture_boundaries.py # backend never imports ml; prod image ships backend only
     ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
     ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit)
+    ├── test_docs_drift.py           # Living docs match the repo (docs-sync: paths, links, counts, skill registry)
     └── test_skills_sync.py          # Fails if .claude/skills/ drifts from .agents/skills/
 ```

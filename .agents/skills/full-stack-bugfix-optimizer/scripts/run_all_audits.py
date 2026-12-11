@@ -93,7 +93,7 @@ def main() -> int:
     parser.add_argument(
         "--fast",
         action="store_true",
-        help="Run fast lint/vitest/build/bundle/i18n/preflight checks only (skip pytest, OpenAPI drift, regression, Playwright)",
+        help="Run fast lint/vitest/build/bundle/i18n/preflight/docs-drift checks only (skip pytest, OpenAPI drift, regression, Playwright)",
     )
     parser.add_argument(
         "--max-entry-kb",
@@ -117,6 +117,7 @@ def main() -> int:
     tail_checks: list[tuple[str, list[str], Path]] = [
         ("copy & i18n audit", [py, ".agents/skills/frontend-e2e-inspector/scripts/audit_copy_i18n.py"], ROOT),
         ("wikiskill preflight", [py, ".wikiskill/skills/scripts/preflight_check.py"], ROOT),
+        ("docs drift audit", [py, ".agents/skills/docs-sync/scripts/audit_docs_drift.py", "--no-subchecks"], ROOT),
     ]
     if not args.fast:
         tail_checks.extend(

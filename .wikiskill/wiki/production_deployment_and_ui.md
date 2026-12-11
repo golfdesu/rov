@@ -76,7 +76,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
      - Category: `Software as a service` (SaaS; avoid `Video Games` / `Virtual goods` MCCs).
      - Statement Descriptor / Shortened: `MINIDRAFT.APP` / `MINIDRAFT`; Support Contact Email + Website enabled; Fraud Protection set to **`Radar Lite (Included)`** (free — avoid per-transaction Radar Standard fees since only PromptPay is accepted).
      - **Payment Methods**: Confirm **PromptPay** is `Enabled` (`thb`). Keep **Adaptive Pricing** turned `Off` (additionally enforced per Checkout Session via `adaptive_pricing: {"enabled": False}` and `currency == "thb"` checks).
-     - **Branding**: Background `#070B14`, Accent `#F5C451`, Logo [`src/frontend/public/logo.png`](../../frontend/public/logo.png). Enable Store `Refund and return policy` only after a public `/terms` or `/refund` page is deployed.
+     - **Branding**: Background `#070B14`, Accent `#F5C451`, Logo [`src/frontend/public/logo.png`](../../src/frontend/public/logo.png). Enable Store `Refund and return policy` only after a public `/terms` or `/refund` page is deployed.
 2. **Restricted API Key & Workbench Webhook**:
    - **API Key**: `Developers -> API keys -> Create key -> Building your own integration -> Custom permissions -> Checkout Sessions: Write` only (`rk_live_<...>` or `sk_live_<...>`).
    - **Webhook (Stripe Workbench -> Webhooks -> Add destination)**:
@@ -157,7 +157,7 @@ What is deployed right now (commit, bundle, backup, model) is the newest entry i
 - `/models/sota_draft_gnn_transformer.onnx`, `/models/sota_draft_gnn_transformer.meta.npz`
 - `/data/heroes_130_summary.csv`, `/data/hero_draft_stats.csv`, `/data/hero_tier_overrides.json`, `/data/dataset_metadata.json`, `/data/matches_training.json`, `/data/heroes_130_full.json`, `/data/hero_level_stats.json`, `/data/hero_skills_full.json`, `/data/items.json`, `/data/arcana.json`, `/data/enchantments.json`, `/data/mechanical_matchups_130x130.csv`, `/data/counter_item_flips.csv`
 
-**One-time migration (pending until the first deploy after the 2026-12-11 `src/` restructure):** the VM still has the old 23-path list with `/src/**` and `/frontend/**`. Before that deploy's `git pull`, run `git sparse-checkout set --no-cone` with the 24 paths above, so `src/ml/` is not checked out and the stale `/frontend/**` pattern is gone. `scripts/deploy_prod.py` checks this.
+<!-- docs-sync: ignore (historical sparse list) -->**One-time migration (pending until the first deploy after the 2026-12-11 `src/` restructure):** the VM still has the old 23-path list with `/src/**` and `/frontend/**`. Before that deploy's `git pull`, run `git sparse-checkout set --no-cone` with the 24 paths above, so `src/ml/` is not checked out and the stale `/frontend/**` pattern is gone. `scripts/deploy_prod.py` checks this.
 
 From a local checkout, run `python scripts/deploy_prod.py --live <live-commit>` using the release ledger's current commit. It reviews the release diff offline and prints applicable migration, backup and release-log instructions. Use `--sparse-list <file>` to check a captured VM list offline. With separate owner authorization, `--ssh` reads the VM list, and `--ssh --post-deploy --bundle index-<hash>.js` additionally checks the public service and reads recent app logs after a manual release.
 

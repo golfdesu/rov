@@ -50,6 +50,7 @@ Operational runbooks for AI agents live in `.agents/skills/` (mirrored to `.clau
 | `hpo-parsimony-selector` | `python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py` (source of truth for model metrics) |
 | `erawan-hpc-ops` | SLURM / H100 training and HPO runbook |
 | `arch-perf-auditor` | `python .agents/skills/arch-perf-auditor/scripts/audit_arch_perf.py` |
+| `docs-sync` | `python .agents/skills/docs-sync/scripts/audit_docs_drift.py` (stale docs, skills and wiki) |
 | `full-stack-bugfix-optimizer` | `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py` (one-command gate, same checks as CI) |
 
 ---

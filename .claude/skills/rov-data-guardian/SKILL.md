@@ -95,6 +95,7 @@ Changing match data or stats changes predictor output, so `tests/test_predictor_
 
 ## 7. Related Skills
 
+- [`docs-sync`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/docs-sync/SKILL.md): Find docs, skills and wiki pages whose counts, paths or links drifted from the data and code.
 - [`draft-screenshot-reader`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/draft-screenshot-reader/SKILL.md): Read true chronological pick order from broadcast screenshots to extend `data/true_pick_order.json`.
 - [`moba-meta-intel`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/moba-meta-intel/SKILL.md): Query tournament meta intelligence, patch recency, and tier list overrides across all 4,387 games.
 - [`rov-draft-serving`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/rov-draft-serving/SKILL.md): Serve API and web UI, run CLI predictions, and verify golden test suites.

@@ -68,7 +68,7 @@ Every AI agent (including fast models like `3.8flash`) MUST strictly obey these 
 | `AGENTS.md` / `src/frontend/AGENTS.md` / `DESIGN.md` | Root and scoped agent rules, UI design spec |
 | `CHANGELOG.md` / `docs/changelog/` | Changelog index and 14-day work logs |
 | `docs/PRODUCTION_RELEASES.md` / `docs/releases/` / `docs/ARCHITECTURE_MAP.md` | Release period index; 14-day deploy/hotfix logs (newest entry = live state); full file map |
-| `.agents/skills/` (mirrored to `.claude/skills/`) | 11 skills: `rov-data-guardian`, `hpo-parsimony-selector`, `erawan-hpc-ops`, `rov-draft-serving`, `draft-screenshot-reader`, `security-audit`, `frontend-e2e-inspector`, `moba-meta-intel`, `regression-guard`, `arch-perf-auditor`, `full-stack-bugfix-optimizer` |
+| `.agents/skills/` (mirrored to `.claude/skills/`) | 12 skills: `rov-data-guardian`, `hpo-parsimony-selector`, `erawan-hpc-ops`, `rov-draft-serving`, `draft-screenshot-reader`, `security-audit`, `frontend-e2e-inspector`, `moba-meta-intel`, `regression-guard`, `arch-perf-auditor`, `full-stack-bugfix-optimizer`, `docs-sync` (run it after refactors or when docs look stale) |
 | `.wikiskill/` | LLM Wiki (`wiki/INDEX.md`, `traces/`, `skills/scripts/`) |
 | `src/backend/` | Served code only: FastAPI (`api.py`, `db.py`, `schemas.py`, `config.py`, `billing.py`, `sample_analytics.py`), Predictor/MCTS (`predictor.py`, `search/draft_mcts.py`), Combat Engine (`combat_calculator.py`, `skill_mechanics.py`). Must not import `src/ml/` (enforced by `tests/test_architecture_boundaries.py`; the prod image ships without it) |
 | `src/ml/` | Offline only: Trainer/HPO (`train_sota_model.py`, `hpo_sota_optuna.py`), dataset builders, scrapers, `predict_draft_cli.py` |
@@ -87,6 +87,7 @@ python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py
 python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py
 python .agents/skills/regression-guard/scripts/audit_regression_guard.py
 python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py   # one-command gate (add --fast while iterating)
+python .agents/skills/docs-sync/scripts/audit_docs_drift.py                    # stale docs/skills/wiki (paths, links, counts, skill registry)
 python scripts/deploy_prod.py --live <live commit>                             # release preflight dry run (no network)
 python .agents/skills/security-audit/scripts/audit_security.py
 python .agents/skills/arch-perf-auditor/scripts/audit_arch_perf.py

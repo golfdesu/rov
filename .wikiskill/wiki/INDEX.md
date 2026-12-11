@@ -51,6 +51,9 @@ python .wikiskill/skills/scripts/validate_gating.py
 # 3. Always re-quote live model metrics from the HPO selector
 python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py
 
-# 4. One-command code gate (ruff, pytest, oxlint, vitest, build, bundle budget, OpenAPI drift, audits)
+# 4. Stale docs, skills and wiki (docs-sync skill)
+python .agents/skills/docs-sync/scripts/audit_docs_drift.py
+
+# 5. One-command code gate (ruff, pytest, oxlint, vitest, build, bundle budget, OpenAPI drift, audits)
 python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py
 ```

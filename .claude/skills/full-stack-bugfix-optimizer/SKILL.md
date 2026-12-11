@@ -21,7 +21,7 @@ What this checks automatically:
 - **Python Quality & Tests:** `ruff check .`, `ruff format --check .`, `pytest -q --tb=short`
 - **Frontend Quality & Entry Budget:** `oxlint`, `npm test` (vitest + fast-check property tests and the TS side of the scrim parity snapshot `tests/fixtures/scrim_parity_expected.json`; a mismatch fails, refresh intentionally with `npm run gen:scrim-parity`), `vite build`, entry chunk `src/frontend/dist/assets/index-*.js <= 260 kB` (catches accidental bundling of heavy libs like `posthog-js` or `onnxruntime` into the initial page load)
 - **API Contract (full mode):** regenerates `src/frontend/src/api/generated.ts` via `npm run gen:api` and fails if it differs from the working tree (the file is restored afterwards), mirroring the CI drift check.
-- **Domain Audits:** `audit_copy_i18n.py`, `audit_security.py`, `audit_arch_perf.py`, `audit_regression_guard.py`, `audit_rov_data.py`, `inspect_frontend_e2e.py`, `audit_ux_ui.py` (including `375x667` mobile overflow & TH/EN `/analytics` clipping), and `.wikiskill/skills/scripts/preflight_check.py`.
+- **Domain Audits:** `audit_copy_i18n.py`, `audit_security.py`, `audit_arch_perf.py`, `audit_regression_guard.py`, `audit_rov_data.py`, `inspect_frontend_e2e.py`, `audit_ux_ui.py` (including `375x667` mobile overflow & TH/EN `/analytics` clipping), `.wikiskill/skills/scripts/preflight_check.py`, and the `docs-sync` drift audit (`audit_docs_drift.py`).
 
 ---
 
@@ -69,4 +69,4 @@ Backend changes to `src/backend/sample_analytics.py` must keep `tests/test_scrim
 
 Require **100% PASS** across every check before reporting completion, and summarize fixed bugs, optimizations (with exact measured before/after metrics), and verified checks with clickable file links.
 
-**Related Skills**: `arch-perf-auditor`, `security-audit`, `frontend-e2e-inspector`, `regression-guard`, `rov-data-guardian`, `rov-draft-serving`
+**Related Skills**: `docs-sync`, `arch-perf-auditor`, `security-audit`, `frontend-e2e-inspector`, `regression-guard`, `rov-data-guardian`, `rov-draft-serving`
