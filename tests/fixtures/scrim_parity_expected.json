@@ -1,0 +1,642 @@
+{
+  "allTeams": {
+    "total": 8,
+    "seriesCount": 3,
+    "decided": 7,
+    "blueWins": 4,
+    "redWins": 3,
+    "blueCi": [
+      25.04542304090258,
+      84.17830777373732
+    ],
+    "effectiveHeroPool": 9.999999999999998,
+    "byGameNum": {
+      "1": {
+        "total": 3,
+        "decided": 3,
+        "blueWins": 2,
+        "redWins": 1
+      },
+      "2": {
+        "total": 2,
+        "decided": 2,
+        "blueWins": 1,
+        "redWins": 1
+      },
+      "3": {
+        "total": 1,
+        "decided": 0,
+        "blueWins": 0,
+        "redWins": 0
+      },
+      "4": {
+        "total": 1,
+        "decided": 1,
+        "blueWins": 1,
+        "redWins": 0
+      },
+      "5": {
+        "total": 1,
+        "decided": 1,
+        "blueWins": 0,
+        "redWins": 1
+      }
+    },
+    "teamRows": [
+      {
+        "team": "Falcons",
+        "games": 7,
+        "seriesCount": 2,
+        "wins": 4,
+        "losses": 2,
+        "decided": 6,
+        "blueWins": 2,
+        "blueDecided": 3,
+        "redWins": 2,
+        "redDecided": 3,
+        "ci": [
+          29.998832134152863,
+          90.3230667440783
+        ]
+      },
+      {
+        "team": "Herons",
+        "games": 4,
+        "seriesCount": 2,
+        "wins": 2,
+        "losses": 1,
+        "decided": 3,
+        "blueWins": 1,
+        "blueDecided": 1,
+        "redWins": 1,
+        "redDecided": 2,
+        "ci": [
+          20.76549551264879,
+          93.85096847238394
+        ]
+      },
+      {
+        "team": "Owls",
+        "games": 5,
+        "seriesCount": 2,
+        "wins": 1,
+        "losses": 4,
+        "decided": 5,
+        "blueWins": 1,
+        "blueDecided": 3,
+        "redWins": 0,
+        "redDecided": 2,
+        "ci": [
+          3.6223160969787447,
+          62.44717358814613
+        ]
+      }
+    ]
+  },
+  "teamScopes": {
+    "ALL": {
+      "total": 7,
+      "seriesCount": 2,
+      "wins": 4,
+      "losses": 2,
+      "overallCi": [
+        29.998832134152863,
+        90.3230667440783
+      ],
+      "blueDecided": 3,
+      "redDecided": 3,
+      "teamPrior": 0.6666666666666666,
+      "uniqueHeroCount": 10,
+      "effectiveHeroPool": 9.898131650262593,
+      "poolEvennessPct": 98.98131650262594,
+      "byGameNum": {
+        "1": {
+          "total": 2,
+          "wins": 1,
+          "decided": 2,
+          "ci": [
+            9.452865480086615,
+            90.54713451991339
+          ]
+        },
+        "2": {
+          "total": 2,
+          "wins": 1,
+          "decided": 2,
+          "ci": [
+            9.452865480086615,
+            90.54713451991339
+          ]
+        },
+        "3": {
+          "total": 1,
+          "wins": 0,
+          "decided": 0,
+          "ci": null
+        },
+        "4": {
+          "total": 1,
+          "wins": 1,
+          "decided": 1,
+          "ci": [
+            20.654329147389294,
+            100
+          ]
+        },
+        "5": {
+          "total": 1,
+          "wins": 1,
+          "decided": 1,
+          "ci": [
+            20.654329147389294,
+            100
+          ]
+        }
+      },
+      "fatigueSlopePctPerGame": 14.814814814814815,
+      "ewmaCurrentPct": 59.678349479166656,
+      "seriesWinProb": {
+        "bo5Pct": 79.01234567901234,
+        "bo7Pct": 82.67032464563327,
+        "bo5StartBluePct": 79.01234567901234,
+        "bo5StartRedPct": 79.01234567901234
+      },
+      "bansByUs": [
+        {
+          "hero": "K",
+          "total": 4,
+          "p1": 4,
+          "p2": 0
+        },
+        {
+          "hero": "L",
+          "total": 4,
+          "p1": 4,
+          "p2": 0
+        },
+        {
+          "hero": "M",
+          "total": 4,
+          "p1": 0,
+          "p2": 4
+        },
+        {
+          "hero": "N",
+          "total": 4,
+          "p1": 0,
+          "p2": 4
+        },
+        {
+          "hero": "O",
+          "total": 3,
+          "p1": 3,
+          "p2": 0
+        },
+        {
+          "hero": "P",
+          "total": 3,
+          "p1": 3,
+          "p2": 0
+        },
+        {
+          "hero": "Q",
+          "total": 3,
+          "p1": 0,
+          "p2": 3
+        },
+        {
+          "hero": "R",
+          "total": 3,
+          "p1": 0,
+          "p2": 3
+        }
+      ]
+    },
+    "Owls": {
+      "total": 4,
+      "seriesCount": 1,
+      "wins": 4,
+      "losses": 0,
+      "overallCi": [
+        51.009997959600085,
+        100
+      ],
+      "blueDecided": 2,
+      "redDecided": 2,
+      "teamPrior": 0.85,
+      "uniqueHeroCount": 10,
+      "effectiveHeroPool": 9.999999999999998,
+      "poolEvennessPct": 99.99999999999997,
+      "byGameNum": {
+        "1": {
+          "total": 1,
+          "wins": 1,
+          "decided": 1,
+          "ci": [
+            20.654329147389294,
+            100
+          ]
+        },
+        "2": {
+          "total": 1,
+          "wins": 1,
+          "decided": 1,
+          "ci": [
+            20.654329147389294,
+            100
+          ]
+        },
+        "4": {
+          "total": 1,
+          "wins": 1,
+          "decided": 1,
+          "ci": [
+            20.654329147389294,
+            100
+          ]
+        },
+        "5": {
+          "total": 1,
+          "wins": 1,
+          "decided": 1,
+          "ci": [
+            20.654329147389294,
+            100
+          ]
+        }
+      },
+      "fatigueSlopePctPerGame": null,
+      "ewmaCurrentPct": 92.16990625,
+      "seriesWinProb": {
+        "bo5Pct": 98.80563067626954,
+        "bo7Pct": 99.57700353708267,
+        "bo5StartBluePct": 98.80563067626954,
+        "bo5StartRedPct": 98.80563067626954
+      },
+      "bansByUs": [
+        {
+          "hero": "K",
+          "total": 2,
+          "p1": 2,
+          "p2": 0
+        },
+        {
+          "hero": "L",
+          "total": 2,
+          "p1": 2,
+          "p2": 0
+        },
+        {
+          "hero": "M",
+          "total": 2,
+          "p1": 0,
+          "p2": 2
+        },
+        {
+          "hero": "N",
+          "total": 2,
+          "p1": 0,
+          "p2": 2
+        },
+        {
+          "hero": "O",
+          "total": 2,
+          "p1": 2,
+          "p2": 0
+        },
+        {
+          "hero": "P",
+          "total": 2,
+          "p1": 2,
+          "p2": 0
+        },
+        {
+          "hero": "Q",
+          "total": 2,
+          "p1": 0,
+          "p2": 2
+        },
+        {
+          "hero": "R",
+          "total": 2,
+          "p1": 0,
+          "p2": 2
+        }
+      ]
+    },
+    "Unknown": {
+      "total": 0,
+      "seriesCount": 0,
+      "wins": 0,
+      "losses": 0,
+      "overallCi": null,
+      "blueDecided": 0,
+      "redDecided": 0,
+      "teamPrior": 0.5,
+      "uniqueHeroCount": 0,
+      "effectiveHeroPool": 0,
+      "poolEvennessPct": 0,
+      "byGameNum": {},
+      "fatigueSlopePctPerGame": null,
+      "ewmaCurrentPct": null,
+      "seriesWinProb": null,
+      "bansByUs": []
+    }
+  },
+  "advancedScopes": {
+    "allTeams": {
+      "totalPerspectives": 16,
+      "positionalPools": [
+        {
+          "lane": "DS_Lane",
+          "totalPicks": 14,
+          "uniqueHeroes": 4,
+          "effectivePool": 3.6379370233063466,
+          "evennessPct": 90.94842558265867,
+          "topHeroSharePct": 35.714285714285715,
+          "squeezeRisk": "medium"
+        },
+        {
+          "lane": "Jungle",
+          "totalPicks": 14,
+          "uniqueHeroes": 4,
+          "effectivePool": 3.6379370233063466,
+          "evennessPct": 90.94842558265867,
+          "topHeroSharePct": 35.714285714285715,
+          "squeezeRisk": "medium"
+        },
+        {
+          "lane": "Mid",
+          "totalPicks": 14,
+          "uniqueHeroes": 2,
+          "effectivePool": 2,
+          "evennessPct": 100,
+          "topHeroSharePct": 50,
+          "squeezeRisk": "high"
+        },
+        {
+          "lane": "Dragon_Lane",
+          "totalPicks": 14,
+          "uniqueHeroes": 2,
+          "effectivePool": 2,
+          "evennessPct": 100,
+          "topHeroSharePct": 50,
+          "squeezeRisk": "high"
+        },
+        {
+          "lane": "Roam",
+          "totalPicks": 14,
+          "uniqueHeroes": 2,
+          "effectivePool": 2,
+          "evennessPct": 100,
+          "topHeroSharePct": 50,
+          "squeezeRisk": "high"
+        }
+      ],
+      "draftSlots": [
+        {
+          "slot": "B1",
+          "side": "blue",
+          "phase": 1,
+          "games": 8,
+          "wins": 4,
+          "losses": 3,
+          "decided": 7,
+          "wrPct": 57.14285714285714
+        },
+        {
+          "slot": "R1-2",
+          "side": "red",
+          "phase": 1,
+          "games": 8,
+          "wins": 3,
+          "losses": 4,
+          "decided": 7,
+          "wrPct": 42.857142857142854
+        },
+        {
+          "slot": "B2-3",
+          "side": "blue",
+          "phase": 1,
+          "games": 8,
+          "wins": 4,
+          "losses": 3,
+          "decided": 7,
+          "wrPct": 57.14285714285714
+        },
+        {
+          "slot": "R3",
+          "side": "red",
+          "phase": 1,
+          "games": 8,
+          "wins": 3,
+          "losses": 4,
+          "decided": 7,
+          "wrPct": 42.857142857142854
+        },
+        {
+          "slot": "R4",
+          "side": "red",
+          "phase": 2,
+          "games": 8,
+          "wins": 3,
+          "losses": 4,
+          "decided": 7,
+          "wrPct": 42.857142857142854
+        },
+        {
+          "slot": "B4-5",
+          "side": "blue",
+          "phase": 2,
+          "games": 8,
+          "wins": 4,
+          "losses": 3,
+          "decided": 7,
+          "wrPct": 57.14285714285714
+        },
+        {
+          "slot": "R5",
+          "side": "red",
+          "phase": 2,
+          "games": 8,
+          "wins": 3,
+          "losses": 4,
+          "decided": 7,
+          "wrPct": 42.857142857142854
+        }
+      ],
+      "compSummary": {
+        "uniqueOpeningCount": 6,
+        "openingDiversityPct": 99.99999999999997,
+        "openingEntropyLabel": "unpredictable",
+        "archetypeStats": [
+          {
+            "key": "frontline_teamfight",
+            "games": 8,
+            "wins": 4,
+            "losses": 3,
+            "decided": 7,
+            "sharePct": 50,
+            "wrPct": 57.14285714285714
+          },
+          {
+            "key": "balanced",
+            "games": 8,
+            "wins": 3,
+            "losses": 4,
+            "decided": 7,
+            "sharePct": 50,
+            "wrPct": 42.857142857142854
+          }
+        ]
+      }
+    },
+    "Falcons": {
+      "totalPerspectives": 7,
+      "positionalPools": [
+        {
+          "lane": "DS_Lane",
+          "totalPicks": 6,
+          "uniqueHeroes": 4,
+          "effectivePool": 3.779763149684619,
+          "evennessPct": 94.49407874211548,
+          "topHeroSharePct": 33.33333333333333,
+          "squeezeRisk": "medium"
+        },
+        {
+          "lane": "Jungle",
+          "totalPicks": 6,
+          "uniqueHeroes": 4,
+          "effectivePool": 3.779763149684619,
+          "evennessPct": 94.49407874211548,
+          "topHeroSharePct": 33.33333333333333,
+          "squeezeRisk": "medium"
+        },
+        {
+          "lane": "Mid",
+          "totalPicks": 6,
+          "uniqueHeroes": 2,
+          "effectivePool": 2,
+          "evennessPct": 100,
+          "topHeroSharePct": 50,
+          "squeezeRisk": "high"
+        },
+        {
+          "lane": "Dragon_Lane",
+          "totalPicks": 6,
+          "uniqueHeroes": 2,
+          "effectivePool": 2,
+          "evennessPct": 100,
+          "topHeroSharePct": 50,
+          "squeezeRisk": "high"
+        },
+        {
+          "lane": "Roam",
+          "totalPicks": 6,
+          "uniqueHeroes": 2,
+          "effectivePool": 2,
+          "evennessPct": 100,
+          "topHeroSharePct": 50,
+          "squeezeRisk": "high"
+        }
+      ],
+      "draftSlots": [
+        {
+          "slot": "B1",
+          "side": "blue",
+          "phase": 1,
+          "games": 4,
+          "wins": 2,
+          "losses": 1,
+          "decided": 3,
+          "wrPct": 66.66666666666666
+        },
+        {
+          "slot": "R1-2",
+          "side": "red",
+          "phase": 1,
+          "games": 3,
+          "wins": 2,
+          "losses": 1,
+          "decided": 3,
+          "wrPct": 66.66666666666666
+        },
+        {
+          "slot": "B2-3",
+          "side": "blue",
+          "phase": 1,
+          "games": 4,
+          "wins": 2,
+          "losses": 1,
+          "decided": 3,
+          "wrPct": 66.66666666666666
+        },
+        {
+          "slot": "R3",
+          "side": "red",
+          "phase": 1,
+          "games": 3,
+          "wins": 2,
+          "losses": 1,
+          "decided": 3,
+          "wrPct": 66.66666666666666
+        },
+        {
+          "slot": "R4",
+          "side": "red",
+          "phase": 2,
+          "games": 3,
+          "wins": 2,
+          "losses": 1,
+          "decided": 3,
+          "wrPct": 66.66666666666666
+        },
+        {
+          "slot": "B4-5",
+          "side": "blue",
+          "phase": 2,
+          "games": 4,
+          "wins": 2,
+          "losses": 1,
+          "decided": 3,
+          "wrPct": 66.66666666666666
+        },
+        {
+          "slot": "R5",
+          "side": "red",
+          "phase": 2,
+          "games": 3,
+          "wins": 2,
+          "losses": 1,
+          "decided": 3,
+          "wrPct": 66.66666666666666
+        }
+      ],
+      "compSummary": {
+        "uniqueOpeningCount": 6,
+        "openingDiversityPct": 98.98131650262592,
+        "openingEntropyLabel": "unpredictable",
+        "archetypeStats": [
+          {
+            "key": "frontline_teamfight",
+            "games": 4,
+            "wins": 2,
+            "losses": 1,
+            "decided": 3,
+            "sharePct": 57.14285714285714,
+            "wrPct": 66.66666666666666
+          },
+          {
+            "key": "balanced",
+            "games": 3,
+            "wins": 2,
+            "losses": 1,
+            "decided": 3,
+            "sharePct": 42.857142857142854,
+            "wrPct": 66.66666666666666
+          }
+        ]
+      }
+    }
+  }
+}

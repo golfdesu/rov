@@ -43,6 +43,7 @@ jobs:
           npm ci
           npm run lint
           npm test
+          git diff --exit-code -- ../../tests/fixtures/scrim_parity_expected.json
           npm run build
           VITE_DRAFT_ONLY=true VITE_OUT_DIR=dist-prod npm run build
         env:
