@@ -96,7 +96,9 @@ ROV/
 │   ├── vite.config.ts               # Dev proxy & VITE_DRAFT_ONLY production asset pruning
 │   ├── scripts/gen-api.mjs          # Dumps FastAPI OpenAPI -> src/api/generated.ts (openapi-typescript; CI drift check)
 │   ├── src/
-│   │   ├── App.tsx                  # Auth portal, workspace routing, session refresh & error boundary
+│   │   ├── App.tsx                  # Auth portal, session refresh, inbox/announcements & app-level modals
+│   │   ├── Workspace.tsx            # Top navigation, promo badges & lazy tab routing (draft/practice/rank/analytics/profile/plans/admin)
+│   │   ├── appTabs.ts               # Tab/DraftToolModal types and visible tab list
 │   │   ├── api/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from src/backend/schemas.py via `npm run gen:api` (do not edit)
@@ -107,6 +109,7 @@ ROV/
 │   │   ├── utils/
 │   │   │   ├── draft.ts             # Pure draftReducer, flex-lane bipartite matcher, Global Ban helpers & payload builder
 │   │   │   ├── draftSession.ts      # Draft imports, session normalization, guest migration and saved snapshots
+│   │   │   ├── appStorage.ts        # Guest/account draft storage, announcement state, OAuth error copy & auth sync
 │   │   │   ├── storage.ts           # browserStorage: the only allowed localStorage access (oxlint enforced)
 │   │   │   ├── scrimStats.ts        # Scrim analytics core (W/L, side, CI, Bayesian hero rates, EWMA form)
 │   │   │   ├── scrimAdvancedStats.ts # Lane pools, draft slots, flex, comps, period diff (mirrored by src/backend/sample_analytics.py)

@@ -34,7 +34,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
    - **Mobile Sub-Header (`< 640px`)**: Fits in a single `39px` row (`BoX <select>`, `G1/7`, `BLUE/RED`, icon-first `>= 28px` buttons) with zero horizontal overflow.
    - **Visual Icon Distinction**: `"เริ่มรอบใหม่"` (new series) uses solid gold `PlusCircle`; current-game `RESET` uses red `RotateCcw`.
    - **Active round lifecycle**: Bo1, Bo3, Bo5, and Bo7 use browser-local draft state and round metadata for progression, side selection, Global Bans, and previous win estimates. `practice_started` and `practice_completed_18` measure actual play. Completion deduplication accepts older saved signatures. The app no longer creates or synchronizes a Practice history list. The legacy `/draft/practice-history` API and `user_practice_histories` table remain for compatibility.
-4. **Assistant Toggle & Unified Drawer (`App.tsx`, `MobileNavDrawer.tsx`)**:
+4. **Assistant Toggle & Unified Drawer (`Workspace.tsx`, `MobileNavDrawer.tsx`)**:
    - Turning **`ตัวช่วย` (`Assistant`)** OFF skips `/predict` requests and shows Draft Progress in the center bar.
    - `≡` slide-out menu drawer renders across all viewports (`LanguageSwitch`, `Stats`, `Feedback`, `Donate`, `Logout`).
 5. **Owner Analytics Dashboard (`/admin`, `AdminDashboardView.tsx`, `src/backend/analytics.py`)**:

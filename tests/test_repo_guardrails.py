@@ -91,7 +91,6 @@ def test_source_file_line_budgets():
         "src/backend/db.py": 4191,
         "src/backend/predictor.py": 1896,
         "src/backend/sample_analytics.py": 1640,
-        "src/frontend/src/App.tsx": 1536,
         "src/ml/train_sota_model.py": 2631,
     }
     exempt = {"src/frontend/src/api/generated.ts", "src/frontend/src/i18n/englishMessages.ts"}
