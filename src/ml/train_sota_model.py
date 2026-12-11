@@ -205,7 +205,7 @@ def main():
                         f"Val={chosen.get('val_loss')}, Gap={chosen.get('overfit_gap')}): {tuned}",
                         flush=True,
                     )
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"Warning: could not read {top5_file}: {e}", flush=True)
     elif best_params_file.exists():
         try:
@@ -223,7 +223,7 @@ def main():
                 else:
                     tuned = bp_data.get("best_params", {})
                     print(f"Loaded tuned hyperparameters from {best_params_file.name}: {tuned}", flush=True)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"Warning: could not read {best_params_file}: {e}", flush=True)
 
     if args.preset == "h100":
@@ -772,7 +772,7 @@ def main():
                 mlflow.log_artifact(str(out_model_path))
             mlflow.end_run()
             print("MLflow: Logged final SOTA training run and checkpoint artifact", flush=True)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"Warning: MLflow finalize error: {e}", flush=True)
 
 

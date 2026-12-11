@@ -288,8 +288,7 @@ def format_aog_filename(series_id, game_num, blue_team, red_team):
         day = 24 if s_idx <= 938 else 25
 
     fname = f"2026_w{week}_d{day}_m{match_num}_g{game_num}_win_aog_{t1_code}_vs_{t2_code}.png"
-    rel_path = f"2026_aog_winter/week{week}/{fname}"
-    return rel_path
+    return f"2026_aog_winter/week{week}/{fname}"
 
 
 def format_dest_path(league, series_id, game_num, blue_team, red_team, intl_schedule):
@@ -456,7 +455,7 @@ def process_screenshots(input_files, dry_run=False, league="aog", input_dir: Pat
             from scripts.sync_metadata import sync_metadata
 
             sync_metadata(quiet=False)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"[WARN] Failed to auto-sync dataset metadata: {e}")
     elif dry_run:
         print(f"\n[Dry Run] Matched {len(new_entries)} games via global Hungarian assignment.")

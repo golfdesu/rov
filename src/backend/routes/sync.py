@@ -46,7 +46,7 @@ def get_draft_session(
         try:
             state = DraftSessionStateSchema.model_validate(raw_user_state)
             return state.model_copy(update={"engine": "sota"})
-        except Exception:
+        except Exception:  # noqa: BLE001
             return DraftSessionStateSchema()
 
     if config.is_production:
@@ -60,7 +60,7 @@ def get_draft_session(
             raw = json.loads(session_path.read_text(encoding="utf-8"))
             state = DraftSessionStateSchema.model_validate(raw)
             return state.model_copy(update={"engine": "sota"})
-        except Exception:
+        except Exception:  # noqa: BLE001
             return DraftSessionStateSchema()
 
 
@@ -141,7 +141,7 @@ def get_practice_history(
         return PracticeHistorySyncSchema()
     try:
         return PracticeHistorySyncSchema.model_validate(raw)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return PracticeHistorySyncSchema()
 
 
@@ -212,7 +212,7 @@ def get_combat_builds(
         return CombatBuildsSyncSchema()
     try:
         return CombatBuildsSyncSchema.model_validate(raw)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return CombatBuildsSyncSchema()
 
 

@@ -746,16 +746,15 @@ def _normalize_referer_host(host: str) -> str:
     clean = host.strip().lower()
     if not clean:
         return "Direct / แอปแชต"
-    if clean == "facebook.com" or clean.endswith(".facebook.com") or clean == "fb.com" or clean.endswith(".fb.com"):
+    if clean == "facebook.com" or clean.endswith((".facebook.com", ".fb.com")) or clean == "fb.com":
         return "Facebook"
     if clean == "accounts.google.com":
         return "Google OAuth"
     if (
         clean == "com.google.android.googlequicksearchbox"
         or clean == "google.com"
-        or clean.endswith(".google.com")
+        or clean.endswith((".google.com", ".google.co.th"))
         or clean == "google.co.th"
-        or clean.endswith(".google.co.th")
     ):
         return "Google Search"
     if clean == "instagram.com" or clean.endswith(".instagram.com"):
@@ -880,7 +879,7 @@ def _fetch_cloudflare_stats_live() -> dict[str, object] | None:
             _cf_stats_cache["at"] = time.monotonic()
             _cf_stats_cache["data"] = result
         return result
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
 
@@ -938,7 +937,7 @@ if _manifest_path.exists():
     try:
         _raw_manifest = json.loads(_manifest_path.read_text(encoding="utf-8"))
         _manifest_items_cache = _raw_manifest.get("items", {})
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         logger.warning("Failed to load screenshots_manifest.json for items: %s", exc)
 
 

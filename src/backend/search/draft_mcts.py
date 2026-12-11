@@ -226,7 +226,7 @@ class OnnxDraftModel:
 
     def run_arrays(self, arrays: tuple[np.ndarray, ...]) -> tuple[np.ndarray, np.ndarray]:
         """Run one batched ONNX Runtime forward pass using numpy arrays from encode_batch()."""
-        inputs = {name: arr for name, arr in zip(self.input_names, arrays[: len(self.input_names)], strict=True)}
+        inputs = dict(zip(self.input_names, arrays[: len(self.input_names)], strict=True))
         logits, win_logits = self.session.run(ONNX_OUTPUT_NAMES, inputs)
         return logits, win_logits
 
@@ -323,10 +323,10 @@ class DraftSearchState:
             # When banning, unavailable heroes are those the opponent cannot pick anyway
             opp_gb = set(self.red_global_bans) if self.acting_side == 0 else set(self.blue_global_bans)
             return base | opp_gb
-        else:  # PICK
-            # When picking, unavailable heroes are those the acting team cannot pick
-            own_gb = set(self.blue_global_bans) if self.acting_side == 0 else set(self.red_global_bans)
-            return base | own_gb
+        # PICK
+        # When picking, unavailable heroes are those the acting team cannot pick
+        own_gb = set(self.blue_global_bans) if self.acting_side == 0 else set(self.red_global_bans)
+        return base | own_gb
 
     def transition(self, hero_idx: int) -> DraftSearchState:
         """Return the successor state after taking action hero_idx."""

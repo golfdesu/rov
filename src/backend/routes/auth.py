@@ -125,7 +125,7 @@ def _verify_oauth_state(provider: str, token: str | None) -> dict[str, object] |
     try:
         padded = b64 + "=" * (-len(b64) % 4)
         parsed = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
     if (
         not isinstance(parsed, dict)

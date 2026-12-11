@@ -126,7 +126,7 @@ def fetch_rovmeta_hero(hero_name: str) -> list[dict]:
                     }
                 )
         return skills
-    except Exception:
+    except Exception:  # noqa: BLE001
         return []
 
 
@@ -146,7 +146,7 @@ def download_icon(url: str, dest: Path) -> bool:
         dest.parent.mkdir(parents=True, exist_ok=True)
         im.save(dest, "PNG", optimize=True)
         return True
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"  [Error] download {url} -> {dest}: {e}")
         return False
 
@@ -168,7 +168,7 @@ def main():
                 res = future.result()
                 if res:
                     rovmeta_results[hero] = res
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 print(f"Error scraping {hero}: {e}")
 
     print(f"Retrieved abilities from rovmeta for {len(rovmeta_results)}/{len(heroes_dict)} heroes")

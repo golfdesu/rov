@@ -54,7 +54,7 @@ for folder in sorted(item_dir.iterdir()):
 
 print(f"Total classified items: {len(item_categories)}")
 counts = {}
-for _k, v in item_categories.items():
+for v in item_categories.values():
     counts[v] = counts.get(v, 0) + 1
 print("Counts by category:", counts)
 

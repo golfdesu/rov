@@ -253,7 +253,7 @@ def build_training_dataset(
             from scripts.sync_metadata import sync_metadata
 
             sync_metadata(quiet=False)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"[WARN] Failed to auto-sync dataset metadata: {e}")
 
     return curated_games

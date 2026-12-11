@@ -37,7 +37,7 @@ try:
         HAS_MLFLOW = False
     else:
         HAS_MLFLOW = True
-except Exception:
+except Exception:  # noqa: BLE001
     HAS_MLFLOW = False
 
 try:
@@ -163,7 +163,7 @@ def main():
         try:
             mlflow.set_experiment("RoV_Draft_Intelligence")
             print("MLflow tracking active (Experiment: 'RoV_Draft_Intelligence')", flush=True)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"Warning: MLflow set_experiment error: {e}. Disabling MLflow for this run.", flush=True)
             logging.getLogger("mlflow").setLevel(logging.ERROR)
             HAS_MLFLOW = False
@@ -304,7 +304,7 @@ def main():
                 mlflow.start_run(run_name=f"trial_{trial.number:02d}", nested=True)
                 mlflow.log_params(trial.params)
                 mlflow.log_param("num_params", num_params)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 print(f"Warning: MLflow start_run error on trial {trial.number}: {e}", flush=True)
 
         elo_alpha_param = torch.nn.Parameter(torch.tensor(0.5, dtype=torch.float32, device=device)) if use_v2 else None
@@ -419,7 +419,7 @@ def main():
                         },
                         step=ep,
                     )
-                except Exception:
+                except Exception:  # noqa: BLE001
                     pass
 
             if val_loss < best_trial_loss:
@@ -442,7 +442,7 @@ def main():
                     try:
                         mlflow.set_tag("status", "PRUNED")
                         mlflow.end_run(status="KILLED")
-                    except Exception:
+                    except Exception:  # noqa: BLE001
                         pass
                 raise optuna.TrialPruned()
 
@@ -495,7 +495,7 @@ def main():
                 )
                 mlflow.set_tag("is_global_best", str(is_global_best))
                 mlflow.end_run()
-            except Exception:
+            except Exception:  # noqa: BLE001
                 pass
 
         if is_global_best and best_trial_state is not None:
@@ -554,7 +554,7 @@ def main():
         try:
             parent_run = mlflow.start_run(run_name=f"hpo_study_{args.n_trials}trials_{int(time.time())}")
             mlflow.log_params({"n_trials": args.n_trials, "trial_epochs": args.trial_epochs})
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"Warning: MLflow parent run start error: {e}", flush=True)
 
     hpo_start = time.time()
@@ -706,7 +706,7 @@ def main():
                 mlflow.log_artifact(str(out_ckpt_path))
             mlflow.end_run()
             print("MLflow: Logged HPO Study summary and artifacts to experiment 'RoV_Draft_Intelligence'", flush=True)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             print(f"Warning: MLflow finalize error: {e}", flush=True)
 
 

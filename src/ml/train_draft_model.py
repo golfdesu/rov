@@ -559,8 +559,7 @@ class DraftPredictorNet(nn.Module):
         logits = torch.where(is_pick, pick_logits, ban_logits)
 
         # Mask out unavailable heroes (already picked/banned + global bans)
-        logits = logits.masked_fill(unavailable_mask, -1e9)
-        return logits
+        return logits.masked_fill(unavailable_mask, -1e9)
 
 
 def evaluate_model(model, loader, device):

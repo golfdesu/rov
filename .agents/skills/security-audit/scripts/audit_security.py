@@ -127,7 +127,7 @@ def audit_secret_leakage() -> None:
             check=True,
         )
         tracked_files = res.stdout.splitlines()
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         print(f"      [WARN] git ls-files check skipped: {exc}")
         return
 

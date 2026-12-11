@@ -46,7 +46,7 @@ def _wait_for_health(base_url: str, timeout: float = 20.0) -> None:
             with urllib.request.urlopen(f"{base_url}/health", timeout=2) as resp:
                 if resp.status == 200:
                     return
-        except Exception:
+        except Exception:  # noqa: BLE001
             time.sleep(0.25)
     raise RuntimeError(f"Timed out waiting for {base_url}/health")
 

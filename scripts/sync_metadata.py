@@ -254,13 +254,11 @@ def update_agents_md(content: str, m: dict) -> str:
         f"arcana.json                  # {arc_c} Tier-III Arcana runes",
         content,
     )
-    content = re.sub(
+    return re.sub(
         r"test_data_integrity\.py       # Verifies \d+ heroes, skills, [0-9,]+ match mappings",
         f"test_data_integrity.py       # Verifies {tot_h} heroes, skills, {tot_m} match mappings",
         content,
     )
-
-    return content
 
 
 def update_readme_md(content: str, m: dict) -> str:
@@ -314,13 +312,11 @@ def update_readme_md(content: str, m: dict) -> str:
         f"hero_skills_full.json` — Structured numerical catalog of {tot_s} hero skills for all {tot_h} heroes",
         content,
     )
-    content = re.sub(
+    return re.sub(
         r"arcana\.json` — \d+ Tier-III Arcana runes",
         f"arcana.json` — {arc_c} Tier-III Arcana runes",
         content,
     )
-
-    return content
 
 
 def update_competitors_md(content: str, m: dict) -> str:
@@ -344,13 +340,11 @@ def update_competitors_md(content: str, m: dict) -> str:
         f"queried from our {tot_m} pro match dataset",
         content,
     )
-    content = re.sub(
+    return re.sub(
         r"\d+ skills with exact base/scaling damage",
         f"{tot_s} skills with exact base/scaling damage",
         content,
     )
-
-    return content
 
 
 def update_rov_data_guardian_md(content: str, m: dict) -> str:
@@ -382,13 +376,11 @@ def update_rov_data_guardian_md(content: str, m: dict) -> str:
         f"All {m_2024} games from 2024 are excluded",
         content,
     )
-    content = re.sub(
+    return re.sub(
         r"True Pick Order coverage is [0-9.]+%\s*\([0-9,]+ / [0-9,]+ games\)",
         f"True Pick Order coverage is {pct} ({true_m} / {train_m} games)",
         content,
     )
-
-    return content
 
 
 def update_draft_screenshot_reader_md(content: str, m: dict) -> str:
@@ -396,12 +388,11 @@ def update_draft_screenshot_reader_md(content: str, m: dict) -> str:
     tot_m = f"{m['total_matches']:,}"
     flow_m = str(m["flowborn_mage_matches"])
 
-    content = re.sub(
+    return re.sub(
         r"Mage is rare: \d+ of [0-9,]+ games",
         f"Mage is rare: {flow_m} of {tot_m} games",
         content,
     )
-    return content
 
 
 def update_wikiskill_arch_md(content: str, m: dict) -> str:
@@ -453,12 +444,11 @@ def update_wikiskill_arch_md(content: str, m: dict) -> str:
         f"**{syn_p}** ally synergy pairs & **{cnt_p}** enemy counter pairs",
         content,
     )
-    content = re.sub(
+    return re.sub(
         r"\*\*\d+\*\* Tier-III Arcana & \*\*\d+\*\* Enchantments",
         f"**{arc_c}** Tier-III Arcana & **{ench_c}** Enchantments",
         content,
     )
-    return content
 
 
 def update_wikiskill_invariants_md(content: str, m: dict) -> str:
@@ -477,12 +467,11 @@ def update_wikiskill_invariants_md(content: str, m: dict) -> str:
         f"All {m_2024} games from 2024 contain",
         content,
     )
-    content = re.sub(
+    return re.sub(
         r"curated 2025–2026 dataset \(`[0-9,]+` games\)",
         f"curated 2025–2026 dataset (`{train_m}` games)",
         content,
     )
-    return content
 
 
 def _collect_skill_files(root_dir: Path) -> dict[Path, Path]:
@@ -535,7 +524,7 @@ def _json_metrics_match(path: Path, new_obj: dict) -> bool:
         old_cmp.pop("updated_at", None)
         new_cmp.pop("updated_at", None)
         return old_cmp == new_cmp
-    except Exception:
+    except Exception:  # noqa: BLE001
         return False
 
 

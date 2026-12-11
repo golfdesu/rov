@@ -56,10 +56,9 @@ def get_recency_weight(year_val: int | str) -> float:
         yr = 2026
     if yr >= 2026:
         return 1.0
-    elif yr == 2025:
+    if yr == 2025:
         return 0.5
-    else:
-        return 0.2
+    return 0.2
 
 
 def load_matches(league_filter: str | None = None, min_year: int = 2024) -> list[dict]:
@@ -93,7 +92,7 @@ def load_tier_overrides() -> dict[str, dict]:
         data = json.loads(TIER_OVERRIDES_PATH.read_text(encoding="utf-8"))
         raw_overrides = data.get("overrides", {})
         return {normalize_hero(k): v for k, v in raw_overrides.items()}
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"[WARN] Failed to load hero_tier_overrides.json: {e}")
         return {}
 
@@ -133,7 +132,7 @@ def load_patch_badges() -> dict[str, tuple[str, str]]:
                     badges[h] = (f"[BUFF {mm}/26]", desc)
                 else:
                     badges[h] = (f"[PATCH {mm}/26]", desc)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"[WARN] Failed to load hero_patch_history.json: {e}")
 
     return badges
@@ -382,8 +381,8 @@ def run_duo_synergy(matches: list[dict], min_games: int = 15) -> None:
     pair_games = Counter()
 
     for m in matches:
-        b_picks = sorted(set(normalize_hero(h) for h in m.get("blue_picks") or []))
-        r_picks = sorted(set(normalize_hero(h) for h in m.get("red_picks") or []))
+        b_picks = sorted({normalize_hero(h) for h in m.get("blue_picks") or []})
+        r_picks = sorted({normalize_hero(h) for h in m.get("red_picks") or []})
         b_win = is_blue_win(m)
 
         for i in range(len(b_picks)):

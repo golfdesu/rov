@@ -48,7 +48,7 @@ def _parse_game_sort_key(g: dict) -> tuple[int, int, int, str, int]:
             try:
                 dt = datetime.strptime(cleaned, fmt)
                 return (dt.year, dt.month, dt.day, str(g.get("series_id", "")), int(g.get("game_number", 0)))
-            except Exception:
+            except Exception:  # noqa: BLE001
                 pass
     return (y, 1, 1, str(g.get("series_id", "")), int(g.get("game_number", 0)))
 

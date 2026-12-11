@@ -89,7 +89,7 @@ def build_templates():
                     hero_crops[h_name].append(np.array(crop_resized, dtype=np.float32))
 
             harvested_games += 1
-        except Exception:
+        except Exception:  # noqa: BLE001
             continue
 
     # Flowborn (Marksman) and Flowborn (Mage) share the exact same broadcast portrait

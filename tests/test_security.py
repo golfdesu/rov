@@ -128,7 +128,7 @@ def test_no_secrets_in_tracked_files():
             check=True,
         )
         tracked = res.stdout.splitlines()
-    except Exception:
+    except Exception:  # noqa: BLE001
         return  # Skip if git is not accessible
 
     forbidden = [".env", "id_rsa", "id_ed25519", ".pem", ".key", "credentials.json"]

@@ -124,9 +124,12 @@ def merge_extracted_items():
 
     # Specific Beta 55 assertions verification
     for item in all_items:
-        if item.get("name") == "Stealth Bracer" and "patch" not in item:
-            item["patch"] = "Beta 55"
-        elif item.get("name") == "Light Shield" and "patch" not in item:
+        if (
+            item.get("name") == "Stealth Bracer"
+            and "patch" not in item
+            or item.get("name") == "Light Shield"
+            and "patch" not in item
+        ):
             item["patch"] = "Beta 55"
         elif item.get("name") == "Mail of Pain" and "patch" not in item:
             item["patch"] = "Beta 55 (rework)"

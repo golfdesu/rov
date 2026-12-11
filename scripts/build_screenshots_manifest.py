@@ -52,7 +52,7 @@ def _skill_sort_key(file_path: Path) -> tuple[int, int, int, list[int | str]]:
         slot_rank = 1
     elif stem.startswith("skill2"):
         slot_rank = 2
-    elif stem.startswith("ultimate") or stem.startswith("skill3"):
+    elif stem.startswith(("ultimate", "skill3")):
         slot_rank = 3
     elif stem.startswith("skill4"):
         slot_rank = 4

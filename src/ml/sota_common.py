@@ -28,7 +28,7 @@ try:
         HAS_MLFLOW = False
     else:
         HAS_MLFLOW = True
-except Exception:
+except Exception:  # noqa: BLE001
     HAS_MLFLOW = False
     mlflow = None  # never used while HAS_MLFLOW is False; keeps `from src.ml.sota_common import mlflow` safe
 

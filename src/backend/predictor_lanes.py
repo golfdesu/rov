@@ -258,7 +258,7 @@ class LaneForecastMixin:
             return top_indices
 
         selected_set = set(top_indices)
-        lane_counts: dict[str, int] = {lk: 0 for lk in ALL_LANE_KEYS}
+        lane_counts: dict[str, int] = dict.fromkeys(ALL_LANE_KEYS, 0)
         for i in top_indices:
             lk = self._lane_key[i]
             lane_counts[lk] = lane_counts.get(lk, 0) + 1

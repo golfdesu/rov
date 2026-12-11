@@ -93,7 +93,7 @@ def load_datasets():
                         tier_overrides[k] = v["tier"]
                     elif isinstance(v, str):
                         tier_overrides[k] = v
-        except Exception:
+        except Exception:  # noqa: BLE001
             tier_overrides = {}
 
     return true_order_data, full_matches, heroes_df, tier_overrides
@@ -709,11 +709,7 @@ def build_dataframes():
 
     # Build Top Counters DataFrame (All-Role Matchups, Censoring-Adjusted Bradley-Terry Delta-2 + EB Shrinkage)
     counter_rows = []
-    candidate_pairs = (
-        set(vs_games.keys())
-        | set((t, c) for (t, c) in co_ban_same_team.keys())
-        | set((c, t) for (t, c) in co_ban_same_team.keys())
-    )
+    candidate_pairs = set(vs_games.keys()) | set(co_ban_same_team.keys()) | {(c, t) for (t, c) in co_ban_same_team}
     for h_counter, h_target in candidate_pairs:
         if h_counter == h_target or h_counter not in hero_meta or h_target not in hero_meta:
             continue

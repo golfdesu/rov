@@ -296,7 +296,7 @@ def test_hero_images_served():
     assert response.status_code == 200
     images = response.json()
     assert len(images) > 100
-    assert all(url.startswith("/avatars/") or url.startswith("https://") for url in images.values())
+    assert all(url.startswith(("/avatars/", "https://")) for url in images.values())
 
 
 def test_draft_steps_endpoint():
@@ -2461,7 +2461,7 @@ def test_pool_never_recommends_filled_lanes_and_respects_pool_lanes():
     assert res_flex_pool.status_code == 200
     d_flex = res_flex_pool.json()
     assert d_flex["missing_ally_lanes"] == ["Jungle (ป่า)"]
-    assert set(r["hero_name"] for r in d_flex["recommendations"]) == {"Amily", "Sephera", "Max", "Paine"}
+    assert {r["hero_name"] for r in d_flex["recommendations"]} == {"Amily", "Sephera", "Max", "Paine"}
 
     # 4. Option A (pool_only=False): filled-lane pool hero (Veera Mid when Krixi already picked) must NOT enter Top 5
     res_opt_a = client.post(
@@ -2505,7 +2505,7 @@ def test_pool_never_recommends_filled_lanes_and_respects_pool_lanes():
     assert res_rouie.status_code == 200
     d_rouie = res_rouie.json()
     assert set(d_rouie["missing_ally_lanes"]) == {"DS_Lane (ออฟเลน)", "Jungle (ป่า)", "Dragon_Lane (แครี่)"}
-    assert set(r["hero_name"] for r in d_rouie["recommendations"]) == {"Florentino", "Nakroth", "Elsu"}
+    assert {r["hero_name"] for r in d_rouie["recommendations"]} == {"Florentino", "Nakroth", "Elsu"}
 
     # 6. pool_mode='off' produces exact pure-meta recommendations identical to omitting Hero Pool fields
     pure_base = client.post(

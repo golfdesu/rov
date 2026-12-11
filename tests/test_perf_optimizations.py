@@ -184,10 +184,9 @@ def test_sqlite_connection_reused_per_thread_and_nested_calls_isolated(tmp_path)
         assert outer.in_transaction
 
     # An error rolls back the whole transaction and leaves the reused connection clean.
-    with pytest.raises(RuntimeError):
-        with db._connect() as conn:
-            conn.execute("INSERT INTO probe VALUES (2)")
-            raise RuntimeError("boom")
+    with pytest.raises(RuntimeError), db._connect() as conn:
+        conn.execute("INSERT INTO probe VALUES (2)")
+        raise RuntimeError("boom")
     with db._connect() as conn:
         assert not conn.in_transaction
         assert [row[0] for row in conn.execute("SELECT x FROM probe ORDER BY x")] == [1]

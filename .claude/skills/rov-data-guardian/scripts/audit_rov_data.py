@@ -56,7 +56,7 @@ def audit_hero_tier_overrides(hero_set: set) -> list[str]:
     try:
         with open(tier_file, "r", encoding="utf-8") as f:
             data = json.load(f)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         return [f"Failed to parse hero_tier_overrides.json: {e}"]
 
     overrides = data.get("overrides", {})

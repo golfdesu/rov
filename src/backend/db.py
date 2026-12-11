@@ -190,7 +190,7 @@ def verify_password(password: str, stored_hash: str) -> bool:
             dklen=len(expected),
         )
         return hmac.compare_digest(actual, expected)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return False
 
 

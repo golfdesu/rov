@@ -710,9 +710,7 @@ def _build_mid_late_macro(
     enemy_split = sorted(hero for hero in enemies if hero in SPLIT_PUSH_HEROES)
     ds_edge = {"strong": 1.0, "weak": -1.0}.get(edges.get("DS_Lane", "even"), 0.0)
     split_status = _macro_status((len(ally_split) - len(enemy_split)) + 0.75 * ds_edge, 0.75)
-    if split_status == "advantage" and not ally_split:
-        split_status = "even"
-    elif split_status == "caution" and not enemy_split:
+    if split_status == "advantage" and not ally_split or split_status == "caution" and not enemy_split:
         split_status = "even"
     if split_status == "advantage":
         split_detail = (

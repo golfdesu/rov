@@ -1327,7 +1327,7 @@ def fetch_hero_fandom_skills(hero_name: str):
         if r.status_code != 200:
             return None
         html = r.json().get("parse", {}).get("text", {}).get("*", "")
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
     soup = BeautifulSoup(html, "html.parser")

@@ -366,7 +366,7 @@ class CombatEngine:
                     if group != "Stab":
                         pierce_texts_ungrouped.append(text)
                 else:
-                    if (text.startswith("Unique") or text.startswith("Passive")) and text in seen_unique:
+                    if (text.startswith(("Unique", "Passive"))) and text in seen_unique:
                         continue
                     seen_unique.add(text)
                     pierce_texts_ungrouped.append(text)
@@ -467,7 +467,7 @@ class CombatEngine:
         for key, val in parse_item_pierce(pierce_texts_ungrouped, build.level, is_ranged, bonus_hp):
             item_stats[key] = item_stats.get(key, 0.0) + val
             stats[key] += val
-        for _gname, gtexts in pierce_texts_by_group.items():
+        for gtexts in pierce_texts_by_group.values():
             best_by_key: dict[str, float] = {}
             for key, val in parse_item_pierce(gtexts, build.level, is_ranged, bonus_hp):
                 best_by_key[key] = max(best_by_key.get(key, 0.0), val)
@@ -720,7 +720,7 @@ class CombatEngine:
                 extra_cast += 5.0 * (sc["burn_max_hp_pct"] / 100 * a["max_hp"])
 
             if sl == 0 or dtype == "none":
-                parts = {k: 0.0 for k in parts}
+                parts = dict.fromkeys(parts, 0.0)
                 extra_cast = 0.0
                 cur_hp_pct = 0.0
                 lost_hp_pct = 0.0

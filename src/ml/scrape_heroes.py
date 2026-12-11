@@ -249,8 +249,7 @@ def clean_wikitext(text: str) -> str:
     # Remove bold/italic wiki quotes
     text = text.replace("'''", "").replace("''", "")
     # Collapse whitespace
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def parse_fandom_wikitext(wikitext: str):
@@ -334,7 +333,7 @@ def parse_fandom_wikitext(wikitext: str):
         merged_cells = []
         for line in raw_lines:
             sline = line.strip()
-            if not sline or sline.startswith("|}") or sline.startswith("{|"):
+            if not sline or sline.startswith(("|}", "{|")):
                 continue
             if sline.startswith("!"):
                 # Header row inside chunk, skip

@@ -121,7 +121,7 @@ def check_i18n_coverage() -> list[str]:
         if p.name in LOCALIZED_DICT_FILES:
             for line in txt.splitlines():
                 stripped = line.strip()
-                if stripped.startswith("//") or stripped.startswith("*"):
+                if stripped.startswith(("//", "*")):
                     continue
                 if re.search(
                     r"(?:label|title|tag|nameTh|role|secondaryHint|physical|magic|true|none|"
@@ -159,7 +159,7 @@ def check_static_ui_hygiene() -> tuple[list[str], list[str]]:
 
         for idx, line in enumerate(lines, 1):
             stripped = line.strip()
-            if stripped.startswith("//") or stripped.startswith("*") or stripped.startswith("/*"):
+            if stripped.startswith(("//", "*", "/*")):
                 continue
 
             if "<details" in line:

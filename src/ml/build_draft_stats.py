@@ -22,10 +22,9 @@ ELIGIBLE_PRESENCE_PRIOR_GAMES = 20.0
 def get_recency_weight(year_val: int) -> float:
     if year_val >= 2026:
         return 1.0
-    elif year_val == 2025:
+    if year_val == 2025:
         return 0.5
-    else:
-        return 0.2
+    return 0.2
 
 
 def main():

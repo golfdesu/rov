@@ -91,14 +91,13 @@ def classify_minimap_zone(x: int, y: int, map_w: int = 240, map_h: int = 240) ->
     diag_dist = ny - (1.0 - nx)
     if diag_dist < -0.28:
         return "DS_Lane (Dark Slayer Lane)"
-    elif diag_dist > 0.28:
+    if diag_dist > 0.28:
         return "AD_Lane (Abyssal Dragon Lane)"
-    elif abs(diag_dist) <= 0.12 and 0.30 <= nx <= 0.70:
+    if abs(diag_dist) <= 0.12 and 0.30 <= nx <= 0.70:
         return "Mid_Lane"
-    elif nx < 0.50:
+    if nx < 0.50:
         return "Blue_Jungle"
-    else:
-        return "Red_Jungle"
+    return "Red_Jungle"
 
 
 def detect_sidebar_status_and_ult(
@@ -266,8 +265,8 @@ def process_5s_match_rotations(
 
     tower_mask = build_tower_mask(mw, mh)
     current_positions = dict(INITIAL_POSITIONS)
-    prev_blue_status = {h: "ALIVE" for h in BLUE_HEROES}
-    prev_red_status = {h: "ALIVE" for h in RED_HEROES}
+    prev_blue_status = dict.fromkeys(BLUE_HEROES, "ALIVE")
+    prev_red_status = dict.fromkeys(RED_HEROES, "ALIVE")
 
     sample_secs = list(range(5, int(duration_sec), sample_interval_sec))
     print(f"Processing {len(sample_secs)} snapshots at {sample_interval_sec}s frequency with sidebars & ultimates...")

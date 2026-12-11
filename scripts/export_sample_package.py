@@ -439,7 +439,7 @@ def build_sample_workbook(
             try:
                 shutil.copy2(output_path, desktop_file)
                 print(f"Copied sample file to Desktop: {desktop_file}")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 print(f"Notice: Could not copy to desktop: {e}")
 
     return output_path
