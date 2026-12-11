@@ -40,3 +40,42 @@ def test_typescript_and_python_scrim_analytics_agree():
     for scope, stats in expected["advancedScopes"].items():
         team = "" if scope == "allTeams" else scope
         assert_matches_projection(stats, _compute_advanced_stats(games, roles, team, "ALL"), f"advancedScopes.{scope}")
+
+
+def _wide_pool_games(count=12):
+    lanes = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]
+    games = []
+    for i in range(count):
+        blue = [f"B{lane}{i}" for lane in lanes]
+        red = [f"R{lane}{i % 3}" for lane in lanes]
+        games.append(
+            {
+                "id": f"wide-{i}",
+                "gameNumber": i % 5 + 1,
+                "timestamp": f"2026-11-{i + 1:02d}",
+                "daysAgo": 30 - i,
+                "seriesName": f"Falcons vs Owls {i // 3}",
+                "blueTeamName": "Falcons",
+                "redTeamName": "Owls",
+                "blueSideTeam": "A",
+                "blueBans": [],
+                "redBans": [],
+                "bluePicks": blue,
+                "redPicks": red,
+                "pickLanes": {**dict(zip(blue, lanes, strict=True)), **dict(zip(red, lanes, strict=True))},
+                "blueWinRate": 50,
+                "winner": "A" if i % 2 else "B",
+            }
+        )
+    return games
+
+
+def test_lane_pools_and_draft_slots_keep_every_hero():
+    """The cards page through these lists, so the calculator must not cut them short."""
+    stats = _compute_advanced_stats(_wide_pool_games(), {}, "Falcons", "ALL")
+    for pool in stats["positionalPools"]:
+        assert pool["uniqueHeroes"] == 12
+        assert len(pool["topHeroes"]) == pool["uniqueHeroes"]
+    slot_heroes = {hero["hero"] for slot in stats["draftSlots"] for hero in slot["topHeroes"]}
+    picked = {hero for game in _wide_pool_games() for hero in game["bluePicks"]}
+    assert slot_heroes == picked

@@ -615,7 +615,7 @@ export function computeScrimAdvancedStats(
       evennessPct,
       topHeroSharePct,
       squeezeRisk,
-      topHeroes: heroEntries.slice(0, 4),
+      topHeroes: heroEntries,
     };
   });
 
@@ -671,8 +671,7 @@ export function computeScrimAdvancedStats(
     const acc = slotAccMap.get(def.slot)!;
     const decided = acc.wins + acc.losses;
     const topHeroes = Array.from(acc.heroes.values())
-      .sort((a, b) => b.count - a.count || b.wins - a.wins || a.hero.localeCompare(b.hero))
-      .slice(0, 3);
+      .sort((a, b) => b.count - a.count || b.wins - a.wins || a.hero.localeCompare(b.hero));
     return {
       slot: def.slot,
       side: def.side,
@@ -798,8 +797,7 @@ export function computeScrimAdvancedStats(
         wrPct: decided > 0 ? (m.wins / decided) * 100 : null,
       };
     })
-    .sort((a, b) => b.games - a.games || (b.wrPct ?? 0) - (a.wrPct ?? 0))
-    .slice(0, 12);
+    .sort((a, b) => b.games - a.games || (b.wrPct ?? 0) - (a.wrPct ?? 0));
 
   let p1Entropy = 0;
   if (totalP1HeroSlots > 0) {
@@ -1058,13 +1056,11 @@ export function computePeriodDiff(
 
   const risingHeroes = deltas
     .filter((d) => d.deltaPct >= 4)
-    .sort((a, b) => b.deltaPct - a.deltaPct || b.gamesB - a.gamesB)
-    .slice(0, 12);
+    .sort((a, b) => b.deltaPct - a.deltaPct || b.gamesB - a.gamesB);
 
   const fallingHeroes = deltas
     .filter((d) => d.deltaPct <= -4)
-    .sort((a, b) => a.deltaPct - b.deltaPct || b.gamesA - a.gamesA)
-    .slice(0, 12);
+    .sort((a, b) => a.deltaPct - b.deltaPct || b.gamesA - a.gamesA);
 
   return {
     periodA: sumA.metrics,

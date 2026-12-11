@@ -55,8 +55,8 @@ test("the shared scrim metrics match the fixture consumed by Python", async () =
       const stats = computeScrimAdvancedStats(games, heroMap, team, "ALL");
       return [team || "allTeams", {
         totalPerspectives: stats.totalPerspectives,
-        positionalPools: stats.positionalPools.map(({ topHeroes: _topHeroes, ...pool }) => pool),
-        draftSlots: stats.draftSlots.map(({ topHeroes: _topHeroes, ...slot }) => slot),
+        positionalPools: stats.positionalPools,
+        draftSlots: stats.draftSlots,
         compSummary: {
           uniqueOpeningCount: stats.compSummary.uniqueOpeningCount,
           openingDiversityPct: stats.compSummary.openingDiversityPct,

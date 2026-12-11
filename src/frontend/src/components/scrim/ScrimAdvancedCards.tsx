@@ -167,6 +167,14 @@ export function PositionalPoolCard({
   heroMap: Map<string, Hero>;
 }) {
   const { t } = useLanguage();
+  const [expandedLanes, setExpandedLanes] = useState<Set<string>>(() => new Set());
+  const toggleExpandedLanes = (key: string) =>
+    setExpandedLanes((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   const hasLaneData = advanced.positionalPools.some((p) => p.totalPicks > 0);
   const highRiskCount = advanced.positionalPools.filter((p) => p.squeezeRisk === "high").length;
 
@@ -237,24 +245,34 @@ export function PositionalPoolCard({
                 {pool.topHeroes.length === 0 ? (
                   <p className="text-[11px] text-dim">—</p>
                 ) : (
-                  <ul className="space-y-1 border-t border-line/70 pt-2">
-                    {pool.topHeroes.slice(0, 3).map((h) => (
-                      <li key={`${pool.lane}-${h.hero}`} className="flex items-center justify-between gap-1.5 text-[11px]">
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <div className="size-5 shrink-0 overflow-hidden border border-line">
-                            <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
+                  <div>
+                    <ul
+                      className={`space-y-1 border-t border-line/70 pt-2 ${expandedLanes.has(pool.lane) ? "max-h-64 overflow-y-auto pr-1" : ""}`}
+                    >
+                      {(expandedLanes.has(pool.lane) ? pool.topHeroes : pool.topHeroes.slice(0, 3)).map((h) => (
+                        <li key={`${pool.lane}-${h.hero}`} className="flex items-center justify-between gap-1.5 text-[11px]">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <div className="size-5 shrink-0 overflow-hidden border border-line">
+                              <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
+                            </div>
+                            <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
                           </div>
-                          <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
-                        </div>
-                        <span className="shrink-0 font-mono tabular-nums text-muted">
-                          {h.games}g ·{" "}
-                          <strong className={h.decided > 0 && h.wins / h.decided >= 0.5 ? "text-good" : "text-ink"}>
-                            {wrText(h.wins, h.decided)}
-                          </strong>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                          <span className="shrink-0 font-mono tabular-nums text-muted">
+                            {h.games}g ·{" "}
+                            <strong className={h.decided > 0 && h.wins / h.decided >= 0.5 ? "text-good" : "text-ink"}>
+                              {wrText(h.wins, h.decided)}
+                            </strong>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <CardExpandButton
+                      expanded={expandedLanes.has(pool.lane)}
+                      totalCount={pool.topHeroes.length}
+                      previewLimit={3}
+                      onToggle={() => toggleExpandedLanes(pool.lane)}
+                    />
+                  </div>
                 )}
               </div>
             );
@@ -374,6 +392,14 @@ export function BlindCounterSlotCard({
   const [tab, setTab] = useState<"blind" | "slots">("blind");
   const [onlyBothPhases, setOnlyBothPhases] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [expandedSlots, setExpandedSlots] = useState<Set<string>>(() => new Set());
+  const toggleExpandedSlots = (key: string) =>
+    setExpandedSlots((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   const filteredBlind = useMemo(() => {
     const list = onlyBothPhases
@@ -507,16 +533,26 @@ export function BlindCounterSlotCard({
                   {slot.wins}W-{slot.losses}L ({slot.games}g)
                 </p>
               </div>
-              <div className="mt-2 space-y-1 border-t border-line/70 pt-1.5">
-                {slot.topHeroes.slice(0, 2).map((th) => (
-                  <div key={`${slot.slot}-${th.hero}`} className="flex items-center gap-1 text-[10px]">
-                    <div className="size-4 shrink-0 overflow-hidden border border-line">
-                      <HeroPortrait name={th.hero} hero={heroMap.get(th.hero)} />
+              <div>
+                <div
+                  className={`mt-2 space-y-1 border-t border-line/70 pt-1.5 ${expandedSlots.has(slot.slot) ? "max-h-40 overflow-y-auto pr-1" : ""}`}
+                >
+                  {(expandedSlots.has(slot.slot) ? slot.topHeroes : slot.topHeroes.slice(0, 2)).map((th) => (
+                    <div key={`${slot.slot}-${th.hero}`} className="flex items-center gap-1 text-[10px]">
+                      <div className="size-4 shrink-0 overflow-hidden border border-line">
+                        <HeroPortrait name={th.hero} hero={heroMap.get(th.hero)} />
+                      </div>
+                      <span className="min-w-0 truncate text-ink">{displayName(th.hero)}</span>
+                      <span className="ml-auto shrink-0 font-mono text-dim">{th.count}</span>
                     </div>
-                    <span className="min-w-0 truncate text-ink">{displayName(th.hero)}</span>
-                    <span className="ml-auto shrink-0 font-mono text-dim">{th.count}</span>
-                  </div>
-                ))}
+                  ))}
+              </div>
+              <CardExpandButton
+                expanded={expandedSlots.has(slot.slot)}
+                totalCount={slot.topHeroes.length}
+                previewLimit={2}
+                onToggle={() => toggleExpandedSlots(slot.slot)}
+              />
               </div>
             </div>
           ))}
@@ -536,6 +572,7 @@ export function CompArchetypeCard({
   const { t } = useLanguage();
   const [tab, setTab] = useState<"archetype" | "openings">("archetype");
   const [expanded, setExpanded] = useState(false);
+  const [matchupsExpanded, setMatchupsExpanded] = useState(false);
   const { archetypeStats, archetypeMatchups, openingDiversityPct, openingEntropyLabel, topOpenings } =
     advanced.compSummary;
 
@@ -614,8 +651,10 @@ export function CompArchetypeCard({
             {archetypeMatchups.length > 0 && (
               <div className="border-t border-line pt-2.5">
                 <p className="mb-2 font-mono text-[11px] font-bold text-gold">{t("คอมพ์เราเจอคอมพ์คู่แข่ง (≥2 เกม)")}</p>
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                  {archetypeMatchups.slice(0, 6).map((m) => (
+                <div
+                  className={`grid grid-cols-1 gap-1.5 sm:grid-cols-2 ${matchupsExpanded ? "max-h-80 overflow-y-auto pr-1" : ""}`}
+                >
+                  {(matchupsExpanded ? archetypeMatchups : archetypeMatchups.slice(0, 6)).map((m) => (
                     <div
                       key={`${m.ourArchetype}-${m.enemyArchetype}`}
                       className="flex items-center justify-between gap-2 border border-line bg-bg px-2 py-1.5 text-[11px]"
@@ -633,6 +672,12 @@ export function CompArchetypeCard({
                     </div>
                   ))}
                 </div>
+                <CardExpandButton
+                  expanded={matchupsExpanded}
+                  totalCount={archetypeMatchups.length}
+                  previewLimit={6}
+                  onToggle={() => setMatchupsExpanded((v) => !v)}
+                />
               </div>
             )}
           </div>
@@ -819,6 +864,8 @@ export function PeriodDiffCard({
 }) {
   const { t } = useLanguage();
   const [mode, setMode] = useState<PeriodDiffMode>("split_half");
+  const [risingExpanded, setRisingExpanded] = useState(false);
+  const [fallingExpanded, setFallingExpanded] = useState(false);
   const [tournA, setTournA] = useState<string>("");
   const [tournB, setTournB] = useState<string>("");
   const isServerDriven = precomputedDiff !== undefined;
@@ -986,24 +1033,32 @@ export function PeriodDiffCard({
               {diff.risingHeroes.length === 0 ? (
                 <p className="text-xs text-dim">{t("ไม่มีฮีโร่ที่ความนิยมพุ่งขึ้นชัดเจน")}</p>
               ) : (
-                <ul className="space-y-1.5">
-                  {diff.risingHeroes.slice(0, 6).map((h) => (
-                    <li key={`up-${h.hero}`} className="flex items-center justify-between gap-2 border border-line bg-bg px-2.5 py-1.5 text-xs">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <div className="size-6 shrink-0 overflow-hidden border border-line">
-                          <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
+                <>
+                  <ul className={`space-y-1.5 ${risingExpanded ? "max-h-96 overflow-y-auto pr-1" : ""}`}>
+                    {(risingExpanded ? diff.risingHeroes : diff.risingHeroes.slice(0, 6)).map((h) => (
+                      <li key={`up-${h.hero}`} className="flex items-center justify-between gap-2 border border-line bg-bg px-2.5 py-1.5 text-xs">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div className="size-6 shrink-0 overflow-hidden border border-line">
+                            <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
+                          </div>
+                          <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
                         </div>
-                        <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
-                      </div>
-                      <span className="shrink-0 font-mono tabular-nums">
-                        <strong className="text-good">{fmtSigned(h.deltaPct, 0)}</strong>{" "}
-                        <span className="text-[11px] text-dim">
-                          ({h.gamesA}→{h.gamesB}p)
+                        <span className="shrink-0 font-mono tabular-nums">
+                          <strong className="text-good">{fmtSigned(h.deltaPct, 0)}</strong>{" "}
+                          <span className="text-[11px] text-dim">
+                            ({h.gamesA}→{h.gamesB}p)
+                          </span>
                         </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                      </li>
+                    ))}
+                  </ul>
+                  <CardExpandButton
+                    expanded={risingExpanded}
+                    totalCount={diff.risingHeroes.length}
+                    previewLimit={6}
+                    onToggle={() => setRisingExpanded((v) => !v)}
+                  />
+                </>
               )}
             </div>
 
@@ -1015,24 +1070,32 @@ export function PeriodDiffCard({
               {diff.fallingHeroes.length === 0 ? (
                 <p className="text-xs text-dim">{t("ไม่มีฮีโร่ที่ความนิยมลดลงชัดเจน")}</p>
               ) : (
-                <ul className="space-y-1.5">
-                  {diff.fallingHeroes.slice(0, 6).map((h) => (
-                    <li key={`dn-${h.hero}`} className="flex items-center justify-between gap-2 border border-line bg-bg px-2.5 py-1.5 text-xs">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <div className="size-6 shrink-0 overflow-hidden border border-line">
-                          <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
+                <>
+                  <ul className={`space-y-1.5 ${fallingExpanded ? "max-h-96 overflow-y-auto pr-1" : ""}`}>
+                    {(fallingExpanded ? diff.fallingHeroes : diff.fallingHeroes.slice(0, 6)).map((h) => (
+                      <li key={`dn-${h.hero}`} className="flex items-center justify-between gap-2 border border-line bg-bg px-2.5 py-1.5 text-xs">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div className="size-6 shrink-0 overflow-hidden border border-line">
+                            <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
+                          </div>
+                          <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
                         </div>
-                        <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
-                      </div>
-                      <span className="shrink-0 font-mono tabular-nums">
-                        <strong className="text-red">{fmtSigned(h.deltaPct, 0)}</strong>{" "}
-                        <span className="text-[11px] text-dim">
-                          ({h.gamesA}→{h.gamesB}p)
+                        <span className="shrink-0 font-mono tabular-nums">
+                          <strong className="text-red">{fmtSigned(h.deltaPct, 0)}</strong>{" "}
+                          <span className="text-[11px] text-dim">
+                            ({h.gamesA}→{h.gamesB}p)
+                          </span>
                         </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                      </li>
+                    ))}
+                  </ul>
+                  <CardExpandButton
+                    expanded={fallingExpanded}
+                    totalCount={diff.fallingHeroes.length}
+                    previewLimit={6}
+                    onToggle={() => setFallingExpanded((v) => !v)}
+                  />
+                </>
               )}
             </div>
           </div>

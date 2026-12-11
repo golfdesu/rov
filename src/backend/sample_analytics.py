@@ -1216,7 +1216,7 @@ def _compute_advanced_stats(
                 "evennessPct": evenness,
                 "topHeroSharePct": top_share,
                 "squeezeRisk": risk,
-                "topHeroes": entries[:4],
+                "topHeroes": entries,
             }
         )
 
@@ -1251,7 +1251,7 @@ def _compute_advanced_stats(
     for slot, side, phase in SLOT_DEFS:
         acc = slot_acc_map[slot]
         decided = acc["wins"] + acc["losses"]
-        tops = sorted(acc["heroes"].values(), key=lambda x: (-x["count"], -x["wins"], x["hero"]))[:3]
+        tops = sorted(acc["heroes"].values(), key=lambda x: (-x["count"], -x["wins"], x["hero"]))
         draft_slots.append(
             {
                 "slot": slot,
@@ -1404,7 +1404,7 @@ def _compute_advanced_stats(
         "trioSummary": {"coreAxisTrios": core_trios, "allTrios": all_trios},
         "compSummary": {
             "archetypeStats": arch_stats,
-            "archetypeMatchups": arch_matchups[:12],
+            "archetypeMatchups": arch_matchups,
             "openingDiversityPct": open_div,
             "openingEntropyLabel": ent_label,
             "uniqueOpeningCount": uniq_open,
@@ -1533,8 +1533,8 @@ def _compute_period_diff(
             }
         )
 
-    rising = sorted([d for d in deltas if d["deltaPct"] >= 4.0], key=lambda d: (-d["deltaPct"], -d["gamesB"]))[:12]
-    falling = sorted([d for d in deltas if d["deltaPct"] <= -4.0], key=lambda d: (d["deltaPct"], -d["gamesA"]))[:12]
+    rising = sorted([d for d in deltas if d["deltaPct"] >= 4.0], key=lambda d: (-d["deltaPct"], -d["gamesB"]))
+    falling = sorted([d for d in deltas if d["deltaPct"] <= -4.0], key=lambda d: (d["deltaPct"], -d["gamesA"]))
 
     return {
         "periodA": m_a,

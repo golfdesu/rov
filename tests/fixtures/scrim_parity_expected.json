@@ -354,7 +354,37 @@
           "effectivePool": 3.6379370233063466,
           "evennessPct": 90.94842558265867,
           "topHeroSharePct": 35.714285714285715,
-          "squeezeRisk": "medium"
+          "squeezeRisk": "medium",
+          "topHeroes": [
+            {
+              "hero": "A",
+              "games": 5,
+              "wins": 3,
+              "losses": 2,
+              "decided": 5
+            },
+            {
+              "hero": "F",
+              "games": 5,
+              "wins": 1,
+              "losses": 4,
+              "decided": 5
+            },
+            {
+              "hero": "G",
+              "games": 2,
+              "wins": 2,
+              "losses": 0,
+              "decided": 2
+            },
+            {
+              "hero": "B",
+              "games": 2,
+              "wins": 1,
+              "losses": 1,
+              "decided": 2
+            }
+          ]
         },
         {
           "lane": "Jungle",
@@ -363,7 +393,37 @@
           "effectivePool": 3.6379370233063466,
           "evennessPct": 90.94842558265867,
           "topHeroSharePct": 35.714285714285715,
-          "squeezeRisk": "medium"
+          "squeezeRisk": "medium",
+          "topHeroes": [
+            {
+              "hero": "B",
+              "games": 5,
+              "wins": 3,
+              "losses": 2,
+              "decided": 5
+            },
+            {
+              "hero": "G",
+              "games": 5,
+              "wins": 1,
+              "losses": 4,
+              "decided": 5
+            },
+            {
+              "hero": "F",
+              "games": 2,
+              "wins": 2,
+              "losses": 0,
+              "decided": 2
+            },
+            {
+              "hero": "A",
+              "games": 2,
+              "wins": 1,
+              "losses": 1,
+              "decided": 2
+            }
+          ]
         },
         {
           "lane": "Mid",
@@ -372,7 +432,23 @@
           "effectivePool": 2,
           "evennessPct": 100,
           "topHeroSharePct": 50,
-          "squeezeRisk": "high"
+          "squeezeRisk": "high",
+          "topHeroes": [
+            {
+              "hero": "C",
+              "games": 7,
+              "wins": 4,
+              "losses": 3,
+              "decided": 7
+            },
+            {
+              "hero": "H",
+              "games": 7,
+              "wins": 3,
+              "losses": 4,
+              "decided": 7
+            }
+          ]
         },
         {
           "lane": "Dragon_Lane",
@@ -381,7 +457,23 @@
           "effectivePool": 2,
           "evennessPct": 100,
           "topHeroSharePct": 50,
-          "squeezeRisk": "high"
+          "squeezeRisk": "high",
+          "topHeroes": [
+            {
+              "hero": "D",
+              "games": 7,
+              "wins": 4,
+              "losses": 3,
+              "decided": 7
+            },
+            {
+              "hero": "I",
+              "games": 7,
+              "wins": 3,
+              "losses": 4,
+              "decided": 7
+            }
+          ]
         },
         {
           "lane": "Roam",
@@ -390,7 +482,23 @@
           "effectivePool": 2,
           "evennessPct": 100,
           "topHeroSharePct": 50,
-          "squeezeRisk": "high"
+          "squeezeRisk": "high",
+          "topHeroes": [
+            {
+              "hero": "E",
+              "games": 7,
+              "wins": 4,
+              "losses": 3,
+              "decided": 7
+            },
+            {
+              "hero": "J",
+              "games": 7,
+              "wins": 3,
+              "losses": 4,
+              "decided": 7
+            }
+          ]
         }
       ],
       "draftSlots": [
@@ -402,7 +510,21 @@
           "wins": 4,
           "losses": 3,
           "decided": 7,
-          "wrPct": 57.14285714285714
+          "wrPct": 57.14285714285714,
+          "topHeroes": [
+            {
+              "hero": "A",
+              "count": 6,
+              "wins": 3,
+              "decided": 5
+            },
+            {
+              "hero": "B",
+              "count": 2,
+              "wins": 1,
+              "decided": 2
+            }
+          ]
         },
         {
           "slot": "R1-2",
@@ -412,7 +534,21 @@
           "wins": 3,
           "losses": 4,
           "decided": 7,
-          "wrPct": 42.857142857142854
+          "wrPct": 42.857142857142854,
+          "topHeroes": [
+            {
+              "hero": "F",
+              "count": 8,
+              "wins": 3,
+              "decided": 7
+            },
+            {
+              "hero": "G",
+              "count": 8,
+              "wins": 3,
+              "decided": 7
+            }
+          ]
         },
         {
           "slot": "B2-3",
@@ -422,7 +558,27 @@
           "wins": 4,
           "losses": 3,
           "decided": 7,
-          "wrPct": 57.14285714285714
+          "wrPct": 57.14285714285714,
+          "topHeroes": [
+            {
+              "hero": "C",
+              "count": 8,
+              "wins": 4,
+              "decided": 7
+            },
+            {
+              "hero": "B",
+              "count": 6,
+              "wins": 3,
+              "decided": 5
+            },
+            {
+              "hero": "A",
+              "count": 2,
+              "wins": 1,
+              "decided": 2
+            }
+          ]
         },
         {
           "slot": "R3",
@@ -432,7 +588,15 @@
           "wins": 3,
           "losses": 4,
           "decided": 7,
-          "wrPct": 42.857142857142854
+          "wrPct": 42.857142857142854,
+          "topHeroes": [
+            {
+              "hero": "H",
+              "count": 8,
+              "wins": 3,
+              "decided": 7
+            }
+          ]
         },
         {
           "slot": "R4",
@@ -442,7 +606,15 @@
           "wins": 3,
           "losses": 4,
           "decided": 7,
-          "wrPct": 42.857142857142854
+          "wrPct": 42.857142857142854,
+          "topHeroes": [
+            {
+              "hero": "I",
+              "count": 8,
+              "wins": 3,
+              "decided": 7
+            }
+          ]
         },
         {
           "slot": "B4-5",
@@ -452,7 +624,21 @@
           "wins": 4,
           "losses": 3,
           "decided": 7,
-          "wrPct": 57.14285714285714
+          "wrPct": 57.14285714285714,
+          "topHeroes": [
+            {
+              "hero": "D",
+              "count": 8,
+              "wins": 4,
+              "decided": 7
+            },
+            {
+              "hero": "E",
+              "count": 8,
+              "wins": 4,
+              "decided": 7
+            }
+          ]
         },
         {
           "slot": "R5",
@@ -462,7 +648,15 @@
           "wins": 3,
           "losses": 4,
           "decided": 7,
-          "wrPct": 42.857142857142854
+          "wrPct": 42.857142857142854,
+          "topHeroes": [
+            {
+              "hero": "J",
+              "count": 8,
+              "wins": 3,
+              "decided": 7
+            }
+          ]
         }
       ],
       "compSummary": {
@@ -501,7 +695,37 @@
           "effectivePool": 3.779763149684619,
           "evennessPct": 94.49407874211548,
           "topHeroSharePct": 33.33333333333333,
-          "squeezeRisk": "medium"
+          "squeezeRisk": "medium",
+          "topHeroes": [
+            {
+              "hero": "G",
+              "games": 2,
+              "wins": 2,
+              "losses": 0,
+              "decided": 2
+            },
+            {
+              "hero": "B",
+              "games": 2,
+              "wins": 1,
+              "losses": 1,
+              "decided": 2
+            },
+            {
+              "hero": "A",
+              "games": 1,
+              "wins": 1,
+              "losses": 0,
+              "decided": 1
+            },
+            {
+              "hero": "F",
+              "games": 1,
+              "wins": 0,
+              "losses": 1,
+              "decided": 1
+            }
+          ]
         },
         {
           "lane": "Jungle",
@@ -510,7 +734,37 @@
           "effectivePool": 3.779763149684619,
           "evennessPct": 94.49407874211548,
           "topHeroSharePct": 33.33333333333333,
-          "squeezeRisk": "medium"
+          "squeezeRisk": "medium",
+          "topHeroes": [
+            {
+              "hero": "F",
+              "games": 2,
+              "wins": 2,
+              "losses": 0,
+              "decided": 2
+            },
+            {
+              "hero": "A",
+              "games": 2,
+              "wins": 1,
+              "losses": 1,
+              "decided": 2
+            },
+            {
+              "hero": "B",
+              "games": 1,
+              "wins": 1,
+              "losses": 0,
+              "decided": 1
+            },
+            {
+              "hero": "G",
+              "games": 1,
+              "wins": 0,
+              "losses": 1,
+              "decided": 1
+            }
+          ]
         },
         {
           "lane": "Mid",
@@ -519,7 +773,23 @@
           "effectivePool": 2,
           "evennessPct": 100,
           "topHeroSharePct": 50,
-          "squeezeRisk": "high"
+          "squeezeRisk": "high",
+          "topHeroes": [
+            {
+              "hero": "C",
+              "games": 3,
+              "wins": 2,
+              "losses": 1,
+              "decided": 3
+            },
+            {
+              "hero": "H",
+              "games": 3,
+              "wins": 2,
+              "losses": 1,
+              "decided": 3
+            }
+          ]
         },
         {
           "lane": "Dragon_Lane",
@@ -528,7 +798,23 @@
           "effectivePool": 2,
           "evennessPct": 100,
           "topHeroSharePct": 50,
-          "squeezeRisk": "high"
+          "squeezeRisk": "high",
+          "topHeroes": [
+            {
+              "hero": "D",
+              "games": 3,
+              "wins": 2,
+              "losses": 1,
+              "decided": 3
+            },
+            {
+              "hero": "I",
+              "games": 3,
+              "wins": 2,
+              "losses": 1,
+              "decided": 3
+            }
+          ]
         },
         {
           "lane": "Roam",
@@ -537,7 +823,23 @@
           "effectivePool": 2,
           "evennessPct": 100,
           "topHeroSharePct": 50,
-          "squeezeRisk": "high"
+          "squeezeRisk": "high",
+          "topHeroes": [
+            {
+              "hero": "E",
+              "games": 3,
+              "wins": 2,
+              "losses": 1,
+              "decided": 3
+            },
+            {
+              "hero": "J",
+              "games": 3,
+              "wins": 2,
+              "losses": 1,
+              "decided": 3
+            }
+          ]
         }
       ],
       "draftSlots": [
@@ -549,7 +851,21 @@
           "wins": 2,
           "losses": 1,
           "decided": 3,
-          "wrPct": 66.66666666666666
+          "wrPct": 66.66666666666666,
+          "topHeroes": [
+            {
+              "hero": "A",
+              "count": 2,
+              "wins": 1,
+              "decided": 1
+            },
+            {
+              "hero": "B",
+              "count": 2,
+              "wins": 1,
+              "decided": 2
+            }
+          ]
         },
         {
           "slot": "R1-2",
@@ -559,7 +875,21 @@
           "wins": 2,
           "losses": 1,
           "decided": 3,
-          "wrPct": 66.66666666666666
+          "wrPct": 66.66666666666666,
+          "topHeroes": [
+            {
+              "hero": "F",
+              "count": 3,
+              "wins": 2,
+              "decided": 3
+            },
+            {
+              "hero": "G",
+              "count": 3,
+              "wins": 2,
+              "decided": 3
+            }
+          ]
         },
         {
           "slot": "B2-3",
@@ -569,7 +899,27 @@
           "wins": 2,
           "losses": 1,
           "decided": 3,
-          "wrPct": 66.66666666666666
+          "wrPct": 66.66666666666666,
+          "topHeroes": [
+            {
+              "hero": "C",
+              "count": 4,
+              "wins": 2,
+              "decided": 3
+            },
+            {
+              "hero": "A",
+              "count": 2,
+              "wins": 1,
+              "decided": 2
+            },
+            {
+              "hero": "B",
+              "count": 2,
+              "wins": 1,
+              "decided": 1
+            }
+          ]
         },
         {
           "slot": "R3",
@@ -579,7 +929,15 @@
           "wins": 2,
           "losses": 1,
           "decided": 3,
-          "wrPct": 66.66666666666666
+          "wrPct": 66.66666666666666,
+          "topHeroes": [
+            {
+              "hero": "H",
+              "count": 3,
+              "wins": 2,
+              "decided": 3
+            }
+          ]
         },
         {
           "slot": "R4",
@@ -589,7 +947,15 @@
           "wins": 2,
           "losses": 1,
           "decided": 3,
-          "wrPct": 66.66666666666666
+          "wrPct": 66.66666666666666,
+          "topHeroes": [
+            {
+              "hero": "I",
+              "count": 3,
+              "wins": 2,
+              "decided": 3
+            }
+          ]
         },
         {
           "slot": "B4-5",
@@ -599,7 +965,21 @@
           "wins": 2,
           "losses": 1,
           "decided": 3,
-          "wrPct": 66.66666666666666
+          "wrPct": 66.66666666666666,
+          "topHeroes": [
+            {
+              "hero": "D",
+              "count": 4,
+              "wins": 2,
+              "decided": 3
+            },
+            {
+              "hero": "E",
+              "count": 4,
+              "wins": 2,
+              "decided": 3
+            }
+          ]
         },
         {
           "slot": "R5",
@@ -609,7 +989,15 @@
           "wins": 2,
           "losses": 1,
           "decided": 3,
-          "wrPct": 66.66666666666666
+          "wrPct": 66.66666666666666,
+          "topHeroes": [
+            {
+              "hero": "J",
+              "count": 3,
+              "wins": 2,
+              "decided": 3
+            }
+          ]
         }
       ],
       "compSummary": {
