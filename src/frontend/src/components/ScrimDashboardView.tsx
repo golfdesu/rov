@@ -897,7 +897,7 @@ export function ScrimDashboardView({
               className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-end"
             >
               {(tournaments.length > 0 || !demoMode) && (
-                <label className="grid min-w-0 gap-1 text-xs text-muted lg:min-w-[180px] lg:flex-1">
+                <label className="col-span-2 grid min-w-0 gap-1 text-xs text-muted sm:col-span-1 lg:min-w-[180px] lg:flex-1">
                   <span className="truncate font-mono text-[11px]">{t("ทัวร์นาเมนต์")}</span>
                   <select
                     className={FILTER_CONTROL_CLASS}

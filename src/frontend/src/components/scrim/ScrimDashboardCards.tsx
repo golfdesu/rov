@@ -517,7 +517,7 @@ export function ScrimTabBar({
     <div
       role="tablist"
       aria-label={t("หมวดวิเคราะห์สถิติ")}
-      className="grid grid-cols-2 gap-1.5 border-b border-line pb-2 sm:flex sm:flex-wrap sm:justify-end"
+      className="grid grid-cols-2 gap-1.5 border-b border-line pb-2 sm:flex sm:flex-wrap lg:sticky lg:-top-5 lg:z-20 lg:bg-bg lg:pt-3"
     >
       {SCRIM_TABS.map(([tabKey, tabLabel]) => {
         const selected = activeTab === tabKey;

@@ -64,7 +64,7 @@ export function CollapsibleCard({
   const Tag = as;
 
   return (
-    <Tag id={id} className={`border border-line bg-panel p-4 ${className}`.trim()}>
+    <Tag id={id} className={`border border-line bg-panel p-4 ${collapsed ? "self-start" : ""} ${className}`.trim()}>
       <div className={`flex flex-wrap items-center justify-between gap-2 ${collapsed ? "" : "mb-3"}`}>
         <div className="flex min-w-0 items-center gap-2">
           {icon}
@@ -312,7 +312,7 @@ export function FlexEffectivenessCard({
             </div>
           </div>
 
-          <ul className={expanded ? "grid max-h-80 grid-cols-1 gap-2 overflow-y-auto pr-1 md:grid-cols-2" : "grid grid-cols-1 gap-2 md:grid-cols-2"}>
+          <ul className={expanded ? "grid max-h-80 grid-cols-1 gap-2 overflow-y-auto pr-1 md:grid-cols-2 xl:grid-cols-3" : "grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3"}>
             {visible.map((fh) => (
               <li key={fh.hero} className="flex flex-col gap-1.5 border border-line bg-bg px-2.5 py-2 text-xs">
                 <div className="flex items-center justify-between gap-2">

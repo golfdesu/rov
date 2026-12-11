@@ -94,7 +94,7 @@ export function ScrimDashboardResults({
 
   const tabs = <ScrimTabBar activeTab={activeTab} onSelectTab={setActiveTab} />;
   const draftDetails = (
-    <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+    <section className="space-y-4">
       <BlindCounterSlotCard advanced={advancedStats} heroMap={heroMap} />
       <FlexEffectivenessCard advanced={advancedStats} heroMap={heroMap} />
     </section>
@@ -251,14 +251,14 @@ export function ScrimDashboardResults({
 
           {activeTab === "overview" && (
             <div className="space-y-4">
-              <section id="scrim-form" className="grid items-start gap-4 lg:grid-cols-12">
+              <section id="scrim-form" className="space-y-4 lg:scroll-mt-16">
                 <CollapsibleCard
-                  className="min-w-0 lg:col-span-7"
+                  className="min-w-0"
                   icon={<Layers className="size-4 text-gold" />}
                   title={t("สัดส่วนชนะ Blue vs Red แยกตามเกม (G1–G7)")}
                   headerRight={<span className="font-mono text-[11px] text-dim">Blue % / Red %</span>}
                 >
-                  <div className="flex snap-x gap-1.5 overflow-x-auto pb-1 lg:grid lg:grid-cols-7 lg:overflow-visible lg:pb-0">
+                  <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
                     {[1, 2, 3, 4, 5, 6, 7].map((gNum) => {
                       const row = allStats.byGameNum.get(gNum);
                       const hasData = Boolean(row && row.decided > 0);
@@ -266,7 +266,7 @@ export function ScrimDashboardResults({
                       return (
                         <div
                           key={gNum}
-                          className="flex min-w-[82px] shrink-0 snap-start flex-col justify-between border border-line bg-bg p-2 lg:min-w-0"
+                          className="flex min-w-0 flex-col justify-between border border-line bg-bg p-2"
                         >
                           <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
                             <span className="font-bold text-gold">
@@ -277,12 +277,12 @@ export function ScrimDashboardResults({
                           </div>
                           <div className="my-2 flex h-20 items-end justify-center bg-panel-2/40 px-1 py-1.5">
                             {hasData ? (
-                              <div className="flex h-full w-6 flex-col overflow-hidden rounded-t-[1px]">
+                              <div className="flex h-full w-full max-w-10 flex-col overflow-hidden rounded-t-[1px]">
                                 <div className="bg-red/75" style={{ height: `${100 - bluePct}%` }} />
                                 <div className="bg-blue/85" style={{ height: `${bluePct}%` }} />
                               </div>
                             ) : (
-                              <div className="h-[4%] w-6 bg-line" />
+                              <div className="h-[4%] w-full max-w-10 bg-line" />
                             )}
                           </div>
                           <div className="flex flex-col items-center gap-0.5 font-mono text-[10px] tabular-nums">
@@ -300,12 +300,12 @@ export function ScrimDashboardResults({
                 </CollapsibleCard>
 
                 <CollapsibleCard
-                  className="min-w-0 lg:col-span-5"
+                  className="min-w-0"
                   icon={<Trophy className="size-4 text-gold" />}
                   title={t("อันดับผลงานแต่ละทีม")}
                   headerRight={<span className="font-mono text-[10px] text-dim">{t("คลิกเพื่อดูรายทีม")}</span>}
                 >
-                  <div className="max-h-56 overflow-auto border border-line">
+                  <div className="overflow-x-auto border border-line">
                     <table className="w-full border-collapse text-left text-xs">
                       <thead className="sticky top-0 bg-panel-2 font-mono text-[10px] text-muted">
                         <tr>
@@ -355,7 +355,7 @@ export function ScrimDashboardResults({
 
           {activeTab === "draft" && (
             <div className="space-y-4">
-              <section id="scrim-draft" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+              <section id="scrim-draft" className="grid grid-cols-1 gap-4 lg:scroll-mt-16 lg:grid-cols-2">
                 <PhasePickCard
                   phase1Top={allStats.phase1Top}
                   phase2Top={allStats.phase2Top}
@@ -448,6 +448,7 @@ export function ScrimDashboardResults({
               <CollapsibleCard
                 as="section"
                 id="scrim-heroes"
+                className="lg:scroll-mt-16"
                 title={`${t("ตารางผลงานฮีโร่ทั้งหมด")} (${filteredAllHeroRows.length})`}
               >
                 <HeroTableToolbar {...heroControls} includeContestSort />
@@ -543,7 +544,7 @@ export function ScrimDashboardResults({
 
           {activeTab === "matchups" && (
             <div className="space-y-4">
-              <section id="scrim-matchups" className="grid items-start gap-4 lg:grid-cols-2">
+              <section id="scrim-matchups" className="grid gap-4 lg:scroll-mt-16 lg:grid-cols-2">
                 <DuosCard duos={allStats.topDuos} heroMap={heroMap} showAdvanced={showAdvanced} />
 
                 <CollapsibleCard
@@ -765,9 +766,9 @@ export function ScrimDashboardResults({
 
           {activeTab === "overview" && (
             <div className="space-y-4">
-              <section id="scrim-form" className="grid items-start gap-4 lg:grid-cols-12">
+              <section id="scrim-form" className="space-y-4 lg:scroll-mt-16">
                 <CollapsibleCard
-                  className="min-w-0 lg:col-span-7"
+                  className="min-w-0"
                   icon={<Layers className="size-4 text-gold" />}
                   title={t("ผลงานแยกตามลำดับเกมในแมตช์ Global Ban (G1–G7)")}
                   headerRight={
@@ -800,7 +801,7 @@ export function ScrimDashboardResults({
                     </div>
                   }
                 >
-                  <div className="flex snap-x gap-1.5 overflow-x-auto pb-1 lg:grid lg:grid-cols-7 lg:overflow-visible lg:pb-0">
+                  <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
                     {[1, 2, 3, 4, 5, 6, 7].map((gNum) => {
                       const row = stats.byGameNum.get(gNum);
                       const pct = row && row.decided > 0 ? (row.wins / row.decided) * 100 : 0;
@@ -812,7 +813,7 @@ export function ScrimDashboardResults({
                         <div
                           key={gNum}
                           title={ciLabel}
-                          className="flex min-w-[82px] shrink-0 snap-start flex-col justify-between border border-line bg-bg p-2 lg:min-w-0"
+                          className="flex min-w-0 flex-col justify-between border border-line bg-bg p-2"
                         >
                           <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
                             <span className="font-bold text-gold">
@@ -823,7 +824,7 @@ export function ScrimDashboardResults({
                           </div>
                           <div className="my-2 flex h-20 items-end justify-center bg-panel-2/40 px-1 py-1.5">
                             <div
-                              className={`w-6 rounded-t-[1px] transition-all ${!hasData ? "bg-line" : pct >= 50 ? "bg-good/80" : "bg-red/80"}`}
+                              className={`w-full max-w-10 rounded-t-[1px] transition-all ${!hasData ? "bg-line" : pct >= 50 ? "bg-good/80" : "bg-red/80"}`}
                               style={{ height: `${hasData ? Math.max(10, pct) : 4}%` }}
                             />
                           </div>
@@ -844,7 +845,7 @@ export function ScrimDashboardResults({
                 </CollapsibleCard>
 
                 <CollapsibleCard
-                  className="lg:col-span-5"
+                  className="min-w-0"
                   icon={<Activity className="size-4 text-gold" />}
                   title={t("ฟอร์มช่วงหลัง")}
                 >
@@ -859,7 +860,7 @@ export function ScrimDashboardResults({
 
               <PositionalPoolCard advanced={advancedStats} heroMap={heroMap} />
 
-              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+              <div className="space-y-4">
                 <CollapsibleCard
                   className="min-w-0"
                   title={t("สถิติเจอแต่ละทีม")}
@@ -943,7 +944,7 @@ export function ScrimDashboardResults({
 
           {activeTab === "draft" && (
             <div className="space-y-4">
-              <section id="scrim-draft" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+              <section id="scrim-draft" className="grid grid-cols-1 gap-4 lg:scroll-mt-16 lg:grid-cols-2">
                 <PhasePickCard
                   phase1Top={stats.phase1Top}
                   phase2Top={stats.phase2Top}
@@ -1089,6 +1090,7 @@ export function ScrimDashboardResults({
               <CollapsibleCard
                 as="section"
                 id="scrim-heroes"
+                className="lg:scroll-mt-16"
                 title={`${t("ตารางผลงานฮีโร่ทั้งหมดของทีม")} (${filteredHeroRows.length})`}
               >
                 <HeroTableToolbar {...heroControls} includeDeltaSort />
@@ -1218,7 +1220,7 @@ export function ScrimDashboardResults({
 
           {activeTab === "matchups" && (
             <div className="space-y-4">
-              <section id="scrim-matchups" className="grid items-start gap-4 lg:grid-cols-2">
+              <section id="scrim-matchups" className="grid gap-4 lg:scroll-mt-16 lg:grid-cols-2">
                 <DuosCard duos={stats.topDuos} heroMap={heroMap} showAdvanced={showAdvanced} />
 
                 {(() => {
@@ -1319,102 +1321,102 @@ export function ScrimDashboardResults({
                     </CollapsibleCard>
                   );
                 })()}
-
-                <CollapsibleCard
-                  icon={<Swords className="size-4 text-gold" />}
-                  title={t("สถิติชนเลนตรง (ตัวต่อตัว)")}
-                  headerRight={<span className="font-mono text-[10px] text-dim">{t("ความได้เปรียบเลน")}</span>}
-                >
-                  {stats.laneStrengths.length === 0 && stats.laneWeaknesses.length === 0 ? (
-                    <p className="text-xs text-dim">
-                      {t("ยังไม่มีข้อมูลการชนเลนตรง (ต้องลงตำแหน่งเลนของฮีโร่อย่างน้อย 2 เกมต่อคู่)")}
-                    </p>
-                  ) : (
-                    <>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div>
-                          <p className="mb-1.5 font-mono text-[11px] font-bold text-good">{t("คู่เลนที่ได้เปรียบ")}</p>
-                          <ul
-                            className={
-                              isCardExpanded("teamLane") ? "max-h-96 space-y-1.5 overflow-y-auto pr-1" : "space-y-1.5"
-                            }
-                          >
-                            {(isCardExpanded("teamLane") ? stats.laneStrengths : stats.laneStrengths.slice(0, 6)).map(
-                              (m) => (
-                                <li
-                                  key={`ls-${m.lane}-${m.allyHero}-${m.enemyHero}`}
-                                  title={t("มั่นใจได้เปรียบ {0}%", m.probAdvantagePct.toFixed(0))}
-                                  className="flex flex-wrap items-center justify-between gap-1.5 border border-line bg-bg px-2 py-1.5 text-[11px]"
-                                >
-                                  <div className="flex min-w-0 items-center gap-1">
-                                    <span className="shrink-0 font-mono text-[10px] font-bold text-gold">
-                                      {LANE_SHORT[m.lane]?.en ?? m.lane}
-                                    </span>
-                                    <div className="size-4.5 shrink-0 overflow-hidden border border-line">
-                                      <HeroPortrait name={m.allyHero} hero={heroMap.get(m.allyHero)} />
-                                    </div>
-                                    <span className="truncate font-semibold text-good">{displayName(m.allyHero)}</span>
-                                    <span className="shrink-0 text-[10px] text-dim">›</span>
-                                    <div className="size-4.5 shrink-0 overflow-hidden border border-line">
-                                      <HeroPortrait name={m.enemyHero} hero={heroMap.get(m.enemyHero)} />
-                                    </div>
-                                    <span className="truncate font-semibold text-ink">{displayName(m.enemyHero)}</span>
-                                  </div>
-                                  <span className="shrink-0 font-mono tabular-nums text-good">
-                                    {fmtSignedPct(m.counterLiftPct)} ({m.wins}W-{m.losses}L)
-                                  </span>
-                                </li>
-                              ),
-                            )}
-                          </ul>
-                        </div>
-                        <div>
-                          <p className="mb-1.5 font-mono text-[11px] font-bold text-red">{t("คู่เลนที่เสียเปรียบ")}</p>
-                          <ul
-                            className={
-                              isCardExpanded("teamLane") ? "max-h-96 space-y-1.5 overflow-y-auto pr-1" : "space-y-1.5"
-                            }
-                          >
-                            {(isCardExpanded("teamLane") ? stats.laneWeaknesses : stats.laneWeaknesses.slice(0, 6)).map(
-                              (m) => (
-                                <li
-                                  key={`lw-${m.lane}-${m.allyHero}-${m.enemyHero}`}
-                                  title={t("โอกาสเสียเปรียบจริง {0}%", (100 - m.probAdvantagePct).toFixed(0))}
-                                  className="flex flex-wrap items-center justify-between gap-1.5 border border-line bg-bg px-2 py-1.5 text-[11px]"
-                                >
-                                  <div className="flex min-w-0 items-center gap-1">
-                                    <span className="shrink-0 font-mono text-[10px] font-bold text-gold">
-                                      {LANE_SHORT[m.lane]?.en ?? m.lane}
-                                    </span>
-                                    <div className="size-4.5 shrink-0 overflow-hidden border border-line">
-                                      <HeroPortrait name={m.allyHero} hero={heroMap.get(m.allyHero)} />
-                                    </div>
-                                    <span className="truncate font-semibold text-red">{displayName(m.allyHero)}</span>
-                                    <span className="shrink-0 text-[10px] text-dim">‹</span>
-                                    <div className="size-4.5 shrink-0 overflow-hidden border border-line">
-                                      <HeroPortrait name={m.enemyHero} hero={heroMap.get(m.enemyHero)} />
-                                    </div>
-                                    <span className="truncate font-semibold text-ink">{displayName(m.enemyHero)}</span>
-                                  </div>
-                                  <span className="shrink-0 font-mono tabular-nums text-red">
-                                    {fmtSignedPct(m.counterLiftPct)} ({m.wins}W-{m.losses}L)
-                                  </span>
-                                </li>
-                              ),
-                            )}
-                          </ul>
-                        </div>
-                      </div>
-                      <ExpandScrollButton
-                        expanded={isCardExpanded("teamLane")}
-                        totalCount={Math.max(stats.laneStrengths.length, stats.laneWeaknesses.length)}
-                        previewLimit={6}
-                        onToggle={() => toggleCard("teamLane")}
-                      />
-                    </>
-                  )}
-                </CollapsibleCard>
               </section>
+
+              <CollapsibleCard
+                icon={<Swords className="size-4 text-gold" />}
+                title={t("สถิติชนเลนตรง (ตัวต่อตัว)")}
+                headerRight={<span className="font-mono text-[10px] text-dim">{t("ความได้เปรียบเลน")}</span>}
+              >
+                {stats.laneStrengths.length === 0 && stats.laneWeaknesses.length === 0 ? (
+                  <p className="text-xs text-dim">
+                    {t("ยังไม่มีข้อมูลการชนเลนตรง (ต้องลงตำแหน่งเลนของฮีโร่อย่างน้อย 2 เกมต่อคู่)")}
+                  </p>
+                ) : (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <p className="mb-1.5 font-mono text-[11px] font-bold text-good">{t("คู่เลนที่ได้เปรียบ")}</p>
+                        <ul
+                          className={
+                            isCardExpanded("teamLane") ? "max-h-96 space-y-1.5 overflow-y-auto pr-1" : "space-y-1.5"
+                          }
+                        >
+                          {(isCardExpanded("teamLane") ? stats.laneStrengths : stats.laneStrengths.slice(0, 6)).map(
+                            (m) => (
+                              <li
+                                key={`ls-${m.lane}-${m.allyHero}-${m.enemyHero}`}
+                                title={t("มั่นใจได้เปรียบ {0}%", m.probAdvantagePct.toFixed(0))}
+                                className="flex flex-wrap items-center justify-between gap-1.5 border border-line bg-bg px-2 py-1.5 text-[11px]"
+                              >
+                                <div className="flex min-w-0 items-center gap-1">
+                                  <span className="shrink-0 font-mono text-[10px] font-bold text-gold">
+                                    {LANE_SHORT[m.lane]?.en ?? m.lane}
+                                  </span>
+                                  <div className="size-4.5 shrink-0 overflow-hidden border border-line">
+                                    <HeroPortrait name={m.allyHero} hero={heroMap.get(m.allyHero)} />
+                                  </div>
+                                  <span className="truncate font-semibold text-good">{displayName(m.allyHero)}</span>
+                                  <span className="shrink-0 text-[10px] text-dim">›</span>
+                                  <div className="size-4.5 shrink-0 overflow-hidden border border-line">
+                                    <HeroPortrait name={m.enemyHero} hero={heroMap.get(m.enemyHero)} />
+                                  </div>
+                                  <span className="truncate font-semibold text-ink">{displayName(m.enemyHero)}</span>
+                                </div>
+                                <span className="shrink-0 font-mono tabular-nums text-good">
+                                  {fmtSignedPct(m.counterLiftPct)} ({m.wins}W-{m.losses}L)
+                                </span>
+                              </li>
+                            ),
+                          )}
+                        </ul>
+                      </div>
+                      <div>
+                        <p className="mb-1.5 font-mono text-[11px] font-bold text-red">{t("คู่เลนที่เสียเปรียบ")}</p>
+                        <ul
+                          className={
+                            isCardExpanded("teamLane") ? "max-h-96 space-y-1.5 overflow-y-auto pr-1" : "space-y-1.5"
+                          }
+                        >
+                          {(isCardExpanded("teamLane") ? stats.laneWeaknesses : stats.laneWeaknesses.slice(0, 6)).map(
+                            (m) => (
+                              <li
+                                key={`lw-${m.lane}-${m.allyHero}-${m.enemyHero}`}
+                                title={t("โอกาสเสียเปรียบจริง {0}%", (100 - m.probAdvantagePct).toFixed(0))}
+                                className="flex flex-wrap items-center justify-between gap-1.5 border border-line bg-bg px-2 py-1.5 text-[11px]"
+                              >
+                                <div className="flex min-w-0 items-center gap-1">
+                                  <span className="shrink-0 font-mono text-[10px] font-bold text-gold">
+                                    {LANE_SHORT[m.lane]?.en ?? m.lane}
+                                  </span>
+                                  <div className="size-4.5 shrink-0 overflow-hidden border border-line">
+                                    <HeroPortrait name={m.allyHero} hero={heroMap.get(m.allyHero)} />
+                                  </div>
+                                  <span className="truncate font-semibold text-red">{displayName(m.allyHero)}</span>
+                                  <span className="shrink-0 text-[10px] text-dim">‹</span>
+                                  <div className="size-4.5 shrink-0 overflow-hidden border border-line">
+                                    <HeroPortrait name={m.enemyHero} hero={heroMap.get(m.enemyHero)} />
+                                  </div>
+                                  <span className="truncate font-semibold text-ink">{displayName(m.enemyHero)}</span>
+                                </div>
+                                <span className="shrink-0 font-mono tabular-nums text-red">
+                                  {fmtSignedPct(m.counterLiftPct)} ({m.wins}W-{m.losses}L)
+                                </span>
+                              </li>
+                            ),
+                          )}
+                        </ul>
+                      </div>
+                    </div>
+                    <ExpandScrollButton
+                      expanded={isCardExpanded("teamLane")}
+                      totalCount={Math.max(stats.laneStrengths.length, stats.laneWeaknesses.length)}
+                      previewLimit={6}
+                      onToggle={() => toggleCard("teamLane")}
+                    />
+                  </>
+                )}
+              </CollapsibleCard>
 
               <TrioSynergyCard advanced={advancedStats} heroMap={heroMap} />
             </div>
