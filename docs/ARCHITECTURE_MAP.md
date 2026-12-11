@@ -127,6 +127,8 @@ ROV/
 │   │       ├── InlineTeamName.tsx   # Inline editable team name with locked read-only state
 │   │       ├── TeamPoolButton.tsx   # Hero Pool open/create affordance for each team
 │   │       ├── PracticeDraftView.tsx # Draft vs AI practice board, Bo1-Bo7 series & synced history
+│   │       ├── PracticeReview.tsx   # Post-match practice review with the lazy share card modal
+│   │       ├── practiceShared.ts    # Practice side labels and shared button class
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
 │   │       ├── RankedCardInspect.tsx # Ranked card inspector modal (reasons, matchup lines, hide/upgrade)
 │   │       ├── rankedReasons.ts     # Ranked recommendation reason copy shared by the board and inspector
