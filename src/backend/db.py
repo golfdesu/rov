@@ -363,10 +363,14 @@ class UserDatabase(
         self._initialized_path: Path | None = None
         self._coach_cache_cleanup_after = 0
         self._page_visits_pruned_on: str | None = None
+        # One reusable connection per thread: opening a connection per call re-parses the schema and, when the
+        # last connection closes, checkpoints the WAL (an fsync). ensure_schema() bumps the generation so a
+        # recreated database file is never written through a stale connection.
+        self._local = threading.local()
+        self._conn_generation = 0
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
 
-    @contextmanager
-    def _connect(self) -> Iterator[sqlite3.Connection]:
+    def _open_connection(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=5.0, check_same_thread=False)
         try:
             conn.row_factory = sqlite3.Row
@@ -375,10 +379,52 @@ class UserDatabase(
             conn.execute("PRAGMA synchronous=NORMAL")
             conn.execute("PRAGMA temp_store=MEMORY")
             conn.execute("PRAGMA cache_size=-16000")
+        except BaseException:
+            conn.close()
+            raise
+        return conn
+
+    def close(self) -> None:
+        """Close this thread's cached connection, e.g. before a tool deletes a temporary database file.
+
+        Connections cached by other threads close when those threads or this object are garbage collected.
+        """
+        conn = getattr(self._local, "conn", None)
+        self._local.conn = None
+        if conn is not None:
+            conn.close()
+
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        """Yield this thread's connection inside one transaction (commit on success, rollback on error).
+
+        A nested call on the same thread gets its own short-lived connection, so it can never commit or roll
+        back the outer transaction.
+        """
+        local = self._local
+        if getattr(local, "in_use", False):
+            conn = self._open_connection()
+            try:
+                with conn:
+                    yield conn
+            finally:
+                conn.close()
+            return
+        conn = getattr(local, "conn", None)
+        if conn is None or local.path != self.db_path or local.generation != self._conn_generation:
+            if conn is not None:
+                local.conn = None
+                conn.close()
+            conn = self._open_connection()
+            local.conn, local.path, local.generation = conn, self.db_path, self._conn_generation
+        local.in_use = True
+        try:
             with conn:
                 yield conn
         finally:
-            conn.close()
+            local.in_use = False
+            if conn.in_transaction:
+                conn.rollback()
 
     def ensure_schema(self) -> None:
         if self._initialized_path == self.db_path and self.db_path.exists():
@@ -387,6 +433,7 @@ class UserDatabase(
             if self._initialized_path == self.db_path and self.db_path.exists():
                 return
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            self._conn_generation += 1
             with self._connect() as conn:
                 conn.execute("PRAGMA journal_mode=WAL")
                 conn.executescript(

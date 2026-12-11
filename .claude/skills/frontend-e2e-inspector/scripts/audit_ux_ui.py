@@ -819,7 +819,7 @@ def main() -> None:
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
     print("=" * 72)
 
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         os.environ["ROV_DB_PATH"] = str(Path(tmpdir) / "ux_audit.db")
         os.environ["ROV_COOKIE_SECURE"] = "false"
         os.environ["ROV_ENV"] = "development"

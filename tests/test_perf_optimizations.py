@@ -153,3 +153,91 @@ def test_spa_routes_serve_index_html_without_conflicting_with_api():
     api_res = client.get("/analytics/sample")
     assert api_res.status_code == 200
     assert "application/json" in api_res.headers.get("content-type", "")
+
+
+def test_sqlite_connection_reused_per_thread_and_nested_calls_isolated(tmp_path):
+    import threading
+
+    import pytest
+
+    from src.backend.db import UserDatabase
+
+    db = UserDatabase(tmp_path / "reuse.db")
+    db.ensure_schema()
+    with db._connect() as first:
+        pass
+    with db._connect() as second:
+        assert second is first  # one connection per thread, reused across calls
+
+    seen = []
+    worker = threading.Thread(target=lambda: seen.append(db._connect().__enter__()))
+    worker.start()
+    worker.join()
+    assert seen[0] is not first  # other threads get their own connection
+
+    # A nested call gets a short-lived connection, so its commit cannot end the outer transaction.
+    with db._connect() as outer:
+        outer.execute("CREATE TABLE IF NOT EXISTS probe (x INTEGER)")
+        outer.execute("INSERT INTO probe VALUES (1)")
+        with db._connect() as inner:
+            assert inner is not outer
+        assert outer.in_transaction
+
+    # An error rolls back the whole transaction and leaves the reused connection clean.
+    with pytest.raises(RuntimeError):
+        with db._connect() as conn:
+            conn.execute("INSERT INTO probe VALUES (2)")
+            raise RuntimeError("boom")
+    with db._connect() as conn:
+        assert not conn.in_transaction
+        assert [row[0] for row in conn.execute("SELECT x FROM probe ORDER BY x")] == [1]
+
+    # Re-initializing the schema (for example after the file was recreated) opens a fresh connection.
+    db._initialized_path = None
+    db.ensure_schema()
+    with db._connect() as fresh:
+        assert fresh is not first
+
+    # close() drops this thread's connection so tools can delete the file; the next call reconnects.
+    db.close()
+    with db._connect() as reopened:
+        assert reopened is not fresh
+    db.close()
+
+
+def test_sample_analytics_cached_body_matches_fastapi_encoding(monkeypatch):
+    """The pre-encoded /analytics/sample body must equal what FastAPI sends when a route returns the dict."""
+    from fastapi import FastAPI
+
+    from src.backend import api as api_mod
+    from src.backend.sample_analytics import get_sample_analytics
+
+    monkeypatch.setattr(api_mod._sample_analytics_limiter, "max_attempts", 10_000)
+    reference_app = FastAPI()
+
+    @reference_app.get("/ref")
+    def ref(team: str, opponent: str, date_preset: str, period_mode: str, dataset: str):
+        return get_sample_analytics(
+            team=team, opponent=opponent, date_preset=date_preset, period_mode=period_mode, dataset=dataset
+        )
+
+    client, reference = TestClient(app), TestClient(reference_app)
+    for dataset in ("rpl-2026-winter", "rpl-2026-summer", "sample-league-2026"):
+        teams = get_sample_analytics(
+            team="", opponent="ALL", date_preset="all", period_mode="split_half", dataset=dataset
+        )["teamNames"]
+        for team in ("", teams[0]):
+            for date_preset in ("all", "last7", "last30"):
+                for period_mode in ("split_half", "last7_vs_prev"):
+                    params = {
+                        "team": team,
+                        "opponent": "ALL",
+                        "date_preset": date_preset,
+                        "period_mode": period_mode,
+                        "dataset": dataset,
+                    }
+                    got = client.get("/analytics/sample", params=params)
+                    assert got.status_code == 200
+                    assert got.headers["cache-control"] == "public, max-age=300"
+                    assert got.headers["content-type"] == "application/json"
+                    assert got.content == reference.get("/ref", params=params).content, params

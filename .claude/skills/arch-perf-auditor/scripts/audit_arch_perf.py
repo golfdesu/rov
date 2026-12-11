@@ -17,7 +17,7 @@ if str(ROOT_DIR) not in sys.path:
 def audit_sqlite_query_plans() -> None:
     from src.backend.db import UserDatabase
 
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         db = UserDatabase(Path(tmp) / "audit_qp.db")
         user = db.register_user("audit_qp_user", "strong-password-123")
         db.create_session(user.id)
@@ -140,7 +140,7 @@ def audit_ml_split_and_leakage_guard() -> None:
     overlap = train_sids & val_sids
     assert not overlap, f"Series leaked across train/val boundary: {sorted(overlap)[:5]}"
 
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         try:
             load_sota_data_and_graphs(dataset_path=Path(tmp) / "nonexistent_training.json")
         except FileNotFoundError:
@@ -157,7 +157,7 @@ def audit_fail_closed_and_sync_merge() -> None:
     cfg_text = (ROOT_DIR / "src" / "backend" / "config.py").read_text(encoding="utf-8")
     assert "chayanin5392" not in cfg_text, "Hardcoded admin username fallback detected in src/backend/config.py"
 
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         db = UserDatabase(Path(tmp) / "audit_sync.db")
         user = db.register_user("audit_sync_user", "strong-password-123")
         base_entry = {

@@ -6,10 +6,13 @@ src.backend.api first, not this module.
 """
 
 import re
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 
 from src.backend import api
 from src.backend.api import (
@@ -214,10 +217,26 @@ def get_item_screenshots(item_name: str, _guard: None = Depends(require_developm
     }
 
 
+@lru_cache(maxsize=32)
+def _sample_analytics_body(team: str, opponent: str, date_preset: str, period_mode: str, dataset: str) -> bytes:
+    """Encode a sample analytics payload once. FastAPI re-encoding the ~0.5 MB dict took ~60 ms per request.
+
+    The bytes are exactly what FastAPI would send for the dict (jsonable_encoder, then JSONResponse rendering).
+    32 entries keep the cache under ~20 MB.
+    """
+    payload = get_sample_analytics(
+        team=team,
+        opponent=opponent,
+        date_preset=date_preset,
+        period_mode=period_mode,
+        dataset=dataset,
+    )
+    return JSONResponse(jsonable_encoder(payload)).body
+
+
 @router.get("/analytics/sample")
 def get_sample_scrim_analytics(
     request: Request,
-    response: Response,
     team: str = Query(default="", max_length=32),
     opponent: str = Query(default="ALL", max_length=32),
     date_preset: Literal["all", "last7", "last30"] = Query(default="all"),
@@ -228,14 +247,7 @@ def get_sample_scrim_analytics(
     if not _sample_analytics_limiter.check_and_record(f"sample:{api._client_ip(request)}"):
         raise HTTPException(status_code=429, detail="Too many analytics requests. Please slow down.")
     try:
-        payload = get_sample_analytics(
-            team=team,
-            opponent=opponent,
-            date_preset=date_preset,
-            period_mode=period_mode,
-            dataset=dataset,
-        )
+        body = _sample_analytics_body(team, opponent, date_preset, period_mode, dataset)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    response.headers["Cache-Control"] = "public, max-age=300"
-    return payload
+    return Response(content=body, media_type="application/json", headers={"Cache-Control": "public, max-age=300"})
