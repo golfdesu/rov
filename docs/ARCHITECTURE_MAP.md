@@ -189,7 +189,11 @@ ROV/
 │   │   ├── billing.py               # PromptPay pass prices (Pro/Duo/Business), checkout & order confirmation
 │   │   ├── analytics.py             # Owner analytics engine (BG/NBD, Markov, Kaplan-Meier, Wilson/Katz)
 │   │   ├── sample_analytics.py      # Server-side /analytics sample-mode stats (Python twin of scrimStats/scrimAdvancedStats; tests/test_scrim_parity.py)
-│   │   ├── predictor.py             # Production inference engine (RoVDraftPredictor; ONNX in prod, lazy PyTorch fallback)
+│   │   ├── predictor.py             # Production inference engine (RoVDraftPredictor; ONNX in prod, lazy PyTorch fallback), predict & ranked
+│   │   ├── predictor_common.py      # Lane labels, flex-lane thresholds, TeamDraft
+│   │   ├── predictor_lanes.py       # Predictor mixin: next pick/ban inputs, lane resolution, flex-lane assignment, lane quotas
+│   │   ├── predictor_forecast.py    # Predictor mixin: ban forecasts, forecast evaluation, ban-unlock heroes, predict cache key
+│   │   ├── predictor_matrix.py      # Predictor mixin: full pick/ban recommendation matrix (predict_matrix)
 │   │   ├── search/draft_mcts.py     # DRAFT_STEPS, ModelInput/encode_batch/run_model, DraftMinimaxSearch lookahead
 │   │   ├── ranked_assistant.py      # Ranked Pick Assistant scoring
 │   │   ├── game_plan.py             # Post-draft Game Plan & Coach Brief
