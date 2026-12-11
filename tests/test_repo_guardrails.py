@@ -37,7 +37,7 @@ def test_business_tier_is_never_called_team_pro():
             if TEAM_PRO.search(line):
                 hits.append(f"{rel}:{lineno}: {line.strip()[:120]}")
     assert not hits, (
-        "The paid team tier is called 'Business' in UI, docs and replies; 'Team Pro' is retired "
+        "Use 'Business' for the paid team tier in UI, docs, and replies "
         "(the `team_pro` enum value stays in SQLite/API only).\n" + "\n".join(hits)
     )
 

@@ -159,6 +159,8 @@ What is deployed right now (commit, bundle, backup, model) is the newest entry i
 
 **One-time migration (pending until the first deploy after the 2026-12-11 `src/` restructure):** the VM still has the old 23-path list with `/src/**` and `/frontend/**`. Before that deploy's `git pull`, run `git sparse-checkout set --no-cone` with the 24 paths above, so `src/ml/` is not checked out and the stale `/frontend/**` pattern is gone. `scripts/deploy_prod.py` checks this.
 
+From a local checkout, run `python scripts/deploy_prod.py --live <live-commit>` using the release ledger's current commit. It reviews the release diff offline and prints applicable migration, backup and release-log instructions. Use `--sparse-list <file>` to check a captured VM list offline. With separate owner authorization, `--ssh` reads the VM list, and `--ssh --post-deploy --bundle index-<hash>.js` additionally checks the public service and reads recent app logs after a manual release.
+
 **Hard Guardrails for All Agents:**
 1. **NEVER** run `git sparse-checkout disable` or widen the sparse-checkout list on the VM to include `tests/`, `scripts/`, `docs/`, `.wikiskill/`, `.agents/`, `.claude/`, `best_params/`, `models/archive/`, `models/*heuristic*`, `data/draft_screenshots/`, or non-serving `data/*` files.
 2. **NEVER** `scp` or `rsync` non-production files onto the VM.
