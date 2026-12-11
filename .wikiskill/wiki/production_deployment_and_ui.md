@@ -157,7 +157,7 @@ What is deployed right now (commit, bundle, backup, model) is the newest entry i
 - `/models/sota_draft_gnn_transformer.onnx`, `/models/sota_draft_gnn_transformer.meta.npz`
 - `/data/heroes_130_summary.csv`, `/data/hero_draft_stats.csv`, `/data/hero_tier_overrides.json`, `/data/dataset_metadata.json`, `/data/matches_training.json`, `/data/heroes_130_full.json`, `/data/hero_level_stats.json`, `/data/hero_skills_full.json`, `/data/items.json`, `/data/arcana.json`, `/data/enchantments.json`, `/data/mechanical_matchups_130x130.csv`, `/data/counter_item_flips.csv`
 
-<!-- docs-sync: ignore (historical sparse list) -->**One-time migration (pending until the first deploy after the 2026-12-11 `src/` restructure):** the VM still has the old 23-path list with `/src/**` and `/frontend/**`. Before that deploy's `git pull`, run `git sparse-checkout set --no-cone` with the 24 paths above, so `src/ml/` is not checked out and the stale `/frontend/**` pattern is gone. `scripts/deploy_prod.py` checks this.
+**One-time migration (done 2026-12-11, release `a927fb6`):** the VM moved from the pre-restructure list (`/src/**`, `/frontend/**`) to the 24 paths above before that release's `git pull`. `scripts/deploy_prod.py` still checks the list on every release.
 
 From a local checkout, run `python scripts/deploy_prod.py --live <live-commit>` using the release ledger's current commit. It reviews the release diff offline and prints applicable migration, backup and release-log instructions. Use `--sparse-list <file>` to check a captured VM list offline. With separate owner authorization, `--ssh` reads the VM list, and `--ssh --post-deploy --bundle index-<hash>.js` additionally checks the public service and reads recent app logs after a manual release.
 
