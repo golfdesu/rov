@@ -30,7 +30,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
 2. **Draft Turn Timer (`useDraftTimer.ts`, `ScoreBar.tsx`)**:
    - Official RoV turn presets (`0:40`, `0:60`; `3s` test preset hidden off localhost), optional sound cues & auto-lock.
    - **Auto-Stop Lifecycle**: Never persists `enabled: true` across reloads (`localStorage` saves only `preset`, `soundEnabled`, `autoLock`), hides controls and turns `enabled = false` when `currentStep === null` (`18/18 COMPLETE`), on draft reset, or on game/series transition (`FinishGameModal`).
-3. **Draft vs AI (`PracticeDraftView.tsx`, `practiceHistory.ts`)**:
+3. **Draft vs AI (`PracticeDraftView.tsx`, post-match `PracticeReview.tsx`, `practiceHistory.ts`)**:
    - **Mobile Sub-Header (`< 640px`)**: Fits in a single `39px` row (`BoX <select>`, `G1/7`, `BLUE/RED`, icon-first `>= 28px` buttons) with zero horizontal overflow.
    - **Visual Icon Distinction**: `"เริ่มรอบใหม่"` (new series) uses solid gold `PlusCircle`; current-game `RESET` uses red `RotateCcw`.
    - **Active round lifecycle**: Bo1, Bo3, Bo5, and Bo7 use browser-local draft state and round metadata for progression, side selection, Global Bans, and previous win estimates. `practice_started` and `practice_completed_18` measure actual play. Completion deduplication accepts older saved signatures. The app no longer creates or synchronizes a Practice history list. The legacy `/draft/practice-history` API and `user_practice_histories` table remain for compatibility.
