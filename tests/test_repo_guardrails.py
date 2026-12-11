@@ -85,9 +85,7 @@ def test_source_file_line_budgets():
     stay under a limit. Data files (generated API types, the English message dictionary) are exempt.
     """
     default_limit = 1500
-    existing_limits = {
-        "src/ml/train_sota_model.py": 2631,
-    }
+    existing_limits = {}
     exempt = {"src/frontend/src/api/generated.ts", "src/frontend/src/i18n/englishMessages.ts"}
     result = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "src/"],

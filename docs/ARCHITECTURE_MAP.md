@@ -207,7 +207,10 @@ ROV/
 │   │   ├── combat_sim.py            # Duel sim loop: damage, timers, skill and on-hit effects, simulate_duel
 │   │   └── skill_mechanics.py       # 130-hero/534-skill mechanics extractor, curated skill effects & passives
 │   └── ml/                          # OFFLINE only (never on the VM or in the image)
-│       ├── train_sota_model.py      # SOTA RoVDraftGNNTransformer model & training pipeline
+│       ├── train_sota_model.py      # SOTA training entry point (CLI args, main); re-exports the public names of the three modules below
+│       ├── sota_common.py           # MLflow probe, repo paths, global seed, DRAFT_STEPS, league helpers
+│       ├── sota_data.py             # Graph adjacency, team Elo, recency weights, hero features, dataset loading, order_team_picks_by_draft_logic, tensor dataset
+│       ├── sota_model.py            # GPUTensorBatcher, relational hero GNN, RoVDraftGNNTransformer, policy loss, temperature calibration, vectorized evaluation
 │       ├── hpo_sota_optuna.py       # GPU-resident Optuna HPO engine (saves Top 5 trials)
 │       ├── predict_draft_cli.py     # CLI draft simulator & tournament scenario runner (--mode pick|ban)
 │       ├── build_training_dataset.py # Builds data/matches_training.json (2025+ filter, true pick order merge)

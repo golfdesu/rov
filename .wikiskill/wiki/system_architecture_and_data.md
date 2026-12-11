@@ -38,7 +38,7 @@ All exact numerical game parameters in this repository come directly from the **
 
 ## 3. ML & Search Architecture (`src/`)
 
-1. **`RoVDraftGNNTransformer` (`src/ml/train_sota_model.py`, Parsimonious SOTA v2 + `--legacy-v1` compat)**:
+1. **`RoVDraftGNNTransformer` (`src/ml/sota_model.py`; training entry `src/ml/train_sota_model.py`, shared setup in `src/ml/sota_common.py`, data loading in `src/ml/sota_data.py`; Parsimonious SOTA v2 + `--legacy-v1` compat)**:
    - **Multi-Relational Hero GNN**: Computes hero embeddings across four typed graphs (`adj_copick`, `adj_synergy`, `adj_counter`, `adj_countered_by`) plus leak-free 37-dimensional rich hero features (`ref_ord=ref_train_ord`) and 35-day fast patch priors (`w_patch`), alongside causal ban graphs (`ban_response_mat`, `ban_unlock_mat`, `ban_chain_mat`).
    - **Sequence Transformer**: 1-layer Post-Norm Transformer (`d_model = 256`, `nhead = 4`, `num_layers = 1`, `norm_first = False`) encoding the sequential 18-step ban/pick trajectory alongside compact Dual-Side Global Ban pool context (`d_model + 12`: `acting_gb_emb` + ally/enemy lane/count).
    - **Policy & Anti-Symmetric Detached Value Heads**: Bounded neural temperature dot-product policy logits (`max_neural_temp = 3.0`, partner-guided label smoothing on `SIMULTANEOUS_PARTNER_STEP`) paired with a ~34K-param zero-sum anti-symmetric value MLP (`use_anti_sym_value=True`, detached backbone gradients), Rolling Elo/side deconfounding, and post-hoc `calibrate_value_head_temperature` (`win_logit_scale`).
