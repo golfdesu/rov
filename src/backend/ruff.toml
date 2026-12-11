@@ -1,0 +1,6 @@
+# Served code: inherits the repo ruff config and also bans offline ML imports (the prod image has no src/ml).
+extend = "../../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"torch.compile".msg = "Never call torch.compile(): ERAWAN compute4 has no Python.h (AGENTS.md rule 4)."
+"src.ml".msg = "src/backend must not import src/ml (the prod image ships without it); move shared code into src/backend."

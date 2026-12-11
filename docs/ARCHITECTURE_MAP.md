@@ -165,7 +165,7 @@ ROV/
 │   └── draft_predictor.pt           # Baseline Deep Sets + MLP checkpoint (not committed; created by src/ml/train_draft_model.py)
 ├── src/
 │   ├── __init__.py
-│   ├── backend/                     # SERVED code only (the prod image copies just this); must not import src/ml (tests/test_architecture_boundaries.py)
+│   ├── backend/                     # SERVED code only (the prod image copies just this); must not import src/ml (tests/test_architecture_boundaries.py; ruff TID251 via src/backend/ruff.toml)
 │   │   ├── api.py                   # FastAPI app: middleware, CSP/cache headers, shared state, rate limiters & auth helpers; includes routes/ in order, then serves src/frontend/dist[-prod]
 │   │   ├── routes/                  # APIRouter modules, included by api.py in the original route order
 │   │   │   ├── auth.py                  # Health, heroes, draft steps, privacy/robots/sitemap, password/Google/Discord auth, inbox
@@ -267,6 +267,7 @@ ROV/
     ├── test_scrim_parity.py         # Python sample_analytics vs the TS snapshot (fixtures/scrim_parity_*.json); full lists kept
     ├── test_deploy_prod.py          # scripts/deploy_prod.py: path filter, dry run, sparse check, SSH key, backup
     ├── test_architecture_boundaries.py # backend never imports ml; prod image ships backend only
+    ├── test_hard_constraints.py     # AGENTS.md hard constraints: locked capacity, augment_factor <= 2, CLI --mode flag
     ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
     ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit)
     ├── test_docs_drift.py           # Living docs match the repo (docs-sync: paths, links, counts, skill registry)

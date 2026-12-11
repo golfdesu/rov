@@ -82,7 +82,8 @@ class RoVDraftPredictor(LaneForecastMixin, ForecastMixin, MatrixMixin):
             )
         import torch
 
-        from src.ml.train_sota_model import RoVDraftGNNTransformer
+        # Dev-only PyTorch fallback (never in prod); allowlisted in tests/test_architecture_boundaries.py.
+        from src.ml.train_sota_model import RoVDraftGNNTransformer  # noqa: TID251
 
         ckpt = torch.load(self.model_path, map_location="cpu", weights_only=False)
         hero_names: list[str] = list(ckpt["hero_names"])

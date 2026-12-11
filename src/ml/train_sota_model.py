@@ -88,7 +88,13 @@ def parse_args():
     parser.add_argument("--neural-scale", type=float, default=None, help="Initial cosine neural logit temperature")
     parser.add_argument("--epochs", type=int, default=None, help="Training epochs")
     parser.add_argument("--batch-size", type=int, default=None, help="Mini-batch size")
-    parser.add_argument("--augment-factor", type=int, default=None, help="Simultaneous pick-pair augmentation (1 or 2)")
+    parser.add_argument(
+        "--augment-factor",
+        type=int,
+        choices=[1, 2],
+        default=None,
+        help="Simultaneous pick-pair augmentation (1 or 2; >2 overfits, AGENTS.md rule 2)",
+    )
     parser.add_argument("--lr", type=float, default=None, help="Peak learning rate")
     parser.add_argument("--weight-decay", type=float, default=None, help="AdamW weight decay")
     parser.add_argument("--label-smoothing", type=float, default=None, help="Cross-entropy label smoothing")
