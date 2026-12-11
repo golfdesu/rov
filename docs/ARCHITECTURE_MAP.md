@@ -101,16 +101,17 @@ ROV/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from src/backend/schemas.py via `npm run gen:api` (do not edit)
 │   │   │   └── billing.ts, team.ts, ranked.ts, heroPools.ts, sampleAnalytics.ts # Endpoint clients
-│   │   ├── hooks/                   # useDraft (board state, /draft/session sync, /predict), useDraftTimer, useInbox
+│   │   ├── hooks/                   # useDraft (board state, /draft/session sync, /predict), useDraftHistoryActions, useHeroCatalog, useDraftTimer, useInbox
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
 │   │   │   ├── draft.ts             # Pure draftReducer, flex-lane bipartite matcher, Global Ban helpers & payload builder
+│   │   │   ├── draftSession.ts      # Draft imports, session normalization, guest migration and saved snapshots
 │   │   │   ├── storage.ts           # browserStorage: the only allowed localStorage access (oxlint enforced)
 │   │   │   ├── scrimStats.ts        # Scrim analytics core (W/L, side, CI, Bayesian hero rates, EWMA form)
 │   │   │   ├── scrimAdvancedStats.ts # Lane pools, draft slots, flex, comps, period diff (mirrored by src/backend/sample_analytics.py)
 │   │   │   ├── scrimInsights.ts     # Rule-based strength/weakness cards for /analytics
-│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage)
+│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession)
 │   │   │   ├── telemetry.ts         # Client ID persistence, device detection & batched /telemetry/event emitter
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards & printable scouting report

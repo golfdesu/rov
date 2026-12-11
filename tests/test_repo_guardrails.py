@@ -95,7 +95,6 @@ def test_source_file_line_budgets():
         "src/frontend/src/components/AdminDashboardView.tsx": 1840,
         "src/frontend/src/components/DraftBoardView.tsx": 2523,
         "src/frontend/src/components/DraftHistoryModal.tsx": 1941,
-        "src/frontend/src/hooks/useDraft.ts": 2158,
         "src/ml/train_sota_model.py": 2631,
     }
     exempt = {"src/frontend/src/api/generated.ts", "src/frontend/src/i18n/englishMessages.ts"}
