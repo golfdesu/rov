@@ -226,6 +226,25 @@ def check_links(rel: str, text: str, root: Path) -> list[Finding]:
     return findings
 
 
+# Docs that list code locations as bare backticked repo-root paths instead of links.
+PATH_FIRST_DOCS = ("docs/FEATURE_MAP.md",)
+_CODE_PATH = re.compile(r"`((?:src|tests|scripts|docs|data|configs|models|deploy|\.agents)/[^`\s*]+)`")
+
+
+def check_code_paths(rel: str, text: str, root: Path) -> list[Finding]:
+    """In path-first docs, every backticked repo-root path must exist (they replace markdown links there)."""
+    if rel not in PATH_FIRST_DOCS:
+        return []
+    findings: list[Finding] = []
+    for no, line in enumerate(text.splitlines(), 1):
+        if IGNORE_MARKER in line:
+            continue
+        for m in _CODE_PATH.finditer(line):
+            if not (root / m.group(1).rstrip("/")).exists():
+                findings.append(Finding("error", rel, no, f"missing path: {m.group(1)}"))
+    return findings
+
+
 # ---------------------------------------------------------------------------
 # Repository checks
 # ---------------------------------------------------------------------------
@@ -334,6 +353,7 @@ def collect_findings(root: Path = ROOT, subchecks: bool = True) -> list[Finding]
         text = (root / rel).read_text(encoding="utf-8")
         findings += check_text(rel, text, ctx)
         findings += check_links(rel, text, root)
+        findings += check_code_paths(rel, text, root)
     findings += check_architecture_map(ctx)
     findings += check_skill_registry(ctx)
     if subchecks:

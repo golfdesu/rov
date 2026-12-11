@@ -67,6 +67,15 @@ def test_flags_broken_links(tmp_path):
     assert [f.message for f in findings] == ["broken link: missing.md"]
 
 
+def test_flags_missing_backticked_paths_in_path_first_docs(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "real.py").write_text("x", encoding="utf-8")
+    text = "`src/real.py` `src/gone.py` `npm test` `predictor.py`"
+    findings = drift.check_code_paths("docs/FEATURE_MAP.md", text, tmp_path)
+    assert [f.message for f in findings] == ["missing path: src/gone.py"]
+    assert drift.check_code_paths("docs/OTHER.md", text, tmp_path) == []
+
+
 def test_counts_come_from_metadata_not_constants():
     shifted = replace(CTX, total_matches=CTX.total_matches + 1)
     assert drift.check_text("x.md", f"{CTX.total_matches:,} pro games", shifted)
