@@ -42,6 +42,7 @@ jobs:
         run: |
           npm ci
           npm run lint
+          npm test
           npm run build
           VITE_DRAFT_ONLY=true VITE_OUT_DIR=dist-prod npm run build
         env:
