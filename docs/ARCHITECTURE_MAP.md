@@ -112,7 +112,7 @@ ROV/
 │   │   │   ├── appStorage.ts        # Guest/account draft storage, announcement state, OAuth error copy & auth sync
 │   │   │   ├── storage.ts           # browserStorage: the only allowed localStorage access (oxlint enforced)
 │   │   │   ├── scrimStats.ts        # Scrim analytics core (W/L, side, CI, Bayesian hero rates, EWMA form)
-│   │   │   ├── scrimAdvancedStats.ts # Lane pools, draft slots, flex, comps, period diff (mirrored by src/backend/sample_analytics.py)
+│   │   │   ├── scrimAdvancedStats.ts # Lane pools, draft slots, flex, comps, period diff (mirrored by src/backend/sample_analytics_advanced.py and sample_analytics_period.py)
 │   │   │   ├── scrimInsights.ts     # Rule-based strength/weakness cards for /analytics
 │   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession)
 │   │   │   ├── telemetry.ts         # Client ID persistence, device detection & batched /telemetry/event emitter
@@ -188,7 +188,10 @@ ROV/
 │   │   ├── schemas.py               # Pydantic V2 request/response schemas (source of src/frontend/src/api/generated.ts)
 │   │   ├── billing.py               # PromptPay pass prices (Pro/Duo/Business), checkout & order confirmation
 │   │   ├── analytics.py             # Owner analytics engine (BG/NBD, Markov, Kaplan-Meier, Wilson/Katz)
-│   │   ├── sample_analytics.py      # Server-side /analytics sample-mode stats (Python twin of scrimStats/scrimAdvancedStats; tests/test_scrim_parity.py)
+│   │   ├── sample_analytics.py      # Server-side /analytics sample-mode entry (get_sample_analytics; Python twin of scrimStats/scrimAdvancedStats; tests/test_scrim_parity.py)
+│   │   ├── sample_analytics_core.py # Sample datasets, loaders, stat helpers, core and all-teams scrim stats (twin of scrimStats.ts)
+│   │   ├── sample_analytics_advanced.py # Comp archetypes, perspectives, advanced stats (twin of scrimAdvancedStats.ts)
+│   │   ├── sample_analytics_period.py # Period-over-period diff (twin of the period diff in scrimAdvancedStats.ts)
 │   │   ├── predictor.py             # Production inference engine (RoVDraftPredictor; ONNX in prod, lazy PyTorch fallback), predict & ranked
 │   │   ├── predictor_common.py      # Lane labels, flex-lane thresholds, TeamDraft
 │   │   ├── predictor_lanes.py       # Predictor mixin: next pick/ban inputs, lane resolution, flex-lane assignment, lane quotas

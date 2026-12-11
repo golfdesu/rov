@@ -65,7 +65,7 @@ ruff check --fix . && ruff format .
 python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py
 ```
 
-Backend changes to `src/backend/sample_analytics.py` must keep `tests/test_scrim_parity.py` green (Python vs the TS snapshot).
+Backend changes to `src/backend/sample_analytics.py` (and its `sample_analytics_core.py`, `sample_analytics_advanced.py` and `sample_analytics_period.py` modules) must keep `tests/test_scrim_parity.py` green (Python vs the TS snapshot).
 
 Require **100% PASS** across every check before reporting completion, and summarize fixed bugs, optimizations (with exact measured before/after metrics), and verified checks with clickable file links.
 
