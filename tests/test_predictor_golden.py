@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from src.config import config
+from src.backend.config import config
 from tests.golden_scenarios import golden_requests
 
 GOLDEN_PATH = Path(__file__).parent / "fixtures" / "predict_golden.json"
@@ -19,7 +19,7 @@ FLOAT_TOL = 0.05  # Cross-platform CPU BLAS tolerance (Linux glibc/OneDNN vs Win
 
 
 def _predictor():
-    from src.predictor import RoVDraftPredictor
+    from src.backend.predictor import RoVDraftPredictor
 
     return RoVDraftPredictor()
 

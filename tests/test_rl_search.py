@@ -1,11 +1,11 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from src.api import app
-from src.config import config
-from src.predictor import RoVDraftPredictor
-from src.schemas import DraftStateRequest
-from src.search.draft_mcts import DraftMinimaxSearch, DraftSearchState
+from src.backend.api import app
+from src.backend.config import config
+from src.backend.predictor import RoVDraftPredictor
+from src.backend.schemas import DraftStateRequest
+from src.backend.search.draft_mcts import DraftMinimaxSearch, DraftSearchState
 
 client = TestClient(app)
 

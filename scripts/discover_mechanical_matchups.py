@@ -34,7 +34,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from src.combat_calculator import (  # noqa: E402
+from src.backend.combat_calculator import (  # noqa: E402
     ACTIVE_SLOTS,
     Build,
     CombatEngine,

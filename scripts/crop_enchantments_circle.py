@@ -6,8 +6,8 @@ from PIL import Image, ImageDraw
 
 
 def crop_enchantments():
-    src_dir = Path("frontend/public/enchantments")
-    dist_dir = Path("frontend/dist/enchantments")
+    src_dir = Path("src/frontend/public/enchantments")
+    dist_dir = Path("src/frontend/dist/enchantments")
 
     files = sorted([f for f in os.listdir(src_dir) if f.endswith(".png")])
     print(f"Found {len(files)} enchantment icons in {src_dir}")

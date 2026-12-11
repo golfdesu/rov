@@ -8,8 +8,8 @@ import json
 import re
 from dataclasses import dataclass, field
 
-from src.config import config
-from src.skill_mechanics import (
+from src.backend.config import config
+from src.backend.skill_mechanics import (
     EXTENDED_STACK_PASSIVES,
     EXTENDED_STATEFUL_PASSIVES,
     LONG_RANGE_POKE_HEROES,

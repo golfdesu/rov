@@ -6,11 +6,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-if str(BASE_DIR) not in sys.path:  # allow `python src/build_draft_stats.py`
+BASE_DIR = Path(__file__).resolve().parents[2]
+if str(BASE_DIR) not in sys.path:  # allow `python src/ml/build_draft_stats.py`
     sys.path.insert(0, str(BASE_DIR))
 
-from src.hero_releases import game_ordinal, load_hero_release_ordinals  # noqa: E402
+from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals  # noqa: E402
 
 DATA_DIR = BASE_DIR / "data"
 

@@ -22,8 +22,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from src.api import app  # noqa: E402
-from src.combat_calculator import DUEL_MAX_SECONDS  # noqa: E402
+from src.backend.api import app  # noqa: E402
+from src.backend.combat_calculator import DUEL_MAX_SECONDS  # noqa: E402
 
 client = TestClient(app)
 

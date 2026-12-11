@@ -6,7 +6,7 @@ description: Automated architecture, data-structure, algorithmic complexity, SQL
 # Architecture, Data Structures & Best-Practice Auditor
 
 > [!IMPORTANT]
-> Run this audit whenever modifying serving inference (`src/predictor.py`, `src/train_sota_model.py`, `src/search/`), database schemas/queries (`src/db.py`), cross-device state sync (`src/api.py`, `frontend/src/`), or dataset splitting/feature generation (`src/train_sota_model.py`).
+> Run this audit whenever modifying serving inference (`src/backend/predictor.py`, `src/ml/train_sota_model.py`, `src/backend/search/`), database schemas/queries (`src/backend/db.py`), cross-device state sync (`src/backend/api.py`, `src/frontend/src/`), or dataset splitting/feature generation (`src/ml/train_sota_model.py`).
 
 ## 1. Quick Automated Audit
 
@@ -25,10 +25,10 @@ python .agents/skills/arch-perf-auditor/scripts/audit_arch_perf.py --skip-bench
 ### Pillar 1: Serving, Inference Caching & Algorithmic Hot Paths
 - **Precomputed GNN Embeddings**: `RoVDraftGNNTransformer` precomputes `_cached_h_gnn` via `precompute_gnn_embeddings()` when `RoVDraftPredictor` initializes in `eval()` mode, avoiding redundant message passing on static hero graphs across direct and Minimax lookahead forward passes.
 - **Cache Safety**: `.train(True)` and `._apply(fn)` automatically invalidate `_cached_h_gnn = None` so training gradients and device/dtype transfers never use stale tensors.
-- **LRU Prediction Cache & Inference Mode (`src/predictor.py`, `src/search/draft_mcts.py`)**: `RoVDraftPredictor.predict()` wraps `_predict_uncached()` with a thread-safe bounded `OrderedDict` LRU cache (`maxsize = 512`) keyed on all 22 fields of `DraftStateRequest`, returning `.model_copy(deep=True)` to isolate callers (`~0.07 ms` hit vs `~5.9 ms` cold). `run_model()` executes inside `torch.inference_mode()` and reuses the uploaded `unavail` tensor (`tensors[4]`) without duplicate host-to-device allocation.
-- **OpenMP Thread Cap (`deploy/compose.yaml`, `src/predictor.py`)**: Set `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`, and `ROV_TORCH_NUM_THREADS=1` in container environments to prevent CPU thread oversubscription across AnyIO worker threads.
-- **Lazy Dev Engine & HTTP Caching (`src/api.py`)**: `CombatEngine` is lazy-loaded via `_item_folder_aliases()` instead of at module import time. `/heroes` serves `Cache-Control: public, max-age=3600` (excluded from middleware `no-store`), while `_FrontendStaticFiles` sets `public, max-age=31536000, immutable` on `/assets/*`, `public, max-age=86400` on `/avatars/*` and `/hero_images.json`, and `no-cache` on HTML.
-- **Zero Pandas in Inference**: Keep hot paths in `src/predictor.py` indexed via dense Python lists/numpy arrays (`_main_lane`, `_lane_key`, etc.) instead of `pandas.DataFrame.iterrows()` or `.loc[]`.
+- **LRU Prediction Cache & Inference Mode (`src/backend/predictor.py`, `src/backend/search/draft_mcts.py`)**: `RoVDraftPredictor.predict()` wraps `_predict_uncached()` with a thread-safe bounded `OrderedDict` LRU cache (`maxsize = 512`) keyed on all 22 fields of `DraftStateRequest`, returning `.model_copy(deep=True)` to isolate callers (`~0.07 ms` hit vs `~5.9 ms` cold). `run_model()` executes inside `torch.inference_mode()` and reuses the uploaded `unavail` tensor (`tensors[4]`) without duplicate host-to-device allocation.
+- **OpenMP Thread Cap (`deploy/compose.yaml`, `src/backend/predictor.py`)**: Set `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`, and `ROV_TORCH_NUM_THREADS=1` in container environments to prevent CPU thread oversubscription across AnyIO worker threads.
+- **Lazy Dev Engine & HTTP Caching (`src/backend/api.py`)**: `CombatEngine` is lazy-loaded via `_item_folder_aliases()` instead of at module import time. `/heroes` serves `Cache-Control: public, max-age=3600` (excluded from middleware `no-store`), while `_FrontendStaticFiles` sets `public, max-age=31536000, immutable` on `/assets/*`, `public, max-age=86400` on `/avatars/*` and `/hero_images.json`, and `no-cache` on HTML.
+- **Zero Pandas in Inference**: Keep hot paths in `src/backend/predictor.py` indexed via dense Python lists/numpy arrays (`_main_lane`, `_lane_key`, etc.) instead of `pandas.DataFrame.iterrows()` or `.loc[]`.
 
 ### Pillar 2: SQLite Data Structures, Pragmas & Query Plans
 - **WAL Pragmas & One-Time Dir Setup**: `_connect()` applies `PRAGMA synchronous=NORMAL`, `PRAGMA temp_store=MEMORY`, `PRAGMA cache_size=-16000`, `foreign_keys=ON`, and `busy_timeout=5000`; `mkdir` runs in `__init__` / `ensure_schema()`, never per query.
@@ -39,8 +39,8 @@ python .agents/skills/arch-perf-auditor/scripts/audit_arch_perf.py --skip-bench
 ### Pillar 3: Sync Concurrency, Fail-Closed Defaults & Atomic I/O
 - **Monotonic Server Revision on Merge**: `UserDatabase.save_user_practice_history()` merges concurrent device entries by `id`/`signature` (honoring `deletedIds` and `clearedAt` tombstones) and strictly bumps `merged_updated_at > existing_updated_at` whenever the stored set changes, even if an incoming client timestamp is older.
 - **Client Ordering & Reconciliation**: `PracticeDraftView.tsx` enforces a sequence guard (`pushSeqRef`) on `PUT` responses and persists pending `deletedIds` in `localStorage` until acknowledged; `useDraft.ts` reconciles with authoritative newer server state returned by `PUT /draft/session`.
-- **Fail-Closed Admin Config**: `ROV_ADMIN_USERNAMES` in `src/config.py` and `deploy/compose.yaml` defaults to `""` (`()`), disabling `/admin/stats` until explicitly configured via environment variables.
-- **Atomic / Complete Manifests**: Scripts generating production manifests (such as `scripts/fetch_hero_icons.py` writing `frontend/public/hero_images.json`) MUST fail cleanly (`SystemExit(1)`) without overwriting existing intact manifests when required assets are missing.
+- **Fail-Closed Admin Config**: `ROV_ADMIN_USERNAMES` in `src/backend/config.py` and `deploy/compose.yaml` defaults to `""` (`()`), disabling `/admin/stats` until explicitly configured via environment variables.
+- **Atomic / Complete Manifests**: Scripts generating production manifests (such as `scripts/fetch_hero_icons.py` writing `src/frontend/public/hero_images.json`) MUST fail cleanly (`SystemExit(1)`) without overwriting existing intact manifests when required assets are missing.
 
 ### Pillar 4: ML Pipeline & Data-Leakage Hygiene
 - **Zero 2024 Fallback**: `load_sota_data_and_graphs()` raises `FileNotFoundError` if `data/matches_training.json` is missing rather than silently falling back to `data/matches_draft_full.json`.

@@ -19,7 +19,7 @@
 - [ ] **Section 15:** Automated Pro VOD Telemetry & Macro Extraction (Top Scoreboard OCR, Early `0:00–2:30` Minimap Rotation & Synthetic Detector)
 - [x] **Section 16:** Next SOTA Model Retrain Checklist (Tune Recency Half-Life `45–60d` vs `90d` & Recency-Weighted `lane_probs` — Release-masked refit: `60d` won, Val Loss `2.75513`, Top-5 `63.34%` + Stage-2 Full Refit)
 - [ ] **Section 17:** Monetization & Conversion Optimization Backlog (Promo Win-Back, 7-Day Entry Pass, Core-Loop Soft Paywalls, Counter-Item Cheat Sheet)
-- [ ] **Section 18:** Reworked-Hero Meta Reset (Preyta first; extend `src/hero_releases.py` release-date masking to kit reworks)
+- [ ] **Section 18:** Reworked-Hero Meta Reset (Preyta first; extend `src/ml/hero_releases.py` release-date masking to kit reworks)
 
 ---
 
@@ -109,16 +109,16 @@ The Sandbox stores orders in `billing_orders` and test entitlements in `billing_
 
 ## 6. Planned Implementation Touchpoints
 
-1. **`src/config.py`** will expose `ROV_MAX_USERS` for the account limit and reuse the existing Stripe environment settings for Sandbox testing.
-2. **`src/db.py`**:
+1. **`src/backend/config.py`** will expose `ROV_MAX_USERS` for the account limit and reuse the existing Stripe environment settings for Sandbox testing.
+2. **`src/backend/db.py`**:
    - Build feature entitlements on the existing `billing_passes` and `billing_orders` records.
    - Preserve the existing exclusion for users with billing history during stale-account pruning.
    - Reuse the Sandbox `team_invites`, `team_memberships`, and `team_history` tables. Enforce the two-account Duo and five-account Business limits when invitations are accepted.
    - Keep the Free sign-in session limit. Track active Pro usage separately from sign-in sessions and acquire usage slots atomically per account.
    - Enforce history capacity and purchase updates atomically.
    - Store per-account and shared-group Hero Pools keyed by normalized team name and the 5 RoV lanes.
-3. **`src/billing.py`**: Confirm Duo prices and any early plan transition rules before live rollout.
-4. **`src/schemas.py` & `src/api.py`**:
+3. **`src/backend/billing.py`**: Confirm Duo prices and any early plan transition rules before live rollout.
+4. **`src/backend/schemas.py` & `src/backend/api.py`**:
    - Extend `AuthUserSchema` with plan and expiry fields.
    - Keep `/draft/session` available to every signed-in tier and enforce per-tier personal history limits on synced saves (7 games for Free, 500 games for paid plans).
    - Check plan access for paid features such as team membership, Team History, and planned draft comparison. Require current membership for every Team History request and enforce shared capacity on saves and copies.
@@ -126,7 +126,7 @@ The Sandbox stores orders in `billing_orders` and test entitlements in `billing_
    - Reuse the Sandbox endpoints for invitations, memberships, shared history, Checkout, order status, and signed Stripe webhooks.
    - Add Hero Pool CRUD endpoints (personal and shared team pools) and accept optional ally/enemy pool hero hints in `/predict`.
    - Add a bounded, in-memory Screenshot Draft Import endpoint (size/type validated, no image persistence) and Scrim Analytics aggregation over Personal / Team History.
-5. **`frontend/src/`**:
+5. **`src/frontend/src/`**:
    - Show the plan and saved game usage. Use the existing plans page for price selection and Profile for payment status and expiry.
    - Keep Global Ban drafting available to all tiers, bounded by each tier's saved draft history capacity (3 browser games for Guest — enough for one full Bo3 series, and 7 synced games for Free — enough for one full Bo7 series).
    - Store up to 3 Guest games in the current browser and sync up to 7 Free games per account across devices. Show history usage and block new saves at capacity so users can choose which games to delete.
@@ -202,7 +202,7 @@ Pro, Duo, and Business share the same Hero Pool capabilities so solo coaches, du
 
 ## 12. Screenshot Draft Import [ ]
 
-1. **Automated Extraction at Zero Marginal Cost:** Lets coaches and players upload an in-game RoV Ban/Pick draft screenshot after a match so the server extracts all 8 Bans and 10 Picks in 1–2 seconds using local CPU computer vision matched against the 130 canonical hero icons (`frontend/public/avatars/`).
+1. **Automated Extraction at Zero Marginal Cost:** Lets coaches and players upload an in-game RoV Ban/Pick draft screenshot after a match so the server extracts all 8 Bans and 10 Picks in 1–2 seconds using local CPU computer vision matched against the 130 canonical hero icons (`src/frontend/public/avatars/`).
 2. **Target Screen & Aspect-Ratio Tolerance:** Targets the in-game Ban/Pick screen (which renders default non-skin hero portraits and includes all 8 Bans + 10 Picks) rather than the skin-heavy Loading screen, using dynamic frame localization across Android, iPhone, and iPad aspect ratios.
 3. **Human-in-the-Loop Review & Privacy:** Displays detected slots with confidence scores, highlights low-confidence slots with 1-click Top-3 candidate swaps before saving to Personal/Team History or Global Ban, enforces strict file-size/type limits, and discards uploaded images immediately in memory without persisting them to disk. (An optional 1–2 trial imports for Free may be tested at launch.)
 
@@ -254,15 +254,15 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 ## 14. Vietnam (AOG / Liên Quân Mobile) & Taiwan (GCS / 傳說對決) Expansion [ ]
 
 1. **Strategic Rationale:** MiniDraft's pro match archive and GNN-Transformer model already cover **AOG (Vietnam)** and **GCS (Taiwan)** drafts, allowing international expansion within the same core domain without learning or rebuilding pipelines for a separate MOBA title.
-2. **Payment Phase 1 — International Stripe Checkout (`src/billing.py`, `frontend/`):**
+2. **Payment Phase 1 — International Stripe Checkout (`src/backend/billing.py`, `src/frontend/`):**
    - Enable `card` (Visa, Mastercard, JCB) and express wallets (Apple Pay / Google Pay) alongside `promptpay` in `checkout_session()`.
    - Support international pricing/currencies (e.g., `usd` / `twd` or Stripe Adaptive Pricing alongside `thb`) and relax the strict `currency == "thb"` and `payment_method_types == ["promptpay"]` assertions in `apply_checkout_result()`.
    - **Target Fit:** Covers **Taiwan (GCS)** B2C and team purchases immediately (high card and Apple/Google Pay adoption) as well as **Vietnam (AOG)** coaches/managers with international cards.
 3. **Payment Phase 2 — Vietnam Local-Payment Bridge & Cross-Border Tax:**
-   - Because general Vietnamese players rely heavily on local bank transfers and wallets (VietQR / Napas, MoMo, ZaloPay) rather than international cards, introduce redeemable **Pass Codes / Reseller Keys** (reusing `BillingPass.source = "manual"` in `src/billing.py`) as a low-friction bridge before committing to a cross-border payment aggregator (e.g., 2C2P or Xendit).
+   - Because general Vietnamese players rely heavily on local bank transfers and wallets (VietQR / Napas, MoMo, ZaloPay) rather than international cards, introduce redeemable **Pass Codes / Reseller Keys** (reusing `BillingPass.source = "manual"` in `src/backend/billing.py`) as a low-friction bridge before committing to a cross-border payment aggregator (e.g., 2C2P or Xendit).
    - Evaluate a **Merchant of Record (MoR)** such as Paddle or Lemon Squeezy if cross-border digital VAT/GST compliance (e.g., Taiwan e-service VAT thresholds) grows beyond direct Stripe Checkout management.
-4. **Localization & Server Display Aliases (`frontend/src/i18n/language.ts`, display mapping):**
-   - Extend `Language` in `frontend/src/i18n/language.ts` from `"th" | "en"` to support `"vi"` (Vietnamese) and `"zh-TW"` (Traditional Chinese).
+4. **Localization & Server Display Aliases (`src/frontend/src/i18n/language.ts`, display mapping):**
+   - Extend `Language` in `src/frontend/src/i18n/language.ts` from `"th" | "en"` to support `"vi"` (Vietnamese) and `"zh-TW"` (Traditional Chinese).
    - Add a frontend-only display-name mapping layer per locale for heroes, items, and skills (e.g., mapping canonical Thai server names such as `Mortos`, `Celica`, `Riktor` to regional server equivalents like `Arthur`, `Brunhilda`, `Richter` plus localized Chinese/Vietnamese names) while keeping all backend, database, and ML model canonical IDs unchanged.
 
 ---
@@ -275,19 +275,19 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
    - Enforce a monotonic game-clock check via OCR to filter out broadcast replays, pauses, and caster/player cutaways where the minimap disappears or timestamps jump backward.
    - Generate empirical **Gold Lead Curves (`2:00`, `4:00`, `8:00`, `12:00`, `15:00`)** and First Blood / First Tower timing stats to refine `configs/macro_knowledge.json` (`early_wr`, `mid_wr`, `late_wr`).
 3. **Phase 2 — Early Minimap Tracking (`0:00–2:30`) via Draft-Constrained Matching:**
-   - Extend the OpenCV minimap tracker (`scripts/extract_minimap_rotations.py`) by matching detected minimap icons against the 130 portraits in `frontend/public/avatars/`, constrained strictly to the 10 known drafted heroes of that match (and excluding `DEAD` heroes from sidebar checks, leaving at most 5 active candidates per side).
+   - Extend the OpenCV minimap tracker (`scripts/extract_minimap_rotations.py`) by matching detected minimap icons against the 130 portraits in `src/frontend/public/avatars/`, constrained strictly to the 10 known drafted heroes of that match (and excluding `DEAD` heroes from sidebar checks, leaving at most 5 active candidates per side).
    - Prioritize `0:00–2:30` when heroes are largely separated to capture opening jungle buff choices, Lv.4 clear completion times, early mid/roam rotations, and `2:00` Dragon vs. Dark Slayer openings without heavy icon overlap.
 4. **Phase 3 — Synthetic Minimap Dataset & Full-Game Overlap Detection:**
-   - To separate overlapping hero icons during mid/late teamfights without manual bounding-box labeling, generate synthetic training frames by compositing circular hero portraits (`frontend/public/avatars/`) with Blue/Red rings, 2–5x icon overlaps, and broadcast compression noise onto blank minimap backgrounds.
+   - To separate overlapping hero icons during mid/late teamfights without manual bounding-box labeling, generate synthetic training frames by compositing circular hero portraits (`src/frontend/public/avatars/`) with Blue/Red rings, 2–5x icon overlaps, and broadcast compression noise onto blank minimap backgrounds.
    - Train a lightweight object detector (e.g., YOLOv8n / YOLOv11n) combined with draft/sidebar candidate filtering and objective-banner OCR to extract full-game rotation heatmaps, split-push pressure, and `8:00` Infinite Slayer / `15:00` God Slayer setups.
 
 ---
 
 ## 16. Next SOTA Model Retrain Checklist (Completed 2026-12-09) [x]
 
-1. **Recency Decay Half-Life Ablation (`src/train_sota_model.py`):**
+1. **Recency Decay Half-Life Ablation (`src/ml/train_sota_model.py`):**
    - A full pro competitive split in 2026 lasts **64–71 days** (RPL Summer/Winter `64d`, GCS `64–70d`, AOG `70–71d`, APL `31d`), so half a split is **32–35 days**.
-   - **Completed (Job 88409 + Release-Masked Retrain):** Added `--ablate-half-life 45 60 90`, `--refit-full`, and `src/hero_releases.py` release-date masking. Stage-1 chronological 85/15 validation selected **`60d` half-life** (`Val Loss = 2.75513`, `Gap = +0.17291`, `Top-1 = 24.97%`, `Top-5 = 63.34%`, `WinAcc = 57.04%`, `TermBrier = 0.2393`), and Stage-2 refit trained across 100% of `3,570` games (`6` epochs through `December 6, 2026`).
+   - **Completed (Job 88409 + Release-Masked Retrain):** Added `--ablate-half-life 45 60 90`, `--refit-full`, and `src/ml/hero_releases.py` release-date masking. Stage-1 chronological 85/15 validation selected **`60d` half-life** (`Val Loss = 2.75513`, `Gap = +0.17291`, `Top-1 = 24.97%`, `Top-5 = 63.34%`, `WinAcc = 57.04%`, `TermBrier = 0.2393`), and Stage-2 refit trained across 100% of `3,570` games (`6` epochs through `December 6, 2026`).
 2. **Recency-Weighted `lane_probs` & Flex Priors:**
    - **Completed:** Stage-2 full refit computed `lane_probs` with the winning `60d` recency decay across all `3,570` games and exported them into `models/sota_draft_gnn_transformer.meta.npz`.
 
@@ -321,9 +321,9 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
    - Preyta in `data/matches_draft_full.json`: 4 appearances in 2024–2025 (last `2025-07-13`), silent for 418 days, 1 AOG game on `2026-09-04` (likely the old kit), then 25 appearances across RPL/AOG/GCS on `2026-10-01..11`.
    - Dormant-then-surge scan (silent >= 180 days, then >= 8 appearances within 90 days): Annette, Astrid, D'Arcy, Ilumia, Preyta, Rourke, Thorne, Wisp, Xeniel. Only Preyta has rework patch notes; **D'Arcy** (silent 733 days, back `2026-09-03`, damage/cooldown buffs `2026-08-27` and a new effect `2026-09-24`) and **Rourke** (silent 309 days, back `2026-09-06`, no patch entries) are candidates pending owner confirmation. The rest look like meta shifts.
 2. **Design (pending approval):**
-   - `src/hero_releases.py`: add `HERO_REWORKS` — auto from `hero_patch_history.json` entries whose field starts with `Hero Rework`, plus owner-confirmed manual entries (`name -> YYYY-MM-DD`). Never infer a rework from the dormancy pattern alone; use it only as a warning report.
-   - `src/train_sota_model.py`: mask a reworked hero in games before its rework date (same as unreleased heroes); compute its pick/ban/presence/win-rate features from post-rework games only (numerator and denominator), with the existing `NEW_HERO_MIN_ELIGIBLE_SHARE` floor.
-   - `src/build_draft_stats.py` / `src/ranked_assistant.py`: `eligible_presence_pct` for reworked heroes counts post-rework games only and shrinks toward the hero's lane average presence, not its old-kit archive presence.
+   - `src/ml/hero_releases.py`: add `HERO_REWORKS` — auto from `hero_patch_history.json` entries whose field starts with `Hero Rework`, plus owner-confirmed manual entries (`name -> YYYY-MM-DD`). Never infer a rework from the dormancy pattern alone; use it only as a warning report.
+   - `src/ml/train_sota_model.py`: mask a reworked hero in games before its rework date (same as unreleased heroes); compute its pick/ban/presence/win-rate features from post-rework games only (numerator and denominator), with the existing `NEW_HERO_MIN_ELIGIBLE_SHARE` floor.
+   - `src/ml/build_draft_stats.py` / `src/backend/ranked_assistant.py`: `eligible_presence_pct` for reworked heroes counts post-rework games only and shrinks toward the hero's lane average presence, not its old-kit archive presence.
    - Skills and mechanical matchups need no change: `data/hero_skills_full.json` already reflects the current kit from owner in-game screenshots.
    - Ordinary buffs/nerfs stay on the recency half-life; only kit-changing reworks belong in `HERO_REWORKS`.
 3. **Open Questions for the Owner:**

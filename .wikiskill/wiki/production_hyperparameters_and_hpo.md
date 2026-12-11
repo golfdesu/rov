@@ -1,6 +1,6 @@
 # Production Hyperparameters & HPO Parsimony Selection
 
-Hyperparameter optimization for `RoVDraftGNNTransformer` is executed on ERAWAN HPC (NVIDIA H100) via `src/hpo_sota_optuna.py` and curated via the **1% epsilon-tolerance parsimony rule** (Hastie et al., 2009; Breiman et al., 1984) inside `.agents/skills/hpo-parsimony-selector/`.
+Hyperparameter optimization for `RoVDraftGNNTransformer` is executed on ERAWAN HPC (NVIDIA H100) via `src/ml/hpo_sota_optuna.py` and curated via the **1% epsilon-tolerance parsimony rule** (Hastie et al., 2009; Breiman et al., 1984) inside `.agents/skills/hpo-parsimony-selector/`.
 
 > **Quote-Sync Rule**: Always verify live metrics by running `python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py` rather than relying on stale static notes.
 
@@ -12,7 +12,7 @@ Hyperparameter optimization for `RoVDraftGNNTransformer` is executed on ERAWAN H
 - **Feature & Context Settings**:
   - `hero_feat_dim = 37`
   - `recency_half_life = 60.0` days (continuous temporal decay weighting recent 2026 patches higher; HPO ran at 90 days)
-  - Release-date masking (`src/hero_releases.py`) ignores games played before each hero's release
+  - Release-date masking (`src/ml/hero_releases.py`) ignores games played before each hero's release
   - `use_global_ban_context = true`
   - Search budget of `80` policy-focused Optuna trials.
 

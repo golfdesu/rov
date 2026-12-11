@@ -267,8 +267,8 @@ def _audit_tournament_assignment(page: Page, draft: dict) -> None:
 
 
 def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
-    from src.api import get_user_db
-    from src.db import SESSION_COOKIE_NAME
+    from src.backend.api import get_user_db
+    from src.backend.db import SESSION_COOKIE_NAME
 
     db = get_user_db()
     owner = db.register_user("series_card_owner", "audit-password")
@@ -442,8 +442,8 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
 
 
 def _audit_draft_promo(browser: Browser, base_url: str, draft: dict) -> None:
-    from src.api import get_user_db
-    from src.db import SESSION_COOKIE_NAME
+    from src.backend.api import get_user_db
+    from src.backend.db import SESSION_COOKIE_NAME
 
     db = get_user_db()
     free_user = db.register_user("draft_promo_free", "audit-password")
@@ -827,7 +827,7 @@ def main() -> None:
         os.environ["STRIPE_WEBHOOK_SECRET"] = "whsec_fixture"
         os.environ["ROV_FREE_PROMO_UNTIL"] = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
 
-        from src.api import app
+        from src.backend.api import app
 
         port = _free_port()
         server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))

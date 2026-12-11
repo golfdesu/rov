@@ -22,7 +22,7 @@ mlflow.db
 .DS_Store
 Thumbs.db
 node_modules/
-frontend/dist-prod/
+src/frontend/dist-prod/
 
 # Large media & video files
 *.mp4

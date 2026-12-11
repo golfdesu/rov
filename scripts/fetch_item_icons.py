@@ -1,4 +1,4 @@
-"""Fetch and bundle all 114 RoV item icons locally into frontend/public/items/.
+"""Fetch and bundle all 114 RoV item icons locally into src/frontend/public/items/.
 
 - 104 icons are downloaded from https://rovmeta.com/items/
 - 10 icons (Beta 55 / rework items missing from rovmeta) are cropped from high-res
@@ -20,7 +20,7 @@ from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ITEMS_JSON = REPO_ROOT / "data" / "items.json"
-OUT_DIR = REPO_ROOT / "frontend" / "public" / "items"
+OUT_DIR = REPO_ROOT / "src" / "frontend" / "public" / "items"
 
 CROPPED_ITEMS: dict[str, dict] = {
     "bloodthirsty-blade": {

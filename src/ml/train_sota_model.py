@@ -34,7 +34,7 @@ try:
 except Exception:
     HAS_MLFLOW = False
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 DATA_DIR = BASE_DIR / "data"
@@ -71,14 +71,14 @@ DRAFT_STEPS = [
     (17, 2, 1, 1),  # Red Pick 5
 ]
 
-from src.hero_releases import game_ordinal, load_hero_release_ordinals  # noqa: E402
-from src.league_utils import (
+from src.backend.league_utils import (
     LEAGUE_NAMES,
     LEAGUE_SAMPLE_WEIGHTS,
     PERFORMANCE_GLOBAL_LEAGUE_WEIGHTS,
     encode_league_id,
 )
-from src.league_utils import get_league_vector as get_league_vector
+from src.backend.league_utils import get_league_vector as get_league_vector
+from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals  # noqa: E402
 
 MAX_HISTORY_LEN = 17
 
@@ -396,7 +396,7 @@ def load_sota_data_and_graphs(
         if train_games
         else datetime(2026, 1, 1).toordinal()
     )
-    # New heroes are rated only against games played after their release (see src/hero_releases.py).
+    # New heroes are rated only against games played after their release (see src/ml/hero_releases.py).
     release_ord_by_id = {
         hero_to_id[name]: rel_ord for name, rel_ord in load_hero_release_ordinals().items() if name in hero_to_id
     }

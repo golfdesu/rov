@@ -15,7 +15,7 @@ if str(ROOT_DIR) not in sys.path:
 
 
 def audit_sqlite_query_plans() -> None:
-    from src.db import UserDatabase
+    from src.backend.db import UserDatabase
 
     with tempfile.TemporaryDirectory() as tmp:
         db = UserDatabase(Path(tmp) / "audit_qp.db")
@@ -69,8 +69,8 @@ def audit_sqlite_query_plans() -> None:
 
 
 def audit_serving_gnn_cache_and_latency(skip_bench: bool = False) -> None:
-    from src.predictor import RoVDraftPredictor
-    from src.schemas import DraftStateRequest
+    from src.backend.predictor import RoVDraftPredictor
+    from src.backend.schemas import DraftStateRequest
 
     predictor = RoVDraftPredictor()
     assert predictor.model._cached_h_gnn is not None, "GNN embedding cache must be initialized after eval()"
@@ -131,7 +131,7 @@ def audit_serving_gnn_cache_and_latency(skip_bench: bool = False) -> None:
 
 
 def audit_ml_split_and_leakage_guard() -> None:
-    from src.train_sota_model import load_sota_data_and_graphs
+    from src.ml.train_sota_model import load_sota_data_and_graphs
 
     _, _, hero_features, *_, train_games, val_games = load_sota_data_and_graphs()
     assert hero_features.shape == (130, 37)
@@ -152,10 +152,10 @@ def audit_ml_split_and_leakage_guard() -> None:
 
 
 def audit_fail_closed_and_sync_merge() -> None:
-    from src.db import UserDatabase
+    from src.backend.db import UserDatabase
 
-    cfg_text = (ROOT_DIR / "src" / "config.py").read_text(encoding="utf-8")
-    assert "chayanin5392" not in cfg_text, "Hardcoded admin username fallback detected in src/config.py"
+    cfg_text = (ROOT_DIR / "src" / "backend" / "config.py").read_text(encoding="utf-8")
+    assert "chayanin5392" not in cfg_text, "Hardcoded admin username fallback detected in src/backend/config.py"
 
     with tempfile.TemporaryDirectory() as tmp:
         db = UserDatabase(Path(tmp) / "audit_sync.db")
@@ -188,7 +188,7 @@ def audit_fail_closed_and_sync_merge() -> None:
 
 
 def audit_http_cache_and_frontend_bundle() -> None:
-    from src.api import _FrontendStaticFiles
+    from src.backend.api import _FrontendStaticFiles
 
     assert _FrontendStaticFiles._cache_control_for("/assets/index-test.js", "application/javascript") == (
         "public, max-age=31536000, immutable"
@@ -196,13 +196,13 @@ def audit_http_cache_and_frontend_bundle() -> None:
     assert _FrontendStaticFiles._cache_control_for("/avatars/Valhein.jpg", "image/jpeg") == "public, max-age=86400"
     assert _FrontendStaticFiles._cache_control_for("/", "text/html") == "no-cache"
 
-    assets_dir = ROOT_DIR / "frontend" / "dist-prod" / "assets"
+    assets_dir = ROOT_DIR / "src" / "frontend" / "dist-prod" / "assets"
     if assets_dir.is_dir():
         en_chunks = list(assets_dir.glob("englishMessages-*.js"))
         vendor_chunks = list(assets_dir.glob("react-vendor-*.js"))
         lucide_chunks = list(assets_dir.glob("createLucideIcon-*.js"))
-        assert en_chunks, "Expected dynamic englishMessages-*.js chunk in frontend/dist-prod/assets"
-        assert vendor_chunks, "Expected react-vendor-*.js chunk in frontend/dist-prod/assets"
+        assert en_chunks, "Expected dynamic englishMessages-*.js chunk in src/frontend/dist-prod/assets"
+        assert vendor_chunks, "Expected react-vendor-*.js chunk in src/frontend/dist-prod/assets"
         if lucide_chunks:
             assert lucide_chunks[0].stat().st_size < 25_000, (
                 f"createLucideIcon chunk bloated ({lucide_chunks[0].stat().st_size} B); check eager i18n imports"

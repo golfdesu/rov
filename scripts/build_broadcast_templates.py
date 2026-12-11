@@ -17,7 +17,7 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 TEMPLATES_DIR = DATA_DIR / "broadcast_templates"
 TRUE_ORDER_PATH = DATA_DIR / "true_pick_order.json"
 HEROES_PATH = DATA_DIR / "heroes_130_full.json"
-HERO_IMAGES_PATH = Path(__file__).resolve().parent.parent / "frontend" / "public" / "hero_images.json"
+HERO_IMAGES_PATH = Path(__file__).resolve().parent.parent / "src" / "frontend" / "public" / "hero_images.json"
 
 
 def detect_league_from_path(shot_rel: str) -> str | None:
@@ -122,7 +122,7 @@ def build_templates():
         else:
             # Fallback to avatar
             rel_avatar = hero_images.get(h_name, "").lstrip("/")
-            avatar_path = Path(__file__).resolve().parent.parent / "frontend" / "public" / rel_avatar
+            avatar_path = Path(__file__).resolve().parent.parent / "src" / "frontend" / "public" / rel_avatar
             if avatar_path.exists():
                 av_img = Image.open(avatar_path).convert("RGB").resize(TARGET_SIZE, Image.Resampling.LANCZOS)
                 av_img.save(out_path)

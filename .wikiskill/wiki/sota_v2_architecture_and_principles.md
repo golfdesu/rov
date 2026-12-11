@@ -1,6 +1,6 @@
 # SOTA v2 Architecture, Research Foundations & Design Principles
 
-This document records the design principles, mathematical invariants, research foundations, and empirical ablation findings behind **Parsimonious SOTA v2** for `RoVDraftGNNTransformer` (`src/train_sota_model.py`, `src/hpo_sota_optuna.py`, `src/search/draft_mcts.py`, `src/predictor.py`, and `scripts/export_onnx.py`).
+This document records the design principles, mathematical invariants, research foundations, and empirical ablation findings behind **Parsimonious SOTA v2** for `RoVDraftGNNTransformer` (`src/ml/train_sota_model.py`, `src/ml/hpo_sota_optuna.py`, `src/backend/search/draft_mcts.py`, `src/backend/predictor.py`, and `scripts/export_onnx.py`).
 
 Full checkpoint backward compatibility with v1 is preserved via `--legacy-v1` (all v2 architectural flags default to `False` in `RoVDraftGNNTransformer.__init__`).
 

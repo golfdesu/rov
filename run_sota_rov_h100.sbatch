@@ -88,14 +88,14 @@ echo "==========================================================================
 echo ">>> [STARTED] Training SOTA RoVDraftGNNTransformer (--preset h100)..."
 echo "=============================================================================="
 
-python -u src/train_sota_model.py --preset h100 --use-safest --ablate-half-life 45 60 90 --refit-full
+python -u src/ml/train_sota_model.py --preset h100 --use-safest --ablate-half-life 45 60 90 --refit-full
 
 echo ""
 echo "=============================================================================="
 echo ">>> [STARTED] Running Pro Draft Prediction Scenarios with Trained H100 Model..."
 echo "=============================================================================="
 
-python -u src/predict_draft_cli.py --demo
+python -u src/ml/predict_draft_cli.py --demo
 
 TOTAL_END=$(date +%s)
 TOTAL_DIFF=$((TOTAL_END - TOTAL_START))

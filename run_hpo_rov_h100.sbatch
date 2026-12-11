@@ -79,19 +79,19 @@ echo ""
 echo "=============================================================================="
 echo ">>> [STEP 1/3] Running Fast GPU-Resident Optuna HPO (80 Trials, 14 Epochs/Trial)..."
 echo "=============================================================================="
-python -u src/hpo_sota_optuna.py --n-trials 80 --trial-epochs 14
+python -u src/ml/hpo_sota_optuna.py --n-trials 80 --trial-epochs 14
 
 echo ""
 echo "=============================================================================="
 echo ">>> [STEP 2/3] Training Final SOTA Model with Safest Top-5 HPO Candidate..."
 echo "=============================================================================="
-python -u src/train_sota_model.py --preset h100 --use-safest --ablate-half-life 45 60 90 --refit-full
+python -u src/ml/train_sota_model.py --preset h100 --use-safest --ablate-half-life 45 60 90 --refit-full
 
 echo ""
 echo "=============================================================================="
 echo ">>> [STEP 3/3] Running Pro Draft Prediction Scenarios..."
 echo "=============================================================================="
-python -u src/predict_draft_cli.py --demo
+python -u src/ml/predict_draft_cli.py --demo
 
 TOTAL_END=$(date +%s)
 TOTAL_DIFF=$((TOTAL_END - TOTAL_START))

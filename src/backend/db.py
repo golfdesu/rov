@@ -18,10 +18,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from src.schemas import MAX_EPOCH_MS, RANKED_POOL_LANE_LIMIT, RecordedDraftGameSchema
+from src.backend.schemas import MAX_EPOCH_MS, RANKED_POOL_LANE_LIMIT, RecordedDraftGameSchema
 
 if TYPE_CHECKING:
-    from src.schemas import DraftHistoryNameTarget
+    from src.backend.schemas import DraftHistoryNameTarget
 
 USERNAME_RE = re.compile(r"^[a-zA-Z0-9_.-]{3,32}$")
 SESSION_COOKIE_NAME = "rov_session"
@@ -3136,7 +3136,7 @@ class UserDatabase:
 
     def get_admin_statistical_analytics(self) -> dict[str, Any]:
         """Compute quantitative probability, stochastic & statistical inference analytics."""
-        from src.analytics import build_statistical_analytics
+        from src.backend.analytics import build_statistical_analytics
 
         self.ensure_schema()
         now = int(time.time())

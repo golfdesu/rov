@@ -20,8 +20,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from src.api import app  # noqa: E402
-from src.config import config  # noqa: E402
+from src.backend.api import app  # noqa: E402
+from src.backend.config import config  # noqa: E402
 
 client = TestClient(app)
 
@@ -53,7 +53,7 @@ def audit_bundle_integrity() -> None:
 
 def audit_hero_avatars() -> None:
     print("[2/4] Auditing 130 Hero Avatars Delivery...")
-    hero_images_json = REPO_ROOT / "frontend" / "public" / "hero_images.json"
+    hero_images_json = REPO_ROOT / "src" / "frontend" / "public" / "hero_images.json"
     assert hero_images_json.is_file(), f"hero_images.json missing at {hero_images_json}"
 
     images_map: dict[str, str] = json.loads(hero_images_json.read_text(encoding="utf-8"))

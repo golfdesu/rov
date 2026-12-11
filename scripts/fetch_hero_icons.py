@@ -4,8 +4,8 @@ Primary source is the Garena TH icon set referenced by https://rovmeta.com/heroe
 (parsed from the page's embedded hero JSON). A few heroes are overridden with
 Liquipedia Commons icons where the Garena file is blocked or outdated.
 
-Writes 160x160 JPEGs to ``frontend/public/avatars/`` and the name -> path map to
-``frontend/public/hero_images.json``.
+Writes 160x160 JPEGs to ``src/frontend/public/avatars/`` and the name -> path map to
+``src/frontend/public/hero_images.json``.
 
 Usage:
     python scripts/fetch_hero_icons.py            # download missing icons only
@@ -26,7 +26,7 @@ from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HEROES_JSON = REPO_ROOT / "data" / "heroes_130_full.json"
-PUBLIC_DIR = REPO_ROOT / "frontend" / "public"
+PUBLIC_DIR = REPO_ROOT / "src" / "frontend" / "public"
 AVATAR_DIR = PUBLIC_DIR / "avatars"
 OUT_PATH = PUBLIC_DIR / "hero_images.json"
 

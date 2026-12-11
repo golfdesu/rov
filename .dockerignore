@@ -7,9 +7,9 @@ __pycache__
 .ruff_cache
 logs/
 mlruns/
-frontend/node_modules
-frontend/dist
-frontend/dist-prod
+src/frontend/node_modules
+src/frontend/dist
+src/frontend/dist-prod
 *.db
 *.db-*
 *.pem

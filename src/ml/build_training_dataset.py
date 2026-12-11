@@ -11,7 +11,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 DATA_DIR = BASE_DIR / "data"
@@ -239,7 +239,7 @@ def build_training_dataset(
         import pandas as pd
 
         try:
-            from src.scrape_matches import format_flat_row
+            from src.ml.scrape_matches import format_flat_row
         except ImportError:
             from scrape_matches import format_flat_row
 

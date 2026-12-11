@@ -15,8 +15,8 @@ from unicodedata import category
 
 import httpx
 
-from src.predictor import RoVDraftPredictor
-from src.schemas import (
+from src.backend.predictor import RoVDraftPredictor
+from src.backend.schemas import (
     COACH_BRIEF_FIELD_MAX,
     COACH_BRIEF_HEADLINE_MAX,
     CoachBrief,
@@ -35,7 +35,7 @@ from src.schemas import (
     GamePlanTempo,
     LaneKey,
 )
-from src.skill_mechanics import extract_all_hero_skill_mechanics
+from src.backend.skill_mechanics import extract_all_hero_skill_mechanics
 
 LANES: tuple[LaneKey, ...] = ("DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam")
 DAMAGE_TYPES = ("physical", "magic", "true")
@@ -239,7 +239,7 @@ MID_CLEAR_TIER_BONUS = {"S": 0.75, "A": 0.3, "B": 0.0, "C": -0.3}
 
 @lru_cache(maxsize=2)
 def _macro_knowledge() -> dict[str, Any]:
-    path = Path(__file__).resolve().parents[1] / "configs" / "macro_knowledge.json"
+    path = Path(__file__).resolve().parents[2] / "configs" / "macro_knowledge.json"
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

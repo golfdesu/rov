@@ -3,7 +3,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from src.api import app
+from src.backend.api import app
 
 client = TestClient(app)
 
@@ -168,8 +168,8 @@ def test_predict_game_one_dragon_lane_still_prefers_carries_without_marksman():
 
 
 def test_matrix_and_heuristic_routes_removed_and_matrix_core():
-    from src.api import predictor
-    from src.schemas import DraftStateRequest
+    from src.backend.api import predictor
+    from src.backend.schemas import DraftStateRequest
 
     payload = {
         "mode": "pick",
@@ -443,7 +443,7 @@ def test_combat_stats_rejects_bad_build():
     assert duel_res.status_code == 200
     assert duel_res.json()["simulation"]["a"]["kiting"]["interval_multiplier"] > 1.0
 
-    import src.api as api_mod
+    import src.backend.api as api_mod
 
     item_alias = client.get("/combat/item-screenshots/Rankbreaker")
     assert item_alias.status_code == 200
@@ -453,7 +453,7 @@ def test_combat_stats_rejects_bad_build():
 
 
 def test_draft_session_persistence_endpoints(tmp_path, monkeypatch):
-    from src.config import config
+    from src.backend.config import config
 
     temp_session_file = tmp_path / "draft_session_state.json"
     monkeypatch.setattr(config.paths, "draft_session_path", temp_session_file)
@@ -775,8 +775,8 @@ def test_series_winning_heroes_adaptation_boost():
 
 
 def test_per_lane_quota_in_sota_and_matrix_modes():
-    from src.api import predictor
-    from src.schemas import DraftStateRequest
+    from src.backend.api import predictor
+    from src.backend.schemas import DraftStateRequest
 
     payload = {
         "mode": "pick",
@@ -801,8 +801,8 @@ def test_per_lane_quota_in_sota_and_matrix_modes():
 
 
 def test_predict_matrix_forecasts_and_series_winner_parity():
-    from src.api import predictor
-    from src.schemas import DraftStateRequest
+    from src.backend.api import predictor
+    from src.backend.schemas import DraftStateRequest
 
     # 1. Next picks must fill distinct lanes and respect per-side global bans
     d_picks = predictor.predict_matrix(
@@ -887,7 +887,7 @@ def test_apl_and_aic_league_presets_succeed():
 
 
 def test_hero_screenshots_endpoint(tmp_path, monkeypatch):
-    import src.api as api_mod
+    import src.backend.api as api_mod
 
     # 1. Test canonical hero Omen
     r_omen = client.get("/combat/hero-screenshots/Omen")
@@ -981,7 +981,7 @@ def test_hero_screenshots_endpoint(tmp_path, monkeypatch):
 
 
 def test_item_screenshots_endpoint(tmp_path, monkeypatch):
-    import src.api as api_mod
+    import src.backend.api as api_mod
 
     # 1. Single card item
     res_amulet = client.get("/combat/item-screenshots/Amulet%20of%20Longevity")
@@ -1143,7 +1143,7 @@ def test_drive_relative_and_alphanumeric_alias_handling():
 
 
 def test_multi_user_auth_and_database_isolation(tmp_path, monkeypatch):
-    from src.config import config
+    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "rov_test.db")
     monkeypatch.setattr(config, "stripe_secret_key", "")
@@ -1355,7 +1355,7 @@ def test_multi_user_auth_and_database_isolation(tmp_path, monkeypatch):
 
 
 def test_sota_only_locked_endpoints_and_engine_normalization(tmp_path, monkeypatch):
-    from src.config import config
+    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "sota_only.db")
     guest_client = TestClient(app)
@@ -1382,7 +1382,7 @@ def test_sota_only_locked_endpoints_and_engine_normalization(tmp_path, monkeypat
 
 
 def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
-    from src.config import config
+    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "prod_lockdown.db")
     guest_client = TestClient(app)
@@ -1529,7 +1529,7 @@ def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
     )
 
     # 7. Path normalizer & isolated dist-prod bundle sanity checks
-    from src.api import _normalize_request_path
+    from src.backend.api import _normalize_request_path
 
     assert _normalize_request_path("//dataset_metadata.json") == "/dataset_metadata.json"
     assert _normalize_request_path("/foo/../Items\\blade.png") == "/items/blade.png"
@@ -1551,7 +1551,7 @@ def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
 
 
 def test_update_profile_only_changes_display_name(tmp_path, monkeypatch):
-    from src.config import config
+    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "profile.db")
     owner, other, fresh = TestClient(app), TestClient(app), TestClient(app)
@@ -1591,8 +1591,8 @@ def test_display_name_quota_and_cooldown_are_shared_across_sessions(tmp_path, mo
     from concurrent.futures import ThreadPoolExecutor
     from types import SimpleNamespace
 
-    from src import db as db_mod
-    from src.config import config
+    from src.backend import db as db_mod
+    from src.backend.config import config
 
     clock = int(time.time())
     cooldown = 14 * 24 * 60 * 60
@@ -1646,8 +1646,8 @@ def test_display_name_quota_and_cooldown_are_shared_across_sessions(tmp_path, mo
 def test_privacy_policy_and_google_oauth_flow(tmp_path, monkeypatch):
     from urllib.parse import parse_qs, urlparse
 
-    import src.api as api_mod
-    from src.config import config
+    import src.backend.api as api_mod
+    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "google_auth.db")
     monkeypatch.setattr(api_mod, "_user_db", None)
@@ -1784,8 +1784,8 @@ def test_privacy_policy_and_google_oauth_flow(tmp_path, monkeypatch):
 def test_discord_oauth_flow(tmp_path, monkeypatch):
     from urllib.parse import parse_qs, urlparse
 
-    import src.api as api_mod
-    from src.config import config
+    import src.backend.api as api_mod
+    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "discord_auth.db")
     monkeypatch.setattr(api_mod, "_user_db", None)
@@ -1896,8 +1896,8 @@ def test_discord_oauth_flow(tmp_path, monkeypatch):
 def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
     import sqlite3
 
-    import src.api as api_mod
-    from src.config import config
+    import src.backend.api as api_mod
+    from src.backend.config import config
 
     db_file = tmp_path / "survey_test.db"
     monkeypatch.setattr(config.paths, "app_db_path", db_file)
@@ -2062,8 +2062,8 @@ def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
 
 
 def test_user_feedback_submission_and_admin_inbox(tmp_path, monkeypatch):
-    import src.api as api_mod
-    from src.config import config
+    import src.backend.api as api_mod
+    from src.backend.config import config
 
     db_file = tmp_path / "feedback_test.db"
     monkeypatch.setattr(config.paths, "app_db_path", db_file)
@@ -2129,8 +2129,8 @@ def test_user_feedback_submission_and_admin_inbox(tmp_path, monkeypatch):
 def test_daily_visit_telemetry_and_retention_stats(tmp_path, monkeypatch):
     from datetime import datetime, timedelta, timezone
 
-    import src.api as api_mod
-    from src.config import config
+    import src.backend.api as api_mod
+    from src.backend.config import config
 
     db_file = tmp_path / "retention_test.db"
     monkeypatch.setattr(config.paths, "app_db_path", db_file)
@@ -2221,7 +2221,7 @@ def test_practice_clear_prevents_old_offline_resurrection_after_new_game(tmp_pat
     """Clearing history then playing a new game must block an offline device's pre-clear game from returning."""
     import time
 
-    from src.config import config
+    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "clear_resurrect.db")
     device_a = TestClient(app)
@@ -2275,7 +2275,7 @@ def test_practice_clear_prevents_old_offline_resurrection_after_new_game(tmp_pat
 
 def test_practice_merge_older_client_clock_bumps_server_revision(tmp_path):
     """Verify merging a new game with an older client updatedAt bumps stored updatedAt monotonically."""
-    from src.db import UserDatabase
+    from src.backend.db import UserDatabase
 
     db = UserDatabase(tmp_path / "merge_rev.db")
     user = db.register_user("sync_merge_user", "secret-pass-123")
@@ -2573,10 +2573,10 @@ def test_pool_never_recommends_filled_lanes_and_respects_pool_lanes():
 def test_draft_session_delete_beats_future_client_clock(tmp_path, monkeypatch):
     import time
 
-    from src.config import config
+    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "clock_skew.db")
-    monkeypatch.setattr("src.api._user_db", None)
+    monkeypatch.setattr("src.backend.api._user_db", None)
 
     skew_client = TestClient(app)
     assert (
@@ -2672,7 +2672,7 @@ def test_production_body_limit_allows_large_draft_session_only(tmp_path, monkeyp
     import sqlite3
     import time
 
-    from src.config import config
+    from src.backend.config import config
 
     monkeypatch.setattr(config, "env", "production")
     monkeypatch.setattr(config, "cors_origins", ["https://minidraft.app"])
@@ -2741,8 +2741,8 @@ def test_production_body_limit_allows_large_draft_session_only(tmp_path, monkeyp
 
 
 def test_cloudflare_stats_stale_while_revalidate_non_blocking(monkeypatch):
-    import src.api as api_mod
-    from src.config import config
+    import src.backend.api as api_mod
+    from src.backend.config import config
 
     monkeypatch.setattr(config, "cf_api_token", "cf-token")
     monkeypatch.setattr(config, "cf_account_id", "cf-acct")
@@ -2784,8 +2784,8 @@ def test_cloudflare_stats_stale_while_revalidate_non_blocking(monkeypatch):
 
 
 def test_predict_telemetry_skips_empty_board(tmp_path, monkeypatch):
-    import src.api as api_mod
-    from src.config import config
+    import src.backend.api as api_mod
+    from src.backend.config import config
 
     db_file = tmp_path / "predict_telemetry.db"
     monkeypatch.setattr(config.paths, "app_db_path", db_file)

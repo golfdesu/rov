@@ -8,9 +8,9 @@ import sys
 
 import pytest
 
-from src.config import config
-from src.predictor import RoVDraftPredictor
-from src.schemas import DraftStateRequest
+from src.backend.config import config
+from src.backend.predictor import RoVDraftPredictor
+from src.backend.schemas import DraftStateRequest
 
 
 def test_onnx_backend_matches_torch_parity(monkeypatch):
@@ -93,7 +93,7 @@ def test_onnx_runtime_has_zero_torch_import():
     script = (
         "import sys; "
         "from fastapi.testclient import TestClient; "
-        "import src.api as api_mod; "
+        "import src.backend.api as api_mod; "
         "assert api_mod.predictor.inference_backend == 'onnx'; "
         "client = TestClient(api_mod.app); "
         "h = client.get('/health'); assert h.status_code == 200 and h.json()['model_loaded'] is True; "

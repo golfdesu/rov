@@ -9,7 +9,7 @@ import pandas as pd
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from src.scrape_matches import format_flat_row, normalize_team
+from src.ml.scrape_matches import format_flat_row, normalize_team
 
 DATA_DIR = BASE_DIR / "data"
 

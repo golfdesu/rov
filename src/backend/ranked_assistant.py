@@ -8,10 +8,10 @@ from pathlib import Path
 
 import numpy as np
 
-from src.config import config
-from src.game_plan import _hero_facts, _lookup_lane_matchup, _macro_knowledge
-from src.predictor import FLEX_MIN_LANE_PROB, LANE_KEYS, RoVDraftPredictor
-from src.schemas import (
+from src.backend.config import config
+from src.backend.game_plan import _hero_facts, _lookup_lane_matchup, _macro_knowledge
+from src.backend.predictor import FLEX_MIN_LANE_PROB, LANE_KEYS, RoVDraftPredictor
+from src.backend.schemas import (
     LaneKey,
     RankedCounterItem,
     RankedEnemyMatchup,
@@ -22,7 +22,7 @@ from src.schemas import (
     RankedRecommendation,
     RankedStageVerdict,
 )
-from src.search.draft_mcts import encode_batch, run_model
+from src.backend.search.draft_mcts import encode_batch, run_model
 
 _LANE_ASSIGNMENTS = tuple(np.array(list(permutations(range(5), size))) for size in range(1, 6))
 _TIER_BOOST = {"S+": 0.12, "S": 0.07, "A": 0.02, "B": 0.0, "C": -0.06}
@@ -307,7 +307,7 @@ class RankedScorer:
         )
         stats = predictor.stats_df.loc[self.names]
         self.picks = stats["picks"].fillna(0).to_numpy(dtype=float)
-        # New heroes are rated on games since their release (eligible_presence_pct, src/build_draft_stats.py).
+        # New heroes are rated on games since their release (eligible_presence_pct, src/ml/build_draft_stats.py).
         presence_col = "eligible_presence_pct" if "eligible_presence_pct" in stats.columns else "presence_pct"
         self.presence = stats[presence_col].fillna(0).to_numpy() / 100.0
         self.meta_matchup_mask = self.presence >= 0.08

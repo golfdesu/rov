@@ -10,8 +10,8 @@ from urllib.parse import urlparse
 import stripe
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from src.db import TEAM_HISTORY_LIMIT, UserDatabase
-from src.schemas import (
+from src.backend.db import TEAM_HISTORY_LIMIT, UserDatabase
+from src.backend.schemas import (
     ArchivedDraftGameSchema,
     DraftHistoryNameTarget,
     HeroStr,

@@ -2,8 +2,8 @@
 name: rov-draft-serving
 description: >-
   Guides running, testing, and serving the RoV SOTA Draft Recommendation system via CLI
-  (src/predict_draft_cli.py), OOP Predictor (src/predictor.py), FastAPI Server (src/api.py),
-  the React draft UI (frontend/), and automated Pytest verification (tests/). Use this skill
+  (src/ml/predict_draft_cli.py), OOP Predictor (src/backend/predictor.py), FastAPI Server (src/backend/api.py),
+  the React draft UI (src/frontend/), and automated Pytest verification (tests/). Use this skill
   when testing draft scenarios, launching the API or UI, changing predictor/search code, or
   verifying code changes before committing.
 ---
@@ -23,7 +23,7 @@ python .agents/skills/security-audit/scripts/audit_security.py
 pytest -v
 ruff check --fix . && ruff format .
 # Frontend changes only:
-cd frontend && npm run build && npm run lint && cd ..
+cd src/frontend && npm run build && npm run lint && cd ../..
 python .agents/skills/frontend-e2e-inspector/scripts/inspect_frontend_e2e.py
 ```
 
@@ -35,7 +35,7 @@ python .agents/skills/frontend-e2e-inspector/scripts/inspect_frontend_e2e.py
 
 `tests/fixtures/predict_golden.json` pins the full `predict()` output for 72 draft states replayed from real pro games (`tests/golden_scenarios.py`: 4 games x 9 steps x lookahead on/off).
 
-- A **refactor or optimisation** of `src/predictor.py` or `src/search/draft_mcts.py` must pass it unchanged. A failure means behaviour changed: fix the code, never the fixture.
+- A **refactor or optimisation** of `src/backend/predictor.py` or `src/backend/search/draft_mcts.py` must pass it unchanged. A failure means behaviour changed: fix the code, never the fixture.
 - Regenerate **only** for an intended behaviour change (new checkpoint, data refresh, new scoring rule), and say so in `CHANGELOG.md`:
   ```bash
   python -c "from tests.test_predictor_golden import regenerate; regenerate()"
@@ -43,21 +43,21 @@ python .agents/skills/frontend-e2e-inspector/scripts/inspect_frontend_e2e.py
 - Record the fixture from the **old** code before starting a refactor if you are unsure it is current.
 
 ### Predictor internals worth knowing
-- All model inputs go through `ModelInput` + `encode_batch()` + `run_model()` in `src/search/draft_mcts.py`. Do not add another one-hot / sequence-token builder.
+- All model inputs go through `ModelInput` + `encode_batch()` + `run_model()` in `src/backend/search/draft_mcts.py`. Do not add another one-hot / sequence-token builder.
 - `predict()` batches the main position with both teams' next-ban and first next-pick forecasts in one forward pass; the second forecast pick is a second pass. Keep new per-request model calls inside that batching.
 - Per-hero display fields (`_main_lane`, `_lane_key`, `_primary_role`, `_capabilities`) are lists indexed by hero id. Do not use `heroes_df.loc` / `stats_df.loc` in request paths.
 
 ---
 
-## 3. CLI Draft Simulation (`src/predict_draft_cli.py`)
+## 3. CLI Draft Simulation (`src/ml/predict_draft_cli.py`)
 
 ```bash
-python src/predict_draft_cli.py --demo
+python src/ml/predict_draft_cli.py --demo
 ```
 
 Custom state. Use `--mode pick|ban` (NOT `--action`), `--side blue|red`, `--phase 1|2`:
 ```bash
-python src/predict_draft_cli.py \
+python src/ml/predict_draft_cli.py \
   --mode pick \
   --side blue \
   --phase 1 \
@@ -71,22 +71,22 @@ python src/predict_draft_cli.py \
 
 ---
 
-## 4. FastAPI Serving + Web UI (`src/api.py`, `frontend/`)
+## 4. FastAPI Serving + Web UI (`src/backend/api.py`, `src/frontend/`)
 
 ```bash
-cd frontend && npm install && npm run build && cd ..   # once, or after frontend changes
-uvicorn src.api:app --reload --port 8000
+cd src/frontend && npm install && npm run build && cd ..   # once, or after frontend changes
+uvicorn src.backend.api:app --reload --port 8000
 ```
 
 | Route | Purpose |
 | :--- | :--- |
-| `GET /` | Draft UI (plus `#lab`, `#metalab`, `#tierlist` in dev), served from `frontend/dist` (dev) or `frontend/dist-prod` (`ROV_ENV=production`) |
+| `GET /` | Draft UI (plus `#lab`, `#metalab`, `#tierlist` in dev), served from `src/frontend/dist` (dev) or `src/frontend/dist-prod` (`ROV_ENV=production`) |
 | `GET /health` | Health check & model status (internal details stripped in production) |
 | `GET /heroes` | 130 heroes + `hero_details` (proprietary rates stripped in production) |
-| `GET /privacy` | Public Privacy Policy HTML page (`frontend/public/privacy.html`) |
+| `GET /privacy` | Public Privacy Policy HTML page (`src/frontend/public/privacy.html`) |
 | `GET, POST /auth/*` | Multi-user auth (`me`, `register`, `login`, `logout`, `google/login`, `google/callback`, `discord/login`, `discord/callback`) |
 | `GET /draft/steps` | Canonical 18-step draft order |
-| `GET, PUT, DELETE /draft/session` | Per-user SQLite (`src/db.py`) or local dev file multi-game series persistence |
+| `GET, PUT, DELETE /draft/session` | Per-user SQLite (`src/backend/db.py`) or local dev file multi-game series persistence |
 | `POST /predict` | SOTA GNN-Transformer next pick/ban recommendations + forecasts |
 | `GET /combat/catalog` | Heroes, items, arcana, enchantments for the lab (dev-only: 404 in production) |
 | `POST /combat/stats` | Build stats for one hero build (dev-only) |
@@ -98,13 +98,13 @@ uvicorn src.api:app --reload --port 8000
 
 Frontend dev server with hot reload (proxies the routes above to `:8000`):
 ```bash
-cd frontend && npm run dev   # http://localhost:3000
+cd src/frontend && npm run dev   # http://localhost:3000
 ```
-When adding a new top-level API route, also add it to the proxy regex in `frontend/vite.config.ts`.
+When adding a new top-level API route, also add it to the proxy regex in `src/frontend/vite.config.ts`.
 
-### Frontend conventions (see `frontend/README.md`)
-- API calls go through `frontend/src/api/client.ts` (`getJson` / `postJson`), never raw `fetch`.
-- Draft state transitions live in the pure `draftReducer` (`frontend/src/utils/draft.ts`); `useDraft` only does I/O.
+### Frontend conventions (see `src/frontend/README.md`)
+- API calls go through `src/frontend/src/api/client.ts` (`getJson` / `postJson`), never raw `fetch`.
+- Draft state transitions live in the pure `draftReducer` (`src/frontend/src/utils/draft.ts`); `useDraft` only does I/O.
 - Dialogs use `components/Modal.tsx`; error banners use `components/Alert.tsx`.
 - Thai display names are display-only (`utils/heroNames.ts`); API calls use canonical names.
 

@@ -2,7 +2,7 @@ import json
 
 import pandas as pd
 
-from src.config import config
+from src.backend.config import config
 
 
 def test_heroes_130_completeness():
@@ -87,13 +87,13 @@ def test_items_catalog():
     carano = by_name.get("Carano's Pledge") or by_name.get("Carano's Vow")
     assert carano["stats"] == {"ability_power": 180, "magic_life_steal": 12, "movement_speed_pct": 5}
 
-    # Verify all item icons are bundled locally in frontend/public/items/
-    items_dir = config.paths.base_dir / "frontend" / "public" / "items"
-    assert items_dir.is_dir(), "frontend/public/items directory is missing"
+    # Verify all item icons are bundled locally in src/frontend/public/items/
+    items_dir = config.paths.base_dir / "src" / "frontend" / "public" / "items"
+    assert items_dir.is_dir(), "src/frontend/public/items directory is missing"
     for i in items:
         icon_url = i.get("icon_url")
         assert icon_url and icon_url.startswith("/items/"), f"{i['name']}: invalid icon_url {icon_url}"
-        icon_file = config.paths.base_dir / "frontend" / "public" / icon_url.lstrip("/")
+        icon_file = config.paths.base_dir / "src" / "frontend" / "public" / icon_url.lstrip("/")
         assert icon_file.exists(), f"{i['name']}: missing local item icon file {icon_file}"
 
 
@@ -240,7 +240,7 @@ def test_hero_skills_catalog():
             assert isinstance(s["scaling"], dict), f"{name} {s['name']}: scaling must be a dict"
             icon_url = s.get("icon_url")
             assert icon_url and icon_url.startswith("/skills/"), f"{name} {s['name']}: invalid icon_url {icon_url}"
-            icon_file = config.paths.base_dir / "frontend" / "public" / icon_url.lstrip("/")
+            icon_file = config.paths.base_dir / "src" / "frontend" / "public" / icon_url.lstrip("/")
             assert icon_file.exists(), f"{name} {s['name']}: missing icon file {icon_file}"
 
 

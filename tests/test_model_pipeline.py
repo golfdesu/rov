@@ -1,8 +1,8 @@
 import pytest
 
-from src.config import config
-from src.predictor import RoVDraftPredictor
-from src.schemas import DraftStateRequest
+from src.backend.config import config
+from src.backend.predictor import RoVDraftPredictor
+from src.backend.schemas import DraftStateRequest
 
 
 def test_sota_checkpoint_exists_and_loads():
@@ -96,7 +96,7 @@ def test_league_conditioning_encoding_and_forward():
     import numpy as np
     import torch
 
-    from src.train_sota_model import (
+    from src.ml.train_sota_model import (
         PERFORMANCE_GLOBAL_LEAGUE_WEIGHTS,
         RoVDraftGNNTransformer,
         encode_league_id,
@@ -176,7 +176,7 @@ def test_heuristic_checkpoint_exists_and_loads():
 
 
 def test_partial_ban_find_matching_step():
-    from src.search.draft_mcts import DRAFT_STEPS, DraftMinimaxSearch
+    from src.backend.search.draft_mcts import DRAFT_STEPS, DraftMinimaxSearch
 
     predictor = RoVDraftPredictor()
     searcher = DraftMinimaxSearch(predictor)
@@ -194,7 +194,7 @@ def test_partial_ban_find_matching_step():
 
 
 def test_lookahead_depth_3_and_4():
-    from src.search.draft_mcts import DraftMinimaxSearch, DraftSearchState
+    from src.backend.search.draft_mcts import DraftMinimaxSearch, DraftSearchState
 
     predictor = RoVDraftPredictor()
     ids = predictor.hero_to_id
@@ -258,7 +258,7 @@ def test_predict_draft_cli_invocation():
     import subprocess
     import sys
 
-    from src.predict_draft_cli import build_sequence_tokens, load_predictor, predict_next_action, resolve_hero_list
+    from src.ml.predict_draft_cli import build_sequence_tokens, load_predictor, predict_next_action, resolve_hero_list
 
     model, ckpt, hero_names, hero_to_id, heroes_df, stats_df = load_predictor()
     assert model is not None
@@ -290,7 +290,7 @@ def test_predict_draft_cli_invocation():
     proc = subprocess.run(
         [
             sys.executable,
-            "src/predict_draft_cli.py",
+            "src/ml/predict_draft_cli.py",
             "--mode",
             "pick",
             "--side",
@@ -314,9 +314,9 @@ def test_predict_draft_cli_invocation():
 
 
 def test_predict_cli_aliases_ban_phase_and_completed_win_rate():
-    from src.predict_draft_cli import load_predictor, predict_next_action
-    from src.predictor import RoVDraftPredictor
-    from src.schemas import DraftStateRequest
+    from src.backend.predictor import RoVDraftPredictor
+    from src.backend.schemas import DraftStateRequest
+    from src.ml.predict_draft_cli import load_predictor, predict_next_action
 
     model, ckpt, hero_names, hero_to_id, heroes_df, stats_df = load_predictor()
 
@@ -409,7 +409,7 @@ def test_predict_cli_aliases_ban_phase_and_completed_win_rate():
     assert abs(recs_done[0]["pred_win_pct"] - api_resp.recommendations[0].predicted_win_rate_pct) < 0.05
 
     # Alphanumeric multi-word aliases & partial-ban completed 5v5 Step-17/18 parity
-    from src.predict_draft_cli import resolve_hero_list
+    from src.ml.predict_draft_cli import resolve_hero_list
 
     assert predictor.resolve_heroes(["TheJoker", "FlowbornMM"]) == ["Stuart", "Flowborn (Marksman)"]
     assert resolve_hero_list("TheJoker,FlowbornMM", hero_to_id) == ["Stuart", "Flowborn (Marksman)"]
@@ -453,7 +453,7 @@ def test_predict_cli_aliases_ban_phase_and_completed_win_rate():
 def test_compute_rolling_team_elo_leak_free(tmp_path):
     import json
 
-    from src.train_sota_model import compute_rolling_team_elo
+    from src.ml.train_sota_model import compute_rolling_team_elo
 
     sample_games = [
         {
@@ -488,7 +488,7 @@ def test_compute_rolling_team_elo_leak_free(tmp_path):
 def test_cross_value_head_forward_and_predictor_load(tmp_path):
     import torch
 
-    from src.train_sota_model import RoVDraftGNNTransformer
+    from src.ml.train_sota_model import RoVDraftGNNTransformer
 
     base_pred = RoVDraftPredictor()
     cfg = dict(base_pred.ckpt["model_config"])
@@ -543,7 +543,7 @@ def test_rich_hero_features_and_continuous_recency():
     """Verify 37-dim rich hero features and monotonic continuous exponential time decay."""
     import numpy as np
 
-    from src.train_sota_model import _compute_match_recency_weight, load_sota_data_and_graphs
+    from src.ml.train_sota_model import _compute_match_recency_weight, load_sota_data_and_graphs
 
     hero_names, _, hero_features, *_, train_games, val_games = load_sota_data_and_graphs(recency_half_life=150.0)
     assert len(hero_names) == 130
@@ -564,7 +564,7 @@ def test_trainer_missing_curated_dataset_raises_file_not_found(tmp_path):
     """Ensure load_sota_data_and_graphs never silently falls back to the 2024 archive."""
     import pytest
 
-    from src.train_sota_model import load_sota_data_and_graphs
+    from src.ml.train_sota_model import load_sota_data_and_graphs
 
     with pytest.raises(FileNotFoundError):
         load_sota_data_and_graphs(dataset_path=tmp_path / "missing_training.json")
@@ -574,9 +574,9 @@ def test_global_ban_context_forward_and_predictor_load(tmp_path):
     """Verify use_global_ban_context=True forward pass, checkpoint save/load, and inference."""
     import torch
 
-    from src.predictor import RoVDraftPredictor
-    from src.schemas import DraftStateRequest
-    from src.train_sota_model import RoVDraftGNNTransformer, load_sota_data_and_graphs
+    from src.backend.predictor import RoVDraftPredictor
+    from src.backend.schemas import DraftStateRequest
+    from src.ml.train_sota_model import RoVDraftGNNTransformer, load_sota_data_and_graphs
 
     base_pred = RoVDraftPredictor()
     _, _, hero_features, _, _, _, _, _, _ = load_sota_data_and_graphs(recency_half_life=150.0)
@@ -662,8 +662,8 @@ def test_lookahead_matrix_and_session_pick_lane_validation():
     import pytest
     from pydantic import ValidationError
 
-    from src.schemas import DraftSessionStateSchema
-    from src.search.draft_mcts import DraftSearchState
+    from src.backend.schemas import DraftSessionStateSchema
+    from src.backend.search.draft_mcts import DraftSearchState
 
     predictor = RoVDraftPredictor()
     ids = predictor.hero_to_id
@@ -714,8 +714,8 @@ def test_gnn_cache_inference_equivalence_and_train_invalidation():
     """Precomputed GNN embeddings during eval() match uncached forward passes and clear on train(True)."""
     import torch
 
-    from src.predictor import RoVDraftPredictor
-    from src.schemas import DraftStateRequest
+    from src.backend.predictor import RoVDraftPredictor
+    from src.backend.schemas import DraftStateRequest
 
     predictor = RoVDraftPredictor()
     assert predictor.model._cached_h_gnn is not None
@@ -751,8 +751,8 @@ def test_gnn_cache_inference_equivalence_and_train_invalidation():
 
 
 def test_empirical_dragon_lane_flex_fighters_surface_when_carries_banned():
-    from src.predictor import RoVDraftPredictor
-    from src.schemas import DraftStateRequest
+    from src.backend.predictor import RoVDraftPredictor
+    from src.backend.schemas import DraftStateRequest
 
     predictor = RoVDraftPredictor()
     req = DraftStateRequest(
@@ -779,7 +779,7 @@ def test_load_sota_data_and_graphs_full_refit_ratio():
     """Verify train_ratio=1.0 includes 100% of curated games up to the latest date without val holdout."""
     import numpy as np
 
-    from src.train_sota_model import load_sota_data_and_graphs
+    from src.ml.train_sota_model import load_sota_data_and_graphs
 
     hero_names, hero_to_id, hero_features, _, _, _, _, train_games, val_games = load_sota_data_and_graphs(
         recency_half_life=60.0,
@@ -812,7 +812,7 @@ def test_train_sota_ablate_half_life_and_refit_full_smoke(tmp_path):
     proc = subprocess.run(
         [
             sys.executable,
-            "src/train_sota_model.py",
+            "src/ml/train_sota_model.py",
             "--dataset-path",
             str(mini_dataset),
             "--output-model-path",
@@ -852,8 +852,8 @@ def test_new_hero_release_masking_and_eligible_presence():
 
     import numpy as np
 
-    from src.hero_releases import NEW_HERO_RELEASES, game_ordinal, load_hero_release_ordinals
-    from src.train_sota_model import build_tensor_dataset, load_sota_data_and_graphs
+    from src.ml.hero_releases import NEW_HERO_RELEASES, game_ordinal, load_hero_release_ordinals
+    from src.ml.train_sota_model import build_tensor_dataset, load_sota_data_and_graphs
 
     releases = load_hero_release_ordinals()
     assert date.fromordinal(releases["Evita"]) == date(2026, 10, 23)

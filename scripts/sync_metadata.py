@@ -3,7 +3,7 @@
 
 Acts as the Single Source of Truth (SSOT) engine for all dataset metrics:
 1. Calculates exact real-time metrics directly from data/*.json and data/*.csv files.
-2. Updates data/dataset_metadata.json (and frontend/public/dataset_metadata.json).
+2. Updates data/dataset_metadata.json (and src/frontend/public/dataset_metadata.json).
 3. Automatically updates stale hardcoded numbers across:
    - AGENTS.md
    - README.md
@@ -32,7 +32,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
-FRONTEND_PUBLIC_DIR = REPO_ROOT / "frontend" / "public"
+FRONTEND_PUBLIC_DIR = REPO_ROOT / "src" / "frontend" / "public"
 AGENTS_SKILLS_DIR = REPO_ROOT / ".agents" / "skills"
 CLAUDE_SKILLS_DIR = REPO_ROOT / ".claude" / "skills"
 

@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-FRONTEND_DIR = ROOT / "frontend"
+FRONTEND_DIR = ROOT / "src" / "frontend"
 DIST_ASSETS_DIR = FRONTEND_DIR / "dist" / "assets"
 
 
@@ -82,7 +82,7 @@ def main() -> int:
         "--max-entry-kb",
         type=float,
         default=260.0,
-        help="Maximum allowed size in KiB for frontend/dist/assets/index-*.js (default: 260.0)",
+        help="Maximum allowed size in KiB for src/frontend/dist/assets/index-*.js (default: 260.0)",
     )
     args = parser.parse_args()
 

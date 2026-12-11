@@ -11,7 +11,7 @@ from urllib.request import urlopen
 
 import pytest
 
-FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
+FRONTEND = Path(__file__).resolve().parents[1] / "src" / "frontend"
 ANALYTICS_STUB = """
 export function captureAnalyticsEvent(name, properties) {
   window.rankTestEvents.push({ name, ...properties });

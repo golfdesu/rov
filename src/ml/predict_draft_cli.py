@@ -11,14 +11,14 @@ import torch.nn.functional as F
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from src.search.draft_mcts import DraftMinimaxSearch, ModelInput, sequence_events
-from src.train_sota_model import MAX_HISTORY_LEN, RoVDraftGNNTransformer, get_league_vector
+from src.backend.search.draft_mcts import DraftMinimaxSearch, ModelInput, sequence_events
+from src.ml.train_sota_model import MAX_HISTORY_LEN, RoVDraftGNNTransformer, get_league_vector
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BASE_DIR / "data"
 MODEL_DIR = BASE_DIR / "models"
 

@@ -19,7 +19,7 @@ python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py --fa
 
 What this checks automatically:
 - **Python Quality & Tests:** `ruff check .`, `ruff format --check .`, `pytest -q --tb=short`
-- **Frontend Quality & Entry Budget:** `oxlint`, `vite build`, entry chunk `frontend/dist/assets/index-*.js <= 260 kB` (catches accidental bundling of heavy libs like `posthog-js` or `onnxruntime` into the initial page load)
+- **Frontend Quality & Entry Budget:** `oxlint`, `vite build`, entry chunk `src/frontend/dist/assets/index-*.js <= 260 kB` (catches accidental bundling of heavy libs like `posthog-js` or `onnxruntime` into the initial page load)
 - **Domain Audits:** `audit_copy_i18n.py`, `audit_security.py`, `audit_arch_perf.py`, `audit_regression_guard.py`, `audit_rov_data.py`, `inspect_frontend_e2e.py`, `audit_ux_ui.py` (including `375x667` mobile overflow & TH/EN `/analytics` clipping), and `.wikiskill/skills/scripts/preflight_check.py`.
 
 ---
@@ -28,9 +28,9 @@ What this checks automatically:
 
 Spawn 2–3 read-only `research` subagents in parallel to inspect ONLY concrete runtime bugs and measurable optimization wins (ignore cosmetic style nitpicks):
 
-1. **Backend / DB / Auth / Billing / Inference (`src/api.py`, `src/db.py`, `src/schemas.py`, `src/billing.py`, `src/predictor.py`, `src/search/draft_mcts.py`):**
+1. **Backend / DB / Auth / Billing / Inference (`src/backend/api.py`, `src/backend/db.py`, `src/backend/schemas.py`, `src/backend/billing.py`, `src/backend/predictor.py`, `src/backend/search/draft_mcts.py`):**
    - Check Pydantic bounds (`MAX_EPOCH_MS`, lengths, `allow_nan=False`), SQLite transaction atomicity (`BEGIN IMMEDIATE`, monotonic tombstones), OAuth/pass precedence edge cases, telemetry race conditions, pre-serialized static JSON endpoints (`GET /heroes`), and HTTP `Cache-Control` / CSP headers.
-2. **Frontend Core / PWA / CSP / Analytics (`frontend/src/App.tsx`, `frontend/public/sw.js`, `frontend/src/utils/analytics.ts`, `frontend/src/utils/pwa.ts`, `LanguageProvider.tsx`, `BillingSandbox.tsx`, `ProfileView.tsx`, `DraftBoardView.tsx`, `PracticeDraftView.tsx`, `ScrimDashboardView.tsx`):**
+2. **Frontend Core / PWA / CSP / Analytics (`src/frontend/src/App.tsx`, `src/frontend/public/sw.js`, `src/frontend/src/utils/analytics.ts`, `src/frontend/src/utils/pwa.ts`, `LanguageProvider.tsx`, `BillingSandbox.tsx`, `ProfileView.tsx`, `DraftBoardView.tsx`, `PracticeDraftView.tsx`, `ScrimDashboardView.tsx`):**
    - Check CSP script violations from third-party SDKs, Service Worker `navigate` vs `/auth/*` & `/privacy` cache poisoning, `bfcache` (`pageshow`) stuck states, `AbortError`/timer leaks, deleted/cleared state resurrection races, `375px` mobile horizontal overflow, and heavy dependencies accidentally imported eagerly into the entry bundle.
 3. **Recently Modified / Uncommitted Files (`git status -s`):**
    - Audit every new or uncommitted feature (such as Share Cards, new modals, asset scripts) for Canvas text overflow/clipping, missing `document.fonts?.ready`, premature blob URL revocation on iOS Safari, stale render state on prop change, and missing EN i18n keys.

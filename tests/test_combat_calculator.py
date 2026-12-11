@@ -1,6 +1,6 @@
 import pytest
 
-from src.combat_calculator import (
+from src.backend.combat_calculator import (
     CDR_CAP,
     Build,
     auto_skill_levels,
@@ -723,7 +723,7 @@ def test_unlearned_skill_zeroes_hp_pct_scaling(engine):
 
 
 def test_stasis_invuln_revive_pending_and_death_sickle_duel(engine):
-    from src.combat_calculator import _emit_damage, _init_sim_side
+    from src.backend.combat_calculator import _emit_damage, _init_sim_side
 
     def _side(build: Build, opp_build: Build) -> dict:
         st = engine.build_stats(build)
@@ -837,7 +837,13 @@ def test_hero_passives_and_zero_dmg_skill_mechanics(engine):
 
 
 def test_full_130_hero_skill_mechanics_coverage(engine):
-    from src.combat_calculator import ACTIVE_SLOTS, HERO_SKILL_EFFECTS, _calc_live_damage, _init_sim_side, _take_damage
+    from src.backend.combat_calculator import (
+        ACTIVE_SLOTS,
+        HERO_SKILL_EFFECTS,
+        _calc_live_damage,
+        _init_sim_side,
+        _take_damage,
+    )
 
     def _make_side(build, opp_build):
         st = engine.build_stats(build)
@@ -949,7 +955,7 @@ def test_combat_duel_fixes_marja_lauriel_flash_bolt_baron_mina_elsu(engine):
     assert "Thunder Conductor (Passive)" in res_bb["simulation"]["a"]["damage_breakdown"]
 
     # 5. Mina passive does NOT stack off item/enchantment DoT procs, and Elsu S2 uses ammo charges
-    from src.combat_calculator import _init_sim_side, _take_damage
+    from src.backend.combat_calculator import _init_sim_side, _take_damage
 
     mina_st = engine.build_stats(Build(hero="Mina", level=15))
     opp_st = engine.build_stats(Build(hero="Maloch", level=15))

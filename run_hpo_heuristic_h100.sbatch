@@ -63,7 +63,7 @@ python -c "import mlflow" 2>/dev/null || pip install -q mlflow
 # Ensure heuristic training dataset exists
 if [ ! -f "data/matches_training_heuristic.json" ]; then
     echo "Building data/matches_training_heuristic.json..."
-    python src/build_training_dataset.py --min-year 2025 --no-true-order --output data/matches_training_heuristic.json
+    python src/ml/build_training_dataset.py --min-year 2025 --no-true-order --output data/matches_training_heuristic.json
 fi
 
 # 2. Hardware Verification
@@ -86,7 +86,7 @@ echo ""
 echo "=============================================================================="
 echo ">>> [STEP 1/2] Running Fast GPU-Resident Optuna HPO (50 Trials, 14 Epochs/Trial) on Heuristic Data..."
 echo "=============================================================================="
-python -u src/hpo_sota_optuna.py \
+python -u src/ml/hpo_sota_optuna.py \
     --dataset-path data/matches_training_heuristic.json \
     --output-best-params best_params/heuristic_sota_best_params.json \
     --output-top5 best_params/heuristic_sota_top5_trials.json \
@@ -98,7 +98,7 @@ echo ""
 echo "=============================================================================="
 echo ">>> [STEP 2/2] Training Final Heuristic Model with Safest Top-5 HPO Candidate..."
 echo "=============================================================================="
-python -u src/train_sota_model.py \
+python -u src/ml/train_sota_model.py \
     --preset h100 \
     --dataset-path data/matches_training_heuristic.json \
     --output-model-path models/sota_draft_gnn_transformer_heuristic.pt \

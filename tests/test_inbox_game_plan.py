@@ -8,17 +8,17 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from src import api, game_plan
-from src.api import app
-from src.config import config
-from src.db import (
+from src.backend import api, game_plan
+from src.backend.api import app
+from src.backend.config import config
+from src.backend.db import (
     COACH_BRIEF_CACHE_TTL_SECONDS,
     SESSION_COOKIE_NAME,
     RateLimiter,
     UserDatabase,
     coach_brief_quota_window,
 )
-from src.schemas import GamePlanRequest, GamePlanResponse
+from src.backend.schemas import GamePlanRequest, GamePlanResponse
 
 
 def test_inbox_broadcasts_private_replies_and_read_state(tmp_path, monkeypatch):

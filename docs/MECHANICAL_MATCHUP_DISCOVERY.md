@@ -2,7 +2,7 @@
 
 > [!IMPORTANT]
 > **Ground-Truth Data Sources**
-> - **130 / 130 Heroes / All 534 Skills (100% Coverage)** (`8,385` unique pairs = `16,770` directional matchups) simulated via the upgraded `CombatEngine` ([src/combat_calculator.py](file:///C:/Users/chaya/Documents/Program/Project/ROV/src/combat_calculator.py)) + [src/skill_mechanics.py](file:///C:/Users/chaya/Documents/Program/Project/ROV/src/skill_mechanics.py) (`dt = 0.05s`).
+> - **130 / 130 Heroes / All 534 Skills (100% Coverage)** (`8,385` unique pairs = `16,770` directional matchups) simulated via the upgraded `CombatEngine` ([src/backend/combat_calculator.py](file:///C:/Users/chaya/Documents/Program/Project/ROV/src/combat_calculator.py)) + [src/backend/skill_mechanics.py](file:///C:/Users/chaya/Documents/Program/Project/ROV/src/skill_mechanics.py) (`dt = 0.05s`).
 > - **Combat Simulation Mechanics Modeled Live**:
 >   - **Stack & Stateful Passives (`HERO_STACK_PASSIVES` & `STATEFUL_PASSIVE_HEROES`)**: `Omen` (`Thirst`: +25+2%/Lv AS, +60 True Dmg/hit, +25% double-strike, -1s S1/S2 CD/hit), `Bijan` (`Sand's Gift` + heal), `Max` (`Static Shock` True DoT + 40% anti-heal), `Taara` (`Fighting Spirit`), `Mina` (`Sweet Revenge` True spin + heal), `Kil'Groth` (`The Fanatic` +70% AS), `Stuart` (`Drain Charge` +80% AS), `Errol`, `Dextra`, `Elsu`, `Thorne`, `Keera`, `Wukong`, `Arduin`, `Thane` (`Royal Power` <30% HP: 40% DR + 24% Max HP HoT, 75s CD), `Zephys` (missing-HP DR up to 33.3%), `Dirak` (`Arcane Body`: 1 Mana absorbs 1.5 lethal overflow damage), `Amily` (`Duel` +50% 1v1 normal attack), `Maloch` (`Plunder` true-dmg `Cleave` + heal), `Tachi` (`Spellbound` 4-mark shield/heal/true dmg), `Yue` (`Borrowed Might` 2x sweet spot + CD reset), `Ilumia` (`Goddess` stack + empowered S1), `Flowborn`, plus ~38 additional stack/proc passives across the roster.
 >   - **100% Auto-Extracted + Curated Skill Effects (`133+` Active/Passive Overrides in `HERO_SKILL_EFFECTS`)**: Shields (`shield_base/ad/ap/own_hp_pct/max_hp_pct`), heals (`heal_base/ad/ap/lost_hp_pct/max_hp_pct`), DR (`dr_pct`), invulnerability (`Keera` S2, `Riktor` S2, `Zata` Ult, `Dextra`/`Allain`/`Errol`/`Marja`), defense shreds (`opp_armor_shred`, `opp_mdef_shred`, `opp_def_shred_pct`), bonus pierce/lifesteal, CD resets (`Airi` Ult->S2, `Lauriel` S3 zone, `Yue`, `Ilumia`), and poke-mage vs immobile-mage spacing in `compute_kite_params()` (`Yue` vs `Ilumia`).
@@ -92,7 +92,7 @@
 
 ## 4. Repository Artifacts & Reproducibility
 
-- **Skill Mechanics Registry (100% 534-Skill Extractor)**: [src/skill_mechanics.py](file:///C:/Users/chaya/Documents/Program/Project/ROV/src/skill_mechanics.py)
+- **Skill Mechanics Registry (100% 534-Skill Extractor)**: [src/backend/skill_mechanics.py](file:///C:/Users/chaya/Documents/Program/Project/ROV/src/skill_mechanics.py)
 - **Generator Script**: `python scripts/discover_mechanical_matchups.py` ([scripts/discover_mechanical_matchups.py](file:///C:/Users/chaya/Documents/Program/Project/ROV/scripts/discover_mechanical_matchups.py))
 - **Full `16,770`-Row Directional Dataset**: [data/mechanical_matchups_130x130.csv](file:///C:/Users/chaya/Documents/Program/Project/ROV/data/mechanical_matchups_130x130.csv)
 - **`206` Counter-Item Flip Dataset**: [data/counter_item_flips.csv](file:///C:/Users/chaya/Documents/Program/Project/ROV/data/counter_item_flips.csv)

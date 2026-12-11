@@ -16,10 +16,10 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 import numpy as np
 
-from src.league_utils import get_league_vector
+from src.backend.league_utils import get_league_vector
 
 if TYPE_CHECKING:
-    from src.predictor import RoVDraftPredictor
+    from src.backend.predictor import RoVDraftPredictor
 
 # 18 canonical draft steps in tournament mode:
 # (step_idx, phase, action_type, side) where action_type: 0=BAN, 1=PICK; side: 0=BLUE, 1=RED

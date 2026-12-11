@@ -36,7 +36,7 @@ It checks:
 2. **Liquipedia Draft Column Ordering Trap**:
    - `t1b1..t1b4` / `t2b1..t2b4` are chronological: **Ban Phase 1** (`b1, b2`) then **Ban Phase 2** (`b3, b4`).
    - `t1h1..t1h5` / `t2h1..t2h5` are ordered by the **5 in-game lanes** (`h1 = DS_Lane`, `h2 = Jungle`, `h3 = Mid`, `h4 = Dragon_Lane`, `h5 = Roam`), **NOT** pick order.
-   - So `src/build_draft_stats.py` uses `h1..h5` positions for lane distributions, and `src/train_sota_model.py` uses `order_team_picks_by_draft_logic()` to estimate Phase 1 (`P1..P3`) vs Phase 2 (`P4..P5`) picks.
+   - So `src/ml/build_draft_stats.py` uses `h1..h5` positions for lane distributions, and `src/ml/train_sota_model.py` uses `order_team_picks_by_draft_logic()` to estimate Phase 1 (`P1..P3`) vs Phase 2 (`P4..P5`) picks.
    - That estimate is only about 54% right per pick slot and 79% right on phase (measured on screenshot games, see `CHANGELOG.md`). Prefer `data/true_pick_order.json` wherever a game has it.
 3. **Hero Alias Normalization**:
    - Normalize Liquipedia aliases (`"Richter" -> "Riktor"`, `"Arthur" -> "Mortos"`, `"Brunhilda" -> "Celica"`, `"Diaochan" -> "Diao Chan"`) so there are **0 unmapped hero names**.
@@ -47,7 +47,7 @@ It checks:
    - All 817 games from 2024 are excluded to prevent legacy meta noise and obsolete pick habits from polluting the SOTA model.
    - Includes all 1,810 games from 2026 with 100% verified true pick order.
    - True Pick Order coverage is 52.3% (1,868 / 3,570 games).
-   - Rebuild tool: `python src/build_training_dataset.py --min-year 2025`.
+   - Rebuild tool: `python src/ml/build_training_dataset.py --min-year 2025`.
 5. **In-Game Screenshot Provenance (Owner Ground Truth Hierarchy)**:
    - All numerical level-scaling attributes (Lv. 1 to Lv. 15 in `data/hero_level_stats.json`, `data/hero_status_lv1.json`, `data/hero_status_lv15.json`), 534 structured hero skills with cooldowns and scalings (`data/hero_skills_full.json`), and 114 item cards (`data/items.json`) derive their definitive ground truth directly from **the project owner's manual in-game screenshots** (`heroes/*/skill/` 566 images, `heroes/*/status/` 268 images, `item/*/` 159 images).
    - External web scraping (AoV Fandom, Liquipedia) was only an initial English text skeleton, which is notoriously bugged, outdated, and mismatched with the official Thai game client.
@@ -67,9 +67,9 @@ It checks:
 
 If a new tournament or hero is added, run in strict sequence:
 ```bash
-python src/scrape_heroes.py
-python src/scrape_matches.py
-python src/build_draft_stats.py
+python src/ml/scrape_heroes.py
+python src/ml/scrape_matches.py
+python src/ml/build_draft_stats.py
 python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py
 pytest tests/test_data_integrity.py -v
 ```
@@ -83,7 +83,7 @@ Changing match data or stats changes predictor output, so `tests/test_predictor_
 - Provides hand-maintained tier corrections for newly released champions, recent reworks, or high-ban pocket picks that suffer from tournament sample lag (e.g. `Evita`, `Tamyn`, `Zanis`, `Ata`).
 - Each entry in `overrides` specifies `tier` (`S+`, `S`, `A`, `B`, `C`, `D`) and a mandatory `reason` string.
 - Audited automatically by `audit_rov_data.py` and tested by `test_data_integrity.py`.
-- Consumed by `src/api.py` (populates `/heroes` details) and `moba-meta-intel` (`scripts/query_meta_intel.py --tier-list`).
+- Consumed by `src/backend/api.py` (populates `/heroes` details) and `moba-meta-intel` (`scripts/query_meta_intel.py --tier-list`).
 
 ---
 

@@ -30,8 +30,8 @@ FLOAT_TOL = 0.05
 
 def audit_predictions(verbose: bool = False) -> tuple[int, int, list[str]]:
     """Audits RoVDraftPredictor against tests/fixtures/predict_golden.json."""
-    from src.config import config
-    from src.predictor import RoVDraftPredictor
+    from src.backend.config import config
+    from src.backend.predictor import RoVDraftPredictor
     from tests.golden_scenarios import golden_requests
 
     archive_path = config.paths.models_dir / "archive" / "sota_draft_gnn_transformer.pt"
@@ -177,7 +177,7 @@ def audit_predictions(verbose: bool = False) -> tuple[int, int, list[str]]:
 
 def audit_combat_engine(verbose: bool = False) -> tuple[int, int, list[str]]:
     """Audits CombatEngine 1v1 duel benchmarks to verify damage formulas and TTK stability."""
-    from src.combat_calculator import Build, get_engine
+    from src.backend.combat_calculator import Build, get_engine
 
     print("=" * 72)
     print("Regression Guard: Combat Engine Duel Benchmark Audit")

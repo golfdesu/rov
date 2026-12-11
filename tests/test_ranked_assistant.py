@@ -3,9 +3,9 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from src.api import app, predictor
-from src.ranked_assistant import _lane_marginals
-from src.schemas import RankedPredictRequest
+from src.backend.api import app, predictor
+from src.backend.ranked_assistant import _lane_marginals
+from src.backend.schemas import RankedPredictRequest
 
 
 def test_first_pick_uses_safe_lane_candidates():
@@ -188,7 +188,7 @@ def test_squishy_mages_not_flagged_as_frontline_and_explicit_open_lanes_excluded
 
 
 def test_ranked_pool_sync_isolated_from_tournament_hero_pools(tmp_path, monkeypatch):
-    from src.config import config
+    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "ranked_sync.db")
     client = TestClient(app)
@@ -227,7 +227,7 @@ def test_ranked_pool_sync_isolated_from_tournament_hero_pools(tmp_path, monkeypa
     assert reloaded.json()["lanes"]["Mid"] == ["Liliana", "Krixi"]
 
     # Comfort picks hold up to RANKED_POOL_LANE_LIMIT (10) heroes per lane.
-    from src.schemas import RANKED_POOL_LANE_LIMIT
+    from src.backend.schemas import RANKED_POOL_LANE_LIMIT
 
     ten = sorted(predictor.hero_names)[:RANKED_POOL_LANE_LIMIT]
     version = data["updated_at"]
@@ -241,7 +241,7 @@ def test_ranked_pool_sync_isolated_from_tournament_hero_pools(tmp_path, monkeypa
     assert client.put("/draft/ranked-pool", json={**payload, "base_updated_at": version}).status_code == 200
 
     # Confirm tournament hero_pools table remains completely untouched.
-    from src.api import get_user_db
+    from src.backend.api import get_user_db
 
     user = get_user_db().authenticate_user("rank_sync_user", "strong-password-123")
     assert user is not None

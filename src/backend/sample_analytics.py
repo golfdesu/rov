@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from src.config import config
+from src.backend.config import config
 
 DEFAULT_SAMPLE_DATASET = "rpl-2026-winter"
 SAMPLE_DATASET_ALIASES = {"sample-league-2026": "rpl-2026-summer"}

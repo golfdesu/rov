@@ -2,8 +2,8 @@
 
 import json
 
-from src.config import config
-from src.schemas import DraftStateRequest
+from src.backend.config import config
+from src.backend.schemas import DraftStateRequest
 
 # (step_idx, phase, action, side) of the 18 tournament draft steps
 _STEPS = [

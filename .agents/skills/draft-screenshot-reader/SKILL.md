@@ -45,10 +45,10 @@ Turns broadcast draft screenshots into ground-truth pick order (`data/true_pick_
 ### 3.0 Sync Latest Matches from Liquipedia First (MANDATORY)
 Before matching or ingesting any new screenshots, ALWAYS refresh the Liquipedia match archive and draft stats so newly played tournament games exist in `data/matches_draft_full.json`:
 ```bash
-python src/scrape_matches.py
-python src/build_draft_stats.py
+python src/ml/scrape_matches.py
+python src/ml/build_draft_stats.py
 ```
-If the new screenshots belong to a new tournament/stage not yet listed in `TOURNAMENT_PAGES` inside `src/scrape_matches.py`, add that Liquipedia page first before scraping.
+If the new screenshots belong to a new tournament/stage not yet listed in `TOURNAMENT_PAGES` inside `src/ml/scrape_matches.py`, add that Liquipedia page first before scraping.
 
 ### 3.1 Automated Fast Ingestion (`scripts/process_draft_screenshots.py`)
 For batch processing new screenshots rapidly with Global Hungarian Bipartite Matching:
@@ -68,7 +68,7 @@ For batch processing new screenshots rapidly with Global Hungarian Bipartite Mat
    - Emits a `[WARN] High single-slot L1 error (> 62.0)` alert whenever a slot portrait diverges from Liquipedia's candidate hero set (catching broadcast overlay operator glitches, new stage crop layouts, or unharvested skins). Always inspect `--dry-run` output (and visually verify images if gaps are negative or costs are abnormally high) before running ingestion.
 3. After updating `data/true_pick_order.json`, rebuild the curated training dataset and synchronize metadata + audits:
    ```bash
-   python src/build_training_dataset.py --min-year 2025
+   python src/ml/build_training_dataset.py --min-year 2025
    python scripts/sync_metadata.py
    python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py
    pytest -q tests/test_data_integrity.py
@@ -76,7 +76,7 @@ For batch processing new screenshots rapidly with Global Hungarian Bipartite Mat
 
 ### 3.2 Manual / Diagnostic Fallback Steps
 1. **Find new images**: anything in `data/draft_screenshots/` (or a stage subfolder) not yet referenced by a `screenshot` field in `true_pick_order.json`.
-2. **Read each image**: note the on-screen title (league, week/day, match, game), team tags, and the 5 + 5 picked heroes in on-screen order. Identify heroes by comparing with `data/broadcast_templates/` or `frontend/public/avatars/` (name -> file map in `frontend/public/hero_images.json`).
+2. **Read each image**: note the on-screen title (league, week/day, match, game), team tags, and the 5 + 5 picked heroes in on-screen order. Identify heroes by comparing with `data/broadcast_templates/` or `src/frontend/public/avatars/` (name -> file map in `src/frontend/public/hero_images.json`).
 3. **Identify the game**: match the 10-hero set against `data/matches_draft_full.json`. Every game's 10-hero set is unique. Use the title to confirm. Filenames are only a hint.
 4. **Validate**: both sides' hero sets must equal Liquipedia's exactly. If they do not match (e.g. broadcast overlay glitch showing banned/prior-game heroes), **flag the image to the user instead of guessing**.
 5. **Map sides**: from the Liquipedia record, decide which on-screen side is blue. Convert screen order to chronological order (left side as-is, right side reversed).
@@ -109,7 +109,7 @@ For batch processing new screenshots rapidly with Global Hungarian Bipartite Mat
    ```
    Ban order is **not** stored: Liquipedia bans are already chronological. Do not "fix" them from the mirrored right side.
 8. **Verify**: `python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py`. It fails on wrong hero sets, missing screenshots, duplicates, or unknown games.
-9. **Measure (optional)**: compare the new games with `order_team_picks_by_draft_logic()` in `src/train_sota_model.py` (per-slot and per-phase accuracy) and report the numbers in `CHANGELOG.md`, as earlier entries did.
+9. **Measure (optional)**: compare the new games with `order_team_picks_by_draft_logic()` in `src/ml/train_sota_model.py` (per-slot and per-phase accuracy) and report the numbers in `CHANGELOG.md`, as earlier entries did.
 
 ---
 
@@ -118,8 +118,8 @@ For batch processing new screenshots rapidly with Global Hungarian Bipartite Mat
 - Use canonical Thai server hero names (`Mortos`, `Celica`, `Riktor`), not legacy Global/Liquipedia names (`Arthur`, `Brunhilda`, `Richter`).
 - `Flowborn (Marksman)` and `Flowborn (Mage)` share one portrait, so the image cannot tell them apart. Take the role from the Liquipedia record for that game (Mage is rare: 9 of 4,387 games).
 - **Reworked Azzen'Ka vs Default Taara Trap**:
-  - Azzen'Ka has a remodeled female appearance (dark hair with purple fringe, tiara, purple eyes as shown in `frontend/public/avatars/Azzen_Ka.jpg`), NOT the old classic sand wraith.
-  - Taara's default appearance is the full heavy steel/blue armor with horned helmet and glowing blue eyes (`frontend/public/avatars/Taara.jpg`).
+  - Azzen'Ka has a remodeled female appearance (dark hair with purple fringe, tiara, purple eyes as shown in `src/frontend/public/avatars/Azzen_Ka.jpg`), NOT the old classic sand wraith.
+  - Taara's default appearance is the full heavy steel/blue armor with horned helmet and glowing blue eyes (`src/frontend/public/avatars/Taara.jpg`).
   - Do NOT confuse the female face of reworked Azzen'Ka for Taara, nor Taara's default horned helmet for a wraith/monster.
 - Screenshot timestamps do not always follow game order. Always match each image by its 10-hero set (and on-screen game/team header when disambiguating), never by file order.
 - New tournament stages or team names may introduce different overlay crop dimensions (e.g., cropped bottom-bar AIC Swiss Stage screenshots) or unmapped `TEAM_CODES` (e.g., `BOOM ESPORTS VN -> boom`). Always inspect `--dry-run` output and verify `<teamA>_vs_<teamB>` stays anchored on Game 1 before moving files.

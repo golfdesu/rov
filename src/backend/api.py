@@ -36,7 +36,7 @@ from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders
 
-from src.billing import (
+from src.backend.billing import (
     BILLING_EVENT_TYPES,
     PRICE_SATANG,
     BillingOrder,
@@ -65,9 +65,9 @@ from src.billing import (
     hosted_checkout_url,
     make_stripe_client,
 )
-from src.combat_calculator import DEFAULT_ITEM_ALIASES, Build, get_engine
-from src.config import config
-from src.db import (
+from src.backend.combat_calculator import DEFAULT_ITEM_ALIASES, Build, get_engine
+from src.backend.config import config
+from src.backend.db import (
     COACH_BRIEF_COOLDOWN_SECONDS,
     SESSION_COOKIE_NAME,
     SESSION_TTL_SECONDS,
@@ -80,10 +80,10 @@ from src.db import (
     billing_purchase_block,
     coach_brief_quota_window,
 )
-from src.game_plan import CoachProviderError, build_game_plan, coach_brief_facts, generate_coach_brief
-from src.predictor import RoVDraftPredictor
-from src.sample_analytics import get_sample_analytics
-from src.schemas import (
+from src.backend.game_plan import CoachProviderError, build_game_plan, coach_brief_facts, generate_coach_brief
+from src.backend.predictor import RoVDraftPredictor
+from src.backend.sample_analytics import get_sample_analytics
+from src.backend.schemas import (
     AdminAnalyticsResponse,
     AdminFeedbackResponse,
     AdminGrowthResponse,
@@ -129,13 +129,13 @@ from src.schemas import (
     TelemetryEventResponse,
     _canon_hero_key,
 )
-from src.search.draft_mcts import DRAFT_STEPS
+from src.backend.search.draft_mcts import DRAFT_STEPS
 
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "src" / "frontend"
 FRONTEND_DIST = config.resolve_frontend_dist()
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-HEROES_DIR = Path(__file__).resolve().parent.parent / "heroes"
-ITEMS_DIR = Path(__file__).resolve().parent.parent / "item"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+HEROES_DIR = Path(__file__).resolve().parents[2] / "heroes"
+ITEMS_DIR = Path(__file__).resolve().parents[2] / "item"
 HERO_FOLDER_ALIASES = {
     "Mortos": "Arthur",
     "Celica": "Brunhilda",
@@ -1011,7 +1011,7 @@ def _oauth_success_redirect(request: Request, provider: str, session_token: str)
 
 
 def _read_public_text_asset(filename: str) -> str | None:
-    """Read a static public text file from built dist first, falling back to frontend/public."""
+    """Read a static public text file from built dist first, falling back to src/frontend/public."""
     for candidate in (FRONTEND_DIST / filename, FRONTEND_DIR / "public" / filename):
         if candidate.is_file():
             return candidate.read_text(encoding="utf-8")

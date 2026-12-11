@@ -21,14 +21,14 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.config import config  # noqa: E402
-from src.search.draft_mcts import (  # noqa: E402
+from src.backend.config import config  # noqa: E402
+from src.backend.search.draft_mcts import (  # noqa: E402
     MAX_HISTORY_LEN,
     ONNX_INPUT_NAMES,
     ONNX_INPUT_NAMES_DUAL_GB,
     ONNX_OUTPUT_NAMES,
 )
-from src.train_sota_model import RoVDraftGNNTransformer  # noqa: E402
+from src.ml.train_sota_model import RoVDraftGNNTransformer  # noqa: E402
 
 OUTPUT_NAMES = list(ONNX_OUTPUT_NAMES)
 

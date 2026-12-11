@@ -34,9 +34,9 @@ When conducting deep code reviews or adding new external endpoints, follow this 
 
 ### Phase 1: Reconnaissance (Attack Surface Mapping)
 - Map all external entry points:
-  - Public FastAPI routes in `src/api.py` (`/predict`, `/combat/*`, `/heroes/*`, `/draft/*`).
+  - Public FastAPI routes in `src/backend/api.py` (`/predict`, `/combat/*`, `/heroes/*`, `/draft/*`).
   - Static file mounts (`/`, `/heroes-media`, `/items-media`).
-  - CLI entry points with user input arguments (`src/predict_draft_cli.py`).
+  - CLI entry points with user input arguments (`src/ml/predict_draft_cli.py`).
 - Trace data flows from user input directly to filesystem calls, model forwards, and math loops.
 
 ### Phase 2: Coverage-Led Hunting (Vulnerability Classes)
@@ -50,9 +50,9 @@ Deploy targeted inspection across the project's critical vulnerability categorie
    - Ensure checkpoint provenance is validated, and avoid unpickling arbitrary user-supplied `.pt` files.
 3. **Pydantic Validation & Resource Exhaustion (DoS)**:
    - Numerical parameters (`level`, `skill_level`, `skill_hits`) must have explicit Pydantic bounds (`ge=1, le=15`, etc.).
-   - Simulation loops (e.g. `DUEL_MAX_SECONDS = 60.0` in `src/combat_calculator.py`) must have strict hard timeout caps to avoid CPU hanging.
+   - Simulation loops (e.g. `DUEL_MAX_SECONDS = 60.0` in `src/backend/combat_calculator.py`) must have strict hard timeout caps to avoid CPU hanging.
 4. **Cross-Origin & Header Policy**:
-   - Review CORS policy in `src/api.py`.
+   - Review CORS policy in `src/backend/api.py`.
    - In production builds, verify static file headers prevent MIME-sniffing (`X-Content-Type-Options: nosniff`).
 
 ### Phase 3: Candidate Validation (False Positive Filtering)
@@ -76,7 +76,7 @@ Deploy targeted inspection across the project's critical vulnerability categorie
 
 1. **Path Traversal Shield**: Never construct a `Path` from user input without asserting `.resolve().is_relative_to(BASE_DIR)`.
 2. **Pickle Boundary**: Never call `torch.load()` on unverified remote files. All production checkpoints in `models/` must be audited for safe globals.
-3. **Infinite Loop Floor**: Every simulation loop in `src/combat_calculator.py` or search algorithms in `src/search/` MUST possess an explicit step/time bound (`DUEL_MAX_SECONDS`, `max_steps`, `depth`).
+3. **Infinite Loop Floor**: Every simulation loop in `src/backend/combat_calculator.py` or search algorithms in `src/backend/search/` MUST possess an explicit step/time bound (`DUEL_MAX_SECONDS`, `max_steps`, `depth`).
 
 ---
 

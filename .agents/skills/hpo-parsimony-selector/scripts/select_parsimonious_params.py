@@ -38,7 +38,7 @@ def print_production_status() -> None:
 
 def main():
     if not TOP5_PATH.exists():
-        print(f"[WARN] {TOP5_PATH} not found. Run src/hpo_sota_optuna.py first.")
+        print(f"[WARN] {TOP5_PATH} not found. Run src/ml/hpo_sota_optuna.py first.")
         return
 
     with open(TOP5_PATH, "r", encoding="utf-8") as f:

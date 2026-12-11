@@ -14,7 +14,7 @@ ROV/
 ├── CHANGELOG.md                     # Index of recent and previous changelog periods
 ├── CLAUDE.md                        # Pointer to @AGENTS.md
 ├── DESIGN.md                        # Draft UI design system (tokens, typography, layout)
-├── Dockerfile                       # Multi-stage: builds frontend/, then FastAPI serving image
+├── Dockerfile                       # Multi-stage: builds src/frontend/, then FastAPI serving image
 ├── pyproject.toml                   # Ruff & Pytest configuration
 ├── requirements.txt                 # Locked Python dependencies
 ├── run_hpo_rov_h100.sbatch          # SLURM job: Fast GPU-Resident Optuna HPO (40 trials) + Training
@@ -64,7 +64,7 @@ ROV/
 │   ├── matches_draft_flat.csv       # Flattened match draft table
 │   ├── true_pick_order.json         # 1,868 screenshot-verified chronological pick orders (draft-screenshot-reader)
 │   ├── screenshots_manifest.json    # Hero skill/status & item card screenshot manifest (scripts/build_screenshots_manifest.py)
-│   ├── hero_tier_overrides.json     # Hand-maintained tiers for low-sample/new/reworked heroes (src/api.py, moba-meta-intel)
+│   ├── hero_tier_overrides.json     # Hand-maintained tiers for low-sample/new/reworked heroes (src/backend/api.py, moba-meta-intel)
 │   ├── hero_draft_stats.csv         # 5-lane distributions, pick/ban/win/presence rates
 │   ├── synergy_matrix.csv           # Pairwise ally synergy matrix (2,562 pairs)
 │   ├── counter_matrix.csv           # Pairwise enemy counter matrix (6,212 pairs)
@@ -83,7 +83,7 @@ ROV/
 │   ├── hero_skills_full.json        # 534 structured hero skills with numerical cooldowns, mana costs & scalings
 │   ├── arcana.json                  # 30 Tier-III Arcana runes (10 Red, 10 Purple, 10 Green, Thai server names)
 │   └── enchantments.json            # 33 official Enchantments across 4 factions (Veda, Lokheim, Afata, Humans)
-├── frontend/                        # React 19 + Vite + Tailwind 4 draft UI (see frontend/README.md)
+├── src/frontend/                        # React 19 + Vite + Tailwind 4 draft UI (see src/frontend/README.md)
 │   ├── vite.config.ts               # Dev proxy & VITE_DRAFT_ONLY production asset pruning
 │   ├── src/
 │   │   ├── App.tsx                  # Auth portal, workspace routing, session refresh & error boundary
@@ -119,14 +119,14 @@ ROV/
 │       ├── enchantments/            # 33 enchantment icons
 │       ├── logo.png                 # 512x512 PNG MiniDraft logo (rendered from favicon.svg)
 │       ├── privacy.html             # Public Privacy Policy page (also served at GET /privacy)
-│       └── hero_images.json         # Hero name -> /avatars/<file> (also read by src/api.py)
+│       └── hero_images.json         # Hero name -> /avatars/<file> (also read by src/backend/api.py)
 ├── heroes/                          # Local, gitignored: in-game skill/status screenshots per hero (served at /heroes-media)
 ├── item/                            # Local, gitignored: in-game item card screenshots (served at /items-media)
 ├── models/
 │   ├── sota_draft_gnn_transformer.pt # Production SOTA RoVDraftGNNTransformer checkpoint
 │   ├── sota_draft_gnn_transformer_heuristic.pt # 0% true pick order experiment checkpoint
 │   ├── archive/                     # Previous production checkpoints
-│   └── draft_predictor.pt           # Baseline Deep Sets + MLP checkpoint (not committed; created by src/train_draft_model.py)
+│   └── draft_predictor.pt           # Baseline Deep Sets + MLP checkpoint (not committed; created by src/ml/train_draft_model.py)
 ├── src/
 │   ├── __init__.py
 │   ├── config.py                    # Centralized OOP configuration (PathConfig, DraftModelConfig, HPOConfig, auto-.env load, OAuth env)
@@ -152,7 +152,7 @@ ROV/
 │   ├── discover_mechanical_matchups.py # 130x130 3-stage duel sweep + counter-item flip generator -> data/mechanical_matchups_130x130.csv
 │   ├── fetch_hero_icons.py          # Square hero icons (rovmeta/Garena TH + Liquipedia overrides)
 │   ├── fetch_items.py               # Item catalog from rovmeta.com -> data/items.json
-│   ├── fetch_item_icons.py          # 114 item icons -> frontend/public/items/
+│   ├── fetch_item_icons.py          # 114 item icons -> src/frontend/public/items/
 │   ├── parse_tw_hero_patches.py     # Crawls Garena TW balance notices -> data/hero_patch_history.json
 │   ├── build_hero_level_stats.py    # Builds 1-15 level stats scaling tables -> data/hero_level_stats.*
 │   ├── download_rov_apk.py          # Garena RoV TH official APK/XAPK inspector & downloader
@@ -173,7 +173,7 @@ ROV/
     ├── test_combat_calculator.py    # Verifies mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel
     ├── test_predictor_golden.py     # Pins predict() output on 72 replayed pro-game states (fixtures/predict_golden.json)
     ├── golden_scenarios.py          # The 4 pro games x 9 steps replayed by the golden test and regression-guard
-    ├── test_rl_search.py            # DraftSearchState transitions & DraftMinimaxSearch lookahead (src/search/draft_mcts.py)
+    ├── test_rl_search.py            # DraftSearchState transitions & DraftMinimaxSearch lookahead (src/backend/search/draft_mcts.py)
     ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit)
     └── test_skills_sync.py          # Fails if .claude/skills/ drifts from .agents/skills/
 ```

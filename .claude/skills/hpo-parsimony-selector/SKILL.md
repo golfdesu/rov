@@ -46,10 +46,10 @@ Never blindly pick a high-capacity model (`d_model >= 256` or `augment_factor > 
 
 ```bash
 # Lowest-overfit-gap candidate (safest_recommended_trial in the HPO json)
-python src/train_sota_model.py --preset h100 --use-safest
+python src/ml/train_sota_model.py --preset h100 --use-safest
 
 # A specific rank (1 to 5)
-python src/train_sota_model.py --preset h100 --top-rank 1
+python src/ml/train_sota_model.py --preset h100 --top-rank 1
 ```
 
 After a new checkpoint is promoted:

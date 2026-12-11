@@ -20,7 +20,7 @@ This project executes heavy Optuna HPO and full `RoVDraftGNNTransformer` trainin
 
 ## 2. High-Throughput GPU Execution Architecture
 
-- **`GPUTensorBatcher` (`src/train_sota_model.py`, `src/hpo_sota_optuna.py`)**:
+- **`GPUTensorBatcher` (`src/ml/train_sota_model.py`, `src/ml/hpo_sota_optuna.py`)**:
   - Pre-loads the entire encoded tensor dataset onto GPU memory once before the epoch loop so `batch_size = 512` / `1024` steps run with zero CPU-to-GPU DataLoader bottlenecks.
 - **Vectorized Evaluation (`evaluate_sota_model()`)**:
   - Computes validation loss, Top-1/3/5/10 accuracy, and WinAcc in pure vectorized tensor operations—never insert per-sample `.item()` synchronization loops on GPU.

@@ -3,10 +3,10 @@ FROM node:22-slim AS frontend
 
 WORKDIR /frontend
 
-COPY frontend/package.json frontend/package-lock.json ./
+COPY src/frontend/package.json src/frontend/package-lock.json ./
 RUN npm ci
 
-COPY frontend/ ./
+COPY src/frontend/ ./
 ARG VITE_DRAFT_ONLY=true
 ARG VITE_OUT_DIR=dist-prod
 ARG VITE_POSTHOG_KEY=""
@@ -25,7 +25,8 @@ WORKDIR /app
 COPY requirements-prod.txt .
 RUN pip install --no-cache-dir -r requirements-prod.txt
 
-COPY src/ ./src/
+COPY src/__init__.py ./src/__init__.py
+COPY src/backend/ ./src/backend/
 COPY \
     data/heroes_130_summary.csv \
     data/hero_draft_stats.csv \
@@ -43,16 +44,16 @@ COPY \
     ./data/
 COPY models/sota_draft_gnn_transformer.onnx models/sota_draft_gnn_transformer.meta.npz ./models/
 COPY configs/ ./configs/
-COPY frontend/public/hero_images.json ./frontend/public/hero_images.json
+COPY src/frontend/public/hero_images.json ./src/frontend/public/hero_images.json
 ARG VITE_OUT_DIR=dist-prod
 ENV ROV_ENV=production
 ENV ROV_DB_PATH=/app/db/rov_app.db
 ENV ROV_INFERENCE_BACKEND=onnx
-COPY --from=frontend /frontend/${VITE_OUT_DIR}/ ./frontend/${VITE_OUT_DIR}/
+COPY --from=frontend /frontend/${VITE_OUT_DIR}/ ./src/frontend/${VITE_OUT_DIR}/
 
 RUN mkdir -p /app/db && useradd -m appuser && chown -R appuser:appuser /app
 USER appuser
 
 EXPOSE 8000
 
-CMD ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]
+CMD ["uvicorn", "src.backend.api:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]

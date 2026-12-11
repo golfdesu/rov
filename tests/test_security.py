@@ -13,8 +13,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from src.api import app
-from src.combat_calculator import DUEL_MAX_SECONDS
+from src.backend.api import app
+from src.backend.combat_calculator import DUEL_MAX_SECONDS
 
 client = TestClient(app)
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -140,8 +140,8 @@ def test_no_secrets_in_tracked_files():
 
 def test_trusted_proxy_strict_loopback_default(monkeypatch):
     """By default, private RFC1918 proxies cannot spoof CF-Connecting-IP / X-Forwarded-For."""
-    from src.api import _is_trusted_proxy
-    from src.config import config
+    from src.backend.api import _is_trusted_proxy
+    from src.backend.config import config
 
     monkeypatch.setattr(config, "trusted_proxies", ("loopback",))
     assert _is_trusted_proxy("127.0.0.1") is True
@@ -156,7 +156,7 @@ def test_trusted_proxy_strict_loopback_default(monkeypatch):
 
 def test_rate_limiter_preserves_active_lockout():
     """Low-volume spray keys must not evict actively locked-out keys from RateLimiter."""
-    from src.db import RateLimiter
+    from src.backend.db import RateLimiter
 
     limiter = RateLimiter(max_attempts=2, window_seconds=60, max_keys=4)
     assert limiter.check_and_record("acct:target") is True
@@ -174,7 +174,7 @@ def test_stale_unused_account_pruned_at_max_users(tmp_path):
     import sqlite3
     import time
 
-    from src.db import SESSION_TTL_SECONDS, UserDatabase
+    from src.backend.db import SESSION_TTL_SECONDS, UserDatabase
 
     db = UserDatabase(tmp_path / "prune.db", max_users=2)
     old_user = db.register_user("oldbot", "password123")
@@ -199,8 +199,8 @@ def test_stale_unused_account_pruned_at_max_users(tmp_path):
 
 def test_production_stream_body_cap_csrf_nan_and_csp(monkeypatch, tmp_path):
     """Verifies chunked >256KB body cap, Infinity rejection, CSRF Origin check, and CSP form-action."""
-    import src.api as api_mod
-    from src.config import config
+    import src.backend.api as api_mod
+    from src.backend.config import config
 
     monkeypatch.setattr(config, "env", "production")
     monkeypatch.setattr(config, "cors_origins", ["https://minidraft.app"])
@@ -262,9 +262,9 @@ def test_production_stream_body_cap_csrf_nan_and_csp(monkeypatch, tmp_path):
 
 def test_multi_ip_account_lockout(monkeypatch, tmp_path):
     """Per-account lockout triggers after 20 failures even when client IP rotates per attempt."""
-    import src.api as api_mod
-    from src.config import config
-    from src.db import RateLimiter
+    import src.backend.api as api_mod
+    from src.backend.config import config
+    from src.backend.db import RateLimiter
 
     monkeypatch.setattr(config, "env", "production")
     monkeypatch.setattr(config, "cors_origins", ["https://minidraft.app"])
@@ -303,9 +303,9 @@ def test_multi_ip_account_lockout(monkeypatch, tmp_path):
 
 def test_updated_at_bounds_cors_header_csp_and_db_monotonic_guard(monkeypatch, tmp_path):
     """Verify updatedAt >= 2**63 returns 422, CORS allows X-Expected-User, and stale writes do not overwrite newer DB state."""
-    import src.api as api_mod
-    from src.config import config
-    from src.db import UserDatabase
+    import src.backend.api as api_mod
+    from src.backend.config import config
+    from src.backend.db import UserDatabase
 
     # 1. Monotonic updated_at guard prevents stale client overwrites
     db = UserDatabase(tmp_path / "sync.db")

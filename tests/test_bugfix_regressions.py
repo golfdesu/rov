@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from src.billing import HeroPoolUpsertRequest, PromoClaimRequest
-from src.db import UserDatabase
-from src.schemas import (
+from src.backend.billing import HeroPoolUpsertRequest, PromoClaimRequest
+from src.backend.db import UserDatabase
+from src.backend.schemas import (
     MAX_EPOCH_MS,
     CombatBuildRequest,
     CombatBuildsSyncSchema,
@@ -215,7 +215,7 @@ def test_clear_practice_history_tombstone_is_monotonic(tmp_path: Path) -> None:
 def test_compute_markov_retention_matches_reference_implementation() -> None:
     from datetime import date, timedelta
 
-    from src.analytics import _compute_markov_retention
+    from src.backend.analytics import _compute_markov_retention
 
     client_dates = {
         "c_d0_only": {"2026-11-27"},
@@ -261,7 +261,7 @@ def test_compute_markov_retention_matches_reference_implementation() -> None:
 
 
 def test_combat_stasis_blocks_skill_casts_and_rune_recommender_works() -> None:
-    from src.combat_calculator import Build, CombatEngine, simulate_duel
+    from src.backend.combat_calculator import Build, CombatEngine, simulate_duel
 
     engine = CombatEngine()
     stats_a = engine.build_stats(Build(hero="Arum", level=4))
@@ -305,10 +305,10 @@ def test_coach_brief_rate_limit_cache_fast_path_and_cancel_cleanup(
     from fastapi import Request
     from fastapi.testclient import TestClient
 
-    from src import api, game_plan
-    from src.config import config
-    from src.db import SESSION_COOKIE_NAME
-    from src.schemas import GamePlanRequest
+    from src.backend import api, game_plan
+    from src.backend.config import config
+    from src.backend.db import SESSION_COOKIE_NAME
+    from src.backend.schemas import GamePlanRequest
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "coach_reg.db")
     monkeypatch.setattr(config, "gemini_api_key", "mock-provider-key")
@@ -406,8 +406,8 @@ _RANKED_PAYLOAD = {
 def ranked_client(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from src import api
-    from src.db import SESSION_COOKIE_NAME, RateLimiter
+    from src.backend import api
+    from src.backend.db import SESSION_COOKIE_NAME, RateLimiter
 
     monkeypatch.setattr(api.config, "env", "development")
     monkeypatch.setattr(api.config, "stripe_secret_key", "sk_test_fixture")
@@ -426,7 +426,7 @@ def _is_locked(rec: dict) -> bool:
 
 
 def test_ranked_free_tier_hides_promote_only_within_allowance(ranked_client) -> None:
-    from src.schemas import RankedPredictRequest
+    from src.backend.schemas import RankedPredictRequest
 
     client, api = ranked_client
     assert api.config.billing_enabled
@@ -467,7 +467,7 @@ def test_ranked_unlocks_everything_when_billing_disabled_or_admin(ranked_client,
 
 def test_ranked_free_tier_comfort_pool_cannot_reveal_locked_picks(ranked_client) -> None:
     """A free 'comfort pool' covering the whole lane must not surface the locked #4+ picks."""
-    from src.schemas import RankedPredictRequest
+    from src.backend.schemas import RankedPredictRequest
 
     client, api = ranked_client
     limit = api.FREE_RANKED_POOL_LANE_LIMIT
@@ -489,7 +489,7 @@ def test_ranked_free_tier_comfort_pool_cannot_reveal_locked_picks(ranked_client)
 
 
 def test_ranked_comfort_pool_free_uses_5_per_lane_and_pro_uses_10(ranked_client, monkeypatch) -> None:
-    from src.schemas import RANKED_POOL_LANE_LIMIT, RankedPredictRequest
+    from src.backend.schemas import RANKED_POOL_LANE_LIMIT, RankedPredictRequest
 
     client, api = ranked_client
     full = [
@@ -525,8 +525,8 @@ def test_auth_me_reports_admin_as_paid_like_predict_ranked(ranked_client, monkey
 
 def test_ranked_matchups_do_not_depend_on_enemy_entry_order() -> None:
     """The ranked cache ignores enemy order, so the focus opponent and matchup list must too."""
-    from src import api
-    from src.schemas import RankedPredictRequest
+    from src.backend import api
+    from src.backend.schemas import RankedPredictRequest
 
     base = {**_RANKED_PAYLOAD, "enemy_picks": ["Valhein", "Bonnie"], "enemy_pick_lanes": {}}
     first = api.predictor._ranked_scorer.predict(RankedPredictRequest(**base))
@@ -563,8 +563,8 @@ def test_ranked_pool_rejects_stale_writes(ranked_client) -> None:
 
 
 def test_ranked_matchup_tips_resolve_enemy_name_aliases() -> None:
-    from src import api
-    from src.schemas import RankedPredictRequest
+    from src.backend import api
+    from src.backend.schemas import RankedPredictRequest
 
     canonical = api.predictor.predict_ranked(RankedPredictRequest(**_RANKED_PAYLOAD))
     aliased = api.predictor.predict_ranked(
@@ -577,7 +577,7 @@ def test_ranked_matchup_tips_resolve_enemy_name_aliases() -> None:
 
 
 def test_mechanical_matchup_index_reloads_when_csv_changes(tmp_path, monkeypatch) -> None:
-    from src import ranked_assistant
+    from src.backend import ranked_assistant
 
     monkeypatch.setattr(ranked_assistant.config.paths, "data_dir", tmp_path)
     monkeypatch.setattr(ranked_assistant, "_matchup_index_cache", None)
@@ -660,7 +660,7 @@ def test_settlement_never_fails_when_a_higher_pass_appears_after_checkout(tmp_pa
 
 
 def test_user_game_counters_are_capped_per_day(tmp_path: Path) -> None:
-    from src.db import USER_DAILY_PRACTICE_COMPLETE_CAP, USER_DAILY_RANK_GAME_CAP
+    from src.backend.db import USER_DAILY_PRACTICE_COMPLETE_CAP, USER_DAILY_RANK_GAME_CAP
 
     db = UserDatabase(tmp_path / "usage.db")
     user_id = _create_user(db, "counter_user")
@@ -775,7 +775,7 @@ def test_growth_report_reads_legacy_second_ranked_pool_stamps(tmp_path: Path) ->
 def test_telemetry_events_from_admins_and_their_browsers_are_dropped(tmp_path: Path, monkeypatch) -> None:
     from fastapi.testclient import TestClient
 
-    import src.api as api
+    import src.backend.api as api
 
     db = UserDatabase(tmp_path / "admin_events.db")
     monkeypatch.setattr(api, "get_user_db", lambda: db)

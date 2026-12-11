@@ -11,9 +11,9 @@ import pytest
 import stripe
 from fastapi.testclient import TestClient
 
-from src import api
-from src import db as database_module
-from src.db import SESSION_COOKIE_NAME, RateLimiter, UserDatabase
+from src.backend import api
+from src.backend import db as database_module
+from src.backend.db import SESSION_COOKIE_NAME, RateLimiter, UserDatabase
 
 ORIGIN = {"Origin": "http://localhost:3000"}
 WEBHOOK_SECRET = "whsec_local_test_fixture"
@@ -1079,8 +1079,8 @@ def test_team_history_batch_series_copy_idempotent_and_atomic(sandbox, monkeypat
 
 
 def test_live_billing_mode_uses_https_production_origins_and_rejects_test_events(tmp_path, monkeypatch):
-    from src.billing import apply_checkout_result, hosted_checkout_url
-    from src.config import Config
+    from src.backend.billing import apply_checkout_result, hosted_checkout_url
+    from src.backend.config import Config
 
     live_cfg = Config(env="production")
     assert not live_cfg.billing_enabled

@@ -3,7 +3,7 @@
 Fetches official Default Skin splash art from Liquipedia Commons for all 130 heroes,
 uses reviewed crops, face anchors, or the existing square avatar to frame the portrait,
 and writes ``220x440`` or ``240x400`` JPEGs to
-``frontend/public/cards/`` plus ``frontend/public/hero_cards.json``.
+``src/frontend/public/cards/`` plus ``src/frontend/public/hero_cards.json``.
 
 Usage:
     python scripts/fetch_hero_cards.py            # download missing cards only
@@ -25,7 +25,7 @@ from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HEROES_JSON = REPO_ROOT / "data" / "heroes_130_full.json"
-PUBLIC_DIR = REPO_ROOT / "frontend" / "public"
+PUBLIC_DIR = REPO_ROOT / "src" / "frontend" / "public"
 AVATAR_DIR = PUBLIC_DIR / "avatars"
 HERO_IMAGES_JSON = PUBLIC_DIR / "hero_images.json"
 CARD_DIR = PUBLIC_DIR / "cards"

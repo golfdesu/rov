@@ -1,10 +1,10 @@
 # Combat Engine, Skill Mechanics & 130x130 Matchups
 
-The deterministic combat simulation subsystem (`src/combat_calculator.py` and `src/skill_mechanics.py`) powers both the dev-only **Stat & Duel Lab** (`/#lab`) and the **130 x 130 mechanical matchup discovery** pipeline (`scripts/discover_mechanical_matchups.py`).
+The deterministic combat simulation subsystem (`src/backend/combat_calculator.py` and `src/backend/skill_mechanics.py`) powers both the dev-only **Stat & Duel Lab** (`/#lab`) and the **130 x 130 mechanical matchup discovery** pipeline (`scripts/discover_mechanical_matchups.py`).
 
 ---
 
-## 1. Core Mathematical Invariants (`src/combat_calculator.py`)
+## 1. Core Mathematical Invariants (`src/backend/combat_calculator.py`)
 
 - **Armor & Magic Defense Mitigation Formula**:
   ```text
@@ -19,7 +19,7 @@ The deterministic combat simulation subsystem (`src/combat_calculator.py` and `s
 
 ---
 
-## 2. Full-Roster Mechanics Coverage (`src/skill_mechanics.py`)
+## 2. Full-Roster Mechanics Coverage (`src/backend/skill_mechanics.py`)
 
 - Covers **130 / 130 heroes and all 534 skills** (verified via in-game screenshots in `heroes/*/skill/` and `heroes/*/status/`) using a `dt = 0.05s` simulation step.
 - Models **stack & stateful passives** (`HERO_STACK_PASSIVES`, `STATEFUL_PASSIVE_HEROES`—e.g., `Omen` Thirst, `Mina` Sweet Revenge, `Kil'Groth` The Fanatic, `Stuart` Drain Charge, `Thane` Royal Power, `Dirak` Arcane Body, `Maloch` Plunder, `Tachi` Spellbound, `Yue` Borrowed Might), **133+ active/passive skill overrides** (`HERO_SKILL_EFFECTS`: shields, heals, DR, invulnerability frames, defense shreds, CD resets), and **poke spacing** (`compute_kite_params()`, e.g., `Yue` vs `Ilumia`).

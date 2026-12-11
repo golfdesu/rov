@@ -7,14 +7,14 @@ Every rule below was learned from hard bugs or empirical training failures. Viol
 ## Live Ranked Pick Assistant
 
 - The production route `/rank` uses fixed lane slots and reserves the player's position on the allied side. `RankAssistantView.tsx` requests eight recommendations from `POST /predict/ranked` and shows up to five. The order-independent scorer accepts up to five opponents and four allies, explicit lane assignments, excluded heroes, and an optional Ranked comfort pool. Unknown opponents contribute a risk estimate that falls as the enemy lineup fills.
-- `RankedScorer` in `src/ranked_assistant.py` shrinks team-level counter edges by the number of opposing games for the hero pair, using `n / (n + 25)` from `matches_training.json`. The `strong_against` and `watch_out` lists require at least 20 opposing games. Allied synergy suggestions omit filled lanes and the player's position.
+- `RankedScorer` in `src/backend/ranked_assistant.py` shrinks team-level counter edges by the number of opposing games for the hero pair, using `n / (n + 25)` from `matches_training.json`. The `strong_against` and `watch_out` lists require at least 20 opposing games. Allied synergy suggestions omit filled lanes and the player's position.
 - `survives_lane` requires a likely same-lane opponent, positive lane evidence, at least 15 same-lane games, and a modeled edge above 0.045. That evidence describes team outcomes for those lineups. Kit-grounded reasons such as `anti_phys_burst` and `anti_cc` describe a specific defensive interaction. Preserve the distinction when translating or presenting matchup reasons.
 
 ## Tournament Draft Flex Picks
 
 - The sequence-based `POST /predict` returns `primary_lane` and `flex_lanes`. Secondary lanes require observed pro play. A lane qualifies at a checkpoint share of at least 4% with observed picks, or at least 1.2% with nine or more recency-weighted lane picks in the serving stats. This also filters out lanes produced solely by a role fallback.
 - Evidence-supported emerging Dragon Lane picks qualify from Game 1 whenever ADL remains among the required lanes. Their 1.5% recommendation-score floor applies to current pick recommendations. Other emerging candidates retain the 2.5% floor, and ban and forecast scoring retain their existing behavior. An open-ADL board with no allied Marksman should still lead with available Carries.
-- `matchingHeroLane`, `heroFitsLaneSet`, and `prioritizeMissingLanes` in `frontend/src/utils/draft.ts` carry those lanes through the recommendation panel, lane tabs, and hero-grid ranks. Explicit Hero Pool lane assignments take precedence. Display the matched lane when the recommendation is filling a missing slot.
+- `matchingHeroLane`, `heroFitsLaneSet`, and `prioritizeMissingLanes` in `src/frontend/src/utils/draft.ts` carry those lanes through the recommendation panel, lane tabs, and hero-grid ranks. Explicit Hero Pool lane assignments take precedence. Display the matched lane when the recommendation is filling a missing slot.
 
 See the [Ranked and ADL release trace](../traces/ranked_and_adl_flex_trace.md) for regression fixtures and release evidence.
 
@@ -25,7 +25,7 @@ See the [Ranked and ADL release trace](../traces/ranked_and_adl_flex_trace.md) f
 - **The Trap**: In scraped Liquipedia match records, `t1b1..t1b4` and `t2b1..t2b4` are chronological bans (`Phase 1 = b1, b2`; `Phase 2 = b3, b4`). However, **`t1h1..t1h5` are ordered strictly by the 5 in-game lanes** (`h1 = DS_Lane`, `h2 = Jungle`, `h3 = Mid`, `h4 = Dragon_Lane`, `h5 = Roam`), **NOT** chronological pick order.
 - **Mitigation**:
   1. For all 2026 games (`1,868` games), use screenshot-verified sequences in `data/true_pick_order.json`.
-  2. When true pick order is unavailable (2025 games), always call `order_team_picks_by_draft_logic()` in `src/train_sota_model.py` to reconstruct Phase 1 (`P1..P3`) vs Phase 2 (`P4..P5`) order.
+  2. When true pick order is unavailable (2025 games), always call `order_team_picks_by_draft_logic()` in `src/ml/train_sota_model.py` to reconstruct Phase 1 (`P1..P3`) vs Phase 2 (`P4..P5`) order.
 
 ---
 
@@ -67,25 +67,25 @@ See the [Ranked and ADL release trace](../traces/ranked_and_adl_flex_trace.md) f
 - **Rule**: **STRICTLY FORBIDDEN** to train production models on 2024 data. All 817 games from 2024 contain obsolete hero reworks and outdated meta priorities (e.g., pre-rework Wonder Woman, 2024 Erin dynamics) that degrade current-meta predictions.
 - **Command**: Rebuild the curated 2025–2026 dataset (`3,570` games) only with:
   ```bash
-  python src/build_training_dataset.py --min-year 2025
+  python src/ml/build_training_dataset.py --min-year 2025
   ```
 
 ---
 
 ## 7. Canonical Thai Server Hero Names & CLI Flags
 
-- **Thai Server Default**: Canonical names across `data/`, `models/`, `src/`, and `frontend/` are `Mortos` (not Arthur), `Celica` (not Brunhilda), `Riktor` (not Richter), `Kaine`, `Stuart`, `Helen`. Legacy Liquipedia aliases are normalized in `src/scrape_matches.py` and `src/predictor.py`.
-- **CLI Action Flag**: `src/predict_draft_cli.py` uses `--mode pick` or `--mode ban` (never `--action`).
+- **Thai Server Default**: Canonical names across `data/`, `models/`, `src/`, and `src/frontend/` are `Mortos` (not Arthur), `Celica` (not Brunhilda), `Riktor` (not Richter), `Kaine`, `Stuart`, `Helen`. Legacy Liquipedia aliases are normalized in `src/ml/scrape_matches.py` and `src/backend/predictor.py`.
+- **CLI Action Flag**: `src/ml/predict_draft_cli.py` uses `--mode pick` or `--mode ban` (never `--action`).
 
 ---
 
-## 8. New-Hero Meta Dilution (`src/hero_releases.py`)
+## 8. New-Hero Meta Dilution (`src/ml/hero_releases.py`)
 
 - **Trap:** before its release a new hero could not be picked, but training and presence stats treated those games as pros skipping it. Evita (pro debut 2026-10-23) had only 135 post-debut games of 3,570, so her presence feature was 6.6% (#58) and she sat outside the Ranked Helper Mid top 12.
-- **Fix:** `src/hero_releases.py` lists owner-confirmed new releases (`NEW_HERO_RELEASES`: Evita, Tamyn, Flowborn (Marksman), Flowborn (Mage)); each release date is the first pick/ban/global-ban in `data/matches_draft_full.json`, never typed by hand.
+- **Fix:** `src/ml/hero_releases.py` lists owner-confirmed new releases (`NEW_HERO_RELEASES`: Evita, Tamyn, Flowborn (Marksman), Flowborn (Mage)); each release date is the first pick/ban/global-ban in `data/matches_draft_full.json`, never typed by hand.
   - `build_tensor_dataset()` masks unreleased heroes (`mask_arr = True`) in pre-release games.
   - `load_sota_data_and_graphs()` divides new heroes' pick/ban/presence rates by post-release weight `eligible_w`, floored at `NEW_HERO_MIN_ELIGIBLE_SHARE = 0.08` of total weight (full refit: Evita 51.7%, #7).
-  - `src/build_draft_stats.py` writes `eligible_presence_pct` (post-release games, shrunk toward archive presence with a 20-game prior); `src/ranked_assistant.py` prefers it (Evita Mid #7).
+  - `src/ml/build_draft_stats.py` writes `eligible_presence_pct` (post-release games, shrunk toward archive presence with a 20-game prior); `src/backend/ranked_assistant.py` prefers it (Evita Mid #7).
 - **Never** add legacy heroes that were merely unpicked for a while (Quillen, D'Arcy, Wukong, Allain): first appearance is not release.
 
 ## Related Wiki Articles

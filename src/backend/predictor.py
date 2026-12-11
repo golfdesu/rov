@@ -11,16 +11,16 @@ from typing import Any, Literal, NamedTuple
 import numpy as np
 import pandas as pd
 
-from src.config import config
-from src.league_utils import get_league_vector
-from src.schemas import (
+from src.backend.config import config
+from src.backend.league_utils import get_league_vector
+from src.backend.schemas import (
     DraftPredictionResponse,
     DraftStateRequest,
     HeroRecommendation,
     RankedPredictRequest,
     RankedPredictResponse,
 )
-from src.search.draft_mcts import (
+from src.backend.search.draft_mcts import (
     DraftMinimaxSearch,
     DraftSearchState,
     ModelInput,
@@ -92,7 +92,7 @@ class RoVDraftPredictor:
             )
         import torch
 
-        from src.train_sota_model import RoVDraftGNNTransformer
+        from src.ml.train_sota_model import RoVDraftGNNTransformer
 
         ckpt = torch.load(self.model_path, map_location="cpu", weights_only=False)
         hero_names: list[str] = list(ckpt["hero_names"])
@@ -493,7 +493,7 @@ class RoVDraftPredictor:
 
     @cached_property
     def _ranked_scorer(self):
-        from src.ranked_assistant import RankedScorer
+        from src.backend.ranked_assistant import RankedScorer
 
         return RankedScorer(self)
 

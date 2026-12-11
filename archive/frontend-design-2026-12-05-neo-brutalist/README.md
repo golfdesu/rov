@@ -14,14 +14,14 @@ This folder preserves an experimental frontend redesign that was reverted becaus
 
 ## Files
 - `design.patch` — unified diff of the tracked files at the time of archiving.
-- `frontend/**` — full snapshots of every file the redesign touched (including new untracked files that the patch does not cover).
+- `src/frontend/**` — full snapshots of every file the redesign touched (including new untracked files that the patch does not cover).
 
 ## How to restore (from repo root)
 ```powershell
-Copy-Item -Recurse -Force archive/frontend-design-2026-12-05-neo-brutalist/frontend/* frontend/
+Copy-Item -Recurse -Force archive/frontend-design-2026-12-05-neo-brutalist/frontend/* src/frontend/
 ```
 Or apply the diff on top of base commit `f25d9ea`:
 ```powershell
 git apply archive/frontend-design-2026-12-05-neo-brutalist/design.patch
 ```
-`frontend/src/utils/theme.ts`, `frontend/src/components/ThemeToggle.tsx`, and `frontend/public/theme-init.js` are new files and must be copied from the snapshots.
+`src/frontend/src/utils/theme.ts`, `src/frontend/src/components/ThemeToggle.tsx`, and `src/frontend/public/theme-init.js` are new files and must be copied from the snapshots.

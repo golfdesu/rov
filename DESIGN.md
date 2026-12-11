@@ -1,6 +1,6 @@
 # RoV Draft UI — Design System
 
-Dark esports broadcast style for the draft board in `frontend/`. Tokens live in `frontend/src/index.css` (`@theme`), so every Tailwind class like `bg-panel` or `text-gold` resolves to them.
+Dark esports broadcast style for the draft board in `src/frontend/`. Tokens live in `src/frontend/src/index.css` (`@theme`), so every Tailwind class like `bg-panel` or `text-gold` resolves to them.
 
 ## Principles
 

@@ -10,7 +10,7 @@ import warnings
 from pathlib import Path
 
 _SRC_DIR = str(Path(__file__).resolve().parent)
-_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
 for _p in (_REPO_ROOT, _SRC_DIR):
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -41,7 +41,7 @@ except Exception:
     HAS_MLFLOW = False
 
 try:
-    from src.train_sota_model import (
+    from src.ml.train_sota_model import (
         BEST_PARAMS_DIR,
         MODEL_DIR,
         SEED,

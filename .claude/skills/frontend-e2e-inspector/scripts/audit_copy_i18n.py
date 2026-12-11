@@ -3,7 +3,7 @@
 
 Verifies:
 1. Every active `t(...)`, `<StableButtonLabel>`, and localized map key exists in
-   `frontend/src/i18n/englishMessages.ts` (`0` missing keys).
+   `src/frontend/src/i18n/englishMessages.ts` (`0` missing keys).
 2. Zero AI-slop / academic jargon / leaked internal path strings in active UI copy
    (outside optional `<details>` technical/theory glossaries and `src/utils/`).
 3. Dropdowns/menus (`role="menu"` / `top-full`) inside `whitespace-nowrap` containers
@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-SRC_DIR = REPO_ROOT / "frontend" / "src"
+SRC_DIR = REPO_ROOT / "src" / "frontend" / "src"
 EN_PATH = SRC_DIR / "i18n" / "englishMessages.ts"
 
 BANNED_UI_SUBSTRINGS = (

@@ -1,6 +1,6 @@
 """Fetch skill icons and Thai descriptions from rovmeta.com and Liquipedia.
 
-Downloads skill icon images into frontend/public/skills/<hero>/ and updates
+Downloads skill icon images into src/frontend/public/skills/<hero>/ and updates
 data/hero_skills_full.json with local icon_url paths and desc_th.
 """
 
@@ -18,9 +18,9 @@ from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_JSON = REPO_ROOT / "data" / "hero_skills_full.json"
-PUBLIC_DIR = REPO_ROOT / "frontend" / "public"
+PUBLIC_DIR = REPO_ROOT / "src" / "frontend" / "public"
 SKILLS_DIR = PUBLIC_DIR / "skills"
-DIST_SKILLS_DIR = REPO_ROOT / "frontend" / "dist" / "skills"
+DIST_SKILLS_DIR = REPO_ROOT / "src" / "frontend" / "dist" / "skills"
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",

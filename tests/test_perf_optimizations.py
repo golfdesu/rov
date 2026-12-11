@@ -3,8 +3,8 @@ import sys
 
 from fastapi.testclient import TestClient
 
-from src.api import _FrontendStaticFiles, app, predictor
-from src.schemas import DraftStateRequest
+from src.backend.api import _FrontendStaticFiles, app, predictor
+from src.backend.schemas import DraftStateRequest
 
 
 def test_predict_lru_cache_hit_and_isolation():
@@ -44,8 +44,8 @@ def test_heroes_cache_control_and_static_cache_headers():
 
 def test_combat_engine_lazy_loaded_on_api_import():
     code = (
-        "import src.combat_calculator as cc; "
-        "import src.api as api; "
+        "import src.backend.combat_calculator as cc; "
+        "import src.backend.api as api; "
         "assert cc._engine is None, 'CombatEngine eagerly constructed during import'"
     )
     proc = subprocess.run(
@@ -58,9 +58,9 @@ def test_combat_engine_lazy_loaded_on_api_import():
 
 
 def test_auth_me_and_billing_consolidated_connections(tmp_path, monkeypatch):
-    import src.api as api_mod
-    from src.config import config
-    from src.db import UserDatabase
+    import src.backend.api as api_mod
+    from src.backend.config import config
+    from src.backend.db import UserDatabase
 
     db_file = tmp_path / "perf_consolidated.db"
     monkeypatch.setattr(config.paths, "app_db_path", db_file)
@@ -93,7 +93,7 @@ def test_auth_me_and_billing_consolidated_connections(tmp_path, monkeypatch):
 
 
 def test_sqlite_pragmas_indexes_and_query_plans(tmp_path):
-    from src.db import UserDatabase
+    from src.backend.db import UserDatabase
 
     db_file = tmp_path / "perf_indexes.db"
     db = UserDatabase(db_file)
@@ -138,7 +138,7 @@ def test_sqlite_pragmas_indexes_and_query_plans(tmp_path):
 
 
 def test_spa_routes_serve_index_html_without_conflicting_with_api():
-    from src.api import FRONTEND_DIST
+    from src.backend.api import FRONTEND_DIST
 
     if not (FRONTEND_DIST.is_dir() and (FRONTEND_DIST / "index.html").is_file()):
         return

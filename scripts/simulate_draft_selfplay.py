@@ -17,9 +17,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from src.predictor import RoVDraftPredictor
-from src.schemas import DraftStateRequest
-from src.search.draft_mcts import DRAFT_STEPS
+from src.backend.predictor import RoVDraftPredictor
+from src.backend.schemas import DraftStateRequest
+from src.backend.search.draft_mcts import DRAFT_STEPS
 
 
 def run_selfplay_simulation(

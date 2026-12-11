@@ -36,7 +36,7 @@ python .agents/skills/regression-guard/scripts/audit_regression_guard.py --verbo
   - **Zero Regressions**: Any algorithmic drift or accidental logic modification fails immediately.
 
 ### 2. Combat Engine & Duel Simulation Benchmark
-- Audits numerical calculations in `src/combat_calculator.py` using standard baseline duels:
+- Audits numerical calculations in `src/backend/combat_calculator.py` using standard baseline duels:
   - **Florentino vs Omen**: Physical duelist burst & sustained brawl.
   - **Valhein vs Keera**: Marksman vs assassin burst trade.
   - **Hayate vs Toro**: True damage marksman vs pure high-armor tank.
@@ -49,7 +49,7 @@ python .agents/skills/regression-guard/scripts/audit_regression_guard.py --verbo
 
 ## When to Use
 
-1. **Before Committing Code**: Run after modifying `src/predictor.py`, `src/train_sota_model.py`, or `src/combat_calculator.py`.
+1. **Before Committing Code**: Run after modifying `src/backend/predictor.py`, `src/ml/train_sota_model.py`, or `src/backend/combat_calculator.py`.
 2. **Post-HPO / Model Serving**: Verify that newly converted model checkpoints maintain expected inference ranking without degrading edge cases.
 3. **CI/CD & Pre-Push Hook**: Rapid regression sanity check that completes in seconds without running lengthy full test suites.
 
