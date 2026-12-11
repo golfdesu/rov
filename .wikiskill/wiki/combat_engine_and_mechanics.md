@@ -1,10 +1,10 @@
 # Combat Engine, Skill Mechanics & 130x130 Matchups
 
-The deterministic combat simulation subsystem (`src/backend/combat_calculator.py` and `src/backend/skill_mechanics.py`) powers both the dev-only **Stat & Duel Lab** (`/#lab`) and the **130 x 130 mechanical matchup discovery** pipeline (`scripts/discover_mechanical_matchups.py`).
+The deterministic combat simulation subsystem (`src/backend/combat_calculator.py` with `combat_data.py`, `combat_sim_setup.py` and `combat_sim.py`, plus `src/backend/skill_mechanics.py`) powers both the dev-only **Stat & Duel Lab** (`/#lab`) and the **130 x 130 mechanical matchup discovery** pipeline (`scripts/discover_mechanical_matchups.py`).
 
 ---
 
-## 1. Core Mathematical Invariants (`src/backend/combat_calculator.py`)
+## 1. Core Mathematical Invariants (`src/backend/combat_data.py`, `src/backend/combat_calculator.py`)
 
 - **Armor & Magic Defense Mitigation Formula**:
   ```text

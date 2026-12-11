@@ -194,7 +194,10 @@ ROV/
 │   │   ├── ranked_assistant.py      # Ranked Pick Assistant scoring
 │   │   ├── game_plan.py             # Post-draft Game Plan & Coach Brief
 │   │   ├── league_utils.py          # League code helpers
-│   │   ├── combat_calculator.py     # Stat builder (level+items+T3 arcana+enchantments), skill damage w/ mitigation, 1v1 duel sim
+│   │   ├── combat_calculator.py     # CombatEngine: stat builder (level+items+T3 arcana+enchantments), skill damage w/ mitigation, duel & rune advice; re-exports the modules below
+│   │   ├── combat_data.py           # Combat constants, stat/arcana/enchantment tables, mitigation/pierce/kite helpers
+│   │   ├── combat_sim_setup.py      # Duel sim setup: keywords, live damage, heal/shield, side state, attack timing
+│   │   ├── combat_sim.py            # Duel sim loop: damage, timers, skill and on-hit effects, simulate_duel
 │   │   └── skill_mechanics.py       # 130-hero/534-skill mechanics extractor, curated skill effects & passives
 │   └── ml/                          # OFFLINE only (never on the VM or in the image)
 │       ├── train_sota_model.py      # SOTA RoVDraftGNNTransformer model & training pipeline
