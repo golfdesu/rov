@@ -11,7 +11,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "gen:scrim-parity": "vitest run src/utils/scrimParity.test.ts --update",
-    "gen:api": "node scripts/gen-api.mjs"
+    "gen:api": "node scripts/gen-api.mjs",
+    "verify:fast": "python ../../scripts/verify.py fast",
+    "verify:test": "python ../../scripts/verify.py test",
+    "verify:all": "python ../../scripts/verify.py all"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

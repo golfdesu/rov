@@ -220,6 +220,7 @@ ROV/
 │       ├── scrape_matches.py        # Liquipedia pro tournament match scraper
 │       └── train_draft_model.py     # Baseline Deep Sets + MLP trainer
 ├── scripts/
+│   ├── verify.py                    # Quiet verification: fast (lint, format, oxlint, tsc), test (pytest, vitest), all (+ vite build, docs drift)
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts
 │   ├── export_onnx.py               # Exports the served PyTorch checkpoint to models/*.onnx + meta.npz
 │   ├── discover_mechanical_matchups.py # 130x130 3-stage duel sweep + counter-item flip generator -> data/mechanical_matchups_130x130.csv

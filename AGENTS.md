@@ -81,6 +81,11 @@ Every AI agent (including fast models like `3.8flash`) MUST strictly obey these 
 ## 3. Common Development & Verification Commands
 
 ```bash
+# 0. Quiet verification (silent on success, failing lines only; also npm run verify:fast|test|all)
+python scripts/verify.py fast                                                  # ruff, ruff format, oxlint, tsc (~7 s)
+python scripts/verify.py test                                                  # pytest -q -x, vitest
+python scripts/verify.py all                                                   # fast + test + vite build + docs drift
+
 # 1. Automated tests & data/HPO/meta/regression/security/perf audits
 pytest -v
 python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py
