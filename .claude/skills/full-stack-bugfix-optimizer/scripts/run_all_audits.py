@@ -15,6 +15,10 @@ ROOT = Path(__file__).resolve().parents[4]
 FRONTEND_DIR = ROOT / "src" / "frontend"
 DIST_ASSETS_DIR = FRONTEND_DIR / "dist" / "assets"
 GENERATED_API_TS = FRONTEND_DIR / "src" / "api" / "generated.ts"
+# Advisory only: tests/test_repo_guardrails.py enforces the hard 1,500-line cap.
+SOFT_LINE_LIMIT = 800
+SIZE_EXEMPT = {"src/frontend/src/api/generated.ts", "src/frontend/src/i18n/englishMessages.ts"}
+SOURCE_SUFFIXES = {".py", ".ts", ".tsx", ".css", ".js", ".jsx", ".mjs"}
 
 
 def _force_utf8_stdio() -> None:
@@ -87,6 +91,26 @@ def _check_generated_api_types(npm: str) -> tuple[bool, float, str]:
     return True, elapsed, "generated.ts matches the backend OpenAPI schema."
 
 
+def _file_size_advisory() -> tuple[bool, float, str]:
+    """List source files over the soft limit; never fails. Split them when you next edit them."""
+    start = time.perf_counter()
+    tracked = subprocess.run(
+        ["git", "ls-files", "src"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True
+    ).stdout.splitlines()
+    big = []
+    for rel in tracked:
+        path = ROOT / rel
+        if path.suffix not in SOURCE_SUFFIXES or rel.startswith("src/frontend/public/") or rel in SIZE_EXEMPT:
+            continue
+        lines = len(path.read_text(encoding="utf-8", errors="replace").splitlines())
+        if lines > SOFT_LINE_LIMIT:
+            big.append((lines, rel))
+    big.sort(reverse=True)
+    detail = "\n".join(f"      {n:>5}  {rel}" for n, rel in big)
+    msg = f"{len(big)} source files over {SOFT_LINE_LIMIT} lines (advisory; split when you next edit them)"
+    return True, time.perf_counter() - start, msg + ("\n" + detail if detail else "")
+
+
 def main() -> int:
     _force_utf8_stdio()
     parser = argparse.ArgumentParser(description=__doc__)
@@ -154,6 +178,10 @@ def main() -> int:
         ok, elapsed, out = _check_generated_api_types(npm)
         results.append(("OpenAPI types drift", ok, elapsed, out))
         print(f"[{'PASS' if ok else 'FAIL'}] OpenAPI types drift ({elapsed:.1f}s)")
+
+    ok, elapsed, msg = _file_size_advisory()
+    results.append(("file size advisory", ok, elapsed, msg))
+    print(f"[INFO] file size advisory — {msg}")
 
     for name, cmd, cwd in tail_checks:
         ok, elapsed, out = _run_step(name, cmd, cwd)
