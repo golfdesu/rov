@@ -120,7 +120,7 @@ ROV/
 │   │       ├── PracticeDraftView.tsx # Draft vs AI practice board, Bo1-Bo7 series & synced history
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
 │   │       ├── ScrimDashboardView.tsx # /analytics shell: filters, sample/personal data, advanced switch, insights
-│   │       ├── scrim/               # /analytics results: ScrimDashboardResults, ScrimDashboardCards, ScrimAdvancedCards, ScoutingReportModal, ScrimShareModal
+│   │       ├── scrim/               # /analytics results: ScrimDashboardResults, ScrimAllTeamsResults, ScrimTeamResults, ScrimTeamOverview, ScrimDashboardCards, ScrimAdvancedCards, ScoutingReportModal, ScrimShareModal
 │   │       ├── AdminDashboardView.tsx # Full-screen owner analytics dashboard (/#admin)
 │   │       ├── AiPanel.tsx          # Top-K AI recommendations, synergy/counter badges & opponent forecasts
 │   │       ├── HeroGrid.tsx         # 130-hero filterable grid with Global Ban & rank overlays
