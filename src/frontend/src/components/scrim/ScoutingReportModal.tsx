@@ -42,7 +42,7 @@ export function ScoutingReportModal({
   heroMap: Map<string, Hero>;
 }) {
   const { language, t } = useLanguage();
-  const [copied, setCopied] = useState(false);
+  const [copyCount, setCopyCount] = useState(0);
   const [printing, setPrinting] = useState(false);
 
   useEffect(() => {
@@ -54,8 +54,15 @@ export function ScoutingReportModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (!open || copyCount === 0) return;
+    const timer = window.setTimeout(() => setCopyCount(0), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copyCount, open]);
+
   if (!open) return null;
 
+  const copied = copyCount > 0;
   const isAll = !focusTeam.trim() && allStats !== null;
   const headerTitle = isAll
     ? t("ใบสรุปสเกาต์: ภาพรวมทุกทีม")
@@ -84,8 +91,7 @@ export function ScoutingReportModal({
     });
     try {
       await navigator.clipboard.writeText(markdown);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      setCopyCount((count) => count + 1);
     } catch {
       // Clipboard API may be blocked in restricted browser contexts.
     }

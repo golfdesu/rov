@@ -1,3 +1,4 @@
+import { browserStorage } from "../utils/storage";
 import type { Message } from "../i18n/language";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { ApiError, deleteJson, getJson, isAbortError, postJson, putJson } from "../api/client";
@@ -561,7 +562,7 @@ export function mergeGuestIntoAccountSession(
 
 function loadLocalSession(key = SESSION_STORAGE_KEY): LocalDraftSession | null {
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = browserStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<LocalDraftSession>;
     if (!parsed || typeof parsed !== "object") return null;
@@ -576,7 +577,7 @@ function loadLocalSession(key = SESSION_STORAGE_KEY): LocalDraftSession | null {
 
 function saveLocalSession(payload: LocalDraftSession, key = SESSION_STORAGE_KEY): void {
   try {
-    window.localStorage.setItem(key, JSON.stringify({ ...payload, parkedSeriesKeys: 1 }));
+    browserStorage.setItem(key, JSON.stringify({ ...payload, parkedSeriesKeys: 1 }));
   } catch {
     // Ignore storage quota or private browsing errors
   }
@@ -2035,7 +2036,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     setPredictError(null);
     lastSavedAtRef.current = Date.now();
     try {
-      if (storageKey !== null) window.localStorage.removeItem(storageKey);
+      if (storageKey !== null) browserStorage.removeItem(storageKey);
     } catch {
       // ignore
     }

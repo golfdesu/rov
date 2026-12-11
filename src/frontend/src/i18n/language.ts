@@ -1,3 +1,4 @@
+import { browserStorage } from "../utils/storage";
 import { createContext, useContext } from "react";
 
 export type Language = "th" | "en";
@@ -39,7 +40,7 @@ export const languageSwitchEnabled = true;
 
 export function readLanguage(): Language {
   try {
-    return languageSwitchEnabled && window.localStorage.getItem(languageStorageKey) === "en" ? "en" : "th";
+    return languageSwitchEnabled && browserStorage.getItem(languageStorageKey) === "en" ? "en" : "th";
   } catch {
     return "th";
   }

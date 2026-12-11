@@ -1,3 +1,4 @@
+import { browserStorage } from "./storage";
 import { captureAnalyticsEvent } from "./analytics";
 
 const TELEMETRY_CLIENT_ID_KEY = "minidraft_pricing_survey_client_id_v1";
@@ -40,7 +41,7 @@ export type TelemetryMetricKey =
 
 export function getStoredClientId(): string | null {
   try {
-    const cid = window.localStorage.getItem(TELEMETRY_CLIENT_ID_KEY);
+    const cid = browserStorage.getItem(TELEMETRY_CLIENT_ID_KEY);
     if (cid && /^[a-zA-Z0-9_-]{8,64}$/.test(cid)) return cid;
   } catch {
     // Ignore storage errors

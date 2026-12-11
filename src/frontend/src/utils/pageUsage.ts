@@ -1,3 +1,4 @@
+import { browserStorage } from "./storage";
 import { getStoredClientId } from "./telemetry";
 
 /** Pages counted in the owner dashboard's unique per-page usage (mirrors `TrackedPage` in src/schemas.py). */
@@ -22,7 +23,7 @@ function bangkokDate(): string {
 
 function loadSent(today: string): Set<string> {
   try {
-    const raw = JSON.parse(window.localStorage.getItem(SENT_KEY) ?? "null") as { date?: string; keys?: string[] } | null;
+    const raw = JSON.parse(browserStorage.getItem(SENT_KEY) ?? "null") as { date?: string; keys?: string[] } | null;
     if (raw?.date === today && Array.isArray(raw.keys)) return new Set(raw.keys);
   } catch {
     // ignore malformed or unavailable storage
@@ -40,7 +41,7 @@ function send(page: TrackedPage, scope: string): void {
   if (sent.has(key)) return;
   sent.add(key);
   try {
-    window.localStorage.setItem(SENT_KEY, JSON.stringify({ date: today, keys: [...sent] }));
+    browserStorage.setItem(SENT_KEY, JSON.stringify({ date: today, keys: [...sent] }));
   } catch {
     // ignore storage errors
   }

@@ -1,3 +1,4 @@
+import { browserStorage } from "./storage";
 import type { AuthUser } from "../types/auth";
 
 export function accountLabel(user: AuthUser): string {
@@ -18,12 +19,12 @@ export function restorePreviewAccountStorage(user: AuthUser, prefixes: readonly 
   const previewScope = `account:${user.id}`;
   const migrationKey = `minidraft_account_storage_migrated_v1:${previewScope}`;
   try {
-    if (!localStorage.getItem(migrationKey)) return;
+    if (!browserStorage.getItem(migrationKey)) return;
     for (const prefix of prefixes) {
-      const preview = localStorage.getItem(`${prefix}:${previewScope}`);
-      if (preview !== null) localStorage.setItem(`${prefix}:user:${user.username}`, preview);
+      const preview = browserStorage.getItem(`${prefix}:${previewScope}`);
+      if (preview !== null) browserStorage.setItem(`${prefix}:user:${user.username}`, preview);
     }
-    localStorage.removeItem(migrationKey);
+    browserStorage.removeItem(migrationKey);
   } catch {
     // Retry on the next auth refresh if copying was blocked.
   }

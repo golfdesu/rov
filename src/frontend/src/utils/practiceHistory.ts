@@ -1,3 +1,4 @@
+import { browserStorage } from "./storage";
 import type { DraftStep } from "../types/draft";
 
 export type PracticeSide = DraftStep["side"];
@@ -71,7 +72,7 @@ function sanitizeRecordedSignatures(raw: unknown): string[] {
 export function loadPracticeMeta(scope: string): PracticeRoundMeta {
   if (typeof window === "undefined") return defaultPracticeMeta();
   try {
-    const raw = window.localStorage.getItem(practiceMetaStorageKey(scope));
+    const raw = browserStorage.getItem(practiceMetaStorageKey(scope));
     if (!raw) {
       const fresh = defaultPracticeMeta();
       savePracticeMeta(scope, fresh);
@@ -99,7 +100,7 @@ export function loadPracticeMeta(scope: string): PracticeRoundMeta {
 export function savePracticeMeta(scope: string, meta: PracticeRoundMeta): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(practiceMetaStorageKey(scope), JSON.stringify(meta));
+    browserStorage.setItem(practiceMetaStorageKey(scope), JSON.stringify(meta));
   } catch {
     // Ignore storage quota or private browsing write errors.
   }
@@ -113,7 +114,7 @@ export function clearPracticeActiveRound(
 ): PracticeRoundMeta {
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.removeItem(practiceDraftStorageKey(scope));
+      browserStorage.removeItem(practiceDraftStorageKey(scope));
     } catch {
       // Ignore storage access errors.
     }

@@ -13,6 +13,22 @@
         "allowConstantExport": true
       }
     ],
-    "react/exhaustive-deps": "error"
-  }
+    "react/exhaustive-deps": "error",
+    "no-restricted-globals": ["error", {
+      "name": "localStorage",
+      "message": "Use browserStorage from src/utils/storage."
+    }],
+    "no-restricted-properties": ["error", {
+      "property": "localStorage",
+      "message": "Use browserStorage from src/utils/storage."
+    }]
+  },
+  "overrides": [
+    {
+      "files": ["src/utils/storage.ts"],
+      "rules": {
+        "no-restricted-properties": "off"
+      }
+    }
+  ]
 }

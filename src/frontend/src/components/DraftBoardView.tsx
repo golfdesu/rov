@@ -1,3 +1,4 @@
+import { browserStorage } from "../utils/storage";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import { handleSpaLinkClick } from "../utils/navigation";
 import {
@@ -354,7 +355,7 @@ export function DraftBoardView({
   const [promoClaim, setPromoClaim] = useState<PromoClaimState | null>(null);
   const [promoNudgeDismissed, setPromoNudgeDismissed] = useState(() => {
     try {
-      return localStorage.getItem(FREE_PRO_DRAFT_NUDGE_KEY) === "1";
+      return browserStorage.getItem(FREE_PRO_DRAFT_NUDGE_KEY) === "1";
     } catch {
       return false;
     }
@@ -439,9 +440,10 @@ export function DraftBoardView({
 
   useEffect(() => {
     if (!editingSlot) return;
-    window.requestAnimationFrame(() => {
+    const frame = window.requestAnimationFrame(() => {
       searchRef.current?.focus({ preventScroll: true });
     });
+    return () => window.cancelAnimationFrame(frame);
   }, [editingSlot]);
 
   const effectiveHistoryLimit = personalHistoryLimit ?? MAX_SERIES_GAMES;
@@ -1016,7 +1018,7 @@ export function DraftBoardView({
             aria-label={t("ซ่อนข้อเสนอ Pro ฟรี")}
             onClick={() => {
               setPromoNudgeDismissed(true);
-              try { localStorage.setItem(FREE_PRO_DRAFT_NUDGE_KEY, "1"); } catch { /* Session dismissal still applies. */ }
+              try { browserStorage.setItem(FREE_PRO_DRAFT_NUDGE_KEY, "1"); } catch { /* Session dismissal still applies. */ }
             }}
             className="inline-flex size-8 shrink-0 items-center justify-center text-muted hover:bg-panel-2 hover:text-ink"
           >

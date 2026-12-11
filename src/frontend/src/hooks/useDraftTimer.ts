@@ -1,3 +1,4 @@
+import { browserStorage } from "../utils/storage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CANONICAL_DRAFT_STEPS, type DraftStep } from "../types/draft";
 
@@ -84,7 +85,7 @@ const DEFAULT_PREFS: TimerPrefs = {
 
 function loadTimerPrefs(): TimerPrefs {
   try {
-    const raw = window.localStorage.getItem(TIMER_PREFS_STORAGE_KEY);
+    const raw = browserStorage.getItem(TIMER_PREFS_STORAGE_KEY);
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw) as Partial<TimerPrefs>;
     const allowTestPreset = isLocalTestHost();
@@ -109,7 +110,7 @@ function loadTimerPrefs(): TimerPrefs {
 
 function saveTimerPrefs(prefs: TimerPrefs): void {
   try {
-    window.localStorage.setItem(
+    browserStorage.setItem(
       TIMER_PREFS_STORAGE_KEY,
       JSON.stringify({
         preset: prefs.preset,

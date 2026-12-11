@@ -1,3 +1,4 @@
+import { browserStorage } from "./storage";
 import { useCallback, useEffect, useState } from "react";
 
 const INSTALL_DISMISSED_KEY = "minidraft_pwa_install_dismissed_v1";
@@ -19,7 +20,7 @@ function notifySubscribers(): void {
 function isDismissed(): boolean {
   if (dismissedInMemory) return true;
   try {
-    return window.localStorage.getItem(INSTALL_DISMISSED_KEY) === "1";
+    return browserStorage.getItem(INSTALL_DISMISSED_KEY) === "1";
   } catch {
     return false;
   }
@@ -115,7 +116,7 @@ export function usePwaInstall() {
   const dismissInstall = useCallback(() => {
     dismissedInMemory = true;
     try {
-      window.localStorage.setItem(INSTALL_DISMISSED_KEY, "1");
+      browserStorage.setItem(INSTALL_DISMISSED_KEY, "1");
     } catch {
       // Ignore storage errors
     }

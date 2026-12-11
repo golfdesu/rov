@@ -75,3 +75,45 @@ def test_local_only_files_are_gitignored():
     for rel in ("data/hero_meta_builds.json", "data/rov_app.db.bak-20261124"):
         result = subprocess.run(["git", "check-ignore", "-q", rel], cwd=ROOT)
         assert result.returncode == 0, f"{rel} holds local owner data and must stay out of git (.gitignore)."
+
+
+def test_source_file_line_budgets():
+    default_limit = 1500
+    existing_limits = {
+        "src/backend/api.py": 2861,
+        "src/backend/combat_calculator.py": 3382,
+        "src/backend/db.py": 4191,
+        "src/backend/predictor.py": 1896,
+        "src/backend/sample_analytics.py": 1640,
+        "src/frontend/src/App.tsx": 1536,
+        "src/frontend/src/components/AdminDashboardView.tsx": 1840,
+        "src/frontend/src/components/DraftBoardView.tsx": 2523,
+        "src/frontend/src/components/DraftHistoryModal.tsx": 1941,
+        "src/frontend/src/hooks/useDraft.ts": 2158,
+        "src/frontend/src/i18n/englishMessages.ts": 2417,
+        "src/ml/train_sota_model.py": 2631,
+    }
+    generated = "src/frontend/src/api/generated.ts"
+    result = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "src/"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    failures = []
+    for rel in sorted(set(result.stdout.split("\0"))):
+        path = ROOT / rel
+        if (
+            path.suffix not in {".py", ".ts", ".tsx", ".css", ".js", ".jsx", ".mjs"}
+            or rel.startswith("src/frontend/public/")
+            or rel == generated
+            or not path.is_file()
+        ):
+            continue
+        line_count = len(path.read_text(encoding="utf-8").splitlines())
+        limit = existing_limits.get(rel, default_limit)
+        if line_count > limit:
+            failures.append(f"{rel}: {line_count} lines (limit {limit})")
+    assert not failures, "Split the file before it grows further:\n" + "\n".join(failures)

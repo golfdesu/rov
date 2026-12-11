@@ -1,3 +1,4 @@
+import { browserStorage } from "./utils/storage";
 import { StableButtonLabel } from "./components/StableButtonLabel";
 import { type Message, translateMessage, useLanguage } from "./i18n/language";
 import { ChevronDown, CirclePlay, Crown, Gift, LogIn, Mail, Menu, User, X } from "lucide-react";
@@ -534,12 +535,12 @@ function createSurveyClientId(): string {
 
 function getOrCreateSurveyClientId(): string {
   try {
-    const existing = window.localStorage.getItem(PRICING_SURVEY_CLIENT_ID_KEY);
+    const existing = browserStorage.getItem(PRICING_SURVEY_CLIENT_ID_KEY);
     if (existing && /^[a-zA-Z0-9_-]{8,64}$/.test(existing)) {
       return existing;
     }
     const generated = createSurveyClientId();
-    window.localStorage.setItem(PRICING_SURVEY_CLIENT_ID_KEY, generated);
+    browserStorage.setItem(PRICING_SURVEY_CLIENT_ID_KEY, generated);
     return generated;
   } catch {
     return createSurveyClientId();
@@ -550,7 +551,7 @@ function loadAnnouncementState(scope: string): AnnouncementStorage {
   const clientId = getOrCreateSurveyClientId();
   try {
     const scopedKey = `${ANNOUNCEMENT_STORAGE_KEY}:${scope}`;
-    const raw = window.localStorage.getItem(scopedKey);
+    const raw = browserStorage.getItem(scopedKey);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<AnnouncementStorage>;
       if (parsed && typeof parsed === "object") {
@@ -573,7 +574,7 @@ function loadAnnouncementState(scope: string): AnnouncementStorage {
 
 function saveAnnouncementState(scope: string, next: AnnouncementStorage): void {
   try {
-    window.localStorage.setItem(`${ANNOUNCEMENT_STORAGE_KEY}:${scope}`, JSON.stringify(next));
+    browserStorage.setItem(`${ANNOUNCEMENT_STORAGE_KEY}:${scope}`, JSON.stringify(next));
   } catch {
     // Ignore storage quota/privacy restrictions
   }
@@ -583,7 +584,7 @@ const ANNOUNCEMENT_POPPED_KEY_PREFIX = "minidraft_announcement_popped_v1:";
 
 function readPoppedAnnouncementId(scopeKey: string): number {
   try {
-    const raw = window.localStorage.getItem(`${ANNOUNCEMENT_POPPED_KEY_PREFIX}${scopeKey}`);
+    const raw = browserStorage.getItem(`${ANNOUNCEMENT_POPPED_KEY_PREFIX}${scopeKey}`);
     const parsed = raw ? Number(raw) : 0;
     return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 0;
   } catch {
@@ -593,7 +594,7 @@ function readPoppedAnnouncementId(scopeKey: string): number {
 
 function writePoppedAnnouncementId(scopeKey: string, id: number): void {
   try {
-    window.localStorage.setItem(`${ANNOUNCEMENT_POPPED_KEY_PREFIX}${scopeKey}`, String(id));
+    browserStorage.setItem(`${ANNOUNCEMENT_POPPED_KEY_PREFIX}${scopeKey}`, String(id));
   } catch {
     // Ignore storage quota/privacy restrictions
   }
@@ -601,7 +602,7 @@ function writePoppedAnnouncementId(scopeKey: string, id: number): void {
 
 function loadGuestEntered(): boolean {
   try {
-    return window.localStorage.getItem(GUEST_ENTERED_STORAGE_KEY) === "1";
+    return browserStorage.getItem(GUEST_ENTERED_STORAGE_KEY) === "1";
   } catch {
     return false;
   }
@@ -610,9 +611,9 @@ function loadGuestEntered(): boolean {
 function saveGuestEntered(enabled: boolean): void {
   try {
     if (enabled) {
-      window.localStorage.setItem(GUEST_ENTERED_STORAGE_KEY, "1");
+      browserStorage.setItem(GUEST_ENTERED_STORAGE_KEY, "1");
     } else {
-      window.localStorage.removeItem(GUEST_ENTERED_STORAGE_KEY);
+      browserStorage.removeItem(GUEST_ENTERED_STORAGE_KEY);
     }
   } catch {
     // Ignore storage quota/privacy restrictions
@@ -621,7 +622,7 @@ function saveGuestEntered(enabled: boolean): void {
 
 function broadcastAuthChange(username: string | null): void {
   try {
-    window.localStorage.setItem(
+    browserStorage.setItem(
       AUTH_SYNC_STORAGE_KEY,
       JSON.stringify({ username, at: Date.now() }),
     );
@@ -641,7 +642,7 @@ interface PendingGuestDraft {
 function readPendingGuestDraft(): PendingGuestDraft | null {
   try {
     const guestKey = `${DRAFT_STORAGE_PREFIX}:guest`;
-    const raw = window.localStorage.getItem(guestKey);
+    const raw = browserStorage.getItem(guestKey);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as {
       bluePicks?: unknown[];
@@ -670,7 +671,7 @@ function readPendingGuestDraft(): PendingGuestDraft | null {
 
 function readLocalUserDraft(username: string): DraftSessionPayload | null {
   try {
-    const raw = window.localStorage.getItem(`${DRAFT_STORAGE_PREFIX}:user:${username}`);
+    const raw = browserStorage.getItem(`${DRAFT_STORAGE_PREFIX}:user:${username}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<DraftSessionPayload>;
     if (!parsed || typeof parsed !== "object") return null;
@@ -682,8 +683,8 @@ function readLocalUserDraft(username: string): DraftSessionPayload | null {
 
 function commitGuestDraftMigration(username: string, merged: DraftSessionPayload, rawKey: string): void {
   try {
-    window.localStorage.setItem(`${DRAFT_STORAGE_PREFIX}:user:${username}`, JSON.stringify(merged));
-    window.localStorage.removeItem(rawKey);
+    browserStorage.setItem(`${DRAFT_STORAGE_PREFIX}:user:${username}`, JSON.stringify(merged));
+    browserStorage.removeItem(rawKey);
   } catch {
     // Ignore storage quota or serialization errors
   }
@@ -719,7 +720,7 @@ export function App() {
   const [pricingSurveyChoice, setPricingSurveyChoice] = useState<PricingSurveyChoice | null>(null);
   const [willingNudgeDismissed, setWillingNudgeDismissed] = useState<boolean>(() => {
     try {
-      return window.localStorage.getItem("minidraft_willing_promo_nudge_v1") === "1";
+      return browserStorage.getItem("minidraft_willing_promo_nudge_v1") === "1";
     } catch {
       return false;
     }
@@ -973,7 +974,7 @@ export function App() {
     const todayTh = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
     const scopeKey = `${todayTh}:${authUser?.username ?? "guest"}`;
     try {
-      if (window.localStorage.getItem("minidraft_last_visit_ping_v1") === scopeKey) return;
+      if (browserStorage.getItem("minidraft_last_visit_ping_v1") === scopeKey) return;
     } catch {
       return;
     }
@@ -988,7 +989,7 @@ export function App() {
       sent = true;
       cleanup();
       try {
-        if (window.localStorage.getItem("minidraft_last_visit_ping_v1") === scopeKey) return;
+        if (browserStorage.getItem("minidraft_last_visit_ping_v1") === scopeKey) return;
         const clientId = getOrCreateSurveyClientId();
         const deviceType = window.innerWidth < 768 ? "mobile" : "desktop";
         postJson<{ recorded: boolean; visit_date: string }>("/telemetry/visit", {
@@ -997,7 +998,7 @@ export function App() {
         })
           .then(() => {
             try {
-              window.localStorage.setItem("minidraft_last_visit_ping_v1", scopeKey);
+              browserStorage.setItem("minidraft_last_visit_ping_v1", scopeKey);
             } catch {
               // ignore storage errors
             }
@@ -1346,7 +1347,7 @@ export function App() {
         onDismissWillingNudge={() => {
           setWillingNudgeDismissed(true);
           try {
-            window.localStorage.setItem("minidraft_willing_promo_nudge_v1", "1");
+            browserStorage.setItem("minidraft_willing_promo_nudge_v1", "1");
           } catch {
             // ignore storage errors
           }

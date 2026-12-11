@@ -1,3 +1,4 @@
+import { browserStorage } from "../utils/storage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getJson, postJson } from "../api/client";
 import type { InboxResponse } from "../types/inbox";
@@ -8,7 +9,7 @@ const BACKGROUND_REFRESH_INTERVAL = 5 * 60_000;
 
 function readGuestIds(): number[] {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(GUEST_READ_KEY) ?? "[]");
+    const stored: unknown = JSON.parse(browserStorage.getItem(GUEST_READ_KEY) ?? "[]");
     return Array.isArray(stored) ? stored.filter((id) => Number.isSafeInteger(id)) : [];
   } catch {
     return [];
@@ -74,7 +75,7 @@ export function useInbox(scope: number | "guest" | null) {
       const next = [...new Set([...readGuestIds(), ...guestReads, ...ids])].slice(-1000);
       setGuestReads(next);
       try {
-        localStorage.setItem(GUEST_READ_KEY, JSON.stringify(next));
+        browserStorage.setItem(GUEST_READ_KEY, JSON.stringify(next));
       } catch {
         // Keep read state for this visit when storage is unavailable.
       }

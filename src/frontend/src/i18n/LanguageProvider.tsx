@@ -1,3 +1,4 @@
+import { browserStorage } from "../utils/storage";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   createTranslator,
@@ -25,7 +26,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
     if (languageSwitchEnabled) {
       try {
-        window.localStorage.setItem(languageStorageKey, language);
+        browserStorage.setItem(languageStorageKey, language);
       } catch {
         // The selected language still applies until this page closes.
       }

@@ -1,3 +1,4 @@
+import { browserStorage } from "../utils/storage";
 import { EyeOff, Lock, Plus, RotateCcw, Users, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -226,7 +227,7 @@ function saveRankBoard(scope: string, board: RankBoard) {
 function loadPreferences(scope: string): RankPreferences {
   const defaults: RankPreferences = { position: DEFAULT_RANK_POSITION, mode: "boost", localPools: {} };
   try {
-    const raw = JSON.parse(localStorage.getItem(`minidraft_rank_state_v1:${scope}`) ?? "null");
+    const raw = JSON.parse(browserStorage.getItem(`minidraft_rank_state_v1:${scope}`) ?? "null");
     if (!raw) return defaults;
     const localPools = Object.fromEntries(LANE_CYCLE.flatMap((lane) => {
       const values: unknown = raw.localPools?.[lane];
@@ -588,7 +589,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
 
   useEffect(() => {
     try {
-      localStorage.setItem(`minidraft_rank_state_v1:${scope}`, JSON.stringify(preferences));
+      browserStorage.setItem(`minidraft_rank_state_v1:${scope}`, JSON.stringify(preferences));
     } catch {
       // The live picker still works when storage is unavailable.
     }
