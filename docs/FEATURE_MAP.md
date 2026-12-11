@@ -2,7 +2,7 @@
 
 Use this map to find the UI, API, and verification for a user workflow. [Architecture map](ARCHITECTURE_MAP.md) covers repository structure. [Production release log](PRODUCTION_RELEASES.md) records which revision is live.
 
-API routes are registered in [`src/backend/api.py`](../src/backend/api.py). The [generated OpenAPI contract](../src/frontend/src/api/generated.ts) is the reference for typed requests and responses. The linked [Playwright UX audit](../.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py) runs against a local server.
+API routes live in the [`src/backend/routes/`](../src/backend/routes/) modules and are included by [`src/backend/api.py`](../src/backend/api.py) in their original order. The [generated OpenAPI contract](../src/frontend/src/api/generated.ts) is the reference for typed requests and responses. The linked [Playwright UX audit](../.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py) runs against a local server.
 
 ## Drafting and history
 

@@ -166,7 +166,8 @@ ROV/
 ├── src/
 │   ├── __init__.py
 │   ├── backend/                     # SERVED code only (the prod image copies just this); must not import src/ml (tests/test_architecture_boundaries.py)
-│   │   ├── api.py                   # FastAPI endpoints (/health, /heroes, /auth/*, /draft/*, /predict, /billing/*, /admin/*, /analytics/*) + serves src/frontend/dist[-prod]
+│   │   ├── api.py                   # FastAPI app: middleware, CSP/cache headers, shared state, rate limiters & auth helpers; includes routes/ in order, then serves src/frontend/dist[-prod]
+│   │   ├── routes/                  # APIRouter modules: auth (health, public pages, auth, inbox), billing (checkout, promo, team, hero pools), sync (session, practice, ranked pool, combat builds), admin (telemetry, survey, feedback, owner dashboard), predict (game plan, coach, ranked, /predict), combat (dev combat lab, /analytics/sample)
 │   │   ├── config.py                # Centralized configuration (paths, model, HPO, auto-.env load, OAuth env)
 │   │   ├── db.py                    # SQLite UserDatabase (users, sessions, OAuth, draft/combat state, billing, telemetry, RateLimiter)
 │   │   ├── schemas.py               # Pydantic V2 request/response schemas (source of src/frontend/src/api/generated.ts)
