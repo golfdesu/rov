@@ -24,7 +24,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
 
 ## 2. Frontend UI/UX Invariants (`src/frontend/src/`)
 
-1. **Responsive Hero Replacement (`DraftBoardView.tsx`, `HeroGrid.tsx`, `TeamColumn.tsx`)**:
+1. **Responsive Hero Replacement (`DraftBoardView.tsx`, `DraftBoardModals.tsx`, `DraftBoardWorkspace.tsx`, `HeroGrid.tsx`, `TeamColumn.tsx`)**:
    - **Desktop/iPad (`>= 768px`)**: Uses inline **Spotlight Replace Mode** inside `HeroGrid` (`AiPanel` dimmed `opacity-30`, opposite team dimmed `opacity-45`, zero `HeroGrid` height shift, full-screen focus-lock backdrop `data-replace-backdrop`, `Tab`/`Shift+Tab` trap, two-step `Esc` cancel).
    - **Phone (`< 768px`)**: Uses `<HeroPickerModal mobileSheet />` bottom-sheet popup without forcing tab switches.
 2. **Draft Turn Timer (`useDraftTimer.ts`, `ScoreBar.tsx`)**:

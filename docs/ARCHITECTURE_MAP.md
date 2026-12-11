@@ -116,7 +116,13 @@ ROV/
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards & printable scouting report
 │   │   └── components/
-│   │       ├── DraftBoardView.tsx   # Main broadcast-style draft board, lane filters & series controls
+│   │       ├── DraftBoardView.tsx   # Main broadcast-style draft board state/controller (composes header, modals, workspace, mobile nav)
+│   │       ├── DraftBoardHeader.tsx # Series/history/share toolbar, Global Ban conflict CTA & result button
+│   │       ├── DraftBoardModals.tsx # Lazy modal aggregator: history, share, finish, Global Ban, pools, new series, pick lane, hero picker
+│   │       ├── DraftBoardWorkspace.tsx # Backdrop + main board: matchup bar, alerts, team columns, hero grid & Game Plan
+│   │       ├── DraftBoardMobileNav.tsx # Mobile footer tabs (draft/AI/teams) & game-plan sheet trigger
+│   │       ├── InlineTeamName.tsx   # Inline editable team name with locked read-only state
+│   │       ├── TeamPoolButton.tsx   # Hero Pool open/create affordance for each team
 │   │       ├── PracticeDraftView.tsx # Draft vs AI practice board, Bo1-Bo7 series & synced history
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
 │   │       ├── ScrimDashboardView.tsx # /analytics shell: filters, sample/personal data, advanced switch, insights
