@@ -149,7 +149,8 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
               </li>
             ) : games.map((game) => {
               const label = `${game.series} · GAME ${game.game_number}`;
-              const daysLeft = Math.max(1, Math.ceil((game.expires_at - openedAt) / DAY_MS));
+              // The server clock can be slightly ahead of this device.
+              const daysLeft = Math.min(30, Math.max(1, Math.ceil((game.expires_at - openedAt) / DAY_MS)));
               return (
                 <li key={game.id} className={`border px-3 py-2 ${selected.has(game.id) ? "border-gold bg-gold/10" : "border-line bg-bg/60"}`}>
                   <div className="flex items-start gap-2.5">
