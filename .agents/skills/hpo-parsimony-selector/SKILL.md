@@ -1,11 +1,7 @@
 ---
 name: hpo-parsimony-selector
 description: >-
-  Audits Optuna HPO trial outputs in best_params/sota_rov_top5_trials.json, compares them
-  with the served checkpoint, and selects safe, parsimonious production hyperparameters
-  using the 1% epsilon-tolerance rule (Hastie et al., 2009) and Overfit Gap analysis. Use
-  this skill after running HPO, when quoting model metrics, or when selecting/updating
-  hyperparameters in configs/selected_production_params.json.
+  Compares HPO trials with the served checkpoint and picks production hyperparameters (1% tolerance, overfit gap). Use after HPO, when quoting model metrics, or when changing configs/selected_production_params.json.
 ---
 
 # HPO Parsimony & Safety Selector Skill

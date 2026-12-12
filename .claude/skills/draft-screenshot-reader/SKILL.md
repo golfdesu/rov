@@ -1,11 +1,7 @@
 ---
 name: draft-screenshot-reader
 description: >-
-  Reads true chronological pick order from broadcast draft screenshots in
-  data/draft_screenshots/, identifies each game against Liquipedia data, renames and files
-  the images, and records results in data/true_pick_order.json. Use this skill whenever the
-  user adds draft screenshots, asks to read or verify pick order from images, or wants to
-  extend the true pick order dataset.
+  Reads true pick order from broadcast draft screenshots in data/draft_screenshots/ into data/true_pick_order.json. Use when screenshots are added or pick order must be read or verified from images.
 ---
 
 # Draft Screenshot Reader Skill

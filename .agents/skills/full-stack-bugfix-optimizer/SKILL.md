@@ -1,6 +1,7 @@
 ---
 name: full-stack-bugfix-optimizer
-description: End-to-end automated bug-hunting, fixing, and full-stack performance optimization workflow for the RoV Pro Draft Intelligence repository. Use when the user asks to scan for bugs, fix issues across backend/frontend/PWA/Share Cards, optimize bundle or API latency, or run a comprehensive pre-release sweep (including overnight /goal runs).
+description: >-
+  Full bug hunt, fix and performance sweep across backend, frontend and PWA, with the pre-release gate. Use when asked to scan for bugs, fix issues, optimize, or run a pre-release or overnight sweep.
 ---
 
 # Full-Stack Bug-Fix & Optimization Workflow

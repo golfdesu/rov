@@ -1,11 +1,7 @@
 ---
 name: rov-draft-serving
 description: >-
-  Guides running, testing, and serving the RoV SOTA Draft Recommendation system via CLI
-  (src/ml/predict_draft_cli.py), OOP Predictor (src/backend/predictor.py), FastAPI Server (src/backend/api.py),
-  the React draft UI (src/frontend/), and automated Pytest verification (tests/). Use this skill
-  when testing draft scenarios, launching the API or UI, changing predictor/search code, or
-  verifying code changes before committing.
+  How to run and test the draft predictor, CLI, FastAPI server and React UI. Use when launching the app, testing draft scenarios, or changing predictor or search code.
 ---
 
 # RoV Draft Serving, Simulation & Verification Skill

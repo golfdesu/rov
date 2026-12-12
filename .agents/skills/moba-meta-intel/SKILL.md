@@ -1,9 +1,7 @@
 ---
 name: moba-meta-intel
 description: >-
-  Professional tournament meta analytics engine for RPL, APL, AIC, AOG, and GCS (4,387 pro games).
-  Extracts contested pick/ban rates, lane presence, duo/trio synergies, flex-pick versatility,
-  counter-pick effectiveness, and win-rate trends across seasons (2024-2026).
+  Pro tournament meta statistics (RPL, APL, AIC, AOG, GCS): pick/ban rates, lanes, synergies, flex picks, counters and trends. Use for questions about the pro meta or hero statistics.
 ---
 
 # RoV MOBA Meta Intelligence Skill

@@ -9,7 +9,7 @@ Shared agent rules are imported below:
 ## Quick Start
 
 - Repo: `https://github.com/golfdesu/rov.git`. Find code with [`docs/FEATURE_MAP.md`](docs/FEATURE_MAP.md) (feature -> entry, logic, tests) and [`docs/ARCHITECTURE_MAP.md`](docs/ARCHITECTURE_MAP.md) (every file).
-- Verify with `python scripts/verify.py fast|test|all` (silent on success). Pre-release gate: `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py`.
+- Verify with `python scripts/verify.py fast|test|all` (silent on success; `fast` takes ~7 s). Pre-release gate with Playwright: `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py` (`--fast` while iterating).
 - Model metrics: never quote from memory; run `python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py`. Data counts live in `.wikiskill/wiki/system_architecture_and_data.md` (kept current by `python scripts/sync_metadata.py`).
 
 ---
@@ -22,7 +22,7 @@ Items marked (enforced) fail `verify` automatically.
 2. **`augment_factor`**: never above 2, never shuffle across Phase 1/2 (val loss > 4.30). Production and HPO use 1. (enforced: `tests/test_hard_constraints.py`, CLI choices)
 3. **Locked capacity**: production `d_model=256, num_layers=1, nhead=4` (2.47M params; 3+ layers overfit). Edge CPU candidate `d_model=128` (643K). (enforced)
 4. **ERAWAN H100 (`compute4`)**: `#SBATCH --partition=gpu-h100` and `--gres=gpu:1`; never `torch.compile()` (no `Python.h`; enforced by ruff TID251); use `GPUTensorBatcher` and vectorized `evaluate_sota_model()` (no `.item()` loops).
-5. **CLI flag**: `predict_draft_cli.py --mode pick|ban`, never `--action`. (enforced)
+5. **CLI flag**: `predict_draft_cli.py --mode pick|ban`. (enforced)
 6. **Lint, size and frontend**:
    - Every `src/` file stays under 1,500 lines (`test_source_file_line_budgets`; `generated.ts` and `englishMessages.ts` exempt). Never compress code to fit; split it. Guide: React components 600–800 lines, pure logic up to 1,500. When you edit a file over 800 lines (advisory in `run_all_audits.py`), split out the part you change: move code verbatim, keep import paths stable with re-exports, update `docs/ARCHITECTURE_MAP.md`.
    - After Python edits run `ruff check --fix .` and `ruff format .`. `src/backend` must not import `src/ml` (ruff TID251 via `src/backend/ruff.toml` + `tests/test_architecture_boundaries.py`).
@@ -58,9 +58,7 @@ Items marked (enforced) fail `verify` automatically.
 | `src/backend/` | Served code only: FastAPI (`api.py` + `routes/`), `db.py` + `userdb/` mixins, `schemas.py`, predictor + `search/draft_mcts.py`, combat engine, sample analytics |
 | `src/ml/` | Offline only: `train_sota_model.py` (+ `sota_common/data/model.py`), `hpo_sota_optuna.py`, dataset builders, scrapers, `predict_draft_cli.py` |
 | `src/frontend/` | React 19 + TS + Vite + Tailwind 4 (scoped rules in `src/frontend/AGENTS.md`) |
-| `data/`, `models/`, `configs/`, `best_params/` | Hero/skill/item data, pro games, served ONNX model, production params, HPO trials |
-| `scripts/`, `deploy/`, `tests/` | Pipelines and `verify.py`, release preflight `deploy_prod.py` (dry run by default), Docker/Caddy, pytest suite |
-| `CHANGELOG.md`, `docs/` | Changelog index and logs, release logs, feature and architecture maps |
+| `data/`, `models/`, `configs/`, `best_params/` | Hero data, pro games, served ONNX model, production params, HPO trials |
 | `.wikiskill/` | LLM wiki (`wiki/INDEX.md`) |
 | `.agents/skills/` (mirrored to `.claude/skills/`) | 12 skills: `rov-data-guardian`, `hpo-parsimony-selector`, `erawan-hpc-ops`, `rov-draft-serving`, `draft-screenshot-reader`, `security-audit`, `frontend-e2e-inspector`, `moba-meta-intel`, `regression-guard`, `arch-perf-auditor`, `full-stack-bugfix-optimizer`, `docs-sync` (run after refactors or when docs look stale) |
 
@@ -69,13 +67,8 @@ Items marked (enforced) fail `verify` automatically.
 ## 3. Commands
 
 ```bash
-python scripts/verify.py fast            # ruff, ruff format, oxlint, tsc (~7 s); also npm run verify:fast
-python scripts/verify.py test            # pytest -q -x, vitest
-python scripts/verify.py all             # fast + test + vite build + docs drift
-python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py   # full gate incl. Playwright (--fast while iterating)
 python .agents/skills/regression-guard/scripts/audit_regression_guard.py      # predictor/combat numbers
 python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py             # data integrity
-python scripts/sync_metadata.py                                               # refresh data counts in docs
 python scripts/deploy_prod.py --live <live commit>                            # release preflight dry run (no network)
 cd src/frontend && npm run gen:api && cd ../..                                # after schemas.py changes
 uvicorn src.backend.api:app --reload --port 8000                              # backend + built UI

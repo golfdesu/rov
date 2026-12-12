@@ -1,6 +1,7 @@
 ---
 name: regression-guard
-description: Audits draft predictor golden snapshots (72 states) and combat calculator duel benchmarks to prevent algorithmic or numerical regression.
+description: >-
+  Checks predictor golden snapshots and combat duel benchmarks. Use after changing predictor, search or combat code.
 ---
 
 # regression-guard

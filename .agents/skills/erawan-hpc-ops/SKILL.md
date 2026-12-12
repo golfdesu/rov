@@ -1,10 +1,7 @@
 ---
 name: erawan-hpc-ops
 description: >-
-  Operational runbook for running SLURM jobs, Optuna HPO, and SOTA PyTorch training on the
-  ERAWAN HPC cluster (compute4 node, NVIDIA H100 80GB HBM3, partition gpu-h100). Use this
-  skill whenever modifying .sbatch files, troubleshooting HPC jobs, or syncing logs and
-  checkpoints via Git between Windows and ERAWAN HPC.
+  Runbook for SLURM jobs, Optuna HPO and training on the ERAWAN H100 node (compute4). Use when editing .sbatch files, troubleshooting HPC jobs, or syncing logs and checkpoints with the cluster.
 ---
 
 # ERAWAN HPC Operations & H100 Playbook

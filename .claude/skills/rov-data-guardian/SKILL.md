@@ -1,11 +1,7 @@
 ---
 name: rov-data-guardian
 description: >-
-  Audits, validates, and updates the 130 RoV hero skill database, the 4,387 professional
-  tournament draft records, and the screenshot-verified true pick order dataset. Use this
-  skill whenever inspecting data integrity, adding a new RoV hero (131st+), scraping new
-  tournament matches from Liquipedia, rebuilding synergy/counter graph matrices, or editing
-  data/true_pick_order.json.
+  Audits and updates hero skills, pro match records and true pick order data. Use when checking data integrity, adding a hero, scraping new matches, or rebuilding synergy/counter matrices.
 ---
 
 # RoV Data Guardian & Schema Integrity Skill

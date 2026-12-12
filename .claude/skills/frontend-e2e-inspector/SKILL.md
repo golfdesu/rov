@@ -1,10 +1,7 @@
 ---
 name: frontend-e2e-inspector
 description: >-
-  Automated browser-based E2E inspection, UX/UI accessibility audit, and visual verification for the
-  RoV React draft board and Combat Lab UI. Verifies hero portraits, skills/status modals, item card
-  page pagination, WCAG 2.2 AA touch targets (>= 24px), mobile ergonomics, portal confirm dialogs,
-  explicit side-control invariants, and zero console/render errors across mobile and desktop breakpoints.
+  Browser audit of the React UI: touch targets, overflow, modals, i18n, console errors, mobile and desktop. Use after UI changes or when asked to check UX visually.
 ---
 
 # RoV Frontend E2E, UX/UI & Visual Inspector Skill

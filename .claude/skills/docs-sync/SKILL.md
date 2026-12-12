@@ -1,6 +1,7 @@
 ---
 name: docs-sync
-description: Finds and fixes stale agent docs, skills and wiki pages in the RoV repository (AGENTS.md, src/frontend/AGENTS.md, docs/ARCHITECTURE_MAP.md, docs/FEATURE_MAP.md, READMEs, DESIGN.md, ROADMAP.md, .agents/skills/*, .wikiskill/wiki/*). Use when the user asks to update or sync docs, skills, the wiki or AGENTS.md, after a refactor that moves or adds files, after adding a skill, script, test or npm script, or when a skill looks outdated.
+description: >-
+  Finds and fixes stale docs, skills and wiki pages. Use when asked to sync docs, skills, the wiki or AGENTS.md, after a refactor that moves or adds files, or after adding a skill, script or test.
 ---
 
 # Docs, Skills & Wiki Sync

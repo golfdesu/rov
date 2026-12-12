@@ -1,9 +1,7 @@
 ---
 name: security-audit
 description: >-
-  Automated multi-phase security auditing framework based on Cloudflare's methodology.
-  Audits path traversal, PyTorch model pickle safety, FastAPI input bounds/DoS,
-  static media containment, CORS/headers, and secret leak prevention across the RoV project.
+  Audits path traversal, model pickle safety, input bounds, CORS/headers and secret leaks. Use before a release or when changing endpoints, uploads, auth or file serving.
 ---
 
 # RoV Security Audit Skill

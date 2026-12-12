@@ -1,6 +1,7 @@
 ---
 name: arch-perf-auditor
-description: Automated architecture, data-structure, algorithmic complexity, SQLite query plan, sync concurrency, and ML data-leakage audit for the RoV Pro Draft Intelligence repository. Use when reviewing code quality, optimizing inference latency, adding SQLite tables/queries, modifying cross-device sync, or auditing training splits before commit/deploy.
+description: >-
+  Audits architecture, algorithmic complexity, SQLite query plans, sync concurrency and ML data leakage. Use when optimizing latency, adding tables or queries, changing cross-device sync, or auditing training splits.
 ---
 
 # Architecture, Data Structures & Best-Practice Auditor
