@@ -16,9 +16,8 @@ interface ErrorBoundaryState {
 
 /** Keeps a crash inside one section from blanking the whole page. */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  static contextType = LanguageContext;
-  declare context: ContextType<typeof LanguageContext>;
-  state: ErrorBoundaryState = { error: null, resetKey: this.props.resetKey };
+  static override contextType = LanguageContext;
+  override state: ErrorBoundaryState = { error: null, resetKey: this.props.resetKey };
 
   static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
     return { error };
@@ -28,14 +27,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return props.resetKey !== state.resetKey ? { error: null, resetKey: props.resetKey } : null;
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
+  override componentDidCatch(error: Error, info: ErrorInfo) {
     if (isStaleChunkError(error) && tryRecoverFromStaleChunk()) return;
     console.error("UI error:", error, info.componentStack);
   }
 
-  render() {
+  override render() {
     if (!this.state.error) return this.props.children;
-    const { t } = this.context;
+    const { t } = this.context as ContextType<typeof LanguageContext>;
     const staleChunk = isStaleChunkError(this.state.error);
     return (
       <div role="alert" className="m-4 border border-red/40 bg-red/10 p-4 text-sm text-red">

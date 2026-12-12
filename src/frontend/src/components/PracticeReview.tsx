@@ -1,6 +1,6 @@
 import { ArrowRight, RotateCcw, Share2, Trophy } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { useDraft } from "../hooks/useDraft";
+import type { useDraft } from "../hooks/useDraft";
 import { useLanguage } from "../i18n/language";
 import { CANONICAL_DRAFT_STEPS } from "../types/draft";
 import {

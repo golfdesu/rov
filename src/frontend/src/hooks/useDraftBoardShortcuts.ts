@@ -1,8 +1,6 @@
 import { useEffect, type RefObject } from "react";
-import type { DraftStep, HeroRecommendation } from "../types/draft";
-import type { DraftSlot } from "../utils/draft";
-import type { DraftSlotEditor } from "../components/DraftBoardModals";
-import type { GlobalBanCategoryKey } from "../components/GlobalBanModal";
+import type { DraftStep, GlobalBanCategoryKey, HeroRecommendation } from "../types/draft";
+import type { DraftSlot, DraftSlotEditor } from "../utils/draft";
 
 export interface DraftBoardShortcutsDeps {
   isActiveTab: boolean;
@@ -31,7 +29,7 @@ export interface DraftBoardShortcutsDeps {
   recommendations: HeroRecommendation[];
   isLoading: boolean;
   unavailableHeroes: Set<string>;
-  handleLockHeroWithTimer: (heroName: string) => false | undefined;
+  handleLockHeroWithTimer: (heroName: string) => boolean;
   slotEditor: DraftSlotEditor | null;
 }
 

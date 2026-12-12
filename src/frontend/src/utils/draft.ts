@@ -53,6 +53,12 @@ export function isSameRecordedDraft(
 
 export type DraftSlot = Pick<DraftStep, "side" | "action"> & { index: number };
 
+/** The pick/ban slot being edited and which editor is open. */
+export interface DraftSlotEditor {
+  slot: DraftSlot;
+  view: "hero" | "lane";
+}
+
 export function draftSlotKey(slot: Pick<DraftSlot, "side" | "action">): keyof DraftState {
   return `${slot.side}${slot.action === "pick" ? "Picks" : "Bans"}`;
 }

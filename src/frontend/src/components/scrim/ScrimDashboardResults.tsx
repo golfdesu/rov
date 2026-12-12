@@ -11,7 +11,7 @@ import type {
 } from "../../utils/scrimStats";
 import { BlindCounterSlotCard, FlexEffectivenessCard } from "./ScrimAdvancedCards";
 import {
-  HeroTableToolbar,
+  type HeroTableToolbar,
   MethodsReferenceCard,
   ScrimInsightCards,
   ScrimTabBar,

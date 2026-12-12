@@ -19,7 +19,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT not in sys.path:  # run as a script (e.g. the ERAWAN .sbatch jobs): make `src` importable
     sys.path.insert(0, _REPO_ROOT)
 
-from src.ml.sota_common import (  # noqa: E402
+from src.ml.sota_common import (
     BEST_PARAMS_DIR,
     DATA_DIR,
     DRAFT_STEPS,
@@ -32,7 +32,7 @@ from src.ml.sota_common import (  # noqa: E402
     get_league_vector,
     mlflow,
 )
-from src.ml.sota_data import (  # noqa: E402
+from src.ml.sota_data import (
     _apply_win_logit_scale,
     _compute_match_recency_weight,
     _seed_all,
@@ -42,7 +42,7 @@ from src.ml.sota_data import (  # noqa: E402
     order_team_picks_by_draft_logic,
     row_normalize_adj,
 )
-from src.ml.sota_model import (  # noqa: E402
+from src.ml.sota_model import (
     GPUTensorBatcher,
     RoVDraftGNNTransformer,
     calibrate_value_head_temperature,

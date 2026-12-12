@@ -94,6 +94,8 @@ export interface GlobalBanLists {
   universalBans: string[];
 }
 
+export type GlobalBanCategoryKey = "teamAUsed" | "teamBUsed" | "universalBans";
+
 export interface GlobalBanState extends GlobalBanLists {
   seriesName?: string;
   seriesTitle?: string | null;

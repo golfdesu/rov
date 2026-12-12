@@ -15,7 +15,7 @@ import {
 import { MAX_SERIES_GAMES, type useDraft } from "../hooks/useDraft";
 import { useDraftBoardShortcuts } from "../hooks/useDraftBoardShortcuts";
 import { useDraftTimer } from "../hooks/useDraftTimer";
-import type { RecordedDraftGame, TeamId, TournamentRef } from "../types/draft";
+import type { GlobalBanCategoryKey, RecordedDraftGame, TeamId, TournamentRef } from "../types/draft";
 import {
   blueTeamName,
   blueUsedHeroes,
@@ -27,6 +27,7 @@ import {
   getGameSeriesGroup,
   getGameSeriesKey,
   getGameUnlockStatus,
+  type DraftSlotEditor,
   getMaxUnlockedGame,
   getSeriesScore,
   heroFitsLaneSet,
@@ -47,14 +48,12 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { DraftBoardHeader } from "./DraftBoardHeader";
 import {
   DraftBoardModals,
-  type DraftSlotEditor,
   type LateHeroMap,
   type NewSeriesContext,
   type PromoClaimState,
 } from "./DraftBoardModals";
 import { DraftBoardMobileNav } from "./DraftBoardMobileNav";
 import { DraftBoardWorkspace, type MobileDraftView } from "./DraftBoardWorkspace";
-import type { GlobalBanCategoryKey } from "./GlobalBanModal";
 import { ScoreBar } from "./ScoreBar";
 import { StableButtonLabel } from "./StableButtonLabel";
 
@@ -552,6 +551,7 @@ export function DraftBoardView({
       }
       userLockedSizeRef.current = bluePicks.length + redPicks.length + blueBans.length + redBans.length + 1;
       lockDraftHero(heroName);
+      return true;
     },
     [
       isCurrentGameLocked,

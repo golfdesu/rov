@@ -334,14 +334,14 @@ def _entry_recorded_ms(entry: dict) -> int | None:
 
 # UserDatabase methods live in per-domain mixins under src/backend/userdb/. They import the helpers above
 # from this module, so these imports must stay after them.
-from src.backend.userdb.accounts import AccountMixin  # noqa: E402
-from src.backend.userdb.admin_reports import AdminReportsMixin  # noqa: E402
-from src.backend.userdb.admin_stats import AdminStatsMixin  # noqa: E402
-from src.backend.userdb.billing import BillingMixin  # noqa: E402
-from src.backend.userdb.inbox import InboxMixin  # noqa: E402
-from src.backend.userdb.teams import TeamMixin  # noqa: E402
-from src.backend.userdb.telemetry import TelemetryMixin  # noqa: E402
-from src.backend.userdb.user_state import UserStateMixin  # noqa: E402
+from src.backend.userdb.accounts import AccountMixin
+from src.backend.userdb.admin_reports import AdminReportsMixin
+from src.backend.userdb.admin_stats import AdminStatsMixin
+from src.backend.userdb.billing import BillingMixin
+from src.backend.userdb.inbox import InboxMixin
+from src.backend.userdb.teams import TeamMixin
+from src.backend.userdb.telemetry import TelemetryMixin
+from src.backend.userdb.user_state import UserStateMixin
 
 
 class UserDatabase(

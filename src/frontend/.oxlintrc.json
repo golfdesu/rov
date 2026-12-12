@@ -3,7 +3,9 @@
   "plugins": [
     "react",
     "typescript",
-    "oxc"
+    "oxc",
+    "import",
+    "jsx-a11y"
   ],
   "rules": {
     "react/rules-of-hooks": "error",
@@ -15,6 +17,13 @@
     ],
     "react/exhaustive-deps": "error",
     "react/no-object-type-as-default-prop": "error",
+    "react/button-has-type": "error",
+    "jsx-a11y/alt-text": "error",
+    "import/no-cycle": "error",
+    "import/no-duplicates": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "no-console": ["error", { "allow": ["warn", "error"] }],
     "no-restricted-globals": ["error", {
       "name": "localStorage",
       "message": "Use browserStorage from src/utils/storage."
@@ -25,6 +34,28 @@
     }]
   },
   "overrides": [
+    {
+      "files": ["src/utils/**", "src/api/**", "src/types/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [{
+            "group": ["**/components/**", "**/hooks/**"],
+            "message": "utils, api and types must not import components or hooks. Move the shared code or type into src/utils or src/types."
+          }]
+        }]
+      }
+    },
+    {
+      "files": ["src/hooks/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [{
+            "group": ["**/components/**"],
+            "message": "Hooks must not import components. Move the shared code or type into src/utils or src/types."
+          }]
+        }]
+      }
+    },
     {
       "files": ["src/utils/storage.ts"],
       "rules": {

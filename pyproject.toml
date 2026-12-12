@@ -3,7 +3,7 @@ line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "TID251", "C4", "PIE", "RET", "PERF102", "SIM114", "SIM117", "SIM118", "BLE001"]
+select = ["E", "F", "W", "I", "B", "TID251", "C4", "PIE", "RET", "PERF102", "SIM114", "SIM117", "SIM118", "BLE001", "RUF100"]
 ignore = [
     "E501",  # Line too long
     "E402",  # Module level import not at top of file

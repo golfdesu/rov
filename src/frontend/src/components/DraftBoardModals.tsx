@@ -1,16 +1,15 @@
 import { History, Trophy, X } from "lucide-react";
 import { type Dispatch, type ReactNode, type RefObject, type SetStateAction, lazy, Suspense, useId } from "react";
-import { getFreeProPromoError } from "../api/billing";
+import type { getFreeProPromoError } from "../api/billing";
 import type { HeroPoolOverview } from "../api/heroPools";
-import { type useDraft } from "../hooks/useDraft";
+import type { useDraft } from "../hooks/useDraft";
 import { type Message, useLanguage } from "../i18n/language";
-import type { LaneKey, RecordedDraftGame, TournamentRef } from "../types/draft";
-import { listTournaments, type DraftSlot, resolveSeriesName } from "../utils/draft";
+import type { GlobalBanCategoryKey, LaneKey, RecordedDraftGame, TournamentRef } from "../types/draft";
+import { listTournaments, type DraftSlot, type DraftSlotEditor, resolveSeriesName } from "../utils/draft";
 import type { DraftShareCardData } from "../utils/draftShareCard";
 import { displayName } from "../utils/heroNames";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { trackTelemetryEvent } from "../utils/telemetry";
-import type { GlobalBanCategoryKey } from "./GlobalBanModal";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
 
@@ -50,11 +49,6 @@ export interface NewSeriesContext {
   tournament: TournamentRef | null;
   options?: TournamentRef[];
   discardCurrentDraft?: boolean;
-}
-
-export interface DraftSlotEditor {
-  slot: DraftSlot;
-  view: "hero" | "lane";
 }
 
 export interface DraftBoardModalsProps {

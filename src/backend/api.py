@@ -942,13 +942,13 @@ if _manifest_path.exists():
 
 
 # Re-exports kept for callers and tests that reach these names through src.backend.api.
-from google.oauth2 import id_token as google_id_token  # noqa: E402, F401
+from google.oauth2 import id_token as google_id_token  # noqa: F401
 
-from src.backend.billing import make_stripe_client  # noqa: E402, F401
-from src.backend.game_plan import generate_coach_brief  # noqa: E402, F401
-from src.backend.routes import admin, auth, billing, combat, predict, sync  # noqa: E402
-from src.backend.routes.predict import get_coach_brief  # noqa: E402, F401
-from src.backend.schemas import DraftStateRequest  # noqa: E402, F401
+from src.backend.billing import make_stripe_client  # noqa: F401
+from src.backend.game_plan import generate_coach_brief  # noqa: F401
+from src.backend.routes import admin, auth, billing, combat, predict, sync
+from src.backend.routes.predict import get_coach_brief  # noqa: F401
+from src.backend.schemas import DraftStateRequest  # noqa: F401
 
 app.include_router(auth.router)
 app.include_router(billing.router)

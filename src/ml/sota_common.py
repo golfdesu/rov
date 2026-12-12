@@ -76,7 +76,7 @@ from src.backend.league_utils import (
     encode_league_id,
 )
 from src.backend.league_utils import get_league_vector as get_league_vector
-from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals  # noqa: E402
+from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals
 
 MAX_HISTORY_LEN = 17
 

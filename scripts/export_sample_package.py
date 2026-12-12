@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.export_commercial_package import (  # noqa: E402
+from scripts.export_commercial_package import (
     build_dataframes,
     style_worksheet,
 )

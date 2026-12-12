@@ -2,7 +2,7 @@ import { StableButtonLabel } from "./StableButtonLabel";
 import { useLanguage } from "../i18n/language";
 import { ArrowLeftRight, Check, Layers, Search, Trash2, X } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
-import type { GlobalBanState, Hero, RecordedDraftGame, RoleType } from "../types/draft";
+import type { GlobalBanCategoryKey, GlobalBanState, Hero, RecordedDraftGame, RoleType } from "../types/draft";
 import {
   EMPTY_GLOBAL_BANS,
   getGameUnlockStatus,
@@ -18,8 +18,6 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { HeroPortrait } from "./HeroPortrait";
 import { Modal } from "./Modal";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
-
-export type GlobalBanCategoryKey = "teamAUsed" | "teamBUsed" | "universalBans";
 
 interface GlobalBanModalProps {
   heroes: Hero[];
