@@ -17,7 +17,7 @@ import {
 } from "../utils/draft";
 import type { ActionDispatch,Dispatch,RefObject,SetStateAction } from "react";
 import type { DraftAction } from "../utils/draft";
-import type { ParkedDraft } from "../utils/draftSession";
+import type { ParkedDraft, RemovedGames } from "../utils/draftSession";
 
 interface DraftHistoryActions {
   seriesGames: RecordedDraftGame[];
@@ -39,12 +39,13 @@ interface DraftHistoryActions {
   }) => void;
   dispatch: ActionDispatch<[DraftAction]>;
   setPredictError: Dispatch<SetStateAction<Message | null>>;
+  removedGamesRef: RefObject<RemovedGames>;
 }
 
 export function useDraftHistoryActions({
   seriesGames, setSeriesGames, globalBans, setGlobalBans, fromTeamHistory, setFromTeamHistory,
   bluePicks, redPicks, blueBans, redBans, unsavedDraftsRef, parkCurrentDraft, restoreParkedDraft,
-  loadRecordedGame, dispatch, setPredictError,
+  loadRecordedGame, dispatch, setPredictError, removedGamesRef,
 }: DraftHistoryActions) {
   const deleteRecordedGame = useCallback(
     (id: string) => {
@@ -53,6 +54,7 @@ export function useDraftHistoryActions({
       const nextSeriesGames = seriesGames.filter((g) => g.id !== id);
       setSeriesGames(nextSeriesGames);
       if (deleted) {
+        removedGamesRef.current = { ...removedGamesRef.current, [id]: "game" };
         const deletedGroup = getGameSeriesKey(deleted);
         delete unsavedDraftsRef.current[`${deletedGroup}::g${deleted.gameNumber}`];
         if (fromTeamHistory) return;
@@ -114,7 +116,7 @@ export function useDraftHistoryActions({
         setGlobalBans(finalState);
       }
     },
-    [seriesGames, globalBans, bluePicks, redPicks, blueBans, redBans, parkCurrentDraft, loadRecordedGame, restoreParkedDraft, fromTeamHistory, unsavedDraftsRef, setSeriesGames, setPredictError, setGlobalBans, setFromTeamHistory, dispatch],
+    [seriesGames, globalBans, bluePicks, redPicks, blueBans, redBans, parkCurrentDraft, loadRecordedGame, restoreParkedDraft, fromTeamHistory, unsavedDraftsRef, removedGamesRef, setSeriesGames, setPredictError, setGlobalBans, setFromTeamHistory, dispatch],
   );
 
   const deleteSeriesGroup = useCallback(
@@ -123,6 +125,11 @@ export function useDraftHistoryActions({
       for (let gameNumber = 1; gameNumber <= 7; gameNumber++) {
         delete unsavedDraftsRef.current[`${groupName}::g${gameNumber}`];
       }
+      const removed = seriesGames.filter((g) => getGameSeriesKey(g) === groupName);
+      removedGamesRef.current = {
+        ...removedGamesRef.current,
+        ...Object.fromEntries(removed.map((g) => [g.id, "series" as const])),
+      };
       setSeriesGames((prev) => prev.filter((g) => getGameSeriesKey(g) !== groupName));
       if (!fromTeamHistory && resolveSeriesKey(globalBans) === groupName) {
         setFromTeamHistory(false);
@@ -136,7 +143,7 @@ export function useDraftHistoryActions({
         }));
       }
     },
-    [seriesGames, globalBans, fromTeamHistory, dispatch, unsavedDraftsRef, setSeriesGames, setPredictError, setFromTeamHistory, setGlobalBans],
+    [seriesGames, globalBans, fromTeamHistory, dispatch, unsavedDraftsRef, removedGamesRef, setSeriesGames, setPredictError, setFromTeamHistory, setGlobalBans],
   );
 
   const assignSeriesTournament = useCallback((seriesKeys: ReadonlySet<string>, tournament: TournamentRef | null) => {

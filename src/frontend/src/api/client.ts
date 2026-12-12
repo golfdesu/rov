@@ -13,6 +13,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Name of the running bundle, so the server log shows which version a save came from. */
+const clientBuild = /index-([\w-]+)\.js/.exec(import.meta.url)?.[1] ?? "dev";
+
 let expectedAuthUser: string | null = null;
 let sessionMismatchHandler: ((status: 401 | 409) => void) | null = null;
 
@@ -40,6 +43,7 @@ function buildSyncHeaders(url: string, extra?: Record<string, string>): Record<s
       url.startsWith("/billing/"))
   ) {
     headers["X-Expected-User"] = expectedAuthUser;
+    headers["X-Client-Build"] = clientBuild;
   }
   return headers;
 }

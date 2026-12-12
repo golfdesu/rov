@@ -139,7 +139,7 @@ ROV/
 │   │       ├── ScrimDashboardView.tsx # /analytics shell: filters, sample/personal data, advanced switch, insights
 │   │       ├── scrim/               # /analytics results: ScrimDashboardResults, ScrimAllTeamsResults, ScrimTeamResults, ScrimTeamOverview, ScrimDashboardCards, ScrimAdvancedCards (lane pools, flex, blind/counter slots; re-exports the rest), ScrimCardShell, ScrimCompositionCards, ScrimPeriodDiffCard, scrimCardFormat, ScoutingReportModal, ScrimShareModal, ScrimSeriesPicker (multi-match filter), scrimFilters (saved filter defaults & parsing)
 │   │       ├── AdminDashboardView.tsx # Full-screen owner analytics dashboard shell (state, toolbar, composer)
-│   │       ├── admin/               # Owner dashboard panels: AdminKpiCards, AdminBillingPanel, AdminFeedbackInbox, AdminUsersTable, AdminAnalyticsPanel, AdminFooterPanels, AdminGrowthSection, adminFormat
+│   │       ├── admin/               # Owner dashboard panels: AdminKpiCards, AdminBillingPanel, AdminFeedbackInbox, AdminUsersTable, AdminAnalyticsPanel, AdminFooterPanels, AdminHistoryLog, AdminGrowthSection, adminFormat
 │   │       ├── history/             # Draft history modal parts: DraftHistoryPersonalList, DraftHistoryTeamList, DraftHistoryExportPicker, DraftHistoryOverlays, DraftHistoryFooter, DraftHistoryPreviews
 │   │       ├── AiPanel.tsx          # Top-K AI recommendations, synergy/counter badges & opponent forecasts
 │   │       ├── HeroGrid.tsx         # 130-hero filterable grid with Global Ban & rank overlays
@@ -179,12 +179,15 @@ ROV/
 │   │   │   ├── predict.py               # Game plan, saved-game lanes (/draft/lanes), coach brief, /predict/ranked and /predict
 │   │   │   └── combat.py                # Dev-only combat lab and /analytics/sample
 │   │   ├── config.py                # Centralized configuration (paths, model, HPO, auto-.env load, OAuth env)
+│   │   ├── request_log.py           # Daily request log on the DB volume (ROV_LOG_DIR): time, account id, build, status; no IP or query
+│   │   ├── restore_games.py         # Support CLI: list/restore an account's deleted games (runs inside the app container)
 │   │   ├── db.py                    # SQLite UserDatabase: schema & migrations, connection, AuthUser, RateLimiter, limits/constants; composes the userdb/ mixins
 │   │   ├── userdb/                  # UserDatabase mixins by domain (SQL lives here; deploy_prod.py asks for a DB backup)
 │   │   │   ├── billing.py               # Free Pro promo, PromptPay orders, pass status, history/practice limits
 │   │   │   ├── teams.py                 # Duo/Business teams, team history, hero pools, ranked comfort pool
 │   │   │   ├── accounts.py              # Registration, display names, OAuth users, password login, sessions
 │   │   │   ├── user_state.py            # Per-user draft session, combat builds, practice history
+│   │   │   ├── history_log.py           # Saved-game change log (90 days), copies of deleted games (30 days), restore
 │   │   │   ├── inbox.py                 # Pricing survey, feedback, inbox, pass reminders, coach brief quota
 │   │   │   ├── telemetry.py             # Admin feedback list, visits, site events, predict telemetry
 │   │   │   ├── admin_stats.py           # Owner dashboard statistics and analytics
@@ -267,6 +270,7 @@ ROV/
     ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug
     ├── test_perf_optimizations.py   # Pre-serialized endpoints, cache headers, consolidated queries
     ├── test_inbox_game_plan.py      # Inbox, Game Plan & Coach Brief
+    ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked Pick Assistant scoring & telemetry
     ├── test_combat_calculator.py    # Mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel
     ├── test_predictor_golden.py     # Pins predict() output on 72 replayed pro-game states (fixtures/predict_golden.json)

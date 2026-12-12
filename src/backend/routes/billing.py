@@ -19,6 +19,7 @@ from src.backend.api import (
     _extract_origin,
     _is_https_request,
     get_required_user,
+    get_save_origin,
     logger,
     require_stripe_sandbox,
 )
@@ -56,6 +57,7 @@ from src.backend.db import (
     billing_purchase_block,
 )
 from src.backend.routes.auth import _verify_expected_user
+from src.backend.userdb.history_log import SaveOrigin
 
 router = APIRouter()
 
@@ -313,9 +315,11 @@ def assign_team_series_tournament(
 
 
 @router.delete("/billing/team/history/{game_id}", status_code=204, dependencies=[Depends(require_stripe_sandbox)])
-def delete_team_history(game_id: int, user: AuthUser = Depends(_require_team_user)) -> None:
+def delete_team_history(
+    game_id: int, user: AuthUser = Depends(_require_team_user), origin: SaveOrigin = Depends(get_save_origin)
+) -> None:
     try:
-        api.get_user_db().delete_team_game(user.id, game_id)
+        api.get_user_db().delete_team_game(user.id, game_id, origin)
     except PermissionError as error:
         raise HTTPException(status_code=403, detail=str(error)) from error
     except LookupError as error:

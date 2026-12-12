@@ -1277,6 +1277,93 @@ def _audit_lane_sync(browser, base_url: str) -> None:
         context.close()
 
 
+def _audit_history_log(browser, base_url: str) -> None:
+    """Each delete button is logged under its own cause, and a game lost without one stands out for the owner."""
+    print("[History log] Auditing delete buttons, a lost game and the owner's view...")
+    from src.backend.api import get_user_db
+    from src.backend.config import config
+    from src.backend.db import SESSION_COOKIE_NAME
+
+    db = get_user_db()
+    user = db.register_user("history_log_owner", "audit-password")
+    previous_admins = config.admin_usernames
+    config.admin_usernames = (user.username,)
+    try:
+        with browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block") as context:
+            context.add_init_script("localStorage.setItem('minidraft_language', 'en');")
+            context.add_cookies([{"name": SESSION_COOKIE_NAME, "value": db.create_session(user.id), "url": base_url}])
+            session_url = f"{base_url}/draft/session"
+            session = context.request.get(session_url).json()
+            games = [
+                {
+                    "id": f"log-{series}-{number}",
+                    "gameNumber": number,
+                    "timestamp": "2026-12-12 13:00:00",
+                    "seriesName": series,
+                    "seriesId": f"{series}-id",
+                    "blueTeamName": "A",
+                    "redTeamName": "B",
+                    "bluePicks": ["Murad"],
+                    "redPicks": ["Violet"],
+                }
+                for series, number in (("ONE", 1), ("ONE", 2), ("TWO", 1), ("TWO", 2), ("SIX", 1), ("SIX", 2))
+            ]
+            session.update(seriesGames=games, updatedAt=int(time.time() * 1000))
+            assert context.request.put(session_url, data=session, headers={"Origin": base_url}).ok
+            page = context.new_page()
+            page.route(f"{base_url}/inbox*", lambda route: route.abort())
+            page.goto(base_url, wait_until="domcontentloaded")
+            page.get_by_role("button", name="Match History", exact=True).first.click()
+
+            def press(button, confirm: str) -> None:
+                button.click()
+                with page.expect_response(lambda r: r.url == session_url and r.request.method in ("PUT", "DELETE")):
+                    page.get_by_role("button", name=confirm, exact=True).last.click()
+                page.wait_for_timeout(300)
+
+            def lose_one_game(route) -> None:
+                body = route.request.post_data_json
+                if route.request.method == "PUT":
+                    route.continue_(post_data=json.dumps({**body, "seriesGames": body["seriesGames"][1:]}))
+                else:
+                    route.continue_()
+
+            match = page.locator("button[aria-label$='match history']")
+            press(match.first, "Delete This Match")
+            game = page.get_by_title("Delete This Game", exact=True)
+            if not game.count():
+                page.get_by_role("dialog").locator("button[aria-expanded='false']").last.click()
+            press(game.first, "Delete This Game")
+            # A fault that drops a game without any button.
+            page.route(session_url, lose_one_game)
+            lock = page.locator("button[aria-label*='ock game ']").first
+            for _ in range(2):
+                with page.expect_response(lambda r: r.url == session_url and r.request.method == "PUT"):
+                    lock.click()
+                page.unroute(session_url)
+            page.get_by_role("button", name="Manage", exact=True).click()
+            press(page.get_by_role("menuitem", name="Clear All"), "Clear All")
+
+            report = reversed(db.get_history_events(user.username)["items"])
+            seen = [(e["action"], e["cause"], e["game_count"]) for e in report if e["action"] == "removed"]
+            assert seen == [
+                ("removed", "delete_series", 2),
+                ("removed", "delete_game", 1),
+                ("removed", "unknown", 1),
+                ("removed", "clear_all", 3),
+            ], seen
+            page.goto(f"{base_url}/admin", wait_until="domcontentloaded")
+            log = page.locator("section", has=page.get_by_role("heading", name="Saved Game Changes"))
+            expect(log.get_by_text("Lost with unknown cause in 7 days: 1")).to_be_visible()
+            log.get_by_label("Username").fill(user.username)
+            log.get_by_label("Only unknown causes").check()
+            expect(log.locator("tbody tr")).to_have_count(1)
+            expect(log.locator("tbody tr")).to_contain_text("Lost, cause unknown")
+            assert not _audit_viewport_metrics(page)[0], "Owner history log has horizontal overflow"
+    finally:
+        config.admin_usernames = previous_admins
+
+
 def main() -> None:
     print("=" * 72)
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
@@ -1306,6 +1393,7 @@ def main() -> None:
                 _audit_sync_recovery(browser, base_url)
                 _audit_pick_lanes(browser, base_url)
                 _audit_lane_sync(browser, base_url)
+                _audit_history_log(browser, base_url)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
                 page = context.new_page()
 

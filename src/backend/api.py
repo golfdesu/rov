@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 
 import httpx
 import pandas as pd
-from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -32,9 +32,11 @@ from src.backend.db import (
     UserDatabase,
 )
 from src.backend.predictor import RoVDraftPredictor
+from src.backend.request_log import RequestLogMiddleware, create_request_logger, note_request_user
 from src.backend.schemas import (
     AuthUserSchema,
 )
+from src.backend.userdb.history_log import SaveOrigin
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "src" / "frontend"
 FRONTEND_DIST = config.resolve_frontend_dist()
@@ -296,6 +298,8 @@ async def security_and_lockdown_middleware(request: Request, call_next):
 
 
 app.add_middleware(_MaxBodySizeMiddleware)
+if config.request_log_dir is not None and (_request_logger := create_request_logger(config.request_log_dir)):
+    app.add_middleware(RequestLogMiddleware, logger=_request_logger)
 
 
 predictor = RoVDraftPredictor()
@@ -694,13 +698,23 @@ def get_optional_user(
 ) -> AuthUser | None:
     if not session_token:
         return None
-    return get_user_db().get_user_by_token(session_token)
+    user = get_user_db().get_user_by_token(session_token)
+    if user is not None:
+        note_request_user(user.id)
+    return user
 
 
 def get_required_user(user: AuthUser | None = Depends(get_optional_user)) -> AuthUser:
     if user is None:
         raise HTTPException(status_code=401, detail="Authentication required")
     return user
+
+
+def get_save_origin(
+    build: str | None = Header(default=None, alias="X-Client-Build"),
+    user_agent: str | None = Header(default=None),
+) -> SaveOrigin:
+    return SaveOrigin.from_headers(build, user_agent)
 
 
 def get_admin_user(user: AuthUser | None = Depends(get_optional_user)) -> AuthUser:

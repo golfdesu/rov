@@ -11,6 +11,7 @@ import { AdminFeedbackInbox } from "./admin/AdminFeedbackInbox";
 import { AdminUsersTable } from "./admin/AdminUsersTable";
 import { AdminAnalyticsPanel } from "./admin/AdminAnalyticsPanel";
 import { AdminFooterPanels } from "./admin/AdminFooterPanels";
+import { AdminHistoryLog } from "./admin/AdminHistoryLog";
 import {
   INITIAL_VISIBLE_USERS,
   lastActivityKey,
@@ -457,6 +458,8 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
         onToggleShowAll={() => setShowAllUsers((prev) => !prev)}
         loading={loading}
       />
+
+      <AdminHistoryLog />
 
       {analytics && <AdminAnalyticsPanel analytics={analytics} />}
 

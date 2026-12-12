@@ -646,6 +646,17 @@ class DraftSessionSaveRequest(DraftSessionStateSchema):
     baseUpdatedAt: int | None = Field(default=None, ge=0, le=MAX_EPOCH_MS)
     # Versions this browser sent since then. Their replies may be lost, so the stored one can be its own save.
     sentVersions: list[Annotated[int, Field(ge=0, le=MAX_EPOCH_MS)]] = Field(default_factory=list, max_length=20)
+    # Which button removed a saved game, by game id. A game that is gone without one is logged as unexplained.
+    removedGames: dict[str, Literal["game", "series"]] = Field(default_factory=dict)
+
+    @field_validator("removedGames", mode="before")
+    @classmethod
+    def keep_valid_removals(cls, value: Any) -> dict:
+        """This is only a note for the log, so a bad entry must never block the save."""
+        if not isinstance(value, dict):
+            return {}
+        valid = [(key, cause) for key, cause in value.items() if isinstance(key, str) and cause in ("game", "series")]
+        return dict(valid[-500:])
 
 
 class AuthRegisterRequest(BaseModel):
@@ -836,6 +847,35 @@ class AdminGrowthResponse(BaseModel):
     promo_expired: dict[str, Any]
     ranked: dict[str, Any]
     pages_7d: dict[str, Any] = Field(default_factory=dict)
+
+
+class HistoryEventGame(BaseModel):
+    id: str
+    label: str
+    fields: list[str] = Field(default_factory=list)
+
+
+class HistoryEvent(BaseModel):
+    id: int
+    created_at: str
+    username: str
+    actor: str | None = None
+    scope: Literal["personal", "team"]
+    action: str
+    cause: str
+    game_count: int
+    games_before: int | None = None
+    games_after: int | None = None
+    games: list[HistoryEventGame]
+    client_build: str | None = None
+    device: str | None = None
+
+
+class HistoryEventsResponse(BaseModel):
+    """Owner view of saved-game changes; ``unknown_7d`` counts losses no button explains."""
+
+    items: list[HistoryEvent]
+    unknown_7d: int
 
 
 class DailyVisitRequest(BaseModel):

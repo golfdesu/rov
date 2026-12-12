@@ -107,6 +107,8 @@ class Config:
         self.paths = paths if paths is not None else PathConfig()
         self.model = model if model is not None else DraftModelConfig()
         self.hpo = hpo if hpo is not None else HPOConfig()
+        log_dir = os.environ.get("ROV_LOG_DIR", "").strip()
+        self.request_log_dir: Path | None = Path(log_dir) if log_dir else None
         self.env: str = (env or os.environ.get("ROV_ENV", "development")).strip().lower()
 
         raw_origins = os.environ.get("ROV_CORS_ORIGINS", "").strip()

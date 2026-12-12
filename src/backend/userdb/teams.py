@@ -10,6 +10,7 @@ from src.backend.schemas import RANKED_POOL_LANE_LIMIT, RecordedDraftGameSchema
 
 if TYPE_CHECKING:
     from src.backend.schemas import DraftHistoryNameTarget
+    from src.backend.userdb.history_log import SaveOrigin
 
 from src.backend import db
 from src.backend.db import (
@@ -403,13 +404,16 @@ class TeamMixin:
                 game = RecordedDraftGameSchema.model_validate(game).model_dump()
             metadata = self._team_history_metadata(conn, owner_id, tier)
             game = self._apply_team_history_metadata(game, *metadata)
-            return conn.execute(
+            row_id = conn.execute(
                 """
                 INSERT INTO team_history(owner_id, tier, author_id, source_id, game_json)
                 VALUES (?, ?, ?, ?, ?) RETURNING id
                 """,
                 (owner_id, tier, user_id, game_id, json.dumps(game, ensure_ascii=False, allow_nan=False)),
             ).fetchone()["id"]
+            added = [{"id": game_id, "label": self._game_label(game)}]
+            self._log_team_games(conn, owner_id, tier, user_id, "added", "copy", added)
+            return row_id
 
     def save_team_games(
         self,
@@ -457,6 +461,7 @@ class TeamMixin:
                 if isinstance(item, dict) and isinstance(item.get("id"), str)
             }
             games_to_insert: list[tuple[str, str]] = []
+            added: list[dict] = []
             metadata = self._team_history_metadata(conn, owner_id, tier)
             for gid in pending_ids:
                 if stored_game := by_id.get(gid):
@@ -467,6 +472,7 @@ class TeamMixin:
                         raise LookupError("game_not_found")
                 game = self._apply_team_history_metadata(game, *metadata)
                 games_to_insert.append((gid, json.dumps(game, ensure_ascii=False, allow_nan=False)))
+                added.append({"id": gid, "label": self._game_label(game)})
             conn.executemany(
                 """
                 INSERT INTO team_history(owner_id, tier, author_id, source_id, game_json)
@@ -474,22 +480,66 @@ class TeamMixin:
                 """,
                 [(owner_id, tier, user_id, gid, payload) for gid, payload in games_to_insert],
             )
+            self._log_team_games(conn, owner_id, tier, user_id, "added", "copy", added)
         return {"copied": len(pending_ids), "skipped": len(unique_ids) - len(pending_ids)}
 
-    def delete_team_game(self, user_id: int, game_id: int) -> None:
+    def delete_team_game(self, user_id: int, game_id: int, origin: SaveOrigin | None = None) -> None:
         self.ensure_schema()
         with self._connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
             team = self._active_team_pro(conn, user_id, int(db.time.time()))
             if team is None:
                 raise PermissionError("membership_required")
-            if not conn.execute(
+            owner_id, tier = team["owner_id"], team["tier"]
+            row = conn.execute(
                 """
                 DELETE FROM team_history WHERE id = ? AND owner_id = ? AND tier = ? AND (author_id = ? OR ?)
+                RETURNING author_id, source_id, game_json
                 """,
-                (game_id, team["owner_id"], team["tier"], user_id, team["is_owner"]),
-            ).rowcount:
+                (game_id, owner_id, tier, user_id, team["is_owner"]),
+            ).fetchone()
+            if row is None:
                 raise LookupError("game_not_found")
+            self._keep_deleted_game(
+                conn,
+                owner_id,
+                row["source_id"],
+                "delete_game",
+                row["game_json"],
+                scope="team",
+                tier=tier,
+                author_id=row["author_id"],
+            )
+            games = [{"id": row["source_id"], "label": self._game_label(json.loads(row["game_json"]))}]
+            self._log_team_games(conn, owner_id, tier, user_id, "removed", "delete_game", games, origin)
+
+    def _log_team_games(
+        self,
+        conn: sqlite3.Connection,
+        owner_id: int,
+        tier: str,
+        actor_id: int,
+        action: str,
+        cause: str,
+        games: list[dict],
+        origin: SaveOrigin | None = None,
+    ) -> None:
+        after = conn.execute(
+            "SELECT COUNT(*) FROM team_history WHERE owner_id = ? AND tier = ?", (owner_id, tier)
+        ).fetchone()[0]
+        before = after + len(games) if action == "removed" else after - len(games)
+        self._add_history_event(
+            conn,
+            owner_id,
+            action,
+            cause,
+            games,
+            scope="team",
+            actor_id=actor_id,
+            before=before,
+            after=after,
+            origin=origin,
+        )
 
     @staticmethod
     def _sanitize_pool_lanes(lanes: dict[str, list[str]]) -> dict[str, list[str]]:

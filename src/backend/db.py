@@ -346,6 +346,7 @@ from src.backend.userdb.accounts import AccountMixin
 from src.backend.userdb.admin_reports import AdminReportsMixin
 from src.backend.userdb.admin_stats import AdminStatsMixin
 from src.backend.userdb.billing import BillingMixin
+from src.backend.userdb.history_log import HistoryLogMixin
 from src.backend.userdb.inbox import InboxMixin
 from src.backend.userdb.teams import TeamMixin
 from src.backend.userdb.telemetry import TelemetryMixin
@@ -357,6 +358,7 @@ class UserDatabase(
     TeamMixin,
     AccountMixin,
     UserStateMixin,
+    HistoryLogMixin,
     InboxMixin,
     TelemetryMixin,
     AdminStatsMixin,
@@ -683,6 +685,7 @@ class UserDatabase(
                 )
                 conn.execute("BEGIN IMMEDIATE")
                 self._ensure_billing_schema(conn)
+                self._ensure_history_log_schema(conn)
                 inbox_cols = {row["name"] for row in conn.execute("PRAGMA table_info(inbox_messages)")}
                 for column in ("title_th", "body_th", "dedupe_key"):
                     if column not in inbox_cols:

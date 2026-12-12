@@ -47,7 +47,12 @@ export type LocalDraftSession = DraftSessionPayload & {
   parkedDrafts?: Record<string, ParkedDraft>;
   parkedSeriesKeys?: 1;
   sync?: DraftSyncState;
+  removedGames?: RemovedGames;
 };
+
+/** Which button removed each saved game, by game id. Sent until a save confirms it, so the server can tell a
+ * deletion from a lost game. */
+export type RemovedGames = Record<string, "game" | "series">;
 
 export function getGameNameSource(games: readonly RecordedDraftGame[], seriesKey: string, gameNumber: number) {
   let currentGame: RecordedDraftGame | undefined;
@@ -275,6 +280,7 @@ export function loadLocalSession(key = SESSION_STORAGE_KEY): LocalDraftSession |
       : Object.fromEntries(Object.entries(parsed.parkedDrafts ?? {}).map(([key, draft]) => [`name:${key}`, draft]));
     return {
       ...normalizeSessionPayload(parsed), parkedDrafts, sync: isDraftSyncState(parsed.sync) ? parsed.sync : undefined,
+      removedGames: parsed.removedGames,
     };
   } catch {
     return null;

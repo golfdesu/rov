@@ -11,6 +11,7 @@ services:
     environment:
       - ROV_ENV=production
       - ROV_DB_PATH=/app/db/rov_app.db
+      - ROV_LOG_DIR=/app/db/logs
       - ROV_TRUSTED_PROXIES=private,loopback
       - ROV_GOOGLE_CLIENT_ID=${ROV_GOOGLE_CLIENT_ID:-}
       - ROV_GOOGLE_CLIENT_SECRET=${ROV_GOOGLE_CLIENT_SECRET:-}
@@ -37,6 +38,11 @@ services:
       - rov_db_data:/app/db
     expose:
       - "8000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   caddy:
     image: caddy:2-alpine

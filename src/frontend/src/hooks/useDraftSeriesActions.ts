@@ -45,7 +45,7 @@ import { isLessComplete } from "../utils/draftSync";
 import { useDraftHistoryActions } from "./useDraftHistoryActions";
 import type { ActionDispatch, Dispatch, RefObject, SetStateAction } from "react";
 import type { DraftAction, DraftMachineState } from "../utils/draft";
-import type { ParkedDraft } from "../utils/draftSession";
+import type { ParkedDraft, RemovedGames } from "../utils/draftSession";
 
 type DraftSaveSource = "finish_modal" | "snapshot" | "auto_switch";
 
@@ -55,6 +55,7 @@ export interface DraftSeriesActionsDeps {
   fromTeamHistory: boolean;
   state: DraftMachineState;
   unsavedDraftsRef: RefObject<Record<string, ParkedDraft>>;
+  removedGamesRef: RefObject<RemovedGames>;
   pickLanes: Record<string, LaneKey>;
   setFromTeamHistory: Dispatch<SetStateAction<boolean>>;
   dispatch: ActionDispatch<[action: DraftAction]>;
@@ -88,6 +89,7 @@ export function useDraftSeriesActions({
   fromTeamHistory,
   state,
   unsavedDraftsRef,
+  removedGamesRef,
   pickLanes,
   setFromTeamHistory,
   dispatch,
@@ -561,7 +563,7 @@ export function useDraftSeriesActions({
     useDraftHistoryActions({
       seriesGames, setSeriesGames, globalBans, setGlobalBans, fromTeamHistory, setFromTeamHistory,
       bluePicks, redPicks, blueBans, redBans, unsavedDraftsRef, parkCurrentDraft, restoreParkedDraft,
-      loadRecordedGame, dispatch, setPredictError,
+      loadRecordedGame, dispatch, setPredictError, removedGamesRef,
     });
 
   const startNewSeries = useCallback(

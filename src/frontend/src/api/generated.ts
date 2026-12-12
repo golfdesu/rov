@@ -61,6 +61,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/history-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Admin History Events
+         * @description Owner-only log of added, edited and removed saved games.
+         */
+        get: operations["get_admin_history_events_admin_history_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/inbox/messages": {
         parameters: {
             query?: never;
@@ -2097,6 +2117,10 @@ export interface components {
             redBans?: string[];
             /** Redpicks */
             redPicks?: string[];
+            /** Removedgames */
+            removedGames?: {
+                [key: string]: "game" | "series";
+            };
             /** Sentversions */
             sentVersions?: number[];
             /** Seriesgames */
@@ -2688,6 +2712,57 @@ export interface components {
              * @description Bans or picks that statistically triggered/unlocked this recommendation
              */
             triggered_by?: string[];
+        };
+        /** HistoryEvent */
+        HistoryEvent: {
+            /** Action */
+            action: string;
+            /** Actor */
+            actor?: string | null;
+            /** Cause */
+            cause: string;
+            /** Client Build */
+            client_build?: string | null;
+            /** Created At */
+            created_at: string;
+            /** Device */
+            device?: string | null;
+            /** Game Count */
+            game_count: number;
+            /** Games */
+            games: components["schemas"]["HistoryEventGame"][];
+            /** Games After */
+            games_after?: number | null;
+            /** Games Before */
+            games_before?: number | null;
+            /** Id */
+            id: number;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "personal" | "team";
+            /** Username */
+            username: string;
+        };
+        /** HistoryEventGame */
+        HistoryEventGame: {
+            /** Fields */
+            fields?: string[];
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * HistoryEventsResponse
+         * @description Owner view of saved-game changes; ``unknown_7d`` counts losses no button explains.
+         */
+        HistoryEventsResponse: {
+            /** Items */
+            items: components["schemas"]["HistoryEvent"][];
+            /** Unknown 7D */
+            unknown_7d: number;
         };
         /** HistorySeriesEdit */
         HistorySeriesEdit: {
@@ -3396,6 +3471,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminGrowthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_admin_history_events_admin_history_events_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                only_unknown?: boolean;
+                username?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryEventsResponse"];
                 };
             };
             /** @description Validation Error */
@@ -4266,6 +4376,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "user-agent"?: string | null;
+                "X-Client-Build"?: string | null;
                 "x-expected-user"?: string | null;
             };
             path: {
@@ -5148,6 +5260,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "user-agent"?: string | null;
+                "X-Client-Build"?: string | null;
                 "X-Expected-User"?: string | null;
             };
             path?: never;
@@ -5185,6 +5299,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "user-agent"?: string | null;
+                "X-Client-Build"?: string | null;
                 "X-Expected-User"?: string | null;
             };
             path?: never;

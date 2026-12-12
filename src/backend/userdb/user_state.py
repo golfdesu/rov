@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from src.backend.schemas import MAX_EPOCH_MS
 
 if TYPE_CHECKING:
-    pass
+    from src.backend.userdb.history_log import SaveOrigin
 
 from src.backend import db
 from src.backend.db import (
@@ -48,13 +48,16 @@ class UserStateMixin:
         limit_draft_history: bool = False,
         base_updated_at: int | None = None,
         own_versions: Sequence[int] = (),
+        origin: SaveOrigin | None = None,
     ) -> dict:
         if table not in self._USER_STATE_TABLES:
             raise ValueError(f"Unsupported user state table: {table}")
         encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False)
         self.ensure_schema()
+        is_draft = table == "user_draft_states"
         with self._lock, self._connect() as conn:
-            if limit_draft_history or base_updated_at is not None:
+            previous = None
+            if is_draft or limit_draft_history or base_updated_at is not None:
                 conn.execute("BEGIN IMMEDIATE")
                 previous = conn.execute(
                     f"SELECT payload_json, updated_at FROM {table} WHERE user_id = ?", (user_id,)
@@ -68,7 +71,7 @@ class UserStateMixin:
                     raise DraftStateConflict(_safe_json_loads(str(previous["payload_json"])) or {})
                 if limit_draft_history and (previous is None or updated_at >= previous["updated_at"]):
                     self._check_history_capacity(conn, user_id, payload, previous)
-            conn.execute(
+            stored = conn.execute(
                 f"""
                 INSERT INTO {table} (user_id, payload_json, updated_at)
                 VALUES (?, ?, ?)
@@ -78,7 +81,10 @@ class UserStateMixin:
                 WHERE excluded.updated_at >= {table}.updated_at
                 """,
                 (user_id, encoded, updated_at),
-            )
+            ).rowcount
+            if is_draft and stored:
+                before = str(previous["payload_json"]) if previous is not None else None
+                self._log_draft_save(conn, user_id, before, encoded, payload, origin)
             row = conn.execute(
                 f"SELECT payload_json FROM {table} WHERE user_id = ?",
                 (user_id,),
@@ -107,14 +113,16 @@ class UserStateMixin:
         if len(games) > len(stored_games) or any(game_slot(game) not in known_slots for game in games):
             raise ValueError("history_full")
 
-    def _clear_user_json_state(self, table: str, user_id: int) -> int:
+    def _clear_user_json_state(self, table: str, user_id: int, origin: SaveOrigin | None = None) -> int:
         # Store a tombstone strictly newer than any stored updated_at so clock-skewed writes cannot survive delete.
         if table not in self._USER_STATE_TABLES:
             raise ValueError(f"Unsupported user state table: {table}")
         self.ensure_schema()
         with self._lock, self._connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            existing = conn.execute(f"SELECT updated_at FROM {table} WHERE user_id = ?", (user_id,)).fetchone()
+            existing = conn.execute(
+                f"SELECT payload_json, updated_at FROM {table} WHERE user_id = ?", (user_id,)
+            ).fetchone()
             prev_ts = int(existing["updated_at"]) if existing is not None else 0
             tombstone_at = min(max(int(db.time.time() * 1000), prev_ts + 1), MAX_EPOCH_MS)
             encoded = json.dumps({"updatedAt": tombstone_at}, ensure_ascii=False, allow_nan=False)
@@ -128,6 +136,8 @@ class UserStateMixin:
                 """,
                 (user_id, encoded, tombstone_at),
             )
+            if table == "user_draft_states" and existing is not None:
+                self._log_draft_save(conn, user_id, str(existing["payload_json"]), encoded, {}, origin, cleared=True)
         return tombstone_at
 
     def get_user_draft_state(self, user_id: int) -> dict | None:
@@ -142,6 +152,7 @@ class UserStateMixin:
         limit_draft_history: bool = False,
         base_updated_at: int | None = None,
         own_versions: Sequence[int] = (),
+        origin: SaveOrigin | None = None,
     ) -> dict:
         """Store the draft session.
 
@@ -156,10 +167,11 @@ class UserStateMixin:
             limit_draft_history=limit_draft_history,
             base_updated_at=base_updated_at,
             own_versions=own_versions,
+            origin=origin,
         )
 
-    def clear_user_draft_state(self, user_id: int) -> int:
-        return self._clear_user_json_state("user_draft_states", user_id)
+    def clear_user_draft_state(self, user_id: int, origin: SaveOrigin | None = None) -> int:
+        return self._clear_user_json_state("user_draft_states", user_id, origin)
 
     def get_user_combat_builds(self, user_id: int) -> dict | None:
         return self._get_user_json_state("user_combat_builds", user_id)

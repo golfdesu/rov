@@ -41,6 +41,7 @@ from src.backend.schemas import (
     DailyVisitResponse,
     FeedbackSubmitRequest,
     FeedbackSubmitResponse,
+    HistoryEventsResponse,
     InboxMessageCreate,
     PageVisitRequest,
     PricingSurveyRequest,
@@ -259,6 +260,17 @@ def get_admin_analytics(user: AuthUser | None = Depends(get_optional_user)):
     return AdminAnalyticsResponse.model_validate(
         api.get_user_db().get_admin_statistical_analytics(config.admin_usernames)
     )
+
+
+@router.get("/admin/history-events", response_model=HistoryEventsResponse)
+def get_admin_history_events(
+    username: str | None = Query(default=None, max_length=40),
+    only_unknown: bool = False,
+    limit: int = Query(default=100, ge=1, le=300),
+    _admin: AuthUser = Depends(get_admin_user),
+):
+    """Owner-only log of added, edited and removed saved games."""
+    return api.get_user_db().get_history_events(username, only_unknown=only_unknown, limit=limit)
 
 
 @router.get("/admin/growth", response_model=AdminGrowthResponse)

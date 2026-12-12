@@ -134,6 +134,7 @@ export function useDraft(options: UseDraftOptions = {}) {
   const lastPredictedKeyRef = useRef<string | null>(null);
   const handledRetryKeyRef = useRef<number>(0);
   const unsavedDraftsRef = useRef(initialSession?.parkedDrafts ?? {});
+  const removedGamesRef = useRef(initialSession?.removedGames ?? {});
 
   const { stepIndex, bluePicks, redPicks, blueBans, redBans, pickLanes } = state;
   const currentStep = getCurrentDraftStep(stepIndex);
@@ -256,7 +257,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     useDraftSessionSync({
       persistSession, storageKey, initialSession, personalHistoryLimit,
       state, activePickLanes, globalBans, useLookahead, engine, league, fromTeamHistory, seriesGames, unsavedDraftsRef,
-      dispatch, setGlobalBans, setUseLookahead, setLeague, setFromTeamHistory, setSeriesGames, setSyncError,
+      removedGamesRef, dispatch, setGlobalBans, setUseLookahead, setLeague, setFromTeamHistory, setSeriesGames, setSyncError,
       canPredict, pausePredict, isLoading, predictError, conflictingHero, predictPayloadKey,
       lastPredictedKeyRef, predictCacheRef,
     });
@@ -517,6 +518,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     fromTeamHistory,
     state,
     unsavedDraftsRef,
+    removedGamesRef,
     pickLanes,
     setFromTeamHistory,
     dispatch,

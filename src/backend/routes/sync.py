@@ -7,6 +7,7 @@ src.backend.api first, not this module.
 
 import json
 import uuid
+from dataclasses import replace
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 
@@ -15,6 +16,7 @@ from src.backend.api import (
     _session_lock,
     get_optional_user,
     get_required_user,
+    get_save_origin,
     require_development,
 )
 from src.backend.config import config
@@ -31,6 +33,7 @@ from src.backend.schemas import (
     PracticeHistorySyncSchema,
     RankedPoolSyncSchema,
 )
+from src.backend.userdb.history_log import SaveOrigin
 
 router = APIRouter()
 
@@ -72,9 +75,13 @@ def save_draft_session(
     background_tasks: BackgroundTasks,
     user: AuthUser | None = Depends(get_optional_user),
     x_expected_user: str | None = Header(default=None, alias="X-Expected-User"),
+    origin: SaveOrigin = Depends(get_save_origin),
 ):
     _verify_expected_user(user, x_expected_user)
-    session = DraftSessionStateSchema.model_validate(payload.model_dump(exclude={"baseUpdatedAt", "sentVersions"}))
+    origin = replace(origin, removed=payload.removedGames)
+    session = DraftSessionStateSchema.model_validate(
+        payload.model_dump(exclude={"baseUpdatedAt", "sentVersions", "removedGames"})
+    )
     if not config.billing_enabled and len(session.seriesGames) > 100:
         raise HTTPException(status_code=422, detail="Too many saved games")
     if user is not None:
@@ -87,11 +94,16 @@ def save_draft_session(
                 limit_draft_history=config.billing_enabled,
                 base_updated_at=payload.baseUpdatedAt,
                 own_versions=payload.sentVersions,
+                origin=origin,
             )
         except DraftStateConflict as conflict:
             current = DraftSessionStateSchema.model_validate(conflict.current).model_dump()
+            stored_count, sent_count = len(current["seriesGames"]), len(session.seriesGames)
+            api.get_user_db().record_rejected_save(user.id, "newer_version", stored_count, sent_count, origin)
             raise HTTPException(status_code=409, detail={"code": "stale_draft_session", "current": current}) from None
         except ValueError as error:
+            if str(error) == "history_full":
+                api.get_user_db().record_rejected_save(user.id, "history_full", None, len(session.seriesGames), origin)
             raise HTTPException(status_code=422, detail=str(error)) from error
         background_tasks.add_task(api.get_user_db().record_user_usage, user.id, draft_save_delta=1)
         return DraftSessionStateSchema.model_validate(stored)
@@ -124,10 +136,11 @@ def save_draft_session(
 def clear_draft_session(
     user: AuthUser | None = Depends(get_optional_user),
     x_expected_user: str | None = Header(default=None, alias="X-Expected-User"),
+    origin: SaveOrigin = Depends(get_save_origin),
 ):
     _verify_expected_user(user, x_expected_user)
     if user is not None:
-        tombstone_at = api.get_user_db().clear_user_draft_state(user.id)
+        tombstone_at = api.get_user_db().clear_user_draft_state(user.id, origin)
         return DraftSessionStateSchema(updatedAt=tombstone_at)
 
     if config.is_production:

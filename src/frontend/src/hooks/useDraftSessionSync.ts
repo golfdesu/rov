@@ -17,6 +17,7 @@ import {
   type LocalDraftSession,
   MAX_SERIES_GAMES,
   normalizeSessionPayload,
+  type RemovedGames,
   sanitizeLeague,
   saveLocalSession,
 } from "../utils/draftSession";
@@ -58,6 +59,7 @@ interface DraftSessionSyncOptions {
   fromTeamHistory: boolean;
   seriesGames: RecordedDraftGame[];
   unsavedDraftsRef: RefObject<NonNullable<LocalDraftSession["parkedDrafts"]>>;
+  removedGamesRef: RefObject<RemovedGames>;
   dispatch: Dispatch<DraftAction>;
   setGlobalBans: Dispatch<SetStateAction<GlobalBanState>>;
   setUseLookahead: Dispatch<SetStateAction<boolean>>;
@@ -86,7 +88,7 @@ interface DraftSessionSyncOptions {
 export function useDraftSessionSync({
   persistSession, storageKey, initialSession, personalHistoryLimit,
   state, activePickLanes, globalBans, useLookahead, engine, league, fromTeamHistory, seriesGames, unsavedDraftsRef,
-  dispatch, setGlobalBans, setUseLookahead, setLeague, setFromTeamHistory, setSeriesGames, setSyncError,
+  removedGamesRef, dispatch, setGlobalBans, setUseLookahead, setLeague, setFromTeamHistory, setSeriesGames, setSyncError,
   canPredict, pausePredict, isLoading, predictError, conflictingHero, predictPayloadKey, lastPredictedKeyRef, predictCacheRef,
 }: DraftSessionSyncOptions) {
   const { stepIndex, bluePicks, redPicks, blueBans, redBans } = state;
@@ -329,7 +331,7 @@ export function useDraftSessionSync({
     const shouldRecomputeLocalSnapshot =
       serializedSyncState !== lastProcessedSyncStateRef.current || lastLocalSnapshotKeyRef.current === null;
     const localSnapshot = shouldRecomputeLocalSnapshot
-      ? { ...bodyWithoutTimestamp, parkedDrafts: unsavedDraftsRef.current }
+      ? { ...bodyWithoutTimestamp, parkedDrafts: unsavedDraftsRef.current, removedGames: removedGamesRef.current }
       : null;
     const fullSnapshotKey = localSnapshot ? JSON.stringify(localSnapshot) : lastLocalSnapshotKeyRef.current!;
 
@@ -411,8 +413,9 @@ export function useDraftSessionSync({
       lastSyncedSnapshotKeyRef.current = null;
       const sync = syncRef.current!;
       sync.sent = [...sync.sent, payload.updatedAt].slice(-MAX_SENT_VERSIONS);
+      const removedGames = removedGamesRef.current;
       const save = putJson<DraftSessionPayload>(
-        "/draft/session", { ...payload, baseUpdatedAt: sync.base, sentVersions: sync.sent }, ctrl.signal,
+        "/draft/session", { ...payload, baseUpdatedAt: sync.base, sentVersions: sync.sent, removedGames }, ctrl.signal,
       );
       const settled: Promise<void> = save.then(
         () => undefined,
@@ -425,6 +428,7 @@ export function useDraftSessionSync({
         .then((res) => {
           if (ctrl.signal.aborted) return;
           saveFailuresRef.current = 0;
+          if (removedGamesRef.current === removedGames) removedGamesRef.current = {};
           if (res && typeof res.updatedAt === "number" && res.updatedAt > payload.updatedAt) {
             reconcileRef.current(res, false);
           } else {
@@ -475,6 +479,7 @@ export function useDraftSessionSync({
     predictPayloadKey,
     lastPredictedKeyRef,
     predictCacheRef,
+    removedGamesRef,
     unsavedDraftsRef,
     requestSave,
     setSyncError,
