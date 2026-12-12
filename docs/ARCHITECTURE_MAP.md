@@ -221,7 +221,7 @@ ROV/
 │       ├── scrape_matches.py        # Liquipedia pro tournament match scraper
 │       └── train_draft_model.py     # Baseline Deep Sets + MLP trainer
 ├── scripts/
-│   ├── verify.py                    # Quiet verification: fast (lint, format, oxlint, tsc), test (pytest, vitest), all (+ vite build, docs drift)
+│   ├── verify.py                    # Quiet verification: fast (lint, format, oxlint, tsc), test (pytest, vitest; or only the given files), all (+ vite build, docs drift)
 │   ├── outline.py                   # Symbols of a .py/.ts/.tsx/.md file with line ranges; -s NAME prints one symbol
 │   ├── gen_changelog.py             # `latest` prints the 3 newest entries; `add` writes one in the right period & date group
 │   ├── gen_i18n.py                  # add/find English UI copy in englishMessages.ts without opening it

@@ -1,4 +1,7 @@
-"""One-command full-stack bug-fix, regression, UX, security, and performance verification runner."""
+"""One-command full-stack bug-fix, regression, UX, security, and performance verification runner.
+
+Prints one summary line when everything passes and only the failing checks otherwise; -v shows every check.
+"""
 
 from __future__ import annotations
 
@@ -114,6 +117,7 @@ def _file_size_advisory() -> tuple[bool, float, str]:
 def main() -> int:
     _force_utf8_stdio()
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("-v", "--verbose", action="store_true", help="print every check and the file size advisory")
     parser.add_argument(
         "--fast",
         action="store_true",
@@ -160,36 +164,35 @@ def main() -> int:
             ]
         )
 
-    print("=" * 72)
-    print(f"RoV Full-Stack Bug-Fix & Optimizer Audit ({'FAST' if args.fast else 'FULL'} mode)")
-    print("=" * 72)
+    def say(line: str) -> None:
+        if args.verbose:
+            print(line, flush=True)
 
     results: list[tuple[str, bool, float, str]] = []
     for name, cmd, cwd in checks:
         ok, elapsed, out = _run_step(name, cmd, cwd)
         results.append((name, ok, elapsed, out))
-        print(f"[{'PASS' if ok else 'FAIL'}] {name} ({elapsed:.1f}s)")
+        say(f"[{'PASS' if ok else 'FAIL'}] {name} ({elapsed:.1f}s)")
         if name == "vite build (frontend)" and ok:
             b_ok, b_elapsed, b_msg = _check_entry_bundle_budget(args.max_entry_kb)
             results.append(("entry bundle budget", b_ok, b_elapsed, b_msg))
-            print(f"[{'PASS' if b_ok else 'FAIL'}] entry bundle budget — {b_msg}")
+            say(f"[{'PASS' if b_ok else 'FAIL'}] entry bundle budget — {b_msg}")
 
     if not args.fast:
         ok, elapsed, out = _check_generated_api_types(npm)
         results.append(("OpenAPI types drift", ok, elapsed, out))
-        print(f"[{'PASS' if ok else 'FAIL'}] OpenAPI types drift ({elapsed:.1f}s)")
+        say(f"[{'PASS' if ok else 'FAIL'}] OpenAPI types drift ({elapsed:.1f}s)")
 
     ok, elapsed, msg = _file_size_advisory()
     results.append(("file size advisory", ok, elapsed, msg))
-    print(f"[INFO] file size advisory — {msg}")
+    say(f"[INFO] file size advisory — {msg}")
 
     for name, cmd, cwd in tail_checks:
         ok, elapsed, out = _run_step(name, cmd, cwd)
         results.append((name, ok, elapsed, out))
-        print(f"[{'PASS' if ok else 'FAIL'}] {name} ({elapsed:.1f}s)")
+        say(f"[{'PASS' if ok else 'FAIL'}] {name} ({elapsed:.1f}s)")
 
     failed = [item for item in results if not item[1]]
-    print("=" * 72)
     if failed:
         print(f"[FAIL] {len(failed)}/{len(results)} checks failed:")
         for name, _ok, _elapsed, out in failed:
@@ -199,7 +202,8 @@ def main() -> int:
         return 1
 
     total_time = sum(item[2] for item in results)
-    print(f"[PASS] All {len(results)} checks passed in {total_time:.1f}s.")
+    bundle = next((out for name, _ok, _elapsed, out in results if name == "entry bundle budget"), "")
+    print(f"[PASS] All {len(results)} checks passed in {total_time:.1f}s. {bundle}".rstrip())
     return 0
 
 

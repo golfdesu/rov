@@ -2,6 +2,8 @@
 
     python scripts/verify.py fast   # ruff lint + format check, oxlint, TypeScript typecheck
     python scripts/verify.py test   # pytest + vitest
+    python scripts/verify.py test tests/test_billing.py src/frontend/src/utils/draftSession.test.ts   # only these files
+    python scripts/verify.py test tests/test_billing.py -k checkout                            # filter by test name
     python scripts/verify.py all    # fast + test + vite build + docs drift (no Playwright; use run_all_audits.py)
 
 Stops at the first failing check and prints its last lines. Add -v to print the full output of a failure.
@@ -37,8 +39,12 @@ FAST = [
     ("tsc", [_bin("tsc"), "-b"], FRONTEND),
 ]
 TEST = [
-    ("pytest", [PY, "-m", "pytest", "-q", "-x", "--tb=short", "-p", "no:cacheprovider", "--no-header"], ROOT),
-    ("vitest", [_bin("vitest"), "run", "--reporter=dot", "--silent"], FRONTEND),
+    (
+        "pytest",
+        [PY, "-m", "pytest", "-q", "-x", "--tb=short", "-p", "no:cacheprovider", "--no-header", "--disable-warnings"],
+        ROOT,
+    ),
+    ("vitest", [_bin("vitest"), "run", "--reporter=dot", "--silent=true"], FRONTEND),
 ]
 EXTRA = [
     ("vite build", [_bin("vite"), "build", "--logLevel", "error"], FRONTEND),
@@ -47,16 +53,42 @@ EXTRA = [
 SUITES = {"fast": FAST, "test": TEST, "all": FAST + TEST + EXTRA}
 
 
+def targeted(paths: list[str], keyword: str | None) -> list[tuple[str, list[str], Path]]:
+    """The test commands for the given files: Python goes to pytest, anything under src/frontend to vitest."""
+    frontend, python = [], []
+    for raw in paths:
+        name, *node = raw.replace("\\", "/").split("::", 1)
+        path = (ROOT / name).resolve()
+        if not path.exists():
+            raise ValueError(f"no such file: {raw}")
+        if path.is_relative_to(FRONTEND):
+            frontend.append(path.relative_to(FRONTEND).as_posix())
+        else:
+            python.append("::".join([path.relative_to(ROOT).as_posix(), *node]))
+    checks = []
+    for (name, cmd, cwd), selected, flag in ((TEST[0], python, "-k"), (TEST[1], frontend, "-t")):
+        if selected:
+            checks.append((name, [*cmd, *selected, *([flag, keyword] if keyword else [])], cwd))
+    return checks
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("suite", choices=sorted(SUITES))
+    parser.add_argument("paths", nargs="*", help="with `test`: run only these test files")
+    parser.add_argument("-k", dest="keyword", help="with `test` and paths: run only tests matching this name")
     parser.add_argument("-v", "--verbose", action="store_true", help="print the full output of a failing check")
     args = parser.parse_args()
+    if (args.paths and args.suite != "test") or (args.keyword and not args.paths):
+        parser.error("paths only work with `test`, and -k needs at least one path")
 
     env = {k: v for k, v in os.environ.items() if k != "FORCE_COLOR"}  # FORCE_COLOR=0 turns colour ON in some tools
     env.update(PYTHONIOENCODING="utf-8", NO_COLOR="1")
     started = time.perf_counter()
-    checks = SUITES[args.suite]
+    try:
+        checks = targeted(args.paths, args.keyword) if args.paths else SUITES[args.suite]
+    except ValueError as error:
+        parser.error(str(error))
     for name, cmd, cwd in checks:
         try:
             result = subprocess.run(

@@ -9,7 +9,7 @@ Shared agent rules are imported below:
 ## Quick Start
 
 - Repo: `https://github.com/golfdesu/rov.git`. Find code with [`docs/FEATURE_MAP.md`](docs/FEATURE_MAP.md) (feature -> entry, logic, tests) and [`docs/ARCHITECTURE_MAP.md`](docs/ARCHITECTURE_MAP.md) (every file).
-- Verify with `python scripts/verify.py fast|test|all` (silent on success; `fast` takes ~7 s). Pre-release gate with Playwright: `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py` (`--fast` while iterating).
+- Verify with `python scripts/verify.py fast|test|all` (silent on success; `fast` takes ~7 s; `test <file> [-k name]` runs only those tests). Pre-release gate with Playwright: `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py` (`--fast` while iterating, `-v` lists every check).
 - Model metrics: never quote from memory; run `python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py`. Data counts live in `.wikiskill/wiki/system_architecture_and_data.md` (kept current by `python scripts/sync_metadata.py`).
 
 ---

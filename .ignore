@@ -1,0 +1,7 @@
+# Search noise for ripgrep-based tools (git still tracks these). Pass a path explicitly, or use --no-ignore, to search them.
+# Copy of .agents/skills/
+.claude/skills/
+# One-off scripts and docs that nothing uses any more
+scripts/archive/
+docs/archive/
+package-lock.json

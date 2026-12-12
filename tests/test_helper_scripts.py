@@ -1,4 +1,4 @@
-"""Helper CLIs that save repeated reading and typing: outline, gen_changelog, gen_i18n and sync_skills."""
+"""Helper CLIs that save repeated reading and typing: outline, gen_*, sync_skills and targeted verify runs."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts import gen_changelog, gen_i18n, outline, sync_skills
+from scripts import gen_changelog, gen_i18n, outline, sync_skills, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -155,3 +155,14 @@ def test_sync_skills_copies_changes_and_removes_orphans(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="no skills"):
         sync_skills.sync(tmp_path / "missing", mirror)
     assert (mirror / "a" / "SKILL.md").read_text(encoding="utf-8") == "new"
+
+
+def test_verify_routes_test_files_to_the_right_runner() -> None:
+    python, frontend = "tests/test_billing.py::test_x", "src/frontend/src/utils/draftSession.test.ts"
+    checks = verify.targeted([python, frontend], "checkout")
+    assert [name for name, _cmd, _cwd in checks] == ["pytest", "vitest"]
+    assert checks[0][1][-3:] == [python, "-k", "checkout"]
+    assert checks[1][1][-3:] == ["src/utils/draftSession.test.ts", "-t", "checkout"]
+    assert [name for name, _cmd, _cwd in verify.targeted([frontend], None)] == ["vitest"]
+    with pytest.raises(ValueError, match="no such file"):
+        verify.targeted(["tests/nope.py"], None)
