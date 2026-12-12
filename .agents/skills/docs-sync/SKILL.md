@@ -42,7 +42,7 @@ A line that is deliberately historical (for example an old sparse count in a mig
    - `README.md` and `src/frontend/README.md`.
    - `DESIGN.md` and `docs/ROADMAP.md`.
    - Every `.agents/skills/*/SKILL.md` and the `.wikiskill/wiki/` pages, including `INDEX.md`.
-3. **Skills:** edit only in `.agents/skills/`, then `cp -r .agents/skills/. .claude/skills/`. A new skill also needs:
+3. **Skills:** edit only in `.agents/skills/`, then run `python scripts/sync_skills.py`. A new skill also needs:
    - Its row in `AGENTS.md` Section 2, with the count updated.
    - Its entries in `README.md` and the architecture map.
    - **Related Skills** links in its neighbours.

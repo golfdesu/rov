@@ -324,7 +324,7 @@ def check_skill_registry(ctx: Context) -> list[Finding]:
                     "error",
                     f".claude/skills/{skill}/SKILL.md",
                     0,
-                    "mirror is stale: cp -r .agents/skills/. .claude/skills/",
+                    "mirror is stale: run python scripts/sync_skills.py",
                 )
             )
     return findings

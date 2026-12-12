@@ -1,6 +1,6 @@
 """`.agents/skills/` is the source of truth; `.claude/skills/` is a copy so Claude Code discovers them.
 
-After editing a skill, re-copy it:  cp -r .agents/skills/. .claude/skills/
+After editing a skill, run:  python scripts/sync_skills.py
 """
 
 from pathlib import Path
@@ -21,9 +21,9 @@ def _files(base: Path) -> dict[str, bytes]:
 def test_claude_skills_mirror_agents_skills():
     source, mirror = _files(SOURCE), _files(MIRROR)
     assert source, f"no skills found in {SOURCE}"
-    assert sorted(source) == sorted(mirror), "file lists differ; re-copy .agents/skills/ to .claude/skills/"
+    assert sorted(source) == sorted(mirror), "file lists differ; run python scripts/sync_skills.py"
     stale = [name for name in source if source[name] != mirror[name]]
-    assert not stale, f"out of date in .claude/skills/: {stale}"
+    assert not stale, f"out of date in .claude/skills/ (run python scripts/sync_skills.py): {stale}"
 
 
 def test_every_skill_has_frontmatter_name_matching_folder():

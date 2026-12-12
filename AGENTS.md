@@ -30,7 +30,7 @@ Items marked (enforced) fail `verify` automatically.
 7. **Thai canonical hero names** across `data/`, `models/`, `src/`: `Mortos`, `Celica`, `Riktor`, `Kaine`, `Stuart`, `Helen`. Aliases (`Arthur->Mortos`, `Brunhilda->Celica`, `Richter->Riktor`) normalize in `src/ml/scrape_matches.py` and `src/backend/predictor.py`. Regenerate icons only via `python scripts/fetch_hero_icons.py`.
 8. **Combat calculator** (`src/backend/combat_calculator.py`; tables in `combat_data.py`, duel sim in `combat_sim_setup.py` + `combat_sim.py`): mitigation `600 / (600 + max(0, (def - flat_pierce) * (1 - pct_pierce)))`; only `ENCHANTMENT_EFFECTS` entries change stats (never invent values); `BASE_ATTACKS_PER_SEC = 1.0`.
 9. **Changelog, releases, wiki, English**:
-   - Start at [`CHANGELOG.md`](CHANGELOG.md) and read at least the three latest entries before starting. Before finishing, prepend an English entry to its Bangkok date group in the matching `docs/changelog/YYYY-MM-DD.md` (14-day Sunday-to-Saturday periods; update the index when a period starts).
+   - Read at least the three latest entries before starting (`python scripts/gen_changelog.py latest`; index in [`CHANGELOG.md`](CHANGELOG.md)). Before finishing, add an English entry with `gen_changelog.py add`, which picks the Bangkok date group and 14-day period file.
    - Before touching or deploying to `20.2.210.230` / `minidraft.app`, read `.wikiskill/wiki/production_deployment_and_ui.md` Section 6 and the newest entry in `docs/releases/` (via `docs/PRODUCTION_RELEASES.md`; newest entry = live state). On release or hotfix prepend an entry (deployed commit, served bundle, backup, verification, rollback). Never `git pull` on the VM for docs/wiki/tests/scripts-only commits.
    - Update `.wikiskill/wiki/` (and `.wikiskill/traces/` for major changes) when adding modules, tables or views; check with `python .wikiskill/skills/scripts/preflight_check.py`.
    - All markdown docs, changelogs, release logs and `SKILL.md` files are strictly English.
@@ -40,7 +40,7 @@ Items marked (enforced) fail `verify` automatically.
     - Path: `<tournament>/week<N>/<year>_w<week>_d<day>_m<match>_g<game>_<season>_<league>_<teamA>_vs_<teamB>.png`, lowercase team codes; keep `<teamA>_vs_<teamB>` identical across G1–G5 (anchored on Game 1). Saigon Phantom = `sgp`, Supernova = `spn`.
     - Identify games by the 10-hero set in `data/matches_draft_full.json`; resolve blue/red by `series_id` + `game_number` (never from the filename). Store in `data/true_pick_order.json`; never rewrite Liquipedia bans.
     - Blue reads L->R, Red reads R->L. Pick order: `B1 | R1 R2 | B2 B3 | R3 | (bans) | R4 | B4 B5 | R5`. Verify portraits against `src/frontend/public/avatars/`; the hero set must match Liquipedia.
-12. **Skills**: edit only in `.agents/skills/`, then `cp -r .agents/skills/. .claude/skills/` (`tests/test_skills_sync.py`). End every skill with `**Related Skills**` and update neighbors and Section 2 on additions.
+12. **Skills**: edit only in `.agents/skills/`, then run `python scripts/sync_skills.py` (`tests/test_skills_sync.py`). End every skill with `**Related Skills**` and update neighbors and Section 2 on additions.
 13. **Training data**: `data/matches_draft_full.json` (4,387 games, 2024–2026) is archival. Never train production on 2024 data. `data/matches_training.json` (3,570 games, 2025–2026; 52.3% true pick order) is auto-loaded by `src/ml/train_sota_model.py`; regenerate only via `python src/ml/build_training_dataset.py --min-year 2025`.
 14. **Data provenance**: hero level stats, skills (`data/hero_skills_full.json`, 534) and items (`data/items.json`, 114) come from owner-captured in-game screenshots (`heroes/*/skill/`, `heroes/*/status/`, `item/*/`), not web scrapers; say so truthfully and never alter numbers without screenshot evidence.
 15. **Billing, owner, secrets, VM**:
@@ -67,6 +67,10 @@ Items marked (enforced) fail `verify` automatically.
 ## 3. Commands
 
 ```bash
+python scripts/outline.py <file> [-s NAME]                                    # symbols with line ranges, or one symbol; use before reading a long file
+python scripts/gen_changelog.py latest                                        # the three newest entries (rule 9); `add` writes one (-h for the format)
+python scripts/gen_i18n.py add "<Thai>" "<English>"                           # UI copy; `find <text>` looks one up
+python scripts/sync_skills.py                                                 # after editing .agents/skills/ (rule 12)
 python .agents/skills/regression-guard/scripts/audit_regression_guard.py      # predictor/combat numbers
 python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py             # data integrity
 python scripts/deploy_prod.py --live <live commit>                            # release preflight dry run (no network)

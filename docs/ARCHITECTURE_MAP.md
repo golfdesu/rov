@@ -222,6 +222,10 @@ ROV/
 │       └── train_draft_model.py     # Baseline Deep Sets + MLP trainer
 ├── scripts/
 │   ├── verify.py                    # Quiet verification: fast (lint, format, oxlint, tsc), test (pytest, vitest), all (+ vite build, docs drift)
+│   ├── outline.py                   # Symbols of a .py/.ts/.tsx/.md file with line ranges; -s NAME prints one symbol
+│   ├── gen_changelog.py             # `latest` prints the 3 newest entries; `add` writes one in the right period & date group
+│   ├── gen_i18n.py                  # add/find English UI copy in englishMessages.ts without opening it
+│   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts
 │   ├── export_onnx.py               # Exports the served PyTorch checkpoint to models/*.onnx + meta.npz
 │   ├── discover_mechanical_matchups.py # 130x130 3-stage duel sweep + counter-item flip generator -> data/mechanical_matchups_130x130.csv
@@ -272,5 +276,6 @@ ROV/
     ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
     ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit)
     ├── test_docs_drift.py           # Living docs match the repo (docs-sync: paths, links, counts, skill registry)
+    ├── test_helper_scripts.py       # outline, gen_changelog, gen_i18n and sync_skills
     └── test_skills_sync.py          # Fails if .claude/skills/ drifts from .agents/skills/
 ```
