@@ -1364,6 +1364,158 @@ def _audit_history_log(browser, base_url: str) -> None:
         config.admin_usernames = previous_admins
 
 
+def _audit_history_trash(browser, base_url: str) -> None:
+    """Deleted games come back from the trash with a pass; without one, only a game lost by a fault does."""
+    print("[Trash] Auditing restoring deleted games with and without a pass...")
+    from src.backend.api import get_user_db
+    from src.backend.db import SESSION_COOKIE_NAME
+
+    db = get_user_db()
+    user = db.register_user("trash_user", "audit-password")
+    session_url = f"{base_url}/draft/session"
+    trash_url = f"{session_url}/trash"
+
+    def set_pass(active: bool) -> None:
+        with db._connect() as conn:
+            conn.execute("DELETE FROM billing_passes WHERE user_id = ?", (user.id,))
+            if active:
+                conn.execute(
+                    "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'pro', ?)",
+                    (user.id, int(time.time()) + 86400),
+                )
+
+    def game(number: int, blue: list[str], red: list[str]) -> dict:
+        return {
+            "id": f"trash-{number}",
+            "gameNumber": number,
+            "timestamp": "2026-12-12 13:00:00",
+            "seriesName": "TRASH",
+            "seriesId": "trash-id",
+            "blueSideTeam": "A",
+            "blueTeamName": "Very Long Blue Team Name",
+            "redTeamName": "Very Long Red Team Name",
+            "bluePicks": blue,
+            "redPicks": red,
+        }
+
+    set_pass(True)
+    with browser.new_context(viewport={"width": 375, "height": 667}, service_workers="block") as context:
+        context.add_init_script("localStorage.setItem('minidraft_language', 'en');")
+        context.add_cookies([{"name": SESSION_COOKIE_NAME, "value": db.create_session(user.id), "url": base_url}])
+        session = context.request.get(session_url).json()
+        heroes = sorted(context.request.get(f"{base_url}/heroes").json()["heroes"])
+        games = [game(1, heroes[:5], heroes[5:10]), game(2, heroes[10:15], heroes[15:20])]
+        session.update(seriesGames=games, updatedAt=int(time.time() * 1000))
+        session["globalBans"].update(
+            gameNumber=3,
+            seriesName="TRASH",
+            seriesId="trash-id",
+            teamAName="Very Long Blue Team Name",
+            teamBName="Very Long Red Team Name",
+            teamAUsed=heroes[:5] + heroes[10:15],
+            teamBUsed=heroes[5:10] + heroes[15:20],
+        )
+        assert context.request.put(session_url, data=session, headers={"Origin": base_url}).ok
+        errors: list[str] = []
+
+        def stored() -> dict:
+            return context.request.get(session_url).json()
+
+        def open_page():
+            page = context.new_page()
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.route(f"{base_url}/inbox*", lambda route: route.abort())
+            page.goto(base_url, wait_until="domcontentloaded")
+            return page
+
+        def open_trash(page):
+            page.get_by_role("button", name="Manage", exact=True).click()
+            page.get_by_role("menuitem", name="Trash", exact=True).click()
+            dialog = page.get_by_role("dialog", name="Trash", exact=True)
+            expect(dialog).to_be_visible()
+            return dialog
+
+        def check_layout(page, trash) -> None:
+            assert not _audit_viewport_metrics(page)[0], "Trash has horizontal overflow at 375px"
+            heights = trash.locator("button, a").evaluate_all(
+                "els => els.map((el) => el.getBoundingClientRect().height)"
+            )
+            assert min(heights) >= 24, f"Trash has undersized targets: {heights}"
+            assert trash.evaluate("el => el.scrollWidth <= el.clientWidth"), "Trash content is wider than its window"
+
+        def delete_game(page, note: str) -> None:
+            if not page.get_by_title("Delete This Game", exact=True).count():
+                page.get_by_role("dialog").locator("button[aria-expanded='false']").last.click()
+            page.get_by_title("Delete This Game", exact=True).first.click()
+            expect(page.get_by_text(note)).to_be_visible()
+            with page.expect_response(lambda r: r.url == session_url and r.request.method == "PUT"):
+                page.get_by_role("button", name="Delete This Game", exact=True).last.click()
+
+        other_tab = open_page()
+        page = open_page()
+        page.get_by_role("button", name="Match History", exact=True).first.click()
+        delete_game(page, "within 30 days from Manage > Trash")
+        page.wait_for_timeout(400)
+        assert [item["id"] for item in stored()["seriesGames"]] == ["trash-2"]
+        trash = open_trash(page)
+        expect(trash.get_by_role("listitem")).to_have_count(1)
+        page.wait_for_timeout(300)
+        check_layout(page, trash)
+        with page.expect_response(lambda r: r.url == trash_url and r.request.method == "PUT"):
+            trash.get_by_role("button", name="Restore TRASH", exact=False).click()
+        expect(trash.get_by_text("Restored 1 game(s)")).to_be_visible()
+        expect(trash.get_by_text("The trash is empty")).to_be_visible()
+        page.wait_for_timeout(900)
+        restored = stored()
+        assert sorted(item["id"] for item in restored["seriesGames"]) == ["trash-1", "trash-2"], restored
+        # Deleting game 1 moved the board to game 2 and dropped its Global Bans; restoring brings them back.
+        bans = restored["globalBans"]
+        assert bans["gameNumber"] == 2, bans
+        assert (sorted(bans["teamAUsed"]), sorted(bans["teamBUsed"])) == (heroes[:5], heroes[5:10]), bans
+        page.keyboard.press("Escape")
+        expect(page.get_by_title("Delete This Game", exact=True)).to_have_count(2)
+
+        # A tab that still holds the state from before must not undo the restore.
+        other_tab.get_by_role("button", name="Match History", exact=True).first.click()
+        if not other_tab.locator("button[aria-label*='ock game ']").count():
+            other_tab.get_by_role("dialog").locator("button[aria-expanded='false']").last.click()
+        other_tab.locator("button[aria-label*='ock game ']").first.click()
+        other_tab.wait_for_timeout(1500)
+        merged = stored()["seriesGames"]
+        assert len(merged) == 2 and any(item.get("locked") for item in merged), merged
+        other_tab.locator("button[aria-label*='ock game ']").first.click()
+        other_tab.wait_for_timeout(1000)
+        other_tab.close()
+        page.close()
+
+        set_pass(False)
+        page = open_page()
+        page.get_by_role("button", name="Match History", exact=True).first.click()
+        delete_game(page, "With a Pro, Duo or Business pass")
+        page.wait_for_timeout(400)
+        trash = open_trash(page)
+        expect(trash.get_by_role("img", name="Needs a pass")).to_be_visible()
+        expect(trash.get_by_role("link", name="View plans")).to_have_attribute("href", "/plans")
+        expect(trash.get_by_role("button", name="Restore TRASH", exact=False)).to_have_count(0)
+        # A fault loses the other game: this one is free to restore.
+        body = {**stored(), "seriesGames": []}
+        body["updatedAt"] += 1
+        assert context.request.put(session_url, data=body, headers={"Origin": base_url, "X-Client-Build": "audit"}).ok
+        page.close()
+        page = open_page()
+        page.get_by_role("button", name="Match History", exact=True).first.click()
+        trash = open_trash(page)
+        expect(trash.get_by_text("This game was lost without being deleted")).to_be_visible()
+        check_layout(page, trash)
+        trash.get_by_role("button", name="Restore TRASH", exact=False).click()
+        expect(trash.get_by_text("Restored 1 game(s)")).to_be_visible()
+        assert len(stored()["seriesGames"]) == 1
+        trash.get_by_role("link", name="View plans").click()
+        page.wait_for_url("**/plans")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+        assert not errors, errors
+
+
 def main() -> None:
     print("=" * 72)
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
@@ -1394,6 +1546,7 @@ def main() -> None:
                 _audit_pick_lanes(browser, base_url)
                 _audit_lane_sync(browser, base_url)
                 _audit_history_log(browser, base_url)
+                _audit_history_trash(browser, base_url)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
                 page = context.new_page()
 

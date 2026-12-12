@@ -181,6 +181,7 @@ export function DraftBoardModals({
     deleteRecordedGame,
     deleteSeriesGroup,
     clearAllHistory,
+    applyRestoredGames,
     assignSeriesTournament,
     renameHistoryTournament,
     editHistorySeries,
@@ -276,6 +277,7 @@ export function DraftBoardModals({
               if (cleared) setIsFinishGameModalOpen(false);
               return cleared;
             }}
+            onRestoreGames={applyRestoredGames}
             onClose={() => setIsHistoryModalOpen(false)}
           />
         )}

@@ -253,7 +253,7 @@ export function useDraft(options: UseDraftOptions = {}) {
   );
   const predictPayloadKey = useMemo(() => JSON.stringify(predictPayload), [predictPayload]);
 
-  const { applyRemoteSession, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef } =
+  const { applyRemoteSession, applyRestoredGames, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef } =
     useDraftSessionSync({
       persistSession, storageKey, initialSession, personalHistoryLimit,
       state, activePickLanes, globalBans, useLookahead, engine, league, fromTeamHistory, seriesGames, unsavedDraftsRef,
@@ -593,6 +593,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     toggleRecordedGameLock,
     importSeriesGames,
     importDraft,
+    applyRestoredGames,
     unavailableHeroes,
     useLookahead,
     setUseLookahead,

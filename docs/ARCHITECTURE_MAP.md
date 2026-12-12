@@ -140,7 +140,7 @@ ROV/
 │   │       ├── scrim/               # /analytics results: ScrimDashboardResults, ScrimAllTeamsResults, ScrimTeamResults, ScrimTeamOverview, ScrimDashboardCards, ScrimAdvancedCards (lane pools, flex, blind/counter slots; re-exports the rest), ScrimCardShell, ScrimCompositionCards, ScrimPeriodDiffCard, scrimCardFormat, ScoutingReportModal, ScrimShareModal, ScrimSeriesPicker (multi-match filter), scrimFilters (saved filter defaults & parsing)
 │   │       ├── AdminDashboardView.tsx # Full-screen owner analytics dashboard shell (state, toolbar, composer)
 │   │       ├── admin/               # Owner dashboard panels: AdminKpiCards, AdminBillingPanel, AdminFeedbackInbox, AdminUsersTable, AdminAnalyticsPanel, AdminFooterPanels, AdminHistoryLog, AdminGrowthSection, adminFormat
-│   │       ├── history/             # Draft history modal parts: DraftHistoryPersonalList, DraftHistoryTeamList, DraftHistoryExportPicker, DraftHistoryOverlays, DraftHistoryFooter, DraftHistoryPreviews
+│   │       ├── history/             # Draft history modal parts: DraftHistoryPersonalList, DraftHistoryTeamList, DraftHistoryTrash, DraftHistoryExportPicker, DraftHistoryOverlays, DraftHistoryFooter, DraftHistoryPreviews
 │   │       ├── AiPanel.tsx          # Top-K AI recommendations, synergy/counter badges & opponent forecasts
 │   │       ├── HeroGrid.tsx         # 130-hero filterable grid with Global Ban & rank overlays
 │   │       ├── TeamColumn.tsx       # Team pick/ban slots (full & compact variants), timeout & conflict outlines

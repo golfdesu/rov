@@ -185,8 +185,7 @@ class HistoryLogMixin:
         if stored_text is not None and stored_text == _games_text(encoded):
             return
 
-        def slot(game: Mapping[str, Any]) -> tuple:
-            return (*self._series_key(game), game.get("gameNumber", 1))
+        slot = self._game_slot
 
         def by_id(games: Any) -> dict[str, dict]:
             return {str(game.get("id") or f"slot:{slot(game)}"): game for game in games or () if isinstance(game, dict)}
@@ -331,32 +330,190 @@ class HistoryLogMixin:
                 if row is None:
                     raise LookupError(f"deleted game {row_id} not found for this account")
                 rows.append(row)
-            restored = self._restore_personal_games(conn, user["id"], [r for r in rows if r["scope"] == "personal"])
-            restored += self._restore_team_games(conn, user["id"], [r for r in rows if r["scope"] == "team"])
-            now = self._now_ms()
-            conn.executemany("UPDATE deleted_games SET restored_at = ? WHERE id = ?", [(now, r["id"]) for r in rows])
-        return restored
+            personal = [r for r in rows if r["scope"] == "personal"]
+            restored = self._restore_personal_games(conn, user["id"], personal, "support")
+            restored += self._restore_team_games(
+                conn, user["id"], [r for r in rows if r["scope"] == "team"], "support", actor_id=None
+            )
+            self._mark_restored(conn, rows)
+        return [game["label"] for game in restored]
 
-    def _restore_personal_games(self, conn: sqlite3.Connection, user_id: int, rows: list[sqlite3.Row]) -> list[str]:
+    def _mark_restored(self, conn: sqlite3.Connection, rows: Sequence[sqlite3.Row]) -> None:
+        now = self._now_ms()
+        conn.executemany("UPDATE deleted_games SET restored_at = ? WHERE id = ?", [(now, row["id"]) for row in rows])
+
+    def _trash(
+        self, conn: sqlite3.Connection, user_id: int, scope: str, enforce_plan: bool
+    ) -> tuple[int, list[tuple[sqlite3.Row, str]]]:
+        """The account that owns this trash and its games, newest first, each with its status for this user.
+
+        Games that were saved over, came back some other way or are older than 30 days are left out. Without a pass,
+        only a game that was lost without a button can be restored.
+        """
+        now = int(db.time.time())
+        owner_id, filters, params = user_id, "", []
+        if scope == "team":
+            team = self._active_team_pro(conn, user_id, now)
+            if team is None:
+                raise PermissionError("membership_required")
+            owner_id, filters = team["owner_id"], "AND tier = ? AND (author_id = ? OR ?)"
+            params = [team["tier"], user_id, team["is_owner"]]
+            present = {
+                (row["author_id"], row["source_id"])
+                for row in conn.execute(
+                    "SELECT author_id, source_id FROM team_history WHERE owner_id = ? AND tier = ?",
+                    (owner_id, team["tier"]),
+                )
+            }
+            taken: set[tuple] = set()
+        else:
+            games = self._stored_personal_games(conn, user_id)[1]
+            present = {(user_id, game.get("id")) for game in games}
+            taken = {self._game_slot(game) for game in games}
+        rows = conn.execute(
+            f"""
+            SELECT * FROM deleted_games
+            WHERE user_id = ? AND scope = ? AND cause != 'save' AND restored_at IS NULL AND deleted_at >= ? {filters}
+            ORDER BY id DESC LIMIT ?
+            """,
+            (
+                owner_id,
+                scope,
+                self._now_ms() - DELETED_GAME_RETENTION_DAYS * _DAY_MS,
+                *params,
+                RESTORED_HISTORY_MAX,
+            ),
+        ).fetchall()
+        needs_pass = enforce_plan and not self._is_paid_user(conn, user_id, now)
+        trash = []
+        for row in rows:
+            key = (row["author_id"], row["source_id"])
+            if key in present:
+                continue
+            present.add(key)
+            if needs_pass and row["cause"] != "unknown":
+                status = "pass_required"
+            elif self._game_slot(json.loads(row["game_json"])) in taken:
+                status = "number_taken"
+            else:
+                status = "ready"
+            trash.append((row, status))
+        return owner_id, trash
+
+    def list_trash(self, user_id: int, scope: str, *, enforce_plan: bool = True) -> list[dict[str, Any]]:
+        """Deleted games this user can see, with the parts a list needs."""
+        self.ensure_schema()
+        with self._connect() as conn:
+            conn.execute("BEGIN")
+            _, trash = self._trash(conn, user_id, scope, enforce_plan)
+        items = []
+        for row, status in trash:
+            game = json.loads(row["game_json"])
+            blue_side = game.get("blueTeamName") or "BLUE", game.get("redTeamName") or "RED"
+            items.append(
+                {
+                    "id": row["id"],
+                    "deleted_at": row["deleted_at"],
+                    "expires_at": row["deleted_at"] + DELETED_GAME_RETENTION_DAYS * _DAY_MS,
+                    "lost": row["cause"] == "unknown",
+                    "status": status,
+                    "series": game.get("seriesTitle") or game.get("seriesName") or " vs ".join(blue_side),
+                    "game_number": game.get("gameNumber", 1),
+                    "blue_team": blue_side[0],
+                    "red_team": blue_side[1],
+                    "blue_picks": game.get("bluePicks") or [],
+                    "red_picks": game.get("redPicks") or [],
+                }
+            )
+        return items
+
+    def restore_from_trash(
+        self,
+        user_id: int,
+        scope: str,
+        row_ids: Sequence[int],
+        *,
+        enforce_plan: bool = True,
+        origin: SaveOrigin | None = None,
+    ) -> list[str]:
+        """Put a user's own choice of deleted games back and return their game ids.
+
+        A game that is no longer in the trash, or whose number is in use again, is skipped. Raises PermissionError
+        when a pass is needed and ValueError when the history has no room; then nothing is restored.
+        """
+        self.ensure_schema()
+        with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            owner_id, trash = self._trash(conn, user_id, scope, enforce_plan)
+            chosen = [(row, status) for row, status in trash if row["id"] in set(row_ids)]
+            if any(status == "pass_required" for _, status in chosen):
+                raise PermissionError("pass_required")
+            rows = [row for row, status in chosen if status == "ready"]
+            if scope == "team":
+                restored = self._restore_team_games(conn, owner_id, rows, "user", actor_id=user_id, origin=origin)
+            else:
+                limit = self._personal_history_limit(conn, user_id) if enforce_plan else RESTORED_HISTORY_MAX
+                restored = self._restore_personal_games(
+                    conn, user_id, rows, "user", limit=limit, one_per_number=True, origin=origin
+                )
+            restored_ids = {game["id"] for game in restored}
+            self._mark_restored(conn, [row for row in rows if row["source_id"] in restored_ids])
+        return [game["id"] for game in restored]
+
+    @classmethod
+    def _game_slot(cls, game: Mapping[str, Any]) -> tuple:
+        return (*cls._series_key(game), game.get("gameNumber", 1))
+
+    @staticmethod
+    def _stored_personal_games(conn: sqlite3.Connection, user_id: int) -> tuple[dict, list[dict], int]:
         saved = conn.execute(
             "SELECT payload_json, updated_at FROM user_draft_states WHERE user_id = ?", (user_id,)
         ).fetchone()
         state = (db._safe_json_loads(saved["payload_json"]) or {}) if saved else {}
-        games = list(state.get("seriesGames") or [])
+        return state, list(state.get("seriesGames") or []), saved["updated_at"] if saved else 0
+
+    @classmethod
+    def _match_series(cls, game: dict, games: Sequence[dict]) -> dict:
+        """Give a restored game the names its match has now; they may have changed since it was deleted."""
+        sibling = next((item for item in games if cls._series_key(item) == cls._series_key(game)), None)
+        if sibling is None:
+            return game
+        keys = ["seriesTitle", "tournament", *(["gameName", "gameNameShared"] if sibling.get("gameNameShared") else [])]
+        game = {**game, **{key: sibling[key] for key in keys if key in sibling}}
+        if sibling.get("teamNamesShared"):
+            return cls._set_recorded_team_names(game, cls._recorded_team_names(sibling))
+        return game
+
+    def _restore_personal_games(
+        self,
+        conn: sqlite3.Connection,
+        user_id: int,
+        rows: Sequence[sqlite3.Row],
+        cause: str,
+        *,
+        limit: int = RESTORED_HISTORY_MAX,
+        one_per_number: bool = False,
+        origin: SaveOrigin | None = None,
+    ) -> list[dict[str, Any]]:
+        state, games, stored_version = self._stored_personal_games(conn, user_id)
         before, known = len(games), {game.get("id") for game in games}
+        slots = {self._game_slot(game) for game in games}
         added = []
         for row in rows:
-            if row["source_id"] in known:
+            game = json.loads(row["game_json"])
+            if row["source_id"] in known or (one_per_number and self._game_slot(game) in slots):
                 continue
-            games.append(json.loads(row["game_json"]))
+            game = self._match_series(game, games)
+            games.insert(len(added), game)
             known.add(row["source_id"])
-            added.append({"id": row["source_id"], "label": self._game_label(games[-1])})
+            slots.add(self._game_slot(game))
+            added.append({"id": row["source_id"], "label": self._game_label(game)})
         if not added:
             return []
-        if len(games) > RESTORED_HISTORY_MAX:
+        if len(games) > limit:
             raise ValueError("history_full")
         # A newer version makes an open tab merge the restored games instead of overwriting them.
-        version = min(max(self._now_ms(), (saved["updated_at"] if saved else 0) + 1), MAX_EPOCH_MS)
+        version = min(max(self._now_ms(), stored_version + 1), MAX_EPOCH_MS)
         state = {key: value for key, value in state.items() if key not in ("seriesGames", "updatedAt")}
         state |= {"seriesGames": games, "updatedAt": version}
         conn.execute(
@@ -366,27 +523,60 @@ class HistoryLogMixin:
             """,
             (user_id, json.dumps(state, ensure_ascii=False, allow_nan=False), version),
         )
-        self._add_history_event(conn, user_id, "restored", "support", added, before=before, after=len(games))
-        return [game["label"] for game in added]
+        actor_id = user_id if cause == "user" else None
+        self._add_history_event(
+            conn,
+            user_id,
+            "restored",
+            cause,
+            added,
+            actor_id=actor_id,
+            before=before,
+            after=len(games),
+            origin=origin,
+        )
+        return added
 
-    def _restore_team_games(self, conn: sqlite3.Connection, owner_id: int, rows: list[sqlite3.Row]) -> list[str]:
-        added = []
-        for row in rows:
-            inserted = conn.execute(
-                """
-                INSERT OR IGNORE INTO team_history (owner_id, tier, author_id, source_id, game_json)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (owner_id, row["tier"], row["author_id"], row["source_id"], row["game_json"]),
-            ).rowcount
-            if inserted:
-                added.append({"id": row["source_id"], "label": self._game_label(json.loads(row["game_json"]))})
+    def _restore_team_games(
+        self,
+        conn: sqlite3.Connection,
+        owner_id: int,
+        rows: Sequence[sqlite3.Row],
+        cause: str,
+        *,
+        actor_id: int | None,
+        origin: SaveOrigin | None = None,
+    ) -> list[dict[str, Any]]:
+        restored = []
         for tier in {row["tier"] for row in rows}:
+            metadata = self._team_history_metadata(conn, owner_id, tier)
+            added = []
+            for row in rows:
+                if row["tier"] != tier:
+                    continue
+                game = self._apply_team_history_metadata(json.loads(row["game_json"]), *metadata)
+                inserted = conn.execute(
+                    """
+                    INSERT OR IGNORE INTO team_history (owner_id, tier, author_id, source_id, game_json)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        owner_id,
+                        tier,
+                        row["author_id"],
+                        row["source_id"],
+                        json.dumps(game, ensure_ascii=False, allow_nan=False),
+                    ),
+                ).rowcount
+                if inserted:
+                    added.append({"id": row["source_id"], "label": self._game_label(game)})
+            if not added:
+                continue
             total = conn.execute(
                 "SELECT COUNT(*) FROM team_history WHERE owner_id = ? AND tier = ?", (owner_id, tier)
             ).fetchone()[0]
-            if added and total > db.TEAM_HISTORY_LIMIT:
+            if total > db.TEAM_HISTORY_LIMIT:
                 raise ValueError("history_full")
-        if added:
-            self._add_history_event(conn, owner_id, "restored", "support", added, scope="team")
-        return [game["label"] for game in added]
+            self._log_team_games(conn, owner_id, tier, actor_id, "restored", cause, added, origin)
+            restored += added
+        return restored

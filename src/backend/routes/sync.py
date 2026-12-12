@@ -8,6 +8,7 @@ src.backend.api first, not this module.
 import json
 import uuid
 from dataclasses import replace
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 
@@ -28,10 +29,13 @@ from src.backend.db import (
 from src.backend.routes.auth import _verify_expected_user
 from src.backend.schemas import (
     CombatBuildsSyncSchema,
+    DeletedGame,
     DraftSessionSaveRequest,
     DraftSessionStateSchema,
     PracticeHistorySyncSchema,
     RankedPoolSyncSchema,
+    RestoreGamesRequest,
+    RestoreGamesResponse,
 )
 from src.backend.userdb.history_log import SaveOrigin
 
@@ -130,6 +134,46 @@ def save_draft_session(
         finally:
             tmp_path.unlink(missing_ok=True)
     return session
+
+
+@router.get("/draft/session/trash", response_model=list[DeletedGame])
+def list_deleted_games(
+    scope: Literal["personal", "team"] = "personal",
+    user: AuthUser = Depends(get_required_user),
+    x_expected_user: str | None = Header(default=None, alias="X-Expected-User"),
+):
+    """Games deleted in the last 30 days."""
+    _verify_expected_user(user, x_expected_user)
+    try:
+        return api.get_user_db().list_trash(user.id, scope, enforce_plan=config.billing_enabled)
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error
+
+
+@router.put("/draft/session/trash", response_model=RestoreGamesResponse)
+def restore_deleted_games(
+    body: RestoreGamesRequest,
+    user: AuthUser = Depends(get_required_user),
+    x_expected_user: str | None = Header(default=None, alias="X-Expected-User"),
+    origin: SaveOrigin = Depends(get_save_origin),
+):
+    """Put deleted games back. Without a pass, only games that were lost without a button."""
+    _verify_expected_user(user, x_expected_user)
+    if not api._team_rate_limiter.check_and_record(f"trash:{user.id}"):
+        raise HTTPException(status_code=429, detail="Too many requests")
+    database = api.get_user_db()
+    try:
+        restored = database.restore_from_trash(
+            user.id, body.scope, body.ids, enforce_plan=config.billing_enabled, origin=origin
+        )
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    session = None
+    if body.scope == "personal" and restored:
+        session = DraftSessionStateSchema.model_validate(database.get_user_draft_state(user.id))
+    return RestoreGamesResponse(restored=restored, skipped=len(set(body.ids)) - len(restored), session=session)
 
 
 @router.delete("/draft/session", response_model=DraftSessionStateSchema)

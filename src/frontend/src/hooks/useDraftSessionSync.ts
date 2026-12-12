@@ -11,7 +11,10 @@ import type {
   LeagueCode,
   RecordedDraftGame,
 } from "../types/draft";
-import { type DraftAction, type DraftMachineState, laneBoardKey, normalizeHistoryName } from "../utils/draft";
+import {
+  type DraftAction, type DraftMachineState, getGameSeriesKey, laneBoardKey, normalizeHistoryName, resolveSeriesKey,
+  syncSeriesGlobalBans,
+} from "../utils/draft";
 import {
   initMachineState,
   type LocalDraftSession,
@@ -211,6 +214,23 @@ export function useDraftSessionSync({
       }
     },
     [applyRemoteSession, requestSave, hasStoredSync, setSeriesGames, setSyncError],
+  );
+  /** Takes in the session the server returned after restoring deleted games. */
+  const applyRestoredGames = useCallback(
+    (ids: string[], rawRemote: DraftSessionPayload) => {
+      const remote = normalizeSessionPayload(rawRemote);
+      // If the reply to a deletion got lost, the merge must not take the restored game for a deleted one.
+      for (const id of ids) delete syncRef.current!.games[id];
+      if (hasDirtyLocalChangesRef.current) reconcile(remote, false);
+      else applyRemoteSession(remote, remote.seriesGames);
+      if (fromTeamHistory) return;
+      setGlobalBans((bans) =>
+        remote.seriesGames.some((game) => ids.includes(game.id) && getGameSeriesKey(game) === resolveSeriesKey(bans))
+          ? { ...bans, ...syncSeriesGlobalBans(bans, remote.seriesGames, bans.gameNumber) }
+          : bans,
+      );
+    },
+    [applyRemoteSession, reconcile, fromTeamHistory, setGlobalBans],
   );
   const reconcileRef = useRef(reconcile);
   useEffect(() => {
@@ -485,5 +505,5 @@ export function useDraftSessionSync({
     setSyncError,
   ]);
 
-  return { applyRemoteSession, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef };
+  return { applyRemoteSession, applyRestoredGames, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef };
 }

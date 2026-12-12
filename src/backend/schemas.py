@@ -659,6 +659,35 @@ class DraftSessionSaveRequest(DraftSessionStateSchema):
         return dict(valid[-500:])
 
 
+class DeletedGame(BaseModel):
+    """A deleted saved game as the trash lists it. ``lost`` means no button explains why it is gone."""
+
+    id: int
+    deleted_at: int
+    expires_at: int
+    lost: bool
+    status: Literal["ready", "pass_required", "number_taken"]
+    series: str
+    game_number: int
+    blue_team: str
+    red_team: str
+    blue_picks: list[str]
+    red_picks: list[str]
+
+
+class RestoreGamesRequest(BaseModel):
+    scope: Literal["personal", "team"]
+    ids: list[Annotated[int, Field(gt=0)]] = Field(min_length=1, max_length=500)
+
+
+class RestoreGamesResponse(BaseModel):
+    """Ids of the games that are back, how many were skipped, and the new session for the personal history."""
+
+    restored: list[str]
+    skipped: int
+    session: DraftSessionStateSchema | None = None
+
+
 class AuthRegisterRequest(BaseModel):
     username: str = Field(min_length=3, max_length=32, pattern=r"^[a-zA-Z0-9_.-]+$")
     password: str = Field(min_length=6, max_length=128)

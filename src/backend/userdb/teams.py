@@ -518,7 +518,7 @@ class TeamMixin:
         conn: sqlite3.Connection,
         owner_id: int,
         tier: str,
-        actor_id: int,
+        actor_id: int | None,
         action: str,
         cause: str,
         games: list[dict],

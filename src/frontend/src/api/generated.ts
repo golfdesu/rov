@@ -851,6 +851,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/draft/session/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Deleted Games
+         * @description Games deleted in the last 30 days.
+         */
+        get: operations["list_deleted_games_draft_session_trash_get"];
+        /**
+         * Restore Deleted Games
+         * @description Put deleted games back. Without a pass, only games that were lost without a button.
+         */
+        put: operations["restore_deleted_games_draft_session_trash_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/draft/steps": {
         parameters: {
             query?: never;
@@ -1995,6 +2019,37 @@ export interface components {
             recorded: boolean;
             /** Visit Date */
             visit_date: string;
+        };
+        /**
+         * DeletedGame
+         * @description A deleted saved game as the trash lists it. ``lost`` means no button explains why it is gone.
+         */
+        DeletedGame: {
+            /** Blue Picks */
+            blue_picks: string[];
+            /** Blue Team */
+            blue_team: string;
+            /** Deleted At */
+            deleted_at: number;
+            /** Expires At */
+            expires_at: number;
+            /** Game Number */
+            game_number: number;
+            /** Id */
+            id: number;
+            /** Lost */
+            lost: boolean;
+            /** Red Picks */
+            red_picks: string[];
+            /** Red Team */
+            red_team: string;
+            /** Series */
+            series: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "pass_required" | "number_taken";
         };
         /** DraftHistoryItemSchema */
         DraftHistoryItemSchema: {
@@ -3231,6 +3286,27 @@ export interface components {
             tournament?: components["schemas"]["TournamentRefSchema"] | null;
             /** Winner */
             winner?: ("A" | "B") | null;
+        };
+        /** RestoreGamesRequest */
+        RestoreGamesRequest: {
+            /** Ids */
+            ids: number[];
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "personal" | "team";
+        };
+        /**
+         * RestoreGamesResponse
+         * @description Ids of the games that are back, how many were skipped, and the new session for the personal history.
+         */
+        RestoreGamesResponse: {
+            /** Restored */
+            restored: string[];
+            session?: components["schemas"]["DraftSessionStateSchema"] | null;
+            /** Skipped */
+            skipped: number;
         };
         /** TeamAccount */
         TeamAccount: {
@@ -5317,6 +5393,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftSessionStateSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_deleted_games_draft_session_trash_get: {
+        parameters: {
+            query?: {
+                scope?: "personal" | "team";
+            };
+            header?: {
+                "X-Expected-User"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedGame"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_deleted_games_draft_session_trash_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "user-agent"?: string | null;
+                "X-Client-Build"?: string | null;
+                "X-Expected-User"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreGamesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoreGamesResponse"];
                 };
             };
             /** @description Validation Error */

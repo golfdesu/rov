@@ -221,3 +221,154 @@ def test_an_unwritable_log_folder_does_not_stop_the_site(tmp_path):
     blocked = tmp_path / "file"
     blocked.write_text("", encoding="utf-8")
     assert create_request_logger(blocked / "logs") is None
+
+
+@pytest.fixture
+def paid_site(site, monkeypatch):
+    """Billing is on, as on the live site. Returns a function that gives an account a pass."""
+    monkeypatch.setattr(config, "stripe_secret_key", "sk_test_fixture")
+    monkeypatch.setattr(config, "stripe_webhook_secret", "whsec_fixture")
+    assert config.billing_enabled
+
+    def give_pass(user_id, tier="pro"):
+        with site[0]._connect() as conn:
+            conn.execute(
+                "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, ?, ?)",
+                (user_id, tier, int(time.time()) + DAY),
+            )
+
+    return give_pass
+
+
+def _trash(client, scope="personal"):
+    return client.get(f"/draft/session/trash?scope={scope}").json()
+
+
+def _restore(client, ids, scope="personal"):
+    return client.put("/draft/session/trash", json={"scope": scope, "ids": ids}, headers=BUILD)
+
+
+def _saved_ids(client):
+    return sorted(game["id"] for game in client.get("/draft/session").json()["seriesGames"])
+
+
+def test_free_account_sees_deleted_games_but_restores_only_lost_ones(site, paid_site):
+    database, client, user = site
+    _save(client, [_game(1), _game(2), _game(3)])
+    _save(client, [_game(2), _game(3)], removedGames={"S1-1": "game"})
+    _save(client, [_game(3)])  # no button: a fault lost game 2
+    lost, deleted = _trash(client)
+    assert (lost["game_number"], lost["lost"], lost["status"]) == (2, True, "ready")
+    assert (deleted["game_number"], deleted["lost"], deleted["status"]) == (1, False, "pass_required")
+    for ids in ([deleted["id"]], [lost["id"], deleted["id"]]):
+        refused = _restore(client, ids)
+        assert (refused.status_code, refused.json()["detail"]) == (403, "pass_required")
+    assert _saved_ids(client) == ["S1-3"]
+    assert _restore(client, [lost["id"]]).json()["restored"] == ["S1-2"]
+    assert _saved_ids(client) == ["S1-2", "S1-3"]
+    # A pass bought within the 30 days opens the rest.
+    paid_site(user.id)
+    assert _restore(client, [deleted["id"]]).json()["restored"] == ["S1-1"]
+    assert _trash(client) == []
+
+
+def test_restore_from_trash_returns_the_new_session_and_is_logged(site, paid_site):
+    database, client, user = site
+    paid_site(user.id)
+    _save(client, [_game(1, winner="A"), _game(2)], stepIndex=2)
+    original = client.get("/draft/session").json()["seriesGames"]
+    _save(client, [], stepIndex=2, removedGames={"S1-1": "series", "S1-2": "series"})
+    ids = [game["id"] for game in _trash(client)]
+    result = _restore(client, ids).json()
+    assert result["skipped"] == 0 and result["session"]["stepIndex"] == 2
+    assert sorted(result["session"]["seriesGames"], key=lambda g: g["id"]) == original
+    assert result["session"]["updatedAt"] > _save.version
+    event = database.get_history_events()["items"][0]
+    assert (event["action"], event["cause"], event["actor"], event["device"]) == (
+        "restored",
+        "user",
+        "log_user",
+        "mobile",
+    )
+    assert (event["games_before"], event["games_after"]) == (0, 2)
+    again = _restore(client, ids).json()
+    assert (again["restored"], again["skipped"], again["session"]) == ([], 2, None)
+
+
+def test_restored_game_takes_the_current_names_and_never_doubles_a_number(site, paid_site):
+    database, client, user = site
+    paid_site(user.id)
+    _save(client, [_game(1), _game(2)])
+    _save(client, [_game(2)], removedGames={"S1-1": "game"})
+    _save(client, [_game(2, seriesTitle="Finals"), _game(1, game_id="new-1")])
+    (row,) = _trash(client)
+    assert row["status"] == "number_taken"
+    assert _restore(client, [row["id"]]).json() == {"restored": [], "skipped": 1, "session": None}
+    # Both versions of game 1 are in the trash now; only the one deleted last comes back.
+    _save(client, [_game(2, seriesTitle="Finals")], removedGames={"new-1": "game"})
+    result = _restore(client, [item["id"] for item in _trash(client)]).json()
+    assert (result["restored"], result["skipped"]) == (["new-1"], 1)
+    assert {game["seriesTitle"] for game in result["session"]["seriesGames"]} == {"Finals"}
+
+
+def test_saved_over_and_expired_games_stay_out_of_the_trash(site, paid_site, monkeypatch):
+    database, client, user = site
+    paid_site(user.id)
+    _save(client, [_game(1), _game(2)])
+    _save(client, [_game(1, game_id="again", bluePicks=["Taara"]), _game(2)])
+    assert _trash(client) == []
+    _save(client, [_game(1, game_id="again", bluePicks=["Taara"])], removedGames={"S1-2": "game"})
+    (row,) = _trash(client)
+    with database._connect() as conn:
+        conn.execute("UPDATE deleted_games SET deleted_at = deleted_at - ?", (31 * DAY * 1000,))
+    assert _trash(client) == []
+    assert _restore(client, [row["id"]]).json()["restored"] == []
+
+
+def test_restore_respects_the_free_limit(site, paid_site):
+    database, client, _ = site
+    games = [_game(n) for n in range(1, 8)]
+    _save(client, games)
+    _save(client, games[1:])
+    _save(client, [*games[1:], _game(1, "S2")])
+    (row,) = _trash(client)
+    full = _restore(client, [row["id"]])
+    assert (full.status_code, full.json()["detail"]) == (409, "history_full")
+    assert len(_saved_ids(client)) == 7 and len(_trash(client)) == 1
+
+
+def test_team_trash_follows_the_delete_permissions(site, paid_site):
+    database, client, owner = site
+    paid_site(owner.id, "team_pro")
+    clients = {}
+    for name in ("member_one", "member_two", "outsider"):
+        account = database.register_user(name, "test-password")
+        if name != "outsider":
+            database.invite_team_member(owner.id, account.username)
+            database.respond_to_team_invite(account.id, owner.id, True)
+            number = 1 if name == "member_one" else 2
+            game = DraftSessionStateSchema.model_validate({"seriesGames": [_game(number)]}).model_dump()
+            row_id = database.save_team_game(account.id, owner.id, "team_pro", f"S1-{number}", game["seriesGames"][0])
+            database.delete_team_game(account.id, row_id)
+        clients[name] = TestClient(api.app)
+        clients[name].cookies.set(SESSION_COOKIE_NAME, database.create_session(account.id))
+    rows = _trash(client, "team")
+    assert sorted(row["game_number"] for row in rows) == [1, 2]
+    (own,) = _trash(clients["member_one"], "team")
+    assert own["game_number"] == 1
+    other = next(row["id"] for row in rows if row["game_number"] == 2)
+    assert _restore(clients["member_one"], [other], "team").json()["restored"] == []
+    assert _restore(clients["outsider"], [other], "team").status_code == 403
+    assert clients["outsider"].get("/draft/session/trash?scope=team").status_code == 403
+    assert _restore(clients["outsider"], [other]).json()["restored"] == []
+    assert _restore(clients["member_one"], [own["id"]], "team").json()["restored"] == ["S1-1"]
+    assert _restore(client, [other], "team").json()["restored"] == ["S1-2"]
+    assert sorted(item["author"] for item in database.team_history(owner.id)) == ["member_one", "member_two"]
+    event = database.get_history_events()["items"][0]
+    assert (event["scope"], event["cause"], event["games_before"], event["games_after"]) == ("team", "user", 1, 2)
+
+
+def test_trash_needs_a_signed_in_account(site):
+    anonymous = TestClient(api.app)
+    assert anonymous.get("/draft/session/trash").status_code == 401
+    assert _restore(anonymous, [1]).status_code == 401

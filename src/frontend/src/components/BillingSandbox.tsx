@@ -58,6 +58,7 @@ const tierDetails: Record<Tier, TierDetails> = {
     badgeClass: "border-gold/50 bg-gold/15 text-gold",
     benefits: [
       "ประวัติส่วนตัว 500 เกม",
+      "กู้คืนเกมที่ลบได้ภายใน 30 วัน",
       "Hero Pools ส่วนตัว 50 ชุด",
       "วิเคราะห์ซ้อมทีมจากข้อมูลตัวเอง",
     ],
@@ -116,6 +117,13 @@ const comparisonRows: readonly { feature: string; free: string | null; pro: stri
     pro: "500 เกม",
     duo: "คนละ 500 เกม",
     team_pro: "คนละ 500 เกม",
+  },
+  {
+    feature: "กู้คืนเกมที่ลบ",
+    free: null,
+    pro: "ภายใน 30 วัน",
+    duo: "ภายใน 30 วัน",
+    team_pro: "ภายใน 30 วัน",
   },
   {
     feature: "Hero Pools ส่วนตัว",

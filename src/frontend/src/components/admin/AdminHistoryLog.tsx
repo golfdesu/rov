@@ -16,7 +16,8 @@ const CAUSE: Record<string, string> = {
   "added:copy": "คัดลอกเข้าประวัติทีม",
   "edited:save": "แก้ไขเกม",
   "replaced:save": "บันทึกทับเกมเดิม",
-  "restored:support": "กู้คืนเกม",
+  "restored:support": "ผู้ดูแลกู้คืนให้",
+  "restored:user": "ผู้ใช้กู้คืนเอง",
   "rejected:newer_version": "ไม่รับบันทึก: มีเวอร์ชันใหม่กว่า",
   "rejected:history_full": "ไม่รับบันทึก: ประวัติเต็ม",
 };

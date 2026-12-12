@@ -1,6 +1,7 @@
 import { StableButtonLabel } from "./StableButtonLabel";
 import { formatMatchCount, useLanguage } from "../i18n/language";
 import {
+  ArchiveRestore,
   BookmarkPlus,
   Download,
   History,
@@ -21,7 +22,7 @@ import { loadGameLanes, withGameLanes } from "../api/gameLanes";
 import { assignTeamSeriesTournaments, editTeamHistorySeries, getTeam, renameTeamHistoryTournament, shareTeamGame, teamErrorMessage, teamPath, type Team, type TeamGame } from "../api/team";
 import { MAX_SERIES_GAMES } from "../hooks/useDraft";
 import { parseImportedDraftGames } from "../utils/draftImport";
-import type { Hero, HistorySeriesEdit, RecordedDraftGame, TeamId, TournamentRef } from "../types/draft";
+import type { DraftSessionPayload, Hero, HistorySeriesEdit, RecordedDraftGame, TeamId, TournamentRef } from "../types/draft";
 import { getGameSeriesGroup, getGameSeriesKey, getRecordedTeamNames, listTournaments } from "../utils/draft";
 import type { DraftShareCardData } from "../utils/draftShareCard";
 import { displayName } from "../utils/heroNames";
@@ -33,6 +34,7 @@ import { DraftHistoryExportPicker } from "./history/DraftHistoryExportPicker";
 import { DraftHistoryFooter } from "./history/DraftHistoryFooter";
 import { DraftHistoryOverlays } from "./history/DraftHistoryOverlays";
 import { DraftHistoryPersonalList } from "./history/DraftHistoryPersonalList";
+import { DraftHistoryTrash } from "./history/DraftHistoryTrash";
 import { DraftHistoryTeamList } from "./history/DraftHistoryTeamList";
 import { Modal } from "./Modal";
 import { type HistoryNameEditor } from "./RenameHistoryItemDialog";
@@ -67,6 +69,7 @@ interface DraftHistoryModalProps {
   onDeleteGame: (id: string) => void;
   onDeleteGroup: (groupName: string) => void;
   onClearAllSeries: () => Promise<boolean>;
+  onRestoreGames?: (restoredIds: string[], session: DraftSessionPayload) => void;
   onClose: () => void;
 }
 
@@ -95,6 +98,7 @@ export function DraftHistoryModal({
   onDeleteGame,
   onDeleteGroup,
   onClearAllSeries,
+  onRestoreGames,
   onClose,
 }: DraftHistoryModalProps) {
   const { t, language } = useLanguage();
@@ -127,6 +131,7 @@ export function DraftHistoryModal({
   const [teamBusy, setTeamBusy] = useState(false);
   const [teamError, setTeamError] = useState<string | null>(null);
   const [teamNotice, setTeamNotice] = useState<string | null>(null);
+  const [trashOpen, setTrashOpen] = useState(false);
   const [exportPickerOpen, setExportPickerOpen] = useState(false);
   const [selectedExportGroups, setSelectedExportGroups] = useState<Set<string>>(() => new Set());
   const [exportSearch, setExportSearch] = useState("");
@@ -281,6 +286,15 @@ export function DraftHistoryModal({
     confirmLabel: string;
     onConfirm: () => void;
   } | null>(null);
+  // Guests keep their games on this device only, so nothing can bring a deleted one back.
+  const hasTrash = Boolean(teamHistoryUsername);
+  const trashNote = !hasTrash ? "" : t(
+    showTeamHistory || !onHistoryFullUpgrade
+      ? "กู้คืนได้ภายใน 30 วันที่เมนู จัดการ > ถังขยะ"
+      : "แพ็ก Pro, Duo หรือ Business กู้คืนได้ภายใน 30 วัน",
+  );
+  const confirmDelete = (state: typeof confirmState) =>
+    setConfirmState(state && { ...state, message: `${state.message} ${trashNote}`.trim() });
 
   useEffect(() => {
     if (!teamHistoryUsername) return;
@@ -797,6 +811,17 @@ export function DraftHistoryModal({
                     <StableButtonLabel message={tournaments.length ? "จัดแมตช์เข้าทัวร์นาเมนต์" : "สร้างทัวร์นาเมนต์"} />
                   </button>
                 )}
+                {hasTrash && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { closeManage(); setTrashOpen(true); }}
+                    className={historyMenuItemClass}
+                  >
+                    <ArchiveRestore className="size-3.5 shrink-0" aria-hidden="true" />
+                    <StableButtonLabel message="ถังขยะ" />
+                  </button>
+                )}
                 {!showTeamHistory && (
                   <>
                     <div role="separator" className="my-0.5 border-t border-line" />
@@ -808,9 +833,11 @@ export function DraftHistoryModal({
                       onClick={() => {
                         if (games.length === 0 || hasLockedGames) return;
                         closeManage();
-                        setConfirmState({
+                        confirmDelete({
                           title: t("รีเซ็ตประวัติทั้งแมตช์?"),
-                          message: t("ล้างประวัติแมตช์, Global Ban และกระดานปัจจุบันทั้งหมดเพื่อเริ่มแมตช์ใหม่? (ไม่สามารถย้อนกลับได้)"),
+                          message: t(hasTrash
+                            ? "ล้างประวัติแมตช์, Global Ban และกระดานปัจจุบันทั้งหมดเพื่อเริ่มแมตช์ใหม่?"
+                            : "ล้างประวัติแมตช์, Global Ban และกระดานปัจจุบันทั้งหมดเพื่อเริ่มแมตช์ใหม่? (ไม่สามารถย้อนกลับได้)"),
                           confirmLabel: "ล้างทั้งหมด",
                           onConfirm: async () => {
                             setConfirmState(null);
@@ -1002,7 +1029,7 @@ export function DraftHistoryModal({
           openSeriesEditor={openSeriesEditor}
           onLoadGame={onLoadGame}
           requestClose={requestClose}
-          setConfirmState={setConfirmState}
+          setConfirmState={confirmDelete}
           heroMap={heroMap}
           team={team}
           teamHistoryUsername={teamHistoryUsername}
@@ -1100,7 +1127,7 @@ export function DraftHistoryModal({
             onEditSeries={onEditSeries}
             team={team}
             teamBusy={teamBusy}
-            setConfirmState={setConfirmState}
+            setConfirmState={confirmDelete}
             onDeleteGroup={onDeleteGroup}
             onSetGameWinner={onSetGameWinner}
             onToggleGameLock={onToggleGameLock}
@@ -1146,6 +1173,17 @@ export function DraftHistoryModal({
         seriesShareData={seriesShareData}
         onCloseSeriesShare={() => setSeriesShareData(null)}
       />
+      {trashOpen && (
+        <DraftHistoryTrash
+          scope={showTeamHistory ? "team" : "personal"}
+          heroMap={heroMap}
+          onRestored={(restoredIds, session) => {
+            if (session) onRestoreGames?.(restoredIds, session);
+            else setTeamRevision((value) => value + 1);
+          }}
+          onClose={() => setTrashOpen(false)}
+        />
+      )}
       <DraftHistoryExportPicker
         open={exportPickerOpen}
         exportTitleId={exportTitleId}
