@@ -264,7 +264,7 @@ class LaneForecastMixin:
             lane_counts[lk] = lane_counts.get(lk, 0) + 1
 
         lane_extras: list[int] = []
-        for lk in ALL_LANE_KEYS:
+        for lk in LANE_KEYS:  # a fixed order, unlike the ALL_LANE_KEYS set, which differs per process
             needed_count = min_per_lane - lane_counts.get(lk, 0)
             if needed_count > 0:
                 for cand_i in avail_sorted:

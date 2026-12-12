@@ -103,19 +103,21 @@ ROV/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from src/backend/schemas.py via `npm run gen:api` (do not edit)
 │   │   │   └── billing.ts, team.ts, ranked.ts, heroPools.ts, sampleAnalytics.ts # Endpoint clients
-│   │   ├── hooks/                   # useDraft (board state, /draft/session sync, /predict), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardShortcuts (board keyboard shortcuts), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useHeroCatalog, useDraftTimer, useInbox
+│   │   ├── hooks/                   # useDraft (board state, /predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardShortcuts (board keyboard shortcuts), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useHeroCatalog, useDraftTimer, useInbox
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
 │   │   │   ├── draft.ts             # Pure draftReducer, flex-lane bipartite matcher, Global Ban helpers & payload builder
-│   │   │   ├── draftSession.ts      # Draft imports, session normalization, guest migration and saved snapshots
+│   │   │   ├── draftSession.ts      # Session normalization, guest migration and saved snapshots
+│   │   │   ├── draftImport.ts       # History JSON import parser (loaded with the history window)
+│   │   │   ├── draftSync.ts         # Sync marker, unfinished-board check & three-way merge of saved games
 │   │   │   ├── appStorage.ts        # Guest/account draft storage, announcement state, OAuth error copy & auth sync
 │   │   │   ├── storage.ts           # browserStorage: the only allowed localStorage access (oxlint enforced)
 │   │   │   ├── emptyDefaults.ts     # Frozen EMPTY_LIST / EMPTY_RECORD for optional prop defaults (oxlint no-object-type-as-default-prop)
 │   │   │   ├── scrimStats.ts        # Scrim analytics core (W/L, side, CI, Bayesian hero rates, EWMA form)
 │   │   │   ├── scrimAdvancedStats.ts # Lane pools, draft slots, flex, comps, period diff (mirrored by src/backend/sample_analytics_advanced.py and sample_analytics_period.py)
 │   │   │   ├── scrimInsights.ts     # Rule-based strength/weakness cards for /analytics
-│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession)
+│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync; heroPools.test.ts is in api/)
 │   │   │   ├── telemetry.ts         # Client ID persistence, device detection & batched /telemetry/event emitter
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards & printable scouting report

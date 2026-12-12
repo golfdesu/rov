@@ -1085,3 +1085,24 @@ def test_sample_analytics_order_does_not_change_between_server_starts() -> None:
         for seed in ("1", "2", "3")
     }
     assert len(digests) == 1
+
+
+def test_candidate_order_does_not_change_between_server_starts() -> None:
+    code = (
+        "from src.backend.predictor import RoVDraftPredictor; from tests.golden_scenarios import golden_requests; "
+        "board = dict(golden_requests())['g1000_s9_nola'].model_copy(update={'top_k': 50}); "
+        "print([x.hero_name for x in RoVDraftPredictor().predict(board).recommendations])"
+    )
+    orders = {
+        subprocess.run(
+            [sys.executable, "-c", code],
+            env={**os.environ, "PYTHONHASHSEED": seed},
+            cwd=Path(__file__).parents[1],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        ).stdout
+        for seed in ("1", "2", "3")
+    }
+    assert len(orders) == 1
