@@ -129,6 +129,7 @@ export function DraftBoardView({
     redBans,
     pickLanes,
     displayLanes,
+    shareLanes,
     globalBans,
     setGlobalBans,
     selectGameNumber,
@@ -1127,7 +1128,7 @@ export function DraftBoardView({
       redBans,
       bluePicks,
       redPicks,
-      pickLanes,
+      pickLanes: shareLanes,
       blueWinRate: shareEstimate,
       winnerSide: shareWinnerSide,
       inProgress: !isDraftComplete,
@@ -1137,7 +1138,7 @@ export function DraftBoardView({
       heroMap,
       language,
     }),
-    [bName, blueBans, bluePicks, fromTeamHistory, globalBans, heroMap, isDraftComplete, language, pickLanes, rName, redBans, redPicks, shareEstimate, shareWinnerSide, t],
+    [bName, blueBans, bluePicks, fromTeamHistory, globalBans, heroMap, isDraftComplete, language, shareLanes, rName, redBans, redPicks, shareEstimate, shareWinnerSide, t],
   );
 
   const promptNewMatchAfterGame7 = () => {

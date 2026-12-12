@@ -11,7 +11,7 @@ import type {
   LeagueCode,
   RecordedDraftGame,
 } from "../types/draft";
-import { type DraftAction, type DraftMachineState, normalizeHistoryName } from "../utils/draft";
+import { type DraftAction, type DraftMachineState, laneBoardKey, normalizeHistoryName } from "../utils/draft";
 import {
   initMachineState,
   type LocalDraftSession,
@@ -149,6 +149,7 @@ export function useDraftSessionSync({
           history: hydrated.history,
           blueWinRate: hydrated.blueWinRate,
           winHistory: hydrated.winHistory,
+          shownLanes: session.shownLanes,
         },
       });
       setGlobalBans(session.globalBans);
@@ -273,6 +274,10 @@ export function useDraftSessionSync({
     };
   }, [persistSession, setSyncError]);
 
+  const teamGameLanes =
+    fromTeamHistory && state.loadedLanes?.board === laneBoardKey({ bluePicks, redPicks, pickLanes: activePickLanes })
+      ? state.loadedLanes.lanes
+      : undefined;
   const serializedSyncIdentity = useMemo(() => {
     const syncIdentity = {
       stepIndex,
@@ -287,6 +292,7 @@ export function useDraftSessionSync({
       league,
       globalBans: { ...globalBans, seriesTitle: normalizeHistoryName(globalBans.seriesTitle) },
       fromTeamHistory,
+      shownLanes: teamGameLanes,
       seriesGames,
     };
     return { syncIdentity, syncIdentityKey: JSON.stringify(syncIdentity) };
@@ -303,6 +309,7 @@ export function useDraftSessionSync({
     league,
     globalBans,
     fromTeamHistory,
+    teamGameLanes,
     seriesGames,
   ]);
 

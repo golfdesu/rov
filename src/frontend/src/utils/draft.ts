@@ -123,6 +123,18 @@ export const TIER_STYLE: Record<string, string> = {
 // ---------------------------------------------------------------------------
 // Draft state machine (pure, used by useDraft)
 // ---------------------------------------------------------------------------
+type LaneBoard = Pick<DraftState, "bluePicks" | "redPicks"> & { pickLanes?: Record<string, LaneKey> };
+
+/** Identifies what the lanes of a board depend on: the picks and the lanes set by hand. */
+export function laneBoardKey({ bluePicks, redPicks, pickLanes }: LaneBoard): string {
+  const withLane = (hero: string) => [hero, pickLanes?.[hero] ?? ""];
+  return JSON.stringify([bluePicks.map(withLane), redPicks.map(withLane)]);
+}
+
+export function loadedLanesOf(board: LaneBoard, lanes?: Record<string, LaneKey> | null): DraftMachineState["loadedLanes"] {
+  return lanes ? { board: laneBoardKey(board), lanes } : null;
+}
+
 export interface PredictionState {
   recommendations: HeroRecommendation[];
   blueNextPicks: HeroRecommendation[];
@@ -141,6 +153,8 @@ export interface DraftMachineState extends DraftState {
   autoLanes: Record<string, LaneKey>;
   /** Board the server worked out `autoLanes` for; another board means they are still provisional. */
   autoLanesBoard: string;
+  /** Lanes saved with the game that was opened on the board. They apply until a pick or a manual lane changes. */
+  loadedLanes: { board: string; lanes: Record<string, LaneKey> } | null;
   history: DraftHistoryItem[];
   future?: DraftHistoryItem[];
   prediction: PredictionState;
@@ -169,6 +183,7 @@ export type DraftAction =
         history: DraftHistoryItem[];
         blueWinRate: number;
         winHistory: number[];
+        shownLanes?: Record<string, LaneKey> | null;
       };
     }
   | {
@@ -202,6 +217,7 @@ export const INITIAL_DRAFT_STATE: DraftMachineState = {
   pickLanes: {},
   autoLanes: {},
   autoLanesBoard: "",
+  loadedLanes: null,
   history: [],
   future: [],
   prediction: EMPTY_PREDICTION,
@@ -695,17 +711,20 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
         blueWinRate: Math.round((100 - state.blueWinRate) * 10) / 10,
       };
     }
-    case "hydrate":
+    case "hydrate": {
+      const { shownLanes, ...payload } = action.payload;
       return {
         ...state,
-        ...action.payload,
+        ...payload,
+        loadedLanes: loadedLanesOf(payload, shownLanes),
         autoLanes:
-          state.bluePicks.join() === action.payload.bluePicks.join() && state.redPicks.join() === action.payload.redPicks.join()
+          state.bluePicks.join() === payload.bluePicks.join() && state.redPicks.join() === payload.redPicks.join()
             ? state.autoLanes
             : {},
         future: [],
         prediction: EMPTY_PREDICTION,
       };
+    }
     case "predicted": {
       // Ignore responses for a step the draft has already moved past
       if (action.stepIndex !== state.stepIndex) return state;

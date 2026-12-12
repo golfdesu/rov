@@ -18,6 +18,7 @@ import {
   getRecordedTeamNames,
   INITIAL_DRAFT_STATE,
   LANE_CYCLE,
+  loadedLanesOf,
   MAX_DRAFT_HISTORY,
   normalizeTournament,
   normalizeHistoryName,
@@ -217,6 +218,7 @@ export function normalizeSessionPayload(parsed: Partial<DraftSessionPayload>): D
     league: sanitizeLeague(parsed.league),
     globalBans,
     fromTeamHistory: parsed.fromTeamHistory === true,
+    shownLanes: normalizeShownLanes(parsed.shownLanes, normalizeHeroList(parsed.bluePicks), normalizeHeroList(parsed.redPicks)),
     seriesGames,
     updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : 0,
   };
@@ -313,5 +315,6 @@ export function initMachineState(session: DraftSessionPayload | null): DraftMach
     prediction: EMPTY_PREDICTION,
     blueWinRate: session.blueWinRate ?? DEFAULT_WIN_RATE,
     winHistory: sanitizeWinHistory(session.winHistory),
+    loadedLanes: loadedLanesOf(session, session.shownLanes),
   };
 }

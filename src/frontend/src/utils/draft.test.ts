@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { LaneKey } from "../types/draft";
-import { buildPredictPayload, type DraftMachineState, draftReducer, EMPTY_GLOBAL_BANS, INITIAL_DRAFT_STATE } from "./draft";
+import { buildPredictPayload, type DraftMachineState, draftReducer, EMPTY_GLOBAL_BANS, INITIAL_DRAFT_STATE, laneBoardKey } from "./draft";
 
 const lastRedPick: DraftMachineState = {
   ...INITIAL_DRAFT_STATE,
@@ -47,4 +47,15 @@ test("lanes count as final only for the board the server answered for", () => {
   });
   expect(predicted.autoLanesBoard).toBe("board-17");
   expect(draftReducer(predicted, { type: "lock", hero: "Murad", autoLane: "Jungle" }).autoLanesBoard).toBe("board-17");
+});
+
+test("an opened game keeps its saved lanes until a pick or a manual lane changes", () => {
+  const { stepIndex, bluePicks, redPicks, blueBans, redBans, pickLanes, history, blueWinRate, winHistory } = lastRedPick;
+  const payload = { stepIndex, bluePicks, redPicks, blueBans, redBans, pickLanes, history, blueWinRate, winHistory };
+  const lanes = { Taara: "Jungle" } as const;
+  const opened = draftReducer(INITIAL_DRAFT_STATE, { type: "hydrate", payload: { ...payload, shownLanes: lanes } });
+  expect(opened.loadedLanes).toEqual({ board: laneBoardKey(payload), lanes });
+  expect(laneBoardKey({ ...payload, pickLanes: {} })).not.toBe(opened.loadedLanes!.board);
+  expect(laneBoardKey({ ...payload, redPicks: [...redPicks, "Murad"] })).not.toBe(opened.loadedLanes!.board);
+  expect(draftReducer(opened, { type: "hydrate", payload }).loadedLanes).toBeNull();
 });

@@ -279,6 +279,7 @@ export function useDraftSeriesActions({
           history: reconstructed.history,
           blueWinRate: game.blueWinRate,
           winHistory: [],
+          shownLanes: game.shownLanes,
         },
       });
       const targetGroup = getGameSeriesKey(game);

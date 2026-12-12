@@ -2101,6 +2101,10 @@ export interface components {
             sentVersions?: number[];
             /** Seriesgames */
             seriesGames?: components["schemas"]["ArchivedDraftGameSchema"][];
+            /** Shownlanes */
+            shownLanes?: {
+                [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
+            } | null;
             /**
              * Stepindex
              * @default 0
@@ -2161,6 +2165,10 @@ export interface components {
             redPicks?: string[];
             /** Seriesgames */
             seriesGames?: components["schemas"]["ArchivedDraftGameSchema"][];
+            /** Shownlanes */
+            shownLanes?: {
+                [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
+            } | null;
             /**
              * Stepindex
              * @default 0

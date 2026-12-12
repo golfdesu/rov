@@ -1140,6 +1140,143 @@ def _audit_pick_lanes(browser, base_url: str) -> None:
         assert {hero: shown.get(hero) for hero in red} == red, f"saved lanes differ from the board: {shown}"
 
 
+def _audit_lane_sync(browser, base_url: str) -> None:
+    """One saved game names the same lanes on every device, for teammates, in analytics and on share images."""
+    print("[Lanes] Auditing that a saved game shows the same lanes everywhere...")
+    from src.backend.api import get_user_db
+    from src.backend.db import SESSION_COOKIE_NAME
+
+    short = {"DSL": "DS_Lane", "JGL": "Jungle", "MID": "Mid", "ADL": "Dragon_Lane", "SUP": "Roam"}
+    db = get_user_db()
+    owner = db.register_user("lane_sync_owner", "audit-password")
+    member = db.register_user("lane_sync_member", "audit-password")
+    with db._connect() as conn:
+        conn.execute(
+            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'team_pro', ?)",
+            (owner.id, int(time.time()) + 86400),
+        )
+    db.invite_team_member(owner.id, member.username)
+    db.respond_to_team_invite(member.id, owner.id, True)
+
+    def set_pool(lanes: dict) -> None:
+        db.upsert_hero_pool(
+            owner.id, "personal", "TEAM A", lanes, create_only=False, pool_id=None, base_updated_at=None
+        )
+
+    def lanes_in(text: str) -> str | None:
+        return next((short[word] for word in text.replace("*", " ").split() if word in short), None)
+
+    contexts = []
+
+    def open_page(user):
+        context = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block")
+        contexts.append(context)
+        context.route(
+            "**/*", lambda route: route.continue_() if route.request.url.startswith(base_url) else route.abort()
+        )
+        context.add_init_script(
+            """localStorage.setItem('minidraft_language', 'en');
+            window.cardTexts = [];
+            const fillText = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+                window.cardTexts.push(text);
+                return fillText.call(this, text, ...rest);
+            };"""
+        )
+        context.add_cookies([{"name": SESSION_COOKIE_NAME, "value": db.create_session(user.id), "url": base_url}])
+        page = context.new_page()
+        page.route("**/inbox*", lambda route: route.abort())
+        return context, page
+
+    def board(page) -> dict[str, str | None]:
+        page.wait_for_timeout(2500)
+        lanes = {}
+        for side in ("blue", "red"):
+            for index in range(5):
+                text = page.locator(f"[data-draft-slot='{side}-pick-{index}']:visible").first.inner_text()
+                lanes[text.split("\n")[0]] = lanes_in(text)
+        return lanes
+
+    def analytics(page, source: str) -> dict[str, str | None]:
+        page.goto(f"{base_url}/analytics")
+        page.locator(f"select option[value='{source}']").wait_for(state="attached")
+        page.locator("select").first.select_option(source)
+        page.get_by_text("Hero Table & Meta", exact=True).first.click()
+        page.wait_for_timeout(800)
+        rows = page.locator("table tbody tr").all_inner_texts()
+        return {hero: lanes_in(row) for hero in expected for row in rows if hero in row}
+
+    def card_lane_count(page, open_card) -> int:
+        page.evaluate("window.cardTexts = []")
+        open_card()
+        page.wait_for_timeout(1500)
+        texts = page.evaluate("window.cardTexts")
+        dialog = page.get_by_role("dialog", name="Share Draft Card")
+        dialog.get_by_role("button", name="Close Window").click()
+        # The card is drawn once per preview, so count lanes per drawing.
+        return sum(text in short for text in texts) // max(texts.count("MINI"), 1)
+
+    # Statistics alone put Murad in DSL and Taara in JGL; the Hero Pool turns that around.
+    expected = {
+        "Murad": "Jungle", "Taara": "DS_Lane", "Baldum": "Roam", "Annette": "Mid", "Hayate": "Dragon_Lane",
+        "Florentino": "DS_Lane", "Nakroth": "Jungle", "Liliana": "Mid", "Violet": "Dragon_Lane", "Y'bneth": "Roam",
+    }  # fmt: skip
+    heroes = list(expected)
+    set_pool({"Jungle": ["Murad"]})
+    context, page = open_page(owner)
+    session_url = f"{base_url}/draft/session"
+    session = context.request.get(session_url).json()
+    session.update(
+        stepIndex=18,
+        bluePicks=heroes[:5],
+        redPicks=heroes[5:],
+        blueBans=["Rouie", "Dolia", "Mina", "Marja"],
+        redBans=["Tamyn", "Eland'orr", "Evita", "Zata"],
+        updatedAt=int(time.time() * 1000),
+    )
+    assert context.request.put(session_url, data=session, headers={"Origin": base_url}).ok
+    page.goto(base_url, wait_until="domcontentloaded")
+    assert (shown := board(page)) == expected, f"board: {shown}"
+    page.get_by_role("button", name="Save Game 1").first.click()
+    page.get_by_role("dialog").get_by_role("button", name="Save Game 1").click()
+    page.wait_for_timeout(2000)
+    game = context.request.get(session_url).json()["seriesGames"][0]
+    assert game["shownLanes"] == expected, f"saved game: {game['shownLanes']}"
+    assert (shown := analytics(page, "personal:*")) == expected, f"analytics: {shown}"
+
+    # The saved lanes outlive a Hero Pool change, also on another device.
+    set_pool({"Mid": ["Annette"]})
+    _, other = open_page(owner)
+    plans: list[dict] = []
+    other.on("request", lambda r: plans.append(r.post_data_json) if r.url.endswith("/draft/game-plan") else None)
+    other.goto(base_url, wait_until="domcontentloaded")
+    assert (shown := board(other)) == expected, f"second device after a pool change: {shown}"
+    other.get_by_role("button", name="Game plan", exact=False).first.click()
+    other.wait_for_timeout(1000)
+    assert plans and plans[-1]["pick_lanes"] == expected, f"game plan: {plans}"
+    count = card_lane_count(other, lambda: other.get_by_role("button", name="Share draft card image").first.click())
+    assert count == 10, f"share image from the board names {count} lanes"
+    other.get_by_role("button", name="Match History", exact=True).first.click()
+    count = card_lane_count(
+        other, lambda: other.get_by_role("dialog").get_by_title("Share draft card image").first.click()
+    )
+    assert count == 10, f"share image from history names {count} lanes"
+
+    # A teammate has no Hero Pool, opens the game from team history and reloads.
+    db.save_team_game(owner.id, owner.id, "team_pro", game["id"])
+    _, mate = open_page(member)
+    assert (shown := analytics(mate, "team:*")) == expected, f"teammate analytics: {shown}"
+    mate.goto(base_url, wait_until="domcontentloaded")
+    mate.get_by_role("button", name="Match History", exact=True).first.click()
+    mate.get_by_role("button", name="Team History", exact=True).click()
+    mate.get_by_role("dialog").locator("button:has(svg.lucide-folder-open)").first.click()
+    assert (shown := board(mate)) == expected, f"teammate board: {shown}"
+    mate.reload(wait_until="domcontentloaded")
+    assert (shown := board(mate)) == expected, f"teammate board after a reload: {shown}"
+    for context in contexts:
+        context.close()
+
+
 def main() -> None:
     print("=" * 72)
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
@@ -1168,6 +1305,7 @@ def main() -> None:
                 _audit_ranked_playmat(browser, base_url)
                 _audit_sync_recovery(browser, base_url)
                 _audit_pick_lanes(browser, base_url)
+                _audit_lane_sync(browser, base_url)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
                 page = context.new_page()
 

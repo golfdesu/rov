@@ -152,6 +152,8 @@ export interface DraftSessionPayload {
   league?: LeagueCode;
   globalBans: GlobalBanState;
   fromTeamHistory?: boolean;
+  /** Lanes of the team history game on the board. */
+  shownLanes?: Record<string, LaneKey> | null;
   seriesGames: RecordedDraftGame[];
   updatedAt: number;
 }

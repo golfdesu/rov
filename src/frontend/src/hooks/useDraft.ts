@@ -25,6 +25,7 @@ import {
   getGameSeriesKey,
   getSeriesWinningHeroes,
   heroMainLane,
+  laneBoardKey,
   matchingHeroLane,
   missingLaneKeys,
   normalizePoolLanes,
@@ -162,17 +163,28 @@ export function useDraft(options: UseDraftOptions = {}) {
   const heroMap = useMemo(() => new Map(catalog.heroes.map((h) => [h.name, h])), [catalog.heroes]);
 
   const { autoLanes } = state;
+  const lanesBoard = laneBoardKey({ bluePicks, redPicks, pickLanes: activePickLanes });
+  // An opened game keeps the lanes it was saved with, even if the Hero Pool changed or belongs to a teammate.
+  const openedLanes =
+    currentSavedGame?.shownLanes && laneBoardKey(currentSavedGame) === lanesBoard
+      ? currentSavedGame.shownLanes
+      : state.loadedLanes?.board === lanesBoard
+        ? state.loadedLanes.lanes
+        : undefined;
   /** Lane shown for each pick: the one set by hand, else the one the AI recommended it for. */
-  const displayLanes = useMemo(() => ({ ...autoLanes, ...activePickLanes }), [autoLanes, activePickLanes]);
-  const lanesBoard = JSON.stringify([bluePicks, redPicks, activePickLanes]);
+  const displayLanes = useMemo<Record<string, LaneKey>>(
+    () => ({ ...(openedLanes ?? autoLanes), ...activePickLanes }),
+    [openedLanes, autoLanes, activePickLanes],
+  );
   // Saved with the game, so analytics read the lanes seen here. Left out until the server has placed the last pick.
   const shownLanes = useMemo(() => {
+    if (openedLanes) return displayLanes;
     if (state.autoLanesBoard !== lanesBoard) return undefined;
     const entries = [...bluePicks, ...redPicks].map((hero) => [hero, displayLanes[hero] ?? heroMainLane(heroMap.get(hero))]);
     return entries.length > 0 && entries.every(([, lane]) => lane)
       ? (Object.fromEntries(entries) as Record<string, LaneKey>)
       : undefined;
-  }, [state.autoLanesBoard, lanesBoard, bluePicks, redPicks, displayLanes, heroMap]);
+  }, [openedLanes, state.autoLanesBoard, lanesBoard, bluePicks, redPicks, displayLanes, heroMap]);
   const draftToRecord = useMemo(
     () => ({
       bluePicks, redPicks, blueBans, redBans, blueSideTeam: globalBans.blueSideTeam, pickLanes: activePickLanes, shownLanes,
@@ -549,6 +561,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     redBans,
     pickLanes: activePickLanes,
     displayLanes,
+    shareLanes: shownLanes ?? displayLanes,
     setPickLane,
     globalBans,
     setGlobalBans,

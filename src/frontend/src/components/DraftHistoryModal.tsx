@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { type ChangeEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { deleteJson, getJson } from "../api/client";
+import { loadGameLanes, withGameLanes } from "../api/gameLanes";
 import { assignTeamSeriesTournaments, editTeamHistorySeries, getTeam, renameTeamHistoryTournament, shareTeamGame, teamErrorMessage, teamPath, type Team, type TeamGame } from "../api/team";
 import { MAX_SERIES_GAMES } from "../hooks/useDraft";
 import { parseImportedDraftGames } from "../utils/draftImport";
@@ -196,7 +197,7 @@ export function DraftHistoryModal({
       redBans: game.redBans,
       bluePicks: game.bluePicks,
       redPicks: game.redPicks,
-      pickLanes: game.pickLanes,
+      pickLanes: withGameLanes([game])[0]!.pickLanes,
       blueWinRate: null,
       gameLabel: t("เกม {0}", game.gameNumber),
       contextLabel: contextParts.join(" · "),
@@ -206,6 +207,15 @@ export function DraftHistoryModal({
       heroMap,
       language,
     });
+    // Games saved without lanes get them from the server a moment later; without a reply the card stays as it is.
+    loadGameLanes([game], new AbortController().signal).then(
+      (loaded) => {
+        if (!loaded) return;
+        const { pickLanes } = withGameLanes([game])[0]!;
+        setShareCardData((card) => (card?.bluePicks === game.bluePicks ? { ...card, pickLanes } : card));
+      },
+      () => {},
+    );
   }
   const showTeamHistory = team !== null && destination === "team";
   const uploaders = useMemo(() => {

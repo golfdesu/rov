@@ -625,6 +625,8 @@ class DraftSessionStateSchema(BaseModel):
     league: Literal["RPL", "AOG", "GCS", "INTL", "APL", "AIC", "GLOBAL"] = "GLOBAL"
     globalBans: GlobalBanStateSchema = Field(default_factory=GlobalBanStateSchema)
     fromTeamHistory: bool = False
+    # Lanes of the team history game on the board, so a reload or another device shows the same ones.
+    shownLanes: PickLaneAssignments | None = None
     seriesGames: list[ArchivedDraftGameSchema] = Field(default_factory=list, max_length=500)
     updatedAt: int = Field(
         default=0,
