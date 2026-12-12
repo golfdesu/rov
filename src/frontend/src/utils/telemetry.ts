@@ -100,6 +100,15 @@ export function trackTelemetryEvent(metric: TelemetryMetricKey, delta = 1): void
   }
 }
 
+// Events queued just before the tab closes or goes to the background would miss the 2 s timer. Phones often
+// end a background tab without `pagehide`, so `visibilitychange` covers that case.
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => void flushTelemetryQueue());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") void flushTelemetryQueue();
+  });
+}
+
 export function aiAdoptionMetricForRank(rank: number | undefined): TelemetryMetricKey {
   if (rank === 1) return "ai_adopt_top1";
   if (rank !== undefined && rank >= 2 && rank <= 5) return "ai_adopt_top2_5";

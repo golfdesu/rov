@@ -289,6 +289,12 @@ def checkout_session(
             params,
             {"idempotency_key": f"minidraft-{mode_prefix}-{order['id']}"},
         )
+    except stripe.IdempotencyError:
+        # An earlier attempt reached Stripe but its reply was lost, and the parameters (expires_at) have changed
+        # since, so this key can never succeed. Nobody received that session's URL: close the order so the next
+        # attempt starts a new one.
+        db.close_uncreated_billing_order(order["id"])
+        raise
     except stripe.InvalidRequestError as error:
         if error.code != "idempotency_key_in_use":
             db.close_uncreated_billing_order(order["id"])

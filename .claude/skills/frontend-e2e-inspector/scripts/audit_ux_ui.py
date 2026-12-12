@@ -814,6 +814,152 @@ def _audit_ranked_playmat(browser, base_url: str) -> None:
             assert not errors, errors
 
 
+def _audit_sync_recovery(browser, base_url: str) -> None:
+    """Edits made while the network or a save fails must still reach the account."""
+    print("[Sync] Auditing offline comfort-pool edits, undo during a save, and telemetry on page exit...")
+
+    def open_context(username: str | None = None):
+        context = browser.new_context(
+            viewport={"width": 1280, "height": 800}, service_workers="block", reduced_motion="reduce"
+        )
+        context.route(
+            "**/*", lambda route: route.continue_() if route.request.url.startswith(base_url) else route.abort()
+        )
+        context.add_init_script("localStorage.setItem('minidraft_language', 'en')")
+        if username:
+            created = context.request.post(
+                f"{base_url}/auth/register",
+                data={"username": username, "password": "audit-pass-123"},
+                headers={"Origin": base_url},
+            )
+            assert created.status == 201, created.text()
+        return context
+
+    def wait_until(page, check, message: str) -> None:
+        for _ in range(50):
+            if check():
+                return
+            page.wait_for_timeout(200)
+        raise AssertionError(message)
+
+    # 1. A position changed while offline survives a reload and is saved once the network is back.
+    pool_url = f"{base_url}/draft/ranked-pool"
+    with open_context("sync_rank") as context:
+
+        def server_pool() -> dict:
+            return context.request.get(pool_url).json()
+
+        def save_from_another_device(position: str) -> None:
+            saved = context.request.put(
+                pool_url,
+                data={
+                    "position": position,
+                    "mode": "boost",
+                    "lanes": {},
+                    "base_updated_at": server_pool()["updated_at"],
+                },
+                headers={"Origin": base_url},
+            )
+            assert saved.ok, saved.text()
+
+        save_from_another_device("DS_Lane")
+        page = context.new_page()
+        # Announcements are fetched per account; keep their popup from covering the board.
+        page.route("**/inbox*", lambda route: route.abort())
+
+        def lose_saves(route) -> None:
+            if route.request.method == "PUT":
+                route.abort("connectionfailed")
+            else:
+                route.continue_()
+
+        def open_rank() -> None:
+            with page.expect_response(lambda r: r.url == pool_url and r.request.method == "GET"):
+                page.goto(f"{base_url}/rank", wait_until="domcontentloaded")
+
+        def edit_position_offline(index: int):
+            with page.expect_event("requestfailed", lambda r: r.url == pool_url and r.method == "PUT"):
+                positions.nth(index).click()
+
+        positions = page.get_by_role("group", name="Your position").get_by_role("button")
+        open_rank()
+        expect(positions.nth(0)).to_have_attribute("aria-pressed", "true")
+        page.route("**/draft/ranked-pool", lose_saves)
+        edit_position_offline(2)
+        page.unroute("**/draft/ranked-pool")
+        page.evaluate("window.dispatchEvent(new Event('online'))")
+        wait_until(page, lambda: server_pool()["position"] == "Mid", "an edit lost offline was not retried")
+
+        page.route("**/draft/ranked-pool", lose_saves)
+        edit_position_offline(1)
+        page.unroute("**/draft/ranked-pool")
+        open_rank()
+        expect(positions.nth(1)).to_have_attribute("aria-pressed", "true")
+        wait_until(page, lambda: server_pool()["position"] == "Jungle", "an unsaved edit was lost after a reload")
+
+        # Another device saved in the meantime: its pool still wins over the older unsaved edit.
+        page.route("**/draft/ranked-pool", lose_saves)
+        edit_position_offline(2)
+        save_from_another_device("Roam")
+        page.unroute("**/draft/ranked-pool")
+        open_rank()
+        expect(positions.nth(4)).to_have_attribute("aria-pressed", "true")
+        page.wait_for_timeout(1000)
+        assert server_pool()["position"] == "Roam", "an old unsaved edit overwrote a newer pool"
+
+    # 2. Undo while the previous save is still in flight: the server must end up with the undone board.
+    with open_context("sync_draft") as context:
+
+        def server_bans() -> int:
+            session = context.request.get(f"{base_url}/draft/session").json()
+            return len(session["blueBans"]) + len(session["redBans"])
+
+        page = context.new_page()
+        page.route("**/inbox*", lambda route: route.abort())
+        with page.expect_response("**/predict"):
+            page.goto(base_url, wait_until="domcontentloaded")
+        page.wait_for_timeout(500)
+        for _ in range(3):
+            if page.get_by_role("dialog").count():
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(300)
+        page.keyboard.press("Enter")
+        wait_until(page, lambda: server_bans() == 1, "the first ban was not saved")
+        page.wait_for_timeout(500)
+        held = []
+
+        def apply_but_hold_reply(route) -> None:
+            if route.request.method == "PUT" and not held:
+                held.append(route)
+                route.fetch()
+            else:
+                route.continue_()
+
+        page.route("**/draft/session", apply_but_hold_reply)
+        page.keyboard.press("Enter")
+        wait_until(page, lambda: server_bans() == 2, "the second ban was not saved")
+        page.keyboard.press("Control+z")
+        wait_until(page, lambda: server_bans() == 1, "undo during a save left the undone ban on the server")
+
+    # 3. Events queued just before leaving the page are still sent. Playwright does not report requests made
+    # while a page unloads, so count what the server stored. No other check in this file opens /practice first.
+    from src.backend.api import get_user_db
+
+    def practice_visits() -> int:
+        with get_user_db()._connect() as conn:
+            row = conn.execute("SELECT SUM(count) FROM site_events_daily WHERE metric_key = 'tab_practice'").fetchone()
+        return row[0] or 0
+
+    with open_context() as context:
+        context.add_init_script("localStorage.setItem('minidraft_guest_entered_v1', '1')")
+        page = context.new_page()
+        before = practice_visits()
+        page.goto(f"{base_url}/practice", wait_until="domcontentloaded")
+        page.get_by_role("radio", name="Bo5", exact=True).wait_for()
+        page.goto("about:blank")
+        wait_until(page, lambda: practice_visits() > before, "queued telemetry was lost on page exit")
+
+
 def main() -> None:
     print("=" * 72)
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
@@ -840,6 +986,7 @@ def main() -> None:
             with sync_playwright() as p:
                 browser = p.chromium.launch()
                 _audit_ranked_playmat(browser, base_url)
+                _audit_sync_recovery(browser, base_url)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
                 page = context.new_page()
 

@@ -106,6 +106,11 @@ def _oauth_secret_for(provider: str) -> str:
     return config.discord_client_secret if provider == "discord" else config.google_client_secret
 
 
+def _matches_secret(expected: str, received: str) -> bool:
+    # Compare bytes: compare_digest raises TypeError on a non-ASCII str, and `received` comes from the request.
+    return hmac.compare_digest(expected.encode("utf-8"), received.encode("utf-8", "surrogatepass"))
+
+
 def _sign_oauth_state(provider: str, payload: dict[str, object]) -> str:
     raw = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
     b64 = base64.urlsafe_b64encode(raw).decode("ascii")
@@ -119,8 +124,8 @@ def _verify_oauth_state(provider: str, token: str | None) -> dict[str, object] |
         return None
     b64, _, sig = token.partition(".")
     secret = _oauth_secret_for(provider).encode("utf-8")
-    expected = hmac.new(secret, b64.encode("ascii"), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(sig, expected):
+    expected = hmac.new(secret, b64.encode("utf-8", "surrogatepass"), hashlib.sha256).hexdigest()
+    if not _matches_secret(expected, sig):
         return None
     try:
         padded = b64 + "=" * (-len(b64) % 4)
@@ -414,7 +419,7 @@ def auth_google_callback(
         return _oauth_error_redirect(request, "google", "rate_limited")
 
     stored = _verify_oauth_state("google", oauth_cookie)
-    if not stored or not code or not state or not hmac.compare_digest(str(stored.get("state") or ""), state):
+    if not stored or not code or not state or not _matches_secret(str(stored.get("state") or ""), state):
         return _oauth_error_redirect(request, "google", "invalid_state")
 
     verifier = str(stored.get("verifier") or "")
@@ -496,7 +501,7 @@ def auth_discord_callback(
         return _oauth_error_redirect(request, "discord", "rate_limited")
 
     stored = _verify_oauth_state("discord", oauth_cookie)
-    if not stored or not code or not state or not hmac.compare_digest(str(stored.get("state") or ""), state):
+    if not stored or not code or not state or not _matches_secret(str(stored.get("state") or ""), state):
         return _oauth_error_redirect(request, "discord", "discord_invalid_state")
 
     verifier = str(stored.get("verifier") or "")

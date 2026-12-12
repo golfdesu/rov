@@ -793,3 +793,71 @@ def test_telemetry_events_from_admins_and_their_browsers_are_dropped(tmp_path: P
         row = conn.execute("SELECT SUM(count) FROM site_events_daily WHERE metric_key = 'rank_game_started'").fetchone()
     assert row[0] == 1  # only the guest browser's event is counted
     api._admin_client_cache.clear()
+
+
+def test_checkout_retry_after_a_lost_stripe_reply_starts_a_new_order(tmp_path: Path, monkeypatch) -> None:
+    """A late retry changes `expires_at`, so Stripe refuses the old key for good: the order must not stay stuck."""
+    from types import SimpleNamespace
+
+    import stripe
+
+    from src.backend import billing
+
+    db = UserDatabase(tmp_path / "checkout_retry.db")
+    user_id = _create_user(db, "late_payer")
+    params_by_key: dict[str, dict] = {}
+
+    class Sessions:
+        replies_lost = 1
+
+        def create(self, params, options):
+            key = options["idempotency_key"]
+            if params_by_key.setdefault(key, params) != params:
+                raise stripe.IdempotencyError("Keys can only be used with the same parameters", http_status=400)
+            if self.replies_lost:
+                self.replies_lost -= 1
+                raise stripe.APIConnectionError("reply lost")
+            return SimpleNamespace(id="cs_test_new", status="open")
+
+    client = SimpleNamespace(v1=SimpleNamespace(checkout=SimpleNamespace(sessions=Sessions())))
+    started = int(time.time())
+
+    def attempt(minutes: int):
+        monkeypatch.setattr(billing, "time", SimpleNamespace(time=lambda: started + minutes * 60))
+        order = db.reserve_billing_order(user_id, "pro", 30, 5900, "http://localhost:3000")
+        return order["id"], lambda: billing.checkout_session(client, db, order)
+
+    first_id, checkout = attempt(0)
+    with pytest.raises(stripe.APIConnectionError):
+        checkout()
+    retry_id, checkout = attempt(40)
+    assert retry_id == first_id  # a lost reply keeps the order, so a quick retry reuses the same session
+    with pytest.raises(stripe.IdempotencyError):
+        checkout()
+    assert db.get_billing_order(user_id, first_id)["status"] == "closed"
+    new_id, checkout = attempt(41)
+    assert new_id != first_id
+    assert checkout().id == "cs_test_new"
+
+
+@pytest.mark.parametrize("provider", ["google", "discord"])
+def test_oauth_callback_rejects_non_ascii_state_and_cookie_without_a_server_error(monkeypatch, provider: str) -> None:
+    from fastapi.testclient import TestClient
+
+    import src.backend.api as api
+    from src.backend.routes.auth import _sign_oauth_state
+
+    for name in ("google", "discord"):
+        monkeypatch.setattr(api.config, f"{name}_client_id", "fixture-client-id")
+        monkeypatch.setattr(api.config, f"{name}_client_secret", "fixture-client-secret")
+    signed = _sign_oauth_state(provider, {"provider": provider, "state": "abc", "exp": int(time.time()) + 600})
+    for cookie, state in ((signed, "\u00e9"), ("abc.\u00e9", "abc"), ("\u00e9.abc", "abc")):
+        client = TestClient(api.app, base_url="http://localhost:8000", raise_server_exceptions=False)
+        response = client.get(
+            f"/auth/{provider}/callback",
+            params={"code": "x", "state": state},
+            headers={"Cookie": f"{api._OAUTH_STATE_COOKIE_NAME}={cookie}".encode()},
+            follow_redirects=False,
+        )
+        assert response.status_code == 302
+        assert "invalid_state" in response.headers["location"]

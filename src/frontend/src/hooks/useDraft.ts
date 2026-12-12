@@ -428,6 +428,8 @@ export function useDraft(options: UseDraftOptions = {}) {
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => {
       if (clearingSessionRef.current) return;
+      // The server may apply this save even if a later change aborts it, so an undo back to the previous snapshot must save again.
+      lastSyncedSnapshotKeyRef.current = null;
       const save = putJson<DraftSessionPayload>("/draft/session", payload, ctrl.signal);
       const settled: Promise<void> = save.then(
         () => undefined,

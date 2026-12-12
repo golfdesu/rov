@@ -2,8 +2,8 @@ import { browserStorage } from "../utils/storage";
 import { EyeOff, Lock, Plus, RotateCcw, Users, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ApiError } from "../api/client";
-import { getRankedPool, predictRanked, type RankedPoolMode, type RankedPoolPayload, type RankedPrediction, type RankedReason, type RankedRecommendation, saveRankedPool } from "../api/ranked";
+import { predictRanked, type RankedPoolMode, type RankedPoolPayload, type RankedPrediction, type RankedReason, type RankedRecommendation } from "../api/ranked";
+import { type RankPreferences, useRankedPoolSync } from "../hooks/useRankedPoolSync";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
@@ -20,15 +20,7 @@ import { RankedCardInspect, type RankInspection } from "./RankedCardInspect";
 import { REASONS } from "./rankedReasons";
 
 const MAX_HIDDEN = 40;
-// Mirrors FREE_RANK_HIDE_ALLOWANCE in src/api.py: free hides that still promote the next pick.
-const POOL_LOAD_TIMEOUT_MS = 8000;
-
-function staleRankedPool(error: unknown): RankedPoolPayload | null {
-  if (!(error instanceof ApiError) || error.status !== 409) return null;
-  const detail = error.detail as { code?: string; current?: RankedPoolPayload } | null;
-  return detail?.code === "stale_ranked_pool" && detail.current ? detail.current : null;
-}
-
+// Mirrors FREE_RANK_HIDE_ALLOWANCE in src/backend/api.py: free hides that still promote the next pick.
 const FREE_HIDE_ALLOWANCE = 2;
 const MAX_RANK_PREDICT_CACHE = 64;
 const rankPredictCache = new Map<string, RankedPrediction>();
@@ -139,12 +131,6 @@ const REASON_DIVIDERS: Partial<Record<RankedReason, string>> = {
   anti_cc: "border-good/45",
   combo_ally: "border-blue/50",
 };
-
-interface RankPreferences {
-  position: LaneKey;
-  mode: RankedPoolMode;
-  localPools: Partial<Record<LaneKey, string[]>>;
-}
 
 type DraftSide = "enemy" | "ally";
 type LaneSlots = Partial<Record<LaneKey, string>>;
@@ -281,11 +267,6 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
   const [upgradeToastKey, setUpgradeToastKey] = useState(0);
   const [showUpgradeToast, setShowUpgradeToast] = useState(false);
   const pickerOpenedAt = useRef<number | null>(null);
-  const [serverReady, setServerReady] = useState(false);
-  const dirtyRef = useRef(false);
-  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const remoteVersionRef = useRef(0);
-  const poolLoading = signedIn && !serverReady;
   const [cardPaths, setCardPaths] = useState<Readonly<Record<string, string>>>({});
   const [attempt, setAttempt] = useState(0);
   const nextActionId = useRef(0);
@@ -300,11 +281,6 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
   const context = JSON.stringify([position, enemyEntries, allyEntries, mode, pool, isPaid]);
   const request = JSON.stringify([context, hidden, attempt]);
   const activePicker = isDesktop ? desktopTarget : picker;
-
-  const updateUserPreferences = useCallback((updater: (previous: RankPreferences) => RankPreferences) => {
-    dirtyRef.current = true;
-    setPreferences(updater);
-  }, []);
 
   useEffect(() => {
     if (!isDesktop) return;
@@ -323,112 +299,34 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
     }
   }, [preferences, scope]);
 
-  // Applies a pool loaded from the account (initial load, tab refocus, or a rejected stale save).
-  const applyRemotePoolRef = useRef<(remote: RankedPoolPayload) => void>(() => undefined);
-  useEffect(() => {
-    applyRemotePoolRef.current = (remote) => {
-      remoteVersionRef.current = remote.updated_at ?? 0;
-      if ((remote.updated_at ?? 0) <= 0) return;
-      const cleanRemotePools = Object.fromEntries(LANE_CYCLE.flatMap((lane) => {
-        const values = remote.lanes?.[lane];
-        return Array.isArray(values) && values.length > 0 ? [[lane, [...new Set(values)].slice(0, RANK_POOL_LANE_LIMIT)]] : [];
-      }));
-      const nextPos = LANE_CYCLE.includes(remote.position) ? remote.position : DEFAULT_RANK_POSITION;
-      const nextMode = remote.mode === "only" || remote.mode === "off" ? remote.mode : "boost";
-      const samePools = JSON.stringify(cleanRemotePools) === JSON.stringify(localPools);
-      if (nextPos === position && nextMode === mode && samePools) return;
-      // A changed pool loaded from the account starts an automatic prediction.
-      if (nextPos !== position || nextMode !== mode ||
-        JSON.stringify(cleanRemotePools[nextPos] ?? NO_HEROES) !== JSON.stringify(selectedPool)) {
-        setRankAction(null);
-      }
-      if (nextPos !== position) {
-        setDraft((previous) => previous.ally[nextPos]
-          ? { ...previous, ally: { ...previous.ally, [position]: previous.ally[nextPos], [nextPos]: undefined } }
-          : previous);
-        setDesktopTarget((target) => target.side === "ally" && target.lane === nextPos ? { side: "ally", lane: position } : target);
-      }
-      setPreferences({ position: nextPos, mode: nextMode, localPools: cleanRemotePools });
-    };
-  });
-
-  useEffect(() => {
-    if (!signedIn) {
-      setServerReady(false);
-      dirtyRef.current = false;
-      remoteVersionRef.current = 0;
-      return;
+  // Shows a pool loaded from the account (initial load, tab refocus, or a rejected stale save).
+  function applyRemotePool(remote: RankedPoolPayload) {
+    const cleanRemotePools = Object.fromEntries(LANE_CYCLE.flatMap((lane) => {
+      const values = remote.lanes?.[lane];
+      return Array.isArray(values) && values.length > 0 ? [[lane, [...new Set(values)].slice(0, RANK_POOL_LANE_LIMIT)]] : [];
+    }));
+    const nextPos = LANE_CYCLE.includes(remote.position) ? remote.position : DEFAULT_RANK_POSITION;
+    const nextMode = remote.mode === "only" || remote.mode === "off" ? remote.mode : "boost";
+    const samePools = JSON.stringify(cleanRemotePools) === JSON.stringify(localPools);
+    if (nextPos === position && nextMode === mode && samePools) return;
+    // A changed pool loaded from the account starts an automatic prediction.
+    if (nextPos !== position || nextMode !== mode ||
+      JSON.stringify(cleanRemotePools[nextPos] ?? NO_HEROES) !== JSON.stringify(selectedPool)) {
+      setRankAction(null);
     }
-    const controller = new AbortController();
-    let timedOut = false;
-    // A hanging request must not keep the comfort-pick editor disabled.
-    const timeout = window.setTimeout(() => { timedOut = true; controller.abort(); }, POOL_LOAD_TIMEOUT_MS);
-    setServerReady(false);
-    void getRankedPool(controller.signal).then((remote) => {
-      if (controller.signal.aborted) return;
-      if (!dirtyRef.current && (remote.updated_at ?? 0) > 0) {
-        applyRemotePoolRef.current(remote);
-      } else {
-        remoteVersionRef.current = remote.updated_at ?? 0;
-        if ((remote.updated_at ?? 0) === 0 && Object.values(preferences.localPools).some((arr) => (arr?.length ?? 0) > 0)) {
-          dirtyRef.current = true;
-        }
-      }
-      setServerReady(true);
-    }).catch(() => {
-      if (!controller.signal.aborted || timedOut) setServerReady(true);
-    }).finally(() => window.clearTimeout(timeout));
-    return () => { window.clearTimeout(timeout); controller.abort(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hydrate once per signed-in session mount
-  }, [signedIn]);
-
-  useEffect(() => {
-    if (!signedIn || !serverReady) return;
-    // Another tab or device may have changed the pool while this one was hidden.
-    let controller: AbortController | null = null;
-    const refresh = () => {
-      if (document.visibilityState !== "visible" || dirtyRef.current) return;
-      controller?.abort();
-      const current = new AbortController();
-      controller = current;
-      void getRankedPool(current.signal).then((remote) => {
-        if (current.signal.aborted || dirtyRef.current) return;
-        if ((remote.updated_at ?? 0) > remoteVersionRef.current) applyRemotePoolRef.current(remote);
-      }).catch(() => undefined);
-    };
-    document.addEventListener("visibilitychange", refresh);
-    return () => { document.removeEventListener("visibilitychange", refresh); controller?.abort(); };
-  }, [signedIn, serverReady]);
-
-  useEffect(() => {
-    if (!signedIn || !serverReady || !dirtyRef.current) return;
-    const timer = window.setTimeout(() => {
-      dirtyRef.current = false;
-      const payload = {
-        position: preferences.position,
-        mode: preferences.mode,
-        lanes: preferences.localPools,
-      };
-      saveQueueRef.current = saveQueueRef.current
-        .then(() => saveRankedPool({ ...payload, base_updated_at: remoteVersionRef.current || undefined }))
-        .then((saved) => { remoteVersionRef.current = saved.updated_at ?? remoteVersionRef.current; })
-        .catch((error: unknown) => {
-          // A newer pool was saved elsewhere: adopt it instead of overwriting it.
-          const current = staleRankedPool(error);
-          if (!current) return;
-          if (!dirtyRef.current) {
-            applyRemotePoolRef.current(current);
-          } else {
-            // The user kept editing while this save was in flight: their newer edit is queued, so base it on
-            // the server's current version instead of the stale one, or it would also be rejected and then
-            // replaced by the server copy.
-            remoteVersionRef.current = current.updated_at ?? remoteVersionRef.current;
-          }
-          // Otherwise keep the local comfort pool working offline or on transient errors.
-        });
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [signedIn, serverReady, preferences]);
+    if (nextPos !== position) {
+      setDraft((previous) => previous.ally[nextPos]
+        ? { ...previous, ally: { ...previous.ally, [position]: previous.ally[nextPos], [nextPos]: undefined } }
+        : previous);
+      setDesktopTarget((target) => target.side === "ally" && target.lane === nextPos ? { side: "ally", lane: position } : target);
+    }
+    setPreferences({ position: nextPos, mode: nextMode, localPools: cleanRemotePools });
+  }
+  const { poolLoading, markEdited } = useRankedPoolSync({ scope, signedIn, preferences, onRemotePool: applyRemotePool });
+  const updateUserPreferences = useCallback((updater: (previous: RankPreferences) => RankPreferences) => {
+    markEdited();
+    setPreferences(updater);
+  }, [markEdited]);
 
   useEffect(() => {
     if (!showUpgradeToast || upgradeToastKey === 0) return;
