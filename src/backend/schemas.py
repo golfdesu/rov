@@ -293,6 +293,10 @@ class DraftStateRequest(BaseModel):
         default_factory=dict,
         description="Optional acting team's 5-lane Hero Pool mapping so flex picks match the team's assigned lanes",
     )
+    enemy_pool_lanes: dict[LaneKey, Annotated[list[HeroStr], Field(max_length=130)]] = Field(
+        default_factory=dict,
+        description="Optional opponent's 5-lane Hero Pool mapping; only used for the lanes shown on their picks",
+    )
 
     @model_validator(mode="after")
     def validate_no_duplicate_or_overlapping_heroes(self) -> "DraftStateRequest":
@@ -376,6 +380,14 @@ class DraftPredictionResponse(BaseModel):
     phase: int
     missing_ally_lanes: list[str]
     recommendations: list[HeroRecommendation]
+    blue_pick_lanes: dict[str, LaneKey] = Field(
+        default_factory=dict,
+        description="Lane of each Blue pick: the one its recommendation named, or the manual override",
+    )
+    red_pick_lanes: dict[str, LaneKey] = Field(
+        default_factory=dict,
+        description="Lane of each Red pick: the one its recommendation named, or the manual override",
+    )
     blue_next_picks: list[HeroRecommendation] = Field(
         default_factory=list,
         description="Predicted next up to 2 picks for Blue side (ghost slot forecast)",

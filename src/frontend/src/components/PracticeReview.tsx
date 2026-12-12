@@ -222,9 +222,9 @@ export function PracticeReview({
             const hero = stepHeroes[step.step];
             if (!hero) return null;
             const heroObj = draft.heroMap.get(hero);
-            const lane = heroObj
+            const lane = draft.displayLanes[hero] ?? (heroObj
               ? laneKey(heroObj.main_pro_lane && heroObj.main_pro_lane !== "Unpicked" ? heroObj.main_pro_lane : heroObj.lane)
-              : "";
+              : "");
             const reply = CANONICAL_DRAFT_STEPS.slice(step.step + 1).find((later) => later.side !== playerSide);
             const replyHero = reply ? stepHeroes[reply.step] : null;
             return (

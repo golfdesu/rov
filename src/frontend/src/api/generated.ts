@@ -1991,6 +1991,13 @@ export interface components {
              * @description Predicted next up to 2 picks for Blue side (ghost slot forecast)
              */
             blue_next_picks?: components["schemas"]["HeroRecommendation"][];
+            /**
+             * Blue Pick Lanes
+             * @description Lane of each Blue pick: the one its recommendation named, or the manual override
+             */
+            blue_pick_lanes?: {
+                [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
+            };
             /** Missing Ally Lanes */
             missing_ally_lanes: string[];
             /**
@@ -2012,6 +2019,13 @@ export interface components {
              * @description Predicted next up to 2 picks for Red side (ghost slot forecast)
              */
             red_next_picks?: components["schemas"]["HeroRecommendation"][];
+            /**
+             * Red Pick Lanes
+             * @description Lane of each Red pick: the one its recommendation named, or the manual override
+             */
+            red_pick_lanes?: {
+                [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
+            };
             /**
              * Side
              * @enum {string}
@@ -2200,6 +2214,13 @@ export interface components {
              * @description Optional opponent's Hero Pool for target-ban prioritization
              */
             enemy_pool?: string[];
+            /**
+             * Enemy Pool Lanes
+             * @description Optional opponent's 5-lane Hero Pool mapping; only used for the lanes shown on their picks
+             */
+            enemy_pool_lanes?: {
+                [key: string]: string[];
+            };
             /**
              * Global Bans
              * @description Heroes unavailable due to Global Ban Pick rule from previous games in the series

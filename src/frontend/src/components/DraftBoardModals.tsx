@@ -192,6 +192,7 @@ export function DraftBoardModals({
     personalHistoryLimit,
     currentDraftSnapshot,
     pickLanes,
+    displayLanes,
     bluePicks,
     redPicks,
   } = draft;
@@ -351,6 +352,7 @@ export function DraftBoardModals({
             teamName={activeSlotEditor.slot.side === "blue" ? bName : rName}
             hero={heroMap.get(editingHero)}
             currentLane={pickLanes[editingHero]}
+            autoLane={pickLanes[editingHero] ? undefined : displayLanes[editingHero]}
             lockedByLane={Object.fromEntries(
               (activeSlotEditor.slot.side === "blue" ? bluePicks : redPicks)
                 .filter((h) => h !== editingHero && pickLanes[h])

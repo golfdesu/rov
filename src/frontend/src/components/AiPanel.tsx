@@ -29,7 +29,8 @@ interface AiPanelProps {
   blueWinRate: number;
   winHistory: number[];
   allowLock?: boolean;
-  onLockHero: (name: string) => void;
+  /** `filteredLane` is set when the card was picked under a lane filter. */
+  onLockHero: (name: string, filteredLane?: LaneKey) => void;
   variant?: "full" | "ribbon";
   allyPoolName?: string;
   allyPoolHeroes?: Set<string>;
@@ -85,6 +86,7 @@ export const AiPanel = memo(function AiPanel({
     lane: "ALL",
   });
   const selectedLane = laneFilterState.step === currentStep?.step ? laneFilterState.lane : "ALL";
+  const filteredLane = selectedLane === "ALL" ? undefined : selectedLane;
   const toggleLane = (key: LaneFilter) => {
     setLaneFilterState((prev) => {
       const current = prev.step === currentStep?.step ? prev.lane : "ALL";
@@ -128,11 +130,11 @@ export const AiPanel = memo(function AiPanel({
       });
     }
     const nextShown = filteredRecs.slice(0, 5).map((rec, index) => {
-      const neededLane = rankByMissingLane
+      const neededLane = !isBan && missing.size > 0
         ? matchingHeroLane(rec.hero_name, rec.primary_lane, missing, effectivePickPoolLanes, rec.flex_lanes)
         : undefined;
       const lane = selectedLane === "ALL" ? neededLane ?? laneKey(rec.primary_lane) : selectedLane;
-      return { rec: { ...rec, rank: index + 1 }, lane, fillsLane: lane === neededLane };
+      return { rec: { ...rec, rank: index + 1 }, lane, fillsLane: rankByMissingLane && lane === neededLane };
     });
     return {
       shown: nextShown,
@@ -216,7 +218,7 @@ export const AiPanel = memo(function AiPanel({
                     type="button"
                     key={rec.hero_name}
                     disabled={!allowLock}
-                    onClick={() => onLockHero(rec.hero_name)}
+                    onClick={() => onLockHero(rec.hero_name, filteredLane)}
                     title={`#${rec.rank} ${displayName(rec.hero_name)} (${LANE_SHORT[lane]?.en ?? lane} · ${win.toFixed(1)}%)`}
                     className={`flex h-7 shrink-0 items-center gap-1 border px-1.5 transition-colors disabled:cursor-not-allowed ${
                       idx === 0
@@ -419,7 +421,7 @@ export const AiPanel = memo(function AiPanel({
               <button
                 type="button"
                 disabled={!allowLock}
-                onClick={() => onLockHero(rec.hero_name)}
+                onClick={() => onLockHero(rec.hero_name, filteredLane)}
                 className={`group flex h-full w-full min-w-0 items-center gap-2.5 overflow-hidden px-3 py-2 text-left transition-colors enabled:hover:bg-panel-2 disabled:cursor-not-allowed sm:px-3.5 sm:py-2.5 lg:flex-col lg:items-stretch lg:justify-between lg:gap-1 lg:p-1.5 xl:gap-1.5 xl:p-2.5 ${
                   idx === 0 ? "bg-gold/[0.04]" : ""
                 }`}

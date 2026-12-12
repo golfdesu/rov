@@ -11,6 +11,12 @@ import {
   type SeriesTeamNames,
   type TournamentRef,
 } from "../types/draft";
+import { LANE_CYCLE } from "./draftLanes";
+
+export {
+  buildPoolHeroLaneMap, heroFitsLaneSet, heroLanes, LANE_CYCLE, LANE_SHORT, laneKey, matchingHeroLane, missingLaneKeys,
+  prioritizeMissingLanes,
+} from "./draftLanes";
 
 export function localCalendarDate(date: Date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -87,32 +93,6 @@ export function heroesByStep(state: DraftState): (string | null)[] {
   });
 }
 
-/** Strips commas and Thai suffixes from backend lane labels, e.g. "DS_Lane, Roam" -> "DS_Lane". */
-export function laneKey(lane?: string): string {
-  if (!lane) return "";
-  const first = lane.replace(/,/g, " ").trim().split(/\s+/)[0] || "";
-  return first === "Unpicked" ? "" : first;
-}
-
-/** Extracts all playable lanes for a hero, handling flex lanes, e.g. "DS_Lane, Roam" -> ["DS_Lane", "Roam"]. */
-export function heroLanes(lane?: string): string[] {
-  if (!lane) return [];
-  return lane
-    .split(/,\s*/)
-    .map(laneKey)
-    .filter((l): l is string => Boolean(l && l !== "Unpicked"));
-}
-
-export const LANE_SHORT: Record<string, { en: string; th: string }> = {
-  DS_Lane: { en: "DSL", th: "ออฟเลน" },
-  Jungle: { en: "JGL", th: "ป่า" },
-  Mid: { en: "MID", th: "เลนกลาง" },
-  Dragon_Lane: { en: "ADL", th: "เลนแครี่" },
-  Roam: { en: "SUP", th: "โรมมิ่ง" },
-};
-
-export const LANE_CYCLE: readonly LaneKey[] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
-
 function pickLaneOverridesFor(heroes: readonly string[], pickLanes: Record<string, LaneKey>): Record<string, LaneKey> {
   const out: Record<string, LaneKey> = {};
   for (const h of heroes) {
@@ -140,83 +120,9 @@ export const TIER_STYLE: Record<string, string> = {
   C: "text-dim border-line bg-panel",
 };
 
-/** Lane keys the acting team still needs, e.g. ["Dragon_Lane", "Roam"]. */
-export function missingLaneKeys(missingAllyLanes: string[]): Set<string> {
-  return new Set(missingAllyLanes.map(laneKey));
-}
-
-export function buildPoolHeroLaneMap(
-  lanes?: Partial<Record<LaneKey, readonly string[]>>,
-): Map<string, Set<LaneKey>> {
-  const map = new Map<string, Set<LaneKey>>();
-  if (!lanes) return map;
-  for (const lane of LANE_CYCLE) {
-    for (const hero of lanes[lane] ?? []) {
-      let set = map.get(hero);
-      if (!set) {
-        set = new Set<LaneKey>();
-        map.set(hero, set);
-      }
-      set.add(lane);
-    }
-  }
-  return map;
-}
-
-export function matchingHeroLane(
-  heroName: string,
-  primaryLane: string | undefined,
-  targetLanes: ReadonlySet<string>,
-  allyPoolHeroLanes?: Map<string, Set<LaneKey>>,
-  flexLanes?: readonly string[],
-): string | undefined {
-  const poolLanes = allyPoolHeroLanes?.get(heroName);
-  if (poolLanes && poolLanes.size > 0) {
-    for (const lane of poolLanes) {
-      if (targetLanes.has(lane)) return lane;
-    }
-    return undefined;
-  }
-  return heroLanes(primaryLane).find((lane) => targetLanes.has(lane))
-    ?? flexLanes?.map(laneKey).find((lane) => targetLanes.has(lane));
-}
-
-export function heroFitsLaneSet(
-  heroName: string,
-  primaryLane: string | undefined,
-  targetLanes: ReadonlySet<string>,
-  allyPoolHeroLanes?: Map<string, Set<LaneKey>>,
-  flexLanes?: readonly string[],
-): boolean {
-  return targetLanes.size === 0 || targetLanes.size >= 5
-    || matchingHeroLane(heroName, primaryLane, targetLanes, allyPoolHeroLanes, flexLanes) !== undefined;
-}
-
-/**
- * Moves heroes who cover a missing ally lane ahead of the rest,
- * keeping the model's order inside each group. No-op when every lane is still open (start of draft).
- */
-export function prioritizeMissingLanes(
-  recs: HeroRecommendation[],
-  missingAllyLanes: string[],
-  allyPoolHeroLanes?: Map<string, Set<LaneKey>>,
-): HeroRecommendation[] {
-  const missing = missingLaneKeys(missingAllyLanes);
-  if (missing.size === 0 || missing.size >= 5) return recs;
-  const fits: HeroRecommendation[] = [];
-  const rest: HeroRecommendation[] = [];
-  for (const rec of recs) {
-    const target = heroFitsLaneSet(rec.hero_name, rec.primary_lane, missing, allyPoolHeroLanes, rec.flex_lanes)
-      ? fits : rest;
-    target.push(rec);
-  }
-  return [...fits, ...rest].map((r, i) => ({ ...r, rank: i + 1 }));
-}
-
 // ---------------------------------------------------------------------------
 // Draft state machine (pure, used by useDraft)
 // ---------------------------------------------------------------------------
-
 export interface PredictionState {
   recommendations: HeroRecommendation[];
   blueNextPicks: HeroRecommendation[];
@@ -229,7 +135,10 @@ export interface PredictionState {
 
 export interface DraftMachineState extends DraftState {
   stepIndex: number;
+  /** Lanes set by hand; saved with the draft and sent to the AI. */
   pickLanes: Record<string, LaneKey>;
+  /** Lane the AI gave each other pick. Never saved: /predict returns it again for any board. */
+  autoLanes: Record<string, LaneKey>;
   history: DraftHistoryItem[];
   future?: DraftHistoryItem[];
   prediction: PredictionState;
@@ -239,7 +148,7 @@ export interface DraftMachineState extends DraftState {
 }
 
 export type DraftAction =
-  | { type: "lock"; hero: string; expectedStepIndex?: number }
+  | { type: "lock"; hero: string; expectedStepIndex?: number; autoLane?: LaneKey; pickLane?: LaneKey }
   | { type: "replace"; slot: DraftSlot; hero: string; globalBans: GlobalBanState }
   | { type: "set_pick_lane"; hero: string; lane?: LaneKey }
   | { type: "undo" }
@@ -260,7 +169,13 @@ export type DraftAction =
         winHistory: number[];
       };
     }
-  | { type: "predicted"; stepIndex: number; prediction: PredictionState; blueWinRate: number | null };
+  | {
+      type: "predicted";
+      stepIndex: number;
+      prediction: PredictionState;
+      blueWinRate: number | null;
+      autoLanes?: Record<string, LaneKey>;
+    };
 
 export const DEFAULT_WIN_RATE = 50.0;
 export const MAX_DRAFT_HISTORY = 25;
@@ -282,6 +197,7 @@ export const INITIAL_DRAFT_STATE: DraftMachineState = {
   blueBans: [],
   redBans: [],
   pickLanes: {},
+  autoLanes: {},
   history: [],
   future: [],
   prediction: EMPTY_PREDICTION,
@@ -668,9 +584,13 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
       const step = CANONICAL_DRAFT_STEPS[state.stepIndex];
       if (!step) return state;
       const key = draftSlotKey(step);
+      const { hero, autoLane, pickLane } = action;
+      const isLaneFree = pickLane && state[key].every((teammate) => state.pickLanes[teammate] !== pickLane);
       return {
         ...state,
-        [key]: [...state[key], action.hero],
+        [key]: [...state[key], hero],
+        pickLanes: isLaneFree ? { ...state.pickLanes, [hero]: pickLane } : state.pickLanes,
+        autoLanes: autoLane ? { ...state.autoLanes, [hero]: autoLane } : state.autoLanes,
         stepIndex: state.stepIndex + 1,
         history: pushUndoSnapshot(state),
         future: [],
@@ -775,16 +695,21 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
       return {
         ...state,
         ...action.payload,
+        autoLanes:
+          state.bluePicks.join() === action.payload.bluePicks.join() && state.redPicks.join() === action.payload.redPicks.join()
+            ? state.autoLanes
+            : {},
         future: [],
         prediction: EMPTY_PREDICTION,
       };
     case "predicted": {
       // Ignore responses for a step the draft has already moved past
       if (action.stepIndex !== state.stepIndex) return state;
-      if (action.blueWinRate === null) return { ...state, prediction: action.prediction };
+      const autoLanes = action.autoLanes ?? state.autoLanes;
+      if (action.blueWinRate === null) return { ...state, autoLanes, prediction: action.prediction };
       const winHistory = state.winHistory.slice(0, action.stepIndex);
       winHistory[action.stepIndex] = action.blueWinRate;
-      return { ...state, prediction: action.prediction, blueWinRate: action.blueWinRate, winHistory };
+      return { ...state, autoLanes, prediction: action.prediction, blueWinRate: action.blueWinRate, winHistory };
     }
   }
 }
@@ -825,6 +750,17 @@ export interface PredictPoolContext {
   enemyPool: readonly string[];
   poolMode: PoolMode;
   allyPoolLanes?: Partial<Record<LaneKey, readonly string[]>>;
+  enemyPoolLanes?: Partial<Record<LaneKey, readonly string[]>>;
+}
+
+/** Pool lanes in a fixed order without duplicates, so equal pools give equal requests. */
+export function normalizePoolLanes(lanes: PredictPoolContext["allyPoolLanes"]): Partial<Record<LaneKey, string[]>> {
+  const out: Partial<Record<LaneKey, string[]>> = {};
+  for (const lane of LANE_CYCLE) {
+    const heroes = lanes?.[lane];
+    if (heroes && heroes.length > 0) out[lane] = [...new Set(heroes)].sort();
+  }
+  return out;
 }
 
 /** Builds the /predict request for a draft step; past the last step it asks for the final blue win rate. */
@@ -863,6 +799,10 @@ export function buildPredictPayload(
       : gbState.universalBans;
   const cappedUniversalBans = [...rawCappedUniversal].sort();
   const sortedWinningHeroes = [...seriesWinningHeroes].sort();
+  const poolActive = Boolean(poolContext && poolContext.poolMode !== "off");
+  const allyPoolLanes = poolActive ? normalizePoolLanes(poolContext?.allyPoolLanes) : {};
+  const enemyPoolLanes = poolActive ? normalizePoolLanes(poolContext?.enemyPoolLanes) : {};
+  const hasPoolLanes = Object.keys(allyPoolLanes).length > 0 || Object.keys(enemyPoolLanes).length > 0;
 
   if (!step) {
     return {
@@ -882,24 +822,16 @@ export function buildPredictPayload(
       series_winning_heroes: sortedWinningHeroes,
       ally_pick_lanes: pickLaneOverridesFor(state.bluePicks, pickLanes),
       enemy_pick_lanes: pickLaneOverridesFor(state.redPicks, pickLanes),
+      // The pools only decide the lanes shown on the finished board.
+      ...(hasPoolLanes ? { pool_mode: "off", ally_pool_lanes: allyPoolLanes, enemy_pool_lanes: enemyPoolLanes } : {}),
     };
   }
   const isBlue = step.side === "blue";
   const allyPicks = isBlue ? state.bluePicks : state.redPicks;
   const enemyPicks = isBlue ? state.redPicks : state.bluePicks;
-  const poolActive = Boolean(poolContext && poolContext.poolMode !== "off");
   const sortedAllyPool = poolActive && poolContext ? [...poolContext.allyPool].sort() : [];
   const sortedEnemyPool = poolActive && poolContext ? [...poolContext.enemyPool].sort() : [];
-  const normalizedPoolLanes: Partial<Record<LaneKey, string[]>> = {};
-  if (poolActive && poolContext?.allyPoolLanes) {
-    for (const lane of LANE_CYCLE) {
-      const list = poolContext.allyPoolLanes[lane];
-      if (list && list.length > 0) {
-        normalizedPoolLanes[lane] = [...new Set(list)].sort();
-      }
-    }
-  }
-  const hasPoolHint = sortedAllyPool.length > 0 || sortedEnemyPool.length > 0 || Object.keys(normalizedPoolLanes).length > 0;
+  const hasPoolHint = sortedAllyPool.length > 0 || sortedEnemyPool.length > 0 || hasPoolLanes;
   return {
     mode: step.action,
     side: step.side,
@@ -924,7 +856,8 @@ export function buildPredictPayload(
           enemy_pool: sortedEnemyPool,
           pool_only: poolContext.poolMode === "high",
           pool_mode: poolContext.poolMode,
-          ally_pool_lanes: normalizedPoolLanes,
+          ally_pool_lanes: allyPoolLanes,
+          enemy_pool_lanes: enemyPoolLanes,
         }
       : {}),
   };

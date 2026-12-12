@@ -24,7 +24,9 @@ import {
   getDraftSlotStep,
   getGameSeriesKey,
   getSeriesWinningHeroes,
-  LANE_CYCLE,
+  matchingHeroLane,
+  missingLaneKeys,
+  normalizePoolLanes,
   type PredictionState,
   type PredictPoolContext,
   prioritizeMissingLanes,
@@ -106,26 +108,23 @@ export function useDraft(options: UseDraftOptions = {}) {
     enemyPool: [],
     poolMode: "off",
     allyPoolLanes: {},
+    enemyPoolLanes: {},
   });
-  const poolContextKeyRef = useRef<string>("[]|[]|off|{}");
+  const poolContextKeyRef = useRef<string>('[[],[],"off",{},{}]');
   const setPoolContext = useCallback((next: PredictPoolContext) => {
     const allySorted = next.poolMode === "off" ? [] : [...new Set(next.allyPool)].sort();
     const enemySorted = next.poolMode === "off" ? [] : [...new Set(next.enemyPool)].sort();
-    const normLanes: Partial<Record<LaneKey, string[]>> = {};
-    if (next.poolMode !== "off" && next.allyPoolLanes) {
-      for (const lane of LANE_CYCLE) {
-        const list = next.allyPoolLanes[lane];
-        if (list && list.length > 0) normLanes[lane] = [...new Set(list)].sort();
-      }
-    }
-    const key = `${JSON.stringify(allySorted)}|${JSON.stringify(enemySorted)}|${next.poolMode}|${JSON.stringify(normLanes)}`;
+    const allyPoolLanes = next.poolMode === "off" ? {} : normalizePoolLanes(next.allyPoolLanes);
+    const enemyPoolLanes = next.poolMode === "off" ? {} : normalizePoolLanes(next.enemyPoolLanes);
+    const key = JSON.stringify([allySorted, enemySorted, next.poolMode, allyPoolLanes, enemyPoolLanes]);
     if (key === poolContextKeyRef.current) return;
     poolContextKeyRef.current = key;
     setPoolContextState({
       allyPool: allySorted,
       enemyPool: enemySorted,
       poolMode: next.poolMode,
-      allyPoolLanes: normLanes,
+      allyPoolLanes,
+      enemyPoolLanes,
     });
   }, []);
   const predictCacheRef = useRef<Map<string, DraftPredictionResponse>>(new Map());
@@ -159,6 +158,9 @@ export function useDraft(options: UseDraftOptions = {}) {
     () => filterPickLanes(pickLanes, bluePicks, redPicks),
     [pickLanes, bluePicks, redPicks],
   );
+  const { autoLanes } = state;
+  /** Lane shown for each pick: the one set by hand, else the one the AI recommended it for. */
+  const displayLanes = useMemo(() => ({ ...autoLanes, ...activePickLanes }), [autoLanes, activePickLanes]);
   const draftToRecord = useMemo(
     () => ({ bluePicks, redPicks, blueBans, redBans, blueSideTeam: globalBans.blueSideTeam, pickLanes: activePickLanes }),
     [bluePicks, redPicks, blueBans, redBans, globalBans.blueSideTeam, activePickLanes],
@@ -245,11 +247,12 @@ export function useDraft(options: UseDraftOptions = {}) {
 
     function applyPrediction(data: DraftPredictionResponse) {
       lastPredictedKeyRef.current = payloadKey;
+      const autoLanes = { ...data.blue_pick_lanes, ...data.red_pick_lanes };
       if (!step) {
         // Draft is complete: only the final matchup win rate matters
         const finalWin = data.recommendations[0]?.predicted_win_rate_pct ?? null;
         if (finalWin === null) setPredictError("ยังประเมินดราฟต์ไม่ได้");
-        dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: finalWin });
+        dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: finalWin, autoLanes });
         return;
       }
 
@@ -273,7 +276,7 @@ export function useDraft(options: UseDraftOptions = {}) {
         const recWin = top.lookahead_win_rate_pct ?? top.predicted_win_rate_pct;
         blueWin = Number((step.side === "blue" ? recWin : 100.0 - recWin).toFixed(1));
       }
-      dispatch({ type: "predicted", stepIndex, prediction, blueWinRate: blueWin });
+      dispatch({ type: "predicted", stepIndex, prediction, blueWinRate: blueWin, autoLanes });
     }
 
     const ctrl = new AbortController();
@@ -357,11 +360,24 @@ export function useDraft(options: UseDraftOptions = {}) {
   }, []);
 
   const lockHero = useCallback(
-    (hero: string, expectedStepIndex?: number) => {
+    (hero: string, expectedStepIndex?: number, filteredLane?: LaneKey) => {
       if (conflictingHero || unavailableHeroes.has(hero)) return;
-      dispatch({ type: "lock", hero, expectedStepIndex });
+      if (currentStep?.action !== "pick") {
+        dispatch({ type: "lock", hero, expectedStepIndex });
+        return;
+      }
+      // Keep the lane shown on the card until the server answers for the new board.
+      const { recommendations, missingAllyLanes } = state.prediction;
+      const rec = recommendations.find((r) => r.hero_name === hero);
+      const poolLanes = poolContext.poolMode === "off" ? undefined : buildPoolHeroLaneMap(poolContext.allyPoolLanes);
+      const autoLane = rec && (matchingHeroLane(
+        hero, rec.primary_lane, missingLaneKeys(missingAllyLanes), poolLanes, rec.flex_lanes,
+      ) as LaneKey | undefined);
+      // A card picked under a lane filter was chosen for that lane, so it counts as set by hand.
+      const pickLane = filteredLane !== autoLane ? filteredLane : undefined;
+      dispatch({ type: "lock", hero, expectedStepIndex, autoLane, pickLane });
     },
-    [conflictingHero, unavailableHeroes],
+    [conflictingHero, unavailableHeroes, currentStep, state.prediction, poolContext],
   );
 
   const getUnavailableHeroesForSlot = useCallback(
@@ -519,6 +535,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     blueBans,
     redBans,
     pickLanes: activePickLanes,
+    displayLanes,
     setPickLane,
     globalBans,
     setGlobalBans,

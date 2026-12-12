@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from src.backend.config import config
+from src.backend.schemas import DraftStateRequest
 from tests.golden_scenarios import golden_requests
 
 GOLDEN_PATH = Path(__file__).parent / "fixtures" / "predict_golden.json"
@@ -74,3 +75,64 @@ def test_next_pick_forecasts_agree_with_the_recommendations_and_each_other(predi
         for recs in forecasts.values():
             lanes = [rec.primary_lane for rec in recs]
             assert len(lanes) == len(set(lanes)), f"{name}: both forecast picks play the same lane"
+
+
+def _card_lane(rec, missing_ally_lanes: list[str]) -> str | None:
+    """Lane on a recommendation card, like ``matchingHeroLane`` in draftLanes.ts."""
+    missing = [label.split(" ")[0] for label in missing_ally_lanes]
+    return next((lane for lane in rec.flex_lanes if lane in missing), None)
+
+
+def test_a_pick_keeps_the_lane_its_recommendation_named(predictor):
+    # Owner report, BRU vs FS game 2: Taara was taken as DSL, so the team missed a jungler and Murad was
+    # recommended as JGL, but the board then showed him as a second DSL.
+    board = DraftStateRequest(
+        side="red",
+        mode="pick",
+        phase=2,
+        ally_picks=["Baldum", "Edras", "Annette", "Taara"],
+        enemy_picks=["Y'bneth", "Sinestrea", "Hayate", "Iggy", "Airi"],
+        ally_pick_lanes={"Edras": "Dragon_Lane"},
+    )
+    before = predictor.predict(board)
+    assert [label.split(" ")[0] for label in before.missing_ally_lanes] == ["Jungle"]
+    murad = next(rec for rec in before.recommendations if rec.hero_name == "Murad")
+    assert _card_lane(murad, before.missing_ally_lanes) == "Jungle"
+    after = predictor.predict(board.model_copy(update={"ally_picks": [*board.ally_picks, "Murad"]}))
+    assert after.red_pick_lanes == {
+        "Baldum": "Roam",
+        "Edras": "Dragon_Lane",
+        "Annette": "Mid",
+        "Taara": "DS_Lane",
+        "Murad": "Jungle",
+    }
+    assert before.red_pick_lanes == {h: lane for h, lane in after.red_pick_lanes.items() if h != "Murad"}
+
+
+def test_every_recommended_pick_gets_its_card_lane(predictor):
+    checked = 0
+    for name, request in golden_requests():
+        if request.mode != "pick" or len(request.ally_picks) >= 5:
+            continue
+        result = predictor.predict(request)
+        for rec in result.recommendations[:5]:
+            lane = _card_lane(rec, result.missing_ally_lanes)
+            picks = [*request.ally_picks, rec.hero_name]
+            lanes = predictor._assign_pick_lanes(picks, request.ally_pick_lanes)
+            assert len(set(lanes.values())) == len(lanes), f"{name}: two picks share a lane"
+            if lane is not None:
+                checked += 1
+                assert lanes[rec.hero_name] == lane, f"{name}: {rec.hero_name}"
+    assert checked > 50
+
+
+def test_pick_lanes_respect_manual_lanes_pools_and_heroes_that_fit_nowhere(predictor):
+    assign = predictor._assign_pick_lanes
+    # A lane set by hand wins even over an earlier pick.
+    assert assign(["Taara", "Murad"], {"Murad": "DS_Lane"}) == {"Taara": "Jungle", "Murad": "DS_Lane"}
+    # The team's own Hero Pool decides the lane before statistics do.
+    assert assign(["Murad"], {}, {"Murad": {"Jungle"}}) == {"Murad": "Jungle"}
+    # Florentino only plays DSL, so Taara makes room for him.
+    assert assign(["Taara", "Florentino"]) == {"Taara": "Jungle", "Florentino": "DS_Lane"}
+    # Two mid-only heroes cannot both fit: the second one is left out and the board warns about it.
+    assert assign(["Liliana", "Yue"]) == {"Liliana": "Mid"}

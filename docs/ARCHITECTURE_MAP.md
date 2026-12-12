@@ -107,9 +107,10 @@ ROV/
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
-│   │   │   ├── draft.ts             # Pure draftReducer, flex-lane bipartite matcher, Global Ban helpers & payload builder
+│   │   │   ├── draft.ts             # Pure draftReducer, Global Ban helpers & payload builder
 │   │   │   ├── draftSession.ts      # Session normalization, guest migration and saved snapshots
 │   │   │   ├── draftImport.ts       # History JSON import parser (loaded with the history window)
+│   │   │   ├── draftLanes.ts        # Lane keys and labels, Hero Pool lanes & the lane a recommendation fills
 │   │   │   ├── draftSync.ts         # Sync marker, unfinished-board check & three-way merge of saved games
 │   │   │   ├── appStorage.ts        # Guest/account draft storage, announcement state, OAuth error copy & auth sync
 │   │   │   ├── storage.ts           # browserStorage: the only allowed localStorage access (oxlint enforced)
@@ -197,7 +198,7 @@ ROV/
 │   │   ├── sample_analytics_period.py # Period-over-period diff (twin of the period diff in scrimAdvancedStats.ts)
 │   │   ├── predictor.py             # Production inference engine (RoVDraftPredictor; ONNX in prod, lazy PyTorch fallback), predict & ranked
 │   │   ├── predictor_common.py      # Lane labels, flex-lane thresholds, TeamDraft
-│   │   ├── predictor_lanes.py       # Predictor mixin: next pick/ban inputs, lane resolution, flex-lane assignment, lane quotas
+│   │   ├── predictor_lanes.py       # Predictor mixin: next pick/ban inputs, lane resolution, flex-lane assignment, lane shown per pick, lane quotas
 │   │   ├── predictor_forecast.py    # Predictor mixin: ban forecasts, forecast evaluation, ban-unlock heroes, predict cache key
 │   │   ├── predictor_matrix.py      # Predictor mixin: full pick/ban recommendation matrix (predict_matrix)
 │   │   ├── search/draft_mcts.py     # DRAFT_STEPS, ModelInput/encode_batch/run_model, DraftMinimaxSearch lookahead

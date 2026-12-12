@@ -52,6 +52,8 @@ export interface DraftPredictionResponse {
   side: "blue" | "red";
   phase: number;
   missing_ally_lanes: string[];
+  blue_pick_lanes?: Record<string, LaneKey>;
+  red_pick_lanes?: Record<string, LaneKey>;
   recommendations: HeroRecommendation[];
   blue_next_picks?: HeroRecommendation[];
   red_next_picks?: HeroRecommendation[];

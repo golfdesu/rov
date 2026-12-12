@@ -2,7 +2,7 @@ import { Bot, PlusCircle, RotateCcw, Shuffle, Sparkles, Undo2 } from "lucide-rea
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDraft } from "../hooks/useDraft";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
-import { CANONICAL_DRAFT_STEPS } from "../types/draft";
+import { CANONICAL_DRAFT_STEPS, type LaneKey } from "../types/draft";
 import {
   blueUsedHeroes,
   heroOriginGameMap,
@@ -190,13 +190,13 @@ function PracticeRound({
   const canUndoPlayerTurn = Boolean(lastPlayerStep);
 
   const handlePlayerLock = useCallback(
-    (hero: string): boolean => {
+    (hero: string, filteredLane?: LaneKey): boolean => {
       if (!playerTurn || unavailableHeroes.has(hero)) return false;
       if (!lastPlayerStep && !startedGamesRef.current.has(practiceGameKey)) {
         startedGamesRef.current.add(practiceGameKey);
         trackTelemetryEvent("practice_started");
       }
-      lockHero(hero, currentStepIndex);
+      lockHero(hero, currentStepIndex, filteredLane);
       setLaneResetKey((k) => k + 1);
       return true;
     },
@@ -222,6 +222,7 @@ function PracticeRound({
 
   const teamShared = {
     pickLanes: draft.pickLanes,
+    displayLanes: draft.displayLanes,
     gameNumber,
     heroMap: draft.heroMap,
     currentStep,

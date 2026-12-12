@@ -15,7 +15,7 @@ import {
 import { MAX_SERIES_GAMES, type useDraft } from "../hooks/useDraft";
 import { useDraftBoardShortcuts } from "../hooks/useDraftBoardShortcuts";
 import { useDraftTimer } from "../hooks/useDraftTimer";
-import type { GlobalBanCategoryKey, RecordedDraftGame, TeamId, TournamentRef } from "../types/draft";
+import type { GlobalBanCategoryKey, LaneKey, RecordedDraftGame, TeamId, TournamentRef } from "../types/draft";
 import {
   blueTeamName,
   blueUsedHeroes,
@@ -128,6 +128,7 @@ export function DraftBoardView({
     blueBans,
     redBans,
     pickLanes,
+    displayLanes,
     globalBans,
     setGlobalBans,
     selectGameNumber,
@@ -341,8 +342,8 @@ export function DraftBoardView({
       if (detail.terminal) window.dispatchEvent(new Event("activepasschange"));
     }
   }
-  const lockDraftHero = useCallback((heroName: string) => {
-    lockHero(heroName, currentStepIndex);
+  const lockDraftHero = useCallback((heroName: string, filteredLane?: LaneKey) => {
+    lockHero(heroName, currentStepIndex, filteredLane);
     if (currentStepIndex === totalSteps - 1) {
       setMobileView("draft");
       finishPromptGameRef.current = currentGameKey;
@@ -523,7 +524,7 @@ export function DraftBoardView({
   // still has that size, so loading, importing or syncing a finished draft is not counted.
   const userLockedSizeRef = useRef(-1);
   const handleLockHeroWithTimer = useCallback(
-    (heroName: string) => {
+    (heroName: string, filteredLane?: LaneKey) => {
       if (isCurrentGameLocked) return false;
       if (globalBanConflict) {
         emphasizeGlobalBanConflict();
@@ -550,7 +551,7 @@ export function DraftBoardView({
         trackTelemetryEvent(aiAdoptionMetricForRank(recommendedRanks.get(heroName)));
       }
       userLockedSizeRef.current = bluePicks.length + redPicks.length + blueBans.length + redBans.length + 1;
-      lockDraftHero(heroName);
+      lockDraftHero(heroName, filteredLane);
       return true;
     },
     [
@@ -573,7 +574,7 @@ export function DraftBoardView({
   );
 
   const handleSelectOrLockHero = useCallback(
-    (heroName: string) => {
+    (heroName: string, filteredLane?: LaneKey) => {
       if (isCurrentGameLocked) return false;
       if (editingSlot && editingHero) {
         if (!replaceHero(editingSlot, heroName)) return false;
@@ -588,7 +589,7 @@ export function DraftBoardView({
         setLaneResetKey((k) => k + 1);
         return true;
       }
-      const locked = handleLockHeroWithTimer(heroName);
+      const locked = handleLockHeroWithTimer(heroName, filteredLane);
       if (locked !== false) {
         setLaneResetKey((k) => k + 1);
       }
@@ -603,8 +604,9 @@ export function DraftBoardView({
       enemyPool: Array.from(activeEnemyPoolHeroes),
       poolMode,
       allyPoolLanes: activeAllyPool?.lanes,
+      enemyPoolLanes: activeEnemyPool?.lanes,
     });
-  }, [activeAllyPool, activeAllyPoolHeroes, activeEnemyPoolHeroes, poolMode, setPoolContext]);
+  }, [activeAllyPool, activeEnemyPool, activeAllyPoolHeroes, activeEnemyPoolHeroes, poolMode, setPoolContext]);
   const seriesScore = useMemo(
     () => getSeriesScore(seriesGames, currentSeriesGroup),
     [seriesGames, currentSeriesGroup],
@@ -1006,6 +1008,7 @@ export function DraftBoardView({
       picks: bluePicks,
       bans: blueBans,
       pickLanes,
+      displayLanes,
       timedOutHeroes,
       conflictingSlots,
       editingSlot,
@@ -1030,6 +1033,7 @@ export function DraftBoardView({
       bluePicks,
       blueBans,
       pickLanes,
+      displayLanes,
       timedOutHeroes,
       conflictingSlots,
       editingSlot,
@@ -1060,6 +1064,7 @@ export function DraftBoardView({
       picks: redPicks,
       bans: redBans,
       pickLanes,
+      displayLanes,
       timedOutHeroes,
       conflictingSlots,
       editingSlot,
@@ -1084,6 +1089,7 @@ export function DraftBoardView({
       redPicks,
       redBans,
       pickLanes,
+      displayLanes,
       timedOutHeroes,
       conflictingSlots,
       editingSlot,

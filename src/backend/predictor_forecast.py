@@ -322,4 +322,5 @@ class ForecastMixin:
             req.pool_only,
             req.pool_mode,
             tuple((k, tuple(v)) for k, v in sorted(req.ally_pool_lanes.items())),
+            tuple((k, tuple(v)) for k, v in sorted(req.enemy_pool_lanes.items())),
         )

@@ -1074,6 +1074,62 @@ def _audit_sync_recovery(browser, base_url: str) -> None:
         wait_until(page, lambda: practice_visits() > before, "queued telemetry was lost on page exit")
 
 
+def _audit_pick_lanes(browser, base_url: str) -> None:
+    """A pick stays in the lane its recommendation named, on the board and in the game plan."""
+    print("[Lanes] Auditing that the board, the card and the game plan name the same lane...")
+    session_url = f"{base_url}/draft/session"
+    with browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block") as context:
+        context.route(
+            "**/*", lambda route: route.continue_() if route.request.url.startswith(base_url) else route.abort()
+        )
+        context.add_init_script("localStorage.setItem('minidraft_language', 'en')")
+        headers = {"Origin": base_url}
+        created = context.request.post(
+            f"{base_url}/auth/register", data={"username": "pick_lanes", "password": "audit-pass-123"}, headers=headers
+        )
+        assert created.status == 201, created.text()
+        session = context.request.get(session_url).json()
+        session.update(
+            stepIndex=17,
+            bluePicks=["Y'bneth", "Sinestrea", "Hayate", "Iggy", "Airi"],
+            redPicks=["Baldum", "Edras", "Annette", "Taara"],
+            blueBans=["Rouie", "Dolia", "Mina", "Marja"],
+            redBans=["Tamyn", "Eland'orr", "Evita", "Zata"],
+            pickLanes={"Edras": "Dragon_Lane"},
+            updatedAt=int(time.time() * 1000),
+        )
+        saved = context.request.put(session_url, data=session, headers=headers)
+        assert saved.ok, saved.text()
+        page = context.new_page()
+        page.route("**/inbox*", lambda route: route.abort())
+        page.goto(base_url, wait_until="domcontentloaded")
+        card = page.locator("li button:visible").filter(has_text="Murad").first
+        expect(card).to_contain_text("JGL")
+
+        plans: list[dict] = []
+        page.on("request", lambda r: plans.append(r.post_data_json) if r.url.endswith("/draft/game-plan") else None)
+        card.click()
+        lanes = {0: "SUP", 1: "ADL", 2: "MID", 3: "DSL", 4: "JGL"}
+        for index, lane in lanes.items():
+            slot = page.locator(f"[data-draft-slot='red-pick-{index}']:visible").first
+            expect(slot).to_contain_text(lane)
+        page.wait_for_timeout(1500)
+        for index, lane in lanes.items():
+            slot = page.locator(f"[data-draft-slot='red-pick-{index}']:visible").first
+            expect(slot).to_contain_text(lane)
+            assert "overlaps" not in (slot.get_attribute("aria-label") or "").lower(), f"red pick {index} shares a lane"
+        # The finish dialog opens by itself after the last pick.
+        for _ in range(3):
+            if page.get_by_role("dialog").count():
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(300)
+        page.get_by_role("button", name="Game plan", exact=False).first.click()
+        page.wait_for_timeout(1000)
+        assert plans and plans[-1]["pick_lanes"].get("Murad") == "Jungle", f"the game plan got other lanes: {plans}"
+        stored = context.request.get(session_url).json()["pickLanes"]
+        assert stored == {"Edras": "Dragon_Lane"}, f"AI lanes were saved as manual lanes: {stored}"
+
+
 def main() -> None:
     print("=" * 72)
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
@@ -1101,6 +1157,7 @@ def main() -> None:
                 browser = p.chromium.launch()
                 _audit_ranked_playmat(browser, base_url)
                 _audit_sync_recovery(browser, base_url)
+                _audit_pick_lanes(browser, base_url)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
                 page = context.new_page()
 

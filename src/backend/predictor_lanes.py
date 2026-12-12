@@ -14,6 +14,7 @@ from src.backend.predictor_common import (
     TeamDraft,
 )
 from src.backend.schemas import (
+    DraftStateRequest,
     HeroRecommendation,
 )
 from src.backend.search.draft_mcts import (
@@ -108,18 +109,19 @@ class LaneForecastMixin:
                 out.setdefault(hero, set()).add(lane)
         return out
 
-    def _solve_flex_lane_assignment(
+    def _solve_flex_lanes(
         self,
         picks: list[str],
         explicit_lanes: dict[str, str] | None = None,
         pool_hero_lanes: dict[str, set[str]] | None = None,
-    ) -> set[str]:
+    ) -> dict[str, str]:
         """Assign picked heroes to distinct lanes maximizing coverage then log-probability."""
         explicit = explicit_lanes or {}
-        covered: set[str] = {explicit[h] for h in picks if h in explicit and explicit[h] in ALL_LANE_KEYS}
+        fixed = {h: explicit[h] for h in picks if h in explicit and explicit[h] in ALL_LANE_KEYS}
+        covered = set(fixed.values())
         auto_picks = [h for h in picks if h not in explicit]
         if not auto_picks or len(covered) >= len(LANE_KEYS):
-            return covered
+            return fixed
 
         lane_probs = self._lane_probs
         options_per_hero: list[list[tuple[str, float]]] = []
@@ -141,8 +143,8 @@ class LaneForecastMixin:
             options_per_hero.append(cands)
 
         best_key: tuple[int, float] = (-1, float("-inf"))
-        best_lanes: set[str] = set()
-        used: set[str] = set()
+        best_lanes: dict[str, str] = {}
+        used: dict[str, str] = {}  # lane -> hero
 
         def dfs(idx: int, cur_count: int, cur_score: float) -> None:
             nonlocal best_key, best_lanes
@@ -150,7 +152,7 @@ class LaneForecastMixin:
                 key = (cur_count, cur_score)
                 if key > best_key:
                     best_key = key
-                    best_lanes = set(used)
+                    best_lanes = {hero: lane for lane, hero in used.items()}
                 return
             if cur_count + (len(options_per_hero) - idx) < best_key[0]:
                 return
@@ -159,14 +161,67 @@ class LaneForecastMixin:
                 if lane_key in used:
                     continue
                 took_any = True
-                used.add(lane_key)
+                used[lane_key] = auto_picks[idx]
                 dfs(idx + 1, cur_count + 1, cur_score + score)
-                used.remove(lane_key)
+                del used[lane_key]
             if not took_any or len(options_per_hero) > len(LANE_KEYS) - len(covered):
                 dfs(idx + 1, cur_count, cur_score)
 
         dfs(0, 0, 0.0)
-        return covered | best_lanes
+        return fixed | best_lanes
+
+    def _assign_pick_lanes(
+        self,
+        picks: list[str],
+        explicit_lanes: dict[str, str] | None = None,
+        pool_hero_lanes: dict[str, set[str]] | None = None,
+    ) -> dict[str, str]:
+        """Lane shown for each pick: the one its recommendation named when it was picked.
+
+        Follows the pick order, so a hero keeps its lane unless the team's missing lanes say otherwise or a later
+        pick only fits if someone moves. Heroes that fit no free lane are left out. Must use
+        the same order as ``matchingHeroLane`` in the UI, which names the lane on the recommendation card.
+        """
+        explicit = explicit_lanes or {}
+        lanes = {h: explicit[h] for h in picks if h in explicit}
+        placed = list(lanes)
+        for hero in picks:
+            if hero in explicit:
+                continue
+            solved = self._solve_flex_lanes(placed, explicit, pool_hero_lanes)
+            if len(lanes) != len(solved) or set(lanes.values()) != set(solved.values()):
+                lanes = solved
+            placed.append(hero)
+            pool_lanes = (pool_hero_lanes or {}).get(hero)
+            options = (
+                [lane for lane in LANE_KEYS if lane in pool_lanes]
+                if pool_lanes
+                else self._flex_lanes[self.hero_to_id[hero]]
+            )
+            lane = next((lane for lane in options if lane not in lanes.values()), None)
+            if lane is not None:
+                lanes = {**lanes, hero: lane}
+            else:
+                moved = self._solve_flex_lanes(placed, explicit, pool_hero_lanes)
+                if len(moved) > len(lanes):
+                    lanes = moved
+        return {h: lanes[h] for h in picks if h in lanes}
+
+    def _side_pick_lanes(
+        self,
+        req: DraftStateRequest,
+        ally_picks: list[str],
+        enemy_picks: list[str],
+        ally_pick_lanes: dict[str, str],
+        enemy_pick_lanes: dict[str, str],
+    ) -> dict[str, dict[str, str]]:
+        """``blue_pick_lanes`` and ``red_pick_lanes`` of a /predict response."""
+        ally = self._assign_pick_lanes(ally_picks, ally_pick_lanes, self._resolve_pool_hero_lanes(req.ally_pool_lanes))
+        enemy = self._assign_pick_lanes(
+            enemy_picks, enemy_pick_lanes, self._resolve_pool_hero_lanes(req.enemy_pool_lanes)
+        )
+        blue, red = (ally, enemy) if req.side == "blue" else (enemy, ally)
+        return {"blue_pick_lanes": blue, "red_pick_lanes": red}
 
     def _needed_lanes_for_picks(
         self,
@@ -180,7 +235,7 @@ class LaneForecastMixin:
             return set(ALL_LANE_KEYS)
         explicit = explicit_lanes or {}
         has_pool_override = bool(pool_hero_lanes and any(h in pool_hero_lanes for h in picks))
-        covered_lanes = self._solve_flex_lane_assignment(picks, explicit, pool_hero_lanes=pool_hero_lanes)
+        covered_lanes = set(self._solve_flex_lanes(picks, explicit, pool_hero_lanes=pool_hero_lanes).values())
         if explicit or has_pool_override or pick_vec_row is None:
             lane_cov = np.zeros(len(LANE_KEYS), dtype=np.float32)
             lane_probs = self._lane_probs

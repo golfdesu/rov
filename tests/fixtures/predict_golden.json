@@ -440,6 +440,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [],
   "red_next_picks": [],
   "blue_next_bans": [],
@@ -886,6 +888,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [],
   "red_next_picks": [],
   "blue_next_bans": [],
@@ -1331,6 +1335,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -1983,6 +1989,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -2685,6 +2693,8 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -3396,6 +3406,8 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -4089,6 +4101,12 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Mina": "DS_Lane"
+  },
+  "red_pick_lanes": {
+   "Taara": "DS_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -4877,6 +4895,12 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Mina": "DS_Lane"
+  },
+  "red_pick_lanes": {
+   "Taara": "DS_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -5679,6 +5703,15 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Mina": "DS_Lane",
+   "Astrid": "Jungle",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Taara": "DS_Lane",
+   "Billow": "Jungle"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -6481,6 +6514,15 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Mina": "DS_Lane",
+   "Astrid": "Jungle",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Taara": "DS_Lane",
+   "Billow": "Jungle"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -7276,6 +7318,16 @@
     "trigger_reason": "protect"
    }
   ],
+  "blue_pick_lanes": {
+   "Mina": "DS_Lane",
+   "Astrid": "Jungle",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Taara": "DS_Lane",
+   "Billow": "Jungle",
+   "Annette": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -8056,6 +8108,16 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Mina": "DS_Lane",
+   "Astrid": "Jungle",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Taara": "DS_Lane",
+   "Billow": "Jungle",
+   "Annette": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -8841,6 +8903,16 @@
     "trigger_reason": "protect"
    }
   ],
+  "blue_pick_lanes": {
+   "Mina": "DS_Lane",
+   "Astrid": "Jungle",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Taara": "DS_Lane",
+   "Billow": "Jungle",
+   "Annette": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -9549,6 +9621,16 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Mina": "DS_Lane",
+   "Astrid": "Jungle",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Taara": "DS_Lane",
+   "Billow": "Jungle",
+   "Annette": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -10270,6 +10352,17 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Mina": "DS_Lane",
+   "Astrid": "Jungle",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Taara": "DS_Lane",
+   "Billow": "Jungle",
+   "Annette": "Mid",
+   "Capheny": "Dragon_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -10946,6 +11039,17 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Mina": "DS_Lane",
+   "Astrid": "Jungle",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Taara": "DS_Lane",
+   "Billow": "Jungle",
+   "Annette": "Mid",
+   "Capheny": "Dragon_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -11640,6 +11744,19 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Mina": "DS_Lane",
+   "Astrid": "Jungle",
+   "Zata": "Mid",
+   "Eland'orr": "Dragon_Lane",
+   "Cresht": "Roam"
+  },
+  "red_pick_lanes": {
+   "Taara": "DS_Lane",
+   "Billow": "Jungle",
+   "Annette": "Mid",
+   "Capheny": "Dragon_Lane"
+  },
   "blue_next_picks": [],
   "red_next_picks": [
    {
@@ -12272,6 +12389,19 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Mina": "DS_Lane",
+   "Astrid": "Jungle",
+   "Zata": "Mid",
+   "Eland'orr": "Dragon_Lane",
+   "Cresht": "Roam"
+  },
+  "red_pick_lanes": {
+   "Taara": "DS_Lane",
+   "Billow": "Jungle",
+   "Annette": "Mid",
+   "Capheny": "Dragon_Lane"
+  },
   "blue_next_picks": [],
   "red_next_picks": [
    {
@@ -12867,6 +12997,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [],
   "red_next_picks": [],
   "blue_next_bans": [],
@@ -13313,6 +13445,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [],
   "red_next_picks": [],
   "blue_next_bans": [],
@@ -13756,6 +13890,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -14401,6 +14537,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -15096,6 +15234,8 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -15794,6 +15934,8 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -16490,6 +16632,12 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Qi": "DS_Lane"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -17285,6 +17433,12 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {
+   "Qi": "DS_Lane"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -18087,6 +18241,15 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Qi": "DS_Lane",
+   "Max": "Roam",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Errol": "Jungle"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -18875,6 +19038,15 @@
     "trigger_reason": "combo"
    }
   ],
+  "blue_pick_lanes": {
+   "Qi": "DS_Lane",
+   "Max": "Roam",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Errol": "Jungle"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -19640,6 +19812,16 @@
     "trigger_reason": "protect"
    }
   ],
+  "blue_pick_lanes": {
+   "Qi": "DS_Lane",
+   "Max": "Roam",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Errol": "Jungle",
+   "Rouie": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -20408,6 +20590,16 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Qi": "DS_Lane",
+   "Max": "Roam",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Errol": "Jungle",
+   "Rouie": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -21182,6 +21374,16 @@
     "trigger_reason": "protect"
    }
   ],
+  "blue_pick_lanes": {
+   "Qi": "DS_Lane",
+   "Max": "Roam",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Errol": "Jungle",
+   "Rouie": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -21889,6 +22091,16 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Qi": "DS_Lane",
+   "Max": "Roam",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Errol": "Jungle",
+   "Rouie": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -22610,6 +22822,17 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {
+   "Qi": "DS_Lane",
+   "Max": "Roam",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Errol": "Jungle",
+   "Rouie": "Mid",
+   "Flowborn (Marksman)": "Dragon_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -23287,6 +23510,17 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {
+   "Qi": "DS_Lane",
+   "Max": "Roam",
+   "Zata": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Errol": "Jungle",
+   "Rouie": "Mid",
+   "Flowborn (Marksman)": "Dragon_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -23975,6 +24209,19 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Qi": "DS_Lane",
+   "Max": "Jungle",
+   "Zata": "Mid",
+   "Stuart": "Dragon_Lane",
+   "Dolia": "Roam"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Errol": "Jungle",
+   "Rouie": "Mid",
+   "Flowborn (Marksman)": "Dragon_Lane"
+  },
   "blue_next_picks": [],
   "red_next_picks": [
    {
@@ -24624,6 +24871,19 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Qi": "DS_Lane",
+   "Max": "Jungle",
+   "Zata": "Mid",
+   "Stuart": "Dragon_Lane",
+   "Dolia": "Roam"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Errol": "Jungle",
+   "Rouie": "Mid",
+   "Flowborn (Marksman)": "Dragon_Lane"
+  },
   "blue_next_picks": [],
   "red_next_picks": [
    {
@@ -25222,6 +25482,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [],
   "red_next_picks": [],
   "blue_next_bans": [],
@@ -25668,6 +25930,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [],
   "red_next_picks": [],
   "blue_next_bans": [],
@@ -26118,6 +26382,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -26774,6 +27040,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -27475,6 +27743,8 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -28186,6 +28456,8 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -28878,6 +29150,12 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Marja": "DS_Lane"
+  },
+  "red_pick_lanes": {
+   "Ryoma": "DS_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -29666,6 +29944,12 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Marja": "DS_Lane"
+  },
+  "red_pick_lanes": {
+   "Ryoma": "DS_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -30451,6 +30735,15 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Marja": "DS_Lane",
+   "Astrid": "Jungle",
+   "Liliana": "Mid"
+  },
+  "red_pick_lanes": {
+   "Ryoma": "DS_Lane",
+   "Zuka": "Jungle"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -31243,6 +31536,15 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {
+   "Marja": "DS_Lane",
+   "Astrid": "Jungle",
+   "Liliana": "Mid"
+  },
+  "red_pick_lanes": {
+   "Ryoma": "DS_Lane",
+   "Zuka": "Jungle"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -32023,6 +32325,16 @@
     "trigger_reason": "protect"
    }
   ],
+  "blue_pick_lanes": {
+   "Marja": "DS_Lane",
+   "Astrid": "Jungle",
+   "Liliana": "Mid"
+  },
+  "red_pick_lanes": {
+   "Ryoma": "DS_Lane",
+   "Zuka": "Jungle",
+   "Alice": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -32800,6 +33112,16 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Marja": "DS_Lane",
+   "Astrid": "Jungle",
+   "Liliana": "Mid"
+  },
+  "red_pick_lanes": {
+   "Ryoma": "DS_Lane",
+   "Zuka": "Jungle",
+   "Alice": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -33600,6 +33922,16 @@
     "trigger_reason": "protect"
    }
   ],
+  "blue_pick_lanes": {
+   "Marja": "DS_Lane",
+   "Astrid": "Jungle",
+   "Liliana": "Mid"
+  },
+  "red_pick_lanes": {
+   "Ryoma": "DS_Lane",
+   "Zuka": "Jungle",
+   "Alice": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -34302,6 +34634,16 @@
     "trigger_reason": "protect"
    }
   ],
+  "blue_pick_lanes": {
+   "Marja": "DS_Lane",
+   "Astrid": "Jungle",
+   "Liliana": "Mid"
+  },
+  "red_pick_lanes": {
+   "Ryoma": "DS_Lane",
+   "Zuka": "Jungle",
+   "Alice": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -35033,6 +35375,17 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Marja": "DS_Lane",
+   "Astrid": "Jungle",
+   "Liliana": "Mid"
+  },
+  "red_pick_lanes": {
+   "Ryoma": "DS_Lane",
+   "Zuka": "Jungle",
+   "Alice": "Mid",
+   "Capheny": "Dragon_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -35721,6 +36074,17 @@
     "trigger_reason": "combo"
    }
   ],
+  "blue_pick_lanes": {
+   "Marja": "DS_Lane",
+   "Astrid": "Jungle",
+   "Liliana": "Mid"
+  },
+  "red_pick_lanes": {
+   "Ryoma": "DS_Lane",
+   "Zuka": "Jungle",
+   "Alice": "Mid",
+   "Capheny": "Dragon_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -36409,6 +36773,19 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Marja": "DS_Lane",
+   "Astrid": "Jungle",
+   "Liliana": "Mid",
+   "Hayate": "Dragon_Lane",
+   "Chaugnar": "Roam"
+  },
+  "red_pick_lanes": {
+   "Ryoma": "DS_Lane",
+   "Zuka": "Jungle",
+   "Alice": "Mid",
+   "Capheny": "Dragon_Lane"
+  },
   "blue_next_picks": [],
   "red_next_picks": [
    {
@@ -37055,6 +37432,19 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Marja": "DS_Lane",
+   "Astrid": "Jungle",
+   "Liliana": "Mid",
+   "Hayate": "Dragon_Lane",
+   "Chaugnar": "Roam"
+  },
+  "red_pick_lanes": {
+   "Ryoma": "DS_Lane",
+   "Zuka": "Jungle",
+   "Alice": "Mid",
+   "Capheny": "Dragon_Lane"
+  },
   "blue_next_picks": [],
   "red_next_picks": [
    {
@@ -37653,6 +38043,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [],
   "red_next_picks": [],
   "blue_next_bans": [],
@@ -38099,6 +38491,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [],
   "red_next_picks": [],
   "blue_next_bans": [],
@@ -38544,6 +38938,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -39205,6 +39601,8 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -39908,6 +40306,8 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -40610,6 +41010,8 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {},
+  "red_pick_lanes": {},
   "blue_next_picks": [
    {
     "rank": 1,
@@ -41312,6 +41714,12 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "blue_pick_lanes": {
+   "Riktor": "DS_Lane"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -42104,6 +42512,12 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Riktor": "DS_Lane"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -42911,6 +43325,15 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Riktor": "DS_Lane",
+   "Tachi": "Jungle",
+   "Rouie": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Nakroth": "Jungle"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -43712,6 +44135,15 @@
     "trigger_reason": "combo"
    }
   ],
+  "blue_pick_lanes": {
+   "Riktor": "DS_Lane",
+   "Tachi": "Jungle",
+   "Rouie": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Nakroth": "Jungle"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -44513,6 +44945,16 @@
     "trigger_reason": "protect"
    }
   ],
+  "blue_pick_lanes": {
+   "Riktor": "DS_Lane",
+   "Tachi": "Jungle",
+   "Rouie": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Nakroth": "Jungle",
+   "Lorion": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -45301,6 +45743,16 @@
     "trigger_reason": "protect"
    }
   ],
+  "blue_pick_lanes": {
+   "Riktor": "DS_Lane",
+   "Tachi": "Jungle",
+   "Rouie": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Nakroth": "Jungle",
+   "Lorion": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -46086,6 +46538,16 @@
     "trigger_reason": null
    }
   ],
+  "blue_pick_lanes": {
+   "Riktor": "DS_Lane",
+   "Tachi": "Jungle",
+   "Rouie": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Nakroth": "Jungle",
+   "Lorion": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -46803,6 +47265,16 @@
     "trigger_reason": "protect"
    }
   ],
+  "blue_pick_lanes": {
+   "Riktor": "DS_Lane",
+   "Tachi": "Jungle",
+   "Rouie": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Nakroth": "Jungle",
+   "Lorion": "Mid"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -47543,6 +48015,17 @@
     "trigger_reason": "combo"
    }
   ],
+  "blue_pick_lanes": {
+   "Riktor": "DS_Lane",
+   "Tachi": "Jungle",
+   "Rouie": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Nakroth": "Jungle",
+   "Lorion": "Mid",
+   "Flowborn (Marksman)": "Dragon_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -48230,6 +48713,17 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Riktor": "DS_Lane",
+   "Tachi": "Jungle",
+   "Rouie": "Mid"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Nakroth": "Jungle",
+   "Lorion": "Mid",
+   "Flowborn (Marksman)": "Dragon_Lane"
+  },
   "blue_next_picks": [
    {
     "rank": 1,
@@ -48926,6 +49420,19 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Riktor": "DS_Lane",
+   "Tachi": "Jungle",
+   "Rouie": "Mid",
+   "Hayate": "Dragon_Lane",
+   "Thane": "Roam"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Nakroth": "Jungle",
+   "Lorion": "Mid",
+   "Flowborn (Marksman)": "Dragon_Lane"
+  },
   "blue_next_picks": [],
   "red_next_picks": [
    {
@@ -49583,6 +50090,19 @@
     "trigger_reason": "counter"
    }
   ],
+  "blue_pick_lanes": {
+   "Riktor": "DS_Lane",
+   "Tachi": "Jungle",
+   "Rouie": "Mid",
+   "Hayate": "Dragon_Lane",
+   "Thane": "Roam"
+  },
+  "red_pick_lanes": {
+   "Airi": "DS_Lane",
+   "Nakroth": "Jungle",
+   "Lorion": "Mid",
+   "Flowborn (Marksman)": "Dragon_Lane"
+  },
   "blue_next_picks": [],
   "red_next_picks": [
    {

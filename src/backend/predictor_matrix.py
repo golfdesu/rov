@@ -337,5 +337,6 @@ class MatrixMixin:
             missing_ally_lanes=missing_lanes,
             recommendations=recs,
             ban_unlocked_heroes=ban_unlocked_heroes,
+            **self._side_pick_lanes(req, ally_picks, enemy_picks, ally_pick_lanes, enemy_pick_lanes),
             **forecasts,
         )

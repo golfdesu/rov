@@ -15,6 +15,8 @@ interface TeamColumnProps {
   picks: string[];
   bans: string[];
   pickLanes?: Record<string, LaneKey>;
+  /** Lane to show per pick; heroes left out show their main lane. */
+  displayLanes?: Record<string, LaneKey>;
   timedOutHeroes?: Record<string, "late" | "autolock">;
   conflictingSlots?: readonly DraftSlot[];
   editingSlot?: DraftSlot | null;
@@ -72,6 +74,7 @@ export const TeamColumn = memo(function TeamColumn({
   picks,
   bans,
   pickLanes = EMPTY_RECORD,
+  displayLanes = pickLanes,
   timedOutHeroes = EMPTY_RECORD,
   conflictingSlots = EMPTY_LIST,
   editingSlot = null,
@@ -101,7 +104,7 @@ export const TeamColumn = memo(function TeamColumn({
     laneKey(h.main_pro_lane && h.main_pro_lane !== "Unpicked" ? h.main_pro_lane : h.lane);
   const displayedPickLanes = picks.map((name) => {
     const hero = heroMap.get(name);
-    return pickLanes[name] ?? (hero ? heroPrimaryLane(hero) : "");
+    return displayLanes[name] ?? (hero ? heroPrimaryLane(hero) : "");
   });
   const laneCounts = new Map<string, number>();
   for (const lane of displayedPickLanes) {

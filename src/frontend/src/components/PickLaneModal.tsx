@@ -15,6 +15,8 @@ interface PickLaneModalProps {
   teamName: string;
   hero?: Hero;
   currentLane?: LaneKey;
+  /** Lane the AI gave this pick; AUTO falls back to the hero's main lane without it. */
+  autoLane?: LaneKey;
   lockedByLane?: Partial<Record<LaneKey, string>>;
   onSelectLane: (lane?: LaneKey) => void;
   onReplaceHero?: () => void;
@@ -27,6 +29,7 @@ export function PickLaneModal({
   teamName,
   hero,
   currentLane,
+  autoLane,
   lockedByLane = EMPTY_RECORD,
   onSelectLane,
   onReplaceHero,
@@ -34,9 +37,10 @@ export function PickLaneModal({
 }: PickLaneModalProps) {
   const { t } = useLanguage();
   const isBlue = side === "blue";
-  const defaultLane = laneKey(
+  const mainLane = laneKey(
     hero?.main_pro_lane && hero.main_pro_lane !== "Unpicked" ? hero.main_pro_lane : hero?.lane,
   );
+  const defaultLane = autoLane ?? mainLane;
   const defaultShort = LANE_SHORT[defaultLane];
   const defaultLockedBy = Object.hasOwn(LANE_SHORT, defaultLane)
     ? lockedByLane[defaultLane as LaneKey]
@@ -124,7 +128,7 @@ export function PickLaneModal({
             const key = lane.key as LaneKey;
             const short = LANE_SHORT[key];
             const isSelected = currentLane === key;
-            const isDefault = key === defaultLane;
+            const isDefault = key === mainLane;
             const lockedBy = lockedByLane[key];
             const isTaken = Boolean(lockedBy && lockedBy !== heroName);
             return (

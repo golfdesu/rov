@@ -75,7 +75,7 @@ export interface DraftBoardWorkspaceProps {
   hasUnsavedCompleteDraft: boolean;
   openFinishOrUpgradeModal: () => void;
   onToggleAssistant?: () => void;
-  handleSelectOrLockHero: (heroName: string) => void | boolean;
+  handleSelectOrLockHero: (heroName: string, filteredLane?: LaneKey) => void | boolean;
   activeAllyPool?: HeroPoolItem | null;
   activeAllyPoolHeroes: Set<string>;
   effectivePoolHeroLanes: Map<string, Set<LaneKey>> | undefined;
@@ -166,7 +166,7 @@ export function DraftBoardWorkspace({
     redPicks,
     blueBans,
     redBans,
-    pickLanes,
+    displayLanes,
     recommendations,
     banUnlockedHeroes,
     missingAllyLanes,
@@ -561,7 +561,7 @@ export function DraftBoardWorkspace({
                     redPicks={redPicks}
                     blueBans={blueBans}
                     redBans={redBans}
-                    pickLanes={pickLanes}
+                    pickLanes={displayLanes}
                     heroMap={heroMap}
                     blueName={bName}
                     redName={rName}
