@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any
@@ -26,6 +27,10 @@ from src.backend.db import (
     coach_brief_quota_window,
     normalize_username,
 )
+
+_THAI_MONTHS = ("ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.")
+# Below this, the reminder leaves the Ranked count out: a small number is no reason to renew.
+_REMINDER_MIN_RANK_GAMES = 3
 
 
 class InboxMixin:
@@ -176,6 +181,48 @@ class InboxMixin:
             ),
         )
 
+    @staticmethod
+    def _paid_pass_reminder(
+        conn: sqlite3.Connection, user_id: int, tier: str, expires_at: int, now: int
+    ) -> tuple[tuple[str, str], tuple[str, str]] | None:
+        """English and Thai (title, body) for a pass the user paid for, or None for any other pass.
+
+        The same tier can only be bought again after it expires (``billing_purchase_block``), so say "after".
+        """
+        from src.backend.billing import PRICE_SATANG
+
+        order = conn.execute(
+            """
+            SELECT o.days FROM billing_orders o JOIN billing_passes b ON b.user_id = o.user_id
+            WHERE o.user_id = ? AND o.status = 'paid' AND o.tier = ? AND b.paid_until > ?
+            ORDER BY o.paid_at DESC LIMIT 1
+            """,
+            (user_id, tier, now),
+        ).fetchone()
+        if order is None:
+            return None
+        name = PASS_TIER_NAME[tier]
+        end = datetime.fromtimestamp(expires_at, THAILAND_TZ)
+        english = f"It expires on {end.day} {end:%b} at {end:%H:%M} (Thai time)."
+        thai = f"หมดอายุ {end.day} {_THAI_MONTHS[end.month - 1]} {end:%H:%M} น."
+        offer_en = offer_th = ""
+        if (tier, order["days"]) == ("pro", 7):
+            week_start = (datetime.fromtimestamp(now, THAILAND_TZ) - timedelta(days=6)).strftime("%Y-%m-%d")
+            games = conn.execute(
+                "SELECT COALESCE(SUM(rank_game_count), 0) FROM user_usage_daily WHERE user_id = ? AND usage_date >= ?",
+                (user_id, week_start),
+            ).fetchone()[0]
+            if games >= _REMINDER_MIN_RANK_GAMES:
+                english += f" You used the Ranked page for {games} games in the last 7 days."
+                thai += f" 7 วันที่ผ่านมาคุณใช้หน้าแรงค์ไป {games} เกม"
+            week, month = PRICE_SATANG[("pro", 7)] // 100, PRICE_SATANG[("pro", 30)] // 100
+            per_day = math.ceil(month / 30)
+            offer_en = f" 30 days cost {month} baht, at most {per_day} baht a day (7 days cost {week} baht)."
+            offer_th = f" แบบ 30 วัน {month} บาท ตกวันละไม่เกิน {per_day} บาท (แบบ 7 วัน {week} บาท)"
+        english += f" You can renew on the Plans page after it expires.{offer_en} Your saved data stays."
+        thai += f" หลังหมดอายุ ต่อได้ที่หน้าแพ็กเกจ{offer_th} ข้อมูลที่บันทึกไว้ไม่หาย"
+        return (f"Your {name} pass expires soon", english), (f"{name} ของคุณใกล้หมดอายุ", thai)
+
     def _maybe_remind_pass_expiry(self, conn: sqlite3.Connection, user_id: int, now: int) -> None:
         sql = """
             SELECT b.tier, b.expires_at, p.promo_key IS NOT NULL AS is_promo
@@ -218,6 +265,9 @@ class InboxMixin:
         else:
             english = ("Your pass expires soon", f"Your {name} pass expires on {expiry}. View your pass in Profile.")
             thai = ("แพ็กของคุณใกล้หมดอายุ", f"แพ็ก {name} หมดอายุวันที่ {expiry} ดูรายละเอียดได้ในโปรไฟล์")
+            if not row["is_promo"]:
+                paid = self._paid_pass_reminder(conn, user_id, row["tier"], row["expires_at"], now)
+                english, thai = paid or (english, thai)
         category = "promo" if owner is None and row["is_promo"] else "billing"
         self._insert_system_inbox_message(conn, user_id, category, key, now, english, thai)
 

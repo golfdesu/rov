@@ -459,6 +459,10 @@ def _bg_nbd_p_alive(x: int, t_x: int, tenure: int, params: dict[str, float]) -> 
     return max(0.0, min(1.0, 1.0 / (1.0 + hazard_factor)))
 
 
+# Visits fell sharply after launch, so an average over all days forecasts far too many.
+FORECAST_WINDOW_DAYS = 7
+
+
 def _gamma_poisson_forecast(daily_counts: list[int], alpha0: float = 2.0, beta0: float = 0.05) -> dict[str, Any]:
     """Conjugate Gamma-Poisson predictive rate and 95% predictive interval."""
     n = len(daily_counts)
@@ -887,8 +891,10 @@ def build_statistical_analytics(conn: sqlite3.Connection, today_str: str) -> dic
         daily_predict_map.values()
     )
     load_forecast = {
-        "dau_next_day": _gamma_poisson_forecast(completed_dau_vals),
-        "predicts_next_day": _gamma_poisson_forecast(completed_pred_vals) if completed_pred_vals else None,
+        "dau_next_day": _gamma_poisson_forecast(completed_dau_vals[-FORECAST_WINDOW_DAYS:]),
+        "predicts_next_day": (
+            _gamma_poisson_forecast(completed_pred_vals[-FORECAST_WINDOW_DAYS:]) if completed_pred_vals else None
+        ),
     }
 
     t1 = totals.get("ai_adopt_top1", 0)

@@ -1,7 +1,7 @@
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import httpx
@@ -587,6 +587,57 @@ def test_expiry_reminder_window_promo_and_deduplication(tmp_path, monkeypatch):
     _set_pass(db, paid_id, "pro", now + 3 * 86400 - 60)
     assert len(paid.get("/inbox").json()["messages"]) == 2
     assert promo.get("/inbox?guest=true").json()["messages"] == []
+
+
+def test_paid_pass_reminder_shows_real_usage_prices_and_renewal_rule(tmp_path, monkeypatch):
+    from src.backend.billing import PRICE_SATANG
+    from src.backend.db import billing_purchase_block
+
+    # The text says "after it expires". If early renewal is ever allowed, update the text too.
+    assert billing_purchase_block("pro", "pro") == "pass_active"
+    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "paid-expiry-inbox.db")
+    db = api.get_user_db()
+    real_now = int(time.time())
+
+    def reminder(name: str, tier: str, days: int, games: dict[int, int]) -> dict:
+        user_id, client = _account_client(db, name)
+        amount = PRICE_SATANG[(tier, days)]
+        order = db.reserve_billing_order(user_id, tier, days, amount, "http://localhost:3000")
+        db.settle_billing_order(order["id"], f"cs_{name}", amount, f"pi_{name}")
+        expires_at = real_now + 2 * 86400
+        with db._connect() as conn:
+            conn.execute(
+                "UPDATE billing_passes SET expires_at = ?, paid_until = ? WHERE user_id = ?",
+                (expires_at, expires_at, user_id),
+            )
+            for days_ago, count in games.items():
+                day = datetime.fromtimestamp(real_now - days_ago * 86400, timezone(timedelta(hours=7)))
+                conn.execute(
+                    "INSERT INTO user_usage_daily (user_id, usage_date, last_seen_at, rank_game_count) "
+                    "VALUES (?, ?, ?, ?)",
+                    (user_id, day.strftime("%Y-%m-%d"), real_now, count),
+                )
+        found = [m for m in client.get("/inbox").json()["messages"] if "expires soon" in m["title"]]
+        assert len(found) == 1
+        return found[0]
+
+    active = reminder("weekly_active", "pro", 7, {0: 5, 6: 7, 7: 90})
+    assert active["title_th"] == "Pro ของคุณใกล้หมดอายุ"
+    for part in ("คุณใช้หน้าแรงค์ไป 12 เกม", "หลังหมดอายุ ต่อได้ที่หน้าแพ็กเกจ", "30 วัน 59 บาท", "วันละไม่เกิน 2 บาท", "7 วัน 19 บาท"):
+        assert part in active["body_th"]
+    for part in (
+        "for 12 games",
+        "after it expires",
+        "30 days cost 59 baht",
+        "at most 2 baht a day",
+        "7 days cost 19 baht",
+    ):
+        assert part in active["body"]
+    quiet = reminder("weekly_quiet", "pro", 7, {0: 2})
+    assert "เกม" not in quiet["body_th"] and "59 บาท" in quiet["body_th"]
+    monthly = reminder("monthly_buyer", "pro", 30, {0: 9})
+    assert "บาท" not in monthly["body_th"] and "หลังหมดอายุ" in monthly["body_th"]
+    assert reminder("business_buyer", "team_pro", 90, {})["title"] == "Your Business pass expires soon"
 
 
 def test_team_member_gets_one_expiry_reminder_for_owners_pass(tmp_path, monkeypatch):

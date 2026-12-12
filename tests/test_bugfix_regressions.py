@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -1097,6 +1098,24 @@ def test_demo_account_is_left_out_of_owner_reports_without_admin_rights(tmp_path
     monkeypatch.setattr("src.backend.routes.admin._fetch_cloudflare_stats", lambda: None)
     body = client.get("/admin/stats").json()
     assert (body["users"]["total"], len(body["billing"]["active_passes"])) == (1, 2)
+
+
+def test_load_forecast_uses_only_the_last_seven_full_days(tmp_path) -> None:
+    db = UserDatabase(tmp_path / "app.db")
+    db.ensure_schema()
+    today = datetime.now(timezone(timedelta(hours=7))).date()
+    # A launch peak of 40 visitors a day, then 10 a day for a week, and an unfinished today.
+    per_day = {**dict.fromkeys(range(8, 15), 40), **dict.fromkeys(range(1, 8), 10), 0: 1}
+    with db._connect() as conn:
+        for days_ago, visitors in per_day.items():
+            day = (today - timedelta(days=days_ago)).isoformat()
+            conn.executemany(
+                "INSERT INTO daily_visits (client_id, visit_date, first_seen_date, created_at) VALUES (?, ?, ?, 1)",
+                [(f"c{days_ago}_{n}", day, day) for n in range(visitors)],
+            )
+    forecast = db.get_admin_statistical_analytics()["load_forecast"]["dau_next_day"]
+    assert forecast["observed_days"] == 7
+    assert 9.5 <= forecast["expected_next_day"] <= 10.5
 
 
 def test_win_back_list_skips_team_seats_and_payments_made_before_the_promo(tmp_path, monkeypatch) -> None:
