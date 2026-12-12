@@ -20,6 +20,7 @@
 - [x] **Section 16:** Next SOTA Model Retrain Checklist (Tune Recency Half-Life `45–60d` vs `90d` & Recency-Weighted `lane_probs` — Release-masked refit: `60d` won, Val Loss `2.75513`, Top-5 `63.34%` + Stage-2 Full Refit)
 - [ ] **Section 17:** Monetization & Conversion Optimization Backlog (Promo Win-Back, 7-Day Entry Pass, Core-Loop Soft Paywalls, Counter-Item Cheat Sheet)
 - [ ] **Section 18:** Reworked-Hero Meta Reset (Preyta first; extend `src/ml/hero_releases.py` release-date masking to kit reworks)
+- [ ] **Section 19:** Move the Backend to Rust (future; combat duel simulator first)
 
 ---
 
@@ -330,3 +331,20 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
    - Preyta's effective date: `2026-09-24` (Beta 55 notice) vs. live-server date (pro play suggests ~`2026-10-01`). Either choice masks the `2026-09-04` old-kit game.
    - Should D'Arcy and/or Rourke count as reworks, and with which live dates?
 4. **After Implementation:** add tests (Preyta masked before the rework date, old-kit appearances excluded from its features), rebuild `data/hero_draft_stats.csv`, retrain on ERAWAN, export ONNX, regenerate golden snapshots, and re-quote metrics from the selector.
+
+---
+
+## 19. Move the Backend to Rust (Future, Noted 2026-12-12) [ ]
+
+> **Decision:** The owner wants the backend in Rust in the future. No start date, scope or framework is chosen yet. Each step below needs its own approved plan.
+
+1. **Baseline (2026-12-12, owner's PC, ONNX on one thread, median of 36 new boards, no lookahead, 50 candidates):**
+   - The user waits about 12 ms for `/predict`: 3.3 ms in ONNX Runtime (already C++), 3.6 ms in Python ranking code and about 5 ms in the web layer, including test client overhead.
+   - Rust could bring this to about 5 ms. That is an estimate, not a measurement, and network time is not included.
+   - Size: about 20,500 lines in `src/backend/` and 11,200 lines of Python tests.
+2. **Suggested order:**
+   - **Step 1, combat duel simulator:** port `combat_sim_setup.py` and `combat_sim.py` as a module that Python calls (for example PyO3). It is pure computation, does not touch billing or user data, and can be checked against the `regression-guard` duel benchmarks.
+   - **Step 2, predictor ranking and lookahead search:** only if step 1 goes well; `tests/fixtures/predict_golden.json` must still match.
+   - **Step 3, web layer, accounts and billing:** last, because mistakes here cost money or user data.
+   - Training (`src/ml/`) stays in Python.
+3. **Before Step 2 or 3:** load-test the current server to learn how many users it can serve. Cheaper Python wins come first, such as batching the telemetry write (about 10 ms per prediction, after the reply is sent).
