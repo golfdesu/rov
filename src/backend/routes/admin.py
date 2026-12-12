@@ -186,7 +186,9 @@ def get_admin_stats(user: AuthUser | None = Depends(get_optional_user)):
     """Owner-only live production & survey analytics endpoint (404 for non-admins)."""
     if user is None or not config.is_admin_username(user.username):
         raise HTTPException(status_code=404, detail="Not Found")
-    db_stats = api.get_user_db().get_admin_stats(admin_usernames=config.admin_usernames)
+    db_stats = api.get_user_db().get_admin_stats(
+        admin_usernames=config.admin_usernames, test_usernames=config.test_usernames
+    )
     cf_stats = _fetch_cloudflare_stats()
     return AdminStatsResponse(
         generated_at_th=str(db_stats["generated_at_th"]),
@@ -205,7 +207,9 @@ def get_admin_feedback(
     _admin: AuthUser = Depends(get_admin_user),
 ):
     """Owner-only user feedback inbox endpoint (404 for non-admins)."""
-    return AdminFeedbackResponse.model_validate(api.get_user_db().get_admin_feedback(limit, config.admin_usernames))
+    return AdminFeedbackResponse.model_validate(
+        api.get_user_db().get_admin_feedback(limit, config.unreported_usernames)
+    )
 
 
 @router.get("/admin/inbox/messages", response_model=list[AdminInboxMessageSchema])
@@ -258,7 +262,7 @@ def get_admin_analytics(user: AuthUser | None = Depends(get_optional_user)):
     if user is None or not config.is_admin_username(user.username):
         raise HTTPException(status_code=404, detail="Not Found")
     return AdminAnalyticsResponse.model_validate(
-        api.get_user_db().get_admin_statistical_analytics(config.admin_usernames)
+        api.get_user_db().get_admin_statistical_analytics(config.unreported_usernames)
     )
 
 
@@ -276,5 +280,5 @@ def get_admin_history_events(
 @router.get("/admin/growth", response_model=AdminGrowthResponse)
 def get_admin_growth(_admin: AuthUser = Depends(get_admin_user)):
     """Owner-only 30-day trend, conversion funnel, expired-promo win-back list and Ranked usage."""
-    report = api.get_user_db().get_admin_growth_report(admin_usernames=frozenset(config.admin_usernames))
+    report = api.get_user_db().get_admin_growth_report(admin_usernames=frozenset(config.unreported_usernames))
     return AdminGrowthResponse.model_validate(report)

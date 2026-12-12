@@ -32,19 +32,26 @@ class AdminStatsMixin:
         report["generated_at_th"] = now_dt.strftime("%Y-%m-%d %H:%M:%S")
         return report
 
-    def get_admin_stats(self, admin_usernames: frozenset[str] = frozenset()) -> dict[str, Any]:
-        """Live user, survey, feedback, pass and retention figures without owner accounts and their browsers."""
+    def get_admin_stats(
+        self, admin_usernames: Iterable[str] = (), test_usernames: Iterable[str] = ()
+    ) -> dict[str, Any]:
+        """Live user, survey, feedback, pass and retention figures without owner accounts and their browsers.
+
+        Owner passes and orders are still listed, marked ``is_admin``; those of test accounts are not listed at all.
+        """
         from src.backend.analytics import exclude_owner_activity
 
         self.ensure_schema()
         admin_set = {u.strip().lower() for u in admin_usernames if u and u.strip()}
+        test_set = {u.strip().lower() for u in test_usernames if u and u.strip()}
         now = int(db.time.time())
         tz_th = timezone(timedelta(hours=7))
         now_dt = datetime.fromtimestamp(now, tz_th)
         today_start = int(datetime(now_dt.year, now_dt.month, now_dt.day, 0, 0, 0, tzinfo=tz_th).timestamp())
 
         with self._connect() as conn:
-            exclude_owner_activity(conn, admin_set)
+            exclude_owner_activity(conn, admin_set | test_set)
+            conn.create_function("is_test_account", 1, lambda username: str(username).lower() in test_set)
             total_users = int(conn.execute("SELECT COUNT(*) FROM users WHERE NOT is_owner(id)").fetchone()[0])
             new_users_today = int(
                 conn.execute(
@@ -268,12 +275,13 @@ class AdminStatsMixin:
                     ON pc.user_id = bp.user_id
                     AND bp.tier = 'pro'
                     AND pc.promo_key = 'free_pro_' || bp.expires_at
-                WHERE bp.expires_at > ?
+                WHERE bp.expires_at > ? AND NOT is_test_account(u.username)
                 """,
                 (now,),
             ).fetchall()
             promo_claim_rows = conn.execute(
-                "SELECT LOWER(u.username) AS uname FROM promo_claims pc JOIN users u ON u.id = pc.user_id"
+                "SELECT LOWER(u.username) AS uname FROM promo_claims pc JOIN users u ON u.id = pc.user_id "
+                "WHERE NOT is_test_account(u.username)"
             ).fetchall()
             total_promo_claims = sum(1 for row in promo_claim_rows if str(row["uname"]) not in admin_set)
             paid_order_rows = conn.execute(
@@ -281,7 +289,7 @@ class AdminStatsMixin:
                 SELECT o.amount, LOWER(u.username) AS uname
                 FROM billing_orders o
                 JOIN users u ON u.id = o.user_id
-                WHERE o.status = 'paid'
+                WHERE o.status = 'paid' AND NOT is_test_account(u.username)
                 """
             ).fetchall()
             total_paid_orders = 0
@@ -383,6 +391,7 @@ class AdminStatsMixin:
                 JOIN billing_passes bp ON bp.user_id = tm.owner_id AND bp.tier = tm.tier AND bp.expires_at > ?
                 JOIN users u ON u.id = tm.user_id
                 JOIN users owner ON owner.id = tm.owner_id
+                WHERE NOT is_test_account(u.username)
                 """,
                 (now,),
             ).fetchall()
@@ -456,6 +465,7 @@ class AdminStatsMixin:
                     u.display_name
                 FROM billing_orders o
                 JOIN users u ON u.id = o.user_id
+                WHERE NOT is_test_account(u.username)
                 ORDER BY o.created_at DESC, o.id DESC
                 LIMIT 50
                 """

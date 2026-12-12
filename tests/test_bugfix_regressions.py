@@ -1057,6 +1057,48 @@ def test_owner_accounts_are_left_out_of_every_admin_figure(tmp_path) -> None:
     assert list(db.get_admin_statistical_analytics(admins)["user_btyd_scores"]) == [str(member)]
 
 
+def test_demo_account_is_left_out_of_owner_reports_without_admin_rights(tmp_path, monkeypatch) -> None:
+    import src.backend.api as api
+
+    config = api.config
+    monkeypatch.setattr(config, "admin_usernames", ("the_owner",))
+    assert config.unreported_usernames == ("the_owner", "minidraft")
+    assert not config.is_admin_username("MiniDraft")
+
+    db = UserDatabase(tmp_path / "app.db")
+    names = ("the_owner", "MiniDraft", "a_member")
+    uid = {name: _create_user(db, name) for name in names}
+    for name in names:
+        _pay(db, uid[name], "pro", 7)
+        db.record_daily_visit(client_id=f"{name}_browser", user_id=uid[name])
+
+    stats = db.get_admin_stats(config.admin_usernames, config.test_usernames)
+    billing = stats["billing"]
+    assert stats["users"]["total"] == stats["retention"]["today_dau"] == 1
+    assert (billing["active_total"], billing["active_paid_users"], billing["total_paid_orders"]) == (1, 1, 1)
+    # The owner's own pass and order stay listed and marked; the demo account's are not listed at all.
+    assert (billing["active_admin_passes"], billing["admin_test_orders"]) == (1, 1)
+    for rows in (billing["active_passes"], billing["recent_orders"]):
+        assert {row["username"].lower(): row["is_admin"] for row in rows} == {"a_member": False, "the_owner": True}
+
+    monkeypatch.setattr(api, "get_user_db", lambda: db)
+    from fastapi.testclient import TestClient
+
+    from src.backend.db import AuthUser
+
+    client = TestClient(api.app, base_url="http://localhost:8000")
+    demo = AuthUser(id=uid["MiniDraft"], username="MiniDraft", display_name="MiniDraft", created_at=1)
+    monkeypatch.setitem(api.app.dependency_overrides, api.get_optional_user, lambda: demo)
+    for path in ("/admin/stats", "/admin/users", "/admin/growth", "/admin/analytics", "/admin/feedback"):
+        assert client.get(path).status_code == 404
+
+    owner = AuthUser(id=uid["the_owner"], username="the_owner", display_name="Owner", created_at=1)
+    monkeypatch.setitem(api.app.dependency_overrides, api.get_optional_user, lambda: owner)
+    monkeypatch.setattr("src.backend.routes.admin._fetch_cloudflare_stats", lambda: None)
+    body = client.get("/admin/stats").json()
+    assert (body["users"]["total"], len(body["billing"]["active_passes"])) == (1, 2)
+
+
 def test_win_back_list_skips_team_seats_and_payments_made_before_the_promo(tmp_path, monkeypatch) -> None:
     db = UserDatabase(tmp_path / "app.db")
     now, day = int(time.time()), 86400

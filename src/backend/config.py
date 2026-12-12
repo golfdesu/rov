@@ -159,12 +159,19 @@ class Config:
 
         raw_admins = os.environ.get("ROV_ADMIN_USERNAMES", "").strip()
         self.admin_usernames: tuple[str, ...] = tuple(u.strip().lower() for u in raw_admins.split(",") if u.strip())
+        # Demo accounts for testing the live site: left out of owner reports, with no admin rights.
+        self.test_usernames: tuple[str, ...] = ("minidraft",)
         self.cf_api_token: str = os.environ.get("ROV_CF_API_TOKEN", "").strip()
         self.cf_account_id: str = os.environ.get("ROV_CF_ACCOUNT_ID", "").strip()
         self.cf_zone_id: str = os.environ.get("ROV_CF_ZONE_ID", "").strip()
 
     def is_admin_username(self, username: str | None) -> bool:
         return bool(username and username.strip().lower() in self.admin_usernames)
+
+    @property
+    def unreported_usernames(self) -> tuple[str, ...]:
+        """Accounts left out of owner reports. Never use this for access checks."""
+        return (*self.admin_usernames, *self.test_usernames)
 
     @property
     def coach_brief_enabled(self) -> bool:
