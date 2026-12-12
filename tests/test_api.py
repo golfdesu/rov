@@ -223,20 +223,17 @@ def test_predict_next_picks_ghost_forecast():
 
 def test_ban_pick_bidirectional_intelligence():
     # Direction 1: Ban Mina + Florentino -> predicts/unlocks Omen
-    r1 = client.post(
-        "/predict",
-        json={
-            "mode": "pick",
-            "side": "blue",
-            "phase": 1,
-            "ally_bans": ["Mina", "Florentino"],
-            "top_k": 5,
-        },
-    )
+    request = {"side": "blue", "phase": 1, "ally_bans": ["Mina", "Florentino"], "top_k": 5}
+    during_bans = client.post("/predict", json={**request, "mode": "ban"})
+    assert during_bans.status_code == 200
+    forecast = during_bans.json()["blue_next_picks"][0]
+    assert forecast["hero_name"] == "Omen"
+    assert set(forecast["triggered_by"]) == {"Mina", "Florentino"}
+    # On Blue's own pick turn the ghost follows the #1 recommendation; the unlock stays in its own list.
+    r1 = client.post("/predict", json={**request, "mode": "pick"})
     assert r1.status_code == 200
     d1 = r1.json()
-    assert d1["blue_next_picks"][0]["hero_name"] == "Omen"
-    assert set(d1["blue_next_picks"][0]["triggered_by"]) == {"Mina", "Florentino"}
+    assert d1["blue_next_picks"][0]["hero_name"] == d1["recommendations"][0]["hero_name"]
     assert d1["ban_unlocked_heroes"][0]["hero_name"] == "Omen"
 
     # Direction 2: Pick Omen -> predicts Phase 2 bans Mina & Florentino

@@ -17,6 +17,12 @@ from src.backend.search.draft_mcts import (
     run_model,
 )
 
+# (side, forecast rank) -> team, policy, win rates, ally picks, enemy picks, unavailable heroes, pinned lanes
+PickRows = dict[
+    tuple[str, int],
+    tuple[TeamDraft, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, str] | None],
+]
+
 
 class ForecastMixin:
     """Next-ban forecasts, forecast evaluation, ban-unlock heroes and the predict cache key. Mixed into ``RoVDraftPredictor``; uses its tables and model helpers."""
@@ -93,14 +99,16 @@ class ForecastMixin:
         league: str = "GLOBAL",
         series_winning_heroes: list[str] | None = None,
         pick_lanes_by_side: dict[str, dict[str, str]] | None = None,
-    ) -> tuple[tuple[np.ndarray, ...], np.ndarray, np.ndarray, dict[str, list[HeroRecommendation]]]:
+    ) -> tuple[tuple[np.ndarray, ...], np.ndarray, np.ndarray, dict[str, list[HeroRecommendation]], PickRows]:
         """Runs the main position and every team's pick/ban forecasts in as few batched passes as possible.
 
         Bans and the first forecast pick of each team only depend on the current board, so they share
         one batch with the main position; each later pick depends on the previous one and gets its own
-        batch (shared between teams). Returns (main arrays, main probs, main win probs, forecasts).
+        batch (shared between teams). Returns (main arrays, main probs, main win probs, forecasts, pick rows); the pick
+        rows hold the model output behind each forecast pick so ``_settle_next_picks`` can choose again.
         """
         forecasts: dict[str, list[HeroRecommendation]] = {}
+        pick_rows: PickRows = {}
         sim_picks = {t.side: list(t.picks) for t in teams}
         pick_slots = {t.side: self._next_pick_slots(t, max_slots) for t in teams}
         gb_by_side = global_bans if isinstance(global_bans, dict) else {t.side: global_bans for t in teams}
@@ -183,6 +191,7 @@ class ForecastMixin:
                         opp_explicit_lanes=opp_pick_lanes,
                     )
                 else:
+                    pick_rows[t.side, rank] = (t, row_probs, win[row], ap[row], ep[row], unavail[row], side_pick_lanes)
                     rec = self._choose_next_pick(
                         t,
                         sim_picks[t.side],
@@ -199,7 +208,48 @@ class ForecastMixin:
             inputs, jobs = [], []
 
         assert main_arrays is not None
-        return main_arrays, main_probs, main_win, forecasts
+        return main_arrays, main_probs, main_win, forecasts, pick_rows
+
+    def _settle_next_picks(
+        self,
+        forecasts: dict[str, list[HeroRecommendation]],
+        pick_rows: PickRows,
+        first_side: str,
+        top_pick: HeroRecommendation | None,
+    ) -> None:
+        """Make the forecast picks agree with the recommendations and with each other.
+
+        ``top_pick`` (the #1 recommendation, when ``first_side`` is picking now) becomes that side's first
+        forecast. A hero forecast for the side that picks first is not forecast for the other side too.
+        """
+        taken: list[str] = []
+        for side in (first_side, "red" if first_side == "blue" else "blue"):
+            settled: list[HeroRecommendation] = []
+            changed = False
+            for rank, forecast in enumerate(forecasts[f"{side}_next_picks"], start=1):
+                if rank == 1 and side == first_side and top_pick is not None:
+                    changed = forecast.hero_name != top_pick.hero_name
+                    forecast = top_pick
+                elif changed or forecast.hero_name in taken:
+                    changed = True
+                    team, probs, win_probs, ap_row, ep_row, unavail_row, lanes = pick_rows[side, rank]
+                    chosen = [rec.hero_name for rec in settled]
+                    blocked = unavail_row.copy()
+                    blocked[[self.hero_to_id[h] for h in (*taken, *chosen)]] = True
+                    forecast = self._choose_next_pick(
+                        team,
+                        [*team.picks, *chosen],
+                        rank,
+                        np.where(blocked, 0.0, probs),
+                        win_probs,
+                        ap_row,
+                        ep_row,
+                        blocked,
+                        explicit_lanes=lanes,
+                    )
+                settled.append(forecast)
+            forecasts[f"{side}_next_picks"] = settled
+            taken += [rec.hero_name for rec in settled]
 
     def _compute_ban_unlocked_heroes(
         self,

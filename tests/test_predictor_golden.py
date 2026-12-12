@@ -61,3 +61,16 @@ def test_predict_matches_golden(predictor):
     assert set(gold) == {name for name, _ in scenarios}
     for name, req in scenarios:
         _assert_same(gold[name], predictor.predict(req).model_dump(), name)
+
+
+def test_next_pick_forecasts_agree_with_the_recommendations_and_each_other(predictor):
+    for name, request in golden_requests():
+        result = predictor.predict(request)
+        forecasts = {"blue": result.blue_next_picks, "red": result.red_next_picks}
+        if request.mode == "pick" and forecasts[request.side]:
+            assert forecasts[request.side][0].hero_name == result.recommendations[0].hero_name, name
+        heroes = [rec.hero_name for recs in forecasts.values() for rec in recs]
+        assert len(heroes) == len(set(heroes)), f"{name}: one hero is forecast twice"
+        for recs in forecasts.values():
+            lanes = [rec.primary_lane for rec in recs]
+            assert len(lanes) == len(set(lanes)), f"{name}: both forecast picks play the same lane"

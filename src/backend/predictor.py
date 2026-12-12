@@ -712,7 +712,7 @@ class RoVDraftPredictor(LaneForecastMixin, ForecastMixin, MatrixMixin):
             ally_global_bans=ally_gb_all,
             enemy_global_bans=enemy_gb_all,
         )
-        arrays, probs, win_probs, forecasts = self._evaluate_with_forecasts(
+        arrays, probs, win_probs, forecasts, pick_rows = self._evaluate_with_forecasts(
             main_input,
             teams,
             {"blue": blue_effective_gb, "red": red_effective_gb},
@@ -963,6 +963,10 @@ class RoVDraftPredictor(LaneForecastMixin, ForecastMixin, MatrixMixin):
                     trigger_reason=reason,
                 )
             )
+
+        # While banning, Blue picks next in phase 1 (B1) and Red in phase 2 (R4).
+        first_side = req.side if req.mode == "pick" else ("blue" if req.phase == 1 else "red")
+        self._settle_next_picks(forecasts, pick_rows, first_side, recs[0] if req.mode == "pick" and recs else None)
 
         return DraftPredictionResponse(
             architecture=self.architecture,
