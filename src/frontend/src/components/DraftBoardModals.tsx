@@ -10,6 +10,7 @@ import type { DraftShareCardData } from "../utils/draftShareCard";
 import { displayName } from "../utils/heroNames";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { trackTelemetryEvent } from "../utils/telemetry";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
 
@@ -49,6 +50,16 @@ export interface NewSeriesContext {
   tournament: TournamentRef | null;
   options?: TournamentRef[];
   discardCurrentDraft?: boolean;
+}
+
+export interface BoardConfirm {
+  title: string;
+  message: string;
+  confirmLabel: Message;
+  cancelLabel?: string;
+  discardAction?: { label: Message; onClick: () => void };
+  tone?: "gold" | "danger";
+  onConfirm: () => void;
 }
 
 export interface DraftBoardModalsProps {
@@ -105,8 +116,11 @@ export interface DraftBoardModalsProps {
   onOpenAuthModal?: () => void;
   promoClaimButton: Message;
   setLateHeroMap: Dispatch<SetStateAction<LateHeroMap>>;
+  confirmState: BoardConfirm | null;
+  onCancelConfirm: () => void;
 }
 
+/** Every dialog of the draft board. Loaded after the board, which mounts it only while one is open. */
 export function DraftBoardModals({
   draft,
   globalBanModalCat,
@@ -161,6 +175,8 @@ export function DraftBoardModals({
   onOpenAuthModal,
   promoClaimButton,
   setLateHeroMap,
+  confirmState,
+  onCancelConfirm,
 }: DraftBoardModalsProps) {
   const { t } = useLanguage();
   const historyUpgradeTitleId = useId();
@@ -503,6 +519,19 @@ export function DraftBoardModals({
             </>
           )}
         </Modal>
+      )}
+
+      {confirmState && (
+        <ConfirmDialog
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmLabel={confirmState.confirmLabel}
+          cancelLabel={confirmState.cancelLabel}
+          discardAction={confirmState.discardAction}
+          tone={confirmState.tone}
+          onConfirm={confirmState.onConfirm}
+          onCancel={onCancelConfirm}
+        />
       )}
     </>
   );

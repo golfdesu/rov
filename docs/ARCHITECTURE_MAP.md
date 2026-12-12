@@ -125,7 +125,7 @@ ROV/
 │   │   └── components/
 │   │       ├── DraftBoardView.tsx   # Main broadcast-style draft board state/controller (composes header, modals, workspace, mobile nav)
 │   │       ├── DraftBoardHeader.tsx # Series/history/share toolbar, Global Ban conflict CTA & result button
-│   │       ├── DraftBoardModals.tsx # Lazy modal aggregator: history, share, finish, Global Ban, pools, new series, pick lane, hero picker
+│   │       ├── DraftBoardModals.tsx # Lazy modal aggregator, loaded after the board and mounted while a dialog is open (hasOpenDialog): confirm, history, share, finish, Global Ban, pools, new series, pick lane, hero picker
 │   │       ├── DraftBoardWorkspace.tsx # Backdrop + main board: matchup bar, alerts, team columns, hero grid & Game Plan
 │   │       ├── DraftBoardMobileNav.tsx # Mobile footer tabs (draft/AI/teams) & game-plan sheet trigger
 │   │       ├── InlineTeamName.tsx   # Inline editable team name with locked read-only state

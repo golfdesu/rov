@@ -3,7 +3,7 @@ import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import { Gift, X } from "lucide-react";
 import { claimFreeProPromo, getFreeProPromoError } from "../api/billing";
 import { captureAnalyticsEvent } from "../utils/analytics";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   findMatchingHeroPool,
   getHeroPools,
@@ -44,18 +44,16 @@ import {
 import { displayName } from "../utils/heroNames";
 import { aiAdoptionMetricForRank, type TelemetryMetricKey, trackTelemetryEvent } from "../utils/telemetry";
 import { Alert } from "./Alert";
-import { ConfirmDialog } from "./ConfirmDialog";
 import { DraftBoardHeader } from "./DraftBoardHeader";
-import {
-  DraftBoardModals,
-  type LateHeroMap,
-  type NewSeriesContext,
-  type PromoClaimState,
-} from "./DraftBoardModals";
+import type { BoardConfirm, LateHeroMap, NewSeriesContext, PromoClaimState } from "./DraftBoardModals";
 import { DraftBoardMobileNav } from "./DraftBoardMobileNav";
 import { DraftBoardWorkspace, type MobileDraftView } from "./DraftBoardWorkspace";
 import { ScoreBar } from "./ScoreBar";
 import { StableButtonLabel } from "./StableButtonLabel";
+
+const loadBoardModals = () => import("./DraftBoardModals");
+const DraftBoardModals = lazy(() => loadBoardModals().then((m) => ({ default: m.DraftBoardModals })));
+const MODALS_PRELOAD_DELAY_MS = 1000;
 
 const EMPTY_RECOMMENDED_RANKS = new Map<string, number>();
 const RESULT_MESSAGES = { save: "บันทึกผล", saved: "บันทึกแล้ว", update: "อัปเดตผล", locked: "ล็อกอยู่" };
@@ -210,15 +208,7 @@ export function DraftBoardView({
     [],
   );
   const [slotEditor, setSlotEditor] = useState<DraftSlotEditor | null>(null);
-  const [confirmState, setConfirmState] = useState<{
-    title: string;
-    message: string;
-    confirmLabel: Message;
-    cancelLabel?: string;
-    discardAction?: { label: Message; onClick: () => void };
-    tone?: "gold" | "danger";
-    onConfirm: () => void;
-  } | null>(null);
+  const [confirmState, setConfirmState] = useState<BoardConfirm | null>(null);
   const [swapCount, setSwapCount] = useState(0);
   const [swapMenuOpen, setSwapMenuOpen] = useState(false);
   const swapMenuRef = useRef<HTMLDivElement>(null);
@@ -371,6 +361,16 @@ export function DraftBoardView({
     [conflictingHero, unavailableHeroes, currentGameKey, lockDraftHero],
   );
 
+  // DraftBoardModals is mounted only while one of these is open, so every dialog it renders must be listed.
+  const hasOpenDialog =
+    Boolean(activeSlotEditor) || globalBanModalCat !== null || isHistoryModalOpen || isNewSeriesModalOpen ||
+    isFinishGameModalOpen || isShareModalOpen || historyUpgradeOpen || isPoolsModalOpen || confirmState !== null;
+  useEffect(() => {
+    // A failed preload is harmless: opening a dialog loads the file again.
+    const timeout = window.setTimeout(() => void loadBoardModals().catch(() => {}), MODALS_PRELOAD_DELAY_MS);
+    return () => window.clearTimeout(timeout);
+  }, []);
+
   const timer = useDraftTimer({
     currentStep,
     currentStepIndex,
@@ -380,20 +380,7 @@ export function DraftBoardView({
       isHeroesLoading ||
       Boolean(conflictingHero) ||
       (assistantEnabled && currentStep !== null && recommendations.length === 0 && !error),
-    suspended: Boolean(
-      activeSlotEditor ||
-        globalBanConflict ||
-        timerSettingsOpen ||
-        !isActiveTab ||
-        globalBanModalCat !== null ||
-        isHistoryModalOpen ||
-        isNewSeriesModalOpen ||
-        isFinishGameModalOpen ||
-        isShareModalOpen ||
-        historyUpgradeOpen ||
-        isPoolsModalOpen ||
-        confirmState !== null,
-    ),
+    suspended: hasOpenDialog || Boolean(globalBanConflict) || timerSettingsOpen || !isActiveTab,
     fallbackHero: fallbackTimerHero,
     onExpireAutoLock: handleAutoLockWithTimer,
   });
@@ -876,9 +863,7 @@ export function DraftBoardView({
   }, [isDraftComplete, bluePicks.length, redPicks.length, blueBans.length, redBans.length]);
 
   const canAutoPromptResult = isDraftComplete && isActiveTab && !isResultSaved && !conflictMessage &&
-    !fromTeamHistory && !isCurrentGameLocked && !isPersonalHistoryBlocked && !activeSlotEditor &&
-    !isFinishGameModalOpen && !isHistoryModalOpen && !isNewSeriesModalOpen && !isShareModalOpen &&
-    !isPoolsModalOpen && !timerSettingsOpen && !historyUpgradeOpen && !confirmState && globalBanModalCat === null;
+    !fromTeamHistory && !isCurrentGameLocked && !isPersonalHistoryBlocked && !hasOpenDialog && !timerSettingsOpen;
   useEffect(() => {
     const promptedGame = finishPromptGameRef.current;
     finishPromptGameRef.current = null;
@@ -1252,73 +1237,66 @@ export function DraftBoardView({
         canRedo={canRedo && !isCurrentGameLocked}
       />
 
-      <DraftBoardModals
-        draft={draft}
-        globalBanModalCat={globalBanModalCat}
-        setGlobalBanModalCat={setGlobalBanModalCat}
-        activeBoardHeroes={activeBoardHeroes}
-        isMobileViewport={isMobileViewport}
-        activeSlotEditor={activeSlotEditor}
-        editingHero={editingHero}
-        closeSlotEditor={closeSlotEditor}
-        openHeroReplace={openHeroReplace}
-        isHistoryModalOpen={isHistoryModalOpen}
-        setIsHistoryModalOpen={setIsHistoryModalOpen}
-        historyPromo={historyPromo}
-        hasAnyAction={hasAnyAction}
-        isCurrentGameSavedUnchanged={isCurrentGameSavedUnchanged}
-        conflictMessage={conflictMessage}
-        game7PromptTimerRef={game7PromptTimerRef}
-        promptNewMatchAfterGame7={promptNewMatchAfterGame7}
-        isPaidUser={isPaidUser}
-        teamHistoryUsername={teamHistoryUsername}
-        openNewSeries={openNewSeries}
-        historyUpgradeOpen={historyUpgradeOpen}
-        setHistoryUpgradeOpen={setHistoryUpgradeOpen}
-        newSeriesContext={newSeriesContext}
-        setNewSeriesContext={setNewSeriesContext}
-        existingSeriesNames={existingSeriesNames}
-        savedPoolTeamNames={savedPoolTeamNames}
-        isPoolsModalOpen={isPoolsModalOpen}
-        boardPoolTeam={boardPoolTeam}
-        setBoardPoolTeam={setBoardPoolTeam}
-        bName={bName}
-        rName={rName}
-        setHeroPoolOverview={setHeroPoolOverview}
-        onCloseDraftTool={onCloseDraftTool}
-        isFinishGameModalOpen={isFinishGameModalOpen}
-        setIsFinishGameModalOpen={setIsFinishGameModalOpen}
-        isDraftComplete={isDraftComplete}
-        blueWins={blueWins}
-        redWins={redWins}
-        setTimerEnabled={timer.setEnabled}
-        isShareModalOpen={isShareModalOpen}
-        setIsShareModalOpen={setIsShareModalOpen}
-        shareCardData={shareCardData}
-        isFreePromoActive={isFreePromoActive}
-        isAuthenticated={isAuthenticated}
-        effectiveHistoryLimit={effectiveHistoryLimit}
-        freePromoShortDate={freePromoShortDate}
-        promoClaim={promoClaim}
-        promoClaimNotice={promoClaimNotice}
-        isClaimingPromo={isClaimingPromo}
-        handleDraftPromo={handleDraftPromo}
-        onOpenAuthModal={onOpenAuthModal}
-        promoClaimButton={promoClaimButton}
-        setLateHeroMap={setLateHeroMap}
-      />
-
-      {confirmState && (
-        <ConfirmDialog
-          title={confirmState.title}
-          message={confirmState.message}
-          confirmLabel={confirmState.confirmLabel}
-          cancelLabel={confirmState.cancelLabel}
-          discardAction={confirmState.discardAction}
-          tone={confirmState.tone}
-          onConfirm={confirmState.onConfirm}
-          onCancel={() => setConfirmState(null)}
-        />
+      {hasOpenDialog && (
+        <Suspense fallback={null}>
+          <DraftBoardModals
+            draft={draft}
+            globalBanModalCat={globalBanModalCat}
+            setGlobalBanModalCat={setGlobalBanModalCat}
+            activeBoardHeroes={activeBoardHeroes}
+            isMobileViewport={isMobileViewport}
+            activeSlotEditor={activeSlotEditor}
+            editingHero={editingHero}
+            closeSlotEditor={closeSlotEditor}
+            openHeroReplace={openHeroReplace}
+            isHistoryModalOpen={isHistoryModalOpen}
+            setIsHistoryModalOpen={setIsHistoryModalOpen}
+            historyPromo={historyPromo}
+            hasAnyAction={hasAnyAction}
+            isCurrentGameSavedUnchanged={isCurrentGameSavedUnchanged}
+            conflictMessage={conflictMessage}
+            game7PromptTimerRef={game7PromptTimerRef}
+            promptNewMatchAfterGame7={promptNewMatchAfterGame7}
+            isPaidUser={isPaidUser}
+            teamHistoryUsername={teamHistoryUsername}
+            openNewSeries={openNewSeries}
+            historyUpgradeOpen={historyUpgradeOpen}
+            setHistoryUpgradeOpen={setHistoryUpgradeOpen}
+            newSeriesContext={newSeriesContext}
+            setNewSeriesContext={setNewSeriesContext}
+            existingSeriesNames={existingSeriesNames}
+            savedPoolTeamNames={savedPoolTeamNames}
+            isPoolsModalOpen={isPoolsModalOpen}
+            boardPoolTeam={boardPoolTeam}
+            setBoardPoolTeam={setBoardPoolTeam}
+            bName={bName}
+            rName={rName}
+            setHeroPoolOverview={setHeroPoolOverview}
+            onCloseDraftTool={onCloseDraftTool}
+            isFinishGameModalOpen={isFinishGameModalOpen}
+            setIsFinishGameModalOpen={setIsFinishGameModalOpen}
+            isDraftComplete={isDraftComplete}
+            blueWins={blueWins}
+            redWins={redWins}
+            setTimerEnabled={timer.setEnabled}
+            isShareModalOpen={isShareModalOpen}
+            setIsShareModalOpen={setIsShareModalOpen}
+            shareCardData={shareCardData}
+            isFreePromoActive={isFreePromoActive}
+            isAuthenticated={isAuthenticated}
+            effectiveHistoryLimit={effectiveHistoryLimit}
+            freePromoShortDate={freePromoShortDate}
+            promoClaim={promoClaim}
+            promoClaimNotice={promoClaimNotice}
+            isClaimingPromo={isClaimingPromo}
+            handleDraftPromo={handleDraftPromo}
+            onOpenAuthModal={onOpenAuthModal}
+            promoClaimButton={promoClaimButton}
+            setLateHeroMap={setLateHeroMap}
+            confirmState={confirmState}
+            onCancelConfirm={() => setConfirmState(null)}
+          />
+        </Suspense>
       )}
 
       <DraftBoardWorkspace

@@ -1516,6 +1516,58 @@ def _audit_history_trash(browser, base_url: str) -> None:
         assert not errors, errors
 
 
+def _audit_dialog_loading(browser, base_url: str) -> None:
+    """The board's dialogs load after the board: a click before that still works, and a failed preload is harmless."""
+    print("[Dialogs] Auditing dialogs on a slow and a failing connection...")
+    from src.backend.api import get_user_db
+    from src.backend.db import SESSION_COOKIE_NAME
+
+    db = get_user_db()
+    user = db.register_user("dialog_user", "audit-password")
+    for viewport in ({"width": 390, "height": 844}, {"width": 1280, "height": 800}):
+        for fault in (None, "slow", "fails once"):
+            with browser.new_context(viewport=viewport, service_workers="block") as context:
+                context.add_init_script("localStorage.setItem('minidraft_language', 'en');")
+                context.add_cookies(
+                    [{"name": SESSION_COOKIE_NAME, "value": db.create_session(user.id), "url": base_url}]
+                )
+                session_url = f"{base_url}/draft/session"
+                session = context.request.get(session_url).json()
+                heroes = context.request.get(f"{base_url}/heroes").json()["heroes"]
+                session.update(stepIndex=1, blueBans=heroes[:1], updatedAt=int(time.time() * 1000))
+                session["history"] = [{"stepIndex": 0, "side": "blue", "action": "ban", "hero": heroes[0]}]
+                assert context.request.put(session_url, data=session, headers={"Origin": base_url}).ok
+                page = context.new_page()
+                errors: list[str] = []
+                requests: list[str] = []
+                page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
+                page.route(f"{base_url}/inbox*", lambda route: route.abort())
+
+                def serve(route, fault=fault, requests=requests) -> None:
+                    requests.append(route.request.url)
+                    if fault == "fails once" and len(requests) == 1:
+                        route.abort()
+                        return
+                    if fault == "slow":
+                        time.sleep(1.5)
+                    route.continue_()
+
+                page.route("**/assets/DraftBoardModals-*.js", serve)
+                page.goto(base_url, wait_until="domcontentloaded")
+                history = page.get_by_role("button", name="Match History", exact=True).first
+                expect(history).to_be_visible()
+                if fault != "slow":
+                    page.wait_for_timeout(2500)
+                    assert requests, "The dialogs were not loaded in the background"
+                    expect(history).to_be_visible()
+                history.click()
+                expect(page.get_by_role("dialog")).to_have_count(1)
+                page.keyboard.press("Escape")
+                expect(page.get_by_role("dialog")).to_have_count(0)
+                expect(page.get_by_role("alert").filter(has_text="Try again")).to_have_count(0)
+                assert not errors, (fault, errors)
+
+
 def main() -> None:
     print("=" * 72)
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
@@ -1547,6 +1599,7 @@ def main() -> None:
                 _audit_lane_sync(browser, base_url)
                 _audit_history_log(browser, base_url)
                 _audit_history_trash(browser, base_url)
+                _audit_dialog_loading(browser, base_url)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
                 page = context.new_page()
 
