@@ -511,7 +511,7 @@ export function ScrimAllTeamsResults({
             >
               {allStats.laneStrengths.length === 0 ? (
                 <p className="text-xs text-dim">
-                  {t("ยังไม่มีข้อมูลการชนเลนตรง (ต้องลงตำแหน่งเลนของฮีโร่อย่างน้อย 2 เกมต่อคู่)")}
+                  {t("ยังไม่มีคู่ฮีโร่ที่ชนเลนกันครบ 2 เกม")}
                 </p>
               ) : (
                 <>

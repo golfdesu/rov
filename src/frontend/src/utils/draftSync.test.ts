@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { expect, test } from "vitest";
 import type { RecordedDraftGame } from "../types/draft";
+import { normalizeSessionPayload } from "./draftSession";
 import { fingerprintGames, isLessComplete, mergeSeriesGames } from "./draftSync";
 
 const game = (id: string, over: Partial<RecordedDraftGame> = {}): RecordedDraftGame => ({
@@ -54,4 +55,12 @@ test("a nearly empty board is less complete than the saved game", () => {
   expect(isLessComplete(game("1", { bluePicks: [], redPicks: [], blueBans: ["Aoi"] }), game("1"))).toBe(true);
   expect(isLessComplete(game("1"), game("1"))).toBe(false);
   expect(isLessComplete(game("1"), undefined)).toBe(false);
+});
+
+test("older games without shown lanes do not look edited after a reload", () => {
+  const old = game("1", { pickLanes: {}, globalBans: null });
+  const [reloaded] = normalizeSessionPayload({ seriesGames: [{ ...old, shownLanes: null }] }).seriesGames;
+  const [before] = normalizeSessionPayload({ seriesGames: [old] }).seriesGames;
+  expect(fingerprintGames([reloaded!])).toEqual(fingerprintGames([before!]));
+  expect(reloaded!.shownLanes).toBeUndefined();
 });

@@ -102,8 +102,8 @@ ROV/
 │   │   ├── api/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from src/backend/schemas.py via `npm run gen:api` (do not edit)
-│   │   │   └── billing.ts, team.ts, ranked.ts, heroPools.ts, sampleAnalytics.ts # Endpoint clients
-│   │   ├── hooks/                   # useDraft (board state, /predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardShortcuts (board keyboard shortcuts), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useHeroCatalog, useDraftTimer, useInbox
+│   │   │   └── billing.ts, team.ts, ranked.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
+│   │   ├── hooks/                   # useDraft (board state, /predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardShortcuts (board keyboard shortcuts), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics)
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
@@ -118,7 +118,7 @@ ROV/
 │   │   │   ├── scrimStats.ts        # Scrim analytics core (W/L, side, CI, Bayesian hero rates, EWMA form)
 │   │   │   ├── scrimAdvancedStats.ts # Lane pools, draft slots, flex, comps, period diff (mirrored by src/backend/sample_analytics_advanced.py and sample_analytics_period.py)
 │   │   │   ├── scrimInsights.ts     # Rule-based strength/weakness cards for /analytics
-│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync; heroPools.test.ts is in api/)
+│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync; heroPools.test.ts and gameLanes.test.ts are in api/)
 │   │   │   ├── telemetry.ts         # Client ID persistence, device detection & batched /telemetry/event emitter
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards & printable scouting report
@@ -176,7 +176,7 @@ ROV/
 │   │   │   ├── billing.py               # Billing, PromptPay checkout, promo, team membership, team history, hero pools
 │   │   │   ├── sync.py                  # Draft session, practice history, ranked pool and combat build sync
 │   │   │   ├── admin.py                 # Telemetry, pricing survey, feedback, owner-only admin dashboard
-│   │   │   ├── predict.py               # Game plan, coach brief, /predict/ranked and /predict
+│   │   │   ├── predict.py               # Game plan, saved-game lanes (/draft/lanes), coach brief, /predict/ranked and /predict
 │   │   │   └── combat.py                # Dev-only combat lab and /analytics/sample
 │   │   ├── config.py                # Centralized configuration (paths, model, HPO, auto-.env load, OAuth env)
 │   │   ├── db.py                    # SQLite UserDatabase: schema & migrations, connection, AuthUser, RateLimiter, limits/constants; composes the userdb/ mixins

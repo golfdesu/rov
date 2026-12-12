@@ -8,7 +8,7 @@ import {
   normalizeTournament,
   normalizeHistoryName,
 } from "./draft";
-import { filterPickLanes } from "./draftSession";
+import { filterPickLanes, normalizeShownLanes } from "./draftSession";
 import { displayName } from "./heroNames";
 
 const MAX_IMPORT_GAMES = 500;
@@ -260,6 +260,7 @@ export function parseImportedDraftGames(
       blueBans,
       redBans,
       pickLanes: validatedPickLanes,
+      shownLanes: normalizeShownLanes(item.shownLanes, bluePicks, redPicks),
       blueWinRate,
       globalBans: validatedGlobalBans,
     });

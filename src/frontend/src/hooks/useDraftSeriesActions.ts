@@ -60,7 +60,7 @@ export interface DraftSeriesActionsDeps {
   dispatch: ActionDispatch<[action: DraftAction]>;
   setPredictError: Dispatch<SetStateAction<Message | null>>;
   seriesGames: RecordedDraftGame[];
-  draftToRecord: { bluePicks: string[]; redPicks: string[]; blueBans: string[]; redBans: string[]; blueSideTeam: TeamId; pickLanes: { [k: string]: LaneKey } };
+  draftToRecord: { bluePicks: string[]; redPicks: string[]; blueBans: string[]; redBans: string[]; blueSideTeam: TeamId; pickLanes: { [k: string]: LaneKey }; shownLanes?: Record<string, LaneKey> };
   trackHistorySaves: boolean;
   personalHistoryLimit: number | undefined;
   persistSession: boolean;

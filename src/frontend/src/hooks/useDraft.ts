@@ -24,6 +24,7 @@ import {
   getDraftSlotStep,
   getGameSeriesKey,
   getSeriesWinningHeroes,
+  heroMainLane,
   matchingHeroLane,
   missingLaneKeys,
   normalizePoolLanes,
@@ -158,15 +159,26 @@ export function useDraft(options: UseDraftOptions = {}) {
     () => filterPickLanes(pickLanes, bluePicks, redPicks),
     [pickLanes, bluePicks, redPicks],
   );
+  const heroMap = useMemo(() => new Map(catalog.heroes.map((h) => [h.name, h])), [catalog.heroes]);
+
   const { autoLanes } = state;
   /** Lane shown for each pick: the one set by hand, else the one the AI recommended it for. */
   const displayLanes = useMemo(() => ({ ...autoLanes, ...activePickLanes }), [autoLanes, activePickLanes]);
+  const lanesBoard = JSON.stringify([bluePicks, redPicks, activePickLanes]);
+  // Saved with the game, so analytics read the lanes seen here. Left out until the server has placed the last pick.
+  const shownLanes = useMemo(() => {
+    if (state.autoLanesBoard !== lanesBoard) return undefined;
+    const entries = [...bluePicks, ...redPicks].map((hero) => [hero, displayLanes[hero] ?? heroMainLane(heroMap.get(hero))]);
+    return entries.length > 0 && entries.every(([, lane]) => lane)
+      ? (Object.fromEntries(entries) as Record<string, LaneKey>)
+      : undefined;
+  }, [state.autoLanesBoard, lanesBoard, bluePicks, redPicks, displayLanes, heroMap]);
   const draftToRecord = useMemo(
-    () => ({ bluePicks, redPicks, blueBans, redBans, blueSideTeam: globalBans.blueSideTeam, pickLanes: activePickLanes }),
-    [bluePicks, redPicks, blueBans, redBans, globalBans.blueSideTeam, activePickLanes],
+    () => ({
+      bluePicks, redPicks, blueBans, redBans, blueSideTeam: globalBans.blueSideTeam, pickLanes: activePickLanes, shownLanes,
+    }),
+    [bluePicks, redPicks, blueBans, redBans, globalBans.blueSideTeam, activePickLanes, shownLanes],
   );
-
-  const heroMap = useMemo(() => new Map(catalog.heroes.map((h) => [h.name, h])), [catalog.heroes]);
 
   const unavailableHeroes = useMemo(
     () => unavailableSet({ bluePicks, redPicks, blueBans, redBans }, globalBans, stepIndex),
@@ -252,7 +264,7 @@ export function useDraft(options: UseDraftOptions = {}) {
         // Draft is complete: only the final matchup win rate matters
         const finalWin = data.recommendations[0]?.predicted_win_rate_pct ?? null;
         if (finalWin === null) setPredictError("ยังประเมินดราฟต์ไม่ได้");
-        dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: finalWin, autoLanes });
+        dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: finalWin, autoLanes, autoLanesBoard: lanesBoard });
         return;
       }
 
@@ -276,7 +288,7 @@ export function useDraft(options: UseDraftOptions = {}) {
         const recWin = top.lookahead_win_rate_pct ?? top.predicted_win_rate_pct;
         blueWin = Number((step.side === "blue" ? recWin : 100.0 - recWin).toFixed(1));
       }
-      dispatch({ type: "predicted", stepIndex, prediction, blueWinRate: blueWin, autoLanes });
+      dispatch({ type: "predicted", stepIndex, prediction, blueWinRate: blueWin, autoLanes, autoLanesBoard: lanesBoard });
     }
 
     const ctrl = new AbortController();
@@ -343,6 +355,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       ctrl.abort();
     };
   }, [
+    lanesBoard,
     canPredict,
     pausePredict,
     conflictingHero,

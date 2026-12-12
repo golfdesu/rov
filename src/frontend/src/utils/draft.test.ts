@@ -39,3 +39,12 @@ test("a finished board sends the pools only for lanes, and nothing when pools ar
   expect(payload("low")).toMatchObject({ pool_mode: "off", ally_pool_lanes: { Jungle: ["Murad"] }, enemy_pool_lanes: {} });
   expect(payload("off")).not.toHaveProperty("ally_pool_lanes");
 });
+
+test("lanes count as final only for the board the server answered for", () => {
+  const predicted = draftReducer(lastRedPick, {
+    type: "predicted", stepIndex: 17, prediction: lastRedPick.prediction, blueWinRate: null,
+    autoLanes: { Taara: "DS_Lane" }, autoLanesBoard: "board-17",
+  });
+  expect(predicted.autoLanesBoard).toBe("board-17");
+  expect(draftReducer(predicted, { type: "lock", hero: "Murad", autoLane: "Jungle" }).autoLanesBoard).toBe("board-17");
+});

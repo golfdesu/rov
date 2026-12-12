@@ -45,6 +45,8 @@ from src.backend.schemas import (
     CoachBriefResponse,
     DraftPredictionResponse,
     DraftStateRequest,
+    GameLanesRequest,
+    GameLanesResponse,
     GamePlanRequest,
     GamePlanViewResponse,
     RankedPredictRequest,
@@ -88,6 +90,20 @@ def get_draft_game_plan(
                 remaining, reset_at = db.get_coach_brief_quota(user.id, limit, now)
                 quota = CoachBriefQuota(daily_limit=limit, remaining_today=remaining, reset_at=reset_at)
     return GamePlanViewResponse(**facts.model_dump(), coach_brief=quota)
+
+
+@router.post("/draft/lanes", response_model=GameLanesResponse)
+def get_saved_game_lanes(payload: GameLanesRequest, request: Request):
+    """Lane per pick of saved games, so analytics count the lanes the board shows."""
+    if not _game_plan_rate_limiter.check_and_record(f"lanes:{api._client_ip(request)}"):
+        raise HTTPException(status_code=429, detail="Too many requests")
+    return GameLanesResponse(
+        lanes=[
+            predictor.saved_game_lanes(game.blue_picks, game.pick_lanes)
+            | predictor.saved_game_lanes(game.red_picks, game.pick_lanes)
+            for game in payload.games
+        ]
+    )
 
 
 def _coach_error(

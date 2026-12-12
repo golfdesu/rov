@@ -14,7 +14,7 @@ import {
 import { LANE_CYCLE } from "./draftLanes";
 
 export {
-  buildPoolHeroLaneMap, heroFitsLaneSet, heroLanes, LANE_CYCLE, LANE_SHORT, laneKey, matchingHeroLane, missingLaneKeys,
+  buildPoolHeroLaneMap, heroFitsLaneSet, heroLanes, heroMainLane, LANE_CYCLE, LANE_SHORT, laneKey, matchingHeroLane, missingLaneKeys,
   prioritizeMissingLanes,
 } from "./draftLanes";
 
@@ -139,6 +139,8 @@ export interface DraftMachineState extends DraftState {
   pickLanes: Record<string, LaneKey>;
   /** Lane the AI gave each other pick. Never saved: /predict returns it again for any board. */
   autoLanes: Record<string, LaneKey>;
+  /** Board the server worked out `autoLanes` for; another board means they are still provisional. */
+  autoLanesBoard: string;
   history: DraftHistoryItem[];
   future?: DraftHistoryItem[];
   prediction: PredictionState;
@@ -175,6 +177,7 @@ export type DraftAction =
       prediction: PredictionState;
       blueWinRate: number | null;
       autoLanes?: Record<string, LaneKey>;
+      autoLanesBoard?: string;
     };
 
 export const DEFAULT_WIN_RATE = 50.0;
@@ -198,6 +201,7 @@ export const INITIAL_DRAFT_STATE: DraftMachineState = {
   redBans: [],
   pickLanes: {},
   autoLanes: {},
+  autoLanesBoard: "",
   history: [],
   future: [],
   prediction: EMPTY_PREDICTION,
@@ -705,11 +709,11 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
     case "predicted": {
       // Ignore responses for a step the draft has already moved past
       if (action.stepIndex !== state.stepIndex) return state;
-      const autoLanes = action.autoLanes ?? state.autoLanes;
-      if (action.blueWinRate === null) return { ...state, autoLanes, prediction: action.prediction };
+      const lanes = action.autoLanes ? { autoLanes: action.autoLanes, autoLanesBoard: action.autoLanesBoard ?? "" } : {};
+      if (action.blueWinRate === null) return { ...state, ...lanes, prediction: action.prediction };
       const winHistory = state.winHistory.slice(0, action.stepIndex);
       winHistory[action.stepIndex] = action.blueWinRate;
-      return { ...state, autoLanes, prediction: action.prediction, blueWinRate: action.blueWinRate, winHistory };
+      return { ...state, ...lanes, prediction: action.prediction, blueWinRate: action.blueWinRate, winHistory };
     }
   }
 }

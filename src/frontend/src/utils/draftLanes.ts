@@ -1,4 +1,4 @@
-import type { HeroRecommendation, LaneKey } from "../types/draft";
+import type { Hero, HeroRecommendation, LaneKey } from "../types/draft";
 
 /** Strips commas and Thai suffixes from backend lane labels, e.g. "DS_Lane, Roam" -> "DS_Lane". */
 export function laneKey(lane?: string): string {
@@ -14,6 +14,11 @@ export function heroLanes(lane?: string): string[] {
     .split(/,\s*/)
     .map(laneKey)
     .filter((l): l is string => Boolean(l && l !== "Unpicked"));
+}
+
+/** The lane a hero usually plays, or "" when unknown. */
+export function heroMainLane(hero?: Pick<Hero, "main_pro_lane" | "lane">): string {
+  return laneKey(hero?.main_pro_lane && hero.main_pro_lane !== "Unpicked" ? hero.main_pro_lane : hero?.lane);
 }
 
 export const LANE_SHORT: Record<string, { en: string; th: string }> = {

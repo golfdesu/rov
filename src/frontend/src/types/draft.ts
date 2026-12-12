@@ -127,7 +127,10 @@ export interface RecordedDraftGame {
   redBans: string[];
   bluePicks: string[];
   redPicks: string[];
+  /** Lanes set by hand. */
   pickLanes?: Record<string, LaneKey>;
+  /** Lane of every pick as the board showed it when the game was saved. Older games do not have it. */
+  shownLanes?: Record<string, LaneKey> | null;
   globalBans?: GlobalBanLists | null;
   blueWinRate: number;
   winner?: TeamId;

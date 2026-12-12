@@ -1129,6 +1129,16 @@ def _audit_pick_lanes(browser, base_url: str) -> None:
         stored = context.request.get(session_url).json()["pickLanes"]
         assert stored == {"Edras": "Dragon_Lane"}, f"AI lanes were saved as manual lanes: {stored}"
 
+        if not page.get_by_role("dialog").count():
+            page.get_by_role("button", name="Save Game 1").first.click()
+        page.get_by_role("dialog").get_by_role("button", name="Save Game 1").click()
+        page.wait_for_timeout(2000)
+        games = context.request.get(session_url).json()["seriesGames"]
+        shown = games[0]["shownLanes"] if games else None
+        assert shown and len(shown) == 10, f"the saved game has no lanes: {shown}"
+        red = {"Baldum": "Roam", "Edras": "Dragon_Lane", "Annette": "Mid", "Taara": "DS_Lane", "Murad": "Jungle"}
+        assert {hero: shown.get(hero) for hero in red} == red, f"saved lanes differ from the board: {shown}"
+
 
 def main() -> None:
     print("=" * 72)

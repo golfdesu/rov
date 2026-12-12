@@ -115,7 +115,7 @@ class LaneForecastMixin:
         explicit_lanes: dict[str, str] | None = None,
         pool_hero_lanes: dict[str, set[str]] | None = None,
     ) -> dict[str, str]:
-        """Assign picked heroes to distinct lanes maximizing coverage then log-probability."""
+        """Assign picked heroes to distinct lanes: most lanes covered, then most Hero Pool lanes kept, then log-probability."""
         explicit = explicit_lanes or {}
         fixed = {h: explicit[h] for h in picks if h in explicit and explicit[h] in ALL_LANE_KEYS}
         covered = set(fixed.values())
@@ -124,12 +124,12 @@ class LaneForecastMixin:
             return fixed
 
         lane_probs = self._lane_probs
-        options_per_hero: list[list[tuple[str, float]]] = []
+        options_per_hero: list[list[tuple[str, float, bool]]] = []
         for h in auto_picks:
             hid = self.hero_to_id[h]
             primary = self._lane_key[hid]
             pool_lanes = (pool_hero_lanes or {}).get(h)
-            cands: list[tuple[str, float]] = []
+            cands: list[tuple[str, float, bool]] = []
             for lane_idx, lane_key in enumerate(LANE_KEYS):
                 if lane_key in covered:
                     continue
@@ -138,18 +138,18 @@ class LaneForecastMixin:
                 if in_pool_lane or lane_key == primary or prob >= FLEX_MIN_LANE_PROB:
                     eff_prob = max(prob, 0.35 if in_pool_lane else 1e-4)
                     score = math.log(eff_prob) + (0.5 if in_pool_lane else 0.0) + (1e-3 if lane_key == primary else 0.0)
-                    cands.append((lane_key, score))
+                    cands.append((lane_key, score, in_pool_lane))
             cands.sort(key=lambda item: item[1], reverse=True)
             options_per_hero.append(cands)
 
-        best_key: tuple[int, float] = (-1, float("-inf"))
+        best_key: tuple[int, int, float] = (-1, -1, float("-inf"))
         best_lanes: dict[str, str] = {}
         used: dict[str, str] = {}  # lane -> hero
 
-        def dfs(idx: int, cur_count: int, cur_score: float) -> None:
+        def dfs(idx: int, cur_count: int, pool_count: int, cur_score: float) -> None:
             nonlocal best_key, best_lanes
             if idx == len(options_per_hero):
-                key = (cur_count, cur_score)
+                key = (cur_count, pool_count, cur_score)
                 if key > best_key:
                     best_key = key
                     best_lanes = {hero: lane for lane, hero in used.items()}
@@ -157,17 +157,17 @@ class LaneForecastMixin:
             if cur_count + (len(options_per_hero) - idx) < best_key[0]:
                 return
             took_any = False
-            for lane_key, score in options_per_hero[idx]:
+            for lane_key, score, in_pool_lane in options_per_hero[idx]:
                 if lane_key in used:
                     continue
                 took_any = True
                 used[lane_key] = auto_picks[idx]
-                dfs(idx + 1, cur_count + 1, cur_score + score)
+                dfs(idx + 1, cur_count + 1, pool_count + in_pool_lane, cur_score + score)
                 del used[lane_key]
             if not took_any or len(options_per_hero) > len(LANE_KEYS) - len(covered):
-                dfs(idx + 1, cur_count, cur_score)
+                dfs(idx + 1, cur_count, pool_count, cur_score)
 
-        dfs(0, 0, 0.0)
+        dfs(0, 0, 0, 0.0)
         return fixed | best_lanes
 
     def _assign_pick_lanes(
@@ -206,6 +206,23 @@ class LaneForecastMixin:
                 if len(moved) > len(lanes):
                     lanes = moved
         return {h: lanes[h] for h in picks if h in lanes}
+
+    def saved_game_lanes(self, picks: list[str], pick_lanes: dict[str, str]) -> dict[str, str]:
+        """Lane per pick of one team in a saved game, as the board shows it. Keys are the names as saved.
+
+        Old saves can hold empty slots or heroes that no longer exist; those are left out.
+        """
+        names: dict[str, str] = {}
+        for raw in picks:
+            try:
+                resolved = self.resolve_heroes([raw])
+            except ValueError:
+                continue
+            if resolved:
+                names.setdefault(resolved[0], raw)
+        explicit = {hero: pick_lanes[raw] for hero, raw in names.items() if raw in pick_lanes}
+        lanes = self._assign_pick_lanes(list(names), explicit)
+        return {raw: lanes.get(hero) or self.draft_primary_lane(hero) for hero, raw in names.items()}
 
     def _side_pick_lanes(
         self,

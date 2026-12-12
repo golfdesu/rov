@@ -523,7 +523,7 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "คู่คอมโบเสริมพลังจริง (Bradley-Terry Duos)": "True Synergy Duos (Bradley-Terry)",
   "เทียบ Win Rate เฉลี่ยทีม": "vs Team Avg WR",
   "ชนเลนตรง (Same-Lane Matchups · Bradley-Terry)": "Direct Same-Lane Matchups (Bradley-Terry)",
-  "ยังไม่มีข้อมูลการชนเลนตรง (ต้องลงตำแหน่งเลนของฮีโร่อย่างน้อย 2 เกมต่อคู่)": "Not enough lane-tagged games yet (need >= 2 games per same-lane matchup)",
+  "ยังไม่มีคู่ฮีโร่ที่ชนเลนกันครบ 2 เกม": "No two heroes have met in the same lane in 2 games yet",
   "คู่เลนที่ได้เปรียบ": "Winning Lane Matchups",
   "คู่เลนที่เสียเปรียบ": "Losing Lane Matchups",
   "อ้างอิงทฤษฎี & สูตรคณิตศาสตร์เบื้องหลัง (คลิกเปิดดูได้)": "Statistical Methods & Mathematical Reference (Click to expand)",

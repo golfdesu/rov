@@ -148,6 +148,12 @@ export function filterPickLanes(pickLanes: Record<string, LaneKey>, bluePicks: s
   return Object.fromEntries(Object.entries(pickLanes).filter(([hero]) => picked.has(hero)));
 }
 
+/** Lanes saved with a game, or undefined when it has none (kept unset so sync sees older games as unchanged). */
+export function normalizeShownLanes(raw: unknown, bluePicks: string[], redPicks: string[]) {
+  const lanes = filterPickLanes(normalizePickLanes(raw), bluePicks, redPicks);
+  return Object.keys(lanes).length > 0 ? lanes : undefined;
+}
+
 export function normalizeSessionPayload(parsed: Partial<DraftSessionPayload>): DraftSessionPayload {
   const rawGb = parsed.globalBans ? { ...EMPTY_GLOBAL_BANS, ...parsed.globalBans } : EMPTY_GLOBAL_BANS;
   const globalBans: GlobalBanState = {
@@ -168,6 +174,7 @@ export function normalizeSessionPayload(parsed: Partial<DraftSessionPayload>): D
           blueBans: normalizeHeroList(g.blueBans),
           redBans: normalizeHeroList(g.redBans),
           pickLanes: filterPickLanes(normalizePickLanes(g.pickLanes), bluePicks, redPicks),
+          shownLanes: normalizeShownLanes(g.shownLanes, bluePicks, redPicks),
           globalBans: g.globalBans ? normalizeGlobalBanLists(g.globalBans) : null,
           seriesId: typeof g.seriesId === "string" && DRAFT_GROUP_ID.test(g.seriesId) ? g.seriesId : null,
           seriesTitle: normalizeHistoryName(g.seriesTitle),

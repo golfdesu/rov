@@ -136,3 +136,59 @@ def test_pick_lanes_respect_manual_lanes_pools_and_heroes_that_fit_nowhere(predi
     assert assign(["Taara", "Florentino"]) == {"Taara": "Jungle", "Florentino": "DS_Lane"}
     # Two mid-only heroes cannot both fit: the second one is left out and the board warns about it.
     assert assign(["Liliana", "Yue"]) == {"Liliana": "Mid"}
+
+
+def test_saved_game_lanes_match_the_board_and_skip_broken_slots(predictor):
+    picks = ["Baldum", "Edras", "Annette", "Taara", "Murad"]
+    lanes = predictor.saved_game_lanes(picks, {"Edras": "Dragon_Lane"})
+    assert lanes == predictor._assign_pick_lanes(picks, {"Edras": "Dragon_Lane"})
+    # Saves from before a rename keep their names; empty slots and removed heroes are skipped.
+    assert predictor.saved_game_lanes(["Arthur", "", "Nobody"], {}) == {"Arthur": "Roam"}
+    # A second mid-only hero shows its main lane, like the board.
+    assert predictor.saved_game_lanes(["Liliana", "Yue"], {}) == {"Liliana": "Mid", "Yue": "Mid"}
+
+
+def test_saved_game_lanes_endpoint():
+    from fastapi.testclient import TestClient
+
+    from src.backend.api import app
+
+    client = TestClient(app)
+    game = {"blue_picks": ["Taara", "Murad"], "red_picks": ["Liliana"], "pick_lanes": {"Murad": "DS_Lane"}}
+    reply = client.post("/draft/lanes", json={"games": [game, {}]})
+    assert reply.status_code == 200, reply.text
+    assert reply.json() == {"lanes": [{"Taara": "Jungle", "Murad": "DS_Lane", "Liliana": "Mid"}, {}]}
+    assert client.post("/draft/lanes", json={"games": [game] * 201}).status_code == 422
+
+
+@pytest.mark.parametrize("teammate", [None, "Baldum", "Taara", "Florentino"])
+def test_a_hero_pool_lane_is_kept_and_counts_as_filled(predictor, teammate):
+    # Murad plays DSL far more often than JGL, so statistics used to pull him out of his pool lane.
+    result = predictor.predict(
+        DraftStateRequest(
+            side="blue",
+            mode="pick",
+            phase=1,
+            ally_picks=["Murad", *([teammate] if teammate else [])],
+            enemy_picks=["Iggy"],
+            ally_pool_lanes={"Jungle": ["Murad"]},
+        )
+    )
+    assert result.blue_pick_lanes["Murad"] == "Jungle"
+    assert "Jungle" not in [label.split(" ")[0] for label in result.missing_ally_lanes]
+
+
+def test_a_hero_leaves_its_pool_lane_only_when_the_team_needs_it(predictor):
+    # Murad and Nakroth are both pooled as junglers; Murad can also play DSL.
+    pool = {"Murad": {"Jungle"}, "Nakroth": {"Jungle"}}
+    lanes = predictor._assign_pick_lanes(["Murad", "Nakroth"], {}, pool)
+    assert set(lanes) == {"Murad", "Nakroth"} and "Jungle" in lanes.values() and len(set(lanes.values())) == 2
+
+
+def test_saved_games_keep_shown_lanes_and_old_games_stay_unset():
+    from src.backend.schemas import ArchivedDraftGameSchema
+
+    game = {"id": "1", "timestamp": "", "blueTeamName": "A", "redTeamName": "B", "bluePicks": ["Murad"]}
+    assert ArchivedDraftGameSchema(**game).model_dump()["shownLanes"] is None
+    saved = ArchivedDraftGameSchema(**game, shownLanes={"Murad": "Jungle"}).model_dump()
+    assert saved["shownLanes"] == {"Murad": "Jungle"} and saved["pickLanes"] == {}

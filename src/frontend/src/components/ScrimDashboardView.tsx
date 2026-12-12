@@ -9,6 +9,7 @@ import {
   type SampleTournamentOption,
 } from "../api/sampleAnalytics";
 import { getTeam, teamPath, type Team, type TeamGame } from "../api/team";
+import { useGameLanes } from "../hooks/useGameLanes";
 import { formatMatchCount, useLanguage } from "../i18n/language";
 import type { Hero, RecordedDraftGame } from "../types/draft";
 import { getGameSeriesGroup, getGameSeriesKey, listTournaments } from "../utils/draft";
@@ -290,7 +291,7 @@ export function ScrimDashboardView({
     setTeamReload((count) => count + 1);
   }
 
-  const activeGames = showSampleData ? EMPTY_GAMES : showTeamHistory ? teamGames : personalGames;
+  const activeGames = useGameLanes(showSampleData ? EMPTY_GAMES : showTeamHistory ? teamGames : personalGames);
   const personalTournaments = useMemo(() => listTournaments(personalGames), [personalGames]);
   const teamTournaments = useMemo(() => listTournaments(teamGames), [teamGames]);
   const personalHasUnassigned = useMemo(() => personalGames.some((g) => !g.tournament?.id), [personalGames]);

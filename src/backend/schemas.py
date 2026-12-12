@@ -587,6 +587,8 @@ class ArchivedDraftGameSchema(BaseModel):
     bluePicks: list[ShortStr] = Field(default_factory=list, max_length=5)
     redPicks: list[ShortStr] = Field(default_factory=list, max_length=5)
     pickLanes: PickLaneAssignments = Field(default_factory=dict)
+    # Lanes the board showed when the game was saved. None for older games, so their sync fingerprint stays the same.
+    shownLanes: PickLaneAssignments | None = None
     globalBans: GlobalBanListsSchema | None = None
     blueWinRate: FinitePct = 50.0
     winner: Literal["A", "B"] | None = None
@@ -978,6 +980,20 @@ class GamePlanRequest(BaseModel):
     pick_lanes: PickLaneAssignments = Field(default_factory=dict)
     perspective: DraftSide = "blue"
     lang: Literal["th", "en"] = "th"
+
+
+class GameLanesItem(BaseModel):
+    blue_picks: list[ShortStr] = Field(default_factory=list, max_length=5)
+    red_picks: list[ShortStr] = Field(default_factory=list, max_length=5)
+    pick_lanes: PickLaneAssignments = Field(default_factory=dict)
+
+
+class GameLanesRequest(BaseModel):
+    games: list[GameLanesItem] = Field(min_length=1, max_length=200)
+
+
+class GameLanesResponse(BaseModel):
+    lanes: list[dict[str, LaneKey]] = Field(description="Lane per pick for each game, in request order")
 
 
 class GamePlanTempo(BaseModel):

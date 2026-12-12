@@ -755,6 +755,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/draft/lanes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get Saved Game Lanes
+         * @description Lane per pick of saved games, so analytics count the lanes the board shows.
+         */
+        post: operations["get_saved_game_lanes_draft_lanes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/draft/practice-history": {
         parameters: {
             query?: never;
@@ -1452,6 +1472,10 @@ export interface components {
             seriesName: string;
             /** Seriestitle */
             seriesTitle?: string | null;
+            /** Shownlanes */
+            shownLanes?: {
+                [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
+            } | null;
             /**
              * Teamnamesshared
              * @default false
@@ -2311,6 +2335,32 @@ export interface components {
             /** Recorded */
             recorded: boolean;
         };
+        /** GameLanesItem */
+        GameLanesItem: {
+            /** Blue Picks */
+            blue_picks?: string[];
+            /** Pick Lanes */
+            pick_lanes?: {
+                [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
+            };
+            /** Red Picks */
+            red_picks?: string[];
+        };
+        /** GameLanesRequest */
+        GameLanesRequest: {
+            /** Games */
+            games: components["schemas"]["GameLanesItem"][];
+        };
+        /** GameLanesResponse */
+        GameLanesResponse: {
+            /**
+             * Lanes
+             * @description Lane per pick for each game, in request order
+             */
+            lanes: {
+                [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
+            }[];
+        };
         /** GamePlanAlert */
         GamePlanAlert: {
             /** Heroes */
@@ -3084,6 +3134,10 @@ export interface components {
             seriesName: string;
             /** Seriestitle */
             seriesTitle?: string | null;
+            /** Shownlanes */
+            shownLanes?: {
+                [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
+            } | null;
             /**
              * Teamnamesshared
              * @default false
@@ -4830,6 +4884,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GamePlanViewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_saved_game_lanes_draft_lanes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameLanesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameLanesResponse"];
                 };
             };
             /** @description Validation Error */
