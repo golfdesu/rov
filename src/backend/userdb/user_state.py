@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from src.backend.schemas import MAX_EPOCH_MS
@@ -46,6 +47,7 @@ class UserStateMixin:
         *,
         limit_draft_history: bool = False,
         base_updated_at: int | None = None,
+        own_versions: Sequence[int] = (),
     ) -> dict:
         if table not in self._USER_STATE_TABLES:
             raise ValueError(f"Unsupported user state table: {table}")
@@ -57,7 +59,12 @@ class UserStateMixin:
                 previous = conn.execute(
                     f"SELECT payload_json, updated_at FROM {table} WHERE user_id = ?", (user_id,)
                 ).fetchone()
-                if base_updated_at is not None and previous is not None and previous["updated_at"] > base_updated_at:
+                if (
+                    base_updated_at is not None
+                    and previous is not None
+                    and previous["updated_at"] > base_updated_at
+                    and previous["updated_at"] not in own_versions
+                ):
                     raise DraftStateConflict(_safe_json_loads(str(previous["payload_json"])) or {})
                 if limit_draft_history and (previous is None or updated_at >= previous["updated_at"]):
                     self._check_history_capacity(conn, user_id, payload, previous)
@@ -134,8 +141,13 @@ class UserStateMixin:
         *,
         limit_draft_history: bool = False,
         base_updated_at: int | None = None,
+        own_versions: Sequence[int] = (),
     ) -> dict:
-        """Store the draft session. A ``base_updated_at`` older than the stored version raises ``DraftStateConflict``."""
+        """Store the draft session.
+
+        A ``base_updated_at`` older than the stored version raises ``DraftStateConflict``, unless the stored version
+        is in ``own_versions`` (saved by the same browser, which did not wait for the reply).
+        """
         return self._save_user_json_state(
             "user_draft_states",
             user_id,
@@ -143,6 +155,7 @@ class UserStateMixin:
             updated_at,
             limit_draft_history=limit_draft_history,
             base_updated_at=base_updated_at,
+            own_versions=own_versions,
         )
 
     def clear_user_draft_state(self, user_id: int) -> int:

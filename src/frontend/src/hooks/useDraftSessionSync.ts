@@ -78,7 +78,8 @@ interface DraftSessionSyncOptions {
 /**
  * Keeps the draft session in local storage and, when signed in, on the account.
  *
- * Every save names the server version it is based on. If another tab or device saved since then, the server
+ * Every save names the server version it is based on and the versions sent since, because a quick next pick
+ * drops the reply of the save before it. If another tab or device saved since then, the server
  * refuses it and the saved games of both sides are merged, so neither side can erase the other's history.
  * Nothing is uploaded until the account's copy has been read once.
  */
@@ -404,7 +405,7 @@ export function useDraftSessionSync({
       const sync = syncRef.current!;
       sync.sent = [...sync.sent, payload.updatedAt].slice(-MAX_SENT_VERSIONS);
       const save = putJson<DraftSessionPayload>(
-        "/draft/session", { ...payload, baseUpdatedAt: sync.base }, ctrl.signal,
+        "/draft/session", { ...payload, baseUpdatedAt: sync.base, sentVersions: sync.sent }, ctrl.signal,
       );
       const settled: Promise<void> = save.then(
         () => undefined,

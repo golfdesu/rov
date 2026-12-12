@@ -2059,6 +2059,8 @@ export interface components {
             redBans?: string[];
             /** Redpicks */
             redPicks?: string[];
+            /** Sentversions */
+            sentVersions?: number[];
             /** Seriesgames */
             seriesGames?: components["schemas"]["ArchivedDraftGameSchema"][];
             /**

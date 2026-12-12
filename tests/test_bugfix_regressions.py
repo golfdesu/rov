@@ -898,6 +898,20 @@ def test_stale_draft_session_write_is_refused_and_returns_the_stored_version(tmp
     assert stored["blueBans"] == ["Tulen"]
     assert "baseUpdatedAt" not in stored
 
+    # Quick picks drop the reply of the save before: the browser's own save is not a conflict.
+    assert save("Aoi", 5000, baseUpdatedAt=4000, sentVersions=[5000]).status_code == 200
+    assert save("Yena", 6000, baseUpdatedAt=4000, sentVersions=[5000, 6000]).status_code == 200
+    # That older save arriving late, a save from another device, and a cleared board still are.
+    assert save("Aoi", 5000, baseUpdatedAt=4000, sentVersions=[5000]).status_code == 409
+    assert save("Keera", 6500, baseUpdatedAt=6000, sentVersions=[6500]).status_code == 200
+    assert save("Tulen", 7000, baseUpdatedAt=4000, sentVersions=[5000, 6000, 7000]).status_code == 409
+    assert client.delete("/draft/session", headers=headers).is_success
+    assert save("Tulen", 8000, baseUpdatedAt=6500, sentVersions=[8000]).status_code == 409
+    stored = client.get("/draft/session").json()
+    assert stored["blueBans"] == []
+    assert "sentVersions" not in stored
+    assert save("Tulen", 9000, sentVersions=list(range(21))).status_code == 422
+
 
 def test_stale_shared_hero_pool_save_is_refused(tmp_path) -> None:
     db = UserDatabase(tmp_path / "app.db")

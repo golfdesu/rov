@@ -628,6 +628,8 @@ class DraftSessionStateSchema(BaseModel):
 class DraftSessionSaveRequest(DraftSessionStateSchema):
     # Server version this edit is based on; a newer stored version gets 409. Old bundles omit it.
     baseUpdatedAt: int | None = Field(default=None, ge=0, le=MAX_EPOCH_MS)
+    # Versions this browser sent since then. Their replies may be lost, so the stored one can be its own save.
+    sentVersions: list[Annotated[int, Field(ge=0, le=MAX_EPOCH_MS)]] = Field(default_factory=list, max_length=20)
 
 
 class AuthRegisterRequest(BaseModel):

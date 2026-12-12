@@ -967,6 +967,24 @@ def _audit_sync_recovery(browser, base_url: str) -> None:
         page.keyboard.press("Control+z")
         wait_until(page, lambda: server_bans() == 1, "undo during a save left the undone ban on the server")
 
+        # Quick bans drop the reply of the save before: none may be refused as if another device had saved.
+        page.unroute("**/draft/session")
+        page.wait_for_timeout(500)
+        statuses: list[int] = []
+
+        def save_without_reply(route) -> None:
+            if route.request.method == "PUT":
+                statuses.append(route.fetch().status)
+            else:
+                route.continue_()
+
+        page.route("**/draft/session", save_without_reply)
+        for saves in range(1, 4):
+            page.keyboard.press("Enter")
+            wait_until(page, lambda saves=saves: len(statuses) == saves, f"quick ban {saves} was not sent")
+        assert statuses == [200, 200, 200], f"quick bans were refused: {statuses}"
+        assert server_bans() == 4, "the server fell behind during quick bans"
+
     # 3. A browser whose copy is old (slow load, failed load, tab left open) must not erase games saved elsewhere.
     session_url = f"{base_url}/draft/session"
 

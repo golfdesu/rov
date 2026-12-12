@@ -74,7 +74,7 @@ def save_draft_session(
     x_expected_user: str | None = Header(default=None, alias="X-Expected-User"),
 ):
     _verify_expected_user(user, x_expected_user)
-    session = DraftSessionStateSchema.model_validate(payload.model_dump(exclude={"baseUpdatedAt"}))
+    session = DraftSessionStateSchema.model_validate(payload.model_dump(exclude={"baseUpdatedAt", "sentVersions"}))
     if not config.billing_enabled and len(session.seriesGames) > 100:
         raise HTTPException(status_code=422, detail="Too many saved games")
     if user is not None:
@@ -86,6 +86,7 @@ def save_draft_session(
                 int(session.updatedAt or 0),
                 limit_draft_history=config.billing_enabled,
                 base_updated_at=payload.baseUpdatedAt,
+                own_versions=payload.sentVersions,
             )
         except DraftStateConflict as conflict:
             current = DraftSessionStateSchema.model_validate(conflict.current).model_dump()
