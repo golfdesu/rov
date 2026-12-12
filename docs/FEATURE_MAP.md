@@ -56,3 +56,4 @@ Development-only combat and screenshot APIs are registered under `/combat/*`. `t
 | Training dataset and true pick order | `src/ml/build_training_dataset.py` | `data/matches_training.json`, `data/true_pick_order.json` | `.agents/skills/rov-data-guardian/scripts/audit_rov_data.py` |
 | ONNX export and serving model | `scripts/export_onnx.py` | `models/sota_draft_gnn_transformer.onnx` | `tests/test_onnx_inference.py` |
 | Release preflight | `scripts/deploy_prod.py` | `deploy/compose.yaml`, `deploy/Caddyfile`, `Dockerfile` | `tests/test_deploy_prod.py` |
+| Agent helper CLIs | `scripts/verify.py`, `scripts/outline.py` | `scripts/gen_changelog.py`, `scripts/gen_i18n.py`, `scripts/sync_skills.py` | `tests/test_helper_scripts.py` |
