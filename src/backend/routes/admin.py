@@ -52,7 +52,7 @@ from src.backend.schemas import (
 router = APIRouter()
 
 
-def _is_admin_activity(user: AuthUser | None, client_id: str | None) -> bool:
+def is_admin_activity(user: AuthUser | None, client_id: str | None) -> bool:
     """True for an admin account, or for a browser an admin has signed in on (owner testing as a guest)."""
     if user is not None and config.is_admin_username(user.username):
         return True
@@ -108,7 +108,7 @@ def record_telemetry_events(
     client_ip = api._client_ip(request)
     if not _telemetry_event_limiter.check_and_record(f"evt:{client_ip}"):
         raise HTTPException(status_code=429, detail="Too many telemetry event requests")
-    if payload.events and not _is_admin_activity(user, payload.client_id):
+    if payload.events and not is_admin_activity(user, payload.client_id):
         db = api.get_user_db()
         db.record_site_events(dict(payload.events))
         if user is not None:
@@ -204,7 +204,7 @@ def get_admin_feedback(
     _admin: AuthUser = Depends(get_admin_user),
 ):
     """Owner-only user feedback inbox endpoint (404 for non-admins)."""
-    return AdminFeedbackResponse.model_validate(api.get_user_db().get_admin_feedback(limit=limit))
+    return AdminFeedbackResponse.model_validate(api.get_user_db().get_admin_feedback(limit, config.admin_usernames))
 
 
 @router.get("/admin/inbox/messages", response_model=list[AdminInboxMessageSchema])
@@ -256,7 +256,9 @@ def get_admin_analytics(user: AuthUser | None = Depends(get_optional_user)):
     """Owner-only probabilistic, stochastic, and statistical analytics endpoint."""
     if user is None or not config.is_admin_username(user.username):
         raise HTTPException(status_code=404, detail="Not Found")
-    return AdminAnalyticsResponse.model_validate(api.get_user_db().get_admin_statistical_analytics())
+    return AdminAnalyticsResponse.model_validate(
+        api.get_user_db().get_admin_statistical_analytics(config.admin_usernames)
+    )
 
 
 @router.get("/admin/growth", response_model=AdminGrowthResponse)

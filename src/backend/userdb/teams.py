@@ -566,7 +566,9 @@ class TeamMixin:
         lanes: dict[str, list[str]],
         create_only: bool = False,
         pool_id: int | None = None,
+        base_updated_at: int | None = None,
     ) -> dict:
+        """Create or update a pool. A ``base_updated_at`` that is not the stored one raises ``stale_hero_pool``."""
         clean_name = team_name.strip()
         if not clean_name or len(clean_name) > 32:
             raise ValueError("invalid_team_name")
@@ -592,11 +594,13 @@ class TeamMixin:
                 raise ValueError("invalid_scope")
             if pool_id is not None:
                 target = conn.execute(
-                    "SELECT id FROM hero_pools WHERE id = ? AND owner_id = ? AND scope = ? AND tier = ?",
+                    "SELECT id, updated_at FROM hero_pools WHERE id = ? AND owner_id = ? AND scope = ? AND tier = ?",
                     (pool_id, owner_id, scope, tier),
                 ).fetchone()
                 if target is None:
                     raise LookupError("pool_not_found")
+                if base_updated_at is not None and base_updated_at != int(target["updated_at"]):
+                    raise ValueError("stale_hero_pool")
                 conflict = conn.execute(
                     """
                     SELECT id FROM hero_pools
@@ -613,7 +617,8 @@ class TeamMixin:
                     WHERE id = ?
                     RETURNING id, scope, team_name, lanes_json, updated_at
                     """,
-                    (clean_name, norm, encoded_lanes, now, pool_id),
+                    # Two saves within one second must still get different versions.
+                    (clean_name, norm, encoded_lanes, max(now, int(target["updated_at"]) + 1), pool_id),
                 ).fetchone()
                 return self._row_to_hero_pool(row)
             exists = conn.execute(

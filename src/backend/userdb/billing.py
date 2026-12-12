@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 from src.backend import db
 from src.backend.db import (
     FREE_PRACTICE_HISTORY_LIMIT,
+    GROUP_CAPACITY,
     PAID_HISTORY_LIMIT,
     PAID_PRACTICE_HISTORY_LIMIT,
     PASS_TIER_NAME,
@@ -248,6 +249,56 @@ class BillingMixin:
                 > 0
             )
 
+    @staticmethod
+    def _extended_pass(
+        current_tier: str | None, current_end: int, tier: str, days: int, now: int
+    ) -> tuple[str, int, int]:
+        """Pass after a payment at ``now``: (tier, expires_at, paid_until)."""
+        day = 24 * 60 * 60
+        expires_at = now + days * day
+        if current_tier is None or current_end <= now:
+            return (tier, expires_at, expires_at)
+        remaining_days = (current_end - now) // day
+        if current_tier == tier:
+            expires_at = current_end + days * day
+        elif current_tier == "pro" and tier == "duo":
+            expires_at += remaining_days // 2 * day
+        elif tier == "team_pro":
+            expires_at += remaining_days // 3 * day
+        else:
+            # A higher-tier pass appeared after checkout (e.g. granted by hand). The payment is already
+            # taken, so never fail settlement: keep the higher tier and make it last at least as long
+            # as the paid pass would have.
+            return (current_tier, max(current_end, expires_at), expires_at)
+        return (tier, expires_at, expires_at)
+
+    @classmethod
+    def _add_paid_until(cls, conn: sqlite3.Connection) -> None:
+        """Add ``billing_passes.paid_until`` and fill it by replaying each user's promo claims and paid orders."""
+        conn.execute("ALTER TABLE billing_passes ADD COLUMN paid_until INTEGER")
+        events = conn.execute(
+            """
+            SELECT user_id, paid_at AS at, tier, days, NULL AS promo_key
+            FROM billing_orders WHERE status = 'paid' AND paid_at IS NOT NULL
+            UNION ALL
+            SELECT user_id, claimed_at, 'pro', 0, promo_key FROM promo_claims WHERE promo_key LIKE 'free_pro_%'
+            ORDER BY at
+            """
+        ).fetchall()
+        passes: dict[int, tuple[str | None, int, int]] = {}
+        for event in events:
+            tier, end, paid_until = passes.get(event["user_id"], (None, 0, 0))
+            if event["promo_key"] is None:
+                tier, end, paid = cls._extended_pass(tier, end, event["tier"], event["days"], event["at"])
+                paid_until = max(paid_until, paid)
+            elif (promo_end := event["promo_key"].removeprefix("free_pro_")).isdigit():
+                tier, end = "pro", int(promo_end)
+            passes[event["user_id"]] = (tier, end, paid_until)
+        conn.executemany(
+            "UPDATE billing_passes SET paid_until = ? WHERE user_id = ?",
+            [(paid_until, user_id) for user_id, (_, _, paid_until) in passes.items() if paid_until],
+        )
+
     def settle_billing_order(self, order_id: str, session_id: str, amount: int, payment_id: str | None) -> None:
         self.ensure_schema()
         with self._connect() as conn:
@@ -277,31 +328,27 @@ class BillingMixin:
             current = conn.execute(
                 "SELECT tier, expires_at FROM billing_passes WHERE user_id = ?", (order["user_id"],)
             ).fetchone()
-            tier = order["tier"]
-            day = 24 * 60 * 60
-            expires_at = now + order["days"] * day
-            if current and current["expires_at"] > now:
-                if current["tier"] == tier:
-                    expires_at = current["expires_at"] + order["days"] * day
-                elif current["tier"] == "pro" and tier == "duo":
-                    remaining_days = (current["expires_at"] - now) // day
-                    expires_at += remaining_days // 2 * day
-                elif tier == "team_pro":
-                    remaining_days = (current["expires_at"] - now) // day
-                    expires_at += remaining_days // 3 * day
-                else:
-                    # A higher-tier pass appeared after checkout (e.g. granted by hand). The payment is already
-                    # taken, so never fail settlement: keep the higher tier and make it last at least as long
-                    # as the paid pass would have.
-                    tier = current["tier"]
-                    expires_at = max(current["expires_at"], expires_at)
+            tier, expires_at, paid_until = self._extended_pass(
+                current["tier"] if current else None,
+                current["expires_at"] if current else 0,
+                order["tier"],
+                order["days"],
+                now,
+            )
             conn.execute(
                 """
-                INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, ?, ?)
-                ON CONFLICT(user_id) DO UPDATE SET tier = excluded.tier, expires_at = excluded.expires_at
+                INSERT INTO billing_passes (user_id, tier, expires_at, paid_until) VALUES (?, ?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    tier = excluded.tier,
+                    expires_at = excluded.expires_at,
+                    paid_until = MAX(COALESCE(billing_passes.paid_until, 0), excluded.paid_until)
                 """,
-                (order["user_id"], tier, expires_at),
+                (order["user_id"], tier, expires_at, paid_until),
             )
+            if tier in GROUP_CAPACITY:
+                # The buyer now runs their own group. A leftover seat in someone else's (its pass had lapsed when
+                # this order was made) would keep that group full once its owner renews.
+                conn.execute("DELETE FROM team_memberships WHERE user_id = ?", (order["user_id"],))
             name = PASS_TIER_NAME[tier]
             days = order["days"]
             expiry = self._inbox_expiry_label(expires_at)
@@ -367,11 +414,11 @@ class BillingMixin:
                 WHEN ? = 'pro' AND EXISTS (
                     SELECT 1 FROM promo_claims WHERE user_id = ? AND promo_key = ?
                 ) THEN 'promo_free'
-                WHEN EXISTS (SELECT 1 FROM billing_orders WHERE user_id = ? AND status = 'paid') THEN 'paid'
+                WHEN EXISTS (SELECT 1 FROM billing_passes WHERE user_id = ? AND paid_until > ?) THEN 'paid'
                 ELSE 'manual'
             END
             """,
-            (tier, user_id, f"free_pro_{expires_at}", user_id),
+            (tier, user_id, f"free_pro_{expires_at}", user_id, int(db.time.time())),
         ).fetchone()[0]
         return (tier, source, expires_at)
 

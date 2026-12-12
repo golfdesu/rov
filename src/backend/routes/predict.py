@@ -37,6 +37,7 @@ from src.backend.db import (
     coach_brief_quota_window,
 )
 from src.backend.game_plan import CoachProviderError, build_game_plan, coach_brief_facts
+from src.backend.routes.admin import is_admin_activity
 from src.backend.routes.auth import _verify_expected_user
 from src.backend.schemas import (
     CoachBrief,
@@ -246,6 +247,18 @@ def predict_ranked(
     )
 
 
+def _record_prediction(user: AuthUser | None, client_id: str | None, elapsed_ms: int, use_lookahead: bool) -> None:
+    """Count a prediction for the owner dashboard, leaving out the owner's own testing."""
+    if is_admin_activity(user, client_id):
+        return
+    api.get_user_db().record_predict_telemetry(
+        user_id=user.id if user is not None else None,
+        client_id=client_id if user is None else None,
+        elapsed_ms=elapsed_ms,
+        use_lookahead=use_lookahead,
+    )
+
+
 @router.post("/predict", response_model=DraftPredictionResponse)
 def predict_draft(
     request: DraftStateRequest,
@@ -268,10 +281,10 @@ def predict_draft(
         effective_masked = universal_keys | masked_side_keys
         if len(universal_keys) > 20 or len(blue_gb_keys) > 30 or len(red_gb_keys) > 30 or len(effective_masked) > 40:
             raise HTTPException(status_code=400, detail="Global Ban count exceeds single-series limit")
-        if request.top_k > 25 or request.lookahead_depth > 2:
+        if request.top_k > 50 or request.lookahead_depth > 2:
             request = request.model_copy(
                 update={
-                    "top_k": min(request.top_k, 25),
+                    "top_k": min(request.top_k, 50),
                     "lookahead_depth": min(request.lookahead_depth, 2),
                 }
             )
@@ -293,11 +306,7 @@ def predict_draft(
     )
     if has_draft_activity:
         background_tasks.add_task(
-            api.get_user_db().record_predict_telemetry,
-            user_id=user.id if user is not None else None,
-            client_id=x_client_id if user is None else None,
-            elapsed_ms=elapsed_ms,
-            use_lookahead=bool(request.use_lookahead),
+            _record_prediction, user, x_client_id, elapsed_ms, use_lookahead=bool(request.use_lookahead)
         )
     if restricted_prod:
         return result.model_copy(update={"architecture": "RoV Draft AI"})

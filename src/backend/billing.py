@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from src.backend.db import TEAM_HISTORY_LIMIT, UserDatabase
 from src.backend.schemas import (
+    MAX_EPOCH_MS,
     ArchivedDraftGameSchema,
     DraftHistoryNameTarget,
     HeroStr,
@@ -219,6 +220,8 @@ class HeroPoolUpsertRequest(BaseModel):
     lanes: dict[HeroPoolLane, Annotated[list[HeroStr], Field(max_length=60)]] = Field(default_factory=dict)
     create_only: bool = False
     pool_id: int | None = Field(default=None, gt=0)
+    # updated_at of the pool this edit started from; a different stored value gets 409 stale_hero_pool.
+    base_updated_at: int | None = Field(default=None, ge=0, le=MAX_EPOCH_MS)
 
 
 class HeroPoolItem(BaseModel):

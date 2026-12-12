@@ -997,9 +997,7 @@ def _audit_sync_recovery(browser, base_url: str) -> None:
 
     def save_games(context, *game_ids: int) -> None:
         session = read_session(context)
-        session.update(
-            seriesGames=[saved_game(i) for i in game_ids], blueBans=[], redBans=[], history=[], stepIndex=0
-        )
+        session.update(seriesGames=[saved_game(i) for i in game_ids], blueBans=[], redBans=[], history=[], stepIndex=0)
         session["updatedAt"] = max(int(time.time() * 1000), session["updatedAt"] + 1)
         saved = context.request.put(session_url, data=session, headers={"Origin": base_url})
         assert saved.ok, saved.text()

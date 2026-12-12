@@ -2545,6 +2545,8 @@ export interface components {
         };
         /** HeroPoolUpsertRequest */
         HeroPoolUpsertRequest: {
+            /** Base Updated At */
+            base_updated_at?: number | null;
             /**
              * Create Only
              * @default false

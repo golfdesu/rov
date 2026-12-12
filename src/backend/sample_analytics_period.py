@@ -27,7 +27,7 @@ def _summarize_period(games: list[dict], focus_team: str, opponent_filter: str, 
             if opp_lower and (r_name if is_b else b_name) != opp_lower:
                 continue
         game_count += 1
-        for bh in set(g["blueBans"]) | set(g["redBans"]):
+        for bh in dict.fromkeys([*g["blueBans"], *g["redBans"]]):
             cur = hero_counts.setdefault(bh, {"picks": 0, "bans": 0, "wins": 0, "decided": 0})
             cur["bans"] += 1
 

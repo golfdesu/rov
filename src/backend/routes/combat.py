@@ -247,7 +247,7 @@ def get_sample_scrim_analytics(
     if not _sample_analytics_limiter.check_and_record(f"sample:{api._client_ip(request)}"):
         raise HTTPException(status_code=429, detail="Too many analytics requests. Please slow down.")
     try:
-        body = _sample_analytics_body(team, opponent, date_preset, period_mode, dataset)
+        body = _sample_analytics_body(team.strip().lower(), opponent.strip().lower(), date_preset, period_mode, dataset)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return Response(content=body, media_type="application/json", headers={"Cache-Control": "public, max-age=300"})

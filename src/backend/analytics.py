@@ -4,8 +4,36 @@ from __future__ import annotations
 
 import math
 import sqlite3
+from collections.abc import Iterable
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
+
+
+def exclude_owner_activity(conn: sqlite3.Connection, admin_usernames: Iterable[str]) -> tuple[set[int], set[str]]:
+    """Define SQL ``is_owner(user_id)`` and ``is_owner_client(client_id)`` on ``conn``; return the matching ids.
+
+    A browser an owner ever signed in on counts as theirs, so their guest testing is left out as well.
+    """
+    names = {u.strip().lower() for u in admin_usernames if u and u.strip()}
+    owners = {
+        int(r["id"]) for r in conn.execute("SELECT id, username FROM users") if str(r["username"]).lower() in names
+    }
+    clients: set[str] = set()
+    if owners:
+        marks = ",".join("?" for _ in owners)
+        clients = {
+            str(r[0])
+            for r in conn.execute(
+                f"""
+                SELECT client_id FROM daily_visits WHERE user_id IN ({marks})
+                UNION SELECT client_id FROM page_visits_daily WHERE user_id IN ({marks})
+                """,
+                (*owners, *owners),
+            )
+        }
+    conn.create_function("is_owner", 1, owners.__contains__)
+    conn.create_function("is_owner_client", 1, clients.__contains__)
+    return owners, clients
 
 
 def _normal_cdf(z: float) -> float:
@@ -508,14 +536,19 @@ def _compute_behavioral_signals(user_records: list[dict[str, Any]]) -> list[dict
 
 
 def build_statistical_analytics(conn: sqlite3.Connection, today_str: str) -> dict[str, Any]:
-    """Compute all probabilistic, stochastic, and statistical metrics from SQLite."""
+    """Compute all probabilistic, stochastic, and statistical metrics from SQLite.
+
+    Call ``exclude_owner_activity`` on ``conn`` first; the queries use the SQL functions it defines.
+    """
     try:
         today_dt = date.fromisoformat(today_str)
     except ValueError:
         today_dt = date.today()
 
     # 1. Per-client daily_visits for Markov retention, Kaplan-Meier, BTYD P(Alive) & Member-vs-Guest RR
-    visit_rows = conn.execute("SELECT client_id, visit_date, user_id, predict_count FROM daily_visits").fetchall()
+    visit_rows = conn.execute(
+        "SELECT client_id, visit_date, user_id, predict_count FROM daily_visits WHERE NOT is_owner_client(client_id)"
+    ).fetchall()
     client_dates: dict[str, set[str]] = {}
     client_is_member: dict[str, bool] = {}
     user_visit_dates: dict[int, set[str]] = {}
@@ -534,7 +567,7 @@ def build_statistical_analytics(conn: sqlite3.Connection, today_str: str) -> dic
         daily_dau_map[vd] = daily_dau_map.get(vd, 0) + 1
 
     # Merge user_usage_daily dates into user_visit_dates so registered users' activity history is complete
-    for ur in conn.execute("SELECT user_id, usage_date FROM user_usage_daily").fetchall():
+    for ur in conn.execute("SELECT user_id, usage_date FROM user_usage_daily WHERE NOT is_owner(user_id)").fetchall():
         user_visit_dates.setdefault(int(ur["user_id"]), set()).add(str(ur["usage_date"]))
 
     markov_retention = _compute_markov_retention(client_dates, today_str)
@@ -663,6 +696,7 @@ def build_statistical_analytics(conn: sqlite3.Connection, today_str: str) -> dic
         LEFT JOIN user_draft_states ds ON ds.user_id = u.id
         LEFT JOIN user_practice_histories ph ON ph.user_id = u.id
         LEFT JOIN pricing_survey_responses ps ON ps.user_id = u.id
+        WHERE NOT is_owner(u.id)
         """
     ).fetchall()
 
@@ -672,7 +706,7 @@ def build_statistical_analytics(conn: sqlite3.Connection, today_str: str) -> dic
             COUNT(*) AS n,
             COALESCE(SUM(CASE WHEN choice = 'willing' THEN 1 ELSE 0 END), 0) AS k_will
         FROM pricing_survey_responses
-        WHERE is_guest = 1
+        WHERE is_guest = 1 AND NOT is_owner_client(client_id)
         """
     ).fetchone()
 

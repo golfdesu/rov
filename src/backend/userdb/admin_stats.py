@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any
 
@@ -10,14 +11,15 @@ if TYPE_CHECKING:
     pass
 
 from src.backend import db
+from src.backend.db import GROUP_CAPACITY
 
 
 class AdminStatsMixin:
     """Owner dashboard statistics and analytics. Mixed into ``UserDatabase``; relies on its ``_connect`` and helpers."""
 
-    def get_admin_statistical_analytics(self) -> dict[str, Any]:
+    def get_admin_statistical_analytics(self, admin_usernames: Iterable[str] = ()) -> dict[str, Any]:
         """Compute quantitative probability, stochastic & statistical inference analytics."""
-        from src.backend.analytics import build_statistical_analytics
+        from src.backend.analytics import build_statistical_analytics, exclude_owner_activity
 
         self.ensure_schema()
         now = int(db.time.time())
@@ -25,11 +27,15 @@ class AdminStatsMixin:
         now_dt = datetime.fromtimestamp(now, tz_th)
         today_str = now_dt.strftime("%Y-%m-%d")
         with self._connect() as conn:
+            exclude_owner_activity(conn, admin_usernames)
             report = build_statistical_analytics(conn, today_str)
         report["generated_at_th"] = now_dt.strftime("%Y-%m-%d %H:%M:%S")
         return report
 
     def get_admin_stats(self, admin_usernames: frozenset[str] = frozenset()) -> dict[str, Any]:
+        """Live user, survey, feedback, pass and retention figures without owner accounts and their browsers."""
+        from src.backend.analytics import exclude_owner_activity
+
         self.ensure_schema()
         admin_set = {u.strip().lower() for u in admin_usernames if u and u.strip()}
         now = int(db.time.time())
@@ -38,39 +44,50 @@ class AdminStatsMixin:
         today_start = int(datetime(now_dt.year, now_dt.month, now_dt.day, 0, 0, 0, tzinfo=tz_th).timestamp())
 
         with self._connect() as conn:
-            total_users = int(conn.execute("SELECT COUNT(*) FROM users").fetchone()[0])
+            exclude_owner_activity(conn, admin_set)
+            total_users = int(conn.execute("SELECT COUNT(*) FROM users WHERE NOT is_owner(id)").fetchone()[0])
             new_users_today = int(
-                conn.execute("SELECT COUNT(*) FROM users WHERE created_at >= ?", (today_start,)).fetchone()[0]
+                conn.execute(
+                    "SELECT COUNT(*) FROM users WHERE created_at >= ? AND NOT is_owner(id)", (today_start,)
+                ).fetchone()[0]
             )
             active_sessions = int(
-                conn.execute("SELECT COUNT(*) FROM auth_sessions WHERE expires_at > ?", (now,)).fetchone()[0]
+                conn.execute(
+                    "SELECT COUNT(*) FROM auth_sessions WHERE expires_at > ? AND NOT is_owner(user_id)", (now,)
+                ).fetchone()[0]
             )
             active_session_users = int(
                 conn.execute(
-                    "SELECT COUNT(DISTINCT user_id) FROM auth_sessions WHERE expires_at > ?",
+                    "SELECT COUNT(DISTINCT user_id) FROM auth_sessions WHERE expires_at > ? AND NOT is_owner(user_id)",
                     (now,),
                 ).fetchone()[0]
             )
-            saved_draft_states = int(conn.execute("SELECT COUNT(*) FROM user_draft_states").fetchone()[0])
+            saved_draft_states = int(
+                conn.execute("SELECT COUNT(*) FROM user_draft_states WHERE NOT is_owner(user_id)").fetchone()[0]
+            )
 
             oauth_rows = conn.execute(
-                "SELECT provider, COUNT(*) AS cnt FROM user_oauth_accounts GROUP BY provider"
+                "SELECT provider, COUNT(*) AS cnt FROM user_oauth_accounts WHERE NOT is_owner(user_id) GROUP BY provider"
             ).fetchall()
             oauth_map = {str(r["provider"]): int(r["cnt"]) for r in oauth_rows}
             password_only_users = int(
                 conn.execute(
-                    "SELECT COUNT(*) FROM users WHERE id NOT IN (SELECT DISTINCT user_id FROM user_oauth_accounts)"
+                    "SELECT COUNT(*) FROM users WHERE id NOT IN (SELECT user_id FROM user_oauth_accounts) AND NOT is_owner(id)"
                 ).fetchone()[0]
             )
 
-            created_rows = conn.execute("SELECT created_at FROM users").fetchall()
+            created_rows = conn.execute("SELECT created_at FROM users WHERE NOT is_owner(id)").fetchall()
             by_day_counter = Counter(
                 datetime.fromtimestamp(int(r["created_at"]), tz_th).strftime("%Y-%m-%d") for r in created_rows
             )
             signups_by_day = [{"date": d, "count": cnt} for d, cnt in sorted(by_day_counter.items(), reverse=True)[:7]]
 
             survey_rows = conn.execute(
-                "SELECT choice, is_guest, COUNT(*) AS cnt FROM pricing_survey_responses GROUP BY choice, is_guest"
+                """
+                SELECT choice, is_guest, COUNT(*) AS cnt FROM pricing_survey_responses
+                WHERE NOT is_owner(user_id) AND NOT is_owner_client(client_id)
+                GROUP BY choice, is_guest
+                """
             ).fetchall()
             willing_member = 0
             willing_guest = 0
@@ -100,6 +117,7 @@ class AdminStatsMixin:
                 SELECT p.id, p.choice, p.is_guest, p.updated_at, u.username, u.display_name, u.email
                 FROM pricing_survey_responses p
                 LEFT JOIN users u ON u.id = p.user_id
+                WHERE NOT is_owner(p.user_id) AND NOT is_owner_client(p.client_id)
                 ORDER BY p.updated_at DESC, p.id DESC
                 LIMIT 500
                 """
@@ -129,6 +147,7 @@ class AdminStatsMixin:
                         COUNT(*) AS visit_days,
                         MAX(CASE WHEN visit_date = ? THEN 1 ELSE 0 END) AS visited_today
                     FROM daily_visits
+                    WHERE NOT is_owner_client(client_id)
                     GROUP BY client_id
                 )
                 SELECT
@@ -180,6 +199,7 @@ class AdminStatsMixin:
                 WITH first_seen AS (
                     SELECT client_id, MIN(visit_date) AS first_date
                     FROM daily_visits
+                    WHERE NOT is_owner_client(client_id)
                     GROUP BY client_id
                 )
                 SELECT
@@ -210,6 +230,7 @@ class AdminStatsMixin:
                     COUNT(*) AS total,
                     COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS today
                 FROM user_feedback
+                WHERE NOT is_owner(user_id) AND NOT is_owner_client(client_id)
                 """,
                 (today_start,),
             ).fetchone()
@@ -232,6 +253,7 @@ class AdminStatsMixin:
                     bp.user_id,
                     bp.tier,
                     bp.expires_at,
+                    bp.paid_until,
                     u.username,
                     u.display_name,
                     u.email,
@@ -299,7 +321,7 @@ class AdminStatsMixin:
                 promo_claimed_at = int(pr["promo_claimed_at"]) if pr["promo_claimed_at"] else None
                 if promo_claimed_at is not None:
                     source = "promo_free"
-                elif paid_orders_cnt > 0:
+                elif int(pr["paid_until"] or 0) > now:
                     source = "paid"
                 else:
                     source = "manual"
@@ -372,6 +394,8 @@ class AdminStatsMixin:
                 expires_at = int(mr["expires_at"])
                 owner_username = str(mr["team_owner_username"])
                 existing = pass_by_user_id.get(uid)
+                if existing is not None and existing["tier"] in GROUP_CAPACITY:
+                    continue  # They run their own group, so the old seat gives them nothing.
                 if existing is not None:
                     existing["team_owner_username"] = owner_username
                     existing["team_tier"] = tier_code

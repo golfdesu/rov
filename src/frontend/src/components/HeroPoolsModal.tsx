@@ -11,6 +11,7 @@ import {
   type HeroPoolOverview,
   type HeroPoolScope,
   POOL_LANES,
+  mergePoolLanes,
   saveHeroPool,
 } from "../api/heroPools";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
@@ -178,6 +179,26 @@ export function HeroPoolsModal({
     }
   }
 
+  /** Someone saved this pool first: show both sets of edits and let the user review before saving again. */
+  async function mergeNewerPool(base: HeroPoolItem) {
+    try {
+      const next = await getHeroPools();
+      const latest = next[base.scope].find((p) => p.id === base.id);
+      setOverview(next);
+      onChanged(next);
+      if (!latest) {
+        setSelectedId("new");
+        setError("Pool นี้ถูกลบไปแล้ว กดบันทึกเพื่อสร้างใหม่");
+        return;
+      }
+      setLanes(mergePoolLanes(base.lanes, lanes, latest.lanes));
+      if (teamName.trim() === base.team_name) setTeamName(latest.team_name);
+      setError("มีคนบันทึก Pool นี้ไปก่อน รวมการแก้ไขให้แล้ว ตรวจดูแล้วกดบันทึกอีกครั้ง");
+    } catch (err) {
+      setError(heroPoolErrorMessage(err));
+    }
+  }
+
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const clean = teamName.trim();
@@ -185,6 +206,7 @@ export function HeroPoolsModal({
     setBusy(true);
     setError(null);
     setNotice(null);
+    const base = currentList.find((p) => p.id === selectedId);
     try {
       const saved = await saveHeroPool({
         scope,
@@ -192,12 +214,14 @@ export function HeroPoolsModal({
         lanes,
         create_only: selectedId === "new",
         pool_id: typeof selectedId === "number" ? selectedId : undefined,
+        base_updated_at: base?.updated_at,
       });
       await reloadOverview(saved);
       setIsEditing(false);
       setNotice("บันทึก Hero Pool แล้ว");
     } catch (err) {
-      setError(heroPoolErrorMessage(err));
+      if (base && err instanceof ApiError && err.detail === "stale_hero_pool") await mergeNewerPool(base);
+      else setError(heroPoolErrorMessage(err));
     } finally {
       setBusy(false);
     }

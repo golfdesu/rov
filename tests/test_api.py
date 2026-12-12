@@ -1476,12 +1476,12 @@ def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
     assert not session_file.exists()
     assert guest_client.get("/draft/session").json()["bluePicks"] == []
 
-    # 6. /predict enforces top_k <= 25, architecture redaction, error sanitization, global_bans bounds, and 413 body limit
+    # 6. /predict enforces top_k <= 50 (what the UI asks for), architecture redaction, error sanitization, global_bans bounds, and 413 body limit
     for client_ctx in (guest_client, reg_client):
         pred_res = client_ctx.post("/predict", json={"mode": "pick", "side": "blue", "phase": 1, "top_k": 50})
         assert pred_res.status_code == 200
         pred_json = pred_res.json()
-        assert len(pred_json["recommendations"]) == 25
+        assert len(pred_json["recommendations"]) == 50
         assert pred_json["architecture"] == "RoV Draft AI"
 
     hero_pool = guest_client.get("/heroes").json()["heroes"]
@@ -2016,7 +2016,7 @@ def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
     stats_res = owner.get("/admin/stats")
     assert stats_res.status_code == 200
     stats_body = stats_res.json()
-    assert stats_body["users"]["total"] == 3
+    assert stats_body["users"]["total"] == 2  # the owner is not a customer
     assert stats_body["survey"]["total"] == 2
     assert stats_body["survey"]["willing_total"] == 1
     assert stats_body["survey"]["not_willing_total"] == 1
@@ -2058,7 +2058,7 @@ def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
     assert "expected_alive_clients" in an["btyd_alive"]
     assert len(an["behavioral_signals"]) >= 5
     assert "latency_sla" in an["experiment_guardrails"]
-    assert len(an["user_btyd_scores"]) == 3
+    assert len(an["user_btyd_scores"]) == 2
 
 
 def test_user_feedback_submission_and_admin_inbox(tmp_path, monkeypatch):
@@ -2176,7 +2176,14 @@ def test_daily_visit_telemetry_and_retention_stats(tmp_path, monkeypatch):
     owner = TestClient(app)
     reg = owner.post("/auth/register", json={"username": "chayanin5392", "password": "owner-secret-pass"})
     assert reg.status_code == 201
-    r_ret = owner.post("/telemetry/visit", json={"client_id": "cid_returning", "device_type": "mobile"})
+    member = TestClient(app)
+    assert (
+        member.post("/auth/register", json={"username": "returning_member", "password": "member-pass"}).status_code
+        == 201
+    )
+    # The owner's own browser is owner testing: it must not move any figure below.
+    assert owner.post("/telemetry/visit", json={"client_id": "cid_owner_pc", "device_type": "desktop"}).is_success
+    r_ret = member.post("/telemetry/visit", json={"client_id": "cid_returning", "device_type": "mobile"})
     assert r_ret.status_code == 200
     with db._connect() as conn:
         assert conn.execute("SELECT 1 FROM daily_visits WHERE client_id = ?", ("cid_stale_bundle",)).fetchone() is None

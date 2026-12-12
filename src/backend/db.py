@@ -793,7 +793,8 @@ class UserDatabase(
             elif "'duo'" not in source["sql"] or (table == "billing_orders" and "7, 30, 90" not in source["sql"]):
                 conn.execute(f"ALTER TABLE {table} RENAME TO {table}_previous")
                 conn.execute(f"CREATE TABLE {table} ({definition})")
-                conn.execute(f"INSERT INTO {table} SELECT * FROM {table}_previous")
+                columns = ", ".join(str(r["name"]) for r in conn.execute(f"PRAGMA table_info({table})"))
+                conn.execute(f"INSERT INTO {table} ({columns}) SELECT {columns} FROM {table}_previous")
                 conn.execute(f"DROP TABLE {table}_previous")
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_billing_orders_user_created ON billing_orders(user_id, created_at DESC, id DESC)"
@@ -816,6 +817,8 @@ class UserDatabase(
             )
             """
         )
+        if "paid_until" not in {str(r["name"]) for r in conn.execute("PRAGMA table_info(billing_passes)")}:
+            UserDatabase._add_paid_until(conn)
 
     def _prune_stale_if_full(self, conn: sqlite3.Connection, now: int) -> None:
         count_row = conn.execute("SELECT COUNT(*) AS cnt FROM users").fetchone()

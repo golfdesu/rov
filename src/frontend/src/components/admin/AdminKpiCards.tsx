@@ -66,7 +66,7 @@ export function AdminKpiCards({ stats, feedbackReport, estimatedGuests }: AdminK
           <MessageSquare className="h-4 w-4 text-gold" />
         </div>
         <div className="mt-1.5 font-mono text-2xl font-extrabold text-ink sm:text-3xl">
-          {(feedbackReport?.total ?? stats.feedback?.total ?? 0).toLocaleString()}{" "}
+          {(feedbackReport ? feedbackReport.member_total + feedbackReport.guest_total : stats.feedback?.total ?? 0).toLocaleString()}{" "}
           <span className="text-sm font-normal text-muted">ข้อความ</span>
         </div>
         <div className="mt-1.5 font-mono text-xs text-dim">

@@ -383,6 +383,7 @@ def upsert_hero_pool(body: HeroPoolUpsertRequest, user: AuthUser = Depends(_requ
             dict(body.lanes),
             create_only=body.create_only,
             pool_id=body.pool_id,
+            base_updated_at=body.base_updated_at,
         )
     except PermissionError as error:
         raise HTTPException(status_code=403, detail=str(error)) from error

@@ -37,6 +37,7 @@ export function saveHeroPool(payload: {
   lanes: HeroPoolLanes;
   create_only?: boolean;
   pool_id?: number;
+  base_updated_at?: number;
 }) {
   return putJson<HeroPoolItem>("/billing/hero-pools", payload);
 }
@@ -79,6 +80,17 @@ export function getSavedPoolTeamNames(overview: HeroPoolOverview | null): string
     }
   }
   return names;
+}
+
+/** Apply the edits made since `base` on top of a newer version of the same pool. */
+export function mergePoolLanes(base: HeroPoolLanes, mine: HeroPoolLanes, latest: HeroPoolLanes): HeroPoolLanes {
+  const merged = emptyPoolLanes();
+  for (const lane of POOL_LANES) {
+    const kept = (latest[lane] ?? []).filter((hero) => mine[lane].includes(hero) || !(base[lane] ?? []).includes(hero));
+    const added = mine[lane].filter((hero) => !(base[lane] ?? []).includes(hero) && !kept.includes(hero));
+    merged[lane] = [...kept, ...added];
+  }
+  return merged;
 }
 
 const poolErrors: Record<string, string> = {

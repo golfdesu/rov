@@ -2414,4 +2414,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ภาพรวมทีม": "Team overview",
   "สถิติขั้นสูง": "Advanced stats",
   "แสดงช่วงความน่าเชื่อถือ กราฟฟอร์ม อัตราชนะถ่วงน้ำหนัก และคำอธิบายค่าสถิติ": "Show reliable ranges, the form chart, weighted win rates and stat explanations",
+  "Pool นี้ถูกลบไปแล้ว กดบันทึกเพื่อสร้างใหม่": "This pool was deleted. Save to create it again.",
+  "มีคนบันทึก Pool นี้ไปก่อน รวมการแก้ไขให้แล้ว ตรวจดูแล้วกดบันทึกอีกครั้ง": "Someone saved this pool first. Both edits are merged; check it, then save again.",
 };

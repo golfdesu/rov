@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -870,6 +873,7 @@ def test_stale_draft_session_write_is_refused_and_returns_the_stored_version(tmp
 
     monkeypatch.setattr(api, "_user_db", UserDatabase(tmp_path / "app.db"), raising=False)
     monkeypatch.setattr(api, "get_user_db", lambda: api._user_db)
+    monkeypatch.setattr(api, "_auth_rate_limiter", api.RateLimiter(max_attempts=20, window_seconds=60))
     client = TestClient(api.app, base_url="http://localhost:8000")
     headers = {"Origin": "http://localhost:8000"}
     created = client.post("/auth/register", json={"username": "two_devices", "password": "secret1234"}, headers=headers)
@@ -893,3 +897,191 @@ def test_stale_draft_session_write_is_refused_and_returns_the_stored_version(tmp
     stored = client.get("/draft/session").json()
     assert stored["blueBans"] == ["Tulen"]
     assert "baseUpdatedAt" not in stored
+
+
+def test_stale_shared_hero_pool_save_is_refused(tmp_path) -> None:
+    db = UserDatabase(tmp_path / "app.db")
+    uid = _create_user(db, "pool_owner")
+    first = db.upsert_hero_pool(uid, "personal", "Buriram", {"Mid": ["Liliana"]}, create_only=True)
+    base = {"pool_id": first["id"], "base_updated_at": first["updated_at"]}
+    second = db.upsert_hero_pool(uid, "personal", "Buriram", {"Mid": ["Liliana", "Tulen"]}, **base)
+    assert second["updated_at"] > first["updated_at"]  # even when both saves land in the same second
+    with pytest.raises(ValueError, match="stale_hero_pool"):
+        db.upsert_hero_pool(uid, "personal", "Buriram", {"Mid": ["Yena"]}, **base)
+    assert db.list_hero_pools(uid)["personal"][0]["lanes"]["Mid"] == ["Liliana", "Tulen"]
+    # Bundles from before this field still save.
+    db.upsert_hero_pool(uid, "personal", "Buriram", {"Mid": ["Yena"]}, pool_id=first["id"])
+    assert db.list_hero_pools(uid)["personal"][0]["lanes"]["Mid"] == ["Yena"]
+
+
+def test_validation_error_with_a_broken_character_is_a_422() -> None:
+    from fastapi.testclient import TestClient
+
+    from src.backend.api import app
+
+    client = TestClient(app, raise_server_exceptions=False)
+    body = b'{"mode": "pick", "side": "\\ud800", "phase": 1}'
+    response = client.post("/predict", content=body, headers={"Content-Type": "application/json"})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["input"] == "?"
+
+
+def _pay(db: UserDatabase, user_id: int, tier: str, days: int = 30) -> None:
+    order = db.reserve_billing_order(user_id, tier, days, 5900, "http://localhost:3000")
+    db.settle_billing_order(order["id"], f"cs_{order['id']}", 5900, f"pi_{order['id']}")
+
+
+def _expire_pass(db: UserDatabase, user_id: int) -> None:
+    with db._connect() as conn:
+        conn.execute(
+            "UPDATE billing_passes SET expires_at = ?, paid_until = ? WHERE user_id = ?",
+            (int(time.time()) - 10, int(time.time()) - 10, user_id),
+        )
+
+
+def test_buying_a_group_pass_frees_the_old_seat_in_another_group(tmp_path) -> None:
+    db = UserDatabase(tmp_path / "app.db")
+    owner, member, friend = (_create_user(db, name) for name in ("duo_owner", "duo_member", "duo_friend"))
+    _pay(db, owner, "duo")
+    db.invite_team_member(owner, "duo_member")
+    db.respond_to_team_invite(member, owner, True)
+    _expire_pass(db, owner)
+    _pay(db, member, "duo")
+    _pay(db, owner, "duo")
+    db.invite_team_member(owner, "duo_friend")  # raised team_full while the old seat was still held
+    db.respond_to_team_invite(friend, owner, True)
+    assert db.user_pass_status(friend)[:2] == ("duo", "team_member")
+    assert db.user_pass_status(member)[:2] == ("duo", "paid")
+
+
+def test_pass_source_follows_the_paid_period_not_old_orders(tmp_path) -> None:
+    db = UserDatabase(tmp_path / "app.db")
+    uid = _create_user(db, "former_buyer")
+    _pay(db, uid, "pro")
+    assert db.user_pass_status(uid)[1] == "paid"
+
+    def admin_source() -> tuple[str, str]:
+        stats = db.get_admin_stats()["billing"]["active_passes"]
+        users = db.get_admin_users_report()["users"]
+        return stats[0]["source"], users[0]["pass_source"]
+
+    assert admin_source() == ("paid", "paid")
+    _expire_pass(db, uid)
+    with db._connect() as conn:  # a pass granted by hand after the paid one ran out
+        conn.execute("UPDATE billing_passes SET expires_at = ? WHERE user_id = ?", (int(time.time()) + 86400, uid))
+    assert db.user_pass_status(uid)[1] == "manual"
+    assert admin_source() == ("manual", "manual")
+
+
+def test_paid_until_is_filled_for_passes_from_before_the_column(tmp_path, monkeypatch) -> None:
+    db = UserDatabase(tmp_path / "app.db")
+    now, day = int(time.time()), 86400
+    names = ("promo_then_paid", "upgraded", "only_promo", "by_hand", "lapsed")
+    uid = {name: _create_user(db, name) for name in names}
+    clock = [now]
+    monkeypatch.setattr("src.backend.db.time.time", lambda: clock[0])
+    promo_end = now - 5 * day
+    clock[0] = now - 40 * day
+    for name in ("promo_then_paid", "only_promo"):
+        db.claim_free_pro_promo(uid[name], promo_end)
+    _pay(db, uid["lapsed"], "pro", 30)
+    clock[0] = now - 33 * day
+    _pay(db, uid["promo_then_paid"], "duo", 30)  # alone this would have ended 3 days ago; the promo carries it on
+    clock[0] = now - 20 * day
+    _pay(db, uid["upgraded"], "pro", 30)
+    _pay(db, uid["upgraded"], "duo", 30)
+    clock[0] = now
+    with db._connect() as conn:
+        conn.execute("UPDATE billing_passes SET expires_at = ? WHERE user_id = ?", (now + day, uid["lapsed"]))
+        conn.execute(
+            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'pro', ?)", (uid["by_hand"], now + day)
+        )
+        before = dict(conn.execute("SELECT user_id, paid_until FROM billing_passes").fetchall())
+        conn.execute("ALTER TABLE billing_passes DROP COLUMN paid_until")
+    upgraded = UserDatabase(tmp_path / "app.db")
+    upgraded.ensure_schema()
+    with upgraded._connect() as conn:
+        assert dict(conn.execute("SELECT user_id, paid_until FROM billing_passes").fetchall()) == before
+    sources = {name: (upgraded.user_pass_status(user_id) or (None, None))[1] for name, user_id in uid.items()}
+    assert sources == {
+        "promo_then_paid": "paid",
+        "upgraded": "paid",
+        "only_promo": None,
+        "by_hand": "manual",
+        "lapsed": "manual",
+    }
+
+
+def test_owner_accounts_are_left_out_of_every_admin_figure(tmp_path) -> None:
+    db = UserDatabase(tmp_path / "app.db")
+    owner, member = _create_user(db, "the_owner"), _create_user(db, "a_member")
+    admins = ("The_Owner",)
+    for uid, client in ((owner, "owner_browser"), (member, "member_browser")):
+        db.record_daily_visit(client_id=client, user_id=uid)
+        db.save_user_draft_state(uid, {"stepIndex": 1}, updated_at=1)
+    with db._connect() as conn:
+        for uid, client in ((owner, None), (None, "owner_browser"), (member, None), (None, "guest_browser")):
+            conn.execute(
+                "INSERT INTO pricing_survey_responses (user_id, client_id, choice, is_guest, created_at, updated_at) "
+                "VALUES (?, ?, 'willing', ?, 1, 1)",
+                (uid, client, int(uid is None)),
+            )
+            conn.execute(
+                "INSERT INTO user_feedback (user_id, client_id, message, is_guest, created_at) VALUES (?, ?, 'hi', ?, ?)",
+                (uid, client, int(uid is None), int(time.time())),
+            )
+    stats = db.get_admin_stats(admins)
+    assert (stats["users"]["total"], stats["users"]["new_today"], stats["users"]["saved_draft_states"]) == (1, 1, 1)
+    assert (stats["survey"]["willing_member"], stats["survey"]["willing_guest"]) == (1, 1)
+    assert len(stats["survey"]["recent"]) == 2
+    assert stats["feedback"] == {"total": 2, "today": 2}
+    assert (stats["retention"]["today_dau"], stats["retention"]["total_tracked_clients"]) == (1, 1)
+    feedback = db.get_admin_feedback(admin_usernames=admins)
+    # The inbox still lists the owner's test messages; only the counts leave them out.
+    assert (feedback["total"], len(feedback["items"])) == (4, 4)
+    assert (feedback["today"], feedback["member_total"], feedback["guest_total"]) == (2, 1, 1)
+    assert list(db.get_admin_statistical_analytics(admins)["user_btyd_scores"]) == [str(member)]
+
+
+def test_win_back_list_skips_team_seats_and_payments_made_before_the_promo(tmp_path, monkeypatch) -> None:
+    db = UserDatabase(tmp_path / "app.db")
+    now, day = int(time.time()), 86400
+    clock = [now - 60 * day]
+    monkeypatch.setattr("src.backend.db.time.time", lambda: clock[0])
+    names = ("seat_owner", "has_seat", "paid_before", "paid_after")
+    uid = {name: _create_user(db, name) for name in names}
+    _pay(db, uid["paid_before"], "pro", 7)
+    clock[0] = now - 20 * day
+    for name in names[1:]:
+        db.claim_free_pro_promo(uid[name], now - 10 * day)
+    clock[0] = now - 5 * day
+    _pay(db, uid["paid_after"], "pro", 7)
+    _pay(db, uid["seat_owner"], "duo", 30)
+    db.invite_team_member(uid["seat_owner"], "has_seat")
+    db.respond_to_team_invite(uid["has_seat"], uid["seat_owner"], True)
+    clock[0] = now
+    for name in names:
+        db.record_daily_visit(client_id=f"browser_{name}", user_id=uid[name])
+    report = db.get_admin_growth_report()["promo_expired"]
+    flags = {u["username"]: (u["paid"], u["has_active_pass"]) for u in report["users"]}
+    assert flags == {"has_seat": (False, True), "paid_before": (False, False), "paid_after": (True, True)}
+    assert (report["converted_paid"], report["win_back_targets"]) == (1, 1)
+
+
+def test_sample_analytics_order_does_not_change_between_server_starts() -> None:
+    code = (
+        "import hashlib, json; from src.backend.sample_analytics import get_sample_analytics as g; "
+        "print(hashlib.sha256(json.dumps([g(), g(team=g()['teamNames'][0])]).encode()).hexdigest())"
+    )
+    digests = {
+        subprocess.run(
+            [sys.executable, "-c", code],
+            env={**os.environ, "PYTHONHASHSEED": seed},
+            cwd=Path(__file__).parents[1],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        for seed in ("1", "2", "3")
+    }
+    assert len(digests) == 1

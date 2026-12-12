@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any
 
@@ -18,8 +19,13 @@ from src.backend.db import (
 class TelemetryMixin:
     """Admin feedback list, daily/page visits, site events and predict telemetry. Mixed into ``UserDatabase``; relies on its ``_connect`` and helpers."""
 
-    def get_admin_feedback(self, limit: int = 300) -> dict[str, Any]:
-        """Return written user/guest feedback entries newest-first for owner inspection."""
+    def get_admin_feedback(self, limit: int = 300, admin_usernames: Iterable[str] = ()) -> dict[str, Any]:
+        """Return written user/guest feedback entries newest-first for owner inspection.
+
+        ``total`` and ``items`` cover every entry; today, member and guest counts leave out the owner's own tests.
+        """
+        from src.backend.analytics import exclude_owner_activity
+
         safe_limit = max(1, min(500, int(limit)))
         self.ensure_schema()
         now = int(db.time.time())
@@ -27,14 +33,19 @@ class TelemetryMixin:
         now_dt = datetime.fromtimestamp(now, tz_th)
         today_start = int(datetime(now_dt.year, now_dt.month, now_dt.day, 0, 0, 0, tzinfo=tz_th).timestamp())
         with self._connect() as conn:
+            exclude_owner_activity(conn, admin_usernames)
             agg_row = conn.execute(
                 """
                 SELECT
                     COUNT(*) AS total,
-                    COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS today,
-                    COALESCE(SUM(CASE WHEN is_guest = 0 THEN 1 ELSE 0 END), 0) AS member_total,
-                    COALESCE(SUM(CASE WHEN is_guest = 1 THEN 1 ELSE 0 END), 0) AS guest_total
-                FROM user_feedback
+                    COALESCE(SUM(not_owner AND created_at >= ?), 0) AS today,
+                    COALESCE(SUM(not_owner AND is_guest = 0), 0) AS member_total,
+                    COALESCE(SUM(not_owner AND is_guest = 1), 0) AS guest_total
+                FROM (
+                    SELECT created_at, is_guest,
+                           NOT is_owner(user_id) AND NOT is_owner_client(client_id) AS not_owner
+                    FROM user_feedback
+                )
                 """,
                 (today_start,),
             ).fetchone()

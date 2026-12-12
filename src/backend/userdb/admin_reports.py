@@ -12,6 +12,7 @@ from src.backend import db
 from src.backend.db import (
     ADMIN_GROWTH_PROMO_LIST_LIMIT,
     ADMIN_GROWTH_WINDOW_DAYS,
+    GROUP_CAPACITY,
     USER_DAILY_PRACTICE_COMPLETE_CAP,
     USER_DAILY_RANK_GAME_CAP,
     _epoch_ms,
@@ -31,8 +32,9 @@ class AdminReportsMixin:
         The site_events_daily counters have no user column; /telemetry/event drops owner events before they
         are counted (from 2026-12-10), so only figures recorded before then still include owner testing.
         """
+        from src.backend.analytics import exclude_owner_activity
+
         self.ensure_schema()
-        admin_set = {u.strip().lower() for u in admin_usernames if u and u.strip()}
         now = int(db.time.time())
         tz_th = timezone(timedelta(hours=7))
         now_dt = datetime.fromtimestamp(now, tz_th)
@@ -45,29 +47,10 @@ class AdminReportsMixin:
             return f"date({column}, 'unixepoch', '+7 hours')"
 
         with self._connect() as conn:
-            admin_ids = {
-                int(r["id"])
-                for r in conn.execute("SELECT id, username FROM users").fetchall()
-                if str(r["username"]).lower() in admin_set
-            }
+            admin_ids, admin_clients = exclude_owner_activity(conn, admin_usernames)
 
             def not_admin(user_id: Any) -> bool:
                 return user_id is None or int(user_id) not in admin_ids
-
-            # Browsers an admin ever signed in on: their guest visits are owner testing too.
-            admin_clients: set[str] = set()
-            if admin_ids:
-                id_marks = ",".join("?" for _ in admin_ids)
-                admin_clients = {
-                    str(r[0])
-                    for r in conn.execute(
-                        f"""
-                        SELECT client_id FROM daily_visits WHERE user_id IN ({id_marks})
-                        UNION SELECT client_id FROM page_visits_daily WHERE user_id IN ({id_marks})
-                        """,
-                        (*admin_ids, *admin_ids),
-                    ).fetchall()
-                }
 
             visits: dict[str, dict[str, int]] = {d: {"dau": 0, "new": 0} for d in dates}
             visitor_client_ids: set[str] = set()
@@ -193,13 +176,23 @@ class AdminReportsMixin:
                 """
             ).fetchall():
                 last_active[int(r["user_id"])] = str(r["last_d"])
-            paid_ever = {
-                int(r["user_id"])
-                for r in conn.execute("SELECT DISTINCT user_id FROM billing_orders WHERE status = 'paid'").fetchall()
+            last_paid = {
+                int(r["user_id"]): int(r["paid_at"] or 0)
+                for r in conn.execute(
+                    "SELECT user_id, MAX(paid_at) AS paid_at FROM billing_orders WHERE status = 'paid' GROUP BY user_id"
+                ).fetchall()
             }
             active_pass = {
                 int(r["user_id"])
-                for r in conn.execute("SELECT user_id FROM billing_passes WHERE expires_at > ?", (now,)).fetchall()
+                for r in conn.execute(
+                    """
+                    SELECT user_id FROM billing_passes WHERE expires_at > ?
+                    UNION
+                    SELECT m.user_id FROM team_memberships m
+                    JOIN billing_passes b ON b.user_id = m.owner_id AND b.tier = m.tier WHERE b.expires_at > ?
+                    """,
+                    (now, now),
+                ).fetchall()
             }
 
             expired_users: list[dict[str, Any]] = []
@@ -227,7 +220,8 @@ class AdminReportsMixin:
                         "last_active_date": last_d,
                         "days_since_active": days_since,
                         "returned_after_expiry": bool(last_d and last_d >= expired_at.strftime("%Y-%m-%d")),
-                        "paid": uid in paid_ever,
+                        # Only a payment made after taking the free pass is a conversion.
+                        "paid": last_paid.get(uid, 0) >= int(r["claimed_at"]),
                         "has_active_pass": uid in active_pass,
                     }
                 )
@@ -447,6 +441,7 @@ class AdminReportsMixin:
                         ps.choice AS survey_choice,
                         bp.tier AS pass_tier,
                         bp.expires_at AS pass_expires_at,
+                        bp.paid_until,
                         COALESCE(po.paid_orders, 0) AS paid_orders,
                         pc.claimed_at AS promo_claimed_at,
                         tma.team_tier AS team_tier,
@@ -503,7 +498,8 @@ class AdminReportsMixin:
             pass_tier = str(r["pass_tier"]) if r["pass_tier"] else None
             pass_expires_raw = int(r["pass_expires_at"]) if r["pass_expires_at"] else None
             team_owner_username = str(r["team_owner_username"]) if r["team_owner_username"] else None
-            if r["team_tier"] and r["team_expires_at"]:
+            # Their own group pass wins over a seat in another group, as in BillingMixin._active_team.
+            if r["team_tier"] and r["team_expires_at"] and pass_tier not in GROUP_CAPACITY:
                 team_expires_raw = int(r["team_expires_at"])
                 pass_tier = str(r["team_tier"])
                 pass_source = "team_member"
@@ -513,13 +509,13 @@ class AdminReportsMixin:
             elif pass_tier and pass_expires_raw:
                 if r["promo_claimed_at"]:
                     pass_source = "promo_free"
-                elif int(r["paid_orders"] or 0) > 0:
+                elif int(r["paid_until"] or 0) > now:
                     pass_source = "paid"
                 else:
                     pass_source = "manual"
                 pass_expires_at_th = datetime.fromtimestamp(pass_expires_raw, tz_th).strftime("%Y-%m-%d %H:%M")
                 pass_days_left = max(0, (pass_expires_raw - now + 86399) // 86400)
-                pass_team_owner = team_owner_username
+                pass_team_owner = team_owner_username if pass_tier not in GROUP_CAPACITY else None
             else:
                 pass_source = None
                 pass_expires_at_th = None

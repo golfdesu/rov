@@ -785,7 +785,7 @@ def _compute_all_teams_analytics(games: list[dict]) -> dict:
                 else:
                     cur["p2"] += 1
 
-        for hero in set(g["bluePicks"]) | set(g["redPicks"]) | set(g["blueBans"]) | set(g["redBans"]):
+        for hero in dict.fromkeys([*g["bluePicks"], *g["redPicks"], *g["blueBans"], *g["redBans"]]):
             contest_counts[hero] = contest_counts.get(hero, 0) + 1
 
         if pick_lanes:
@@ -821,7 +821,8 @@ def _compute_all_teams_analytics(games: list[dict]) -> dict:
 
     base_hero_list = _summarize_hero_map(raw_heroes, prior, prior_k)
     hero_map_by_name = {h["hero"]: h for h in base_hero_list}
-    all_hero_names = set(hero_map_by_name.keys()) | set(raw_bans.keys())
+    # Insertion order, like the TypeScript twin: a set would reorder ties on every server start.
+    all_hero_names = dict.fromkeys([*hero_map_by_name, *raw_bans])
     hero_list = []
     for hero in all_hero_names:
         perf = hero_map_by_name.get(hero) or {

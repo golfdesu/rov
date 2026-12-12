@@ -72,7 +72,11 @@ app = FastAPI(
 async def validation_exception_handler(_request: Request, exc: RequestValidationError):
     safe_errors = jsonable_encoder(
         list(exc.errors()),
-        custom_encoder={float: lambda v: str(v) if not math.isfinite(v) else v},
+        custom_encoder={
+            float: lambda v: str(v) if not math.isfinite(v) else v,
+            # The rejected input is echoed back; a lone surrogate in it cannot be sent as UTF-8.
+            str: lambda v: v.encode("utf-8", "replace").decode("utf-8"),
+        },
     )
     return JSONResponse(status_code=422, content={"detail": safe_errors})
 

@@ -6,7 +6,6 @@ only aggregated statistics and metrics are returned to clients.
 
 from __future__ import annotations
 
-from functools import lru_cache
 from typing import Literal
 
 from src.backend.sample_analytics_advanced import (
@@ -26,7 +25,6 @@ from src.backend.sample_analytics_period import (
 )
 
 
-@lru_cache(maxsize=512)
 def get_sample_analytics(
     team: str = "",
     opponent: str = "ALL",
