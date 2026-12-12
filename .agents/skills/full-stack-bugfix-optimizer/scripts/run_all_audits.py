@@ -1,6 +1,7 @@
 """One-command full-stack bug-fix, regression, UX, security, and performance verification runner.
 
 Prints one summary line when everything passes and only the failing checks otherwise; -v shows every check.
+Checks that do not depend on each other run side by side.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -130,6 +132,7 @@ def main() -> int:
         help="Maximum allowed size in KiB for src/frontend/dist/assets/index-*.js (default: 260.0)",
     )
     args = parser.parse_args()
+    started = time.perf_counter()
 
     npm = _resolve_npm()
     py = sys.executable
@@ -169,16 +172,24 @@ def main() -> int:
             print(line, flush=True)
 
     results: list[tuple[str, bool, float, str]] = []
-    for name, cmd, cwd in checks:
-        ok, elapsed, out = _run_step(name, cmd, cwd)
-        results.append((name, ok, elapsed, out))
-        say(f"[{'PASS' if ok else 'FAIL'}] {name} ({elapsed:.1f}s)")
+
+    def run_together(steps: list[tuple[str, list[str], Path]]) -> None:
+        with ThreadPoolExecutor(max_workers=len(steps)) as pool:
+            for (name, _cmd, _cwd), (ok, elapsed, out) in zip(
+                steps, pool.map(lambda step: _run_step(*step), steps), strict=True
+            ):
+                results.append((name, ok, elapsed, out))
+                say(f"[{'PASS' if ok else 'FAIL'}] {name} ({elapsed:.1f}s)")
+
+    run_together(checks)
+    for name, ok, _elapsed, _out in list(results):
         if name == "vite build (frontend)" and ok:
             b_ok, b_elapsed, b_msg = _check_entry_bundle_budget(args.max_entry_kb)
             results.append(("entry bundle budget", b_ok, b_elapsed, b_msg))
             say(f"[{'PASS' if b_ok else 'FAIL'}] entry bundle budget — {b_msg}")
 
     if not args.fast:
+        # Runs alone: it rewrites generated.ts for a moment, which the build and the tests read.
         ok, elapsed, out = _check_generated_api_types(npm)
         results.append(("OpenAPI types drift", ok, elapsed, out))
         say(f"[{'PASS' if ok else 'FAIL'}] OpenAPI types drift ({elapsed:.1f}s)")
@@ -187,10 +198,8 @@ def main() -> int:
     results.append(("file size advisory", ok, elapsed, msg))
     say(f"[INFO] file size advisory — {msg}")
 
-    for name, cmd, cwd in tail_checks:
-        ok, elapsed, out = _run_step(name, cmd, cwd)
-        results.append((name, ok, elapsed, out))
-        say(f"[{'PASS' if ok else 'FAIL'}] {name} ({elapsed:.1f}s)")
+    # After the build, because the API tests and the browser audits read dist/.
+    run_together(tail_checks)
 
     failed = [item for item in results if not item[1]]
     if failed:
@@ -201,7 +210,7 @@ def main() -> int:
             print("\n".join(tail_lines))
         return 1
 
-    total_time = sum(item[2] for item in results)
+    total_time = time.perf_counter() - started
     bundle = next((out for name, _ok, _elapsed, out in results if name == "entry bundle budget"), "")
     print(f"[PASS] All {len(results)} checks passed in {total_time:.1f}s. {bundle}".rstrip())
     return 0
