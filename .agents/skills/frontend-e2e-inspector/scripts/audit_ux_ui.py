@@ -907,6 +907,32 @@ def _audit_sync_recovery(browser, base_url: str) -> None:
         page.wait_for_timeout(1000)
         assert server_pool()["position"] == "Roam", "an old unsaved edit overwrote a newer pool"
 
+    # A position tapped on a new device before the account's pool has loaded must not erase the pool itself.
+    with open_context("sync_rank_new") as context:
+        lanes = {"DS_Lane": ["Florentino", "Yena"], "Mid": ["Liliana"]}
+        seeded = context.request.put(
+            pool_url, data={"position": "DS_Lane", "mode": "boost", "lanes": lanes}, headers={"Origin": base_url}
+        )
+        assert seeded.ok, seeded.text()
+        page = context.new_page()
+        page.route("**/inbox*", lambda route: route.abort())
+        slow_loads: list = []
+
+        def hold_load(route) -> None:
+            if route.request.method == "GET" and not slow_loads:
+                slow_loads.append(route)
+            else:
+                route.continue_()
+
+        page.route("**/draft/ranked-pool", hold_load)
+        page.goto(f"{base_url}/rank", wait_until="domcontentloaded")
+        page.get_by_role("group", name="Your position").get_by_role("button").nth(2).click()
+        page.wait_for_timeout(1500)
+        slow_loads[0].continue_()
+        wait_until(page, lambda: server_pool()["position"] == "Mid", "a position tapped early was not saved")
+        kept = server_pool()["lanes"]
+        assert kept["DS_Lane"] == lanes["DS_Lane"] and kept["Mid"] == lanes["Mid"], f"the comfort pool was lost: {kept}"
+
     # 2. Undo while the previous save is still in flight: the server must end up with the undone board.
     with open_context("sync_draft") as context:
 
@@ -941,7 +967,77 @@ def _audit_sync_recovery(browser, base_url: str) -> None:
         page.keyboard.press("Control+z")
         wait_until(page, lambda: server_bans() == 1, "undo during a save left the undone ban on the server")
 
-    # 3. Events queued just before leaving the page are still sent. Playwright does not report requests made
+    # 3. A browser whose copy is old (slow load, failed load, tab left open) must not erase games saved elsewhere.
+    session_url = f"{base_url}/draft/session"
+
+    def saved_game(game_id: int) -> dict:
+        return {
+            "id": f"audit-{game_id}",
+            "gameNumber": 1,
+            "timestamp": "12 Dec 2026 10:00",
+            "seriesName": f"Audit {game_id}",
+            "blueSideTeam": "A",
+            "blueTeamName": "AAA",
+            "redTeamName": "BBB",
+            "winner": "A",
+            "bluePicks": ["Florentino", "Aoi", "Liliana", "Elsu", "Alice"],
+            "redPicks": ["Yena", "Zephys", "Tulen", "Violet", "Thane"],
+            "blueBans": ["Keera"],
+            "redBans": ["Nakroth"],
+            "pickLanes": {},
+            "blueWinRate": 50,
+            "globalBans": None,
+        }
+
+    def read_session(context) -> dict:
+        return context.request.get(session_url).json()
+
+    def saved_ids(context) -> set[str]:
+        return {game["id"] for game in read_session(context)["seriesGames"]}
+
+    def save_games(context, *game_ids: int) -> None:
+        session = read_session(context)
+        session.update(seriesGames=[saved_game(i) for i in game_ids], blueBans=[], redBans=[], history=[], stepIndex=0)
+        session["updatedAt"] = max(int(time.time() * 1000), session["updatedAt"] + 1)
+        saved = context.request.put(session_url, data=session, headers={"Origin": base_url})
+        assert saved.ok, saved.text()
+
+    def ban_count(context) -> int:
+        session = read_session(context)
+        return len(session["blueBans"]) + len(session["redBans"])
+
+    for case in ("slow load", "failed load", "old tab"):
+        with open_context(f"sync_{case.replace(' ', '_')}") as context:
+            save_games(context, 1, 2)
+            page = context.new_page()
+            page.route("**/inbox*", lambda route: route.abort())
+            loads: list = []
+
+            def first_load(route, *, case=case, loads=loads) -> None:
+                is_first = route.request.method == "GET" and not loads
+                if is_first:
+                    loads.append(route)
+                if is_first and case == "failed load":
+                    route.abort("connectionfailed")
+                elif not (is_first and case == "slow load"):
+                    route.continue_()
+
+            page.route("**/draft/session", first_load)
+            with page.expect_response("**/predict"):
+                page.goto(base_url, wait_until="domcontentloaded")
+            page.wait_for_timeout(500)
+            if case == "old tab":
+                page.wait_for_timeout(1000)
+                save_games(context, 3, 1, 2)
+            page.keyboard.press("Enter")
+            if case == "slow load":
+                page.wait_for_timeout(1500)
+                loads[0].continue_()
+            wait_until(page, lambda context=context: ban_count(context) == 1, f"{case}: the new ban was not saved")
+            expected = {"audit-1", "audit-2"} | ({"audit-3"} if case == "old tab" else set())
+            assert expected <= saved_ids(context), f"{case}: saved games were lost, left {saved_ids(context)}"
+
+    # 4. Events queued just before leaving the page are still sent. Playwright does not report requests made
     # while a page unloads, so count what the server stored. No other check in this file opens /practice first.
     from src.backend.api import get_user_db
 

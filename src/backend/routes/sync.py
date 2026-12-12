@@ -20,11 +20,13 @@ from src.backend.api import (
 from src.backend.config import config
 from src.backend.db import (
     AuthUser,
+    DraftStateConflict,
     RankedPoolConflict,
 )
 from src.backend.routes.auth import _verify_expected_user
 from src.backend.schemas import (
     CombatBuildsSyncSchema,
+    DraftSessionSaveRequest,
     DraftSessionStateSchema,
     PracticeHistorySyncSchema,
     RankedPoolSyncSchema,
@@ -66,21 +68,28 @@ def get_draft_session(
 
 @router.put("/draft/session", response_model=DraftSessionStateSchema)
 def save_draft_session(
-    session: DraftSessionStateSchema,
+    payload: DraftSessionSaveRequest,
     background_tasks: BackgroundTasks,
     user: AuthUser | None = Depends(get_optional_user),
     x_expected_user: str | None = Header(default=None, alias="X-Expected-User"),
 ):
     _verify_expected_user(user, x_expected_user)
-    session = session.model_copy(update={"engine": "sota"})
+    session = DraftSessionStateSchema.model_validate(payload.model_dump(exclude={"baseUpdatedAt"}))
     if not config.billing_enabled and len(session.seriesGames) > 100:
         raise HTTPException(status_code=422, detail="Too many saved games")
     if user is not None:
         dumped = session.model_dump()
         try:
             stored = api.get_user_db().save_user_draft_state(
-                user.id, dumped, int(session.updatedAt or 0), limit_draft_history=config.billing_enabled
+                user.id,
+                dumped,
+                int(session.updatedAt or 0),
+                limit_draft_history=config.billing_enabled,
+                base_updated_at=payload.baseUpdatedAt,
             )
+        except DraftStateConflict as conflict:
+            current = DraftSessionStateSchema.model_validate(conflict.current).model_dump()
+            raise HTTPException(status_code=409, detail={"code": "stale_draft_session", "current": current}) from None
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
         background_tasks.add_task(api.get_user_db().record_user_usage, user.id, draft_save_delta=1)
@@ -92,17 +101,17 @@ def save_draft_session(
     session_path = config.paths.draft_session_path
     session_path.parent.mkdir(parents=True, exist_ok=True)
     with _session_lock:
-        payload = json.dumps(session.model_dump(), ensure_ascii=False, indent=2)
+        body = json.dumps(session.model_dump(), ensure_ascii=False, indent=2)
         tmp_path = session_path.with_name(f"{session_path.stem}_{uuid.uuid4().hex[:8]}.tmp")
         try:
-            tmp_path.write_text(payload, encoding="utf-8")
+            tmp_path.write_text(body, encoding="utf-8")
             for attempt in range(3):
                 try:
                     tmp_path.replace(session_path)
                     break
                 except PermissionError:
                     if attempt == 2:
-                        session_path.write_text(payload, encoding="utf-8")
+                        session_path.write_text(body, encoding="utf-8")
                     else:
                         api.time.sleep(0.05)
         finally:

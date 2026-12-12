@@ -75,8 +75,10 @@ export function useRankedPoolSync({ scope, signedIn, preferences, onRemotePool }
   const remoteVersionRef = useRef(0);
 
   const onRemotePoolRef = useRef(onRemotePool);
+  const preferencesRef = useRef(preferences);
   useEffect(() => {
     onRemotePoolRef.current = onRemotePool;
+    preferencesRef.current = preferences;
   });
 
   const setSynced = useCallback((version: number, unsynced: boolean) => {
@@ -106,6 +108,7 @@ export function useRankedPoolSync({ scope, signedIn, preferences, onRemotePool }
       return;
     }
     const marker = readMarker(scope);
+    const atStart = preferencesRef.current;
     remoteVersionRef.current = marker.version;
     const controller = new AbortController();
     let timedOut = false;
@@ -119,6 +122,16 @@ export function useRankedPoolSync({ scope, signedIn, preferences, onRemotePool }
       if (marker.unsynced && remoteVersion === marker.version) dirtyRef.current = true;
       if (!dirtyRef.current && remoteVersion > 0) {
         adoptRemote(remote);
+      } else if (remoteVersion > marker.version) {
+        // The position or pool mode was tapped before the account loaded. This device never had the account's
+        // current heroes, so keep only the tapped setting and take everything else from the account.
+        const { position, mode } = preferencesRef.current;
+        setSynced(remoteVersion, true);
+        onRemotePoolRef.current({
+          ...remote,
+          position: position === atStart.position ? remote.position : position,
+          mode: mode === atStart.mode ? remote.mode : mode,
+        });
       } else {
         if (remoteVersion === 0 && Object.values(preferences.localPools).some((arr) => (arr?.length ?? 0) > 0)) {
           dirtyRef.current = true;

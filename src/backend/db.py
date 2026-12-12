@@ -139,6 +139,14 @@ def normalize_username(username: str) -> str:
     return cleaned.lower()
 
 
+class DraftStateConflict(Exception):
+    """A draft session write was based on an older version than the stored one."""
+
+    def __init__(self, current: dict) -> None:
+        super().__init__("stale_draft_session")
+        self.current = current
+
+
 class RankedPoolConflict(Exception):
     """A Ranked comfort-pool write was based on an older version than the stored one."""
 

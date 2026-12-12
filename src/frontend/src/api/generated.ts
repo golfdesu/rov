@@ -2018,6 +2018,68 @@ export interface components {
              */
             side: "blue" | "red";
         };
+        /** DraftSessionSaveRequest */
+        DraftSessionSaveRequest: {
+            /** Baseupdatedat */
+            baseUpdatedAt?: number | null;
+            /** Bluebans */
+            blueBans?: string[];
+            /** Bluepicks */
+            bluePicks?: string[];
+            /**
+             * Bluewinrate
+             * @default 50
+             */
+            blueWinRate: number;
+            /**
+             * Engine
+             * @default sota
+             * @constant
+             */
+            engine: "sota";
+            /**
+             * Fromteamhistory
+             * @default false
+             */
+            fromTeamHistory: boolean;
+            globalBans?: components["schemas"]["GlobalBanStateSchema"];
+            /** History */
+            history?: components["schemas"]["DraftHistoryItemSchema"][];
+            /**
+             * League
+             * @default GLOBAL
+             * @enum {string}
+             */
+            league: "RPL" | "AOG" | "GCS" | "INTL" | "APL" | "AIC" | "GLOBAL";
+            /** Picklanes */
+            pickLanes?: {
+                [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
+            };
+            /** Redbans */
+            redBans?: string[];
+            /** Redpicks */
+            redPicks?: string[];
+            /** Seriesgames */
+            seriesGames?: components["schemas"]["ArchivedDraftGameSchema"][];
+            /**
+             * Stepindex
+             * @default 0
+             */
+            stepIndex: number;
+            /**
+             * Updatedat
+             * @description Epoch milliseconds of last state update
+             * @default 0
+             */
+            updatedAt: number;
+            /**
+             * Uselookahead
+             * @default false
+             */
+            useLookahead: boolean;
+            /** Winhistory */
+            winHistory?: (number | null)[];
+        };
         /** DraftSessionStateSchema */
         DraftSessionStateSchema: {
             /** Bluebans */
@@ -4975,7 +5037,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DraftSessionStateSchema"];
+                "application/json": components["schemas"]["DraftSessionSaveRequest"];
             };
         };
         responses: {

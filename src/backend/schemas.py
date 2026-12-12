@@ -625,6 +625,11 @@ class DraftSessionStateSchema(BaseModel):
         return "sota"
 
 
+class DraftSessionSaveRequest(DraftSessionStateSchema):
+    # Server version this edit is based on; a newer stored version gets 409. Old bundles omit it.
+    baseUpdatedAt: int | None = Field(default=None, ge=0, le=MAX_EPOCH_MS)
+
+
 class AuthRegisterRequest(BaseModel):
     username: str = Field(min_length=3, max_length=32, pattern=r"^[a-zA-Z0-9_.-]+$")
     password: str = Field(min_length=6, max_length=128)

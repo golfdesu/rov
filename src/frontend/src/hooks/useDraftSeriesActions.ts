@@ -41,6 +41,7 @@ import {
   sanitizeWinHistory,
   upsertSeriesGame,
 } from "../utils/draftSession";
+import { isLessComplete } from "../utils/draftSync";
 import { useDraftHistoryActions } from "./useDraftHistoryActions";
 import type { ActionDispatch, Dispatch, RefObject, SetStateAction } from "react";
 import type { DraftAction, DraftMachineState } from "../utils/draft";
@@ -249,7 +250,7 @@ export function useDraftSeriesActions({
           const previous = activeSeriesGames.find(
             (g) => getGameSeriesKey(g) === currentGroup && g.gameNumber === globalBans.gameNumber,
           );
-          if (previous?.locked || conflictingHero) {
+          if (previous?.locked || conflictingHero || isLessComplete(draftToRecord, previous)) {
             if (!previous?.locked) parkCurrentDraft();
           } else if (!isSameRecordedDraft(previous, draftToRecord)) {
             const snapshot = createRecordedGame(previous?.winner);
@@ -466,6 +467,8 @@ export function useDraftSeriesActions({
       (game) => getGameSeriesKey(game) === currentGroup && game.gameNumber === globalBans.gameNumber,
     );
     if (previous?.locked || isSameRecordedDraft(previous, draftToRecord)) return true;
+    // Leaving a barely started board must not replace the fuller saved game; the caller parks it instead.
+    if (source === "auto_switch" && isLessComplete(draftToRecord, previous)) return false;
     const next = commitSeriesGame(
       createRecordedGame(previous?.winner), currentGroup, source, Boolean(previous),
     );
@@ -610,12 +613,12 @@ export function useDraftSeriesActions({
         !fromTeamHistory && bluePicks.length + redPicks.length + blueBans.length + redBans.length > 0;
 
       let nextSeriesGames = seriesGames;
-      if (conflictingHero) {
+      const previous = seriesGames.find(
+        (g) => getGameSeriesKey(g) === currentGroup && g.gameNumber === globalBans.gameNumber,
+      );
+      if (conflictingHero || (hasCurrentActions && !previous?.locked && isLessComplete(draftToRecord, previous))) {
         parkCurrentDraft();
       } else if (hasCurrentActions) {
-        const previous = seriesGames.find(
-          (g) => getGameSeriesKey(g) === currentGroup && g.gameNumber === globalBans.gameNumber,
-        );
         if (!previous?.locked && !isSameRecordedDraft(previous, draftToRecord)) {
           const snapshot = createRecordedGame(previous?.winner);
           nextSeriesGames = commitSeriesGame(snapshot, currentGroup, "auto_switch", Boolean(previous));

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
 from src.backend import db
 from src.backend.db import (
+    DraftStateConflict,
     _entry_recorded_ms,
     _safe_json_loads,
 )
@@ -37,19 +38,28 @@ class UserStateMixin:
         return _safe_json_loads(str(row["payload_json"]))
 
     def _save_user_json_state(
-        self, table: str, user_id: int, payload: dict, updated_at: int, *, limit_draft_history: bool = False
+        self,
+        table: str,
+        user_id: int,
+        payload: dict,
+        updated_at: int,
+        *,
+        limit_draft_history: bool = False,
+        base_updated_at: int | None = None,
     ) -> dict:
         if table not in self._USER_STATE_TABLES:
             raise ValueError(f"Unsupported user state table: {table}")
         encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False)
         self.ensure_schema()
         with self._lock, self._connect() as conn:
-            if limit_draft_history:
+            if limit_draft_history or base_updated_at is not None:
                 conn.execute("BEGIN IMMEDIATE")
                 previous = conn.execute(
-                    "SELECT payload_json, updated_at FROM user_draft_states WHERE user_id = ?", (user_id,)
+                    f"SELECT payload_json, updated_at FROM {table} WHERE user_id = ?", (user_id,)
                 ).fetchone()
-                if previous is None or updated_at >= previous["updated_at"]:
+                if base_updated_at is not None and previous is not None and previous["updated_at"] > base_updated_at:
+                    raise DraftStateConflict(_safe_json_loads(str(previous["payload_json"])) or {})
+                if limit_draft_history and (previous is None or updated_at >= previous["updated_at"]):
                     self._check_history_capacity(conn, user_id, payload, previous)
             conn.execute(
                 f"""
@@ -117,10 +127,22 @@ class UserStateMixin:
         return self._get_user_json_state("user_draft_states", user_id)
 
     def save_user_draft_state(
-        self, user_id: int, payload: dict, updated_at: int, *, limit_draft_history: bool = False
+        self,
+        user_id: int,
+        payload: dict,
+        updated_at: int,
+        *,
+        limit_draft_history: bool = False,
+        base_updated_at: int | None = None,
     ) -> dict:
+        """Store the draft session. A ``base_updated_at`` older than the stored version raises ``DraftStateConflict``."""
         return self._save_user_json_state(
-            "user_draft_states", user_id, payload, updated_at, limit_draft_history=limit_draft_history
+            "user_draft_states",
+            user_id,
+            payload,
+            updated_at,
+            limit_draft_history=limit_draft_history,
+            base_updated_at=base_updated_at,
         )
 
     def clear_user_draft_state(self, user_id: int) -> int:

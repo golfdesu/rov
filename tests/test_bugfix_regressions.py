@@ -861,3 +861,35 @@ def test_oauth_callback_rejects_non_ascii_state_and_cookie_without_a_server_erro
         )
         assert response.status_code == 302
         assert "invalid_state" in response.headers["location"]
+
+
+def test_stale_draft_session_write_is_refused_and_returns_the_stored_version(tmp_path, monkeypatch) -> None:
+    from fastapi.testclient import TestClient
+
+    import src.backend.api as api
+
+    monkeypatch.setattr(api, "_user_db", UserDatabase(tmp_path / "app.db"), raising=False)
+    monkeypatch.setattr(api, "get_user_db", lambda: api._user_db)
+    client = TestClient(api.app, base_url="http://localhost:8000")
+    headers = {"Origin": "http://localhost:8000"}
+    created = client.post("/auth/register", json={"username": "two_devices", "password": "secret1234"}, headers=headers)
+    assert created.status_code == 201
+
+    def save(hero: str, updated_at: int, **extra):
+        body = {"blueBans": [hero], "updatedAt": updated_at, **extra}
+        return client.put("/draft/session", json=body, headers=headers)
+
+    assert save("Keera", 1000, baseUpdatedAt=0).status_code == 200
+    assert save("Aoi", 2000, baseUpdatedAt=1000).status_code == 200
+    stale = save("Yena", 3000, baseUpdatedAt=1000)
+    assert stale.status_code == 409
+    detail = stale.json()["detail"]
+    assert detail["code"] == "stale_draft_session"
+    assert (detail["current"]["blueBans"], detail["current"]["updatedAt"]) == (["Aoi"], 2000)
+    assert client.get("/draft/session").json()["blueBans"] == ["Aoi"]
+    assert save("Yena", 3000, baseUpdatedAt=2000).status_code == 200
+    # Bundles from before this field keep last-write-wins, and the field itself is never stored.
+    assert save("Tulen", 4000).status_code == 200
+    stored = client.get("/draft/session").json()
+    assert stored["blueBans"] == ["Tulen"]
+    assert "baseUpdatedAt" not in stored

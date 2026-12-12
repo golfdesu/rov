@@ -1,10 +1,9 @@
 import type { Message } from "../i18n/language";
 import { useCallback,useEffect,useMemo,useReducer,useRef,useState } from "react";
-import { ApiError, getJson, isAbortError, postJson, putJson } from "../api/client";
+import { ApiError, isAbortError, postJson } from "../api/client";
 import {
   CANONICAL_DRAFT_STEPS,
   type DraftPredictionResponse,
-  type DraftSessionPayload,
   type GlobalBanState,
   type LaneKey,
   type LeagueCode,
@@ -26,7 +25,6 @@ import {
   getGameSeriesKey,
   getSeriesWinningHeroes,
   LANE_CYCLE,
-  normalizeHistoryName,
   type PredictionState,
   type PredictPoolContext,
   prioritizeMissingLanes,
@@ -39,15 +37,13 @@ import {
   filterPickLanes,
   initMachineState,
   loadLocalSession,
-  normalizeSessionPayload,
   sanitizeLeague,
-  saveLocalSession,
 } from "../utils/draftSession";
+import { useDraftSessionSync } from "./useDraftSessionSync";
 import { useDraftSeriesActions } from "./useDraftSeriesActions";
 import { useHeroCatalog } from "./useHeroCatalog";
 
-export { MAX_SERIES_GAMES, mergeGuestIntoAccountSession, normalizeSessionPayload, parseImportedDraftGames } from "../utils/draftSession";
-export type { ImportParseError, ImportParseResult } from "../utils/draftSession";
+export { MAX_SERIES_GAMES, mergeGuestIntoAccountSession, normalizeSessionPayload } from "../utils/draftSession";
 export { fetchHeroCatalogOnce } from "./useHeroCatalog";
 
 
@@ -138,20 +134,6 @@ export function useDraft(options: UseDraftOptions = {}) {
   const handledRetryKeyRef = useRef<number>(0);
   const unsavedDraftsRef = useRef(initialSession?.parkedDrafts ?? {});
 
-  const lastSavedAtRef = useRef<number>(initialSession?.updatedAt ?? 0);
-  const isHydratingRemoteRef = useRef<boolean>(false);
-  const initialSnapshotKeyRef = useRef<string | null>(null);
-  const lastLocalSnapshotKeyRef = useRef<string | null>(null);
-  const lastProcessedSyncStateRef = useRef<unknown>(null);
-  const lastSyncedSnapshotKeyRef = useRef<string | null>(null);
-  const hasCompletedInitialSyncRef = useRef<boolean>(!persistSession);
-  const hasDirtyLocalChangesRef = useRef<boolean>(false);
-  // A clear must reach the server after any session save already sent, and no debounced save may start
-  // while it runs, or the older save could land after the server's tombstone and bring the draft back.
-  const inflightSessionSaveRef = useRef<Promise<void> | null>(null);
-  const clearingSessionRef = useRef<boolean>(false);
-  const [initialSyncTick, setInitialSyncTick] = useState(0);
-
   const { stepIndex, bluePicks, redPicks, blueBans, redBans, pickLanes } = state;
   const currentStep = getCurrentDraftStep(stepIndex);
   const predictionSide = predictionTeam === undefined ? undefined : predictionTeam === globalBans.blueSideTeam ? "blue" : "red";
@@ -172,72 +154,6 @@ export function useDraft(options: UseDraftOptions = {}) {
     [fromTeamHistory, seriesGames, currentSeriesGroupKey, globalBans.gameNumber],
   );
   const isCurrentGameLocked = Boolean(currentSavedGame?.locked);
-
-  const applyRemoteSession = useCallback(
-    (rawRemote: DraftSessionPayload) => {
-      const remote = normalizeSessionPayload(rawRemote);
-      isHydratingRemoteRef.current = true;
-      lastSavedAtRef.current = remote.updatedAt;
-      const hydrated = initMachineState(remote);
-      dispatch({
-        type: "hydrate",
-        payload: {
-          stepIndex: hydrated.stepIndex,
-          bluePicks: hydrated.bluePicks,
-          redPicks: hydrated.redPicks,
-          blueBans: hydrated.blueBans,
-          redBans: hydrated.redBans,
-          pickLanes: hydrated.pickLanes,
-          history: hydrated.history,
-          blueWinRate: hydrated.blueWinRate,
-          winHistory: hydrated.winHistory,
-        },
-      });
-      setGlobalBans(remote.globalBans);
-      setUseLookahead(Boolean(remote.useLookahead));
-      setLeague(sanitizeLeague(remote.league));
-      setFromTeamHistory(remote.fromTeamHistory === true);
-      setSeriesGames(remote.seriesGames);
-      if (storageKey !== null) saveLocalSession({ ...remote, parkedDrafts: unsavedDraftsRef.current }, storageKey);
-    },
-    [storageKey],
-  );
-
-  // On mount: synchronize with backend /draft/session so state survives browser cache clears or new windows
-  useEffect(() => {
-    if (!persistSession) {
-      hasCompletedInitialSyncRef.current = true;
-      return;
-    }
-    const ctrl = new AbortController();
-    hasCompletedInitialSyncRef.current = false;
-    async function syncFromServer() {
-      try {
-        const rawRemote = await getJson<DraftSessionPayload>("/draft/session", ctrl.signal);
-        if (ctrl.signal.aborted) return;
-        if (rawRemote && rawRemote.updatedAt > lastSavedAtRef.current && !hasDirtyLocalChangesRef.current) {
-          applyRemoteSession(rawRemote);
-        } else if (rawRemote && rawRemote.updatedAt < lastSavedAtRef.current) {
-          // The browser can hold a newer draft from a previous failed sync.
-          lastSyncedSnapshotKeyRef.current = null;
-          hasDirtyLocalChangesRef.current = true;
-        }
-      } catch (err) {
-        if (!isAbortError(err)) {
-          console.warn("Could not fetch /draft/session from server, using local storage:", err);
-        }
-      } finally {
-        if (!ctrl.signal.aborted) {
-          hasCompletedInitialSyncRef.current = true;
-          if (hasDirtyLocalChangesRef.current) {
-            setInitialSyncTick((t) => t + 1);
-          }
-        }
-      }
-    }
-    syncFromServer();
-    return () => ctrl.abort();
-  }, [applyRemoteSession, persistSession]);
 
   const activePickLanes = useMemo(
     () => filterPickLanes(pickLanes, bluePicks, redPicks),
@@ -310,171 +226,14 @@ export function useDraft(options: UseDraftOptions = {}) {
   );
   const predictPayloadKey = useMemo(() => JSON.stringify(predictPayload), [predictPayload]);
 
-  const serializedSyncIdentity = useMemo(() => {
-    const syncIdentity = {
-      stepIndex,
-      bluePicks,
-      redPicks,
-      blueBans,
-      redBans,
-      pickLanes: activePickLanes,
-      history: state.history,
-      useLookahead,
-      engine,
-      league,
-      globalBans: { ...globalBans, seriesTitle: normalizeHistoryName(globalBans.seriesTitle) },
-      fromTeamHistory,
-      seriesGames,
-    };
-    return { syncIdentity, syncIdentityKey: JSON.stringify(syncIdentity) };
-  }, [
-    stepIndex,
-    bluePicks,
-    redPicks,
-    blueBans,
-    redBans,
-    activePickLanes,
-    state.history,
-    useLookahead,
-    engine,
-    league,
-    globalBans,
-    fromTeamHistory,
-    seriesGames,
-  ]);
-
-  const serializedSyncState = useMemo(() => {
-    const bodyWithoutTimestamp = {
-      ...serializedSyncIdentity.syncIdentity,
-      winHistory: state.winHistory.map((v) => (typeof v === "number" && Number.isFinite(v) ? v : null)),
-      blueWinRate: state.blueWinRate,
-    };
-    return { syncIdentityKey: serializedSyncIdentity.syncIdentityKey, bodyWithoutTimestamp };
-  }, [serializedSyncIdentity, state.winHistory, state.blueWinRate]);
-
-  // Persist every draft/series change to both localStorage (instant F5 reload) and backend disk (/draft/session)
-  useEffect(() => {
-    if (storageKey === null && !persistSession) return;
-    const { syncIdentityKey, bodyWithoutTimestamp } = serializedSyncState;
-    const shouldRecomputeLocalSnapshot =
-      serializedSyncState !== lastProcessedSyncStateRef.current || lastLocalSnapshotKeyRef.current === null;
-    const localSnapshot = shouldRecomputeLocalSnapshot
-      ? { ...bodyWithoutTimestamp, parkedDrafts: unsavedDraftsRef.current }
-      : null;
-    const fullSnapshotKey = localSnapshot ? JSON.stringify(localSnapshot) : lastLocalSnapshotKeyRef.current!;
-
-    if (isHydratingRemoteRef.current) {
-      isHydratingRemoteRef.current = false;
-      lastProcessedSyncStateRef.current = serializedSyncState;
-      initialSnapshotKeyRef.current = syncIdentityKey;
-      lastLocalSnapshotKeyRef.current = fullSnapshotKey;
-      lastSyncedSnapshotKeyRef.current = syncIdentityKey;
-      return;
-    }
-
-    if (initialSnapshotKeyRef.current === null) {
-      initialSnapshotKeyRef.current = syncIdentityKey;
-      lastLocalSnapshotKeyRef.current = fullSnapshotKey;
-      lastSyncedSnapshotKeyRef.current = syncIdentityKey;
-    }
-
-    // In StrictMode or before initial GET /draft/session settles, ignore unchanged mount state
-    if (persistSession && !hasCompletedInitialSyncRef.current && syncIdentityKey === initialSnapshotKeyRef.current) {
-      lastProcessedSyncStateRef.current = serializedSyncState;
-      return;
-    }
-
-    lastProcessedSyncStateRef.current = serializedSyncState;
-    if (localSnapshot && fullSnapshotKey !== lastLocalSnapshotKeyRef.current) {
-      lastLocalSnapshotKeyRef.current = fullSnapshotKey;
-      const now = Math.max(Date.now(), lastSavedAtRef.current + 1);
-      lastSavedAtRef.current = now;
-      if (storageKey !== null) saveLocalSession({ ...localSnapshot, updatedAt: now }, storageKey);
-    }
-
-    if (!persistSession) return;
-
-    // Wait for initial GET /draft/session before uploading to avoid overwriting newer remote state
-    if (!hasCompletedInitialSyncRef.current) {
-      hasDirtyLocalChangesRef.current = true;
-      return;
-    }
-
-    // Skip redundant server PUT when the effective user draft state matches the last synced snapshot
-    if (syncIdentityKey === lastSyncedSnapshotKeyRef.current) {
-      hasDirtyLocalChangesRef.current = false;
-      return;
-    }
-
-    // Defer remote PUT while GlobalBanModal is open or an uncached /predict call is in-flight
-    // so the pick/ban and the resulting blueWinRate/winHistory coalesce into a single PUT.
-    const isPredictNetworkPending =
-      canPredict &&
-      !pausePredict &&
-      !conflictingHero &&
-      !predictError &&
-      (isLoading ||
-        (lastPredictedKeyRef.current !== predictPayloadKey && !predictCacheRef.current.has(predictPayloadKey)));
-    if (pausePredict || isPredictNetworkPending) {
-      return;
-    }
-    hasDirtyLocalChangesRef.current = false;
-
-    const payload: DraftSessionPayload = {
-      ...bodyWithoutTimestamp,
-      updatedAt: lastSavedAtRef.current || Date.now(),
-    };
-
-    const ctrl = new AbortController();
-    const timer = window.setTimeout(() => {
-      if (clearingSessionRef.current) return;
-      // The server may apply this save even if a later change aborts it, so an undo back to the previous snapshot must save again.
-      lastSyncedSnapshotKeyRef.current = null;
-      const save = putJson<DraftSessionPayload>("/draft/session", payload, ctrl.signal);
-      const settled: Promise<void> = save.then(
-        () => undefined,
-        () => undefined,
-      ).finally(() => {
-        if (inflightSessionSaveRef.current === settled) inflightSessionSaveRef.current = null;
-      });
-      inflightSessionSaveRef.current = settled;
-      save
-        .then((res) => {
-          if (!ctrl.signal.aborted) {
-            if (res && typeof res.updatedAt === "number" && res.updatedAt > payload.updatedAt) {
-              applyRemoteSession(res);
-            } else {
-              lastSyncedSnapshotKeyRef.current = syncIdentityKey;
-            }
-            setSyncError(null);
-          }
-        })
-        .catch((err) => {
-          if (!isAbortError(err)) {
-            console.warn("Could not persist /draft/session to server:", err);
-            setSyncError(err instanceof ApiError && err.status === 422 && Array.isArray(err.detail)
-              ? "ข้อมูลดราฟต์บางส่วนซิงก์ไม่ได้ — ข้อมูลยังอยู่ในเบราว์เซอร์นี้"
-              : ["ซิงก์ข้อมูลขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ({0}) — ข้อมูลถูกเก็บไว้ในเครื่องชั่วคราวแล้ว", err instanceof Error ? err.message : "Network error"]);
-          }
-        });
-    }, 300);
-    return () => {
-      window.clearTimeout(timer);
-      ctrl.abort();
-    };
-  }, [
-    canPredict,
-    pausePredict,
-    isLoading,
-    predictError,
-    conflictingHero,
-    persistSession,
-    storageKey,
-    initialSyncTick,
-    serializedSyncState,
-    predictPayloadKey,
-    applyRemoteSession,
-  ]);
+  const { applyRemoteSession, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef } =
+    useDraftSessionSync({
+      persistSession, storageKey, initialSession, personalHistoryLimit,
+      state, activePickLanes, globalBans, useLookahead, engine, league, fromTeamHistory, seriesGames, unsavedDraftsRef,
+      dispatch, setGlobalBans, setUseLookahead, setLeague, setFromTeamHistory, setSeriesGames, setSyncError,
+      canPredict, pausePredict, isLoading, predictError, conflictingHero, predictPayloadKey,
+      lastPredictedKeyRef, predictCacheRef,
+    });
 
   // Fetch AI recommendations whenever the draft or lookahead setting changes.
   // Reuses exact payload cache (0 requests on no-op swaps/undo) and debounces rapid bursts.

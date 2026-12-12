@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { mergeGuestIntoAccountSession, normalizeSessionPayload, parseImportedDraftGames } from "./draftSession";
+import { parseImportedDraftGames } from "./draftImport";
+import { mergeGuestIntoAccountSession, normalizeSessionPayload } from "./draftSession";
 
 const importedGame = {
   id: "game-1",

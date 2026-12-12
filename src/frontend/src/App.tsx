@@ -31,7 +31,8 @@ const AnnouncementPopupModal = lazy(() =>
 const UserGuideModal = lazy(() =>
   import("./components/UserGuideModal").then((m) => ({ default: m.UserGuideModal })),
 );
-import { mergeGuestIntoAccountSession, normalizeSessionPayload } from "./hooks/useDraft";
+import { MAX_SERIES_GAMES, mergeGuestIntoAccountSession, normalizeSessionPayload } from "./hooks/useDraft";
+import { mergeSeriesGames } from "./utils/draftSync";
 import { useInbox } from "./hooks/useInbox";
 import type {
   AuthStatusResponse,
@@ -393,11 +394,19 @@ export function App() {
       const remoteRaw = await getJson<Partial<DraftSessionPayload>>("/draft/session");
       const remoteNormalized = normalizeSessionPayload(remoteRaw ?? {});
       const localAccount = readLocalUserDraft(user.username);
-      const existingAccount =
-        localAccount && localAccount.updatedAt > remoteNormalized.updatedAt ? localAccount : remoteNormalized;
+      const existingAccount = localAccount && localAccount.updatedAt > remoteNormalized.updatedAt
+        ? {
+            ...localAccount,
+            seriesGames: mergeSeriesGames(
+              {}, localAccount.seriesGames, remoteNormalized.seriesGames, user.draft_history_limit ?? MAX_SERIES_GAMES,
+            ).games,
+          }
+        : remoteNormalized;
 
       const merged = mergeGuestIntoAccountSession(draft.parsed, existingAccount, user.draft_history_limit ?? undefined);
-      const saved = await putJson<DraftSessionPayload>("/draft/session", merged);
+      const saved = await putJson<DraftSessionPayload>("/draft/session", {
+        ...merged, baseUpdatedAt: remoteNormalized.updatedAt,
+      });
 
       commitGuestDraftMigration(user.username, normalizeSessionPayload(saved ?? merged), draft.rawKey);
       setPendingMigration(null);

@@ -18,7 +18,8 @@ import {
 import { type ChangeEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { deleteJson, getJson } from "../api/client";
 import { assignTeamSeriesTournaments, editTeamHistorySeries, getTeam, renameTeamHistoryTournament, shareTeamGame, teamErrorMessage, teamPath, type Team, type TeamGame } from "../api/team";
-import { MAX_SERIES_GAMES, parseImportedDraftGames } from "../hooks/useDraft";
+import { MAX_SERIES_GAMES } from "../hooks/useDraft";
+import { parseImportedDraftGames } from "../utils/draftImport";
 import type { Hero, HistorySeriesEdit, RecordedDraftGame, TeamId, TournamentRef } from "../types/draft";
 import { getGameSeriesGroup, getGameSeriesKey, getRecordedTeamNames, listTournaments } from "../utils/draft";
 import type { DraftShareCardData } from "../utils/draftShareCard";
