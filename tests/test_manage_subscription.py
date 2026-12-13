@@ -116,6 +116,27 @@ def test_revoke_ends_the_pass_and_a_later_grant_is_not_reported_as_paid(support)
     assert support.db.user_pass_status(user)[1] == "manual"
 
 
+def test_free_days_keep_a_bought_tier_paid_but_a_free_upgrade_is_not(support):
+    user = support.users["customer"].id
+    order = support.db.reserve_billing_order(user, "pro", 30, 5900, "http://localhost:3000")
+    support.db.settle_billing_order(order["id"], "cs_test_one", 5900, "pi_real")
+    same_tier = support.run("grant", "customer", "--tier", "pro", "--days", 5, "--reason", "goodwill")
+    assert same_tier["after"]["paid_until"] == same_tier["before"]["paid_until"]
+    assert support.db.user_pass_status(user)[1] == "paid"
+
+    support.run("grant", "customer", "--tier", "business", "--days", 30, "--reason", "trial")
+    assert support.db.user_pass_status(user)[:2] == ("team_pro", "manual")
+    billing = support.db.get_admin_stats()["billing"]
+    assert (billing["active_paid_users"], billing["active_manual_users"]) == (0, 1)
+    assert billing["total_paid_orders"] == 1
+
+    # Buying again counts as paid again.
+    support.run("revoke", "customer", "--reason", "trial over")
+    order = support.db.reserve_billing_order(user, "pro", 30, 5900, "http://localhost:3000")
+    support.db.settle_billing_order(order["id"], "cs_test_two", 5900, "pi_second")
+    assert support.db.user_pass_status(user)[:2] == ("pro", "paid")
+
+
 def test_reconcile_settles_once_and_only_with_the_payment_stripe_reports(support, monkeypatch):
     user = support.users["customer"].id
     order_id = support.db.reserve_billing_order(user, "pro", 30, 5900, "http://localhost:3000")["id"]

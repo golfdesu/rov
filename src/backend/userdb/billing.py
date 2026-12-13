@@ -320,6 +320,9 @@ class BillingMixin:
             """,
             (user_id, new_tier, expires_at, paid_until if paid else None),
         )
+        if not paid and current and current["tier"] != new_tier:
+            # paid_until says until when, not for which tier: kept, it would report the free tier as bought.
+            conn.execute("UPDATE billing_passes SET paid_until = NULL WHERE user_id = ?", (user_id,))
         if new_tier in GROUP_CAPACITY:
             # The user now runs their own group. A leftover seat in someone else's (its pass had lapsed when
             # this pass was bought or granted) would keep that group full once its owner renews.
@@ -398,7 +401,7 @@ class BillingMixin:
             ).fetchall()
 
     def grant_pass(self, user_id: int, tier: str, days: int) -> None:
-        """Give free days with the same stacking rules as a purchase. ``paid_until`` stays as it was."""
+        """Give free days with the same stacking rules as a purchase. They never count as paid."""
         self.ensure_schema()
         with self._connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
