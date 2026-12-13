@@ -46,6 +46,7 @@ export interface WorkspaceProps {
   onDismissWillingNudge: () => void;
   activeDraftTool: DraftToolModal | null;
   onCloseDraftTool: () => void;
+  onOpenHeroPools: () => void;
   unreadInbox: number;
   onOpenInbox: () => void;
   disableShortcuts: boolean;
@@ -68,6 +69,7 @@ export function Workspace({
   onDismissWillingNudge,
   activeDraftTool,
   onCloseDraftTool,
+  onOpenHeroPools,
   unreadInbox,
   onOpenInbox,
   disableShortcuts,
@@ -382,7 +384,7 @@ export function Workspace({
             onBack={() => selectTab("draft")}
           />
         ) : tab === "profile" && authUser ? (
-          <ProfileView user={authUser} onSaveDisplayName={onSaveDisplayName} />
+          <ProfileView user={authUser} onSaveDisplayName={onSaveDisplayName} onOpenHeroPools={onOpenHeroPools} />
         ) : tab === "plans" && authUser?.stripe_sandbox_enabled ? (
           <BillingSandbox key={authUser.id} username={authUser.username} view="plans" livemode={Boolean(authUser.stripe_livemode)} />
         ) : tab === "practice" ? (

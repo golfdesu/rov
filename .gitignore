@@ -56,3 +56,4 @@ exports/
 # Local-only owner files (never commit)
 data/hero_meta_builds.json
 data/*.db.bak-*
+data/admin_actions.jsonl

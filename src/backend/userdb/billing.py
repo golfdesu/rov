@@ -299,6 +299,33 @@ class BillingMixin:
             [(paid_until, user_id) for user_id, (_, _, paid_until) in passes.items() if paid_until],
         )
 
+    @classmethod
+    def _extend_pass(
+        cls, conn: sqlite3.Connection, user_id: int, tier: str, days: int, now: int, *, paid: bool
+    ) -> tuple[str, int]:
+        """Add ``days`` of ``tier`` to the user's pass and return the new (tier, expires_at)."""
+        current = conn.execute("SELECT tier, expires_at FROM billing_passes WHERE user_id = ?", (user_id,)).fetchone()
+        new_tier, expires_at, paid_until = cls._extended_pass(
+            current["tier"] if current else None, current["expires_at"] if current else 0, tier, days, now
+        )
+        conn.execute(
+            """
+            INSERT INTO billing_passes (user_id, tier, expires_at, paid_until) VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                tier = excluded.tier,
+                expires_at = excluded.expires_at,
+                paid_until = COALESCE(
+                    MAX(COALESCE(billing_passes.paid_until, 0), excluded.paid_until), billing_passes.paid_until
+                )
+            """,
+            (user_id, new_tier, expires_at, paid_until if paid else None),
+        )
+        if new_tier in GROUP_CAPACITY:
+            # The user now runs their own group. A leftover seat in someone else's (its pass had lapsed when
+            # this pass was bought or granted) would keep that group full once its owner renews.
+            conn.execute("DELETE FROM team_memberships WHERE user_id = ?", (user_id,))
+        return new_tier, expires_at
+
     def settle_billing_order(self, order_id: str, session_id: str, amount: int, payment_id: str | None) -> None:
         self.ensure_schema()
         with self._connect() as conn:
@@ -325,30 +352,7 @@ class BillingMixin:
                 """,
                 (session_id, payment_id, now, order_id),
             )
-            current = conn.execute(
-                "SELECT tier, expires_at FROM billing_passes WHERE user_id = ?", (order["user_id"],)
-            ).fetchone()
-            tier, expires_at, paid_until = self._extended_pass(
-                current["tier"] if current else None,
-                current["expires_at"] if current else 0,
-                order["tier"],
-                order["days"],
-                now,
-            )
-            conn.execute(
-                """
-                INSERT INTO billing_passes (user_id, tier, expires_at, paid_until) VALUES (?, ?, ?, ?)
-                ON CONFLICT(user_id) DO UPDATE SET
-                    tier = excluded.tier,
-                    expires_at = excluded.expires_at,
-                    paid_until = MAX(COALESCE(billing_passes.paid_until, 0), excluded.paid_until)
-                """,
-                (order["user_id"], tier, expires_at, paid_until),
-            )
-            if tier in GROUP_CAPACITY:
-                # The buyer now runs their own group. A leftover seat in someone else's (its pass had lapsed when
-                # this order was made) would keep that group full once its owner renews.
-                conn.execute("DELETE FROM team_memberships WHERE user_id = ?", (order["user_id"],))
+            tier, expires_at = self._extend_pass(conn, order["user_id"], order["tier"], order["days"], now, paid=True)
             name = PASS_TIER_NAME[tier]
             days = order["days"]
             expiry = self._inbox_expiry_label(expires_at)
@@ -361,6 +365,66 @@ class BillingMixin:
                 ("PromptPay payment confirmed", f"Your {days}-day {name} pass is active. It expires on {expiry}."),
                 ("ชำระเงินผ่าน PromptPay สำเร็จ", f"เปิดใช้แพ็ก {name} {days} วันแล้ว หมดอายุวันที่ {expiry}"),
             )
+
+    def find_billing_account(self, username: str) -> sqlite3.Row | None:
+        """One account with its own pass, active or not (support CLI)."""
+        self.ensure_schema()
+        with self._connect() as conn:
+            return conn.execute(
+                """
+                SELECT u.id, u.username, b.tier, b.expires_at, b.paid_until
+                FROM users u LEFT JOIN billing_passes b ON b.user_id = u.id WHERE u.username = ?
+                """,
+                (username.strip().lstrip("@").lower(),),
+            ).fetchone()
+
+    def list_billing_orders(
+        self, *, user_id: int | None = None, status: str | None = None, order_id: str | None = None, limit: int = 20
+    ) -> list[sqlite3.Row]:
+        """Newest orders of every account, with optional filters (support CLI)."""
+        self.ensure_schema()
+        with self._connect() as conn:
+            return conn.execute(
+                """
+                SELECT o.id, u.username, o.tier, o.days, o.amount, o.status, o.created_at, o.paid_at,
+                    o.stripe_session_id, o.stripe_payment_id
+                FROM billing_orders o JOIN users u ON u.id = o.user_id
+                WHERE (:user_id IS NULL OR o.user_id = :user_id)
+                    AND (:status IS NULL OR o.status = :status)
+                    AND (:order_id IS NULL OR o.id = :order_id)
+                ORDER BY o.created_at DESC, o.id DESC LIMIT :limit
+                """,
+                {"user_id": user_id, "status": status, "order_id": order_id, "limit": limit},
+            ).fetchall()
+
+    def grant_pass(self, user_id: int, tier: str, days: int) -> None:
+        """Give free days with the same stacking rules as a purchase. ``paid_until`` stays as it was."""
+        self.ensure_schema()
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            now = int(db.time.time())
+            team = self._active_team(conn, user_id, now)
+            if team is not None and not team["is_owner"]:
+                raise ValueError("group_member")
+            new_tier, _ = self._extend_pass(conn, user_id, tier, days, now, paid=False)
+            if new_tier != tier:
+                raise ValueError("higher_tier_active")
+
+    def revoke_pass(self, user_id: int) -> None:
+        """End the user's own pass now. Orders, team history and Hero Pools stay."""
+        self.ensure_schema()
+        with self._connect() as conn:
+            now = int(db.time.time())
+            # paid_until ends too, or a later free grant would be reported as paid.
+            ended = conn.execute(
+                """
+                UPDATE billing_passes SET expires_at = :now, paid_until = MIN(paid_until, :now)
+                WHERE user_id = :user_id AND expires_at > :now
+                """,
+                {"now": now, "user_id": user_id},
+            ).rowcount
+            if not ended:
+                raise ValueError("no_active_pass")
 
     @staticmethod
     def _active_team(conn: sqlite3.Connection, user_id: int, now: int) -> sqlite3.Row | None:

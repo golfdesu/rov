@@ -1598,6 +1598,116 @@ def _audit_team_errors(browser, base_url: str) -> None:
             assert not errors, errors
 
 
+def _audit_business_guide(browser, base_url: str) -> None:
+    """Only the owner of a Business team gets the setup steps; they follow server data and can be hidden."""
+    print("[Business] Auditing the Business setup steps...")
+    from src.backend.api import get_user_db
+    from src.backend.db import SESSION_COOKIE_NAME
+
+    db = get_user_db()
+    origin = {"Origin": "http://localhost:8000"}
+    people = {
+        name: db.register_user(f"guide_{name}", "audit-password") for name in ("free", "pro", "duo", "owner", "member")
+    }
+    for name, tier in (("pro", "pro"), ("duo", "duo"), ("owner", "team_pro")):
+        db.grant_pass(people[name].id, tier, 30)
+    owner, member = people["owner"], people["member"]
+
+    def settled(page, load) -> None:
+        """The team request decides what is shown, so "not there" only counts after its answer."""
+        with page.expect_response(f"{base_url}/billing/team"):
+            load()
+        page.wait_for_timeout(700)
+
+    def open_profile(context, name: str, language: str):
+        context.add_init_script(f"localStorage.setItem('minidraft_language', '{language}');")
+        context.add_cookies(
+            [{"name": SESSION_COOKIE_NAME, "value": db.create_session(people[name].id), "url": base_url}]
+        )
+        page = context.new_page()
+        errors: list[str] = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.route(f"{base_url}/inbox*", lambda route: route.abort())
+        settled(page, lambda: page.goto(f"{base_url}/profile", wait_until="domcontentloaded"))
+        return page, errors
+
+    phone, desktop = {"width": 375, "height": 667}, {"width": 1280, "height": 800}
+    for viewport in (phone, desktop):
+        for language in ("th", "en"):
+            with browser.new_context(viewport=viewport, service_workers="block") as context:
+                page, errors = open_profile(context, "owner", language)
+                guide = page.locator("[data-business-guide]")
+                expect(guide.locator("li")).to_have_count(3)
+                if language == "en":
+                    assert not re.search("[\u0e00-\u0e7f]", guide.inner_text()), guide.inner_text()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                clipped = guide.evaluate(
+                    "g => [...g.querySelectorAll('button, p, h3')].filter(e => !e.querySelector('.sr-only')"
+                    " && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)"
+                )
+                assert not clipped, clipped
+                for button in guide.get_by_role("button").all():
+                    box = button.bounding_box()
+                    assert box and min(box["width"], box["height"]) >= 24, box
+                guide.locator("li button").nth(0).click()
+                expect(page.locator("#team-setup form input")).to_be_focused()
+                # Hidden on this device until the owner asks for it again.
+                guide.get_by_role("button").first.click()
+                expect(guide).to_have_count(0)
+                settled(page, lambda page=page: page.reload(wait_until="domcontentloaded"))
+                expect(guide).to_have_count(0)
+                page.locator("#team-setup button.underline").click()
+                expect(guide.locator("li")).to_have_count(3)
+                guide.locator("li button").nth(1).click()
+                expect(page.get_by_role("dialog")).to_be_visible()
+                assert not errors, errors
+
+    db.invite_team_member(owner.id, member.username)
+    db.respond_to_team_invite(member.id, owner.id, accept=True)
+    for name in ("free", "pro", "duo", "member"):
+        with browser.new_context(viewport=phone, service_workers="block") as context:
+            page, errors = open_profile(context, name, "en")
+            expect(page.locator("#profile-display-name-quota")).to_be_visible()
+            expect(page.locator("[data-business-guide]")).to_have_count(0)
+            if name == "duo":
+                expect(page.locator("#team-setup")).to_contain_text("sign in once")
+                expect(page.locator("#team-setup")).not_to_contain_text("Hero Pool")
+            assert not errors, errors
+
+    with browser.new_context(viewport=phone, service_workers="block") as context:
+        page, errors = open_profile(context, "owner", "en")
+        guide = page.locator("[data-business-guide]")
+        expect(guide).to_contain_text("1/3 done")
+        heroes = sorted(context.request.get(f"{base_url}/heroes").json()["heroes"])
+        db.upsert_hero_pool(owner.id, "team", "Guide Team", {"Mid": heroes[:1]})
+        saved = context.request.post(
+            f"{base_url}/billing/team/history",
+            headers=origin,
+            data={
+                "owner_id": owner.id,
+                "tier": "team_pro",
+                "source_id": "guide-game",
+                "game": {
+                    "id": "guide-game",
+                    "gameNumber": 1,
+                    "timestamp": "2026-12-13 13:00:00",
+                    "seriesName": "GUIDE",
+                    "blueTeamName": "Blue Team",
+                    "redTeamName": "Red Team",
+                    "blueSideTeam": "A",
+                    "bluePicks": heroes[:5],
+                    "redPicks": heroes[5:10],
+                },
+            },
+        )
+        assert saved.ok, saved.text()
+        settled(page, lambda page=page: page.reload(wait_until="domcontentloaded"))
+        expect(page.locator("#team-setup")).to_be_visible()
+        expect(guide).to_have_count(0)
+        expect(page.locator("#team-setup button.underline")).to_have_count(0)
+        assert not errors, errors
+
+
 def _audit_dialog_loading(browser, base_url: str) -> None:
     """The board's dialogs load after the board: a click before that still works, and a failed preload is harmless."""
     print("[Dialogs] Auditing dialogs on a slow and a failing connection...")
@@ -1683,6 +1793,7 @@ def main() -> None:
                 _audit_history_trash(browser, base_url)
                 _audit_dialog_loading(browser, base_url)
                 _audit_team_errors(browser, base_url)
+                _audit_business_guide(browser, base_url)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
                 page = context.new_page()
 

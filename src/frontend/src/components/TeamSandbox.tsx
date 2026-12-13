@@ -4,8 +4,8 @@ import { ApiError, postJson } from "../api/client";
 import { getTeam, groupName, teamErrorMessage, teamPath, type TeamOverview } from "../api/team";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import { Alert } from "./Alert";
+import { BusinessSetupGuide } from "./BusinessSetupGuide";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { handleSpaLinkClick } from "../utils/navigation";
 import { StableButtonLabel } from "./StableButtonLabel";
 
 const controlClass = "inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50";
@@ -13,7 +13,12 @@ const primaryControl = `${controlClass} border-gold bg-gold text-bg enabled:hove
 const secondaryControl = `${controlClass} border-line-strong text-muted enabled:hover:bg-panel-2 enabled:hover:text-ink`;
 const removalControl = `${controlClass} border-red/35 bg-red/5 text-red/90 enabled:hover:border-red enabled:hover:bg-red/15 enabled:hover:text-red`;
 
-export function TeamSandbox({ currentUsername }: { currentUsername: string }) {
+interface TeamSandboxProps {
+  currentUsername: string;
+  onOpenHeroPools: () => void;
+}
+
+export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxProps) {
   const { t } = useLanguage();
   const titleId = useId();
   const [overview, setOverview] = useState<TeamOverview | null>(null);
@@ -27,6 +32,7 @@ export function TeamSandbox({ currentUsername }: { currentUsername: string }) {
   const [revision, setRevision] = useState(0);
   const [confirmation, setConfirmation] = useState<{ path: string; message: Message } | null>(null);
   const lastLoadedAtRef = useRef(0);
+  const inviteRef = useRef<HTMLInputElement>(null);
   const team = overview?.team;
 
   useEffect(() => {
@@ -154,48 +160,20 @@ export function TeamSandbox({ currentUsername }: { currentUsername: string }) {
             </ul>
           </div>
         )}
-        {team?.is_owner && team.members.length === 1 && (
-          <div className="space-y-2.5 border border-blue/40 bg-blue/10 p-3.5 text-xs">
-            <p className="font-display text-sm font-bold text-blue">
-              {t("เริ่มต้นใช้งานทีม (3 ขั้นตอน)")}
-            </p>
-            <ol className="space-y-1.5 text-ink/90">
-              <li>
-                <span className="font-bold text-gold">1. </span>
-                {t("ชวนเพื่อนหรือโค้ช: ให้เพื่อนเข้าสู่ระบบ 1 ครั้ง แล้วคัดลอก @username จากหน้าโปรไฟล์มาให้คุณกรอกเชิญด้านล่าง")}
-              </li>
-              <li>
-                <span className="font-bold text-gold">2. </span>
-                {t("แชร์ประวัติทีม: เปิด 'ประวัติเกม' บนกระดานดราฟต์ (แท็บทีม) เพื่อบันทึกหรือย้ายเกมเข้าทีม แล้วดูผลรวมในหน้าวิเคราะห์ซ้อมทีม")}
-              </li>
-              <li>
-                <span className="font-bold text-gold">3. </span>
-                {t("ตั้ง Hero Pool ทีม: เปิดปุ่ม 'Hero Pools' บนกระดานดราฟต์ แล้วเลือกแท็บ 'Pool ร่วมทีม' เพื่อตั้งพูล 5 เลนใช้ร่วมกัน")}
-              </li>
-            </ol>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <a
-                href="/"
-                onClick={(e) => handleSpaLinkClick(e, "/")}
-                className="inline-flex min-h-8 items-center border border-line-strong bg-panel px-2.5 font-display text-xs font-semibold text-ink hover:border-gold/60 hover:text-gold"
-              >
-                {t("ไปกระดานดราฟต์")}
-              </a>
-              <a
-                href="/analytics"
-                onClick={(e) => handleSpaLinkClick(e, "/analytics")}
-                className="inline-flex min-h-8 items-center border border-blue/50 bg-panel px-2.5 font-display text-xs font-semibold text-blue hover:bg-blue/20"
-              >
-                {t("เปิดวิเคราะห์ซ้อมทีม")}
-              </a>
-            </div>
-          </div>
+        {team?.is_owner && team.tier === "team_pro" && (
+          <BusinessSetupGuide team={team} onInvite={() => inviteRef.current?.focus()} onOpenHeroPools={onOpenHeroPools} />
+        )}
+        {team?.is_owner && team.tier === "duo" && team.members.length === 1 && (
+          <p className="border border-blue/40 bg-blue/10 p-3.5 text-xs text-ink/90">
+            {t("ชวนเพื่อนหรือโค้ช: ให้เพื่อนเข้าสู่ระบบ 1 ครั้ง แล้วคัดลอก @username จากหน้าโปรไฟล์มาให้คุณกรอกเชิญด้านล่าง")}
+          </p>
         )}
         {team?.is_owner && (seatsUsed < team.capacity ? (
           <form className="flex flex-wrap items-end gap-2" onSubmit={invite}>
             <label className="min-w-40 flex-1 text-sm font-semibold text-ink">
               <span className="mb-1.5 block">{t("ชื่อผู้ใช้ที่จะเชิญ")}</span>
               <input
+                ref={inviteRef}
                 className="min-h-10 w-full border border-line-strong bg-bg px-2.5 text-base font-normal text-ink placeholder:text-dim focus:border-gold/60"
                 autoCapitalize="none"
                 spellCheck={false}

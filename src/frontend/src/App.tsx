@@ -567,6 +567,7 @@ export function App() {
         }}
         activeDraftTool={activeDraftTool}
         onCloseDraftTool={() => setActiveDraftTool(null)}
+        onOpenHeroPools={() => openDraftTool("pools")}
         unreadInbox={inbox.unread}
         onOpenInbox={openInbox}
         disableShortcuts={
