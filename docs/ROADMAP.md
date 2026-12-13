@@ -347,4 +347,9 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
    - **Step 2, predictor ranking and lookahead search:** only if step 1 goes well; `tests/fixtures/predict_golden.json` must still match.
    - **Step 3, web layer, accounts and billing:** last, because mistakes here cost money or user data.
    - Training (`src/ml/`) stays in Python.
-3. **Before Step 2 or 3:** load-test the current server to learn how many users it can serve. Cheaper Python wins come first, such as batching the telemetry write (about 10 ms per prediction, after the reply is sent).
+3. **Load test (2026-12-13, `python scripts/load_test.py --compare --rounds 3`, owner's PC, server limited to 2 cores; the production VM also has 2, but its speed was not measured):**
+   - New boards on `/predict`: about 120-127 per second from 1 to 32 clients. More clients only wait longer (p50 8 ms with 1, 264 ms with 32).
+   - Mixed traffic at 140 requests per second, half of them predictions: p50 3.3 ms, p95 14 ms, p99 50 ms. Saving a draft: p95 11 ms. No errors and no `database is locked`.
+   - Production for comparison: the busiest second in the request log (from 2026-12-12 on) had 7 predictions, and the busiest day (2026-11-25) had 8,881.
+   - **Telemetry writes are not batched, on purpose.** Without them the server handles 4-7% more predictions per second (about 0.5 ms each, not the 10 ms noted here before), and draft saves are not faster (p95 13 ms without, 11 ms with). Batching would add a background thread and lose counts in a crash. Look again if `database is locked` shows up in production.
+   - Speed is no reason to move to Rust at today's traffic.
