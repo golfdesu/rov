@@ -4,7 +4,7 @@ import { formatMatchCount, useLanguage } from "../../i18n/language";
 import type { LaneKey } from "../../types/draft";
 import { LANE_SHORT } from "../../utils/draft";
 import { displayName } from "../../utils/heroNames";
-import type { ScrimDashboardResultsProps } from "./ScrimDashboardResults";
+import type { ScrimCardToggleProps, ScrimDashboardResultsProps } from "./ScrimDashboardResults";
 import { HeroPortrait } from "../HeroPortrait";
 import {
   CollapsibleCard,
@@ -34,10 +34,9 @@ type ScrimTeamResultsProps = Pick<
   | "heroControls"
   | "enemyTab"
   | "setEnemyTab"
-  | "isCardExpanded"
-  | "toggleCard"
   | "periodDiff"
-> & {
+> &
+  ScrimCardToggleProps & {
   tabs: ReactNode;
   draftDetails: ReactNode;
   sideVerdict: string;

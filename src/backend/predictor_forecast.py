@@ -226,14 +226,23 @@ class ForecastMixin:
         for side in (first_side, "red" if first_side == "blue" else "blue"):
             settled: list[HeroRecommendation] = []
             changed = False
-            for rank, forecast in enumerate(forecasts[f"{side}_next_picks"], start=1):
+            rank_1_changed = False
+            raw_forecasts = forecasts[f"{side}_next_picks"]
+            for rank, forecast in enumerate(raw_forecasts, start=1):
                 if rank == 1 and side == first_side and top_pick is not None:
                     changed = forecast.hero_name != top_pick.hero_name
+                    rank_1_changed = changed
                     forecast = top_pick
                 elif changed or forecast.hero_name in taken:
                     changed = True
-                    team, probs, win_probs, ap_row, ep_row, unavail_row, lanes = pick_rows[side, rank]
+                    # If rank 1 on this side was replaced, pick_rows[side, rank] reflects the old rank-1 hero;
+                    # rebuild from rank 1's vectors with the actual chosen rank-1 hero(es) instead.
+                    base_rank = 1 if rank_1_changed else rank
+                    team, probs, win_probs, ap_row, ep_row, unavail_row, lanes = pick_rows[side, base_rank]
                     chosen = [rec.hero_name for rec in settled]
+                    if rank_1_changed and chosen:
+                        ap_row = ap_row.copy()
+                        ap_row[[self.hero_to_id[h] for h in chosen]] = 1.0
                     blocked = unavail_row.copy()
                     blocked[[self.hero_to_id[h] for h in (*taken, *chosen)]] = True
                     forecast = self._choose_next_pick(
@@ -247,6 +256,8 @@ class ForecastMixin:
                         blocked,
                         explicit_lanes=lanes,
                     )
+                    if rank == 1:
+                        rank_1_changed = forecast.hero_name != raw_forecasts[0].hero_name
                 settled.append(forecast)
             forecasts[f"{side}_next_picks"] = settled
             taken += [rec.hero_name for rec in settled]

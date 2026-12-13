@@ -16,6 +16,7 @@ HeroStr = Annotated[str, Field(min_length=1, max_length=64)]
 ShortStr = Annotated[str, Field(max_length=64)]
 FinitePct = Annotated[float, Field(allow_inf_nan=False, ge=0.0, le=100.0)]
 MAX_EPOCH_MS = 32_503_680_000_000  # 3000-01-01T00:00:00Z in epoch milliseconds
+SQLITE_MAX_INT = (1 << 63) - 1
 LaneKey = Literal["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]
 
 

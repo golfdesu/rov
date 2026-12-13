@@ -1,5 +1,5 @@
 import { Check, Mail, UserRound, UserRoundPlus, UsersRound } from "lucide-react";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { ApiError, postJson } from "../api/client";
 import { getTeam, groupName, teamErrorMessage, teamPath, type TeamOverview } from "../api/team";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
@@ -23,19 +23,31 @@ export function TeamSandbox({ currentUsername }: { currentUsername: string }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [confirmation, setConfirmation] = useState<{ path: string; message: Message } | null>(null);
+  const lastLoadedAtRef = useRef(0);
   const team = overview?.team;
 
   useEffect(() => {
     const controller = new AbortController();
-    getTeam(controller.signal).then(setOverview).catch((error: unknown) => {
-      if (!controller.signal.aborted) setError(teamErrorMessage(error));
-    });
+    getTeam(controller.signal)
+      .then((nextOverview) => {
+        if (controller.signal.aborted) return;
+        lastLoadedAtRef.current = Date.now();
+        setOverview(nextOverview);
+        setError(null);
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setError(teamErrorMessage(error));
+      });
     const refresh = () => setRevision((value) => value + 1);
-    window.addEventListener("focus", refresh);
+    const refreshOnFocus = () => {
+      if (Date.now() - lastLoadedAtRef.current < 15_000) return;
+      refresh();
+    };
+    window.addEventListener("focus", refreshOnFocus);
     window.addEventListener("activepasschange", refresh);
     return () => {
       controller.abort();
-      window.removeEventListener("focus", refresh);
+      window.removeEventListener("focus", refreshOnFocus);
       window.removeEventListener("activepasschange", refresh);
     };
   }, [revision]);

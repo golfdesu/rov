@@ -1181,3 +1181,176 @@ def test_candidate_order_does_not_change_between_server_starts() -> None:
         for seed in ("1", "2", "3")
     }
     assert len(orders) == 1
+
+
+def test_demo_account_excluded_from_site_events_telemetry(tmp_path, monkeypatch) -> None:
+    from fastapi.testclient import TestClient
+
+    import src.backend.api as api
+    from src.backend.db import AuthUser
+
+    config = api.config
+    monkeypatch.setattr(config, "admin_usernames", ("the_owner",))
+    db = UserDatabase(tmp_path / "app.db")
+    demo_id = _create_user(db, "MiniDraft")
+    member_id = _create_user(db, "a_member")
+    db.record_daily_visit(client_id="demo-browser", user_id=demo_id)
+    monkeypatch.setattr(api, "get_user_db", lambda: db)
+
+    client = TestClient(api.app, base_url="http://localhost:8000")
+    demo = AuthUser(id=demo_id, username="MiniDraft", display_name="MiniDraft", created_at=1)
+    monkeypatch.setitem(api.app.dependency_overrides, api.get_optional_user, lambda: demo)
+    assert (
+        client.post(
+            "/telemetry/event",
+            json={"client_id": "other-browser", "events": {"draft_started": 1}},
+        ).status_code
+        == 200
+    )
+
+    # Guest on a browser where @minidraft previously signed in is also excluded.
+    monkeypatch.setitem(api.app.dependency_overrides, api.get_optional_user, lambda: None)
+    assert (
+        client.post(
+            "/telemetry/event",
+            json={"client_id": "demo-browser", "events": {"draft_started": 2}},
+        ).status_code
+        == 200
+    )
+
+    # Regular member is recorded normally.
+    member = AuthUser(id=member_id, username="a_member", display_name="Member", created_at=1)
+    monkeypatch.setitem(api.app.dependency_overrides, api.get_optional_user, lambda: member)
+    assert (
+        client.post(
+            "/telemetry/event",
+            json={"client_id": "member-browser", "events": {"draft_started": 1}},
+        ).status_code
+        == 200
+    )
+
+    with db._connect() as conn:
+        total = conn.execute(
+            "SELECT COALESCE(SUM(count), 0) FROM site_events_daily WHERE metric_key = 'draft_started'"
+        ).fetchone()[0]
+    assert int(total) == 1
+
+
+def test_over_64bit_ids_return_422_not_500_on_sqlite_endpoints(tmp_path, monkeypatch) -> None:
+    from fastapi.testclient import TestClient
+
+    import src.backend.api as api
+    from src.backend.db import AuthUser
+
+    config = api.config
+    monkeypatch.setattr(config, "admin_usernames", ("the_owner",))
+    db = UserDatabase(tmp_path / "app.db")
+    owner_id = _create_user(db, "the_owner")
+    _pay(db, owner_id, "duo", 30)
+    monkeypatch.setattr(api, "get_user_db", lambda: db)
+
+    client = TestClient(api.app, base_url="http://localhost:8000")
+    owner = AuthUser(id=owner_id, username="the_owner", display_name="Owner", created_at=1)
+    monkeypatch.setitem(api.app.dependency_overrides, api.get_required_user, lambda: owner)
+    monkeypatch.setitem(api.app.dependency_overrides, api.get_optional_user, lambda: owner)
+
+    too_big = 2**63
+    headers = {"Origin": "http://localhost:8000"}
+    assert client.delete(f"/billing/team/history/{too_big}", headers=headers).status_code == 422
+    assert client.post(f"/billing/team/remove/{too_big}", headers=headers).status_code == 422
+    assert client.delete(f"/billing/hero-pools/{too_big}", headers=headers).status_code == 422
+    assert client.delete(f"/admin/inbox/messages/{too_big}", headers=headers).status_code == 422
+    assert (
+        client.put(
+            "/billing/hero-pools",
+            json={"scope": "personal", "team_name": "Main", "lanes": {}, "pool_id": too_big},
+            headers=headers,
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/billing/team/history",
+            json={"owner_id": too_big, "tier": "duo", "source_id": "g1"},
+            headers=headers,
+        ).status_code
+        == 422
+    )
+
+
+def test_settle_next_picks_unblocks_displaced_rank1_hero_for_rank2() -> None:
+    import numpy as np
+
+    from src.backend.predictor_common import TeamDraft
+    from src.backend.predictor_forecast import ForecastMixin
+    from src.backend.schemas import HeroRecommendation
+
+    class _StubPredictor(ForecastMixin):
+        def __init__(self) -> None:
+            self.hero_names = ["HeroA", "HeroB", "HeroC"]
+            self.hero_to_id = {h: i for i, h in enumerate(self.hero_names)}
+            self.seen_ap: list[np.ndarray] = []
+
+        def _choose_next_pick(
+            self,
+            team,
+            sim_picks,
+            rank,
+            probs,
+            win_probs,
+            ap_row,
+            ep_row,
+            unavail_row,
+            explicit_lanes=None,
+        ):
+            self.seen_ap.append(ap_row.copy())
+            best_idx = int(np.argmax(np.where(unavail_row, -1.0, probs)))
+            return HeroRecommendation(
+                rank=rank,
+                hero_name=self.hero_names[best_idx],
+                probability_pct=round(float(probs[best_idx]) * 100, 2),
+                predicted_win_rate_pct=50.0,
+                primary_lane="DS_Lane",
+                primary_role="Fighter",
+                synergy_edge_pct=0.0,
+                counter_edge_pct=0.0,
+                capabilities=[],
+            )
+
+    stub = _StubPredictor()
+    team = TeamDraft(side="blue", picks=[], opp_picks=[], bans=[], opp_bans=[])
+    probs_r1 = np.array([0.7, 0.2, 0.1])
+    # Rank 2 model pass assumed HeroA was picked at rank 1, so probs_r2[HeroA] == 0 and ap_r2[HeroA] == 1.
+    probs_r2 = np.array([0.0, 0.6, 0.4])
+    ap_r1 = np.array([0.0, 0.0, 0.0])
+    ap_r2 = np.array([1.0, 0.0, 0.0])
+    unavail_r1 = np.array([False, False, False])
+    unavail_r2 = np.array([True, False, False])
+    ep = np.zeros(3)
+    win = np.full(3, 0.5)
+
+    def _rec(rank: int, name: str) -> HeroRecommendation:
+        return HeroRecommendation(
+            rank=rank,
+            hero_name=name,
+            probability_pct=50.0,
+            predicted_win_rate_pct=50.0,
+            primary_lane="DS_Lane",
+            primary_role="Fighter",
+            synergy_edge_pct=0.0,
+            counter_edge_pct=0.0,
+            capabilities=[],
+        )
+
+    forecasts = {
+        "blue_next_picks": [_rec(1, "HeroA"), _rec(2, "HeroB")],
+        "red_next_picks": [],
+    }
+    pick_rows = {
+        ("blue", 1): (team, probs_r1, win, ap_r1, ep, unavail_r1, None),
+        ("blue", 2): (team, probs_r2, win, ap_r2, ep, unavail_r2, None),
+    }
+    # Override rank 1 to HeroB: rank 2 should now pick displaced HeroA and see ap_row=[0, 1, 0].
+    stub._settle_next_picks(forecasts, pick_rows, first_side="blue", top_pick=_rec(1, "HeroB"))
+    assert [r.hero_name for r in forecasts["blue_next_picks"]] == ["HeroB", "HeroA"]
+    assert np.array_equal(stub.seen_ap[0], np.array([0.0, 1.0, 0.0]))

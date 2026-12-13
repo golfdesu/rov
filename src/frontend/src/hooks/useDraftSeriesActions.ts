@@ -717,6 +717,7 @@ export function useDraftSeriesActions({
         await inflightSessionSaveRef.current;
         const cleared = await deleteJson<DraftSessionPayload>("/draft/session");
         unsavedDraftsRef.current = {};
+        removedGamesRef.current = {};
         lastPredictedKeyRef.current = "";
         applyRemoteSession({ ...cleared, league, useLookahead });
         setPredictError(null);
@@ -731,6 +732,7 @@ export function useDraftSeriesActions({
 
     isHydratingRemoteRef.current = true;
     unsavedDraftsRef.current = {};
+    removedGamesRef.current = {};
     lastPredictedKeyRef.current = "";
     setFromTeamHistory(false);
     dispatch({ type: "reset" });
@@ -744,7 +746,7 @@ export function useDraftSeriesActions({
       // ignore
     }
     return true;
-  }, [seriesGames, persistSession, storageKey, applyRemoteSession, league, useLookahead, lastSavedAtRef, setSyncError, clearingSessionRef, isHydratingRemoteRef, setSeriesGames, unsavedDraftsRef, setPredictError, inflightSessionSaveRef, dispatch, lastPredictedKeyRef, setGlobalBans, setFromTeamHistory]);
+  }, [seriesGames, persistSession, storageKey, applyRemoteSession, league, useLookahead, lastSavedAtRef, setSyncError, clearingSessionRef, isHydratingRemoteRef, setSeriesGames, unsavedDraftsRef, removedGamesRef, setPredictError, inflightSessionSaveRef, dispatch, lastPredictedKeyRef, setGlobalBans, setFromTeamHistory]);
 
   const importDraft = useCallback(
     (draft: {

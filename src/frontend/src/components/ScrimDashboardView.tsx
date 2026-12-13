@@ -105,14 +105,11 @@ export function ScrimDashboardView({
       : "";
   const [initialFilters] = useState(() => readSavedFilters(isPaid));
   const [source, setSource] = useState<"personal" | "team" | "sample">(initialFilters.source);
-  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
   const [enemyTab, setEnemyTab] = useState<"tough" | "favorable">("tough");
   const [activeTab, setActiveTab] = useState<ScrimDashboardTab>("overview");
   const [insightTarget, setInsightTarget] = useState<{ anchor: string; tab: ScrimDashboardTab } | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const isCardExpanded = (key: string) => Boolean(expandedCards[key]);
-  const toggleCard = (key: string) => setExpandedCards((prev) => ({ ...prev, [key]: !prev[key] }));
   const [{ team, games: teamGames, status: teamStatus }, setTeamHistory] = useState<TeamHistory>({
     team: null,
     games: [],
@@ -1096,8 +1093,6 @@ export function ScrimDashboardView({
               }}
               enemyTab={enemyTab}
               setEnemyTab={setEnemyTab}
-              isCardExpanded={isCardExpanded}
-              toggleCard={toggleCard}
               periodDiff={(
                 <PeriodDiffCard
                   scopedGames={scopedGames}

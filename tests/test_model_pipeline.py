@@ -786,8 +786,8 @@ def test_load_sota_data_and_graphs_full_refit_ratio():
         train_ratio=1.0,
     )
     assert len(val_games) == 0
-    assert len(train_games) == 3570
-    assert "December 6, 2026" in str(train_games[-1].get("date", ""))
+    assert len(train_games) == 3608
+    assert "December 11, 2026" in str(train_games[-1].get("date", ""))
     assert hero_features.shape == (130, 37)
     assert np.isfinite(hero_features).all()
     evita_id = hero_to_id["Evita"]

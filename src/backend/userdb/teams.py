@@ -743,15 +743,7 @@ class TeamMixin:
             sanitized[lane] = clean
         return sanitized
 
-    def get_user_ranked_pool(self, user_id: int) -> dict | None:
-        self.ensure_schema()
-        with self._connect() as conn:
-            row = conn.execute(
-                "SELECT position, mode, lanes_json, updated_at FROM user_ranked_pools WHERE user_id = ?",
-                (user_id,),
-            ).fetchone()
-        if row is None:
-            return None
+    def _ranked_pool_from_row(self, row: sqlite3.Row) -> dict:
         position = str(row["position"])
         if position not in HERO_POOL_LANES:
             position = "DS_Lane"
@@ -766,6 +758,17 @@ class TeamMixin:
             "lanes": lanes,
             "updated_at": max(0, int(row["updated_at"])),
         }
+
+    def get_user_ranked_pool(self, user_id: int) -> dict | None:
+        self.ensure_schema()
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT position, mode, lanes_json, updated_at FROM user_ranked_pools WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return self._ranked_pool_from_row(row)
 
     def save_user_ranked_pool(
         self,
@@ -787,11 +790,14 @@ class TeamMixin:
         self.ensure_schema()
         with self._lock, self._connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            current = conn.execute("SELECT updated_at FROM user_ranked_pools WHERE user_id = ?", (user_id,)).fetchone()
+            current = conn.execute(
+                "SELECT position, mode, lanes_json, updated_at FROM user_ranked_pools WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
             stored_at = int(current["updated_at"]) if current is not None else None
             if stored_at is not None and (base_updated_at is None or base_updated_at < stored_at):
                 conn.rollback()
-                raise RankedPoolConflict(self.get_user_ranked_pool(user_id))
+                raise RankedPoolConflict(self._ranked_pool_from_row(current))
             now = int(db.time.time() * 1000)  # milliseconds, strictly increasing per user
             if stored_at is not None:
                 now = max(now, stored_at + 1)

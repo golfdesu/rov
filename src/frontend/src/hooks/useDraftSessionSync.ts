@@ -220,9 +220,17 @@ export function useDraftSessionSync({
     (ids: string[], rawRemote: DraftSessionPayload) => {
       const remote = normalizeSessionPayload(rawRemote);
       // If the reply to a deletion got lost, the merge must not take the restored game for a deleted one.
-      for (const id of ids) delete syncRef.current!.games[id];
+      for (const id of ids) {
+        delete syncRef.current!.games[id];
+        delete removedGamesRef.current[id];
+      }
+      const updatesGlobalBans =
+        !fromTeamHistory &&
+        remote.seriesGames.some(
+          (game) => ids.includes(game.id) && getGameSeriesKey(game) === resolveSeriesKey(remote.globalBans),
+        );
       if (hasDirtyLocalChangesRef.current) reconcile(remote, false);
-      else applyRemoteSession(remote, remote.seriesGames);
+      else applyRemoteSession(remote, updatesGlobalBans ? remote.seriesGames : undefined);
       if (fromTeamHistory) return;
       setGlobalBans((bans) =>
         remote.seriesGames.some((game) => ids.includes(game.id) && getGameSeriesKey(game) === resolveSeriesKey(bans))
@@ -230,7 +238,7 @@ export function useDraftSessionSync({
           : bans,
       );
     },
-    [applyRemoteSession, reconcile, fromTeamHistory, setGlobalBans],
+    [applyRemoteSession, reconcile, fromTeamHistory, setGlobalBans, removedGamesRef],
   );
   const reconcileRef = useRef(reconcile);
   useEffect(() => {

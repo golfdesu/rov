@@ -181,7 +181,7 @@ class TelemetryMixin:
             row = conn.execute(
                 f"""
                 SELECT 1 FROM users u
-                WHERE lower(u.username) IN ({marks})
+                WHERE u.username IN ({marks})
                   AND (
                       EXISTS (SELECT 1 FROM daily_visits v WHERE v.client_id = ? AND v.user_id = u.id)
                       OR EXISTS (SELECT 1 FROM page_visits_daily p WHERE p.client_id = ? AND p.user_id = u.id)

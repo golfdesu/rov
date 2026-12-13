@@ -14,10 +14,11 @@ def exclude_owner_activity(conn: sqlite3.Connection, admin_usernames: Iterable[s
 
     A browser an owner ever signed in on counts as theirs, so their guest testing is left out as well.
     """
-    names = {u.strip().lower() for u in admin_usernames if u and u.strip()}
-    owners = {
-        int(r["id"]) for r in conn.execute("SELECT id, username FROM users") if str(r["username"]).lower() in names
-    }
+    names = sorted({u.strip().lower() for u in admin_usernames if u and u.strip()})
+    owners: set[int] = set()
+    if names:
+        name_marks = ",".join("?" for _ in names)
+        owners = {int(r["id"]) for r in conn.execute(f"SELECT id FROM users WHERE username IN ({name_marks})", names)}
     clients: set[str] = set()
     if owners:
         marks = ",".join("?" for _ in owners)

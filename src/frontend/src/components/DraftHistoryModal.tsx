@@ -325,7 +325,13 @@ export function DraftHistoryModal({
   useEffect(() => {
     if (!showTeamHistory) return;
     const ctrl = new AbortController();
-    getJson<TeamGame[]>(`${teamPath}/history`, ctrl.signal).then(setTeamGames).catch((error: unknown) => {
+    getJson<TeamGame[]>(`${teamPath}/history`, ctrl.signal)
+      .then((games) => {
+        if (ctrl.signal.aborted) return;
+        setTeamGames(games);
+        setTeamError(null);
+      })
+      .catch((error: unknown) => {
       if (!ctrl.signal.aborted) {
         setTeamGames(null);
         setTeamError(translateRef.current(teamErrorMessage(error)));

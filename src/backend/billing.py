@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from src.backend.db import TEAM_HISTORY_LIMIT, UserDatabase
 from src.backend.schemas import (
     MAX_EPOCH_MS,
+    SQLITE_MAX_INT,
     ArchivedDraftGameSchema,
     DraftHistoryNameTarget,
     HeroStr,
@@ -127,7 +128,7 @@ class TeamInviteRequest(BaseModel):
 
 
 class TeamGameRequest(BaseModel):
-    owner_id: int = Field(gt=0)
+    owner_id: int = Field(gt=0, le=SQLITE_MAX_INT)
     tier: GroupTier
     source_id: str = Field(min_length=1, max_length=128)
     game: RecordedDraftGameSchema | None = None
@@ -140,7 +141,7 @@ class TeamGameRequest(BaseModel):
 
 
 class TeamSeriesCopyRequest(BaseModel):
-    owner_id: int = Field(gt=0)
+    owner_id: int = Field(gt=0, le=SQLITE_MAX_INT)
     tier: GroupTier
     source_ids: list[str] = Field(min_length=1, max_length=50)
     games: list[RecordedDraftGameSchema] | None = Field(default=None, max_length=50)
@@ -175,7 +176,7 @@ class TeamTournamentAssignment(BaseModel):
 
 
 class TeamTournamentBatchAssignment(TeamTournamentAssignment):
-    game_ids: list[Annotated[int, Field(gt=0)]] = Field(min_length=1, max_length=TEAM_HISTORY_LIMIT)
+    game_ids: list[Annotated[int, Field(gt=0, le=SQLITE_MAX_INT)]] = Field(min_length=1, max_length=TEAM_HISTORY_LIMIT)
 
 
 class TeamHistoryRename(BaseModel):
@@ -219,7 +220,7 @@ class HeroPoolUpsertRequest(BaseModel):
     team_name: str = Field(min_length=1, max_length=32)
     lanes: dict[HeroPoolLane, Annotated[list[HeroStr], Field(max_length=60)]] = Field(default_factory=dict)
     create_only: bool = False
-    pool_id: int | None = Field(default=None, gt=0)
+    pool_id: int | None = Field(default=None, gt=0, le=SQLITE_MAX_INT)
     # updated_at of the pool this edit started from; a different stored value gets 409 stale_hero_pool.
     base_updated_at: int | None = Field(default=None, ge=0, le=MAX_EPOCH_MS)
 

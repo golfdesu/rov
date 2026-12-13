@@ -116,20 +116,29 @@ def _read_mechanical_matchup_index(matchups_path: Path, flips_path: Path) -> _Ma
     return margins_by_pair, flips_by_pair
 
 
+def _sort_enemy_picks(enemy_picks: list[str], enemy_pick_lanes: dict[str, LaneKey]) -> list[str]:
+    # Board order (lane, then name), never entry order: the result is cached order-independently.
+    lane_rank = {lane: idx for idx, lane in enumerate(LANE_KEYS)}
+    return sorted(
+        enemy_picks, key=lambda enemy: (lane_rank.get(enemy_pick_lanes.get(enemy, ""), len(LANE_KEYS)), enemy)
+    )
+
+
 def _build_matchup_tips(
     hero_name: str,
     position: LaneKey,
     enemy_picks: list[str],
     enemy_pick_lanes: dict[str, LaneKey],
+    matchup_index: tuple[
+        dict[tuple[str, str], tuple[float, float, float, bool]], dict[tuple[str, str], tuple[float, str, str]]
+    ]
+    | None = None,
 ) -> tuple[RankedPowerCurve | None, list[RankedCounterItem], list[RankedEnemyMatchup], RankedPowerCurve | None]:
     if not enemy_picks:
         return None, [], [], None
-    margins_by_pair, flips_by_pair = _load_mechanical_matchup_index()
-    # Board order (lane, then name), never entry order: the result is cached order-independently.
-    lane_rank = {lane: idx for idx, lane in enumerate(LANE_KEYS)}
-    enemy_picks = sorted(
-        enemy_picks, key=lambda enemy: (lane_rank.get(enemy_pick_lanes.get(enemy, ""), len(LANE_KEYS)), enemy)
-    )
+    margins_by_pair, flips_by_pair = matchup_index if matchup_index is not None else _load_mechanical_matchup_index()
+    if matchup_index is None:
+        enemy_picks = _sort_enemy_picks(enemy_picks, enemy_pick_lanes)
 
     focus_enemy = next(
         (
@@ -524,6 +533,8 @@ class RankedScorer:
         ally_board = np.zeros(len(self.names), dtype=bool)
         ally_board[ally] = True
 
+        enemy_matchup_index = _load_mechanical_matchup_index() if enemy_names else None
+        sorted_enemy_names = _sort_enemy_picks(enemy_names, enemy_lanes_canonical) if enemy_names else []
         recommendations = []
         for rank, idx in enumerate(order[: req.top_k], 1):
             not_self = not_self_base != idx
@@ -588,8 +599,9 @@ class RankedScorer:
             power_curve, counter_items, enemy_matchups, team_power_curve = _build_matchup_tips(
                 self.names[idx],
                 req.position,
-                enemy_names,
+                sorted_enemy_names,
                 enemy_lanes_canonical,
+                matchup_index=enemy_matchup_index,
             )
             recommendations.append(
                 RankedRecommendation(

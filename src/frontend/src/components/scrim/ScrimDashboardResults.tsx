@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { Hero } from "../../types/draft";
 import type { ScrimAdvancedStats } from "../../utils/scrimAdvancedStats";
@@ -20,6 +20,11 @@ import { ScrimAllTeamsResults } from "./ScrimAllTeamsResults";
 import { ScrimTeamResults } from "./ScrimTeamResults";
 import type { ScrimDashboardTab } from "./scrimPresentation";
 
+export interface ScrimCardToggleProps {
+  isCardExpanded: (key: string) => boolean;
+  toggleCard: (key: string) => void;
+}
+
 export interface ScrimDashboardResultsProps {
   allStats: AllTeamsAnalyticsSummary | null;
   stats: ScrimAnalyticsSummary;
@@ -39,8 +44,6 @@ export interface ScrimDashboardResultsProps {
   heroControls: ComponentProps<typeof HeroTableToolbar>;
   enemyTab: "tough" | "favorable";
   setEnemyTab: (tab: "tough" | "favorable") => void;
-  isCardExpanded: (key: string) => boolean;
-  toggleCard: (key: string) => void;
   periodDiff: ReactNode;
 }
 
@@ -63,11 +66,12 @@ export function ScrimDashboardResults({
   heroControls,
   enemyTab,
   setEnemyTab,
-  isCardExpanded,
-  toggleCard,
   periodDiff,
 }: ScrimDashboardResultsProps) {
   const { t } = useLanguage();
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
+  const isCardExpanded = (key: string) => Boolean(expandedCards[key]);
+  const toggleCard = (key: string) => setExpandedCards((prev) => ({ ...prev, [key]: !prev[key] }));
   const overallWrPct = stats.decided > 0 ? (stats.wins / stats.decided) * 100 : 0;
   const activeSideTest = allStats ? allStats.sideTest : stats.sideTest;
   const sideVerdict = !activeSideTest.significant95

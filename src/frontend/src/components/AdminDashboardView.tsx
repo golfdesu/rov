@@ -51,6 +51,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
   const [growth, setGrowth] = useState<AdminGrowthResponse | null>(null);
   const [composerPreset, setComposerPreset] = useState<{ key: number; preset: InboxComposerPreset } | null>(null);
   const composerRef = useRef<HTMLElement | null>(null);
+  const refreshCtrlRef = useRef<AbortController | null>(null);
   const [feedbackReport, setFeedbackReport] = useState<AdminFeedbackResponse | null>(null);
   const [sentMessages, setSentMessages] = useState<SentInboxMessage[]>([]);
   const [replyId, setReplyId] = useState<number | null>(null);
@@ -130,9 +131,12 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
   }, []);
 
   const handleRefresh = useCallback(() => {
+    refreshCtrlRef.current?.abort();
+    const ctrl = new AbortController();
+    refreshCtrlRef.current = ctrl;
     setLoading(true);
     setError(null);
-    void fetchAll();
+    void fetchAll(ctrl.signal);
   }, [fetchAll]);
 
   const handleInboxSent = (sent: SentInboxMessage) => {
@@ -177,9 +181,14 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
   };
 
   useEffect(() => {
+    refreshCtrlRef.current?.abort();
     const ctrl = new AbortController();
+    refreshCtrlRef.current = ctrl;
     void fetchAll(ctrl.signal);
-    return () => ctrl.abort();
+    return () => {
+      ctrl.abort();
+      if (refreshCtrlRef.current === ctrl) refreshCtrlRef.current = null;
+    };
   }, [fetchAll]);
 
   const filteredFeedbacks = useMemo(() => {

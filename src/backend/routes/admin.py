@@ -6,8 +6,9 @@ src.backend.api first, not this module.
 """
 
 from datetime import datetime, timedelta, timezone
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request
 
 from src.backend import api
 from src.backend.api import (
@@ -31,6 +32,7 @@ from src.backend.db import (
 )
 from src.backend.routes.auth import _verify_expected_user
 from src.backend.schemas import (
+    SQLITE_MAX_INT,
     AdminAnalyticsResponse,
     AdminFeedbackResponse,
     AdminGrowthResponse,
@@ -54,17 +56,18 @@ router = APIRouter()
 
 
 def is_admin_activity(user: AuthUser | None, client_id: str | None) -> bool:
-    """True for an admin account, or for a browser an admin has signed in on (owner testing as a guest)."""
-    if user is not None and config.is_admin_username(user.username):
+    """True for owner/demo accounts, or for a browser they signed in on, so reports exclude test activity."""
+    unreported = config.unreported_usernames
+    if user is not None and user.username.strip().lower() in unreported:
         return True
-    if not client_id or not config.admin_usernames:
+    if not client_id or not unreported:
         return False
     now = api.time.monotonic()
     with _admin_client_cache_lock:
         cached = _admin_client_cache.get(client_id)
         if cached is not None and now - cached[0] < _ADMIN_CLIENT_CACHE_TTL_SECONDS:
             return cached[1]
-    used = api.get_user_db().client_used_by_admin(client_id, config.admin_usernames)
+    used = api.get_user_db().client_used_by_admin(client_id, unreported)
     with _admin_client_cache_lock:
         _admin_client_cache[client_id] = (now, used)
         _admin_client_cache.move_to_end(client_id)
@@ -238,7 +241,7 @@ def send_admin_inbox_message(
 
 @router.delete("/admin/inbox/messages/{message_id}")
 def delete_admin_inbox_message(
-    message_id: int,
+    message_id: Annotated[int, Path(gt=0, le=SQLITE_MAX_INT)],
     user: AuthUser = Depends(get_admin_user),
     x_expected_user: str | None = Header(default=None),
 ):

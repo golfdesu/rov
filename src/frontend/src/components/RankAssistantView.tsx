@@ -590,7 +590,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
       <h1 className="sr-only">{t("ตัวช่วยลงแร้งก์")}</h1>
       <div className="shrink-0 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(380px,0.95fr)] lg:gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(420px,1fr)]">
         <div data-rank-controls className="flex min-w-0 shrink-0 flex-col gap-2 sm:gap-3 xl:flex-row-reverse xl:items-center xl:justify-between xl:gap-3">
-        <div className="flex min-w-0 shrink-0 items-center gap-1.5">
+        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5">
           <span className="mr-auto hidden min-w-0 items-center gap-1.5 border border-gold/45 bg-gold/12 px-2.5 py-1 font-display text-xs font-bold tracking-wide text-gold clip-chamfer-sm sm:inline-flex xl:hidden">
             <span className="truncate">{t("เลือกตำแหน่ง")}</span>
           </span>

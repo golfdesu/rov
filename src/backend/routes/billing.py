@@ -6,11 +6,11 @@ src.backend.api first, not this module.
 """
 
 import sqlite3
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlparse
 
 import stripe
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Request
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
@@ -57,7 +57,10 @@ from src.backend.db import (
     billing_purchase_block,
 )
 from src.backend.routes.auth import _verify_expected_user
+from src.backend.schemas import SQLITE_MAX_INT
 from src.backend.userdb.history_log import SaveOrigin
+
+SqliteIdPath = Annotated[int, Path(gt=0, le=SQLITE_MAX_INT)]
 
 router = APIRouter()
 
@@ -309,14 +312,14 @@ def assign_team_history_tournament(
     "/billing/team/history/{game_id}/tournament", status_code=204, dependencies=[Depends(require_stripe_sandbox)]
 )
 def assign_team_series_tournament(
-    game_id: int, body: TeamTournamentAssignment, user: AuthUser = Depends(_require_team_user)
+    game_id: SqliteIdPath, body: TeamTournamentAssignment, user: AuthUser = Depends(_require_team_user)
 ) -> None:
     _assign_team_history_tournament(user, [game_id], body)
 
 
 @router.delete("/billing/team/history/{game_id}", status_code=204, dependencies=[Depends(require_stripe_sandbox)])
 def delete_team_history(
-    game_id: int, user: AuthUser = Depends(_require_team_user), origin: SaveOrigin = Depends(get_save_origin)
+    game_id: SqliteIdPath, user: AuthUser = Depends(_require_team_user), origin: SaveOrigin = Depends(get_save_origin)
 ) -> None:
     try:
         api.get_user_db().delete_team_game(user.id, game_id, origin)
@@ -328,7 +331,7 @@ def delete_team_history(
 
 @router.put("/billing/team/history/{game_id}/name", status_code=204, dependencies=[Depends(require_stripe_sandbox)])
 def rename_team_history_item(
-    game_id: int, body: TeamHistoryRename, user: AuthUser = Depends(_require_team_user)
+    game_id: SqliteIdPath, body: TeamHistoryRename, user: AuthUser = Depends(_require_team_user)
 ) -> None:
     try:
         api.get_user_db().rename_team_history_item(user.id, game_id, body.target, body.name)
@@ -340,7 +343,7 @@ def rename_team_history_item(
 
 @router.put("/billing/team/history/{game_id}/series", status_code=204, dependencies=[Depends(require_stripe_sandbox)])
 def edit_team_history_series(
-    game_id: int, body: HistorySeriesEdit, user: AuthUser = Depends(_require_team_user)
+    game_id: SqliteIdPath, body: HistorySeriesEdit, user: AuthUser = Depends(_require_team_user)
 ) -> None:
     try:
         api.get_user_db().edit_team_history_series(user.id, game_id, body.model_dump(exclude_unset=True))
@@ -353,7 +356,7 @@ def edit_team_history_series(
 @router.post("/billing/team/{action}/{account_id}", status_code=204, dependencies=[Depends(require_stripe_sandbox)])
 def update_team(
     action: Literal["accept", "decline", "revoke", "remove", "leave"],
-    account_id: int,
+    account_id: SqliteIdPath,
     user: AuthUser = Depends(_require_team_user),
 ) -> None:
     db = api.get_user_db()
@@ -398,7 +401,7 @@ def upsert_hero_pool(body: HeroPoolUpsertRequest, user: AuthUser = Depends(_requ
 
 
 @router.delete("/billing/hero-pools/{pool_id}", status_code=204, dependencies=[Depends(require_stripe_sandbox)])
-def delete_hero_pool(pool_id: int, user: AuthUser = Depends(_require_team_user)) -> None:
+def delete_hero_pool(pool_id: SqliteIdPath, user: AuthUser = Depends(_require_team_user)) -> None:
     try:
         api.get_user_db().delete_hero_pool(user.id, pool_id)
     except PermissionError as error:
