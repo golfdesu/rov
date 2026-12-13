@@ -129,7 +129,9 @@ export function DraftHistoryModal({
   const [selectedUploader, setSelectedUploader] = useState("");
   const [teamRevision, setTeamRevision] = useState(0);
   const [teamBusy, setTeamBusy] = useState(false);
+  // Kept apart: every team action reloads the list, and that reload must not clear the action's own error.
   const [teamError, setTeamError] = useState<string | null>(null);
+  const [teamLoadError, setTeamLoadError] = useState<string | null>(null);
   const [teamNotice, setTeamNotice] = useState<string | null>(null);
   const [trashOpen, setTrashOpen] = useState(false);
   const [exportPickerOpen, setExportPickerOpen] = useState(false);
@@ -223,6 +225,7 @@ export function DraftHistoryModal({
     );
   }
   const showTeamHistory = team !== null && destination === "team";
+  const shownTeamError = teamError ?? (showTeamHistory ? teamLoadError : null);
   const uploaders = useMemo(() => {
     const names = new Set(teamGames?.map(({ author }) => author));
     const sorted = [...names].filter((name): name is string => name !== null).sort();
@@ -329,12 +332,12 @@ export function DraftHistoryModal({
       .then((games) => {
         if (ctrl.signal.aborted) return;
         setTeamGames(games);
-        setTeamError(null);
+        setTeamLoadError(null);
       })
       .catch((error: unknown) => {
       if (!ctrl.signal.aborted) {
         setTeamGames(null);
-        setTeamError(translateRef.current(teamErrorMessage(error)));
+        setTeamLoadError(translateRef.current(teamErrorMessage(error)));
       }
     });
     return () => ctrl.abort();
@@ -988,7 +991,7 @@ export function DraftHistoryModal({
           )}
         </div>
       )}
-      {teamError && <Alert className="m-2">{teamError}</Alert>}
+      {shownTeamError && <Alert className="m-2">{shownTeamError}</Alert>}
       {teamNotice && <p role="status" className="px-3 py-2 text-sm text-good">{teamNotice}</p>}
       {showTeamHistory && teamGames && teamGames.length > 0 && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-panel-2/60 px-3 py-1.5 sm:px-4 sm:py-2">
@@ -1018,7 +1021,7 @@ export function DraftHistoryModal({
       {showTeamHistory ? (
         <DraftHistoryTeamList
           teamGames={teamGames}
-          teamError={teamError}
+          teamError={shownTeamError}
           displayedTeamGroups={displayedTeamGroups}
           teamTournamentBuckets={teamTournamentBuckets}
           isTournamentExpanded={isTournamentExpanded}

@@ -1516,6 +1516,88 @@ def _audit_history_trash(browser, base_url: str) -> None:
         assert not errors, errors
 
 
+def _audit_team_errors(browser, base_url: str) -> None:
+    """A failed team action reloads the team right after; its error message must stay on screen."""
+    print("[Team] Auditing that errors of failed team actions stay visible...")
+    from src.backend.api import get_user_db
+    from src.backend.db import SESSION_COOKIE_NAME
+
+    db = get_user_db()
+    user = db.register_user("team_error_user", "audit-password")
+    with db._connect() as conn:
+        conn.execute(
+            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'team_pro', ?)",
+            (user.id, int(time.time()) + 86400),
+        )
+    team_url = f"{base_url}/billing/team"
+    for viewport in ({"width": 375, "height": 667}, {"width": 1280, "height": 800}):
+        with browser.new_context(viewport=viewport, service_workers="block") as context:
+            context.add_init_script("localStorage.setItem('minidraft_language', 'en');")
+            context.add_cookies([{"name": SESSION_COOKIE_NAME, "value": db.create_session(user.id), "url": base_url}])
+            heroes = sorted(context.request.get(f"{base_url}/heroes").json()["heroes"])
+            shared = context.request.post(
+                f"{team_url}/history",
+                headers={"Origin": "http://localhost:8000"},
+                data={
+                    "owner_id": user.id,
+                    "tier": "team_pro",
+                    "source_id": "team-error-game",
+                    "game": {
+                        "id": "team-error-game",
+                        "gameNumber": 1,
+                        "timestamp": "2026-12-13 13:00:00",
+                        "seriesName": "TEAM",
+                        "blueTeamName": "Blue Team",
+                        "redTeamName": "Red Team",
+                        "blueSideTeam": "A",
+                        "bluePicks": heroes[:5],
+                        "redPicks": heroes[5:10],
+                    },
+                },
+            )
+            assert shared.ok, shared.text()
+            page = context.new_page()
+            errors: list[str] = []
+            page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
+            page.route(f"{base_url}/inbox*", lambda route: route.abort())
+            page.route(
+                f"{team_url}/invite",
+                lambda route: route.fulfill(status=404, json={"detail": "invite_unavailable"}),
+            )
+
+            def fail_delete(route) -> None:
+                if route.request.method == "DELETE":
+                    route.fulfill(status=500, json={"detail": "failed"})
+                else:
+                    route.continue_()
+
+            page.route(f"{team_url}/history/*", fail_delete)
+
+            page.goto(f"{base_url}/profile", wait_until="domcontentloaded")
+            team = page.locator("#team-setup")
+            team.locator("input").first.fill("nobody_here")
+            with page.expect_response(lambda r: r.url == team_url and r.request.method == "GET"):
+                team.locator("form button[type='submit']").click()
+            page.wait_for_timeout(500)
+            expect(team.get_by_role("alert")).to_have_text("User not found")
+
+            page.goto(base_url, wait_until="domcontentloaded")
+            page.get_by_role("button", name="Match History", exact=True).first.click()
+            dialog = page.get_by_role("dialog").first
+            dialog.get_by_role("button", name="Team history", exact=False).first.click()
+            delete = page.get_by_role("button", name="Delete This Game", exact=True)
+            expect(dialog.get_by_text("TEAM", exact=True).first).to_be_visible()
+            if not delete.count():
+                dialog.locator("button[aria-expanded='false']").last.click()
+            delete.first.click()
+            expect(page.get_by_text("Remove this game from Team History?")).to_be_visible()
+            with page.expect_response(lambda r: r.url == f"{team_url}/history" and r.request.method == "GET"):
+                delete.last.click()
+            page.wait_for_timeout(500)
+            expect(dialog.get_by_role("alert")).to_be_visible()
+            assert not errors, errors
+
+
 def _audit_dialog_loading(browser, base_url: str) -> None:
     """The board's dialogs load after the board: a click before that still works, and a failed preload is harmless."""
     print("[Dialogs] Auditing dialogs on a slow and a failing connection...")
@@ -1600,6 +1682,7 @@ def main() -> None:
                 _audit_history_log(browser, base_url)
                 _audit_history_trash(browser, base_url)
                 _audit_dialog_loading(browser, base_url)
+                _audit_team_errors(browser, base_url)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
                 page = context.new_page()
 

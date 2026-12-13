@@ -19,7 +19,10 @@ export function TeamSandbox({ currentUsername }: { currentUsername: string }) {
   const [overview, setOverview] = useState<TeamOverview | null>(null);
   const [inviteUsername, setInviteUsername] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Kept apart: every action reloads the team, and that reload must not clear the action's own error.
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const error = actionError ?? loadError;
   const [notice, setNotice] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [confirmation, setConfirmation] = useState<{ path: string; message: Message } | null>(null);
@@ -33,10 +36,10 @@ export function TeamSandbox({ currentUsername }: { currentUsername: string }) {
         if (controller.signal.aborted) return;
         lastLoadedAtRef.current = Date.now();
         setOverview(nextOverview);
-        setError(null);
+        setLoadError(null);
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) setError(teamErrorMessage(error));
+        if (!controller.signal.aborted) setLoadError(teamErrorMessage(error));
       });
     const refresh = () => setRevision((value) => value + 1);
     const refreshOnFocus = () => {
@@ -54,7 +57,7 @@ export function TeamSandbox({ currentUsername }: { currentUsername: string }) {
 
   async function update(path: string, body: unknown, success?: string) {
     setBusy(true);
-    setError(null);
+    setActionError(null);
     setNotice(null);
     try {
       await postJson<void>(`${teamPath}/${path}`, body);
@@ -62,9 +65,9 @@ export function TeamSandbox({ currentUsername }: { currentUsername: string }) {
       if (success) setNotice(success);
     } catch (error) {
       if (path === "invite" && error instanceof ApiError && error.detail === "invite_unavailable") {
-        setError("ไม่พบผู้ใช้นี้");
+        setActionError("ไม่พบผู้ใช้นี้");
       } else {
-        setError(teamErrorMessage(error));
+        setActionError(teamErrorMessage(error));
       }
     } finally {
       setRevision((value) => value + 1);
