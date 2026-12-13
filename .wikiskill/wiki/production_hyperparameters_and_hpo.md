@@ -54,6 +54,17 @@ Use the [selected parameters](../../configs/selected_production_params.json) for
 
 ---
 
+## 4. Choosing New Hyperparameters (from 2026-12-13)
+
+`run_hpo_rov_h100.sbatch` searches under production conditions: 60-day half-life, the 30-epoch learning-rate schedule, `augment_factor = 1`, the same seed for every trial, and the production settings as a starting point. `src/ml/compare_candidates.py select` then decides:
+
+1. **Preliminary round:** the Top 5 on 3 new seeds; the best mean validation loss is the challenger.
+2. **Final round:** the challenger against the production settings on 5 other seeds, paired. It must gain at least `0.005` on average, more than 2 standard errors, and win on 4 of 5 seeds.
+
+Several seeds remove training luck, not the bias of one validation window; rolling time splits are a possible later step. Games newer than the production model (`--slice-from`) are reported but never decide, because there are too few of them. `compare_candidates.py score` measures a saved checkpoint on such games before they enter its training data.
+
+---
+
 ## Related Wiki Articles
 
 - [`erawan_hpc_playbook.md`](erawan_hpc_playbook.md)

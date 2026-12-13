@@ -36,6 +36,8 @@ Never blindly pick a high-capacity model (`d_model >= 256` or `augment_factor > 
 3. **Capacity Parsimony**: among eligible trials, `COMPACT-PARSIMONY` is the fewest parameters. Prefer it unless its metrics are meaningfully worse.
 4. **Augmentation**: `augment_factor = 1` has won every HPO run; values `> 2` overfit badly (`AGENTS.md` rule 2).
 
+5. **Luck**: trials within about `0.01` can swap places on another seed. `src/ml/compare_candidates.py select` reruns the Top 5 and the production settings on new seeds; trust its verdict over the rank of a single trial.
+
 ---
 
 ## 3. Training with a Specific Rank from the Top 5

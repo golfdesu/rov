@@ -25,11 +25,10 @@ def test_production_capacity_is_locked():
 
 
 def test_augment_factor_never_exceeds_two(monkeypatch):
-    """Rule 2: augment_factor > 2 pushes val loss above 4.30; production and HPO use 1 (HPO may try 2)."""
+    """Rule 2: augment_factor > 2 pushes val loss above 4.30; production and HPO use 1."""
     assert _production_params()["augment_factor"] == 1
     hpo = (ROOT / "src" / "ml" / "hpo_sota_optuna.py").read_text(encoding="utf-8")
-    for values in re.findall(r'suggest_categorical\(\s*"augment_factor",\s*\[([^\]]*)\]', hpo):
-        assert all(int(v) <= 2 for v in values.split(",")), values
+    assert re.findall(r'suggest_categorical\(\s*"augment_factor",\s*\[([^\]]*)\]', hpo) == ["1"]
     assert all(int(v) <= 2 for v in re.findall(r"augment_factor\s*=\s*(\d+)", hpo))
 
     from src.ml.train_sota_model import parse_args

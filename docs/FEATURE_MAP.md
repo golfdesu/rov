@@ -53,7 +53,7 @@ Development-only combat and screenshot APIs are registered under `/combat/*`. `t
 | Telemetry, survey, feedback, admin | `src/backend/routes/admin.py` | `src/backend/userdb/telemetry.py`, `inbox.py`, `admin_stats.py`, `admin_reports.py`, `src/backend/analytics.py` | `tests/test_api.py`, `tests/test_billing.py` |
 | Sample scrim analytics | `src/backend/routes/combat.py` | `src/backend/sample_analytics.py`, `sample_analytics_core.py`, `sample_analytics_advanced.py`, `sample_analytics_period.py` | `tests/test_scrim_parity.py`, `tests/test_perf_optimizations.py` |
 | Combat lab (dev only) | `src/backend/routes/combat.py` | `src/backend/combat_calculator.py`, `combat_data.py`, `combat_sim_setup.py`, `combat_sim.py`, `src/backend/skill_mechanics.py` | `tests/test_combat_calculator.py` |
-| Training and HPO (offline) | `src/ml/train_sota_model.py`, `src/ml/hpo_sota_optuna.py` | `src/ml/sota_common.py`, `src/ml/sota_data.py`, `src/ml/sota_model.py` | `tests/test_model_pipeline.py`, `tests/test_hard_constraints.py` |
+| Training and HPO (offline) | `src/ml/train_sota_model.py`, `src/ml/hpo_sota_optuna.py`, `src/ml/compare_candidates.py` | `src/ml/sota_common.py`, `src/ml/sota_data.py`, `src/ml/sota_model.py` | `tests/test_model_pipeline.py`, `tests/test_hard_constraints.py` |
 | Training dataset and true pick order | `src/ml/build_training_dataset.py` | `data/matches_training.json`, `data/true_pick_order.json` | `.agents/skills/rov-data-guardian/scripts/audit_rov_data.py` |
 | ONNX export and serving model | `scripts/export_onnx.py` | `models/sota_draft_gnn_transformer.onnx` | `tests/test_onnx_inference.py` |
 | Release preflight | `scripts/deploy_prod.py` | `deploy/compose.yaml`, `deploy/Caddyfile`, `Dockerfile` | `tests/test_deploy_prod.py` |

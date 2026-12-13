@@ -31,7 +31,9 @@ Use this skill whenever preparing, launching, monitoring, or syncing SLURM jobs 
 ### Submit Jobs on ERAWAN
 ```bash
 git pull origin main
-# Option A: Fast GPU-resident Optuna HPO (80 trials, 14 epochs/trial) + safest-model training
+# Option A: HPO (100 trials) -> Top 5 vs production on new seeds -> half-life ablation -> full refit
+# Writes best_params/cand_*.json and models/cand_sota_draft_gnn_transformer.pt, never the production files.
+# SLICE_FROM = first day after the production model's last training game (default 2026-12-07).
 sbatch run_hpo_rov_h100.sbatch
 
 # Option B: Direct SOTA training with the locked best_params
@@ -57,6 +59,13 @@ git add best_params/sota_rov_best_params.json best_params/sota_rov_top5_trials.j
 git commit -m "Update H100 HPO results and trained SOTA checkpoint"
 git push origin main
 ```
+
+After Option A, add the candidate files instead: `git add best_params/cand_*.json models/cand_sota_draft_gnn_transformer.pt`.
+
+### Promoting an HPO Candidate (Option A)
+1. Read `best_params/cand_selection.json`. The new settings win only if the final round (5 new seeds, paired) shows a mean gain of at least `0.005`, more than 2 standard errors, and 4 of 5 wins. Otherwise the refit uses the production settings on the new data.
+2. Compare validation losses only inside one job: the validation window is the newest 15% of games, so it moves when games are added.
+3. To promote, copy `cand_top5_trials.json`, `cand_best_params.json` and the candidate checkpoint over the `sota_rov_*` files and `models/sota_draft_gnn_transformer.pt`, set the chosen trial in `configs/selected_production_params.json`, then run `scripts/export_onnx.py` and continue below.
 
 ### After Pulling a New Checkpoint on Windows
 1. `python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py`: confirm the served metrics and update the config / `AGENTS.md` table if they changed.

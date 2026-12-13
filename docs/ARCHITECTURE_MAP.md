@@ -19,7 +19,7 @@ ROV/
 ├── Dockerfile                       # Multi-stage: builds src/frontend/, then FastAPI serving image
 ├── pyproject.toml                   # Ruff & Pytest configuration
 ├── requirements.txt                 # Locked Python dependencies
-├── run_hpo_rov_h100.sbatch          # SLURM job: Fast GPU-Resident Optuna HPO (40 trials) + Training
+├── run_hpo_rov_h100.sbatch          # SLURM job: Optuna HPO (100 trials), multi-seed comparison with production, refit; writes cand_* files only
 ├── run_sota_rov_h100.sbatch         # SLURM job: Direct SOTA training on ERAWAN H100
 ├── run_hpo_heuristic_h100.sbatch    # SLURM job: 0% true pick order heuristic baseline HPO
 ├── .agents/
@@ -219,6 +219,7 @@ ROV/
 │       ├── sota_data.py             # Graph adjacency, team Elo, recency weights, hero features, dataset loading, order_team_picks_by_draft_logic, tensor dataset
 │       ├── sota_model.py            # GPUTensorBatcher, relational hero GNN, RoVDraftGNNTransformer, policy loss, temperature calibration, vectorized evaluation
 │       ├── hpo_sota_optuna.py       # GPU-resident Optuna HPO engine (saves Top 5 trials)
+│       ├── compare_candidates.py    # Decides if new HPO settings beat production on new seeds; scores a checkpoint on unseen games
 │       ├── predict_draft_cli.py     # CLI draft simulator & tournament scenario runner (--mode pick|ban)
 │       ├── build_training_dataset.py # Builds data/matches_training.json (2025+ filter, true pick order merge)
 │       ├── build_draft_stats.py     # Lane distribution & synergy/counter matrix builder
@@ -264,6 +265,7 @@ ROV/
 └── tests/
     ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,425 match mappings, and item catalog
     ├── test_model_pipeline.py       # Verifies SOTA checkpoint, masking, and predictor output
+    ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files
     ├── test_onnx_inference.py       # ONNX vs PyTorch inference parity
     ├── test_api.py                  # FastAPI endpoints and the served frontend build
     ├── test_billing.py              # Passes, Duo/Business groups, shared history, quotas

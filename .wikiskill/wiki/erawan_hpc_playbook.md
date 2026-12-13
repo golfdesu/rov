@@ -31,7 +31,7 @@ This project executes heavy Optuna HPO and full `RoVDraftGNNTransformer` trainin
 
 | Script | Purpose | Key Command |
 | :--- | :--- | :--- |
-| `run_hpo_rov_h100.sbatch` | 80-trial Optuna HPO (`14` epochs/trial) + final `--use-safest` training + CLI demo | `sbatch run_hpo_rov_h100.sbatch` |
+| `run_hpo_rov_h100.sbatch` | 100-trial Optuna HPO (`14` epochs/trial, 60-day half-life), comparison with production on new seeds, half-life ablation and full refit. Writes `cand_*` files only | `sbatch run_hpo_rov_h100.sbatch` |
 | `run_sota_rov_h100.sbatch` | Direct SOTA training with `--preset h100 --use-safest` + hardware H100 check | `sbatch run_sota_rov_h100.sbatch` |
 | `run_hpo_heuristic_h100.sbatch` | 50-trial ablation HPO on 0% true pick order (`matches_training_heuristic.json`) | `sbatch run_hpo_heuristic_h100.sbatch` |
 

@@ -41,6 +41,7 @@ except Exception:  # noqa: BLE001
     HAS_MLFLOW = False
 
 try:
+    from src.ml.compare_candidates import load_production_trial
     from src.ml.train_sota_model import (
         BEST_PARAMS_DIR,
         MODEL_DIR,
@@ -55,6 +56,7 @@ try:
         load_sota_data_and_graphs,
     )
 except ImportError:
+    from compare_candidates import load_production_trial
     from train_sota_model import (
         BEST_PARAMS_DIR,
         MODEL_DIR,
@@ -129,8 +131,14 @@ def parse_args():
     parser.add_argument(
         "--recency-half-life",
         type=float,
-        default=90.0,
-        help="Exponential recency decay half-life in days (default: 90.0)",
+        default=60.0,
+        help="Exponential recency decay half-life in days (default: 60.0, the production setting)",
+    )
+    parser.add_argument(
+        "--scheduler-t-max",
+        type=int,
+        default=30,
+        help="Cosine learning-rate period in epochs (default: 30, the --preset h100 training schedule)",
     )
     parser.add_argument(
         "--no-global-ban-context",
@@ -185,25 +193,16 @@ def main():
 
     team_elo_lookup = compute_rolling_team_elo() if use_v2 else None
     print(
-        f"Pre-building and caching 1x and 2x datasets (feat_dim={hero_features.shape[1]}, "
+        f"Pre-building and caching datasets (feat_dim={hero_features.shape[1]}, "
         f"half_life={args.recency_half_life:.0f}d, gb_ctx={use_global_ban_ctx}, v2={use_v2})...",
         flush=True,
     )
-    train_ds_1x = build_tensor_dataset(
+    train_ds = build_tensor_dataset(
         train_games,
         hero_to_id,
         lane_probs,
         priority_scores,
         augment_factor=1,
-        team_elo_lookup=team_elo_lookup,
-        recency_half_life=args.recency_half_life,
-    )
-    train_ds_2x = build_tensor_dataset(
-        train_games,
-        hero_to_id,
-        lane_probs,
-        priority_scores,
-        augment_factor=2,
         team_elo_lookup=team_elo_lookup,
         recency_half_life=args.recency_half_life,
     )
@@ -220,23 +219,14 @@ def main():
     if device.type == "cuda":
         val_loader = GPUTensorBatcher(val_ds, batch_size=2048, shuffle=False, device=device)
         train_cache = {
-            (1, 512): GPUTensorBatcher(train_ds_1x, batch_size=512, shuffle=True, device=device),
-            (1, 1024): GPUTensorBatcher(train_ds_1x, batch_size=1024, shuffle=True, device=device),
-            (2, 512): GPUTensorBatcher(train_ds_2x, batch_size=512, shuffle=True, device=device),
-            (2, 1024): GPUTensorBatcher(train_ds_2x, batch_size=1024, shuffle=True, device=device),
+            size: GPUTensorBatcher(train_ds, batch_size=size, shuffle=True, device=device) for size in (512, 1024)
         }
     else:
         val_loader = DataLoader(val_ds, batch_size=1024, shuffle=False)
-        train_cache = {
-            (1, 512): DataLoader(train_ds_1x, batch_size=512, shuffle=True),
-            (1, 1024): DataLoader(train_ds_1x, batch_size=1024, shuffle=True),
-            (2, 512): DataLoader(train_ds_2x, batch_size=512, shuffle=True),
-            (2, 1024): DataLoader(train_ds_2x, batch_size=1024, shuffle=True),
-        }
+        train_cache = {size: DataLoader(train_ds, batch_size=size, shuffle=True) for size in (512, 1024)}
 
     print(
-        f"Datasets ready in {time.time() - t0:.1f}s | Train 1x: {len(train_ds_1x):,} | "
-        f"Train 2x: {len(train_ds_2x):,} | Val: {len(val_ds):,}",
+        f"Datasets ready in {time.time() - t0:.1f}s | Train: {len(train_ds):,} | Val: {len(val_ds):,}",
         flush=True,
     )
 
@@ -252,6 +242,7 @@ def main():
 
     def objective(trial: optuna.Trial):
         t_start = time.time()
+        set_seed(SEED)  # same init and shuffling for every trial, so only the hyperparameters differ
         # Structural architecture parameters are locked based on 50-trial H100 findings
         # (num_layers=1 gives 100% global receptive field on <=17 draft tokens; d_model=256, nhead=4)
         d_model = trial.suggest_categorical("d_model", [args.d_model])
@@ -269,9 +260,9 @@ def main():
         # Keep win_loss_weight compact so value loss does not degrade Policy Val Loss / Top-K
         win_loss_weight = trial.suggest_float("win_loss_weight", 0.02, 0.18)
         batch_size = trial.suggest_categorical("batch_size", [512, 1024])
-        augment_factor = trial.suggest_categorical("augment_factor", [1, 2])
+        augment_factor = trial.suggest_categorical("augment_factor", [1])  # locked, AGENTS.md rule 2
 
-        train_loader = train_cache[(augment_factor, batch_size)]
+        train_loader = train_cache[batch_size]
         model_config = {
             "d_model": d_model,
             "nhead": nhead,
@@ -330,7 +321,7 @@ def main():
             },
         ]
         optimizer = torch.optim.AdamW([g for g in param_groups if g["params"]], lr=lr)
-        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.trial_epochs)
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, args.scheduler_t_max))
 
         def _trial_forward_and_loss(batch_tensors):
             ap, ep_v, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph, target, win_lbl = batch_tensors[:14]
@@ -516,6 +507,15 @@ def main():
     )
 
     # Enqueue locked-architecture benchmarks for MedianPruner & TPE warm-start:
+    # The production settings, at the locked capacity of this study
+    study.enqueue_trial(
+        {
+            **load_production_trial()["params"],
+            "d_model": args.d_model,
+            "nhead": args.nhead,
+            "num_layers": args.num_layers,
+        }
+    )
     # 1. Trial #00 (Safest Rank #1 in Nov 18 3,530-game H100 run: val_loss=2.78122, overfit_gap=+0.11577)
     study.enqueue_trial(
         {

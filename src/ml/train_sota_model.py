@@ -19,6 +19,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT not in sys.path:  # run as a script (e.g. the ERAWAN .sbatch jobs): make `src` importable
     sys.path.insert(0, _REPO_ROOT)
 
+from src.ml.compare_candidates import average_by_half_life, games_from, summarize_metrics, summarize_stage
 from src.ml.sota_common import (
     BEST_PARAMS_DIR,
     DATA_DIR,
@@ -132,6 +133,19 @@ def parse_args():
         default=None,
         help="Benchmark multiple recency half-life candidates in days on Stage-1 85/15 validation (e.g. 45 60 90) and select the lowest Val Loss",
     )
+    parser.add_argument(
+        "--seeds",
+        type=int,
+        nargs="+",
+        default=[SEED],
+        help="Stage-1 seeds; with several, every half-life is trained on each and compared by its mean Val Loss",
+    )
+    parser.add_argument(
+        "--slice-from",
+        default=None,
+        help="Also report validation metrics for games from this ISO date on (never used to choose)",
+    )
+    parser.add_argument("--metrics-out", type=Path, default=None, help="Write the metrics of every Stage-1 run to JSON")
     parser.add_argument(
         "--refit-full",
         action="store_true",
@@ -318,8 +332,9 @@ def main():
         scheduler_t_max: int,
         stage_label: str,
         fixed_win_scale: float | None = None,
+        stage_seed: int = SEED,
     ) -> dict:
-        _seed_all(SEED)
+        _seed_all(stage_seed)
         t_stage = time.time()
         (
             hero_names,
@@ -586,6 +601,15 @@ def main():
                 _apply_win_logit_scale(model, fixed_win_scale)
             best_state_dict = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
 
+        slice_metrics = None
+        slice_games = games_from(val_games, args.slice_from) if args.slice_from else []
+        if slice_games:
+            slice_ds = build_tensor_dataset(
+                slice_games, hero_to_id, lane_probs, priority_scores, team_elo_lookup=team_elo_lookup
+            )
+            slice_loss, slice_raw, _ = evaluate_sota_model(model, DataLoader(slice_ds, batch_size=1024), device)
+            slice_metrics = {"games": len(slice_games), **summarize_metrics(slice_loss, slice_raw)}
+
         checkpoint = {
             "architecture": "RoVDraftGNNTransformer",
             "model_config": model_config,
@@ -603,6 +627,8 @@ def main():
             "best_epoch": int(best_epoch),
         }
         return {
+            "seed": int(stage_seed),
+            "slice_metrics": slice_metrics,
             "half_life": float(stage_half_life),
             "best_epoch": int(best_epoch),
             "best_val_loss": float(best_val_loss),
@@ -630,16 +656,39 @@ def main():
     else:
         candidate_half_lives = [float(recency_half_life)]
 
-    stage1_results: list[dict] = []
+    stage1_runs: list[dict] = []
     for hl_val in candidate_half_lives:
-        res = _run_training_stage(
-            stage_half_life=hl_val,
-            train_ratio=0.85,
-            max_epochs=epochs,
-            scheduler_t_max=epochs,
-            stage_label=f"Stage-1 Val (hl={hl_val:.0f}d)",
+        for stage_seed in args.seeds:
+            res = _run_training_stage(
+                stage_half_life=hl_val,
+                train_ratio=0.85,
+                max_epochs=epochs,
+                scheduler_t_max=epochs,
+                stage_label=f"Stage-1 Val (hl={hl_val:.0f}d, seed={stage_seed})",
+                stage_seed=stage_seed,
+            )
+            stage1_runs.append(res)
+    stage1_results = average_by_half_life(stage1_runs)
+
+    if args.metrics_out:
+        used_params = {
+            "d_model": d_model,
+            "nhead": nhead,
+            "num_layers": num_layers,
+            "dropout": dropout,
+            "neural_scale": neural_scale,
+            "lr": lr,
+            "weight_decay": weight_decay,
+            "batch_size": batch_size,
+            "label_smoothing": label_smoothing,
+            "win_loss_weight": win_loss_weight,
+            "augment_factor": augment_factor,
+        }
+        args.metrics_out.parent.mkdir(parents=True, exist_ok=True)
+        args.metrics_out.write_text(
+            json.dumps({"params": used_params, "runs": [summarize_stage(r) for r in stage1_runs]}, indent=2),
+            encoding="utf-8",
         )
-        stage1_results.append(res)
 
     if len(stage1_results) > 1:
         print("\n=== Recency Half-Life Ablation Summary (Stage-1 85/15 Validation) ===", flush=True)
