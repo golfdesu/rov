@@ -1,6 +1,5 @@
 import { History, Trophy, X } from "lucide-react";
 import { type Dispatch, type ReactNode, type RefObject, type SetStateAction, lazy, Suspense, useId } from "react";
-import type { getFreeProPromoError } from "../api/billing";
 import type { HeroPoolOverview } from "../api/heroPools";
 import type { useDraft } from "../hooks/useDraft";
 import { type Message, useLanguage } from "../i18n/language";
@@ -13,8 +12,8 @@ import { trackTelemetryEvent } from "../utils/telemetry";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
-
-export type LateHeroMap = Record<string, { gameKey: string; reason: "late" | "autolock" }>;
+import type { LateHeroMap, PromoClaimState, NewSeriesContext, BoardConfirm } from "../types/draftBoard";
+export type { LateHeroMap, PromoClaimState, NewSeriesContext, BoardConfirm } from "../types/draftBoard";
 
 const DraftHistoryModal = lazy(() =>
   import("./DraftHistoryModal").then((m) => ({ default: m.DraftHistoryModal })),
@@ -40,27 +39,6 @@ const PickLaneModal = lazy(() =>
 const HeroPickerModal = lazy(() =>
   import("./lab/HeroPickerModal").then((m) => ({ default: m.HeroPickerModal })),
 );
-
-export type PromoClaimState =
-  | { status: "claiming" }
-  | { status: "claimed"; expiresAt: number }
-  | ({ status: "error" } & ReturnType<typeof getFreeProPromoError>);
-
-export interface NewSeriesContext {
-  tournament: TournamentRef | null;
-  options?: TournamentRef[];
-  discardCurrentDraft?: boolean;
-}
-
-export interface BoardConfirm {
-  title: string;
-  message: string;
-  confirmLabel: Message;
-  cancelLabel?: string;
-  discardAction?: { label: Message; onClick: () => void };
-  tone?: "gold" | "danger";
-  onConfirm: () => void;
-}
 
 export interface DraftBoardModalsProps {
   draft: ReturnType<typeof useDraft>;

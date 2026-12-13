@@ -12,6 +12,7 @@ import type { HeroPoolItem } from "../api/heroPools";
 import { type useDraft } from "../hooks/useDraft";
 import { translateMessage, useLanguage } from "../i18n/language";
 import type { LaneKey, RecordedDraftGame, TeamId } from "../types/draft";
+import type { MobileDraftView } from "../types/draftBoard";
 import type { DraftSlot, DraftSlotEditor, GameUnlockStatus } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { AiPanel } from "./AiPanel";
@@ -28,7 +29,7 @@ const DraftGamePlanPanel = lazy(() =>
   import("./DraftGamePlanPanel").then((m) => ({ default: m.DraftGamePlanPanel })),
 );
 
-export type MobileDraftView = "draft" | "ai" | "teams";
+export type { MobileDraftView } from "../types/draftBoard";
 
 type GlobalBanConflict = ReturnType<typeof useDraft>["globalBanConflicts"][number];
 
