@@ -289,14 +289,6 @@ def robots_txt():
     raise HTTPException(status_code=404, detail="robots.txt not found")
 
 
-@router.get("/sitemap.xml")
-def sitemap_xml():
-    content = _read_public_text_asset("sitemap.xml")
-    if content is not None:
-        return Response(content=content, media_type="application/xml; charset=utf-8", status_code=200)
-    raise HTTPException(status_code=404, detail="sitemap.xml not found")
-
-
 @router.get("/auth/me", response_model=AuthStatusResponse)
 def auth_me(user: AuthUser | None = Depends(get_optional_user)):
     return _auth_status_response(user)

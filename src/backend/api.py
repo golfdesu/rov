@@ -964,11 +964,12 @@ from google.oauth2 import id_token as google_id_token  # noqa: F401
 
 from src.backend.billing import make_stripe_client  # noqa: F401
 from src.backend.game_plan import generate_coach_brief  # noqa: F401
-from src.backend.routes import admin, auth, billing, combat, predict, sync
+from src.backend.routes import admin, auth, billing, combat, predict, seo, sync
 from src.backend.routes.predict import get_coach_brief  # noqa: F401
 from src.backend.schemas import DraftStateRequest  # noqa: F401
 
 app.include_router(auth.router)
+app.include_router(seo.router)
 app.include_router(billing.router)
 app.include_router(sync.router)
 app.include_router(admin.router)
@@ -996,6 +997,7 @@ class _FrontendStaticFiles(StaticFiles):
             "/logo.png",
             "/icon-192.png",
             "/favicon.svg",
+            "/seo.css",
         ):
             return "public, max-age=86400"
         if "text/html" in content_type or path in ("", "/", "/index.html", "/sw.js"):

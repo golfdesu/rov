@@ -114,6 +114,10 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
    - `_connect()` configures `PRAGMA synchronous=NORMAL`, `temp_store=MEMORY`, and `cache_size=-16000`; WAL-safe read paths run without `self._lock`.
    - Seven missing indexes cover `billing_orders`, `billing_passes`, `daily_visits(user_id, visit_date)`, `users(created_at)`, `pricing_survey_responses`, and `team_invites`; redundant prefix `idx_hero_pools_owner` was dropped; `get_admin_users_report()` sorts over a CTE without duplicate `json_extract()`; `/auth/me` and `/billing` consolidate DB reads via `get_auth_user_context()` and `get_billing_snapshot()` (`<= 2` connections per request).
    - **Live Ranked Comfort Pool Isolation (`user_ranked_pools`, `GET/PUT /draft/ranked-pool`):** `user_ranked_pools` stores per-user Ranked Assistant comfort picks (`position`, `mode`, `lanes_json`, `updated_at`) isolated from tournament `hero_pools`, active in production and protected with `X-Expected-User` + `Cache-Control: no-store`.
+- **Public SEO pages (`/meta`, `/counter/{slug}`, `/sitemap.xml`; not deployed yet):**
+  - `src/backend/routes/seo.py` serves them, `src/backend/seo_data.py` computes the facts and `src/backend/seo_pages.py` writes the HTML. FastAPI renders them once per process from files already on the VM (no new sparse-checkout path) and sends `Cache-Control: public, max-age=3600`. `sw.js` must keep `/meta` and `/counter` network-only, or the app shell replaces them.
+  - Matchups are ranked by real results in `matches_training.json`, not the model's counter table, which puts heroes with a losing record on top. A pairing needs 10 games and a winning record. A page needs 5 opponents with 10 games each to be indexable; the others carry `noindex` and stay out of the sitemap.
+  - `/meta` shows tiers only. The public API does not send pick, ban and win rates, so do not publish the full rate table without the owner's decision.
 
 ---
 

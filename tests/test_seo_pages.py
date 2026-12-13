@@ -1,0 +1,212 @@
+"""Public SEO pages: /meta, /counter/{slug}, /sitemap.xml."""
+
+import json
+import re
+from xml.etree import ElementTree
+
+import pytest
+from fastapi.testclient import TestClient
+
+from src.backend.api import app, predictor
+from src.backend.config import config
+from src.backend.routes import seo
+from src.backend.seo_data import MIN_GAMES, build_seo_data, hero_slug
+from src.backend.seo_pages import render_counter, render_meta
+
+client = TestClient(app, follow_redirects=False)
+THAI_NAMES = ("mortos", "celica", "riktor", "kaine", "stuart", "helen")
+
+
+def _json_ld(html: str) -> dict:
+    blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+    assert len(blocks) == 1
+    return json.loads(blocks[0])
+
+
+def _match(blue, red, blue_win, bans=()):
+    return {
+        "blue_picks": blue,
+        "red_picks": red,
+        "blue_win": blue_win,
+        "blue_bans": list(bans),
+        "red_bans": [],
+        "year": "2026",
+        "date": "December 11, 2026 - 19:00",
+    }
+
+
+def _data(matches, names=("Aa", "Bb", "Cc"), margins=None, flips=None):
+    heroes = [{"name": n, "lane": "Mid", "main_pro_lane": "Mid", "tier": "A"} for n in names]
+    return build_seo_data(heroes, matches, margins or {}, flips or {}, "2026-12-12T09:20:42+00:00")
+
+
+def test_meta_links_every_hero_and_has_seo_tags():
+    response = client.get("/meta")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/html; charset=utf-8"
+    assert response.headers["cache-control"] == "public, max-age=3600"
+    assert "script-src 'self'" in response.headers["content-security-policy"]
+    html = response.text
+    linked = re.findall(r'<li><a href="/counter/([a-z0-9-]+)">', html)
+    assert len(linked) == 130
+    assert set(linked) == {hero_slug(name) for name in predictor.hero_names}
+    assert '<link rel="canonical" href="https://minidraft.app/meta">' in html
+    assert 'href="/rank"' in html and 'href="/"' in html
+    assert {node["@type"] for node in _json_ld(html)["@graph"]} == {"CollectionPage", "BreadcrumbList"}
+
+
+def test_every_counter_page_renders_with_unique_tags():
+    titles = set()
+    images = set()
+    for name in predictor.hero_names:
+        slug = hero_slug(name)
+        response = client.get(f"/counter/{slug}")
+        assert response.status_code == 200, slug
+        html = response.text
+        assert html.count("<h1>") == 1
+        assert f'<link rel="canonical" href="https://minidraft.app/counter/{slug}">' in html
+        assert 'property="og:title"' in html and 'name="description"' in html
+        assert "<script" not in html.replace('<script type="application/ld+json">', "")
+        assert "None" not in html and "nan" not in re.findall(r"<dd>(.*?)</dd>", html)
+        _json_ld(html)
+        images.update(re.findall(r'<img src="([^"]+)"', html))
+        images.update(re.findall(r'og:image" content="https://minidraft.app([^"]+)"', html))
+        titles.add(re.search(r"<title>(.*?)</title>", html).group(1))
+    assert len(titles) == 130
+    assert len(images) > 260  # an avatar and a card per hero
+    assert [url for url in images if client.get(url).status_code != 200] == []
+
+
+@pytest.mark.parametrize("slug", ["florentino", *THAI_NAMES])
+def test_counter_page_for_canonical_names(slug):
+    response = client.get(f"/counter/{slug}")
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "public, max-age=3600"
+    assert client.head(f"/counter/{slug}").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("raw", "target"),
+    [
+        ("arthur", "mortos"),
+        ("brunhilda", "celica"),
+        ("richter", "riktor"),
+        ("batman", "kaine"),
+        ("joker", "stuart"),
+        ("payna", "helen"),
+        ("Florentino", "florentino"),
+        ("florentino/", "florentino"),
+        ("kil-groth", "kilgroth"),
+        ("flowborn", "flowborn-marksman"),
+    ],
+)
+def test_aliases_redirect_to_the_canonical_page(raw, target):
+    response = client.get(f"/counter/{raw}")
+    assert response.status_code == 301
+    assert response.headers["location"] == f"/counter/{target}"
+
+
+def test_unknown_hero_is_a_404_page_that_echoes_nothing():
+    for slug in ("not-a-hero", "florentino/extra", "<script>alert(1)</script>", "%22%3E%3Cimg", "//evil.example"):
+        response = client.get(f"/counter/{slug}")
+        assert response.status_code == 404, slug
+        assert response.headers["content-type"].startswith("text/html")
+        assert "noindex" in response.text
+        assert "alert(1)" not in response.text and "evil" not in response.text
+    for path in ("/counter", "/counter/", "/meta/"):
+        response = client.get(path)
+        assert (response.status_code, response.headers["location"]) == (301, "/meta")
+
+
+def test_sitemap_lists_exactly_the_indexable_pages():
+    response = client.get("/sitemap.xml")
+    assert response.status_code == 200
+    assert "xml" in response.headers["content-type"]
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    urls = ElementTree.fromstring(response.content).findall("s:url", ns)
+    lastmod = {url.findtext("s:loc", namespaces=ns): url.findtext("s:lastmod", namespaces=ns) for url in urls}
+    base = "https://minidraft.app"
+    indexable = {
+        f"{base}/counter/{hero_slug(name)}"
+        for name in predictor.hero_names
+        if "noindex" not in client.get(f"/counter/{hero_slug(name)}").text
+    }
+    assert 50 <= len(indexable) <= 130
+    assert set(lastmod) == {f"{base}/", f"{base}/privacy", f"{base}/meta"} | indexable
+    metadata = json.loads((config.paths.data_dir / "dataset_metadata.json").read_text(encoding="utf-8"))
+    assert lastmod[f"{base}/meta"] == metadata["updated_at"][:10]
+    assert lastmod[f"{base}/privacy"] is None
+
+
+def test_robots_and_service_worker_leave_the_pages_alone():
+    robots = client.get("/robots.txt").text
+    assert "Allow: /meta" in robots and "Allow: /counter/" in robots
+    worker = client.get("/sw.js").text
+    assert '"/meta"' in worker and '"/counter"' in worker
+    css = re.search(r'href="(/seo\.css\?v=[0-9a-f]{8})"', client.get("/meta").text).group(1)
+    assert client.get(css).headers["cache-control"] == "public, max-age=86400"
+
+
+def test_listed_counters_match_the_game_records():
+    """Recount one pairing straight from the match file."""
+    matches = json.loads(config.paths.matches_training_path.read_text(encoding="utf-8"))
+    hero = seo._data().heroes["Florentino"]
+    assert hero.counters
+    for pairing in hero.counters:
+        games = wins = 0
+        for match in matches:
+            for own, other, won in (
+                (match["blue_picks"], match["red_picks"], match["blue_win"] == 1),
+                (match["red_picks"], match["blue_picks"], match["blue_win"] == 0),
+            ):
+                if pairing.hero in own and "Florentino" in other:
+                    games += 1
+                    wins += won
+        assert (pairing.wins, pairing.games) == (wins, games)
+        assert games >= MIN_GAMES and wins * 2 > games
+        assert f"ชนะ {wins} จาก {games} เกม" in client.get("/counter/florentino").text
+
+
+def test_pairings_need_enough_games_and_a_winning_record():
+    matches = [_match(["Aa"], ["Bb"], 1, bans=["Cc"])] * 12 + [_match(["Aa"], ["Cc"], 1)] * 9
+    data = _data(matches)
+    aa, bb, cc = (data.heroes[n] for n in ("Aa", "Bb", "Cc"))
+    assert [(p.hero, p.wins, p.games) for p in aa.strong_against] == [("Bb", 12, 12)]  # 9 games vs Cc: too few
+    assert aa.counters == [] and cc.counters == []
+    assert [(p.hero, p.wins, p.games) for p in bb.counters] == [("Aa", 12, 12)]
+    assert (cc.bans, cc.win_pct, bb.win_pct) == (12, None, 0.0)
+    assert not aa.indexable  # one known opponent is not a guide
+    even = _data([_match(["Aa"], ["Bb"], i % 2) for i in range(20)]).heroes["Aa"]
+    assert even.counters == [] and even.strong_against == []
+
+
+def test_duels_use_the_lane_shown_on_the_page():
+    data = seo._data()
+    for hero in data.heroes.values():
+        assert all(data.heroes[duel.opponent].lanes[0] == hero.lanes[0] for duel in hero.duels), hero.name
+        assert hero.duels, hero.name
+
+
+def test_dynamic_text_is_escaped():
+    evil = "</script><b>x&"
+    data = _data(
+        [_match([evil], ["Bb"], 1)] * 12,
+        names=(evil, "Bb"),
+        margins={("Bb", evil): (20.0, 0.0, -20.0, True)},
+        flips={("Bb", evil): (50.0, "<i>item</i>", "<u>why</u>")},
+    )
+    for html in (render_meta(data, "/seo.css"), render_counter(data, data.heroes["Bb"], "/seo.css")):
+        text = html.decode()
+        assert "<b>x&" not in text and "<i>item" not in text and "<u>why" not in text
+        _json_ld(text)
+    duel = render_counter(data, data.heroes["Bb"], "/seo.css").decode()
+    assert [duel.index(word) for word in (">ได้เปรียบ<", ">สูสี<", ">เสียเปรียบ<")] == sorted(
+        duel.index(word) for word in (">ได้เปรียบ<", ">สูสี<", ">เสียเปรียบ<")
+    )
+
+
+def test_missing_data_files_still_render():
+    data = _data([])
+    assert data.last_game is None and not any(hero.indexable for hero in data.heroes.values())
+    assert "noindex" in render_counter(data, data.heroes["Aa"], "/seo.css").decode()
+    assert render_meta(data, "/seo.css")

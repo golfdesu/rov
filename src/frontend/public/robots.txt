@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
 Allow: /privacy
+Allow: /meta
+Allow: /counter/
 Disallow: /auth/
 Disallow: /predict
 Disallow: /draft/
