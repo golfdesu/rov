@@ -1,19 +1,14 @@
-import ipaddress
 import json
 import logging
 import math
-import posixpath
-import re
 import threading
 import time
 from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import urlparse
 
 import httpx
-import pandas as pd
 from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -22,6 +17,23 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import MutableHeaders
 
+from src.backend.api_security import (  # noqa: F401
+    _MAX_DRAFT_SESSION_BODY_BYTES,
+    _MAX_PRACTICE_HISTORY_BODY_BYTES,
+    _MAX_PROD_BODY_BYTES,
+    _PROD_BLOCKED_EXACT,
+    _PROD_BLOCKED_PREFIXES,
+    _SECURITY_HEADERS,
+    _client_ip,
+    _extract_origin,
+    _is_https_request,
+    _is_same_or_allowed_origin,
+    _is_trusted_proxy,
+    _MaxBodySizeMiddleware,
+    _normalize_request_path,
+    _parse_valid_ip,
+    security_and_lockdown_middleware,
+)
 from src.backend.combat_calculator import DEFAULT_ITEM_ALIASES, get_engine
 from src.backend.config import config
 from src.backend.db import (
@@ -31,6 +43,7 @@ from src.backend.db import (
     RateLimiter,
     UserDatabase,
 )
+from src.backend.hero_catalog import build_hero_details
 from src.backend.predictor import RoVDraftPredictor
 from src.backend.request_log import RequestLogMiddleware, create_request_logger, note_request_user
 from src.backend.schemas import (
@@ -38,8 +51,8 @@ from src.backend.schemas import (
 )
 from src.backend.userdb.history_log import SaveOrigin
 
-FRONTEND_DIR = Path(__file__).resolve().parents[2] / "src" / "frontend"
 FRONTEND_DIST = config.resolve_frontend_dist()
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "src" / "frontend"
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 HEROES_DIR = Path(__file__).resolve().parents[2] / "heroes"
 ITEMS_DIR = Path(__file__).resolve().parents[2] / "item"
@@ -91,212 +104,8 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization", "Accept", "X-Expected-User", "X-Client-Id"],
 )
 
-_SECURITY_HEADERS = {
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
-    "Referrer-Policy": "no-referrer",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-    "X-Permitted-Cross-Domain-Policies": "none",
-    "Cross-Origin-Opener-Policy": "same-origin",
-    "Content-Security-Policy": (
-        "default-src 'self'; "
-        "script-src 'self' https://static.cloudflareinsights.com; "
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-        "font-src 'self' https://fonts.gstatic.com data:; "
-        "img-src 'self' data: blob:; "
-        "connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; "
-        "frame-src https://www.youtube-nocookie.com; "
-        "object-src 'none'; "
-        "base-uri 'self'; "
-        "form-action 'self'; "
-        "frame-ancestors 'none'"
-    ),
-}
-_PROD_BLOCKED_PREFIXES = (
-    "/docs/",
-    "/redoc/",
-    "/openapi.json/",
-    "/heroes-media",
-    "/items-media",
-    "/items/",
-    "/enchantments/",
-    "/skills/",
-)
-_PROD_BLOCKED_EXACT = frozenset(
-    {
-        "/docs",
-        "/redoc",
-        "/openapi.json",
-        "/dataset_metadata.json",
-        "/items",
-        "/enchantments",
-        "/skills",
-    }
-)
 
-
-_MAX_PROD_BODY_BYTES = 256 * 1024
-_MAX_DRAFT_SESSION_BODY_BYTES = 1024 * 1024
-_MAX_PRACTICE_HISTORY_BODY_BYTES = 2 * 1024 * 1024
-
-
-class _MaxBodySizeMiddleware:
-    """ASGI guard capping production request bodies across Content-Length and chunked streams."""
-
-    def __init__(self, app_inner):
-        self.app_inner = app_inner
-
-    async def __call__(self, scope, receive, send) -> None:
-        if (
-            scope.get("type") != "http"
-            or not config.is_production
-            or scope.get("method") not in {"POST", "PUT", "PATCH"}
-        ):
-            await self.app_inner(scope, receive, send)
-            return
-
-        norm_path = _normalize_request_path(scope.get("path") or "/")
-        if scope.get("method") == "PUT" and norm_path == "/draft/session":
-            body_limit = _MAX_DRAFT_SESSION_BODY_BYTES
-        elif scope.get("method") == "PUT" and norm_path == "/draft/practice-history":
-            body_limit = _MAX_PRACTICE_HISTORY_BODY_BYTES
-        else:
-            body_limit = _MAX_PROD_BODY_BYTES
-
-        headers = {k.lower(): v for k, v in scope.get("headers", ())}
-        raw_cl = headers.get(b"content-length")
-        if raw_cl is not None:
-            try:
-                cl = int(raw_cl.decode("ascii").strip())
-            except (UnicodeDecodeError, ValueError):
-                resp = JSONResponse({"detail": "Invalid Content-Length"}, status_code=400, headers=_SECURITY_HEADERS)
-                await resp(scope, receive, send)
-                return
-            if cl < 0:
-                resp = JSONResponse({"detail": "Invalid Content-Length"}, status_code=400, headers=_SECURITY_HEADERS)
-                await resp(scope, receive, send)
-                return
-            if cl > body_limit:
-                resp = JSONResponse({"detail": "Payload Too Large"}, status_code=413, headers=_SECURITY_HEADERS)
-                await resp(scope, receive, send)
-                return
-
-        received_bytes = 0
-        too_large = False
-        sent_413 = False
-
-        async def guarded_receive():
-            nonlocal received_bytes, too_large
-            if too_large:
-                return {"type": "http.request", "body": b"", "more_body": False}
-            message = await receive()
-            if message.get("type") == "http.request":
-                received_bytes += len(message.get("body", b""))
-                if received_bytes > body_limit:
-                    too_large = True
-                    return {"type": "http.request", "body": b"", "more_body": False}
-            return message
-
-        async def tracked_send(message):
-            nonlocal sent_413
-            if too_large:
-                if message.get("type") == "http.response.body" and not message.get("more_body", False) and not sent_413:
-                    sent_413 = True
-                    resp = JSONResponse({"detail": "Payload Too Large"}, status_code=413, headers=_SECURITY_HEADERS)
-                    await resp(scope, receive, send)
-                return
-            await send(message)
-
-        await self.app_inner(scope, guarded_receive, tracked_send)
-        if too_large and not sent_413:
-            sent_413 = True
-            resp = JSONResponse({"detail": "Payload Too Large"}, status_code=413, headers=_SECURITY_HEADERS)
-            await resp(scope, receive, send)
-
-
-def _extract_origin(raw_url: str) -> str | None:
-    try:
-        parsed = urlparse(raw_url.strip())
-    except ValueError:
-        return None
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        return None
-    return f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
-
-
-def _is_same_or_allowed_origin(request: Request, candidate_origin: str) -> bool:
-    allowed = {o.rstrip("/").lower() for o in config.cors_origins}
-    host = (request.headers.get("host") or request.url.netloc or "").strip().lower()
-    if host:
-        scheme = "https" if _is_https_request(request) else request.url.scheme.lower()
-        allowed.add(f"{scheme}://{host}")
-        allowed.add(f"{request.url.scheme.lower()}://{host}")
-    return candidate_origin.rstrip("/").lower() in allowed
-
-
-def _normalize_request_path(raw_path: str) -> str:
-    cleaned = (raw_path or "/").replace("\\", "/")
-    collapsed = re.sub(r"/+", "/", cleaned)
-    norm = posixpath.normpath(collapsed)
-    if not norm.startswith("/"):
-        norm = "/" + norm
-    return norm.lower()
-
-
-@app.middleware("http")
-async def security_and_lockdown_middleware(request: Request, call_next):
-    norm_path = _normalize_request_path(request.url.path)
-    if config.is_production and (
-        norm_path in _PROD_BLOCKED_EXACT
-        or norm_path.startswith(_PROD_BLOCKED_PREFIXES)
-        or (not config.billing_enabled and (norm_path == "/billing" or norm_path.startswith("/billing/")))
-    ):
-        return JSONResponse({"detail": "Not Found"}, status_code=404, headers=_SECURITY_HEADERS)
-    if config.is_production and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
-        origin_hdr = request.headers.get("origin", "").strip()
-        if origin_hdr:
-            origin_val = _extract_origin(origin_hdr)
-            if origin_val is None or not _is_same_or_allowed_origin(request, origin_val):
-                return JSONResponse({"detail": "Forbidden origin"}, status_code=403, headers=_SECURITY_HEADERS)
-        elif SESSION_COOKIE_NAME in request.cookies:
-            referer_hdr = request.headers.get("referer", "").strip()
-            if referer_hdr:
-                ref_origin = _extract_origin(referer_hdr)
-                if ref_origin is None or not _is_same_or_allowed_origin(request, ref_origin):
-                    return JSONResponse({"detail": "Forbidden referer"}, status_code=403, headers=_SECURITY_HEADERS)
-    response = await call_next(request)
-    for k, v in _SECURITY_HEADERS.items():
-        if k == "Content-Security-Policy" and not config.is_production:
-            v = v.replace(
-                "img-src 'self' data: blob:;",
-                "img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:;",
-            )
-        response.headers.setdefault(k, v)
-    if config.is_production and _is_https_request(request):
-        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-    if norm_path.startswith(
-        (
-            "/health",
-            "/auth/",
-            "/draft/session",
-            "/draft/ranked-pool",
-            "/draft/practice-history",
-            "/draft/game-plan",
-            "/draft/coach-brief",
-            "/predict",
-            "/combat/",
-            "/survey/",
-            "/feedback",
-            "/inbox",
-            "/telemetry/",
-            "/admin/",
-            "/billing",
-        )
-    ):
-        response.headers.setdefault("Cache-Control", "no-store")
-    return response
-
-
+app.middleware("http")(security_and_lockdown_middleware)
 app.add_middleware(_MaxBodySizeMiddleware)
 if config.request_log_dir is not None and (_request_logger := create_request_logger(config.request_log_dir)):
     app.add_middleware(RequestLogMiddleware, logger=_request_logger)
@@ -308,197 +117,7 @@ predictor = RoVDraftPredictor()
 logger = logging.getLogger(__name__)
 
 # Precompute rich hero metadata catalog
-hero_summary_path = DATA_DIR / "heroes_130_summary.csv"
-hero_draft_stats_path = DATA_DIR / "hero_draft_stats.csv"
-hero_images_path = FRONTEND_DIR / "public" / "hero_images.json"
-hero_tier_stats_path = (
-    DATA_DIR.parent / "exports" / "RoV_Pro_Draft_Intelligence_2026" / "raw_csv" / "hero_tier_stats_2026.csv"
-)
-hero_tier_overrides_path = getattr(config.paths, "hero_tier_overrides_path", DATA_DIR / "hero_tier_overrides.json")
-
-hero_details_cache: list[dict] = []
-try:
-    summary_df = pd.read_csv(hero_summary_path).set_index("name") if hero_summary_path.exists() else None
-    draft_stats_df = pd.read_csv(hero_draft_stats_path).set_index("name") if hero_draft_stats_path.exists() else None
-    tier_stats_df = pd.read_csv(hero_tier_stats_path).set_index("Hero") if hero_tier_stats_path.exists() else None
-    images_dict = json.loads(hero_images_path.read_text(encoding="utf-8")) if hero_images_path.exists() else {}
-
-    tier_overrides: dict[str, str] = {}
-    tier_reasons: dict[str, str] = {}
-    if hero_tier_overrides_path.exists():
-        try:
-            raw_overrides = json.loads(hero_tier_overrides_path.read_text(encoding="utf-8"))
-            for k, v in raw_overrides.get("overrides", {}).items():
-                tier_overrides[k] = v["tier"] if isinstance(v, dict) and "tier" in v else str(v)
-                if isinstance(v, dict) and "reason" in v:
-                    tier_reasons[k] = str(v["reason"])
-        except Exception:
-            logger.exception("Failed to parse hero_tier_overrides.json")
-            tier_overrides = {}
-            tier_reasons = {}
-
-    canonical_to_legacy = {"Mortos": "Arthur", "Celica": "Brunhilda", "Riktor": "Richter"}
-    legacy_to_canonical = {"Arthur": "Mortos", "Brunhilda": "Celica", "Richter": "Riktor"}
-    role_fallback = {
-        "Fighter": "DS_Lane",
-        "Warrior": "DS_Lane",
-        "Assassin": "Jungle",
-        "Mage": "Mid",
-        "Carry": "Dragon_Lane",
-        "Marksman": "Dragon_Lane",
-        "Support": "Roam",
-        "Tank": "Roam",
-    }
-
-    def normalize_role(r: str) -> str:
-        aliases = {"Warrior": "Fighter", "Marksman": "Carry"}
-        return aliases.get(r, r)
-
-    lane_cols = [
-        ("DS_Lane", "DS_Lane_Share"),
-        ("Jungle", "Jungle_Share"),
-        ("Mid", "Mid_Share"),
-        ("Dragon_Lane", "Dragon_Lane_Share"),
-        ("Roam", "Roam_Share"),
-    ]
-    draft_lane_cols = [
-        ("DS_Lane", "ds_lane_picks"),
-        ("Jungle", "jungle_picks"),
-        ("Mid", "mid_picks"),
-        ("Dragon_Lane", "dragon_lane_picks"),
-        ("Roam", "roam_picks"),
-    ]
-
-    for i, name in enumerate(predictor.hero_names):
-        lookup_name = legacy_to_canonical.get(name, name)
-        role = "Fighter"
-        tier = "C"
-        rank = 999
-        main_pro_lane = "DS_Lane"
-        lane = "DS_Lane"
-        presence_rate = 0.0
-        pick_rate = 0.0
-        ban_rate = 0.0
-        win_rate = 50.0
-        total_picks = 0
-        total_bans = 0
-
-        if tier_stats_df is not None and lookup_name in tier_stats_df.index:
-            t_row = tier_stats_df.loc[lookup_name]
-            if isinstance(t_row, pd.DataFrame):
-                t_row = t_row.iloc[0]
-            rank = int(t_row["Rank"]) if pd.notna(t_row.get("Rank")) else 999
-            tier = str(t_row["Tier_2026"]) if pd.notna(t_row.get("Tier_2026")) else "C"
-            role = normalize_role(str(t_row["Primary_Role"])) if pd.notna(t_row.get("Primary_Role")) else "Fighter"
-            main_pro_lane = str(t_row["Main_Pro_Lane"]) if pd.notna(t_row.get("Main_Pro_Lane")) else "Unpicked"
-            presence_col = (
-                "Presence_Rate"
-                if pd.notna(t_row.get("Presence_Rate"))
-                else ("Annual_Presence" if pd.notna(t_row.get("Annual_Presence")) else None)
-            )
-            if presence_col is not None:
-                presence_rate = round(float(t_row[presence_col]) * 100, 1)
-            if pd.notna(t_row.get("Pick_Rate")):
-                pick_rate = round(float(t_row["Pick_Rate"]) * 100, 1)
-            if pd.notna(t_row.get("Ban_Rate")):
-                ban_rate = round(float(t_row["Ban_Rate"]) * 100, 1)
-            if pd.notna(t_row.get("Win_Rate")):
-                win_rate = round(float(t_row["Win_Rate"]) * 100, 1)
-            if pd.notna(t_row.get("Total_Picks")):
-                total_picks = int(t_row["Total_Picks"])
-            if pd.notna(t_row.get("Total_Bans")):
-                total_bans = int(t_row["Total_Bans"])
-
-            if main_pro_lane == "Unpicked":
-                lane = role_fallback.get(role, "DS_Lane")
-            else:
-                active_lanes = [main_pro_lane]
-                for lname, col in lane_cols:
-                    if lname != main_pro_lane and pd.notna(t_row.get(col)) and float(t_row[col]) >= 0.15:
-                        active_lanes.append(lname)
-                lane = ", ".join(active_lanes)
-        elif summary_df is not None and lookup_name in summary_df.index:
-            row = summary_df.loc[lookup_name]
-            if isinstance(row, pd.DataFrame):
-                row = row.iloc[0]
-            role = normalize_role(str(row["primary_role"])) if pd.notna(row.get("primary_role")) else "Fighter"
-            tier = str(row["meta_tier_2026"]) if pd.notna(row.get("meta_tier_2026")) else "C"
-            lane = role_fallback.get(role, "DS_Lane")
-            main_pro_lane = lane
-            if pd.notna(row.get("pro_win_rate_2026")):
-                win_rate = round(float(row["pro_win_rate_2026"]), 1)
-            if pd.notna(row.get("pro_pick_rate_2026")):
-                pick_rate = round(float(row["pro_pick_rate_2026"]), 1)
-            if pd.notna(row.get("pro_ban_rate_2026")):
-                ban_rate = round(float(row["pro_ban_rate_2026"]), 1)
-            presence_rate = round(pick_rate + ban_rate, 1)
-
-            if draft_stats_df is not None and lookup_name in draft_stats_df.index:
-                d_row = draft_stats_df.loc[lookup_name]
-                if isinstance(d_row, pd.DataFrame):
-                    d_row = d_row.iloc[0]
-                if pd.notna(d_row.get("picks")):
-                    total_picks = int(d_row["picks"])
-                b1 = int(d_row["bans_phase1"]) if pd.notna(d_row.get("bans_phase1")) else 0
-                b2 = int(d_row["bans_phase2"]) if pd.notna(d_row.get("bans_phase2")) else 0
-                total_bans = b1 + b2
-                if pd.notna(d_row.get("main_pro_lane")) and str(d_row["main_pro_lane"]) != "Unpicked":
-                    main_pro_lane = str(d_row["main_pro_lane"])
-                    lane_totals = [float(d_row[col]) if pd.notna(d_row.get(col)) else 0.0 for _, col in draft_lane_cols]
-                    sum_lanes = sum(lane_totals)
-                    active_lanes = [main_pro_lane]
-                    if sum_lanes > 0:
-                        for (lname, _), val in zip(draft_lane_cols, lane_totals):
-                            if lname != main_pro_lane and (val / sum_lanes) >= 0.15:
-                                active_lanes.append(lname)
-                    lane = ", ".join(active_lanes)
-
-        if name in tier_overrides:
-            tier = tier_overrides[name]
-        elif lookup_name in tier_overrides:
-            tier = tier_overrides[lookup_name]
-
-        tier_reason = tier_reasons.get(name) or tier_reasons.get(lookup_name) or ""
-
-        img_url = (
-            images_dict.get(name)
-            or images_dict.get(legacy_to_canonical.get(name, ""))
-            or images_dict.get(canonical_to_legacy.get(name, ""))
-        )
-        hero_details_cache.append(
-            {
-                "id": i,
-                "name": name,
-                "role": role,
-                "lane": lane,
-                "main_pro_lane": main_pro_lane,
-                "tier": tier,
-                "rank": rank,
-                "presence_rate": presence_rate,
-                "win_rate": win_rate,
-                "pick_rate": pick_rate,
-                "ban_rate": ban_rate,
-                "total_picks": total_picks,
-                "total_bans": total_bans,
-                "tier_reason": tier_reason,
-                "image_url": img_url,
-            }
-        )
-
-    # Assign fallback 1..N presence ranks when exports CSV is absent (e.g. inside Docker container)
-    if hero_details_cache and all(h["rank"] == 999 for h in hero_details_cache):
-        sorted_by_presence = sorted(
-            hero_details_cache,
-            key=lambda h: (-h["presence_rate"], -h["pick_rate"], h["name"]),
-        )
-        for idx, h_entry in enumerate(sorted_by_presence, start=1):
-            h_entry["rank"] = idx
-except Exception:
-    logger.exception("Failed to initialize hero_details_cache; falling back to default catalog")
-    hero_details_cache = [
-        {"id": i, "name": name, "role": "Fighter", "lane": "DS_Lane", "tier": "A"}
-        for i, name in enumerate(predictor.hero_names)
-    ]
+hero_details_cache = build_hero_details(predictor.hero_names)
 
 
 _PUBLIC_HERO_KEYS = ("id", "name", "role", "lane", "main_pro_lane", "tier", "image_url")
@@ -559,80 +178,6 @@ def get_user_db() -> UserDatabase:
             _user_db = UserDatabase(target_path)
             _user_db.ensure_schema()
         return _user_db
-
-
-def _is_trusted_proxy(host: str | None) -> bool:
-    if not host:
-        return False
-    raw = host.strip().lower()
-    trusted = getattr(config, "trusted_proxies", ("loopback",))
-    if raw == "localhost":
-        return "loopback" in trusted or "localhost" in trusted or "127.0.0.1" in trusted
-    try:
-        ip = ipaddress.ip_address(raw)
-    except ValueError:
-        return False
-    for rule in trusted:
-        if rule == "loopback" and ip.is_loopback:
-            return True
-        if rule == "private" and (ip.is_loopback or ip.is_private):
-            return True
-        try:
-            if "/" in rule:
-                if ip in ipaddress.ip_network(rule, strict=False):
-                    return True
-            elif ip == ipaddress.ip_address(rule):
-                return True
-        except ValueError:
-            continue
-    return False
-
-
-def _parse_valid_ip(raw: str) -> str | None:
-    candidate = raw.strip()
-    if not candidate:
-        return None
-    try:
-        return str(ipaddress.ip_address(candidate))
-    except ValueError:
-        return None
-
-
-def _client_ip(request: Request) -> str:
-    peer = request.client.host if request.client else ""
-    if _is_trusted_proxy(peer):
-        cf_ip = request.headers.get("cf-connecting-ip", "").strip()
-        if cf_ip:
-            valid_cf = _parse_valid_ip(cf_ip.split(",")[0])
-            if valid_cf:
-                return valid_cf
-        xff = request.headers.get("x-forwarded-for", "").strip()
-        if xff:
-            parts = [p.strip() for p in xff.split(",") if p.strip()]
-            for candidate in reversed(parts):
-                valid_ip = _parse_valid_ip(candidate)
-                if valid_ip and not _is_trusted_proxy(valid_ip):
-                    return valid_ip
-            for candidate in reversed(parts):
-                valid_ip = _parse_valid_ip(candidate)
-                if valid_ip:
-                    return valid_ip
-    return peer or "unknown"
-
-
-def _is_https_request(request: Request) -> bool:
-    if request.url.scheme == "https":
-        return True
-    peer = request.client.host if request.client else ""
-    if _is_trusted_proxy(peer):
-        proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
-        if proto == "https":
-            return True
-    if config.is_production:
-        host = (request.url.hostname or request.headers.get("host", "")).split(":")[0].strip().lower()
-        if host and host not in {"127.0.0.1", "localhost", "testserver"}:
-            return True
-    return False
 
 
 def _set_session_cookie(response: Response, request: Request, token: str) -> None:
