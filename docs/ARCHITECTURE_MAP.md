@@ -103,7 +103,7 @@ ROV/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from src/backend/schemas.py via `npm run gen:api` (do not edit)
 │   │   │   └── billing.ts, team.ts, ranked.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
-│   │   ├── hooks/                   # useDraft (board state, /predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardShortcuts (board keyboard shortcuts), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics)
+│   │   ├── hooks/                   # useDraft (board state, /predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics)
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
@@ -115,15 +115,22 @@ ROV/
 │   │   │   ├── appStorage.ts        # Guest/account draft storage, announcement state, OAuth error copy & auth sync
 │   │   │   ├── storage.ts           # browserStorage: the only allowed localStorage access (oxlint enforced)
 │   │   │   ├── emptyDefaults.ts     # Frozen EMPTY_LIST / EMPTY_RECORD for optional prop defaults (oxlint no-object-type-as-default-prop)
-│   │   │   ├── scrimStats.ts        # Scrim analytics core (W/L, side, CI, Bayesian hero rates, EWMA form)
-│   │   │   ├── scrimAdvancedStats.ts # Lane pools, draft slots, flex, comps, period diff (mirrored by src/backend/sample_analytics_advanced.py and sample_analytics_period.py)
+│   │   │   ├── scrimStats.ts        # Scrim analytics for one team (W/L, side, CI, Bayesian hero rates, EWMA form); re-exports the three modules below
+│   │   │   ├── scrimStatsTypes.ts   # Result types of the scrim analytics
+│   │   │   ├── scrimStatsMath.ts    # Intervals, tests, Bradley-Terry and the per-hero accumulators
+│   │   │   ├── scrimAllTeamsStats.ts # Scrim analytics over every team
+│   │   │   ├── scrimAdvancedStats.ts # Lane pools, draft slots, flex, comps (mirrored by src/backend/sample_analytics_advanced.py); re-exports the four modules below
+│   │   │   ├── scrimAdvancedTypes.ts # Result types of the advanced scrim analytics
+│   │   │   ├── scrimPerspectives.ts # One team's side of each game: lanes, draft slots, comp archetype
+│   │   │   ├── scrimPeriodDiff.ts   # Period-over-period diff (mirrored by src/backend/sample_analytics_period.py)
+│   │   │   ├── scrimScoutingReport.ts # Markdown scouting report and comp archetype labels
 │   │   │   ├── scrimInsights.ts     # Rule-based strength/weakness cards for /analytics
 │   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync; heroPools.test.ts and gameLanes.test.ts are in api/)
 │   │   │   ├── telemetry.ts         # Client ID persistence, device detection & batched /telemetry/event emitter
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards & printable scouting report
 │   │   └── components/
-│   │       ├── DraftBoardView.tsx   # Main broadcast-style draft board state/controller (composes header, modals, workspace, mobile nav)
+│   │       ├── DraftBoardView.tsx   # Main broadcast-style draft board (composes header, modals, workspace, mobile nav); state lives in hooks/useDraftBoardTurn.ts and useDraftBoardSeries.ts
 │   │       ├── DraftBoardHeader.tsx # Series/history/share toolbar, Global Ban conflict CTA & result button
 │   │       ├── DraftBoardModals.tsx # Lazy modal aggregator, loaded after the board and mounted while a dialog is open (hasOpenDialog): confirm, history, share, finish, Global Ban, pools, new series, pick lane, hero picker
 │   │       ├── DraftBoardWorkspace.tsx # Backdrop + main board: matchup bar, alerts, team columns, hero grid & Game Plan
@@ -136,8 +143,8 @@ ROV/
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
 │   │       ├── RankedCardInspect.tsx # Ranked card inspector modal (reasons, matchup lines, hide/upgrade)
 │   │       ├── rankedReasons.ts     # Ranked recommendation reason copy shared by the board and inspector
-│   │       ├── ScrimDashboardView.tsx # /analytics shell: filters, sample/personal data, advanced switch, insights
-│   │       ├── scrim/               # /analytics results: ScrimDashboardResults, ScrimAllTeamsResults, ScrimTeamResults, ScrimTeamOverview, ScrimDashboardCards, ScrimAdvancedCards (lane pools, flex, blind/counter slots; re-exports the rest), ScrimCardShell, ScrimCompositionCards, ScrimPeriodDiffCard, scrimCardFormat, ScoutingReportModal, ScrimShareModal, ScrimSeriesPicker (multi-match filter), scrimFilters (saved filter defaults & parsing)
+│   │       ├── ScrimDashboardView.tsx # /analytics shell: filter bar, advanced switch, results; state lives in scrim/useScrimDashboard.ts
+│   │       ├── scrim/               # /analytics state hook (useScrimDashboard: filters, data loading, derived statistics) and results: ScrimDashboardResults, ScrimAllTeamsResults, ScrimTeamResults, ScrimTeamOverview, ScrimDashboardCards, ScrimAdvancedCards (lane pools, flex, blind/counter slots; re-exports the rest), ScrimCardShell, ScrimCompositionCards, ScrimPeriodDiffCard, scrimCardFormat, ScoutingReportModal, ScrimShareModal, ScrimSeriesPicker (multi-match filter), scrimFilters (saved filter defaults & parsing)
 │   │       ├── AdminDashboardView.tsx # Full-screen owner analytics dashboard shell (state, toolbar, composer)
 │   │       ├── admin/               # Owner dashboard panels: AdminKpiCards, AdminBillingPanel, AdminFeedbackInbox, AdminUsersTable, AdminAnalyticsPanel, AdminFooterPanels, AdminHistoryLog, AdminGrowthSection, adminFormat
 │   │       ├── history/             # Draft history modal parts: DraftHistoryPersonalList, DraftHistoryTeamList, DraftHistoryTrash, DraftHistoryExportPicker, DraftHistoryOverlays, DraftHistoryFooter, DraftHistoryPreviews
@@ -192,9 +199,17 @@ ROV/
 │   │   │   ├── telemetry.py             # Admin feedback list, visits, site events, predict telemetry
 │   │   │   ├── admin_stats.py           # Owner dashboard statistics and analytics
 │   │   │   └── admin_reports.py         # Growth report, per-user usage, users report
-│   │   ├── schemas.py               # Pydantic V2 request/response schemas (source of src/frontend/src/api/generated.ts)
+│   │   ├── api_security.py          # Client address, HTTPS and origin checks, body size limit, security headers middleware (re-exported by api.py)
+│   │   ├── hero_catalog.py          # build_hero_details: hero roles, lanes, tiers and pro rates served by /heroes
+│   │   ├── schemas.py               # Pydantic V2 schemas: draft, ranked, auth; re-exports the schemas_*.py modules (source of src/frontend/src/api/generated.ts)
+│   │   ├── schemas_common.py        # Shared field types: hero names, bounded numbers, lane assignments
+│   │   ├── schemas_combat.py        # Combat lab and synced build models
+│   │   ├── schemas_history.py       # Draft session, saved games, restore and practice history models
+│   │   ├── schemas_admin.py         # Owner dashboard, telemetry, survey, feedback and inbox models
+│   │   ├── schemas_game_plan.py     # Game plan, game lanes and coach brief models
 │   │   ├── billing.py               # PromptPay pass prices (Pro/Duo/Business), checkout & order confirmation
-│   │   ├── analytics.py             # Owner analytics engine (BG/NBD, Markov, Kaplan-Meier, Wilson/Katz)
+│   │   ├── analytics.py             # Owner analytics report (build_statistical_analytics) and owner exclusion
+│   │   ├── analytics_stats.py       # Its statistical methods (BG/NBD, Markov, Kaplan-Meier, Wilson/Katz)
 │   │   ├── sample_analytics.py      # Server-side /analytics sample-mode entry (get_sample_analytics; Python twin of scrimStats/scrimAdvancedStats; tests/test_scrim_parity.py)
 │   │   ├── sample_analytics_core.py # Sample datasets, loaders, stat helpers, core and all-teams scrim stats (twin of scrimStats.ts)
 │   │   ├── sample_analytics_advanced.py # Comp archetypes, perspectives, advanced stats (twin of scrimAdvancedStats.ts)
@@ -206,12 +221,19 @@ ROV/
 │   │   ├── predictor_matrix.py      # Predictor mixin: full pick/ban recommendation matrix (predict_matrix)
 │   │   ├── search/draft_mcts.py     # DRAFT_STEPS, ModelInput/encode_batch/run_model, DraftMinimaxSearch lookahead
 │   │   ├── ranked_assistant.py      # Ranked Pick Assistant scoring
-│   │   ├── game_plan.py             # Post-draft Game Plan & Coach Brief
+│   │   ├── game_plan.py             # Post-draft Game Plan & Coach Brief (build_game_plan, generate_coach_brief)
+│   │   ├── game_plan_facts.py       # Hero facts: macro knowledge tables, macro scores, catalog traits
+│   │   ├── game_plan_macro.py       # Early, mid and late game macro calls
 │   │   ├── league_utils.py          # League code helpers
-│   │   ├── combat_calculator.py     # CombatEngine: stat builder (level+items+T3 arcana+enchantments), skill damage w/ mitigation, duel & rune advice; re-exports the modules below
+│   │   ├── combat_calculator.py     # CombatEngine: stat builder (level+items+T3 arcana+enchantments) and duel; composes the two mixins and re-exports the modules below
+│   │   ├── combat_build.py          # Build dataclass
+│   │   ├── combat_skill_damage.py   # CombatEngine mixin: skill, basic attack, proc and burst damage
+│   │   ├── combat_runes.py          # CombatEngine mixin: arcana advice for a lane matchup
 │   │   ├── combat_data.py           # Combat constants, stat/arcana/enchantment tables, mitigation/pierce/kite helpers
 │   │   ├── combat_sim_setup.py      # Duel sim setup: keywords, live damage, heal/shield, side state, attack timing
-│   │   ├── combat_sim.py            # Duel sim loop: damage, timers, skill and on-hit effects, simulate_duel
+│   │   ├── combat_sim.py            # Duel sim loop: per-tick timers, simulate_duel
+│   │   ├── combat_sim_damage.py     # Duel sim: damage dealt and taken, effect heals and shields
+│   │   ├── combat_sim_effects.py    # Duel sim: hero skill effects and on-hit effects
 │   │   └── skill_mechanics.py       # 130-hero/534-skill mechanics extractor, curated skill effects & passives
 │   └── ml/                          # OFFLINE only (never on the VM or in the image)
 │       ├── train_sota_model.py      # SOTA training entry point (CLI args, main); re-exports the public names of the three modules below
