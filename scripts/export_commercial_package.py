@@ -8,6 +8,7 @@ pro games (RPL, AOG, GCS, APL, AIC) featuring:
   4. Role-Aware Direct In-Lane 1v1 Counter Matchups & Kit Mechanism Grounding
 """
 
+import csv
 import json
 import math
 import zipfile
@@ -1612,6 +1613,34 @@ def inject_excel_formulas_and_watermark(wb: openpyxl.Workbook):
     wb.properties.subject = "Tier-1 Pro Match Analytics, Synergy/Counter Matrix, and Lane Stats"
 
 
+def sync_summary_meta_tiers(df_heroes: pd.DataFrame) -> int:
+    """Keep meta_tier_2026 in data/heroes_130_summary.csv aligned with Tier_2026 so production matches local."""
+    summary_path = DATA_DIR / "heroes_130_summary.csv"
+    if not summary_path.exists():
+        return 0
+    tier_map = dict(zip(df_heroes["Hero"], df_heroes["Tier_2026"], strict=False))
+    with open(summary_path, encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        fieldnames = reader.fieldnames
+        if not fieldnames or "name" not in fieldnames or "meta_tier_2026" not in fieldnames:
+            return 0
+        rows = list(reader)
+
+    updated = 0
+    for row in rows:
+        new_tier = tier_map.get(row["name"])
+        if new_tier is not None and row["meta_tier_2026"] != str(new_tier):
+            row["meta_tier_2026"] = str(new_tier)
+            updated += 1
+
+    if updated:
+        with open(summary_path, "w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+    return updated
+
+
 def write_excel_workbook(
     excel_path: Path,
     df_summary: pd.DataFrame,
@@ -1718,6 +1747,8 @@ def main():
     df_counters.to_csv(CSV_DIR / "counter_matchups_2026.csv", index=False, encoding="utf-8-sig")
     df_lane_counters.to_csv(CSV_DIR / "direct_lane_counters_2026.csv", index=False, encoding="utf-8-sig")
     print(f"Saved 6 raw CSV files to: {CSV_DIR}")
+    synced_tiers = sync_summary_meta_tiers(df_heroes)
+    print(f"Synced meta_tier_2026 in data/heroes_130_summary.csv ({synced_tiers} heroes updated)")
 
     # Save formatted Excel master workbook (handle Windows file lock if open in Excel)
     excel_path = PACKAGE_DIR / "RoV_Pro_Draft_Master_2026.xlsx"
