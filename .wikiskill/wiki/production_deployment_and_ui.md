@@ -11,8 +11,8 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
   - `deploy-caddy-1`: TLS reverse proxy with security headers.
   - `rov-cloudflared`: Cloudflare Tunnel ingress.
 - **Production vs Dev Feature Scope**:
-  - Production (`VITE_DRAFT_ONLY=true`) serves the Draft Board, Draft vs AI (`/practice`), Ranked Pick Assistant (`/rank`), Scrim Analytics (`/analytics`), billing (`/plans`), profile, inbox, and the owner dashboard (`/admin`). The deployment ledger records the running commit and its verification.
-  - **Dev-Only Exclusions**: `TierListView.tsx`, `MetaLab.tsx`, and `CombatLab.tsx` (`/combat/*`) stay hidden in production builds.
+  - Production (`VITE_DRAFT_ONLY=true`) serves the Draft Board, Draft vs AI (`/practice`), Ranked Pick Assistant (`/rank`), Tier List (`/tier-list`, added 2026-12-14 and not deployed yet), Scrim Analytics (`/analytics`), billing (`/plans`), profile, inbox, and the owner dashboard (`/admin`). The deployment ledger records the running commit and its verification.
+  - **Dev-Only Exclusions**: `MetaLab.tsx` and `CombatLab.tsx` (`/combat/*`) stay hidden in production builds.
 - **SQLite Persistence (`deploy_rov_db_data` -> `/app/db/rov_app.db`)**:
   - **NEVER** delete, truncate, or overwrite `deploy_rov_db_data` or `deploy/.env`.
   - Always create an online SQLite backup inside the volume before any schema migration (e.g., when `user_practice_histories` was added on `2026-11-21`).
@@ -34,7 +34,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
    - **Phone (`< 768px`)**: Uses `<HeroPickerModal mobileSheet />` bottom-sheet popup without forcing tab switches.
 2. **Draft Turn Timer (`useDraftTimer.ts`, `ScoreBar.tsx`)**:
    - Official RoV turn presets (`0:40`, `0:60`; `3s` test preset hidden off localhost), optional sound cues & auto-lock.
-   - **Auto-Stop Lifecycle**: Never persists `enabled: true` across reloads (`localStorage` saves only `preset`, `soundEnabled`, `autoLock`), hides controls and turns `enabled = false` when `currentStep === null` (`18/18 COMPLETE`), on draft reset, or on game/series transition (`FinishGameModal`).
+   - **Auto-Stop Lifecycle**: `localStorage` saves only `preset`, `soundEnabled`, `autoLock`. A running clock is kept in `sessionStorage` when the board closes (another tab of the app, another page or a reload) and continues from the same second on the same turn and game; it stands still meanwhile. The timer hides controls and turns `enabled = false` when `currentStep === null` (`18/18 COMPLETE`), on draft reset, or on game/series transition (`FinishGameModal`).
 3. **Draft vs AI (`PracticeDraftView.tsx`, post-match `PracticeReview.tsx`, `practiceHistory.ts`)**:
    - **Mobile Sub-Header (`< 640px`)**: Fits in a single `39px` row (`BoX <select>`, `G1/7`, `BLUE/RED`, icon-first `>= 28px` buttons) with zero horizontal overflow.
    - **Visual Icon Distinction**: `"เริ่มรอบใหม่"` (new series) uses solid gold `PlusCircle`; current-game `RESET` uses red `RotateCcw`.
@@ -118,6 +118,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
 - **Public SEO pages (`/meta`, `/counter/{slug}`, `/sitemap.xml`; not deployed yet):**
   - `src/backend/routes/seo.py` serves them, `src/backend/seo_data.py` computes the facts and `src/backend/seo_pages.py` writes the HTML. FastAPI renders them once per process from files already on the VM (no new sparse-checkout path) and sends `Cache-Control: public, max-age=3600`. `sw.js` must keep `/meta` and `/counter` network-only, or the app shell replaces them.
   - Matchups are ranked by real results in `matches_training.json`, not the model's counter table, which puts heroes with a losing record on top. A pairing needs 10 games and a winning record. A page needs 5 opponents with 10 games each to be indexable; the others carry `noindex` and stay out of the sitemap.
+  - The app has its own Tier List tab (`/tier-list`, `TierListView.tsx`, `HeroCounterModal.tsx`). It groups the tiers from `GET /heroes` and reads one hero at a time from `GET /heroes/{hero}/counters`, which returns the facts of that hero's public page. `_audit_tier_list` fails when the tab and `/meta` disagree.
   - `/meta` shows tiers only. The public API does not send pick, ban and win rates, so do not publish the full rate table without the owner's decision.
 
 ---
@@ -184,7 +185,7 @@ None — all previous hotfixes over `4dbc614` were reconciled into `main` during
 
 These features exist in the local workspace (`main`) and remain **excluded** from `minidraft.app` while `VITE_DRAFT_ONLY=true`:
 
-- **Meta Tier List, MetaLab & Combat Lab (`TierListView.tsx`, `MetaLab.tsx`, `CombatLab.tsx`):** Hidden in production while `VITE_DRAFT_ONLY=true`.
+- **MetaLab & Combat Lab (`MetaLab.tsx`, `CombatLab.tsx`):** Hidden in production while `VITE_DRAFT_ONLY=true`.
 - **Ranked 10-Ban Mode (`docs/archive/ranked_10_ban_mode/`):** Archived patch; not active in main Draft Board.
 
 ### VM Specs, Cost & Read-Only Diagnostic Commands

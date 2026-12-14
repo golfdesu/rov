@@ -278,6 +278,16 @@ export function MobileNavDrawer<T extends string>({
                   <LogIn className="h-3.5 w-3.5 shrink-0" />
                   <span><StableButtonLabel message="เข้าสู่ระบบ / สมัครสมาชิก" /></span>
                 </button>
+                {sandboxBilling && onOpenPlans && (
+                  <button
+                    type="button"
+                    onClick={() => requestClose(onOpenPlans)}
+                    className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 border border-line-strong bg-panel-2 px-3 py-1.5 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
+                  >
+                    <Crown className="h-3.5 w-3.5 shrink-0 text-gold" />
+                    <span><StableButtonLabel message="ดูแพ็กเกจ" /></span>
+                  </button>
+                )}
               </div>
             )}
           </div>

@@ -29,6 +29,9 @@ const RankAssistantView = lazy(() =>
 const ProfileView = lazy(() =>
   import("./components/ProfileView").then((m) => ({ default: m.ProfileView })),
 );
+const TierListView = lazy(() =>
+  import("./components/TierListView").then((m) => ({ default: m.TierListView })),
+);
 const ScrimDashboardView = lazy(() =>
   import("./components/ScrimDashboardView").then((m) => ({ default: m.ScrimDashboardView })),
 );
@@ -164,6 +167,8 @@ export function Workspace({
           ? "วิเคราะห์ซ้อมทีม"
           : tab === "admin"
             ? "สถิติระบบ"
+            : tab === "tier-list"
+            ? "Tier List"
             : TABS.find((item) => item.key === tab)?.label ?? "กระดานดราฟต์",
   );
 
@@ -392,6 +397,8 @@ export function Workspace({
             key={scope}
             scope={scope}
           />
+        ) : tab === "tier-list" ? (
+          <TierListView heroes={draft.heroes} heroMap={draft.heroMap} isLoading={draft.isHeroesLoading} unavailable={draft.heroesFallback} />
         ) : tab === "rank" && RankAssistantView ? (
           <RankAssistantView
             key={scope}

@@ -236,3 +236,28 @@ def test_reworked_heroes_exclude_pre_rework_games():
 
 def test_hero_reworks_matches_ml_source():
     assert {name: cutoff.isoformat() for name, cutoff in HERO_REWORKS.items()} == ML_HERO_REWORKS
+
+
+def test_hero_counters_match_the_public_page():
+    """The Tier List inside the app shows the same facts as /counter/{slug}."""
+    data = seo._data()
+    for name in predictor.hero_names:
+        response = client.get(f"/heroes/{name}/counters")
+        assert response.status_code == 200, name
+        assert response.headers["cache-control"] == "public, max-age=3600"
+        body, facts = response.json(), data.heroes[name]
+        assert (body["hero"], body["tier"], body["lanes"]) == (name, facts.tier, list(facts.lanes))
+        assert body["win_pct"] == facts.win_pct and body["picks"] == facts.picks
+        for key in ("counters", "strong_against", "allies"):
+            assert [(row["hero"], row["wins"], row["games"]) for row in body[key]] == [
+                (row.hero, row.wins, row.games) for row in getattr(facts, key)
+            ]
+        for key in ("items_against", "items_for"):
+            assert [(tip["item"], tip["reason"], tuple(tip["heroes"])) for tip in body[key]] == [
+                (tip.item, tip.reason, tip.heroes) for tip in getattr(facts, key)
+            ]
+        html = client.get(f"/counter/{facts.slug}").text
+        shown = re.findall(r"<td[^>]*>(ได้เปรียบ|เสียเปรียบ|สูสี)</td>", html)
+        words = {"ahead": "ได้เปรียบ", "behind": "เสียเปรียบ", "even": "สูสี"}
+        assert shown == [words[verdict] for duel in body["duels"] for verdict in duel["verdicts"]]
+    assert client.get("/heroes/not-a-hero/counters").status_code == 404

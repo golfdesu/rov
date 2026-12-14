@@ -123,6 +123,40 @@ function saveTimerPrefs(prefs: TimerPrefs): void {
   }
 }
 
+// A running clock survives leaving the board, for another tab of the app or another page, and continues from
+// the same second. sessionStorage keeps it to this browser tab, and it is read once.
+const LEFT_CLOCK_STORAGE_KEY = "minidraft_left_clock_v1";
+
+interface LeftClock {
+  game: string;
+  step: number;
+  secondsLeft: number;
+  paused: boolean;
+}
+
+function readLeftClock(game: string, step: number): LeftClock | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(LEFT_CLOCK_STORAGE_KEY) ?? "null") as Partial<LeftClock> | null;
+    if (saved?.game !== game || saved.step !== step) return null;
+    const { secondsLeft } = saved;
+    if (typeof secondsLeft !== "number" || !Number.isInteger(secondsLeft) || secondsLeft < 0 || secondsLeft > 60) {
+      return null;
+    }
+    return { game, step, secondsLeft, paused: saved.paused === true };
+  } catch {
+    return null;
+  }
+}
+
+function writeLeftClock(clock: LeftClock | null): void {
+  try {
+    if (clock) sessionStorage.setItem(LEFT_CLOCK_STORAGE_KEY, JSON.stringify(clock));
+    else sessionStorage.removeItem(LEFT_CLOCK_STORAGE_KEY);
+  } catch {
+    // Without storage the clock starts again from the menu.
+  }
+}
+
 export function getDurationForStep(preset: TimerPresetId, step: DraftStep | null): number {
   if (!step) return 0;
   if (preset === "3s") return 3;
@@ -181,7 +215,8 @@ export function useDraftTimer({
   fallbackHero,
   onExpireAutoLock,
 }: UseDraftTimerOptions) {
-  const [prefs, setPrefs] = useState<TimerPrefs>(loadTimerPrefs);
+  const [leftClock] = useState(() => readLeftClock(resetSignal, currentStepIndex));
+  const [prefs, setPrefs] = useState<TimerPrefs>(() => ({ ...loadTimerPrefs(), enabled: leftClock !== null }));
   const [manualNonce, setManualNonce] = useState(0);
   const [activeResetSig, setActiveResetSig] = useState(resetSignal);
 
@@ -208,8 +243,8 @@ export function useDraftTimer({
 
   const [clock, setClock] = useState<{ sig: string; paused: boolean; secondsLeft: number }>(() => ({
     sig: stepSignature,
-    paused: false,
-    secondsLeft: totalSeconds,
+    paused: leftClock?.paused ?? false,
+    secondsLeft: leftClock?.secondsLeft ?? totalSeconds,
   }));
 
   // Reset display & clear stale Pause state immediately on turn-group/preset/manual reset changes
@@ -221,8 +256,9 @@ export function useDraftTimer({
     });
   }
 
-  const remainingRef = useRef<number>(totalSeconds);
-  const lastSoundSecRef = useRef<number | null>(null);
+  const remainingRef = useRef<number>(clock.secondsLeft);
+  const clockRunRef = useRef(`${stepSignature}:${totalSeconds}:${prefs.enabled}`);
+  const lastSoundSecRef = useRef<number | null>(leftClock?.secondsLeft ?? null);
   const expiredLockedStepRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -230,24 +266,63 @@ export function useDraftTimer({
   }, [prefs]);
 
   useEffect(() => {
+    const run = `${stepSignature}:${totalSeconds}:${prefs.enabled}`;
+    if (clockRunRef.current === run) return; // first render: keep the restored seconds
+    clockRunRef.current = run;
     remainingRef.current = totalSeconds;
     lastSoundSecRef.current = null;
     expiredLockedStepRef.current = null;
   }, [stepSignature, totalSeconds, prefs.enabled]);
 
+  const runningClock: LeftClock | null = prefs.enabled && currentStep
+    ? { game: resetSignal, step: currentStepIndex, secondsLeft: clock.secondsLeft, paused: clock.paused }
+    : null;
+  const runningClockRef = useRef(runningClock);
+  useEffect(() => {
+    runningClockRef.current = runningClock;
+  });
+
+  useEffect(() => {
+    const save = () => writeLeftClock(runningClockRef.current);
+    const forget = () => writeLeftClock(null);
+    forget();
+    window.addEventListener("pagehide", save);
+    window.addEventListener("pageshow", forget);
+    return () => {
+      save();
+      window.removeEventListener("pagehide", save);
+      window.removeEventListener("pageshow", forget);
+    };
+  }, []);
+
   // Tick loop anchored to wall-clock deadline (resists background-tab timer throttling)
   useEffect(() => {
     if (!prefs.enabled || clock.paused || suspended || !currentStep || totalSeconds <= 0) return;
-    const startRemaining = Math.max(0, remainingRef.current);
-    if (startRemaining === 0) return;
+    if (remainingRef.current <= 0) return;
 
-    const deadline = Date.now() + startRemaining * 1000;
-    const id = window.setInterval(() => {
-      const next = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      remainingRef.current = next;
-      setClock((prev) => (prev.secondsLeft === next ? prev : { ...prev, secondsLeft: next }));
-    }, 200);
-    return () => window.clearInterval(id);
+    let id = 0;
+    const stop = () => window.clearInterval(id);
+    const start = () => {
+      stop();
+      const deadline = Date.now() + remainingRef.current * 1000;
+      id = window.setInterval(() => {
+        const next = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        remainingRef.current = next;
+        setClock((prev) => (prev.secondsLeft === next ? prev : { ...prev, secondsLeft: next }));
+      }, 200);
+    };
+    // The Back button can bring this page back as it was: hold the clock while it is away.
+    const resume = (event: PageTransitionEvent) => {
+      if (event.persisted) start();
+    };
+    start();
+    window.addEventListener("pagehide", stop);
+    window.addEventListener("pageshow", resume);
+    return () => {
+      stop();
+      window.removeEventListener("pagehide", stop);
+      window.removeEventListener("pageshow", resume);
+    };
   }, [prefs.enabled, clock.paused, suspended, stepSignature, currentStep, totalSeconds]);
 
   // Countdown audio cues (5..1 gentle tick, 0 double chime)

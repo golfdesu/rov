@@ -8,6 +8,7 @@ import json
 from collections.abc import Iterable
 from datetime import date
 from html import escape as _e
+from typing import Literal
 from urllib.parse import quote
 
 from src.backend.seo_data import LANES, MIN_GAMES, TIERS, HeroFacts, ItemTip, Pairing, SeoData
@@ -154,12 +155,16 @@ def _pairings(data: SeoData, rows: list[Pairing], empty: str) -> str:
     return f'<ol class="rows">{"".join(items)}</ol>'
 
 
+def duel_verdict(margin: float) -> Literal["ahead", "even", "behind"]:
+    return "ahead" if margin >= _EDGE else "behind" if margin <= -_EDGE else "even"
+
+
 def _verdict(margin: float) -> str:
-    if margin >= _EDGE:
-        return '<td class="good">ได้เปรียบ</td>'
-    if margin <= -_EDGE:
-        return '<td class="bad">เสียเปรียบ</td>'
-    return "<td>สูสี</td>"
+    return {
+        "ahead": '<td class="good">ได้เปรียบ</td>',
+        "behind": '<td class="bad">เสียเปรียบ</td>',
+        "even": "<td>สูสี</td>",
+    }[duel_verdict(margin)]
 
 
 def _duels(data: SeoData, hero: HeroFacts) -> str:

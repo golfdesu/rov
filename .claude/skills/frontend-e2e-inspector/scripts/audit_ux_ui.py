@@ -1810,6 +1810,182 @@ def _audit_seo_pages(browser, base_url: str) -> None:
             assert 'id="root"' in shell, "a public page replaced the cached app shell"
 
 
+def _clock_seconds(text: str) -> int:
+    minutes, seconds = text.split(":")
+    return int(minutes) * 60 + int(seconds)
+
+
+def _audit_tier_list(browser, base_url: str) -> None:
+    """The Tier List is a tab of the app, it matches the public pages, and guests can reach the plans."""
+    print("[Tier List] Auditing the Tier List tab, the draft clock and the plans button...")
+    from src.backend.api import get_user_db
+
+    get_user_db().register_user("links_user", "audit-password")
+    for w, h in [(375, 667), (1024, 768), (1280, 800)]:
+        for language, plans, board in (("th", "ดูแพ็กเกจ", "กระดานดราฟต์"), ("en", "See plans", "Draft Board")):
+            with browser.new_context(viewport={"width": w, "height": h}, service_workers="block") as context:
+                context.add_init_script(f"localStorage.setItem('minidraft_language', '{language}');")
+                page = context.new_page()
+                errors: list[str] = []
+                page.on("pageerror", lambda exc, errors=errors: errors.append(str(exc)))
+                page.route(f"{base_url}/inbox*", lambda route: route.abort())
+                where = f"{language} {w}x{h}"
+                shots = os.environ.get("ROV_AUDIT_SHOTS")
+
+                # The sign-in page links to the public copy, which search engines can read.
+                page.goto(base_url, wait_until="networkidle")
+                expect(page.get_by_role("link", name="Tier List", exact=True)).to_have_attribute("href", "/meta")
+                overflow_x, undersized = _audit_viewport_metrics(page)
+                assert not overflow_x and not undersized, f"sign-in page at {where}: {undersized}"
+                public = page.request.get(f"{base_url}/meta").text()
+
+                page.evaluate(  # A guest with one ban on the board
+                    """() => {
+                        localStorage.setItem('minidraft_guest_entered_v1', '1');
+                        localStorage.setItem('rov_draft_session_v1:guest', JSON.stringify({
+                            stepIndex: 1, blueBans: ['Gildur'], redBans: [], bluePicks: [], redPicks: [],
+                            history: [{ stepIndex: 0, bluePicks: [], redPicks: [], blueBans: [], redBans: [] }],
+                            updatedAt: Date.now(),
+                        }));
+                    }"""
+                )
+                page.reload(wait_until="networkidle")
+                page.evaluate("window.__sameDocument = true")
+                menu = page.locator("button:has(svg.lucide-menu)").locator("visible=true")
+                top_bar = page.locator("nav").first
+                drawer = page.get_by_role("dialog")
+
+                def open_tab(name: str, page=page, menu=menu, drawer=drawer, top_bar=top_bar, w=w) -> None:
+                    if w >= 1024:
+                        top_bar.get_by_role("button", name=name, exact=True).click()
+                    else:
+                        menu.click()
+                        drawer.get_by_role("button", name=name, exact=True).click()
+                        expect(drawer).to_have_count(0)
+
+                def check_layout(what: str, page=page, where=where, language=language) -> None:
+                    overflow_x, undersized = _audit_viewport_metrics(page)
+                    assert not overflow_x and not undersized, f"{what} at {where}: {undersized}"
+                    clipped = _audit_menu_and_dom_clipping(page, check_en_leaks=language == "en")
+                    assert not any(clipped.values()), f"{what} at {where}: {clipped}"
+
+                menu.click()
+                expect(drawer).to_be_visible()
+                page.wait_for_timeout(300)
+                check_layout("menu")
+                if shots:
+                    page.screenshot(path=f"{shots}/menu_{language}_{w}.png")
+                page.keyboard.press("Escape")
+                expect(drawer).to_have_count(0)
+
+                # Visit the Tier List with the clock running: the draft and the clock are still there on return.
+                page.locator("[data-timer-entry]:visible").first.click()
+                clock = page.locator("button[data-timer-entry] span.tabular-nums").locator("visible=true").first
+                page.wait_for_timeout(2500)
+                before = clock.inner_text()
+                open_tab("Tier List")
+                expect(page.locator("[data-tier-hero]").first).to_be_visible()
+                assert page.url == f"{base_url}/tier-list", page.url
+                assert page.evaluate("window.__sameDocument === true"), f"the Tier List reloaded the app at {where}"
+                expect(menu).to_be_visible()
+
+                # Same heroes in the same lane and tier as the public page.
+                shown = page.evaluate(
+                    """() => Array.from(document.querySelectorAll('[data-tier-row]')).map((row) => [
+                        row.closest('[data-tier-lane]').dataset.tierLane.toLowerCase(), row.dataset.tierRow,
+                        Array.from(row.querySelectorAll('[data-tier-hero]'), (hero) => hero.dataset.tierHero).sort(),
+                    ])"""
+                )
+                expected = page.evaluate(
+                    """(html) => Array.from(
+                        new DOMParser().parseFromString(html, 'text/html').querySelectorAll('section .tier')
+                    ).map((row) => [
+                        row.closest('section').id, row.querySelector('h3').textContent,
+                        Array.from(row.querySelectorAll('li span'), (hero) => hero.textContent).sort(),
+                    ])""",
+                    public,
+                )
+                assert sum(len(row[2]) for row in shown) == 130 and shown == expected, f"tiers differ at {where}"
+                check_layout("Tier List")
+                if shots:
+                    page.screenshot(path=f"{shots}/tiers_{language}_{w}.png")
+
+                page.locator("[data-tier-hero='Toro']").click()
+                expect(page.locator("[data-hero-counters='Toro']")).to_be_visible()
+                page.wait_for_timeout(300)
+                check_layout("hero window")
+                if shots:
+                    page.screenshot(path=f"{shots}/hero_{language}_{w}.png")
+                page.locator("[data-hero-counters] ol button").first.click()
+                expect(page.locator("[data-hero-counters]:not([data-hero-counters='Toro'])")).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(drawer).to_have_count(0)
+
+                page.wait_for_timeout(1500)
+                open_tab(board)
+                expect(clock).to_be_visible()
+                expect(page.get_by_role("button", name="Reset draft")).to_be_enabled()
+                after = clock.inner_text()
+                lost = _clock_seconds(before) - _clock_seconds(after)
+                assert 0 <= lost <= 2, f"clock went {before} -> {after} at {where}"
+                page.wait_for_timeout(1500)
+                assert _clock_seconds(clock.inner_text()) < _clock_seconds(after), f"clock stopped at {where}"
+
+                # Leaving through a full page load keeps it too, both ways back.
+                for way_back in ("load", "back"):
+                    before = clock.inner_text()
+                    page.goto(f"{base_url}/meta")
+                    page.wait_for_timeout(2500)
+                    if way_back == "back":
+                        page.go_back()
+                    else:
+                        page.locator("a[href='/']").first.click()
+                    expect(clock).to_be_visible()
+                    lost = _clock_seconds(before) - _clock_seconds(clock.inner_text())
+                    assert 0 <= lost <= 2, f"clock lost {lost}s by {way_back} at {where}"
+
+                # A reload stays on the Tier List, and a new visitor can open its address without signing in.
+                page.goto(f"{base_url}/tier-list", wait_until="networkidle")
+                expect(page.locator("[data-tier-hero]").first).to_be_visible()
+                page.goto(base_url, wait_until="networkidle")
+
+                # A guest who asks for the plans signs in first; closing the form goes back to the board.
+                menu.click()
+                page.get_by_role("button", name=plans, exact=True).click()
+                expect(page.locator("#auth-modal-title")).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(drawer).to_have_count(0)
+                assert page.url.rstrip("/") == base_url, f"still on {page.url} at {where}"
+
+                menu.click()
+                page.get_by_role("button", name=plans, exact=True).click()
+                expect(page.locator("#auth-modal-title")).to_be_visible()
+                use_password = page.get_by_role("button", name="Username / Password")
+                if use_password.count():
+                    use_password.click()
+                # The form focuses this field a moment after it opens; typing earlier would mix the two fields.
+                expect(page.locator("input[autocomplete='username']")).to_be_focused()
+                page.locator("input[autocomplete='username']").fill("links_user")
+                page.locator("input[autocomplete='current-password']").fill("audit-password")
+                page.locator("input[autocomplete='current-password']").press("Enter")
+                # This guest has a draft, so the app first asks whether to move it.
+                page.get_by_role("button", name="ข้าม" if language == "th" else "Skip", exact=True).click()
+                expect(page.get_by_role("table").first).to_be_visible(timeout=10000)
+                assert page.url.endswith("/plans"), f"sign-in did not open the plans at {where}: {page.url}"
+                assert not errors, (where, errors)
+
+    with browser.new_context(service_workers="block") as context:
+        page = context.new_page()
+        page.goto(f"{base_url}/tier-list", wait_until="networkidle")
+        expect(page.locator("[data-tier-hero]")).to_have_count(130)
+        page.route("**/heroes/*/counters", lambda route: route.fulfill(status=500, body="{}"))
+        page.locator("[data-tier-hero='Toro']").click()
+        expect(page.get_by_role("alert")).to_be_visible()
+        page.unroute("**/heroes/*/counters")
+        page.get_by_role("alert").get_by_role("button").click()
+        expect(page.locator("[data-hero-counters='Toro']")).to_be_visible()
+
+
 def main() -> None:
     print("=" * 72)
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
@@ -1846,6 +2022,7 @@ def main() -> None:
                 audit_draft_compare(browser, base_url, _audit_viewport_metrics, _audit_menu_and_dom_clipping)
                 _audit_business_guide(browser, base_url)
                 _audit_seo_pages(browser, base_url)
+                _audit_tier_list(browser, base_url)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
                 page = context.new_page()
 

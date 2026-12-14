@@ -966,6 +966,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/heroes/{hero}/counters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hero Counters */
+        get: operations["hero_counters_heroes__hero__counters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inbox": {
         parameters: {
             query?: never;
@@ -2940,6 +2957,104 @@ export interface components {
             status: string;
             /** Val Loss */
             val_loss?: number | null;
+        };
+        /**
+         * HeroCountersResponse
+         * @description The facts of the public /counter/{slug} page, for the Tier List inside the app.
+         */
+        HeroCountersResponse: {
+            /**
+             * Allies
+             * @description Best partners; wins are the pair's
+             */
+            allies: components["schemas"]["HeroPairingSchema"][];
+            /** Ban Pct */
+            ban_pct: number;
+            /**
+             * Counters
+             * @description Heroes that beat this one; wins are theirs
+             */
+            counters: components["schemas"]["HeroPairingSchema"][];
+            /** Duels */
+            duels: components["schemas"]["HeroDuelSchema"][];
+            /** First Year */
+            first_year: string;
+            /**
+             * Games
+             * @description Pro games behind every count
+             */
+            games: number;
+            /** Hero */
+            hero: string;
+            /**
+             * Items Against
+             * @description Items that let the listed heroes beat this one
+             */
+            items_against: components["schemas"]["HeroItemTipSchema"][];
+            /**
+             * Items For
+             * @description Items this hero buys to beat the listed heroes
+             */
+            items_for: components["schemas"]["HeroItemTipSchema"][];
+            /** Lanes */
+            lanes: ("DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam")[];
+            /**
+             * Last Game
+             * @description ISO date of the newest game
+             */
+            last_game: string | null;
+            /** Last Year */
+            last_year: string;
+            /** Pick Pct */
+            pick_pct: number;
+            /** Picks */
+            picks: number;
+            /**
+             * Strong Against
+             * @description Heroes this one beats; wins are this hero's
+             */
+            strong_against: components["schemas"]["HeroPairingSchema"][];
+            /**
+             * Tier
+             * @enum {string}
+             */
+            tier: "S+" | "S" | "A" | "B" | "C";
+            /**
+             * Win Pct
+             * @description Null when the hero has too few games
+             */
+            win_pct: number | null;
+        };
+        /** HeroDuelSchema */
+        HeroDuelSchema: {
+            /** Opponent */
+            opponent: string;
+            /**
+             * Verdicts
+             * @description Simulated 1v1 of this hero at Lv.4, Lv.10 and Lv.15
+             */
+            verdicts: ("ahead" | "even" | "behind")[];
+        };
+        /** HeroItemTipSchema */
+        HeroItemTipSchema: {
+            /** Heroes */
+            heroes: string[];
+            /** Item */
+            item: string;
+            /** Reason */
+            reason: string;
+        };
+        /** HeroPairingSchema */
+        HeroPairingSchema: {
+            /** Games */
+            games: number;
+            /** Hero */
+            hero: string;
+            /**
+             * Wins
+             * @description Whose wins these are is named on each list of HeroCountersResponse
+             */
+            wins: number;
         };
         /** HeroPoolItem */
         HeroPoolItem: {
@@ -5877,6 +5992,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    hero_counters_heroes__hero__counters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hero: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeroCountersResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

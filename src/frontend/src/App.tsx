@@ -364,7 +364,7 @@ export function App() {
     );
   }
 
-  if (!authUser && !guestEntered && tab !== "rank") {
+  if (!authUser && !guestEntered && tab !== "rank" && tab !== "tier-list") {
     return (
       <Suspense fallback={null}>
         <AuthLanding
@@ -600,7 +600,11 @@ export function App() {
             onOpenDonate={() => setDonateModalOpen(true)}
             onOpenAdminDashboard={() => selectTab("admin")}
             onOpenHeroPools={() => openDraftTool("pools")}
-            onOpenPlans={() => selectTab("plans")}
+            onOpenPlans={() => {
+              selectTab("plans");
+              // Plans belong to an account: a guest signs in first, then lands on /plans.
+              if (!authUser) setAuthModalOpen(true);
+            }}
             onOpenAuth={() => setAuthModalOpen(true)}
             onOpenProfile={() => selectTab("profile")}
             onLogout={() => void handleLogout()}
@@ -672,6 +676,7 @@ export function App() {
             onClose={() => {
               setOauthError(null);
               setAuthModalOpen(false);
+              if (requestedTab === "plans" && !authUser) selectTab("draft");
             }}
           />
         </Suspense>

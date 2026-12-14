@@ -523,3 +523,44 @@ class AuthStatusResponse(BaseModel):
     stripe_sandbox_enabled: bool = False
     stripe_livemode: bool = False
     free_promo_until: int | None = None
+
+
+class HeroPairingSchema(BaseModel):
+    hero: str
+    wins: int = Field(ge=0, description="Whose wins these are is named on each list of HeroCountersResponse")
+    games: int = Field(ge=1)
+
+
+class HeroDuelSchema(BaseModel):
+    opponent: str
+    verdicts: list[Literal["ahead", "even", "behind"]] = Field(
+        min_length=3, max_length=3, description="Simulated 1v1 of this hero at Lv.4, Lv.10 and Lv.15"
+    )
+
+
+class HeroItemTipSchema(BaseModel):
+    item: str
+    reason: str
+    heroes: list[str]
+
+
+class HeroCountersResponse(BaseModel):
+    """The facts of the public /counter/{slug} page, for the Tier List inside the app."""
+
+    hero: str
+    tier: Literal["S+", "S", "A", "B", "C"]
+    lanes: list[LaneKey]
+    win_pct: FinitePct | None = Field(description="Null when the hero has too few games")
+    pick_pct: FinitePct
+    ban_pct: FinitePct
+    picks: int = Field(ge=0)
+    games: int = Field(ge=0, description="Pro games behind every count")
+    first_year: str
+    last_year: str
+    last_game: str | None = Field(description="ISO date of the newest game")
+    counters: list[HeroPairingSchema] = Field(description="Heroes that beat this one; wins are theirs")
+    strong_against: list[HeroPairingSchema] = Field(description="Heroes this one beats; wins are this hero's")
+    allies: list[HeroPairingSchema] = Field(description="Best partners; wins are the pair's")
+    duels: list[HeroDuelSchema]
+    items_against: list[HeroItemTipSchema] = Field(description="Items that let the listed heroes beat this one")
+    items_for: list[HeroItemTipSchema] = Field(description="Items this hero buys to beat the listed heroes")

@@ -1,5 +1,7 @@
 """Public, crawlable pages rendered on the server: /meta, /counter/{slug} and /sitemap.xml.
 
+GET /heroes/{hero}/counters gives the app's own Tier List the facts of a counter page.
+
 Included by src.backend.api after auth. Pages are the same for every visitor and the data files only change
 with a deploy, so each page is rendered once per process. Import src.backend.api first, not this module.
 """
@@ -9,15 +11,23 @@ import json
 import threading
 from functools import lru_cache
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import RedirectResponse
 
 from src.backend.api import get_dataset_metadata, hero_details_cache, predictor
 from src.backend.config import config
 from src.backend.ranked_assistant import _load_mechanical_matchup_index
 from src.backend.routes.auth import _read_public_text_asset
-from src.backend.seo_data import SeoData, build_seo_data, hero_slug
-from src.backend.seo_pages import counter_path, render_counter, render_meta, render_not_found, render_sitemap
+from src.backend.schemas import HeroCountersResponse, HeroDuelSchema, HeroItemTipSchema, HeroPairingSchema
+from src.backend.seo_data import ItemTip, Pairing, SeoData, build_seo_data, hero_slug
+from src.backend.seo_pages import (
+    counter_path,
+    duel_verdict,
+    render_counter,
+    render_meta,
+    render_not_found,
+    render_sitemap,
+)
 
 router = APIRouter()
 
@@ -87,6 +97,44 @@ def counter_page(slug: str):
             render_not_found(_css_href()), status_code=404, media_type=_HTML, headers={"Cache-Control": "no-cache"}
         )
     return RedirectResponse(counter_path(hero), status_code=301, headers=_CACHE)
+
+
+@router.get("/heroes/{hero}/counters", response_model=HeroCountersResponse)
+def hero_counters(hero: str, response: Response) -> HeroCountersResponse:
+    data = _data()
+    facts = data.heroes.get(hero)
+    if facts is None:
+        raise HTTPException(status_code=404, detail="unknown_hero")
+
+    def pairings(rows: list[Pairing]) -> list[HeroPairingSchema]:
+        return [HeroPairingSchema(hero=row.hero, wins=row.wins, games=row.games) for row in rows]
+
+    def items(rows: list[ItemTip]) -> list[HeroItemTipSchema]:
+        return [HeroItemTipSchema(item=row.item, reason=row.reason, heroes=list(row.heroes)) for row in rows]
+
+    response.headers.update(_CACHE)
+    return HeroCountersResponse(
+        hero=facts.name,
+        tier=facts.tier,
+        lanes=list(facts.lanes),
+        win_pct=facts.win_pct,
+        pick_pct=facts.pick_pct,
+        ban_pct=facts.ban_pct,
+        picks=facts.picks,
+        games=data.games,
+        first_year=data.years[0],
+        last_year=data.years[1],
+        last_game=data.last_game.isoformat() if data.last_game else None,
+        counters=pairings(facts.counters),
+        strong_against=pairings(facts.strong_against),
+        allies=pairings(facts.allies),
+        duels=[
+            HeroDuelSchema(opponent=duel.opponent, verdicts=[duel_verdict(margin) for margin in duel.margins])
+            for duel in facts.duels
+        ],
+        items_against=items(facts.items_against),
+        items_for=items(facts.items_for),
+    )
 
 
 @router.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)

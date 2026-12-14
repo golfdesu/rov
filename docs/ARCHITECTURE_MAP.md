@@ -103,7 +103,7 @@ ROV/
 │   │   ├── api/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from src/backend/schemas.py via `npm run gen:api` (do not edit)
-│   │   │   └── billing.ts, team.ts, ranked.ts, draftCompare.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
+│   │   │   └── billing.ts, team.ts, ranked.ts, draftCompare.ts, heroCounters.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
 │   │   ├── hooks/                   # useDraft (board state, /predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics)
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
@@ -143,6 +143,8 @@ ROV/
 │   │       ├── practiceShared.ts    # Practice side labels and shared button class
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
 │   │       ├── RankedCardInspect.tsx # Ranked card inspector modal (reasons, matchup lines, hide/upgrade)
+│   │       ├── TierListView.tsx     # Tier List tab by lane (/tier-list)
+│   │       ├── HeroCounterModal.tsx # One hero's counters, partners, 1v1 duels and items, opened from the Tier List
 │   │       ├── DraftCompareModal.tsx # Side-by-side comparison of two picks, or the upgrade prompt
 │   │       ├── rankedReasons.ts     # Ranked recommendation reason copy shared by the board and inspector
 │   │       ├── ScrimDashboardView.tsx # /analytics shell: filter bar, advanced switch, results; state lives in scrim/useScrimDashboard.ts
@@ -185,7 +187,7 @@ ROV/
 │   │   ├── api.py                   # FastAPI app: middleware, CSP/cache headers, shared state, rate limiters & auth helpers; includes routes/ in order, then serves src/frontend/dist[-prod]
 │   │   ├── routes/                  # APIRouter modules, included by api.py in the original route order
 │   │   │   ├── auth.py                  # Health, heroes, draft steps, privacy/robots, password/Google/Discord auth, inbox
-│   │   │   ├── seo.py                   # Public pages: /meta, /counter/{slug} (aliases 301, unknown 404), /sitemap.xml; rendered once per process
+│   │   │   ├── seo.py                   # Public pages: /meta, /counter/{slug} (aliases 301, unknown 404), /sitemap.xml, rendered once per process; GET /heroes/{hero}/counters for the Tier List tab
 │   │   │   ├── billing.py               # Billing, PromptPay checkout, promo, team membership, team history, hero pools
 │   │   │   ├── sync.py                  # Draft session, practice history, ranked pool and combat build sync
 │   │   │   ├── admin.py                 # Telemetry, pricing survey, feedback, owner-only admin dashboard

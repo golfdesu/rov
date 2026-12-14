@@ -601,12 +601,20 @@ export function AuthLanding({
       <footer className="relative z-10 border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-[11px] text-dim sm:px-6">
           <span>{t("© 2026 MiniDraft · อ้างอิงข้อมูลแข่งโปรลีก")}</span>
-          <a
-            href="/privacy"
-            className="inline-flex min-h-6 items-center py-1 underline decoration-line-strong underline-offset-2 hover:text-muted"
-          >
-            {t("นโยบายความเป็นส่วนตัว")}
-          </a>
+          <div className="flex flex-wrap items-center gap-x-4">
+            <a
+              href="/meta"
+              className="inline-flex min-h-6 items-center py-1 underline decoration-line-strong underline-offset-2 hover:text-muted"
+            >
+              Tier List
+            </a>
+            <a
+              href="/privacy"
+              className="inline-flex min-h-6 items-center py-1 underline decoration-line-strong underline-offset-2 hover:text-muted"
+            >
+              {t("นโยบายความเป็นส่วนตัว")}
+            </a>
+          </div>
         </div>
       </footer>
     </div>
