@@ -2533,4 +2533,11 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "สะท้อนดาเมจกายภาพ 15% + เกราะ 360 แก้ทางกายภาพยิงรัว/เบิร์ส": "Reflects 15% physical damage and adds 360 armor, against physical attackers",
   "ตัดเลือดกายภาพ 40% แก้ทางตัวฮีล/ดูดเลือดจัด": "Cuts healing by 40% with physical damage, against heavy healing or lifesteal",
   "ตัวแก้ทาง {0}": "Counters to {0}",
+  "{0} แพ้ทางใคร": "{0} Counters",
+  "{0} แพ้ทางใคร? ตัวแก้ทาง RoV จากเกมโปรลีก | MiniDraft": "{0} Counters in RoV from Pro Matches | MiniDraft",
+  "Tier List RoV จากเกมโปรลีก | MiniDraft": "RoV Tier List from Pro Matches | MiniDraft",
+  "ไม่พบฮีโร่นี้ | MiniDraft": "Hero Not Found | MiniDraft",
+  "ไม่พบฮีโร่นี้": "Hero not found",
+  "ดูฮีโร่ทั้งหมด": "See all heroes",
+  "ตำแหน่งหน้า": "Breadcrumb",
 };

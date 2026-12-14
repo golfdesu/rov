@@ -20,9 +20,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = language === "en"
-      ? "MiniDraft — RoV Draft Simulator and AI Picks & Bans"
-      : "MiniDraft — โปรแกรมจำลองดราฟต์ RoV & AI แนะนำ Pick/Ban";
 
     if (languageSwitchEnabled) {
       try {

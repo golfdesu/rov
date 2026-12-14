@@ -1,6 +1,6 @@
 import { ChevronDown, CirclePlay, Crown, Gift, LogIn, Mail, Menu, User, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { TABS, visibleTabs, type DraftToolModal, type Tab } from "./appTabs";
+import { TABS, tabPath, visibleTabs, type DraftToolModal, type Tab } from "./appTabs";
 import { DraftBoardView } from "./components/DraftBoardView";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { MiniDraftLogo } from "./components/MiniDraftLogo";
@@ -167,7 +167,7 @@ export function Workspace({
           ? "วิเคราะห์ซ้อมทีม"
           : tab === "admin"
             ? "สถิติระบบ"
-            : tab === "tier-list"
+            : tab === "tier"
             ? "Tier List"
             : TABS.find((item) => item.key === tab)?.label ?? "กระดานดราฟต์",
   );
@@ -187,9 +187,9 @@ export function Workspace({
       <nav className="shrink-0 border-b border-line bg-panel/90" aria-label={t("โหมด")}>
         <div className="mx-auto flex max-w-[1920px] items-center justify-between gap-2 px-2.5 py-1.5 sm:px-4 lg:py-0">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => selectTab("draft")}
+            <a
+              href="/"
+              onClick={(event) => handleSpaLinkClick(event, "/")}
               aria-label="MiniDraft Home"
               className="hidden min-h-8 shrink-0 items-center gap-1.5 text-left transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-gold sm:inline-flex lg:border-r lg:border-line lg:pr-3"
             >
@@ -197,7 +197,7 @@ export function Workspace({
               <span className="font-display text-xs font-extrabold tracking-widest text-ink sm:text-sm">
                 MINI<span className="text-gold">DRAFT</span>
               </span>
-            </button>
+            </a>
             <button
               type="button"
               onClick={onOpenMobileDrawer}
@@ -209,17 +209,17 @@ export function Workspace({
             </button>
             <div className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex">
               {visibleTabs(sandboxBilling).map((item) => (
-                <button
-                  type="button"
+                <a
                   key={item.key}
-                  onClick={() => selectTab(item.key)}
+                  href={tabPath(item.key)}
+                  onClick={(event) => handleSpaLinkClick(event, tabPath(item.key))}
                   aria-current={tab === item.key ? "page" : undefined}
                   className={`border-b-2 px-3 py-2.5 font-display text-sm font-semibold tracking-wide whitespace-nowrap transition-colors ${
                     tab === item.key ? "border-gold text-ink" : "border-transparent text-dim hover:text-muted"
                   }`}
                 >
                   {t(item.label)}
-                </button>
+                </a>
               ))}
             </div>
           </div>
@@ -397,7 +397,7 @@ export function Workspace({
             key={scope}
             scope={scope}
           />
-        ) : tab === "tier-list" ? (
+        ) : tab === "tier" ? (
           <TierListView heroes={draft.heroes} heroMap={draft.heroMap} isLoading={draft.isHeroesLoading} unavailable={draft.heroesFallback} />
         ) : tab === "rank" && RankAssistantView ? (
           <RankAssistantView

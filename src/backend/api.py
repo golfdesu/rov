@@ -569,7 +569,7 @@ class _FrontendStaticFiles(StaticFiles):
 
 
 # Mounted last so the API routes above take precedence over static files.
-_SPA_PAGE_PATHS = ("/practice", "/rank", "/tier-list", "/analytics", "/plans", "/profile", "/admin")
+_SPA_PAGE_PATHS = ("/practice", "/rank", "/analytics", "/plans", "/profile", "/admin")
 
 if FRONTEND_DIST.is_dir():
     _FRONTEND_INDEX = FRONTEND_DIST / "index.html"

@@ -11,7 +11,7 @@ from src.backend.api import app, predictor
 from src.backend.config import config
 from src.backend.routes import seo
 from src.backend.seo_data import HERO_REWORKS, MIN_GAMES, build_seo_data, hero_slug
-from src.backend.seo_pages import render_counter, render_meta
+from src.backend.seo_pages import render_counter, render_tier_list
 from src.ml.hero_releases import HERO_REWORKS as ML_HERO_REWORKS
 
 client = TestClient(app, follow_redirects=False)
@@ -41,17 +41,41 @@ def _data(matches, names=("Aa", "Bb", "Cc"), margins=None, flips=None):
     return build_seo_data(heroes, matches, margins or {}, flips or {}, "2026-12-12T09:20:42+00:00")
 
 
-def test_meta_links_every_hero_and_has_seo_tags():
-    response = client.get("/meta")
+SHELL = """<!doctype html><html><head>
+  <title>Home</title>
+  <meta
+    name="description"
+    content="Home"
+  />
+  <meta name="viewport" content="width=device-width" />
+  <meta property="og:url" content="https://minidraft.app/" />
+  <link rel="canonical" href="https://minidraft.app/" />
+  <script type="module" crossorigin src="/assets/index-abc.js"></script>
+</head><body>
+  <div id="root"></div>
+</body></html>"""
+
+
+def test_the_page_is_the_app_with_its_own_tags():
+    data = _data([])
+    html = render_counter(SHELL, data, data.heroes["Aa"], "/seo.css").decode()
+    assert "Home" not in html and html.count("og:url") == html.count('rel="canonical"') == 1
+    assert 'src="/assets/index-abc.js"' in html and 'name="viewport"' in html
+    assert html.index('<div id="prerender">') < html.index('<div id="root"></div>')
+
+
+def test_tier_list_links_every_hero_and_has_seo_tags():
+    response = client.get("/tier")
     assert response.status_code == 200
     assert response.headers["content-type"] == "text/html; charset=utf-8"
-    assert response.headers["cache-control"] == "public, max-age=3600"
+    assert response.headers["cache-control"] == "no-cache"
     assert "script-src 'self'" in response.headers["content-security-policy"]
     html = response.text
     linked = re.findall(r'<li><a href="/counter/([a-z0-9-]+)">', html)
     assert len(linked) == 130
     assert set(linked) == {hero_slug(name) for name in predictor.hero_names}
-    assert '<link rel="canonical" href="https://minidraft.app/meta">' in html
+    assert html.count('rel="canonical"') == html.count("<title>") == html.count('name="description"') == 1
+    assert '<link rel="canonical" href="https://minidraft.app/tier">' in html
     assert 'href="/rank"' in html and 'href="/"' in html
     assert {node["@type"] for node in _json_ld(html)["@graph"]} == {"CollectionPage", "BreadcrumbList"}
 
@@ -67,7 +91,13 @@ def test_every_counter_page_renders_with_unique_tags():
         assert html.count("<h1>") == 1
         assert f'<link rel="canonical" href="https://minidraft.app/counter/{slug}">' in html
         assert 'property="og:title"' in html and 'name="description"' in html
-        assert "<script" not in html.replace('<script type="application/ld+json">', "")
+        assert html.count('<div id="root"></div>') == 1 and html.count('rel="canonical"') == 1
+        assert (
+            re.findall(
+                r"<script(?! type=\"application/ld\+json\">)(?! type=\"module\" crossorigin src=\"/assets/)", html
+            )
+            == []
+        )
         assert "None" not in html and "nan" not in re.findall(r"<dd>(.*?)</dd>", html)
         _json_ld(html)
         images.update(re.findall(r'<img src="([^"]+)"', html))
@@ -82,7 +112,7 @@ def test_every_counter_page_renders_with_unique_tags():
 def test_counter_page_for_canonical_names(slug):
     response = client.get(f"/counter/{slug}")
     assert response.status_code == 200
-    assert response.headers["cache-control"] == "public, max-age=3600"
+    assert response.headers["cache-control"] == "no-cache"
     assert client.head(f"/counter/{slug}").status_code == 200
 
 
@@ -114,9 +144,9 @@ def test_unknown_hero_is_a_404_page_that_echoes_nothing():
         assert response.headers["content-type"].startswith("text/html")
         assert "noindex" in response.text
         assert "alert(1)" not in response.text and "evil" not in response.text
-    for path in ("/counter", "/counter/", "/meta/"):
+    for path in ("/counter", "/counter/", "/meta", "/tier/"):
         response = client.get(path)
-        assert (response.status_code, response.headers["location"]) == (301, "/meta")
+        assert (response.status_code, response.headers["location"]) == (301, "/tier")
 
 
 def test_sitemap_lists_exactly_the_indexable_pages():
@@ -133,18 +163,17 @@ def test_sitemap_lists_exactly_the_indexable_pages():
         if "noindex" not in client.get(f"/counter/{hero_slug(name)}").text
     }
     assert 50 <= len(indexable) <= 130
-    assert set(lastmod) == {f"{base}/", f"{base}/privacy", f"{base}/meta"} | indexable
+    assert set(lastmod) == {f"{base}/", f"{base}/privacy", f"{base}/tier"} | indexable
     metadata = json.loads((config.paths.data_dir / "dataset_metadata.json").read_text(encoding="utf-8"))
-    assert lastmod[f"{base}/meta"] == metadata["updated_at"][:10]
+    assert lastmod[f"{base}/tier"] == metadata["updated_at"][:10]
     assert lastmod[f"{base}/privacy"] is None
 
 
 def test_robots_and_service_worker_leave_the_pages_alone():
     robots = client.get("/robots.txt").text
-    assert "Allow: /meta" in robots and "Allow: /counter/" in robots
-    worker = client.get("/sw.js").text
-    assert '"/meta"' in worker and '"/counter"' in worker
-    css = re.search(r'href="(/seo\.css\?v=[0-9a-f]{8})"', client.get("/meta").text).group(1)
+    assert "Allow: /tier" in robots and "Allow: /counter/" in robots
+    assert "PRERENDERED_PATH" in client.get("/sw.js").text
+    css = re.search(r'href="(/seo\.css\?v=[0-9a-f]{8})"', client.get("/tier").text).group(1)
     assert client.get(css).headers["cache-control"] == "public, max-age=86400"
 
 
@@ -196,11 +225,11 @@ def test_dynamic_text_is_escaped():
         margins={("Bb", evil): (20.0, 0.0, -20.0, True)},
         flips={("Bb", evil): (50.0, "<i>item</i>", "<u>why</u>")},
     )
-    for html in (render_meta(data, "/seo.css"), render_counter(data, data.heroes["Bb"], "/seo.css")):
+    for html in (render_tier_list(SHELL, data, "/seo.css"), render_counter(SHELL, data, data.heroes["Bb"], "/seo.css")):
         text = html.decode()
         assert "<b>x&" not in text and "<i>item" not in text and "<u>why" not in text
         _json_ld(text)
-    duel = render_counter(data, data.heroes["Bb"], "/seo.css").decode()
+    duel = render_counter(SHELL, data, data.heroes["Bb"], "/seo.css").decode()
     assert [duel.index(word) for word in (">ได้เปรียบ<", ">สูสี<", ">เสียเปรียบ<")] == sorted(
         duel.index(word) for word in (">ได้เปรียบ<", ">สูสี<", ">เสียเปรียบ<")
     )
@@ -209,8 +238,8 @@ def test_dynamic_text_is_escaped():
 def test_missing_data_files_still_render():
     data = _data([])
     assert data.last_game is None and not any(hero.indexable for hero in data.heroes.values())
-    assert "noindex" in render_counter(data, data.heroes["Aa"], "/seo.css").decode()
-    assert render_meta(data, "/seo.css")
+    assert "noindex" in render_counter(SHELL, data, data.heroes["Aa"], "/seo.css").decode()
+    assert render_tier_list(SHELL, data, "/seo.css")
 
 
 def test_reworked_heroes_exclude_pre_rework_games():

@@ -1,9 +1,10 @@
-"""Public, crawlable pages rendered on the server: /meta, /counter/{slug} and /sitemap.xml.
+"""Pages of the app that search engines read too: /tier, /counter/{slug} and /sitemap.xml.
 
-GET /heroes/{hero}/counters gives the app's own Tier List the facts of a counter page.
+Both return the app with the page's content already in the HTML. GET /heroes/{hero}/counters gives the app the
+same facts as JSON.
 
-Included by src.backend.api after auth. Pages are the same for every visitor and the data files only change
-with a deploy, so each page is rendered once per process. Import src.backend.api first, not this module.
+Included by src.backend.api after auth. Pages are the same for every visitor and the files behind them only
+change with a deploy, so each page is rendered once per version of index.html. Import src.backend.api first, not this module.
 """
 
 import hashlib
@@ -24,14 +25,17 @@ from src.backend.seo_pages import (
     counter_path,
     duel_verdict,
     render_counter,
-    render_meta,
     render_not_found,
     render_sitemap,
+    render_tier_list,
 )
 
 router = APIRouter()
 
 _CACHE = {"Cache-Control": "public, max-age=3600"}
+_PAGE_CACHE = {"Cache-Control": "no-cache"}  # like every page of the app: the HTML names the hashed bundles
+# Used when the frontend is not built (tests, API-only runs).
+_BARE_SHELL = '<!doctype html>\n<html lang="th">\n  <head>\n    <meta charset="UTF-8" />\n  </head>\n  <body>\n    <div id="root"></div>\n  </body>\n</html>\n'
 _HTML = "text/html; charset=utf-8"
 _data_lock = threading.Lock()
 
@@ -58,34 +62,39 @@ def _css_href() -> str:
     return f"/seo.css?v={hashlib.sha256(css.encode()).hexdigest()[:8]}"
 
 
-@lru_cache(maxsize=1)
-def _meta_page() -> bytes:
-    return render_meta(_data(), _css_href())
+def _shell() -> str:
+    return _read_public_text_asset("index.html") or _BARE_SHELL
+
+
+@lru_cache(maxsize=2)
+def _tier_page(shell: str) -> bytes:
+    return render_tier_list(shell, _data(), _css_href())
 
 
 @lru_cache(maxsize=256)
-def _counter_page(slug: str) -> bytes:
+def _counter_page(shell: str, slug: str) -> bytes:
     data = _data()
-    return render_counter(data, data.by_slug[slug], _css_href())
+    return render_counter(shell, data, data.by_slug[slug], _css_href())
 
 
+@router.api_route("/tier", methods=["GET", "HEAD"], include_in_schema=False)
+def tier_page():
+    return Response(_tier_page(_shell()), media_type=_HTML, headers=_PAGE_CACHE)
+
+
+@router.api_route("/tier/", methods=["GET", "HEAD"], include_in_schema=False)
 @router.api_route("/meta", methods=["GET", "HEAD"], include_in_schema=False)
-def meta_page():
-    return Response(_meta_page(), media_type=_HTML, headers=_CACHE)
-
-
-@router.api_route("/meta/", methods=["GET", "HEAD"], include_in_schema=False)
 @router.api_route("/counter", methods=["GET", "HEAD"], include_in_schema=False)
 @router.api_route("/counter/", methods=["GET", "HEAD"], include_in_schema=False)
-def meta_redirect():
-    return RedirectResponse("/meta", status_code=301, headers=_CACHE)
+def tier_redirect():
+    return RedirectResponse("/tier", status_code=301, headers=_CACHE)
 
 
 @router.api_route("/counter/{slug:path}", methods=["GET", "HEAD"], include_in_schema=False)
 def counter_page(slug: str):
     data = _data()
     if slug in data.by_slug:
-        return Response(_counter_page(slug), media_type=_HTML, headers=_CACHE)
+        return Response(_counter_page(_shell(), slug), media_type=_HTML, headers=_PAGE_CACHE)
     # Old names, capitals, spaces and a trailing slash move to the one canonical URL.
     try:
         names = predictor.resolve_heroes([slug]) if "/" not in slug.rstrip("/") else []
@@ -93,9 +102,7 @@ def counter_page(slug: str):
         names = []
     hero = data.by_slug.get(hero_slug(names[0])) if names else None
     if hero is None:
-        return Response(
-            render_not_found(_css_href()), status_code=404, media_type=_HTML, headers={"Cache-Control": "no-cache"}
-        )
+        return Response(render_not_found(_shell(), _css_href()), status_code=404, media_type=_HTML, headers=_PAGE_CACHE)
     return RedirectResponse(counter_path(hero), status_code=301, headers=_CACHE)
 
 

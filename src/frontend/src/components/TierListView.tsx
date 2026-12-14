@@ -1,11 +1,14 @@
 import { Loader2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
 import { heroMainLane, LANE_CYCLE, LANE_SHORT } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
+import { heroSlug, heroSlugFromPath } from "../utils/heroPages";
+import { handleSpaLinkClick, usePathname } from "../utils/navigation";
+import { useDropPrerender, usePageMeta } from "../utils/pageMeta";
 import { Alert } from "./Alert";
-import { HeroCounterModal } from "./HeroCounterModal";
+import { HeroCounterPage, HeroLink } from "./HeroCounterPage";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 
@@ -26,25 +29,52 @@ interface TierListViewProps {
   unavailable: boolean;
 }
 
-/** Tier List inside the app. /meta is the public copy for search engines; both use the same tiers and lanes. */
+/** The Tier List at /tier and the hero pages at /counter/{slug}. The server sends the same facts in the HTML. */
 export function TierListView({ heroes, heroMap, isLoading, unavailable }: TierListViewProps) {
   const { language, t } = useLanguage();
   const [lane, setLane] = useState<LaneKey | null>(null);
-  const [openHero, setOpenHero] = useState<string | null>(null);
+  const slug = heroSlugFromPath(usePathname());
+  const openHero = slug === null ? undefined : heroes.find((hero) => heroSlug(hero.name) === slug);
+  const listScroll = useRef(0);
+  usePageMeta(
+    openHero ? null : slug !== null ? t("ไม่พบฮีโร่นี้ | MiniDraft") : t("Tier List RoV จากเกมโปรลีก | MiniDraft"),
+    "/tier",
+  );
+  useDropPrerender(!isLoading && !openHero);
 
   const shown = useMemo(() => {
-    // Heroes without a known lane count as off-lane, as on /meta.
+    // Heroes without a known lane count as off-lane.
     const mainLane = (hero: Hero) => LANE_CYCLE.find((key) => key === heroMainLane(hero)) ?? "DS_Lane";
     return heroes
       .filter((hero) => lane === null || mainLane(hero) === lane)
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [heroes, lane]);
 
+  if (openHero) return <HeroCounterPage key={openHero.name} hero={openHero.name} heroMap={heroMap} />;
+  if (slug !== null && !isLoading) {
+    return (
+      <main className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4 sm:px-4 sm:py-5">
+        <div className="mx-auto max-w-6xl space-y-2">
+          <h1 className="font-display text-lg font-bold text-ink sm:text-xl">{t("ไม่พบฮีโร่นี้")}</h1>
+          <a href="/tier" onClick={(event) => handleSpaLinkClick(event, "/tier")}
+            className="inline-flex min-h-8 items-center text-sm text-gold underline underline-offset-2">
+            {t("ดูฮีโร่ทั้งหมด")}
+          </a>
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4 sm:px-4 sm:py-5">
+    <main
+      // Back from a hero lands where the reader left the list.
+      ref={(node) => { if (node) node.scrollTop = listScroll.current; }}
+      onScroll={(event) => { listScroll.current = event.currentTarget.scrollTop; }}
+      className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4 sm:px-4 sm:py-5"
+    >
       <div className="mx-auto max-w-6xl space-y-4">
         <header className="space-y-1">
-          <h1 className="font-display text-lg font-bold text-ink sm:text-xl">Tier List</h1>
+          <h1 className="font-display text-lg font-bold text-ink sm:text-xl">Tier List RoV</h1>
           <p className="text-xs leading-relaxed text-muted sm:text-sm">{t("Tier ดูจากเกมโปรลีก และปรับเองบางตัว กดที่ฮีโร่เพื่อดูตัวแก้ทาง")}</p>
         </header>
 
@@ -94,17 +124,15 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable }: TierLi
                     <ul className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1 p-1.5 sm:grid-cols-[repeat(auto-fill,minmax(84px,1fr))] sm:p-2">
                       {row.map((hero) => (
                         <li key={hero.name} className="min-w-0">
-                          <button
-                            type="button"
-                            data-tier-hero={hero.name}
-                            onClick={() => setOpenHero(hero.name)}
+                          <HeroLink
+                            hero={hero.name}
                             className="group flex w-full min-w-0 flex-col items-center gap-1 p-1 transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold"
                           >
                             <span className="size-12 shrink-0 overflow-hidden border border-line group-hover:border-gold/60 sm:size-14">
                               <HeroPortrait name={hero.name} hero={hero} alt="" />
                             </span>
                             <span className="w-full text-center text-[11px] leading-tight wrap-anywhere text-ink sm:text-xs">{displayName(hero.name)}</span>
-                          </button>
+                          </HeroLink>
                         </li>
                       ))}
                     </ul>
@@ -115,9 +143,6 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable }: TierLi
           </>
         )}
       </div>
-      {openHero && (
-        <HeroCounterModal hero={openHero} heroMap={heroMap} onSelectHero={setOpenHero} onClose={() => setOpenHero(null)} />
-      )}
     </main>
   );
 }

@@ -39,8 +39,6 @@ const NETWORK_ONLY_PREFIXES = [
   "/health",
   "/analytics/",
   "/privacy",
-  "/meta",
-  "/counter",
   "/sitemap.xml",
   "/combat",
   "/heroes",
@@ -152,12 +150,21 @@ async function staleWhileRevalidate(request, cacheName) {
   return new Response("Offline", { status: 503, statusText: "Service Unavailable" });
 }
 
+// These pages carry their own content and tags, so they never become the shell that other pages start from offline.
+const PRERENDERED_PATH = /^\/(?:tier$|counter\/)/;
+
 async function networkFirstNavigation(request) {
   const cache = await caches.open(STATIC_CACHE);
   try {
     const response = await fetch(request);
     const contentType = response.headers.get("content-type") || "";
-    if (response && response.ok && !response.redirected && contentType.includes("text/html")) {
+    if (
+      response &&
+      response.ok &&
+      !response.redirected &&
+      contentType.includes("text/html") &&
+      !PRERENDERED_PATH.test(new URL(request.url).pathname)
+    ) {
       cache.put("/", response.clone()).catch(() => {});
       response
         .clone()

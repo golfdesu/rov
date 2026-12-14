@@ -143,8 +143,8 @@ ROV/
 │   │       ├── practiceShared.ts    # Practice side labels and shared button class
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
 │   │       ├── RankedCardInspect.tsx # Ranked card inspector modal (reasons, matchup lines, hide/upgrade)
-│   │       ├── TierListView.tsx     # Tier List tab: one table, all heroes or one lane (/tier-list)
-│   │       ├── HeroCounterModal.tsx # One hero's counters, partners, 1v1 duels and items, opened from the Tier List
+│   │       ├── TierListView.tsx     # /tier (one table, all heroes or one lane) and the hero page for /counter/{slug}
+│   │       ├── HeroCounterPage.tsx  # /counter/{slug}: one hero's counters, partners, 1v1 duels and items; HeroLink
 │   │       ├── DraftCompareModal.tsx # Side-by-side comparison of two picks, or the upgrade prompt
 │   │       ├── rankedReasons.ts     # Ranked recommendation reason copy shared by the board and inspector
 │   │       ├── ScrimDashboardView.tsx # /analytics shell: filter bar, advanced switch, results; state lives in scrim/useScrimDashboard.ts
@@ -169,7 +169,7 @@ ROV/
 │       ├── skills/                  # Hero skill icons
 │       ├── enchantments/            # 33 enchantment icons
 │       ├── logo.png                 # 512x512 PNG MiniDraft logo (rendered from favicon.svg)
-│       ├── seo.css                  # Styles of /meta and /counter pages (src/backend/seo_pages.py)
+│       ├── seo.css                  # Styles of #prerender, the server copy of /tier and /counter pages before the app loads
 │       ├── privacy.html             # Public Privacy Policy page (also served at GET /privacy)
 │       └── hero_images.json         # Hero name -> /avatars/<file> (also read by src/backend/api.py)
 ├── heroes/                          # Local, gitignored: in-game skill/status screenshots per hero (served at /heroes-media)
@@ -187,7 +187,7 @@ ROV/
 │   │   ├── api.py                   # FastAPI app: middleware, CSP/cache headers, shared state, rate limiters & auth helpers; includes routes/ in order, then serves src/frontend/dist[-prod]
 │   │   ├── routes/                  # APIRouter modules, included by api.py in the original route order
 │   │   │   ├── auth.py                  # Health, heroes, draft steps, privacy/robots, password/Google/Discord auth, inbox
-│   │   │   ├── seo.py                   # Public pages: /meta, /counter/{slug} (aliases 301, unknown 404), /sitemap.xml, rendered once per process; GET /heroes/{hero}/counters for the Tier List tab
+│   │   │   ├── seo.py                   # /tier and /counter/{slug} (app HTML with the page content; aliases and /meta 301, unknown 404), /sitemap.xml, GET /heroes/{hero}/counters
 │   │   │   ├── billing.py               # Billing, PromptPay checkout, promo, team membership, team history, hero pools
 │   │   │   ├── sync.py                  # Draft session, practice history, ranked pool and combat build sync
 │   │   │   ├── admin.py                 # Telemetry, pricing survey, feedback, owner-only admin dashboard
@@ -211,7 +211,7 @@ ROV/
 │   │   ├── api_security.py          # Client address, HTTPS and origin checks, body size limit, security headers middleware (re-exported by api.py)
 │   │   ├── hero_catalog.py          # build_hero_details: hero roles, lanes, tiers and pro rates served by /heroes
 │   │   ├── seo_data.py              # Facts for the public pages: pro matchups, rates, 1v1 duels, counter items, slugs, index threshold
-│   │   ├── seo_pages.py             # HTML, JSON-LD and sitemap XML for the public pages (no JavaScript)
+│   │   ├── seo_pages.py             # Writes the tags, JSON-LD and #prerender content of those pages into index.html; sitemap XML
 │   │   ├── schemas.py               # Pydantic V2 schemas: draft, ranked, auth; re-exports the schemas_*.py modules (source of src/frontend/src/api/generated.ts)
 │   │   ├── schemas_common.py        # Shared field types: hero names, bounded numbers, lane assignments
 │   │   ├── schemas_combat.py        # Combat lab and synced build models
@@ -324,7 +324,7 @@ ROV/
     ├── test_architecture_boundaries.py # backend never imports ml; prod image ships backend only
     ├── test_hard_constraints.py     # AGENTS.md hard constraints: locked capacity, augment_factor <= 2, CLI --mode flag
     ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
-    ├── test_seo_pages.py            # Public /meta and /counter pages: tags, aliases, 404, sitemap, counts vs match file, escaping
+    ├── test_seo_pages.py            # /tier and /counter pages: tags, aliases, 404, sitemap, counts vs match file, escaping
     ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit)
     ├── test_docs_drift.py           # Living docs match the repo (docs-sync: paths, links, counts, skill registry)
     ├── test_helper_scripts.py       # outline, gen_changelog, gen_i18n and sync_skills

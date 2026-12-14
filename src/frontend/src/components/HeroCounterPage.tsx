@@ -1,0 +1,224 @@
+import { Loader2 } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { isAbortError } from "../api/client";
+import { getHeroCounters, type DuelVerdict, type HeroCounters, type HeroItemTip, type HeroPairing } from "../api/heroCounters";
+import { useLanguage } from "../i18n/language";
+import type { Hero } from "../types/draft";
+import { LANE_SHORT } from "../utils/draft";
+import { displayName } from "../utils/heroNames";
+import { heroPath } from "../utils/heroPages";
+import { handleSpaLinkClick } from "../utils/navigation";
+import { useDropPrerender, usePageMeta } from "../utils/pageMeta";
+import { Alert } from "./Alert";
+import { HeroPortrait } from "./HeroPortrait";
+import { StableButtonLabel } from "./StableButtonLabel";
+
+interface HeroCounterPageProps {
+  hero: string;
+  heroMap: Map<string, Hero>;
+}
+
+type Outcome = { key: string; data?: HeroCounters };
+
+const HEADING = "font-display text-sm font-bold text-ink";
+const NOTE = "text-[11px] leading-snug text-muted";
+const VERDICT: Record<DuelVerdict, { label: string; tone: string }> = {
+  ahead: { label: "ได้เปรียบ", tone: "text-good" },
+  even: { label: "สูสี", tone: "text-muted" },
+  behind: { label: "เสียเปรียบ", tone: "text-red" },
+};
+
+export function HeroLink({ hero, className, children }: { hero: string; className: string; children: ReactNode }) {
+  const path = heroPath(hero);
+  return (
+    <a href={path} onClick={(event) => handleSpaLinkClick(event, path)} data-hero-link={hero} className={className}>
+      {children}
+    </a>
+  );
+}
+
+/** Counters, good matchups, partners, duels and items of one hero, at /counter/{slug}. */
+export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
+  const { language, t } = useLanguage();
+  const [attempt, setAttempt] = useState(0);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const key = `${attempt}:${hero}`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getHeroCounters(hero, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setOutcome({ key, data });
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted && !isAbortError(error)) setOutcome({ key });
+      });
+    return () => controller.abort();
+  }, [hero, key]);
+
+  const current = outcome?.key === key ? outcome : null;
+  const data = current?.data;
+  const name = displayName(hero);
+  usePageMeta(t("{0} แพ้ทางใคร? ตัวแก้ทาง RoV จากเกมโปรลีก | MiniDraft", name), heroPath(hero));
+  useDropPrerender(current !== null);
+  const laneNames = (lanes: readonly string[]) => lanes.map((lane) => t(LANE_SHORT[lane]?.th ?? lane)).join(" / ");
+  const tier = data?.tier ?? heroMap.get(hero)?.tier;
+
+  const pairings = (title: string, note: string, rows: HeroPairing[]) => (
+    <section className="min-w-0 space-y-1.5">
+      <h2 className={HEADING}>{title}</h2>
+      <p className={NOTE}>{note}</p>
+      {rows.length === 0 ? (
+        <p className="border border-line p-3 text-xs text-muted">{t("ข้อมูลยังไม่พอ")}</p>
+      ) : (
+        <ol className="divide-y divide-line border border-line bg-bg/40">
+          {rows.map((row) => (
+            <li key={row.hero}>
+              <HeroLink hero={row.hero}
+                className="flex w-full min-w-0 items-center gap-2 p-1.5 text-left transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold">
+                <span className="size-9 shrink-0 overflow-hidden border border-line">
+                  <HeroPortrait name={row.hero} hero={heroMap.get(row.hero)} alt="" />
+                </span>
+                <span className="min-w-0 flex-1 text-xs leading-tight font-semibold wrap-anywhere text-ink">{displayName(row.hero)}</span>
+                <span className="shrink-0 text-right">
+                  <span className="block font-mono text-sm leading-tight font-bold text-good tabular-nums">{((100 * row.wins) / row.games).toFixed(0)}%</span>
+                  <span className="block text-[11px] leading-tight text-muted">{t("ชนะ {0}/{1} เกม", row.wins, row.games)}</span>
+                </span>
+              </HeroLink>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+
+  const items = (title: string, lead: "เหมาะกับ {0}" | "ใช้ตอนเจอ {0}", tips: HeroItemTip[]) => tips.length > 0 && (
+    <div className="min-w-0 space-y-1">
+      <h3 className="text-xs font-semibold text-ink">{title}</h3>
+      <ul className="space-y-1">
+        {tips.map((tip) => (
+          <li key={`${tip.item}:${tip.reason}`} className="border border-line bg-bg/40 p-2 text-xs leading-snug wrap-anywhere">
+            <b className="text-gold">{tip.item}</b>
+            <span className="block text-ink">{t(tip.reason)}</span>
+            <span className="block text-muted">{t(lead, tip.heroes.map(displayName).join(", "))}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  return (
+    <main className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4 sm:px-4 sm:py-5">
+      <div className="mx-auto max-w-6xl space-y-4">
+        <nav aria-label={t("ตำแหน่งหน้า")} className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+          <a href="/tier" onClick={(event) => handleSpaLinkClick(event, "/tier")}
+            className="inline-flex min-h-6 shrink-0 items-center underline decoration-line-strong underline-offset-2 hover:text-ink">
+            Tier List
+          </a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page" className="min-w-0 truncate">{name}</span>
+        </nav>
+        <header className="flex items-center gap-3">
+          <span className="size-14 shrink-0 overflow-hidden border border-line sm:size-16">
+            <HeroPortrait name={hero} hero={heroMap.get(hero)} alt="" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-lg leading-tight font-bold wrap-anywhere text-ink sm:text-xl">{t("{0} แพ้ทางใคร", name)}</h1>
+            <p className="text-xs text-muted sm:text-sm">{[data && laneNames(data.lanes), tier && `Tier ${tier}`].filter(Boolean).join(" · ")}</p>
+          </div>
+        </header>
+
+      {!data ? (
+        <div className="min-h-96">
+          {current ? (
+            <Alert className="flex flex-wrap items-center justify-between gap-2">
+              <span>{t("โหลดข้อมูลไม่สำเร็จ")}</span>
+              <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-8 border border-line-strong px-3 text-ink">
+                <StableButtonLabel message="ลองอีกครั้ง" />
+              </button>
+            </Alert>
+          ) : (
+            <p role="status" className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted">
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              {t("กำลังโหลด…")}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div data-hero-counters={data.hero} className="space-y-4">
+          <div className="space-y-1.5">
+            <dl className="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4">
+              {([
+                ["Win Rate", data.win_pct === null ? "–" : `${data.win_pct.toFixed(1)}%`],
+                ["Pick", `${data.pick_pct.toFixed(1)}%`],
+                ["Ban", `${data.ban_pct.toFixed(1)}%`],
+                [t("เกมที่หยิบ"), data.picks.toLocaleString("en-US")],
+              ] as const).map(([label, value]) => (
+                <div key={label} className="min-w-0 bg-panel px-3 py-1.5">
+                  <dt className="text-[11px] text-muted">{label}</dt>
+                  <dd className="font-mono text-base font-bold text-ink tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className={NOTE}>
+              {t(
+                "จากเกมโปรลีก {0} เกม ถึง {1}",
+                data.games.toLocaleString("en-US"),
+                data.last_game
+                  ? new Date(`${data.last_game}T00:00:00`).toLocaleDateString(language === "en" ? "en-GB" : "th-TH-u-ca-gregory", { day: "numeric", month: "short", year: "numeric" })
+                  : data.last_year,
+              )}
+            </p>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            {pairings(t("ตัวแก้ทาง {0}", name), t("อัตราชนะของฮีโร่เหล่านี้ตอนเจอ {0}", name), data.counters)}
+            {pairings(t("{0} ชนะทางใคร", name), t("อัตราชนะของ {0} ตอนเจอฮีโร่เหล่านี้", name), data.strong_against)}
+            {pairings(t("คู่หูของ {0}", name), t("อัตราชนะเมื่ออยู่ทีมเดียวกับ {0}", name), data.allies)}
+          </div>
+
+          {data.duels.length > 0 && (
+            <section className="min-w-0 space-y-1.5">
+              <h2 className={HEADING}>{t("{0} ดวล 1v1 เลนเดียวกัน", name)}</h2>
+              <p className={NOTE}>{t("ผลจำลองจากสเตตัสและสกิล ไม่ใช่สถิติจากเกมจริง")}</p>
+              <table className="w-full table-fixed border border-line text-xs">
+                <thead className="bg-panel-2 text-muted">
+                  <tr>
+                    <th scope="col" className="w-[34%] px-2 py-1.5 text-left font-semibold">{t("เจอกับ")}</th>
+                    {["Lv.4", "Lv.10", "Lv.15"].map((level) => <th key={level} scope="col" className="px-1 py-1.5 font-semibold">{level}</th>)}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {data.duels.map((duel) => (
+                    <tr key={duel.opponent}>
+                      <th scope="row" className="p-0 text-left font-semibold text-ink">
+                        <HeroLink hero={duel.opponent} className="flex min-h-8 items-center px-2 wrap-anywhere hover:text-gold focus-visible:outline-2 focus-visible:outline-gold">
+                          {displayName(duel.opponent)}
+                        </HeroLink>
+                      </th>
+                      {duel.verdicts.map((verdict, index) => (
+                        <td key={index} className={`px-1 text-center ${VERDICT[verdict].tone}`}>{t(VERDICT[verdict].label)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
+
+          {(data.items_against.length > 0 || data.items_for.length > 0) && (
+            <section className="min-w-0 space-y-1.5">
+              <h2 className={HEADING}>{t("ไอเทมแก้ทาง")}</h2>
+              <p className={NOTE}>{t("ไอเทมที่พลิกผลดวลจำลองที่ Lv.15 จากแพ้เป็นชนะ")}</p>
+              <div className="grid gap-3 md:grid-cols-2">
+                {items(t("ไอเทมที่ใช้แก้ {0}", name), "เหมาะกับ {0}", data.items_against)}
+                {items(t("ไอเทมที่ {0} ใช้แก้คู่ที่เสียเปรียบ", name), "ใช้ตอนเจอ {0}", data.items_for)}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+      </div>
+    </main>
+  );
+}

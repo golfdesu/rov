@@ -11,7 +11,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
   - `deploy-caddy-1`: TLS reverse proxy with security headers.
   - `rov-cloudflared`: Cloudflare Tunnel ingress.
 - **Production vs Dev Feature Scope**:
-  - Production (`VITE_DRAFT_ONLY=true`) serves the Draft Board, Draft vs AI (`/practice`), Ranked Pick Assistant (`/rank`), Tier List (`/tier-list`, added 2026-12-14 and not deployed yet), Scrim Analytics (`/analytics`), billing (`/plans`), profile, inbox, and the owner dashboard (`/admin`). The deployment ledger records the running commit and its verification.
+  - Production (`VITE_DRAFT_ONLY=true`) serves the Draft Board, Draft vs AI (`/practice`), Ranked Pick Assistant (`/rank`), Tier List (`/tier`, added 2026-12-14 and not deployed yet), Scrim Analytics (`/analytics`), billing (`/plans`), profile, inbox, and the owner dashboard (`/admin`). The deployment ledger records the running commit and its verification.
   - **Dev-Only Exclusions**: `MetaLab.tsx` and `CombatLab.tsx` (`/combat/*`) stay hidden in production builds.
 - **SQLite Persistence (`deploy_rov_db_data` -> `/app/db/rov_app.db`)**:
   - **NEVER** delete, truncate, or overwrite `deploy_rov_db_data` or `deploy/.env`.
@@ -115,11 +115,11 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
    - `_connect()` configures `PRAGMA synchronous=NORMAL`, `temp_store=MEMORY`, and `cache_size=-16000`; WAL-safe read paths run without `self._lock`.
    - Seven missing indexes cover `billing_orders`, `billing_passes`, `daily_visits(user_id, visit_date)`, `users(created_at)`, `pricing_survey_responses`, and `team_invites`; redundant prefix `idx_hero_pools_owner` was dropped; `get_admin_users_report()` sorts over a CTE without duplicate `json_extract()`; `/auth/me` and `/billing` consolidate DB reads via `get_auth_user_context()` and `get_billing_snapshot()` (`<= 2` connections per request).
    - **Live Ranked Comfort Pool Isolation (`user_ranked_pools`, `GET/PUT /draft/ranked-pool`):** `user_ranked_pools` stores per-user Ranked Assistant comfort picks (`position`, `mode`, `lanes_json`, `updated_at`) isolated from tournament `hero_pools`, active in production and protected with `X-Expected-User` + `Cache-Control: no-store`.
-- **Public SEO pages (`/meta`, `/counter/{slug}`, `/sitemap.xml`; not deployed yet):**
-  - `src/backend/routes/seo.py` serves them, `src/backend/seo_data.py` computes the facts and `src/backend/seo_pages.py` writes the HTML. FastAPI renders them once per process from files already on the VM (no new sparse-checkout path) and sends `Cache-Control: public, max-age=3600`. `sw.js` must keep `/meta` and `/counter` network-only, or the app shell replaces them.
+- **Tier List and hero pages (`/tier`, `/counter/{slug}`, `/sitemap.xml`; not deployed yet):**
+  - People and search engines share one URL per page. `src/backend/routes/seo.py` serves the app's own `index.html`; `src/backend/seo_pages.py` replaces its title, description, canonical and Open Graph tags and adds the page content in `#prerender`; `src/backend/seo_data.py` computes the facts. The app removes `#prerender` once its own view is ready, so it must keep showing the same facts and the same `h1` and title. The HTML names the hashed bundles, so it is sent with `Cache-Control: no-cache`. No new sparse-checkout path. `/meta`, `/counter` and old hero names redirect with 301. `sw.js` never stores these pages as the offline shell (`PRERENDERED_PATH`).
   - Matchups are ranked by real results in `matches_training.json`, not the model's counter table, which puts heroes with a losing record on top. A pairing needs 10 games and a winning record. A page needs 5 opponents with 10 games each to be indexable; the others carry `noindex` and stay out of the sitemap.
-  - The app has its own Tier List tab (`/tier-list`, `TierListView.tsx`, `HeroCounterModal.tsx`). It groups the tiers from `GET /heroes` and reads one hero at a time from `GET /heroes/{hero}/counters`, which returns the facts of that hero's public page. `_audit_tier_list` fails when the tab and `/meta` disagree.
-  - `/meta` shows tiers only. The public API does not send pick, ban and win rates, so do not publish the full rate table without the owner's decision.
+  - In the app, `TierListView.tsx` shows `/tier` from `GET /heroes`, and `HeroCounterPage.tsx` shows `/counter/{slug}` from `GET /heroes/{hero}/counters`. Heroes and top bar tabs are real links. `_audit_seo_pages` and `_audit_tier_list` fail when the app and the server disagree.
+  - `/tier` shows tiers only. The public API does not send pick, ban and win rates, so do not publish the full rate table without the owner's decision.
 
 ---
 

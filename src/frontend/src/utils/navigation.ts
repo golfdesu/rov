@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import { useSyncExternalStore, type MouseEvent } from "react";
 
 export const APP_NAVIGATE_EVENT = "minidraft:navigate";
 
@@ -26,4 +26,17 @@ export function handleSpaLinkClick(event: MouseEvent<HTMLAnchorElement>, path: s
   }
   event.preventDefault();
   navigateTo(path);
+}
+
+function subscribeToPath(onChange: () => void): () => void {
+  window.addEventListener("popstate", onChange);
+  window.addEventListener(APP_NAVIGATE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener(APP_NAVIGATE_EVENT, onChange);
+  };
+}
+
+export function usePathname(): string {
+  return useSyncExternalStore(subscribeToPath, () => window.location.pathname);
 }

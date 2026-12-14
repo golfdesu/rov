@@ -1,7 +1,7 @@
 User-agent: *
 Allow: /
 Allow: /privacy
-Allow: /meta
+Allow: /tier
 Allow: /counter/
 Disallow: /auth/
 Disallow: /predict

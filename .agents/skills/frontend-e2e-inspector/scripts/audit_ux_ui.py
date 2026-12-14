@@ -1763,51 +1763,67 @@ def _audit_dialog_loading(browser, base_url: str) -> None:
 
 
 def _audit_seo_pages(browser, base_url: str) -> None:
-    """Public pages (/meta, /counter/*) work without JavaScript and are never replaced by the SPA shell."""
-    print("[SEO] Auditing /meta and /counter pages...")
-    paths = ("/meta", "/counter/florentino", "/counter/flowborn-marksman", "/counter/kaine", "/counter/not-a-hero")
+    """/tier and /counter/* are readable without JavaScript, and the app then shows the same page in their place."""
+    print("[SEO] Auditing /tier and /counter pages...")
+    paths = ("/tier", "/counter/florentino", "/counter/flowborn-marksman", "/counter/kaine", "/counter/not-a-hero")
+    shots = os.environ.get("ROV_AUDIT_SHOTS")
     for w, h in [(375, 667), (1280, 800)]:
-        with browser.new_context(viewport={"width": w, "height": h}) as context:
-            context.route(
-                "**/*", lambda route: route.continue_() if route.request.url.startswith(base_url) else route.abort()
-            )
-            page = context.new_page()
-            errors: list[str] = []
-            page.on("pageerror", lambda exc: errors.append(str(exc)))
-            page.on(
-                "console",
-                # Web fonts are blocked above; the 404 page logs its own status.
-                lambda msg: (
-                    errors.append(msg.text)
-                    if msg.type == "error" and "Failed to load resource" not in msg.text
-                    else None
-                ),
-            )
-            failed: list[str] = []
-            page.on(
-                "response",
-                lambda r: failed.append(r.url) if r.status >= 400 and not r.url.endswith("not-a-hero") else None,
-            )
-            for path in paths:
-                page.goto(base_url + path, wait_until="load")
-                assert page.locator("h1").count() == 1, f"{path} has no single h1"
-                background = page.evaluate("getComputedStyle(document.body).backgroundColor")
-                assert background == "rgb(7, 11, 20)", f"{path} is unstyled at {w}x{h}"
-                overflow_x, undersized = _audit_viewport_metrics(page)
-                assert not overflow_x, f"{path} horizontal overflow at {w}x{h}"
-                assert not undersized, f"{path} undersized (<24px) targets at {w}x{h}: {undersized}"
-            assert not errors, f"console errors on the public pages: {errors}"
-            assert not failed, f"failed requests on the public pages: {failed}"
+        server: dict[str, tuple[str, str]] = {}
+        for scripts in (False, True):
+            with browser.new_context(
+                viewport={"width": w, "height": h}, java_script_enabled=scripts, service_workers="block"
+            ) as context:
+                context.route(
+                    "**/*", lambda route: route.continue_() if route.request.url.startswith(base_url) else route.abort()
+                )
+                page = context.new_page()
+                errors: list[str] = []
+                page.on("pageerror", lambda exc, errors=errors: errors.append(str(exc)))
+                page.on(
+                    "console",
+                    # Web fonts are blocked above; the 404 page logs its own status.
+                    lambda msg, errors=errors: (
+                        errors.append(msg.text)
+                        if msg.type == "error" and "Failed to load resource" not in msg.text
+                        else None
+                    ),
+                )
+                failed: list[str] = []
+                page.on(
+                    "response",
+                    lambda r, failed=failed: (
+                        failed.append(r.url) if r.status >= 400 and not r.url.endswith("not-a-hero") else None
+                    ),
+                )
+                for path in paths:
+                    where = f"{path} at {w}x{h}, scripts {scripts}"
+                    page.goto(base_url + path, wait_until="load")
+                    if scripts:
+                        expect(page.locator("#prerender")).to_have_count(0)
+                        expect(page.locator("h1")).to_have_text(server[path][0])
+                        assert page.title() == server[path][1], (where, page.title())
+                    else:
+                        server[path] = (page.locator("h1").inner_text(), page.title())
+                        if shots:
+                            page.screenshot(path=f"{shots}/server{path.replace('/', '_')}_{w}.png")
+                    expect(page.locator("h1")).to_have_count(1)
+                    overflow_x, undersized = _audit_viewport_metrics(page)
+                    assert not overflow_x, f"horizontal overflow on {where}"
+                    assert not undersized, f"undersized (<24px) targets on {where}: {undersized}"
+                assert not errors, f"console errors on the public pages: {errors}"
+                assert not failed, f"failed requests on the public pages: {failed}"
 
-            # With the service worker in control, the pages still come from the server and "/" stays the app.
-            page.goto(base_url, wait_until="load")
-            page.evaluate("navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)")
-            page.wait_for_function("navigator.serviceWorker.controller !== null")
-            page.goto(base_url, wait_until="load")
-            page.goto(f"{base_url}/meta", wait_until="load")
-            expect(page.locator("h1")).to_have_text("Tier List RoV ตามเลน")
-            shell = page.evaluate("caches.match('/').then((r) => (r ? r.text() : ''))")
-            assert 'id="root"' in shell, "a public page replaced the cached app shell"
+    # A visit to these pages never becomes the shell that other pages start from offline.
+    with browser.new_context() as context:
+        page = context.new_page()
+        page.goto(base_url, wait_until="load")
+        page.evaluate("navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)")
+        page.wait_for_function("navigator.serviceWorker.controller !== null")
+        page.goto(base_url, wait_until="load")
+        page.goto(f"{base_url}/tier", wait_until="load")
+        expect(page.locator("#prerender")).to_have_count(0)
+        shell = page.evaluate("caches.match('/').then((r) => (r ? r.text() : ''))")
+        assert 'id="root"' in shell and "prerender" not in shell, "a hero page replaced the cached app shell"
 
 
 def _clock_seconds(text: str) -> int:
@@ -1816,10 +1832,12 @@ def _clock_seconds(text: str) -> int:
 
 
 def _audit_tier_list(browser, base_url: str) -> None:
-    """The Tier List is a tab of the app, it matches the public pages, and guests can reach the plans."""
+    """Tier List tab and hero pages: same facts as the server, real addresses, and guests can reach the plans."""
     print("[Tier List] Auditing the Tier List tab, the draft clock and the plans button...")
     from src.backend.api import get_user_db
+    from src.backend.routes.seo import _data
 
+    facts = _data().heroes.values()
     get_user_db().register_user("links_user", "audit-password")
     for w, h in [(375, 667), (1024, 768), (1280, 800)]:
         for language, plans, board in (("th", "ดูแพ็กเกจ", "กระดานดราฟต์"), ("en", "See plans", "Draft Board")):
@@ -1832,12 +1850,10 @@ def _audit_tier_list(browser, base_url: str) -> None:
                 where = f"{language} {w}x{h}"
                 shots = os.environ.get("ROV_AUDIT_SHOTS")
 
-                # The sign-in page links to the public copy, which search engines can read.
                 page.goto(base_url, wait_until="networkidle")
-                expect(page.get_by_role("link", name="Tier List", exact=True)).to_have_attribute("href", "/meta")
+                expect(page.get_by_role("link", name="Tier List", exact=True)).to_have_attribute("href", "/tier")
                 overflow_x, undersized = _audit_viewport_metrics(page)
                 assert not overflow_x and not undersized, f"sign-in page at {where}: {undersized}"
-                public = page.request.get(f"{base_url}/meta").text()
 
                 page.evaluate(  # A guest with one ban on the board
                     """() => {
@@ -1857,7 +1873,7 @@ def _audit_tier_list(browser, base_url: str) -> None:
 
                 def open_tab(name: str, page=page, menu=menu, drawer=drawer, top_bar=top_bar, w=w) -> None:
                     if w >= 1024:
-                        top_bar.get_by_role("button", name=name, exact=True).click()
+                        top_bar.get_by_role("link", name=name, exact=True).click()
                     else:
                         menu.click()
                         drawer.get_by_role("button", name=name, exact=True).click()
@@ -1884,17 +1900,17 @@ def _audit_tier_list(browser, base_url: str) -> None:
                 page.wait_for_timeout(2500)
                 before = clock.inner_text()
                 open_tab("Tier List")
-                expect(page.locator("[data-tier-hero]").first).to_be_visible()
-                assert page.url == f"{base_url}/tier-list", page.url
+                expect(page.locator("[data-tier-row] a").first).to_be_visible()
+                assert page.url == f"{base_url}/tier", page.url
                 assert page.evaluate("window.__sameDocument === true"), f"the Tier List reloaded the app at {where}"
                 expect(menu).to_be_visible()
 
-                # One table: every hero, or one lane. Each lane matches the public page.
+                # One table: every hero, or one lane, as the server has them.
                 def read_table(page=page) -> dict[str, list[str]]:
                     return page.evaluate(
                         """() => Object.fromEntries(Array.from(document.querySelectorAll('[data-tier-row]'), (row) => [
                             row.dataset.tierRow,
-                            Array.from(row.querySelectorAll('[data-tier-hero]'), (hero) => hero.dataset.tierHero).sort(),
+                            Array.from(row.querySelectorAll('a'), (hero) => hero.dataset.heroLink).sort(),
                         ]))"""
                     )
 
@@ -1908,30 +1924,46 @@ def _audit_tier_list(browser, base_url: str) -> None:
                 lane_filter.first.click()
                 for tier, names in everyone.items():
                     assert names == sorted(n for _, t, row in shown if t == tier for n in row), f"{tier} at {where}"
-                expected = page.evaluate(
-                    """(html) => Array.from(
-                        new DOMParser().parseFromString(html, 'text/html').querySelectorAll('section .tier')
-                    ).map((row) => [
-                        row.closest('section').id, row.querySelector('h3').textContent,
-                        Array.from(row.querySelectorAll('li span'), (hero) => hero.textContent).sort(),
-                    ])""",
-                    public,
-                )
+                expected = []
+                for lane in ("ds_lane", "jungle", "mid", "dragon_lane", "roam"):
+                    for tier in ("S+", "S", "A", "B", "C"):
+                        names = sorted(h.name for h in facts if h.lanes[0].lower() == lane and h.tier == tier)
+                        expected += [[lane, tier, names]] if names else []
                 assert sum(len(row[2]) for row in shown) == 130 and shown == expected, f"tiers differ at {where}"
+                links = page.locator("[data-tier-row] a").evaluate_all(
+                    "(all) => all.map((a) => a.getAttribute('href'))"
+                )
+                assert sorted(links) == sorted(f"/counter/{hero.slug}" for hero in facts), f"hero links at {where}"
                 check_layout("Tier List")
                 if shots:
                     page.screenshot(path=f"{shots}/tiers_{language}_{w}.png")
 
-                page.locator("[data-tier-hero='Toro']").click()
+                # A hero has its own address; Back returns to the same place in the list.
+                last_hero = page.locator("[data-tier-row] a").last
+                last_hero.scroll_into_view_if_needed()
+                scrolled = page.evaluate("document.querySelector('main').scrollTop")
+                opened = last_hero.get_attribute("data-hero-link")
+                last_hero.click()
+                expect(page.locator(f"[data-hero-counters='{opened}']")).to_be_visible()
+                assert page.evaluate("document.querySelector('main').scrollTop") == 0, f"hero page scrolled at {where}"
+                page.go_back()
+                expect(page.locator("[data-tier-row] a")).to_have_count(130)
+                assert scrolled > 0 and page.evaluate("document.querySelector('main').scrollTop") == scrolled, where
+
+                page.locator("[data-hero-link='Toro']").click()
                 expect(page.locator("[data-hero-counters='Toro']")).to_be_visible()
-                page.wait_for_timeout(300)
-                check_layout("hero window")
+                assert page.url == f"{base_url}/counter/toro", page.url
+                assert "Toro" in page.title(), page.title()
+                canonical = page.locator("link[rel='canonical']").get_attribute("href")
+                assert canonical == "https://minidraft.app/counter/toro", canonical
+                check_layout("hero page")
                 if shots:
                     page.screenshot(path=f"{shots}/hero_{language}_{w}.png")
-                page.locator("[data-hero-counters] ol button").first.click()
+                page.locator("[data-hero-counters] ol a").first.click()
                 expect(page.locator("[data-hero-counters]:not([data-hero-counters='Toro'])")).to_be_visible()
-                page.keyboard.press("Escape")
-                expect(drawer).to_have_count(0)
+                page.go_back()
+                expect(page.locator("[data-hero-counters='Toro']")).to_be_visible()
+                assert page.evaluate("window.__sameDocument === true"), f"a hero link reloaded the app at {where}"
 
                 page.wait_for_timeout(1500)
                 open_tab(board)
@@ -1946,19 +1978,19 @@ def _audit_tier_list(browser, base_url: str) -> None:
                 # Leaving through a full page load keeps it too, both ways back.
                 for way_back in ("load", "back"):
                     before = clock.inner_text()
-                    page.goto(f"{base_url}/meta")
+                    page.goto(f"{base_url}/privacy")
                     page.wait_for_timeout(2500)
                     if way_back == "back":
                         page.go_back()
                     else:
-                        page.locator("a[href='/']").first.click()
+                        page.goto(base_url)
                     expect(clock).to_be_visible()
                     lost = _clock_seconds(before) - _clock_seconds(clock.inner_text())
                     assert 0 <= lost <= 2, f"clock lost {lost}s by {way_back} at {where}"
 
                 # A reload stays on the Tier List, and a new visitor can open its address without signing in.
-                page.goto(f"{base_url}/tier-list", wait_until="networkidle")
-                expect(page.locator("[data-tier-hero]").first).to_be_visible()
+                page.goto(f"{base_url}/tier", wait_until="networkidle")
+                expect(page.locator("[data-tier-row] a").first).to_be_visible()
                 page.goto(base_url, wait_until="networkidle")
 
                 # A guest who asks for the plans signs in first; closing the form goes back to the board.
@@ -1988,10 +2020,10 @@ def _audit_tier_list(browser, base_url: str) -> None:
 
     with browser.new_context(service_workers="block") as context:
         page = context.new_page()
-        page.goto(f"{base_url}/tier-list", wait_until="networkidle")
-        expect(page.locator("[data-tier-hero]")).to_have_count(130)
+        page.goto(f"{base_url}/tier", wait_until="networkidle")
+        expect(page.locator("[data-tier-row] a")).to_have_count(130)
         page.route("**/heroes/*/counters", lambda route: route.fulfill(status=500, body="{}"))
-        page.locator("[data-tier-hero='Toro']").click()
+        page.locator("[data-hero-link='Toro']").click()
         expect(page.get_by_role("alert")).to_be_visible()
         page.unroute("**/heroes/*/counters")
         page.get_by_role("alert").get_by_role("button").click()

@@ -1,17 +1,19 @@
-"""HTML for the public SEO pages: /meta, /counter/{slug}, their 404 page and /sitemap.xml.
+"""Server-rendered content of /tier and /counter/{slug}, their 404 page, and /sitemap.xml.
 
-Plain server-rendered HTML with no JavaScript. Every dynamic string goes through ``_e``. The JSON-LD block is
-data, not a script, so the CSP does not block it.
+People and search engines get the same URL: the app's own index.html, with the page's tags in <head> and its
+content in #prerender. The app shows its own view of the same facts and then removes #prerender. Every dynamic
+string goes through ``_e``. The JSON-LD block is data, not a script, so the CSP does not block it.
 """
 
 import json
+import re
 from collections.abc import Iterable
 from datetime import date
 from html import escape as _e
 from typing import Literal
 from urllib.parse import quote
 
-from src.backend.seo_data import LANES, MIN_GAMES, TIERS, HeroFacts, ItemTip, Pairing, SeoData
+from src.backend.seo_data import MIN_GAMES, TIERS, HeroFacts, ItemTip, Pairing, SeoData
 
 SITE = "https://minidraft.app"
 LANE_TH = {
@@ -32,10 +34,13 @@ OTHER_NAMES = {
 }
 _MONTHS_TH = ("ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.")
 _EDGE = 10.0  # same threshold as the /rank verdicts
-_FONTS = (
-    "https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700"
-    "&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap"
+# Tags of index.html that describe the home page; each page brings its own.
+_HOME_TAGS = re.compile(
+    r"""\s*(?:<title>.*?</title>|<meta\s+(?:name="(?:description|keywords|robots|twitter:[a-z]+)"|property="og:[a-z_]+")[^>]*>"""
+    r"""|<link\s+rel="canonical"[^>]*>)""",
+    re.DOTALL,
 )
+_ROOT = '<div id="root"></div>'
 
 
 def counter_path(hero: HeroFacts) -> str:
@@ -73,6 +78,7 @@ def _breadcrumbs(items: list[tuple[str, str]]) -> dict:
 
 
 def _layout(
+    shell: str,
     *,
     title: str,
     description: str,
@@ -85,9 +91,6 @@ def _layout(
 ) -> bytes:
     title, description = _e(title), _e(description)
     head = [
-        '<meta charset="UTF-8">',
-        '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        '<meta name="theme-color" content="#070b14">',
         f"<title>{title}</title>",
         f'<meta name="description" content="{description}">',
         f'<meta name="robots" content="{"index, follow, max-image-preview:large" if index else "noindex, follow"}">',
@@ -105,30 +108,18 @@ def _layout(
             f'<meta property="og:image" content="{_e(SITE + image)}">',
             '<meta name="twitter:card" content="summary">',
         ]
-    head += [
-        '<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">',
-        '<link rel="preconnect" href="https://fonts.googleapis.com">',
-        '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
-        f'<link rel="stylesheet" href="{_e(_FONTS)}">',
-        f'<link rel="stylesheet" href="{_e(css_href)}">',
-    ]
+    head.append(f'<link rel="stylesheet" href="{_e(css_href)}">')
     if graph:
         head.append(_json_ld(graph))
-    return (
-        '<!doctype html>\n<html lang="th">\n<head>\n' + "\n".join(head) + "\n</head>\n<body>\n"
-        '<header class="top"><div class="wrap">'
+    content = (
+        '<div id="prerender"><header class="top"><div class="wrap">'
         '<a class="brand" href="/"><img src="/favicon.svg?v=5" alt="" width="28" height="28">MINI<b>DRAFT</b></a>'
-        '<nav><a href="/meta">Tier List</a><a href="/rank">ช่วยเลือกฮีโร่แรงก์</a><a href="/">จำลองดราฟต์</a></nav>'
-        f'</div></header>\n<main class="wrap">\n{body}\n</main>\n'
-        '<footer class="wrap"><a href="/meta">Tier List</a><a href="/privacy">นโยบายความเป็นส่วนตัว</a></footer>\n'
-        "</body>\n</html>\n"
-    ).encode()
-
-
-_CTA = (
-    '<div class="cta"><a class="btn gold" href="/rank">ช่วยเลือกฮีโร่แรงก์</a>'
-    '<a class="btn" href="/">จำลองดราฟต์ 5v5</a></div>'
-)
+        '<nav><a href="/">กระดานดราฟต์</a><a href="/rank">ตัวช่วยลงแร้งก์</a><a href="/tier">Tier List</a></nav>'
+        f'</div></header>\n<main class="wrap">\n{body}\n</main></div>\n'
+    )
+    before, _, after = _HOME_TAGS.sub("", shell).partition("</head>")
+    tags = "\n    ".join(head)
+    return f"{before}  {tags}\n  </head>{after.replace(_ROOT, content + _ROOT, 1)}".encode()
 
 
 def _avatar(hero: HeroFacts, size: int, *, lazy: bool = True) -> str:
@@ -213,7 +204,7 @@ def _stat(label: str, value: str) -> str:
     return f"<div><dt>{label}</dt><dd>{value}</dd></div>"
 
 
-def render_counter(data: SeoData, hero: HeroFacts, css_href: str) -> bytes:
+def render_counter(shell: str, data: SeoData, hero: HeroFacts, css_href: str) -> bytes:
     name = _e(hero.name)
     path = counter_path(hero)
     title = f"{hero.name} แพ้ทางใคร? ตัวแก้ทาง RoV จากเกมโปรลีก | MiniDraft"
@@ -227,12 +218,11 @@ def render_counter(data: SeoData, hero: HeroFacts, css_href: str) -> bytes:
     other_name = f" · ชื่ออื่น {_e(other)}" if other else ""
     win = "–" if hero.win_pct is None else f"{hero.win_pct:.1f}%"
     few = f"ยังไม่มีตัวที่ชนะเกินครึ่งและมีข้อมูลครบ {MIN_GAMES} เกม"
-    body = f"""<p class="crumbs"><a href="/meta">Tier List</a> / {name}</p>
+    body = f"""<p class="crumbs"><a href="/tier">Tier List</a> / {name}</p>
 <section class="hero">{_avatar(hero, 96, lazy=False)}<div><h1>{name} แพ้ทางใคร</h1>
 <p>{_lanes(hero)} · Tier {_e(hero.tier)}{other_name}</p></div></section>
 <dl class="stats">{_stat("Win Rate", win)}{_stat("Pick", f"{hero.pick_pct:.1f}%")}{_stat("Ban", f"{hero.ban_pct:.1f}%")}{_stat("เกมที่หยิบ", f"{hero.picks:,}")}</dl>
 <p class="note">{_source_line(data)}</p>
-{_CTA}
 <div class="cols">
 <section><h2>ตัวแก้ทาง {name}</h2><p>ผลของทีมที่มีฮีโร่เหล่านี้ ในเกมที่เจอ {name}</p>{_pairings(data, hero.counters, few)}</section>
 <section><h2>{name} ชนะทางใคร</h2><p>ผลของทีมที่มี {name} ในเกมที่เจอฮีโร่เหล่านี้</p>{_pairings(data, hero.strong_against, few)}</section>
@@ -243,8 +233,9 @@ def render_counter(data: SeoData, hero: HeroFacts, css_href: str) -> bytes:
     page = {"@type": "WebPage", "name": title, "description": description, "url": SITE + path, "inLanguage": "th"}
     if data.updated:
         page["dateModified"] = data.updated.isoformat()
-    crumbs = _breadcrumbs([("MiniDraft", "/"), ("Tier List", "/meta"), (hero.name, path)])
+    crumbs = _breadcrumbs([("MiniDraft", "/"), ("Tier List", "/tier"), (hero.name, path)])
     return _layout(
+        shell,
         title=title,
         description=description,
         path=path,
@@ -256,36 +247,26 @@ def render_counter(data: SeoData, hero: HeroFacts, css_href: str) -> bytes:
     )
 
 
-def render_meta(data: SeoData, css_href: str) -> bytes:
-    by_lane: dict[str, list[HeroFacts]] = {lane: [] for lane in LANES}
-    for hero in sorted(data.heroes.values(), key=lambda h: h.name):
-        by_lane[hero.lanes[0]].append(hero)
+def render_tier_list(shell: str, data: SeoData, css_href: str) -> bytes:
+    heroes = sorted(data.heroes.values(), key=lambda h: h.name)
+    rows = []
+    for tier in TIERS:
+        cells = "".join(
+            f'<li><a href="{counter_path(h)}">{_avatar(h, 56)}<span>{_e(h.name)}</span></a></li>'
+            for h in heroes
+            if h.tier == tier
+        )
+        if cells:
+            rows.append(f'<div class="tier"><h2>{tier}</h2><ul class="grid">{cells}</ul></div>')
 
-    sections = []
-    for lane, heroes in by_lane.items():
-        tiers = []
-        for tier in TIERS:
-            cells = "".join(
-                f'<li><a href="{counter_path(h)}">{_avatar(h, 56)}<span>{_e(h.name)}</span></a></li>'
-                for h in heroes
-                if h.tier == tier
-            )
-            if cells:
-                tiers.append(f'<div class="tier"><h3>{tier}</h3><ul class="grid">{cells}</ul></div>')
-        sections.append(f'<section id="{lane.lower()}"><h2>{LANE_TH[lane]}</h2>{"".join(tiers)}</section>')
-
-    title = "Tier List RoV ตามเลน จากเกมโปรลีก | MiniDraft"
-    description = f"Tier List ฮีโร่ RoV ครบ {len(data.heroes)} ตัว แยกออฟเลน ป่า กลาง แครี่ โรมมิ่ง กดที่ฮีโร่เพื่อดูตัวแก้ทาง ตัวที่ชนะทาง และคู่หูจากเกมโปรลีก"
-    jump = "".join(f'<a href="#{lane.lower()}">{LANE_TH[lane]}</a>' for lane in LANES)
-    body = f"""<h1>Tier List RoV ตามเลน</h1>
-<p>Tier ดูจากสถิติในเกมโปรลีก และปรับเองบางตัวที่เพิ่งออกหรือยังลงแข่งน้อย กดที่ฮีโร่เพื่อดูว่าแพ้ทางใคร</p>
-<p class="note">ข้อมูลตัวแก้ทาง{_source_line(data)}</p>
-{_CTA}
-<nav class="jump" aria-label="เลน">{jump}</nav>
-{"".join(sections)}"""
+    title = "Tier List RoV จากเกมโปรลีก | MiniDraft"
+    description = f"Tier List ฮีโร่ RoV ครบ {len(heroes)} ตัว ทั้งออฟเลน ป่า กลาง แครี่ โรมมิ่ง กดที่ฮีโร่เพื่อดูตัวแก้ทาง ตัวที่ชนะทาง และคู่หูจากเกมโปรลีก"
+    body = f"""<h1>Tier List RoV</h1>
+<p>Tier ดูจากเกมโปรลีก และปรับเองบางตัว กดที่ฮีโร่เพื่อดูตัวแก้ทาง</p>
+{"".join(rows)}"""
     listed = [h for h in data.heroes.values() if h.indexable]
     listed.sort(key=lambda h: (TIERS.index(h.tier), h.name))
-    page = {"@type": "CollectionPage", "name": title, "url": SITE + "/meta", "inLanguage": "th"}
+    page = {"@type": "CollectionPage", "name": title, "url": SITE + "/tier", "inLanguage": "th"}
     if data.updated:
         page["dateModified"] = data.updated.isoformat()
     page["mainEntity"] = {
@@ -297,21 +278,20 @@ def render_meta(data: SeoData, css_href: str) -> bytes:
         ],
     }
     return _layout(
+        shell,
         title=title,
         description=description,
-        path="/meta",
+        path="/tier",
         body=body,
         css_href=css_href,
-        graph=[page, _breadcrumbs([("MiniDraft", "/"), ("Tier List", "/meta")])],
+        graph=[page, _breadcrumbs([("MiniDraft", "/"), ("Tier List", "/tier")])],
     )
 
 
-def render_not_found(css_href: str) -> bytes:
-    body = (
-        "<h1>ไม่พบฮีโร่นี้</h1><p>ลองเลือกฮีโร่จาก Tier List</p>"
-        '<div class="cta"><a class="btn gold" href="/meta">ดูฮีโร่ทั้งหมด</a></div>'
-    )
+def render_not_found(shell: str, css_href: str) -> bytes:
+    body = '<h1>ไม่พบฮีโร่นี้</h1><p>ลองเลือกฮีโร่จาก Tier List</p><p><a href="/tier">ดูฮีโร่ทั้งหมด</a></p>'
     return _layout(
+        shell,
         title="ไม่พบฮีโร่นี้ | MiniDraft",
         description="ไม่พบหน้าฮีโร่นี้",
         path=None,
@@ -325,7 +305,7 @@ def render_sitemap(data: SeoData) -> bytes:
     """Only pages Google may index: a noindex hero page joins once its data passes the threshold."""
     lastmod = f"<lastmod>{data.updated.isoformat()}</lastmod>" if data.updated else ""
     urls = [f"<url><loc>{SITE}/</loc></url>", f"<url><loc>{SITE}/privacy</loc></url>"]
-    paths = ["/meta", *(counter_path(h) for h in data.heroes.values() if h.indexable)]
+    paths = ["/tier", *(counter_path(h) for h in data.heroes.values() if h.indexable)]
     urls += [f"<url><loc>{SITE}{path}</loc>{lastmod}</url>" for path in paths]
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

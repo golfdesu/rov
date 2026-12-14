@@ -4,6 +4,7 @@ import { LanguageSwitch } from "../i18n/LanguageProvider";
 import { ArrowRight, Eye, EyeOff, Lock, LogIn, Sparkles, User, UserCheck, UserPlus, X } from "lucide-react";
 import { type FormEvent, type RefObject, useRef, useState } from "react";
 import { postJson } from "../api/client";
+import { handleSpaLinkClick } from "../utils/navigation";
 import { flushTelemetryNow } from "../utils/telemetry";
 import type { AuthStatusResponse, AuthUser } from "../types/auth";
 import { Alert } from "./Alert";
@@ -603,7 +604,8 @@ export function AuthLanding({
           <span>{t("© 2026 MiniDraft · อ้างอิงข้อมูลแข่งโปรลีก")}</span>
           <div className="flex flex-wrap items-center gap-x-4">
             <a
-              href="/meta"
+              href="/tier"
+              onClick={(event) => handleSpaLinkClick(event, "/tier")}
               className="inline-flex min-h-6 items-center py-1 underline decoration-line-strong underline-offset-2 hover:text-muted"
             >
               Tier List

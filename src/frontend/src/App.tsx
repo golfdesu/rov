@@ -63,9 +63,10 @@ import {
 } from "./utils/appStorage";
 import { navigateTo } from "./utils/navigation";
 import { flushTelemetryNow, trackTelemetryEvent } from "./utils/telemetry";
+import { useDropPrerender, usePageMeta } from "./utils/pageMeta";
 import { notePageView } from "./utils/pageUsage";
 
-import { initialTab, visibleTabs, type DraftToolModal, type Tab } from "./appTabs";
+import { initialTab, tabPath, visibleTabs, type DraftToolModal, type Tab } from "./appTabs";
 import { useAuthSession } from "./hooks/useAuthSession";
 import { Workspace } from "./Workspace";
 
@@ -74,7 +75,7 @@ export type { DraftToolModal, Tab };
 
 
 export function App() {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [requestedTab, setTab] = useState<Tab>(initialTab);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const authUserRef = useRef<AuthUser | null>(null);
@@ -119,6 +120,17 @@ export function App() {
   const [migrationBusy, setMigrationBusy] = useState(false);
   const [migrationError, setMigrationError] = useState<Message | null>(null);
   const migrationTitleId = useId();
+
+  // The Tier List and hero pages name themselves.
+  usePageMeta(
+    tab === "tier"
+      ? null
+      : language === "en"
+        ? "MiniDraft — RoV Draft Simulator and AI Picks & Bans"
+        : "MiniDraft — โปรแกรมจำลองดราฟต์ RoV & AI แนะนำ Pick/Ban",
+    "/",
+  );
+  useDropPrerender(!authLoading && tab !== "tier");
 
   const inboxScope = authLoading ? null : authUser?.id ?? "guest";
   const inbox = useInbox(inboxScope);
@@ -283,7 +295,7 @@ export function App() {
 
   const selectTab = (next: Tab) => {
     setTab(next);
-    navigateTo(next === "draft" ? "/" : `/${next}`);
+    navigateTo(tabPath(next));
   };
 
   const handleSaveDisplayName = async (displayName: string) => {
@@ -364,7 +376,7 @@ export function App() {
     );
   }
 
-  if (!authUser && !guestEntered && tab !== "rank" && tab !== "tier-list") {
+  if (!authUser && !guestEntered && tab !== "rank" && tab !== "tier") {
     return (
       <Suspense fallback={null}>
         <AuthLanding
