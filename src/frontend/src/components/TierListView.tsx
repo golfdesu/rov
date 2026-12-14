@@ -2,7 +2,7 @@ import { Loader2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
-import { heroMainLane, LANE_CYCLE, LANE_SHORT } from "../utils/draft";
+import { heroLanes, LANE_CYCLE, LANE_SHORT } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { heroSlug, heroSlugFromPath } from "../utils/heroPages";
 import { handleSpaLinkClick, usePathname } from "../utils/navigation";
@@ -43,10 +43,9 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable }: TierLi
   useDropPrerender(!isLoading && !openHero);
 
   const shown = useMemo(() => {
-    // Heroes without a known lane count as off-lane.
-    const mainLane = (hero: Hero) => LANE_CYCLE.find((key) => key === heroMainLane(hero)) ?? "DS_Lane";
+    // A hero is listed in every lane pros play it in, as in the hero grid of the draft board.
     return heroes
-      .filter((hero) => lane === null || mainLane(hero) === lane)
+      .filter((hero) => lane === null || heroLanes(hero.lane).includes(lane))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [heroes, lane]);
 

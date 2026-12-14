@@ -1,9 +1,11 @@
 import json
 
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
 from src.backend.api import app
+from src.backend.config import config
 
 client = TestClient(app)
 
@@ -303,6 +305,26 @@ def test_draft_steps_endpoint():
     assert len(steps) == 18
     assert steps[0]["action"] == "ban"
     assert steps[0]["side"] == "blue"
+
+
+def test_hero_lanes_come_from_the_table_that_ships():
+    """Localhost once read exports/, which the VM does not have, and listed Fennik (also a jungler) as carry only."""
+    columns = {
+        "DS_Lane": "ds_lane_picks",
+        "Jungle": "jungle_picks",
+        "Mid": "mid_picks",
+        "Dragon_Lane": "dragon_lane_picks",
+        "Roam": "roam_picks",
+    }
+    stats = pd.read_csv(config.paths.data_dir / "hero_draft_stats.csv").set_index("name")
+    for hero in client.get("/heroes").json()["hero_details"]:
+        row = stats.loc[hero["name"]]
+        if row["main_pro_lane"] == "Unpicked":
+            continue
+        total = sum(row[column] for column in columns.values())
+        played = {lane for lane, column in columns.items() if total and row[column] / total >= 0.15}
+        assert hero["main_pro_lane"] == row["main_pro_lane"], hero["name"]
+        assert set(hero["lane"].split(", ")) == played | {row["main_pro_lane"]}, hero["name"]
 
 
 def test_heroes_rich_details():

@@ -1905,7 +1905,7 @@ def _audit_tier_list(browser, base_url: str) -> None:
                 assert page.evaluate("window.__sameDocument === true"), f"the Tier List reloaded the app at {where}"
                 expect(menu).to_be_visible()
 
-                # One table: every hero, or one lane, as the server has them.
+                # One table: every hero, or every hero that pros play in one lane, as the server has them.
                 def read_table(page=page) -> dict[str, list[str]]:
                     return page.evaluate(
                         """() => Object.fromEntries(Array.from(document.querySelectorAll('[data-tier-row]'), (row) => [
@@ -1923,13 +1923,14 @@ def _audit_tier_list(browser, base_url: str) -> None:
                     shown += [[lane, tier, names] for tier, names in read_table().items()]
                 lane_filter.first.click()
                 for tier, names in everyone.items():
-                    assert names == sorted(n for _, t, row in shown if t == tier for n in row), f"{tier} at {where}"
+                    assert names == sorted({n for _, t, row in shown if t == tier for n in row}), f"{tier} at {where}"
                 expected = []
                 for lane in ("ds_lane", "jungle", "mid", "dragon_lane", "roam"):
                     for tier in ("S+", "S", "A", "B", "C"):
-                        names = sorted(h.name for h in facts if h.lanes[0].lower() == lane and h.tier == tier)
+                        names = sorted(h.name for h in facts if lane in map(str.lower, h.lanes) and h.tier == tier)
                         expected += [[lane, tier, names]] if names else []
-                assert sum(len(row[2]) for row in shown) == 130 and shown == expected, f"tiers differ at {where}"
+                assert shown == expected, f"tiers differ at {where}"
+                assert sum(len(names) for names in everyone.values()) == 130, f"heroes missing at {where}"
                 links = page.locator("[data-tier-row] a").evaluate_all(
                     "(all) => all.map((a) => a.getAttribute('href'))"
                 )
