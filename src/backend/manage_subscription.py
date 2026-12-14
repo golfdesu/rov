@@ -209,8 +209,8 @@ def _apply(path: Path, args: argparse.Namespace) -> tuple[dict[str, Any], list[s
             details = action(database, args)
     else:
         # Opened first: a change that could not be recorded must not happen.
-        with path.with_name(ACTION_LOG_NAME).open("a", encoding="utf-8") as log:
-            details = action(UserDatabase(path), args)
+        with path.with_name(ACTION_LOG_NAME).open("a", encoding="utf-8") as log, closing(UserDatabase(path)) as db:
+            details = action(db, args)
             if details["changed"]:
                 entry = {"at": datetime.now(THAILAND_TZ).isoformat(timespec="seconds"), "action": args.command}
                 log.write(json.dumps(entry | details, ensure_ascii=False) + "\n")
@@ -263,10 +263,10 @@ def main(argv: list[str] | None = None) -> int:
         print("Database not found; check --db or ROV_DB_PATH.", file=sys.stderr)
         return 1
     try:
-        if args.command == "inspect":
-            result, lines = _inspect(UserDatabase(path), args)
-        elif args.command == "orders":
-            result, lines = _orders(UserDatabase(path), args)
+        if args.command in ("inspect", "orders"):
+            with closing(UserDatabase(path)) as database:
+                handler = _inspect if args.command == "inspect" else _orders
+                result, lines = handler(database, args)
         else:
             result, lines = _apply(path, args)
     except stripe.StripeError as error:
