@@ -2,12 +2,14 @@ import { type FormEvent, useId, useState } from "react";
 import { Pencil } from "lucide-react";
 import { teamErrorMessage } from "../api/team";
 import { useLanguage } from "../i18n/language";
-import type { HistorySeriesEdit, SeriesTeamNames, TournamentRef } from "../types/draft";
+import type { HistorySeriesEdit } from "../types/draft";
 import { findDuplicateTournament, normalizeHistoryName, normalizeTournament } from "../utils/draft";
 import { Alert } from "./Alert";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { TournamentField } from "./TournamentField";
+import type { HistoryNameEditor } from "../types/historyNames";
+export type { HistoryNameEditor } from "../types/historyNames";
 
 const editLabels = {
   tournament: "แก้ชื่อทัวร์นาเมนต์",
@@ -29,18 +31,6 @@ export function RenameHistoryButton({ target, onClick, disabled }: {
     </button>
   );
 }
-
-export type HistoryNameEditor = {
-  target: "tournament";
-  currentName: string;
-  onSave: (name: string) => void | Promise<void>;
-} | {
-  target: "series";
-  current: SeriesTeamNames & { seriesTitle: string; gameName: string | null };
-  tournament: TournamentRef | null;
-  tournamentOptions: readonly TournamentRef[];
-  onSave: (changes: HistorySeriesEdit) => void | Promise<void>;
-};
 
 const seriesFields = [
   { key: "seriesTitle", label: "ชื่อแมตช์" },
