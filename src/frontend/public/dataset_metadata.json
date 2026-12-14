@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-14T01:23:47.308900+00:00",
+  "updated_at": "2026-12-14T03:20:21.050089+00:00",
   "total_heroes": 130,
   "total_skills": 534,
   "total_matches": 4448,
@@ -8,9 +8,9 @@
     "2025": 1702,
     "2026": 1929
   },
-  "training_matches": 3631,
+  "training_matches": 2739,
   "training_true_order": 1929,
-  "true_order_pct": 53.1,
+  "true_order_pct": 70.4,
   "tpo_games": 1929,
   "patch_changes": 363,
   "patch_heroes": 101,

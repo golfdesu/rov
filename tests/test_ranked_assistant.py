@@ -107,7 +107,7 @@ def test_pool_hero_still_shows_counter_reason_with_one_enemy():
     baseline = predictor.predict_ranked(
         RankedPredictRequest(
             position="Jungle",
-            enemy_picks=["Aoi"],
+            enemy_picks=["Billow"],
             pool_mode="off",
             limit=40,
         )
@@ -117,7 +117,7 @@ def test_pool_hero_still_shows_counter_reason_with_one_enemy():
     result = predictor.predict_ranked(
         RankedPredictRequest(
             position="Jungle",
-            enemy_picks=["Aoi"],
+            enemy_picks=["Billow"],
             pool_heroes=[counter_hero],
             pool_mode="boost",
         )

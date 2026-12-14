@@ -82,7 +82,7 @@ CAND_SELECTION="best_params/cand_selection.json"
 CAND_METRICS="best_params/cand_final_metrics.json"
 CAND_MODEL="models/cand_sota_draft_gnn_transformer.pt"
 # First day after the production model's last training game: these games are reported separately.
-SLICE_FROM="${SLICE_FROM:-2026-12-07}"
+SLICE_FROM="${SLICE_FROM:-2026-12-14}"
 rm -f "$CAND_TOP5" "$CAND_BEST" "$CAND_SELECTION" "$CAND_METRICS" "$CAND_MODEL"
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
@@ -97,13 +97,13 @@ banner() {
 banner "[STEP 1/4] Scoring the production model on games it has not seen (from $SLICE_FROM)..."
 python -u src/ml/compare_candidates.py score --slice-from "$SLICE_FROM"
 
-banner "[STEP 2/4] Optuna HPO (100 trials, 14 epochs/trial, 60-day half-life)..."
-python -u src/ml/hpo_sota_optuna.py --n-trials 100 --trial-epochs 14 --recency-half-life 60 \
+banner "[STEP 2/4] Optuna HPO (100 trials, 14 epochs/trial, 45-day half-life)..."
+python -u src/ml/hpo_sota_optuna.py --n-trials 100 --trial-epochs 14 --recency-half-life 45 \
     --output-top5 "$CAND_TOP5" --output-best-params "$CAND_BEST" --output-model-path "$WORK_DIR/hpo.pt"
 
 banner "[STEP 3/4] Comparing the Top 5 with the production settings across rolling chronological folds..."
 python -u src/ml/compare_candidates.py select --top5-path "$CAND_TOP5" --output "$CAND_SELECTION" \
-    --half-life 60 --rolling-folds 0.70 0.85 1.0 --slice-from "$SLICE_FROM"
+    --half-life 45 --rolling-folds 0.70 0.85 1.0 --slice-from "$SLICE_FROM"
 
 banner "[STEP 4/4] Half-life ablation on 3 seeds, then the full-data refit..."
 python -u src/ml/train_sota_model.py --preset h100 --use-safest --top5-path "$CAND_SELECTION" \

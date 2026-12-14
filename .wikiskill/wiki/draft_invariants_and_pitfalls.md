@@ -66,7 +66,7 @@ See the [Ranked and ADL release trace](../traces/ranked_and_adl_flex_trace.md) f
 ## 6. 2024 Legacy Meta Exclusion (`data/matches_training.json`)
 
 - **Rule**: **STRICTLY FORBIDDEN** to train production models on 2024 data. All 817 games from 2024 contain obsolete hero reworks and outdated meta priorities (e.g., pre-rework Wonder Woman, 2024 Erin dynamics) that degrade current-meta predictions.
-- **Command**: Rebuild the curated 2025–2026 dataset (`3,631` games) only with:
+- **Command**: Rebuild the curated 2025–2026 dataset (`2,739` games) only with:
   ```bash
   python src/ml/build_training_dataset.py --min-year 2025
   ```

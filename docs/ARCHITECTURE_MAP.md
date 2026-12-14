@@ -66,7 +66,7 @@ ROV/
 │   ├── dataset_metadata.json        # Auto-generated SSOT metrics (matches, heroes, skills, true order %)
 │   ├── heroes_130_full.json         # Full 130 RoV heroes + skills + capability flags
 │   ├── heroes_130_summary.csv       # Tabular summary of all 130 heroes
-│   ├── matches_training.json        # Curated training set: 3,631 games (2025–2026 only, 2024 excluded, 53.1% true order)
+│   ├── matches_training.json        # Curated training set: 2,739 games (2025–2026 only, 2024 excluded, 70.4% true order)
 │   ├── matches_training_heuristic.json # 0% true pick order experiment set (3,483 games, lane-heuristic order only)
 │   ├── matches_draft_full.json      # Full historical archive: 4,448 pro tournament draft games (2024–2026)
 │   ├── matches_draft_flat.csv       # Flattened match draft table

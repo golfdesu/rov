@@ -33,7 +33,10 @@ def test_business_tier_is_never_called_team_pro():
     ]
     hits = []
     for rel in files:
-        for lineno, line in enumerate((ROOT / rel).read_text(encoding="utf-8").splitlines(), start=1):
+        path = ROOT / rel
+        if not path.is_file():
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             if TEAM_PRO.search(line):
                 hits.append(f"{rel}:{lineno}: {line.strip()[:120]}")
     assert not hits, (
@@ -47,7 +50,10 @@ def test_markdown_is_english_except_quoted_ui_labels():
     for rel in _tracked("*.md"):
         if rel in LEGACY_THAI_MARKDOWN:
             continue
-        for lineno, line in enumerate((ROOT / rel).read_text(encoding="utf-8").splitlines(), start=1):
+        path = ROOT / rel
+        if not path.is_file():
+            continue
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             if THAI.search(QUOTED.sub("", line)):
                 hits.append(f"{rel}:{lineno}: {line.strip()[:120]}")
     assert not hits, (

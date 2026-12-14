@@ -72,7 +72,7 @@ def _git_files(root: Path, *patterns: str) -> list[str]:
     out = subprocess.run(
         ["git", "ls-files", *patterns], cwd=root, capture_output=True, text=True, encoding="utf-8", check=True
     ).stdout
-    return [line for line in out.splitlines() if line]
+    return [line for line in out.splitlines() if line and (root / line).exists()]
 
 
 def living_markdown(root: Path) -> list[str]:
@@ -117,7 +117,7 @@ _ARCHIVE_COUNT = re.compile(
     re.IGNORECASE,
 )
 _TRAINING_COUNT = re.compile(
-    r"\b(3,\d{3})\s+(?:training games|games strictly from|Games \(2025)|Curated training set: (3,\d{3}) games",
+    r"\b([1-9],\d{3})\s+(?:training games|games strictly from|Games \(2025)|Curated training set: ([1-9],\d{3}) games",
     re.IGNORECASE,
 )
 _SPARSE_COUNT = re.compile(r"`?\b(\d{2})`?(?:-path|\s+(?:sparse-checkout\s+)?paths?\b)", re.IGNORECASE)

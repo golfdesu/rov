@@ -39,10 +39,10 @@ It checks:
    - Thai server names (`Mortos`, `Celica`, `Riktor`) are the canonical default across `data/`, the model checkpoint, and the web UI.
 4. **Training Dataset vs. Match Archive (2024 Exclusion)**:
    - `data/matches_draft_full.json` (4,448 games) is the historical archival repository covering 2024–2026.
-   - `data/matches_training.json` is the **curated training dataset** containing **3,631 games strictly from 2025–2026**.
+   - `data/matches_training.json` is the **curated training dataset** containing **2,739 games strictly from 2025–2026**.
    - All 817 games from 2024 are excluded to prevent legacy meta noise and obsolete pick habits from polluting the SOTA model.
    - Includes all 1,906 games from 2026 with 100% verified true pick order.
-   - True Pick Order coverage is 53.1% (1,929 / 3,631 games).
+   - True Pick Order coverage is 70.4% (1,929 / 2,739 games).
    - Rebuild tool: `python src/ml/build_training_dataset.py --min-year 2025`.
 5. **In-Game Screenshot Provenance (Owner Ground Truth Hierarchy)**:
    - All numerical level-scaling attributes (Lv. 1 to Lv. 15 in `data/hero_level_stats.json`, `data/hero_status_lv1.json`, `data/hero_status_lv15.json`), 534 structured hero skills with cooldowns and scalings (`data/hero_skills_full.json`), and 114 item cards (`data/items.json`) derive their definitive ground truth directly from **the project owner's manual in-game screenshots** (`heroes/*/skill/` 566 images, `heroes/*/status/` 268 images, `item/*/` 159 images).

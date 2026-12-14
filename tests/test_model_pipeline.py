@@ -786,7 +786,7 @@ def test_load_sota_data_and_graphs_full_refit_ratio():
         train_ratio=1.0,
     )
     assert len(val_games) == 0
-    assert len(train_games) == 3631
+    assert len(train_games) == 2739
     assert "December 13, 2026" in str(train_games[-1].get("date", ""))
     assert hero_features.shape == (130, 37)
     assert np.isfinite(hero_features).all()
@@ -965,7 +965,7 @@ def test_train_from_filters_train_games_while_fixing_val_window():
         recency_half_life=60.0, train_ratio=0.85, train_from=None, recency_floor=0.15
     )
     _, hero_to_id, feats_apl, lane_probs, priority_scores, _, _, tr_apl, val_apl = load_sota_data_and_graphs(
-        recency_half_life=60.0, train_ratio=0.85, train_from="2025-05-20", recency_floor=0.05
+        recency_half_life=60.0, train_ratio=0.85, train_from="2025-11-01", recency_floor=0.05
     )
     _, _, feats_2026, *_, tr_2026, val_2026 = load_sota_data_and_graphs(
         recency_half_life=60.0, train_ratio=0.85, train_from="2026-01-01", recency_floor=0.15

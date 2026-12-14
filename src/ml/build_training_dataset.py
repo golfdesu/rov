@@ -25,6 +25,12 @@ def parse_args():
     parser.add_argument("--min-year", type=int, default=2025, help="Earliest match year to include (default: 2025)")
     parser.add_argument("--max-year", type=int, default=2026, help="Latest match year to include (default: 2026)")
     parser.add_argument(
+        "--min-date",
+        type=str,
+        default="2025-08-01",
+        help="Earliest match date to include (inclusive, format YYYY-MM-DD, default: 2025-08-01; pass empty string to disable)",
+    )
+    parser.add_argument(
         "--max-date",
         type=str,
         default=None,
@@ -114,6 +120,7 @@ def normalize_league_token(league_str: str) -> str:
 def build_training_dataset(
     min_year: int = 2025,
     max_year: int = 2026,
+    min_date: str | None = "2025-08-01",
     max_date: str | None = None,
     leagues: list[str] | None = None,
     only_true_order: bool = False,
@@ -134,6 +141,9 @@ def build_training_dataset(
         print(f"Loaded {len(true_lookup)} ground-truth games from {TRUE_ORDER_PATH.name}")
 
     allowed_leagues = {lg.upper() for lg in leagues} if leagues else None
+    min_dt = datetime.strptime(min_date, "%Y-%m-%d") if min_date else None
+    if min_dt:
+        print(f"Date filter applied: matches from {min_date} (inclusive)")
     max_dt = datetime.strptime(max_date, "%Y-%m-%d") if max_date else None
     if max_dt:
         print(f"Date filter applied: matches up to {max_date} (inclusive)")
@@ -161,10 +171,14 @@ def build_training_dataset(
         if year_val < min_year or year_val > max_year:
             continue
 
-        # Max date filter
-        if max_dt:
+        # Min / Max date filter
+        if min_dt or max_dt:
             m_dt = parse_match_date(g.get("date", ""))
-            if m_dt is None or m_dt > max_dt:
+            if m_dt is None:
+                continue
+            if min_dt and m_dt < min_dt:
+                continue
+            if max_dt and m_dt > max_dt:
                 continue
 
         # League filter
@@ -264,6 +278,7 @@ def main():
     build_training_dataset(
         min_year=args.min_year,
         max_year=args.max_year,
+        min_date=args.min_date or None,
         max_date=args.max_date,
         leagues=args.leagues,
         only_true_order=args.only_true_order,

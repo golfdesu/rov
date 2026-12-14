@@ -26,8 +26,8 @@ The local `tools/aic_runes/` utility samples Garena RoV Thailand broadcasts. Its
 | `heroes_130_full.json` / `heroes_130_summary.csv` | Full hero catalog | **130 / 130 heroes** up to Evita (Oct 2026), Tamyn (Jul 2026), and Flowborn (Marksman & Mage) |
 | `hero_skills_full.json` | Structured skill attributes | **534 skills** (`>= 4` per hero) with numeric cooldown/mana arrays & scalings |
 | `matches_draft_full.json` | Historical pro match archive | **4,448 pro games** (RPL, APL, AIC, AOG, GCS from 2024–2026), 0 unmapped heroes |
-| `matches_training.json` | Curated SOTA training set | **3,631 games (2025–2026 only)**; all 817 games from 2024 excluded |
-| `true_pick_order.json` | Screenshot-verified pick sequences | **1,929 games** (100% of 2026 games; **53.1%** of training set) |
+| `matches_training.json` | Curated SOTA training set | **2,739 games (2025–2026 only)**; all 817 games from 2024 excluded |
+| `true_pick_order.json` | Screenshot-verified pick sequences | **1,929 games** (100% of 2026 games; **70.4%** of training set) |
 | `hero_draft_stats.csv` | Meta rates & lane distributions | 5-lane distributions, pick/ban/win/presence rates |
 | `synergy_matrix.csv` / `counter_matrix.csv` | Pairwise graph edges | **2,569** ally synergy pairs & **6,220** enemy counter pairs |
 | `mechanical_matchups_130x130.csv` | 1v1 simulated combat matrix | **16,770** directional matchups (`8,385` pairs) across Lv.4, Lv.10, Lv.15 |

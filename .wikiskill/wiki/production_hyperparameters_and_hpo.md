@@ -8,35 +8,35 @@ Hyperparameter optimization for `RoVDraftGNNTransformer` is executed on ERAWAN H
 
 ## 1. Current Study & Dataset Configuration (`configs/selected_production_params.json`)
 
-- **Dataset**: `3,570` curated 2025–2026 pro games (`3,034` train / `536` validation, `130` heroes).
+- **Dataset**: `2,739` curated pro games from `2025-08-01` through `2026-12-13` (`2,328` train / `411` validation at 85/15 split, `130` heroes, `70.4%` true pick order).
 - **Feature & Context Settings**:
   - `hero_feat_dim = 37`
-  - `recency_half_life = 60.0` days (continuous temporal decay weighting recent 2026 patches higher; HPO ran at 90 days)
-  - Release-date masking (`src/ml/hero_releases.py`) ignores games played before each hero's release
+  - `recency_half_life = 45.0` days (continuous temporal decay selected by 3-seed half-life ablation; HPO ran at `60` days)
+  - Release-date masking + reworked-hero reset (`src/ml/hero_releases.py`)
   - `use_global_ban_context = true`
-  - Search budget of `80` policy-focused Optuna trials.
+  - Search budget of `100` policy-focused Optuna trials.
 
 ---
 
 ## 2. Served Checkpoint and HPO Selection
 
-The selector run on 2026-12-09 shows both selection entries (`safest` and `rank1`) agree on SOTA v2 Trial #41 (Job 88409, rank #1 and safest of 80 trials).
+The 2026-12-14 promotion selects SOTA v2 Trial `#62` (`selected_for_production_safest`, winning multi-seed prelim and `3/3` rolling chronological folds / `8/9` seeds with mean gain `+0.02810` in Job 89339; Trial `#82` remains recorded as `selected_for_production_rank1` from single-seed HPO).
 
 Production serves the exported ONNX model and its matching metadata. The checkpoint was built in two stages:
-- **Stage 1:** with Trial #41's hyperparameters and release-date masking, a half-life ablation selected `60` days.
-- **Stage 2:** a full-data refit (`6` epochs, `3,570` games through Dec 6, 2026).
+- **Stage 1:** with Trial `#62`'s hyperparameters and `--train-from 2025-08-01` (`seeds 301-303`), a half-life ablation selected `45` days.
+- **Stage 2:** a full-data refit (`5` epochs, `2,739` games `2025-08-01` through Dec 13, 2026).
 
-| Metric | Served checkpoint (60d, Stage-1 validation) | HPO Trial #41 (90d) |
+| Metric | Served checkpoint (Trial #62, 45d + Winter 2025 cutoff, Stage-1) | Single-seed HPO Rank #1 (Trial #82, 60d) |
 | :--- | :--- | :--- |
-| Validation loss | `2.75513` | `2.78153` |
-| Overfit gap | `+0.17291` | `+0.15366` |
-| Top-1 / Top-5 | `24.97%` / `63.34%` | `24.03%` / `61.14%` |
-| Win accuracy | `57.04%` | `58.12%` |
+| Validation loss | `2.82107` | `2.82085` |
+| Overfit gap | `+0.17325` | `+0.09169` |
+| Top-1 / Top-5 | `24.39%` / `61.47%` | `24.44%` / `61.16%` |
+| Win accuracy | `55.71%` | `55.32%` |
 | Parameters | `2,643,177` | `2,643,177` |
 
 ---
 
-## 3. Selected Production Hyperparameters (Trial #41)
+## 3. Selected Production Hyperparameters (Trial #62)
 
 | Hyperparameter | Value | Guardrail Status |
 | :--- | :--- | :--- |
@@ -44,24 +44,22 @@ Production serves the exported ONNX model and its matching metadata. The checkpo
 | `nhead` | `4` | Locked (`head_dim = 64`) |
 | `num_layers` | `1` | Locked (100% global receptive field for `<= 17` tokens) |
 | `augment_factor` | `1` | Locked (`<= 2`; `1` swept all Top 5 ranks) |
-| `batch_size` | `512` | GPU-resident batcher |
-| `dropout` | `0.2771403426` | Checkpoint regularization |
-| `neural_scale` | `0.7790907148` | Bounded neural temperature gate scale |
+| `batch_size` | `1024` | GPU-resident batcher |
+| `dropout` | `0.1375651732` | Checkpoint regularization |
+| `neural_scale` | `1.9216326261` | Bounded neural temperature gate scale |
 
 For constrained edge/CPU deployments, the compact fallback architecture is locked to `d_model = 128`, `num_layers = 1`, `nhead = 4` (`643K` parameters).
 
-Use the [selected parameters](../../configs/selected_production_params.json) for exact training values. The [retrain checklist](../../docs/ROADMAP.md) records the planned 45-, 60-, and 90-day recency comparison. The served checkpoint uses the 60-day setting, selected by that comparison with release-date masking.
+Use the [selected parameters](../../configs/selected_production_params.json) for exact training values. The served checkpoint uses the `45`-day recency half-life with pre-`2025-08-01` early-meta noise excluded.
 
 ---
 
 ## 4. Choosing New Hyperparameters (from 2026-12-13)
 
-`run_hpo_rov_h100.sbatch` searches under production conditions: 60-day half-life, the 30-epoch learning-rate schedule, `augment_factor = 1`, the same seed for every trial, and the production settings as a starting point. `src/ml/compare_candidates.py select` then decides:
+`run_hpo_rov_h100.sbatch` searches under production conditions (`45`-day half-life, 30-epoch LR schedule, `augment_factor = 1`, fixed seed, and production settings enqueued). `src/ml/compare_candidates.py select` then decides over rolling chronological folds (`0.70, 0.85, 1.0`):
 
-1. **Preliminary round:** the Top 5 on 3 new seeds; the best mean validation loss is the challenger.
-2. **Final round:** the challenger against the production settings on 5 other seeds, paired. It must gain at least `0.005` on average, more than 2 standard errors, and win on 4 of 5 seeds.
-
-Several seeds remove training luck, not the bias of one validation window; rolling time splits are a possible later step. Games newer than the production model (`--slice-from`) are reported but never decide, because there are too few of them. `compare_candidates.py score` measures a saved checkpoint on such games before they enter its training data.
+1. **Preliminary round:** the Top 5 on `3` new seeds (`fold 1.0`); the lowest mean validation loss is the challenger.
+2. **Final round:** the challenger against production across expanding rolling folds (`3` seeds each, paired). Promotion requires mean gain `>= 0.005`, `> 2` standard errors, winning `>= 2/3` folds without regressing any fold worse than `-0.005`, and positive gain on the latest fold.
 
 ---
 

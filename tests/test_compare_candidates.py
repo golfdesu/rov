@@ -58,9 +58,11 @@ def test_average_by_half_life_merges_seeds():
     ]
 
 
-@pytest.mark.parametrize(("challenger_loss", "winner"), [(2.70, 7), (2.759, 41)])
-def test_select_writes_a_file_the_trainer_can_read(tmp_path, monkeypatch, challenger_loss, winner):
+@pytest.mark.parametrize(("challenger_loss", "chal_wins"), [(2.70, True), (2.759, False)])
+def test_select_writes_a_file_the_trainer_can_read(tmp_path, monkeypatch, challenger_loss, chal_wins):
     production = cc.load_production_trial()
+    prod_id = production["trial_number"]
+    winner = 7 if chal_wins else prod_id
     trials = [
         {"trial_number": 0, "params": dict(production["params"])},
         {"trial_number": 5, "params": {**production["params"], "lr": 0.002}},
@@ -84,7 +86,7 @@ def test_select_writes_a_file_the_trainer_can_read(tmp_path, monkeypatch, challe
     assert saved["safest_recommended_trial"]["trial_number"] == winner
     assert saved["study_config"]["recency_half_life"] == 60.0
     # The production settings skip the preliminary round even when the search ranks them.
-    assert calls == [(5, cc.PRELIM_SEEDS), (7, cc.PRELIM_SEEDS), (41, cc.FINAL_SEEDS), (7, cc.FINAL_SEEDS)]
+    assert calls == [(5, cc.PRELIM_SEEDS), (7, cc.PRELIM_SEEDS), (prod_id, cc.FINAL_SEEDS), (7, cc.FINAL_SEEDS)]
 
 
 def test_hpo_job_never_writes_production_files():
@@ -140,7 +142,7 @@ def test_rolling_cutoff_ratio_produces_series_safe_expanding_folds():
         splits.append((len(train_games), len(val_games), val_series))
 
     assert splits[0][0] < splits[1][0] < splits[2][0]
-    assert all(v_cnt > 400 for _, v_cnt, _ in splits)
+    assert all(v_cnt > 250 for _, v_cnt, _ in splits)
     assert not (splits[0][2] & splits[1][2])
     assert not (splits[1][2] & splits[2][2])
 
@@ -173,4 +175,5 @@ def test_select_supports_rolling_folds(tmp_path, monkeypatch):
     assert saved["safest_recommended_trial"]["trial_number"] == 7
     assert saved["selection"]["winner"] == "challenger"
     assert saved["selection"]["final"]["pairs"] == 9
-    assert (41, cc.ROLLING_FINAL_SEEDS, 0.7) in calls and (7, cc.ROLLING_FINAL_SEEDS, 0.85) in calls
+    prod_id = production["trial_number"]
+    assert (prod_id, cc.ROLLING_FINAL_SEEDS, 0.7) in calls and (7, cc.ROLLING_FINAL_SEEDS, 0.85) in calls

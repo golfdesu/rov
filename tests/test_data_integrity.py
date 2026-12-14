@@ -445,7 +445,7 @@ def test_dataset_metadata_freshness():
 
     assert meta["total_heroes"] == 130
     assert meta["total_matches"] >= 4300
-    assert meta["training_matches"] >= 3500
+    assert meta["training_matches"] >= 2700
     assert meta["true_order_pct"] > 50.0
 
     # Ensure sync_metadata in check mode succeeds without throwing SystemExit(1)
@@ -462,9 +462,17 @@ def test_training_datasets_and_draft_stats_parity():
     with open(config.paths.true_pick_order_path, "r", encoding="utf-8") as f:
         tpo_keys = {(g["series_id"], g["game_number"]) for g in json.load(f)["games"]}
 
-    assert len(train) >= 3500
+    from datetime import date
+
+    from src.ml.hero_releases import game_ordinal, load_hero_rework_ordinals
+
+    assert len(train) >= 2700
+    min_train_ord = date(2025, 8, 1).toordinal()
     for g in train:
         assert int(g["year"]) >= 2025, f"Legacy year in training set: {g.get('series_id')}"
+        assert game_ordinal(g) >= min_train_ord, (
+            f"Pre-2025-08-01 game in training set: {g.get('series_id')} ({g.get('date')})"
+        )
         assert g.get("blue_win") in (0, 1)
         if int(g["year"]) >= 2026:
             assert g.get("is_true_order") is True, f"2026 game missing true order: {g.get('series_id')}"
@@ -478,8 +486,6 @@ def test_training_datasets_and_draft_stats_parity():
         for g in heur:
             assert g.get("blue_win") in (0, 1)
             assert not g.get("is_true_order")
-
-    from src.ml.hero_releases import game_ordinal, load_hero_rework_ordinals
 
     stats_df = pd.read_csv(config.paths.hero_stats_csv_path)
     assert len(stats_df) == 130
