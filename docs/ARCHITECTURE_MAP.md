@@ -264,6 +264,7 @@ ROV/
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/
 │   ├── verify.py                    # Quiet verification: fast (lint, format, oxlint, tsc), test (pytest, vitest; or only the given files), all (+ vite build, docs drift)
+│   ├── load_test.py                 # Requests per second and latency of the real server on a temporary database; --compare without telemetry writes
 │   ├── outline.py                   # Symbols of a .py/.ts/.tsx/.md file with line ranges; -s NAME prints one symbol
 │   ├── gen_changelog.py             # `latest` prints the 3 newest entries; `add` writes one in the right period & date group
 │   ├── gen_i18n.py                  # add/find English UI copy in englishMessages.ts without opening it
@@ -300,6 +301,7 @@ ROV/
 └── tests/
     ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,448 match mappings, and item catalog
     ├── test_manage_subscription.py  # Support CLI: grants, revokes, dry runs, action log, Stripe reconciliation
+    ├── test_load_test.py            # scripts/load_test.py: local targets only, statistics, paced latency
     ├── test_model_pipeline.py       # Verifies SOTA checkpoint, masking, and predictor output
     ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files
     ├── test_onnx_inference.py       # ONNX vs PyTorch inference parity
