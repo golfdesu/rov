@@ -167,6 +167,7 @@ ROV/
 │       ├── skills/                  # Hero skill icons
 │       ├── enchantments/            # 33 enchantment icons
 │       ├── logo.png                 # 512x512 PNG MiniDraft logo (rendered from favicon.svg)
+│       ├── seo.css                  # Styles of /meta and /counter pages (src/backend/seo_pages.py)
 │       ├── privacy.html             # Public Privacy Policy page (also served at GET /privacy)
 │       └── hero_images.json         # Hero name -> /avatars/<file> (also read by src/backend/api.py)
 ├── heroes/                          # Local, gitignored: in-game skill/status screenshots per hero (served at /heroes-media)
@@ -183,7 +184,8 @@ ROV/
 │   ├── backend/                     # SERVED code only (the prod image copies just this); must not import src/ml (tests/test_architecture_boundaries.py; ruff TID251 via src/backend/ruff.toml)
 │   │   ├── api.py                   # FastAPI app: middleware, CSP/cache headers, shared state, rate limiters & auth helpers; includes routes/ in order, then serves src/frontend/dist[-prod]
 │   │   ├── routes/                  # APIRouter modules, included by api.py in the original route order
-│   │   │   ├── auth.py                  # Health, heroes, draft steps, privacy/robots/sitemap, password/Google/Discord auth, inbox
+│   │   │   ├── auth.py                  # Health, heroes, draft steps, privacy/robots, password/Google/Discord auth, inbox
+│   │   │   ├── seo.py                   # Public pages: /meta, /counter/{slug} (aliases 301, unknown 404), /sitemap.xml; rendered once per process
 │   │   │   ├── billing.py               # Billing, PromptPay checkout, promo, team membership, team history, hero pools
 │   │   │   ├── sync.py                  # Draft session, practice history, ranked pool and combat build sync
 │   │   │   ├── admin.py                 # Telemetry, pricing survey, feedback, owner-only admin dashboard
@@ -206,6 +208,8 @@ ROV/
 │   │   │   └── admin_reports.py         # Growth report, per-user usage, users report
 │   │   ├── api_security.py          # Client address, HTTPS and origin checks, body size limit, security headers middleware (re-exported by api.py)
 │   │   ├── hero_catalog.py          # build_hero_details: hero roles, lanes, tiers and pro rates served by /heroes
+│   │   ├── seo_data.py              # Facts for the public pages: pro matchups, rates, 1v1 duels, counter items, slugs, index threshold
+│   │   ├── seo_pages.py             # HTML, JSON-LD and sitemap XML for the public pages (no JavaScript)
 │   │   ├── schemas.py               # Pydantic V2 schemas: draft, ranked, auth; re-exports the schemas_*.py modules (source of src/frontend/src/api/generated.ts)
 │   │   ├── schemas_common.py        # Shared field types: hero names, bounded numbers, lane assignments
 │   │   ├── schemas_combat.py        # Combat lab and synced build models
@@ -316,6 +320,7 @@ ROV/
     ├── test_architecture_boundaries.py # backend never imports ml; prod image ships backend only
     ├── test_hard_constraints.py     # AGENTS.md hard constraints: locked capacity, augment_factor <= 2, CLI --mode flag
     ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
+    ├── test_seo_pages.py            # Public /meta and /counter pages: tags, aliases, 404, sitemap, counts vs match file, escaping
     ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit)
     ├── test_docs_drift.py           # Living docs match the repo (docs-sync: paths, links, counts, skill registry)
     ├── test_helper_scripts.py       # outline, gen_changelog, gen_i18n and sync_skills

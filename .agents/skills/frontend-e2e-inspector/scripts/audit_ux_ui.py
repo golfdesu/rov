@@ -1762,6 +1762,54 @@ def _audit_dialog_loading(browser, base_url: str) -> None:
                 assert not errors, (fault, errors)
 
 
+def _audit_seo_pages(browser, base_url: str) -> None:
+    """Public pages (/meta, /counter/*) work without JavaScript and are never replaced by the SPA shell."""
+    print("[SEO] Auditing /meta and /counter pages...")
+    paths = ("/meta", "/counter/florentino", "/counter/flowborn-marksman", "/counter/kaine", "/counter/not-a-hero")
+    for w, h in [(375, 667), (1280, 800)]:
+        with browser.new_context(viewport={"width": w, "height": h}) as context:
+            context.route(
+                "**/*", lambda route: route.continue_() if route.request.url.startswith(base_url) else route.abort()
+            )
+            page = context.new_page()
+            errors: list[str] = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            page.on(
+                "console",
+                # Web fonts are blocked above; the 404 page logs its own status.
+                lambda msg: (
+                    errors.append(msg.text)
+                    if msg.type == "error" and "Failed to load resource" not in msg.text
+                    else None
+                ),
+            )
+            failed: list[str] = []
+            page.on(
+                "response",
+                lambda r: failed.append(r.url) if r.status >= 400 and not r.url.endswith("not-a-hero") else None,
+            )
+            for path in paths:
+                page.goto(base_url + path, wait_until="load")
+                assert page.locator("h1").count() == 1, f"{path} has no single h1"
+                background = page.evaluate("getComputedStyle(document.body).backgroundColor")
+                assert background == "rgb(7, 11, 20)", f"{path} is unstyled at {w}x{h}"
+                overflow_x, undersized = _audit_viewport_metrics(page)
+                assert not overflow_x, f"{path} horizontal overflow at {w}x{h}"
+                assert not undersized, f"{path} undersized (<24px) targets at {w}x{h}: {undersized}"
+            assert not errors, f"console errors on the public pages: {errors}"
+            assert not failed, f"failed requests on the public pages: {failed}"
+
+            # With the service worker in control, the pages still come from the server and "/" stays the app.
+            page.goto(base_url, wait_until="load")
+            page.evaluate("navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)")
+            page.wait_for_function("navigator.serviceWorker.controller !== null")
+            page.goto(base_url, wait_until="load")
+            page.goto(f"{base_url}/meta", wait_until="load")
+            expect(page.locator("h1")).to_have_text("Tier List RoV ตามเลน")
+            shell = page.evaluate("caches.match('/').then((r) => (r ? r.text() : ''))")
+            assert 'id="root"' in shell, "a public page replaced the cached app shell"
+
+
 def main() -> None:
     print("=" * 72)
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
@@ -1797,6 +1845,7 @@ def main() -> None:
                 _audit_team_errors(browser, base_url)
                 audit_draft_compare(browser, base_url, _audit_viewport_metrics, _audit_menu_and_dom_clipping)
                 _audit_business_guide(browser, base_url)
+                _audit_seo_pages(browser, base_url)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
                 page = context.new_page()
 
