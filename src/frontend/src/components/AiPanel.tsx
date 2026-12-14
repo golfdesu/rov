@@ -1,6 +1,6 @@
 import { useLanguage } from "../i18n/language";
 import { StableButtonLabel } from "./StableButtonLabel";
-import { ArrowLeftRight, Flame, Link2, Loader2, Shield, Sparkles, Swords, Trophy, Zap } from "lucide-react";
+import { ArrowLeftRight, Check, Flame, Link2, Loader2, Shield, Sparkles, Swords, Trophy, Zap } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey } from "../types/draft";
 import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, missingLaneKeys } from "../utils/draft";
@@ -31,7 +31,7 @@ interface AiPanelProps {
   allowLock?: boolean;
   /** `filteredLane` is set when the card was picked under a lane filter. */
   onLockHero: (name: string, filteredLane?: LaneKey) => void;
-  /** Opens the two-pick comparison with the top two cards. Left out where it is not offered. */
+  /** Opens the two-pick comparison with two chosen cards, or the top two. Left out where it is not offered. */
   onCompare?: (heroNames: readonly string[]) => void;
   variant?: "full" | "ribbon";
   allyPoolName?: string;
@@ -90,6 +90,12 @@ export const AiPanel = memo(function AiPanel({
   });
   const selectedLane = laneFilterState.step === currentStep?.step ? laneFilterState.lane : "ALL";
   const filteredLane = selectedLane === "ALL" ? undefined : selectedLane;
+  // The first card chosen to compare. It survives a lane filter, so the second can come from another lane.
+  const [compareChoice, setCompareChoice] = useState<{ step: number | undefined; hero: string } | null>(null);
+  const compareFirst =
+    compareChoice?.step === currentStep?.step && recommendations.some((r) => r.hero_name === compareChoice?.hero)
+      ? compareChoice?.hero
+      : undefined;
   const toggleLane = (key: LaneFilter) => {
     setLaneFilterState((prev) => {
       const current = prev.step === currentStep?.step ? prev.lane : "ALL";
@@ -190,12 +196,22 @@ export const AiPanel = memo(function AiPanel({
   }
 
   // A lane filter may leave one card, so the overall list fills the second place.
-  const comparePicks = [...new Set([...shown.map(({ rec }) => rec.hero_name), ...recommendations.map((r) => r.hero_name)])].slice(0, 2);
-  const compareButton = onCompare && !isBan && comparePicks.length === 2 ? (
+  const comparePicks = [...new Set([...(compareFirst ? [compareFirst] : []), ...shown.map(({ rec }) => rec.hero_name), ...recommendations.map((r) => r.hero_name)])].slice(0, 2);
+  const startCompare = (picks: readonly string[]) => {
+    setCompareChoice(null);
+    onCompare?.(picks);
+  };
+  const toggleCompare = (heroName: string) => {
+    if (compareFirst === heroName) setCompareChoice(null);
+    else if (compareFirst) startCompare([compareFirst, heroName]);
+    else setCompareChoice({ step: currentStep.step, hero: heroName });
+  };
+  const canCompareCards = Boolean(onCompare) && !isBan && comparePicks.length === 2;
+  const compareButton = canCompareCards ? (
     <button
       type="button"
       disabled={!allowLock || isLoading}
-      onClick={() => onCompare(comparePicks)}
+      onClick={() => startCompare(comparePicks)}
       className="inline-flex h-7 shrink-0 items-center gap-1 border border-gold/50 bg-gold/10 px-1.5 font-display text-[11px] font-bold whitespace-nowrap text-gold transition-colors enabled:hover:bg-gold/20 disabled:cursor-not-allowed disabled:opacity-60"
     >
       <ArrowLeftRight className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -321,6 +337,7 @@ export const AiPanel = memo(function AiPanel({
                 <button
                   type="button"
                   key={tab.key}
+                  aria-pressed={active}
                   onClick={() => toggleLane(tab.key)}
                   title={
                     tab.key === "ALL"
@@ -329,7 +346,9 @@ export const AiPanel = memo(function AiPanel({
                   }
                   className={`border h-8 sm:h-7 px-2.5 sm:px-1.5 font-mono text-xs sm:text-[10px] font-bold transition-colors touch-manipulation inline-flex items-center justify-center gap-1 shrink-0 ${
                     active
-                      ? "border-ink/55 bg-panel-2 text-ink shadow-sm"
+                      ? isMissing
+                        ? "border-good bg-good text-bg"
+                        : "border-ink bg-ink text-bg"
                       : isMissing
                         ? "border-good/60 bg-good/10 text-good hover:bg-good/20"
                         : "border-line bg-bg text-muted hover:border-line-strong hover:text-ink"
@@ -339,8 +358,8 @@ export const AiPanel = memo(function AiPanel({
                   <span className={tab.key === "ALL" ? undefined : "hidden sm:inline"}>
                     <StableButtonLabel message={tab.label} />
                   </span>
-                  {isMissing && !active && (
-                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-good" />
+                  {isMissing && (
+                    <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${active ? "bg-bg" : "bg-good"}`} />
                   )}
                 </button>
               );
@@ -436,14 +455,14 @@ export const AiPanel = memo(function AiPanel({
                 : "border-gold/40 bg-gold/10 text-gold";
 
           return (
-            <li key={rec.hero_name} className="min-w-0 overflow-hidden">
+            <li key={rec.hero_name} className="relative min-w-0 overflow-hidden">
               <button
                 type="button"
                 disabled={!allowLock}
                 onClick={() => onLockHero(rec.hero_name, filteredLane)}
                 className={`group flex h-full w-full min-w-0 items-center gap-2.5 overflow-hidden px-3 py-2 text-left transition-colors enabled:hover:bg-panel-2 disabled:cursor-not-allowed sm:px-3.5 sm:py-2.5 lg:flex-col lg:items-stretch lg:justify-between lg:gap-1 lg:p-1.5 xl:gap-1.5 xl:p-2.5 ${
                   idx === 0 ? "bg-gold/[0.04]" : ""
-                }`}
+                } ${canCompareCards ? "md:pr-14 lg:pr-1.5 xl:pr-2.5" : ""}`}
               >
                 {/* 1. Desktop Layout (lg+): Vertical Stack, Full-Width Trigger Badge & Probability Bar */}
                 <div className="hidden w-full min-w-0 flex-col items-center gap-1 lg:flex xl:gap-1.5">
@@ -594,6 +613,30 @@ export const AiPanel = memo(function AiPanel({
                   </div>
                 </div>
               </button>
+              {/* On phones the header button opens the comparison and the picks are changed there. */}
+              {canCompareCards && (
+                <button
+                  type="button"
+                  disabled={!allowLock || isLoading}
+                  aria-pressed={compareFirst === rec.hero_name}
+                  aria-label={t("เทียบ {0}", displayName(rec.hero_name))}
+                  title={compareFirst && compareFirst !== rec.hero_name
+                    ? t("เทียบกับ {0}", displayName(compareFirst))
+                    : t("เทียบ {0}", displayName(rec.hero_name))}
+                  onClick={() => toggleCompare(rec.hero_name)}
+                  className={`absolute top-1/2 right-3 hidden size-8 -translate-y-1/2 place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-60 md:grid lg:top-1 lg:right-1 lg:size-6 lg:translate-y-0 ${
+                    compareFirst === rec.hero_name
+                      ? "border-gold bg-gold text-bg"
+                      : compareFirst
+                        ? "border-gold/70 bg-gold/15 text-gold enabled:hover:bg-gold/30"
+                        : "border-line bg-bg text-muted enabled:hover:border-gold/60 enabled:hover:text-gold"
+                  }`}
+                >
+                  {compareFirst === rec.hero_name
+                    ? <Check className="size-3.5" aria-hidden="true" />
+                    : <ArrowLeftRight className="size-3.5" aria-hidden="true" />}
+                </button>
+              )}
             </li>
           );
         })}

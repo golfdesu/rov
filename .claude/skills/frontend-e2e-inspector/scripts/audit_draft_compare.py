@@ -24,6 +24,7 @@ BOARD = {
 TEXT = {
     "th": {
         "open": "เทียบ 2 ตัว",
+        "card": "เทียบ ",
         "likely": "คำตอบที่เจอบ่อย",
         "chosen": "คำตอบที่เลือก",
         "opponent": "ลองเปลี่ยนคำตอบของฝั่งตรงข้าม",
@@ -35,6 +36,7 @@ TEXT = {
     },
     "en": {
         "open": "Compare 2 picks",
+        "card": "Compare ",
         "likely": "Most likely answer",
         "chosen": "Chosen answer",
         "opponent": "Try another answer from the opponent",
@@ -120,6 +122,8 @@ def audit_draft_compare(
                     assert not overflow and not undersized, f"Compare button breaks the board ({size}): {undersized}"
                     if shots:
                         page.screenshot(path=str(Path(shots) / f"{size.replace(' ', '_')}_board.png"))
+                    if user is paid:
+                        _audit_card_choice(page, text, viewport["width"], size, shots)
                     open_button.click()
                     dialog = page.get_by_role("dialog", name=text["open"])
                     expect(dialog).to_be_visible()
@@ -138,6 +142,31 @@ def audit_draft_compare(
 
                     _audit_paid_dialog(page, text, check)
                     assert not errors, errors
+
+
+def _audit_card_choice(page: Page, text: dict[str, str], width: int, size: str, shots: str | None) -> None:
+    """Any two suggestion cards can be compared, not only the top two. Phones change the picks in the dialog."""
+    toggles = page.locator("ol > li > button[aria-pressed]").locator("visible=true")
+    if width < 768:
+        expect(toggles).to_have_count(0)
+        return
+    expect(toggles).to_have_count(5)
+    chosen = [(toggles.nth(i).get_attribute("aria-label") or "").removeprefix(text["card"]) for i in (3, 2)]
+    toggles.nth(3).click()
+    expect(toggles.nth(3)).to_have_attribute("aria-pressed", "true")
+    if shots:
+        page.screenshot(path=str(Path(shots) / f"{size.replace(' ', '_')}_choice.png"))
+    toggles.nth(3).click()
+    expect(toggles.nth(3)).to_have_attribute("aria-pressed", "false")
+    toggles.nth(3).click()
+    toggles.nth(2).click()
+    dialog = page.get_by_role("dialog", name=text["open"])
+    branches = dialog.locator("[data-compare-branch]")
+    expect(branches).to_have_count(2)
+    assert [branches.nth(i).get_attribute("aria-label") for i in (0, 1)] == chosen, f"wrong picks ({size})"
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    expect(toggles.nth(3)).to_have_attribute("aria-pressed", "false")
 
 
 def _enter_as_guest(page: Page, lang: str) -> None:

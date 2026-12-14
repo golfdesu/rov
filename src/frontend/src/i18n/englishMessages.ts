@@ -2480,7 +2480,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "เกมหน้า Pool เลนนี้เหลือ {0} ตัว: {1}": "Pool for this lane next game, {0} left: {1}",
   "สองตัวนี้สูสีกัน": "These two are even",
   "{0} ดูดีกว่า": "{0} looks better",
-  "เทียบสองตัวก่อนล็อก ดูว่าฝั่งตรงข้ามจะหยิบอะไรตอบ และเราแก้ด้วยตัวไหนได้": "Compare two picks before you lock. See what the opponent may answer with and how you can reply.",
   "ใช้ได้ในแพ็ก Pro, Duo และ Business": "Included in Pro, Duo and Business",
   "ยังไม่มีผลเทียบ": "No result yet",
   "กำลังเทียบ…": "Comparing…",
@@ -2540,4 +2539,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ไม่พบฮีโร่นี้": "Hero not found",
   "ดูฮีโร่ทั้งหมด": "See all heroes",
   "ตำแหน่งหน้า": "Breadcrumb",
+  "เทียบตัวไหนกับตัวไหนก็ได้ก่อนล็อก ดูว่าฝั่งตรงข้ามจะหยิบอะไรตอบ และเราแก้ด้วยตัวไหนได้": "Compare any two heroes before you lock. See how the opponent may answer and which hero you can reply with.",
+  "เทียบ {0}": "Compare {0}",
 };

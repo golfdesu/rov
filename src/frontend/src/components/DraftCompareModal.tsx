@@ -25,7 +25,7 @@ import { StableButtonLabel } from "./StableButtonLabel";
 
 interface DraftCompareModalProps {
   board: DraftBoardPayload;
-  /** The two picks to start with, best suggestion first. */
+  /** The two picks to start with: the chosen cards, or the best suggestions. */
   initialPicks: readonly string[];
   heroes: Hero[];
   heroMap: Map<string, Hero>;
@@ -231,7 +231,7 @@ export function DraftCompareModal({
                   ))}
                 </div>
                 <p className="mx-auto max-w-sm text-sm leading-relaxed text-ink">
-                  {t("เทียบสองตัวก่อนล็อก ดูว่าฝั่งตรงข้ามจะหยิบอะไรตอบ และเราแก้ด้วยตัวไหนได้")}
+                  {t("เทียบตัวไหนกับตัวไหนก็ได้ก่อนล็อก ดูว่าฝั่งตรงข้ามจะหยิบอะไรตอบ และเราแก้ด้วยตัวไหนได้")}
                 </p>
                 <p className="text-xs text-muted">{t("ใช้ได้ในแพ็ก Pro, Duo และ Business")}</p>
                 {!isAuthenticated && onOpenAuthModal ? (
