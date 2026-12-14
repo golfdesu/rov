@@ -1,0 +1,86 @@
+{
+  "cutoff_ratio": 1.0,
+  "train_from": null,
+  "recency_floor": 0.15,
+  "params": {
+    "d_model": 256,
+    "nhead": 4,
+    "num_layers": 1,
+    "dropout": 0.27714034257229353,
+    "neural_scale": 0.7790907148249925,
+    "lr": 0.0014964697472356497,
+    "weight_decay": 0.015478308559287926,
+    "batch_size": 512,
+    "label_smoothing": 0.03600318553751138,
+    "win_loss_weight": 0.11964479704964406,
+    "augment_factor": 1
+  },
+  "runs": [
+    {
+      "seed": 201,
+      "half_life": 60.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 4,
+      "overfit_gap": 0.19628,
+      "val_loss": 2.84259,
+      "top1_pct": 24.45,
+      "top5_pct": 60.44,
+      "win_acc_pct": 56.06,
+      "terminal_brier": 0.2403,
+      "steps": 9807,
+      "slice": {
+        "games": 61,
+        "val_loss": 3.2145,
+        "top1_pct": 24.5,
+        "top5_pct": 52.91,
+        "win_acc_pct": 49.18,
+        "terminal_brier": 0.2524,
+        "steps": 1098
+      }
+    },
+    {
+      "seed": 202,
+      "half_life": 60.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 5,
+      "overfit_gap": 0.23739,
+      "val_loss": 2.84535,
+      "top1_pct": 24.28,
+      "top5_pct": 61.04,
+      "win_acc_pct": 57.11,
+      "terminal_brier": 0.2428,
+      "steps": 9807,
+      "slice": {
+        "games": 61,
+        "val_loss": 3.27372,
+        "top1_pct": 21.77,
+        "top5_pct": 52.82,
+        "win_acc_pct": 52.05,
+        "terminal_brier": 0.2549,
+        "steps": 1098
+      }
+    },
+    {
+      "seed": 203,
+      "half_life": 60.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 5,
+      "overfit_gap": 0.23759,
+      "val_loss": 2.84698,
+      "top1_pct": 24.22,
+      "top5_pct": 60.49,
+      "win_acc_pct": 56.79,
+      "terminal_brier": 0.2389,
+      "steps": 9807,
+      "slice": {
+        "games": 61,
+        "val_loss": 3.25337,
+        "top1_pct": 20.86,
+        "top5_pct": 52.37,
+        "win_acc_pct": 53.28,
+        "terminal_brier": 0.2471,
+        "steps": 1098
+      }
+    }
+  ]
+}

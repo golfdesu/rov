@@ -1,0 +1,86 @@
+{
+  "cutoff_ratio": 1.0,
+  "train_from": "2025-05-20",
+  "recency_floor": 0.15,
+  "params": {
+    "d_model": 256,
+    "nhead": 4,
+    "num_layers": 1,
+    "dropout": 0.27714034257229353,
+    "neural_scale": 0.7790907148249925,
+    "lr": 0.0014964697472356497,
+    "weight_decay": 0.015478308559287926,
+    "batch_size": 512,
+    "label_smoothing": 0.03600318553751138,
+    "win_loss_weight": 0.11964479704964406,
+    "augment_factor": 1
+  },
+  "runs": [
+    {
+      "seed": 201,
+      "half_life": 60.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 5,
+      "overfit_gap": 0.20865,
+      "val_loss": 2.84998,
+      "top1_pct": 24.34,
+      "top5_pct": 60.68,
+      "win_acc_pct": 56.33,
+      "terminal_brier": 0.245,
+      "steps": 9807,
+      "slice": {
+        "games": 61,
+        "val_loss": 3.23984,
+        "top1_pct": 22.77,
+        "top5_pct": 53.28,
+        "win_acc_pct": 51.64,
+        "terminal_brier": 0.2497,
+        "steps": 1098
+      }
+    },
+    {
+      "seed": 202,
+      "half_life": 60.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 5,
+      "overfit_gap": 0.21817,
+      "val_loss": 2.84621,
+      "top1_pct": 24.3,
+      "top5_pct": 61.56,
+      "win_acc_pct": 55.6,
+      "terminal_brier": 0.2415,
+      "steps": 9807,
+      "slice": {
+        "games": 61,
+        "val_loss": 3.25324,
+        "top1_pct": 23.13,
+        "top5_pct": 54.1,
+        "win_acc_pct": 51.64,
+        "terminal_brier": 0.2511,
+        "steps": 1098
+      }
+    },
+    {
+      "seed": 203,
+      "half_life": 60.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 4,
+      "overfit_gap": 0.1387,
+      "val_loss": 2.82857,
+      "top1_pct": 24.48,
+      "top5_pct": 61.27,
+      "win_acc_pct": 55.55,
+      "terminal_brier": 0.2435,
+      "steps": 9807,
+      "slice": {
+        "games": 61,
+        "val_loss": 3.22513,
+        "top1_pct": 21.04,
+        "top5_pct": 52.82,
+        "win_acc_pct": 56.15,
+        "terminal_brier": 0.2476,
+        "steps": 1098
+      }
+    }
+  ]
+}

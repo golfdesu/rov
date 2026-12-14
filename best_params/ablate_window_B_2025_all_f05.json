@@ -1,0 +1,86 @@
+{
+  "cutoff_ratio": 1.0,
+  "train_from": null,
+  "recency_floor": 0.05,
+  "params": {
+    "d_model": 256,
+    "nhead": 4,
+    "num_layers": 1,
+    "dropout": 0.27714034257229353,
+    "neural_scale": 0.7790907148249925,
+    "lr": 0.0014964697472356497,
+    "weight_decay": 0.015478308559287926,
+    "batch_size": 512,
+    "label_smoothing": 0.03600318553751138,
+    "win_loss_weight": 0.11964479704964406,
+    "augment_factor": 1
+  },
+  "runs": [
+    {
+      "seed": 201,
+      "half_life": 60.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 5,
+      "overfit_gap": 0.14627,
+      "val_loss": 2.83449,
+      "top1_pct": 24.36,
+      "top5_pct": 60.82,
+      "win_acc_pct": 56.1,
+      "terminal_brier": 0.2421,
+      "steps": 9807,
+      "slice": {
+        "games": 61,
+        "val_loss": 3.22425,
+        "top1_pct": 22.77,
+        "top5_pct": 54.28,
+        "win_acc_pct": 54.51,
+        "terminal_brier": 0.2496,
+        "steps": 1098
+      }
+    },
+    {
+      "seed": 202,
+      "half_life": 60.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 5,
+      "overfit_gap": 0.14838,
+      "val_loss": 2.85186,
+      "top1_pct": 23.69,
+      "top5_pct": 60.95,
+      "win_acc_pct": 56.79,
+      "terminal_brier": 0.2412,
+      "steps": 9807,
+      "slice": {
+        "games": 61,
+        "val_loss": 3.27162,
+        "top1_pct": 24.04,
+        "top5_pct": 53.37,
+        "win_acc_pct": 52.05,
+        "terminal_brier": 0.2486,
+        "steps": 1098
+      }
+    },
+    {
+      "seed": 203,
+      "half_life": 60.0,
+      "cutoff_ratio": 1.0,
+      "best_epoch": 5,
+      "overfit_gap": 0.12391,
+      "val_loss": 2.8424,
+      "top1_pct": 24.21,
+      "top5_pct": 60.5,
+      "win_acc_pct": 56.24,
+      "terminal_brier": 0.242,
+      "steps": 9807,
+      "slice": {
+        "games": 61,
+        "val_loss": 3.24693,
+        "top1_pct": 19.4,
+        "top5_pct": 52.37,
+        "win_acc_pct": 54.51,
+        "terminal_brier": 0.2484,
+        "steps": 1098
+      }
+    }
+  ]
+}
