@@ -601,6 +601,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     league,
     setLeague,
     ...state.prediction,
+    predictPayload,
     hasPrediction: state.prediction !== EMPTY_PREDICTION,
     blueWinRate: state.blueWinRate,
     winHistory: state.winHistory,

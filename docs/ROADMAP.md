@@ -10,7 +10,7 @@
 - [ ] **Section 5.3:** Admin CLI `scripts/manage_subscription.py` for order/support management
 - [x] **Section 7:** Draft History JSON Export & Import (`DraftHistoryModal.tsx`)
 - [x] **Section 8:** Draft Board Assistant (`useLookahead` toggle retired; Assistant active across all tiers)
-- [ ] **Section 9:** Interactive Draft Comparison (side-by-side 2-candidate branching)
+- [x] **Section 9:** Interactive Draft Comparison (side-by-side 2-candidate branching)
 - [x] **Section 10:** Hero Pools & Team-Name Auto-Sync (personal & shared team pools)
 - [x] **Section 11:** Scrim Analytics & A4 PDF Scouting Report (`ScrimDashboardView.tsx`)
 - [ ] **Section 12:** Screenshot Draft Import *(on hold — awaiting in-game Ban/Pick screenshot dataset; see `docs/archive/screenshot_draft_import/`)*
@@ -32,7 +32,7 @@ Production remains focused on the **Draft Board** (`VITE_DRAFT_ONLY=true`; Meta 
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Manual Draft Board (Single Game)** | Allowed | Allowed | Allowed | Allowed | Allowed |
 | **Assistant Predictions (`/predict`)** | Allowed | Allowed | Allowed | Allowed per member | Allowed per member |
-| **Interactive Draft Comparison (Planned)** | — | — | Included | Included per member | Included per member |
+| **Interactive Draft Comparison** | — | — | Included | Included per member | Included per member |
 | **Hero Pools (Auto-Sync by Team Name)** | — | **2 personal/team pools** | **50 personal pools** | **50 personal pools per member** | **50 personal + 50 shared team pools** |
 | **Scrim Analytics (Planned)** | — | — | Personal (500 games) | Personal (500 games per member) | Personal + Team (500 games) |
 | **Screenshot Draft Import (Planned)** | — | — | Included | Included per member | Included per member |
@@ -163,9 +163,11 @@ Replace the standalone Lookahead button on the Draft Board with the **Assistant*
 
 ---
 
-## 9. Interactive Draft Comparison [ ]
+## 9. Interactive Draft Comparison [x]
 
-Free, Pro, Duo, and Business use the same draft recommendation model. Pro, Duo, and Business are planned to get a separate, on-demand tool for comparing two candidate picks side by side.
+Free, Pro, Duo, and Business use the same draft recommendation model. Pro, Duo, and Business get a separate, on-demand tool for comparing two candidate picks side by side.
+
+Built on 2026-12-14 as `POST /draft/compare` (`src/backend/draft_compare.py`) and `DraftCompareModal.tsx`, opened with the "Compare 2 picks" button in the Assistant. One pick is called better only when it leads by at least 3 points after both the likely and the worst response, because the value head calls the winner right in under 60% of games.
 
 ### First Release
 
@@ -173,7 +175,7 @@ Free, Pro, Duo, and Business use the same draft recommendation model. Pro, Duo, 
 2. Follow the actual draft order through the opponent's next pick turn and the player's reply. For example, after a candidate blue first pick (B1), evaluate both red picks (R1–R2) and both blue replies (B2–B3).
 3. For each candidate, show a likely opponent response, the most threatening response among the branches searched, and a legal reply the player can use. Explain the practical difference between the candidates, such as whether the opponent can take the preferred initiator and which roam pick remains available.
 
-### Follow-up Improvements
+### Follow-up Improvements (included)
 
 - Let the player replace the predicted opponent picks with legal picks to check a known opponent preference.
 - For Global Ban series such as Bo5, show which heroes remain available to the player's team in the next game if they commit to either candidate.
@@ -187,7 +189,7 @@ Pro, Duo, and Business share the same Hero Pool capabilities so solo coaches, du
 1. **Team-Name Binding & Auto-Sync:** Users create and save Hero Pools by team name, organized across the 5 RoV lanes (`DS`, `Jungle`, `Mid`, `Dragon`, `Roam`). When entering or editing Team A or Team B names in `+ New Series` or on the Draft Board, an exact case-insensitive match automatically syncs that team's saved Hero Pool to that side (with autocomplete suggestions for saved teams). Swapping sides (`Blue <-> Red`) automatically transfers each team's Hero Pool along with its team name, matching Global Ban behavior.
 2. **AI & Global Ban Integration:**
    - **Ally Pool (Pick Turns):** Supports **Filter mode** (restricting AI recommendations to heroes in the team's pool for remaining open lanes) and **Highlight mode** (showing standard meta recommendations with `POOL` badges so coaches can compare meta picks against comfort picks).
-   - **Enemy Pool (Ban Turns & Scouting):** Syncing an opponent's saved team pool flags high-priority opponent signature picks during Ban phases and informs planned Interactive Draft Comparison.
+   - **Enemy Pool (Ban Turns & Scouting):** Syncing an opponent's saved team pool flags high-priority opponent signature picks during Ban phases and informs Interactive Draft Comparison.
    - **Global Ban Pool Tracker:** Displays the number of remaining unbanned pool heroes per lane across Bo3 / Bo5 / Bo7 games so teams can spot shallow lanes before pool exhaustion.
 3. **Personal vs. Shared Team Pools:** Pro, Duo, and Business can store up to **50 personal/opponent team pools** per account. Business additionally supports up to **50 Shared Team Pools** visible and editable by active group members (following the same membership and access-revocation rules as Team History). Free accounts are limited to **1 own-team pool** (no opponent scouting pools).
 

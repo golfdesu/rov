@@ -103,7 +103,7 @@ ROV/
 │   │   ├── api/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from src/backend/schemas.py via `npm run gen:api` (do not edit)
-│   │   │   └── billing.ts, team.ts, ranked.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
+│   │   │   └── billing.ts, team.ts, ranked.ts, draftCompare.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
 │   │   ├── hooks/                   # useDraft (board state, /predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics)
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
@@ -143,6 +143,7 @@ ROV/
 │   │       ├── practiceShared.ts    # Practice side labels and shared button class
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
 │   │       ├── RankedCardInspect.tsx # Ranked card inspector modal (reasons, matchup lines, hide/upgrade)
+│   │       ├── DraftCompareModal.tsx # Side-by-side comparison of two picks, or the upgrade prompt
 │   │       ├── rankedReasons.ts     # Ranked recommendation reason copy shared by the board and inspector
 │   │       ├── ScrimDashboardView.tsx # /analytics shell: filter bar, advanced switch, results; state lives in scrim/useScrimDashboard.ts
 │   │       ├── scrim/               # /analytics state hook (useScrimDashboard: filters, data loading, derived statistics) and results: ScrimDashboardResults, ScrimAllTeamsResults, ScrimTeamResults, ScrimTeamOverview, ScrimDashboardCards, ScrimAdvancedCards (lane pools, flex, blind/counter slots; re-exports the rest), ScrimCardShell, ScrimCompositionCards, ScrimPeriodDiffCard, scrimCardFormat, ScoutingReportModal, ScrimShareModal, ScrimSeriesPicker (multi-match filter), scrimFilters (saved filter defaults & parsing)
@@ -156,6 +157,7 @@ ROV/
 │   │       ├── GlobalBanModal.tsx   # Bo1-Bo7 Team A/B used heroes & Universal Ban manager
 │   │       ├── AuthModal.tsx        # Login/Register + Google/Discord OAuth 2.0 PKCE modal & landing
 │   │       ├── BillingSandbox.tsx   # Profile checkout, payment status, and recent orders
+│   │       ├── PlanComparisonTable.tsx # What each plan includes (plans page)
 │   │       ├── lab/                 # Combat Lab
 │   │       └── ...                  # Remaining modals and views (see docs/FEATURE_MAP.md)
 │   └── public/
@@ -208,6 +210,7 @@ ROV/
 │   │   ├── schemas_history.py       # Draft session, saved games, restore and practice history models
 │   │   ├── schemas_admin.py         # Owner dashboard, telemetry, survey, feedback and inbox models
 │   │   ├── schemas_game_plan.py     # Game plan, game lanes and coach brief models
+│   │   ├── schemas_draft_compare.py # Two-pick comparison models (/draft/compare)
 │   │   ├── billing.py               # PromptPay pass prices (Pro/Duo/Business), checkout & order confirmation
 │   │   ├── analytics.py             # Owner analytics report (build_statistical_analytics) and owner exclusion
 │   │   ├── analytics_stats.py       # Its statistical methods (BG/NBD, Markov, Kaplan-Meier, Wilson/Katz)
@@ -224,6 +227,7 @@ ROV/
 │   │   ├── ranked_assistant.py      # Ranked Pick Assistant scoring
 │   │   ├── game_plan.py             # Post-draft Game Plan & Coach Brief (build_game_plan, generate_coach_brief)
 │   │   ├── game_plan_facts.py       # Hero facts: macro knowledge tables, macro scores, catalog traits
+│   │   ├── draft_compare.py         # Two-pick comparison: opponent answers and replies along DRAFT_STEPS
 │   │   ├── game_plan_macro.py       # Early, mid and late game macro calls
 │   │   ├── league_utils.py          # League code helpers
 │   │   ├── combat_calculator.py     # CombatEngine: stat builder (level+items+T3 arcana+enchantments) and duel; composes the two mixins and re-exports the modules below
@@ -297,6 +301,7 @@ ROV/
     ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug
     ├── test_perf_optimizations.py   # Pre-serialized endpoints, cache headers, consolidated queries
     ├── test_inbox_game_plan.py      # Inbox, Game Plan & Coach Brief
+    ├── test_draft_compare.py        # Two-pick comparison: legality, overrides, plan access, latency
     ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked Pick Assistant scoring & telemetry
     ├── test_combat_calculator.py    # Mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel

@@ -77,6 +77,7 @@ export interface DraftBoardWorkspaceProps {
   openFinishOrUpgradeModal: () => void;
   onToggleAssistant?: () => void;
   handleSelectOrLockHero: (heroName: string, filteredLane?: LaneKey) => void | boolean;
+  onCompare: (heroNames: readonly string[]) => void;
   activeAllyPool?: HeroPoolItem | null;
   activeAllyPoolHeroes: Set<string>;
   effectivePoolHeroLanes: Map<string, Set<LaneKey>> | undefined;
@@ -141,6 +142,7 @@ export function DraftBoardWorkspace({
   openFinishOrUpgradeModal,
   onToggleAssistant,
   handleSelectOrLockHero,
+  onCompare,
   activeAllyPool,
   activeAllyPoolHeroes,
   effectivePoolHeroLanes,
@@ -453,6 +455,7 @@ export function DraftBoardWorkspace({
                   winHistory={winHistory}
                   allowLock={!editingSlot && !isCurrentGameLocked}
                   onLockHero={handleSelectOrLockHero}
+                  onCompare={onCompare}
                   allyPoolName={activeAllyPool?.team_name}
                   allyPoolHeroes={activeAllyPoolHeroes}
                   allyPoolHeroLanes={effectivePoolHeroLanes}
@@ -483,6 +486,7 @@ export function DraftBoardWorkspace({
                   winHistory={winHistory}
                   allowLock={!editingSlot && !isCurrentGameLocked}
                   onLockHero={handleSelectOrLockHero}
+                  onCompare={onCompare}
                   allyPoolName={activeAllyPool?.team_name}
                   allyPoolHeroes={activeAllyPoolHeroes}
                   allyPoolHeroLanes={effectivePoolHeroLanes}
