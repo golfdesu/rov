@@ -158,6 +158,7 @@ ROV/
 │   │       ├── AuthModal.tsx        # Login/Register + Google/Discord OAuth 2.0 PKCE modal & landing
 │   │       ├── BillingSandbox.tsx   # Profile checkout, payment status, and recent orders
 │   │       ├── PlanComparisonTable.tsx # What each plan includes (plans page)
+│   │       ├── BusinessSetupGuide.tsx # Three first steps for the owner of a Business team (inside TeamSandbox)
 │   │       ├── lab/                 # Combat Lab
 │   │       └── ...                  # Remaining modals and views (see docs/FEATURE_MAP.md)
 │   └── public/
@@ -191,6 +192,7 @@ ROV/
 │   │   ├── config.py                # Centralized configuration (paths, model, HPO, auto-.env load, OAuth env)
 │   │   ├── request_log.py           # Daily request log on the DB volume (ROV_LOG_DIR): time, account id, build, status; no IP or query
 │   │   ├── restore_games.py         # Support CLI: list/restore an account's deleted games (runs inside the app container)
+│   │   ├── manage_subscription.py   # Support CLI: inspect accounts and orders, grant/revoke passes, reconcile an order with Stripe
 │   │   ├── db.py                    # SQLite UserDatabase: schema & migrations, connection, AuthUser, RateLimiter, limits/constants; composes the userdb/ mixins
 │   │   ├── userdb/                  # UserDatabase mixins by domain (SQL lives here; deploy_prod.py asks for a DB backup)
 │   │   │   ├── billing.py               # Free Pro promo, PromptPay orders, pass status, history/practice limits
@@ -293,6 +295,7 @@ ROV/
 │   └── archive/                     # Archived one-off patch & migration scripts (21 scripts)
 └── tests/
     ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,448 match mappings, and item catalog
+    ├── test_manage_subscription.py  # Support CLI: grants, revokes, dry runs, action log, Stripe reconciliation
     ├── test_model_pipeline.py       # Verifies SOTA checkpoint, masking, and predictor output
     ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files
     ├── test_onnx_inference.py       # ONNX vs PyTorch inference parity

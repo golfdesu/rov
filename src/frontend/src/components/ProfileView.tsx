@@ -13,6 +13,7 @@ import { StableButtonLabel } from "./StableButtonLabel";
 interface ProfileViewProps {
   user: AuthUser;
   onSaveDisplayName: (displayName: string) => Promise<void>;
+  onOpenHeroPools: () => void;
 }
 
 const DISPLAY_NAME_HINT = "ใส่ชื่อที่แสดง 1–40 ตัวอักษร";
@@ -28,7 +29,7 @@ function displayNameError(error: unknown): string {
   return "บันทึกชื่อที่แสดงไม่สำเร็จ กรุณาลองใหม่";
 }
 
-export function ProfileView({ user, onSaveDisplayName }: ProfileViewProps) {
+export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: ProfileViewProps) {
   const { language, t } = useLanguage();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -232,7 +233,7 @@ export function ProfileView({ user, onSaveDisplayName }: ProfileViewProps) {
         {user.stripe_sandbox_enabled && (
           <div className="space-y-5 lg:col-span-7">
             <BillingSandbox key={`billing-${user.id}`} username={user.username} livemode={Boolean(user.stripe_livemode)} />
-            <TeamSandbox key={`team-${user.id}`} currentUsername={user.username} />
+            <TeamSandbox key={`team-${user.id}`} currentUsername={user.username} onOpenHeroPools={onOpenHeroPools} />
           </div>
         )}
         </div>

@@ -7,7 +7,7 @@
 
 - [x] **Sections 1–3, 5:** Tier Packaging (Pro / Duo / Business), Prepaid Passes, Group Invites & Shared Team History, Live Stripe PromptPay Checkout & Webhooks
 - [ ] **Section 4:** Simultaneous Pro Use (2 active paid-drafting slots per account with 5-minute inactivity timeout)
-- [ ] **Section 5.3:** Admin CLI `scripts/manage_subscription.py` for order/support management
+- [x] **Section 5.3:** Support CLI `src/backend/manage_subscription.py` for passes and orders
 - [x] **Section 7:** Draft History JSON Export & Import (`DraftHistoryModal.tsx`)
 - [x] **Section 8:** Draft Board Assistant (`useLookahead` toggle retired; Assistant active across all tiers)
 - [x] **Section 9:** Interactive Draft Comparison (side-by-side 2-candidate branching)
@@ -90,7 +90,7 @@ During Sandbox testing, accounts can buy Duo after their current paid pass expir
 
 1. **One-Time Checkout:** A signed-in user selects an eligible tier and a 30- or 90-day prepaid term. MiniDraft creates an order tied to the account and the server-side package price in THB. Hosted Stripe Checkout displays the order's PromptPay QR. [Stripe PromptPay](https://docs.stripe.com/payments/promptpay)
 2. **Automatic Activation:** MiniDraft verifies the Stripe webhook signature and confirms the payment status, amount, currency, and order before granting access. Record the Stripe payment ID and extend access in the same database transaction. A unique payment ID prevents duplicate extensions when confirmation is delivered again. Activation works even if the customer closes Checkout after paying. [Stripe Checkout fulfillment](https://docs.stripe.com/checkout/fulfillment)
-3. **Payment Status & Support:** Show order status and the new expiration date in MiniDraft. Handle exceptions in admin support. The planned `scripts/manage_subscription.py` CLI can inspect orders and manage access for support cases.
+3. **Payment Status & Support:** Show order status and the new expiration date in MiniDraft. Handle exceptions in admin support. The `src/backend/manage_subscription.py` CLI inspects orders, grants or revokes passes, and settles an order that Stripe reports as paid. It runs inside the app container.
 
 ### Local Stripe Sandbox
 
@@ -223,7 +223,7 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 - [x] **In-App Updates & Direct Message Inbox (dev):** The desktop bell and mobile menu show unread messages without opening Feedback at startup. The inbox loads once per active account or guest session and shows the latest 30 visible messages. Guests see broadcasts and keep read state in their browser. Members also receive private messages and sync read state across devices. The admin dashboard sends broadcasts or messages by username, lists recent sends, and replies to member feedback with a quote and reply status. The backend serves `GET /inbox`, `POST /inbox/read`, and owner-only `GET` and `POST /admin/inbox/messages`.
 - [x] **Automated System Notifications (dev):** The inbox receives a private confirmation when PromptPay settles, a notice when a new team invite is created, and one reminder per pass expiry when the feed loads within 72 hours of expiry. The Free Pro promo follows the same reminder rule.
 - [ ] **Public SEO Meta & Counter-Pick Pages:** Indexable public pages for patch-current Pro Tier Lists and hero counter-pick guides (backed by our 130-hero & 4,448-match dataset) to capture recurring organic Google Search traffic every patch/tournament.
-- [ ] **Business Onboarding Wizard:** Trigger a 3-step setup flow right after Business activation (set team name -> copy invite link -> configure 5-lane Hero Pool) to unlock unused group collaboration.
+- [x] **Business Setup Steps:** The owner of a Business team sees three steps on the profile page (invite teammates, set up the team Hero Pool, add the first game to Team History). They are ticked from server data, can be hidden, and go away when all are done.
 - [ ] **1-Click Demo / Interactive Onboarding Tour:** Guided 3-step walkthrough for first-time visitors covering AI recommendations, saving games, and Scrim Analytics.
 - [ ] **Referral Program:** Invite friends via referral links to grant +7 free Pro days to both the referrer and invitee upon signup/verification.
 
