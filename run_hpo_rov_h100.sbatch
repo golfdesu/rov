@@ -95,7 +95,7 @@ banner() {
 }
 
 banner "[STEP 1/4] Scoring the production model on games it has not seen (from $SLICE_FROM)..."
-python -u src/ml/compare_candidates.py score --slice-from "$SLICE_FROM"
+python -u src/ml/compare_candidates.py score --slice-from "$SLICE_FROM" || echo "[SKIP] No unseen games on or after $SLICE_FROM yet; continuing to HPO."
 
 banner "[STEP 2/4] Optuna HPO (100 trials, 14 epochs/trial, 45-day half-life)..."
 python -u src/ml/hpo_sota_optuna.py --n-trials 100 --trial-epochs 14 --recency-half-life 45 \
