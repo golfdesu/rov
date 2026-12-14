@@ -32,19 +32,19 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable }: TierLi
   const [lane, setLane] = useState<LaneKey | null>(null);
   const [openHero, setOpenHero] = useState<string | null>(null);
 
-  const byLane = useMemo(() => {
-    const groups = new Map<LaneKey, Hero[]>(LANE_CYCLE.map((key) => [key, []]));
-    for (const hero of [...heroes].sort((a, b) => a.name.localeCompare(b.name))) {
-      (groups.get(heroMainLane(hero) as LaneKey) ?? groups.get("DS_Lane"))?.push(hero);
-    }
-    return groups;
-  }, [heroes]);
+  const shown = useMemo(() => {
+    // Heroes without a known lane count as off-lane, as on /meta.
+    const mainLane = (hero: Hero) => LANE_CYCLE.find((key) => key === heroMainLane(hero)) ?? "DS_Lane";
+    return heroes
+      .filter((hero) => lane === null || mainLane(hero) === lane)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [heroes, lane]);
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4 sm:px-4 sm:py-5">
       <div className="mx-auto max-w-6xl space-y-4">
         <header className="space-y-1">
-          <h1 className="font-display text-lg font-bold text-ink sm:text-xl">{t("Tier List ตามเลน")}</h1>
+          <h1 className="font-display text-lg font-bold text-ink sm:text-xl">Tier List</h1>
           <p className="text-xs leading-relaxed text-muted sm:text-sm">{t("Tier ดูจากเกมโปรลีก และปรับเองบางตัว กดที่ฮีโร่เพื่อดูตัวแก้ทาง")}</p>
         </header>
 
@@ -82,42 +82,36 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable }: TierLi
               ))}
             </div>
 
-            {(lane ? [lane] : LANE_CYCLE).map((key) => (
-              <section key={key} data-tier-lane={key} aria-label={t(LANE_SHORT[key].th)} className="min-w-0 space-y-1.5">
-                <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink sm:text-base">
-                  <span aria-hidden="true" className="text-gold"><LaneIcon lane={key} className="size-4" /></span>
-                  {t(LANE_SHORT[key].th)}
-                </h2>
-                {TIERS.map((tier) => {
-                  const row = byLane.get(key)?.filter((hero) => hero.tier === tier) ?? [];
-                  if (row.length === 0) return null;
-                  return (
-                    <div key={tier} data-tier-row={tier} className="flex min-w-0 border border-line bg-panel">
-                      <h3 className={`flex w-10 shrink-0 items-center justify-center border-r border-line font-display text-base font-bold sm:w-12 ${TIER_STYLE[tier]}`}>
-                        {tier}
-                      </h3>
-                      <ul className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1 p-1.5 sm:grid-cols-[repeat(auto-fill,minmax(84px,1fr))] sm:p-2">
-                        {row.map((hero) => (
-                          <li key={hero.name} className="min-w-0">
-                            <button
-                              type="button"
-                              data-tier-hero={hero.name}
-                              onClick={() => setOpenHero(hero.name)}
-                              className="group flex w-full min-w-0 flex-col items-center gap-1 p-1 transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold"
-                            >
-                              <span className="size-12 shrink-0 overflow-hidden border border-line group-hover:border-gold/60 sm:size-14">
-                                <HeroPortrait name={hero.name} hero={hero} alt="" />
-                              </span>
-                              <span className="w-full text-center text-[11px] leading-tight wrap-anywhere text-ink sm:text-xs">{displayName(hero.name)}</span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </section>
-            ))}
+            <div data-tier-table className="min-w-0 space-y-1.5">
+              {TIERS.map((tier) => {
+                const row = shown.filter((hero) => hero.tier === tier);
+                if (row.length === 0) return null;
+                return (
+                  <div key={tier} data-tier-row={tier} className="flex min-w-0 border border-line bg-panel">
+                    <h2 className={`flex w-10 shrink-0 items-center justify-center border-r border-line font-display text-base font-bold sm:w-12 ${TIER_STYLE[tier]}`}>
+                      {tier}
+                    </h2>
+                    <ul className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1 p-1.5 sm:grid-cols-[repeat(auto-fill,minmax(84px,1fr))] sm:p-2">
+                      {row.map((hero) => (
+                        <li key={hero.name} className="min-w-0">
+                          <button
+                            type="button"
+                            data-tier-hero={hero.name}
+                            onClick={() => setOpenHero(hero.name)}
+                            className="group flex w-full min-w-0 flex-col items-center gap-1 p-1 transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold"
+                          >
+                            <span className="size-12 shrink-0 overflow-hidden border border-line group-hover:border-gold/60 sm:size-14">
+                              <HeroPortrait name={hero.name} hero={hero} alt="" />
+                            </span>
+                            <span className="w-full text-center text-[11px] leading-tight wrap-anywhere text-ink sm:text-xs">{displayName(hero.name)}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
           </>
         )}
       </div>

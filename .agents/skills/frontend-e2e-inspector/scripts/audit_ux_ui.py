@@ -1889,13 +1889,25 @@ def _audit_tier_list(browser, base_url: str) -> None:
                 assert page.evaluate("window.__sameDocument === true"), f"the Tier List reloaded the app at {where}"
                 expect(menu).to_be_visible()
 
-                # Same heroes in the same lane and tier as the public page.
-                shown = page.evaluate(
-                    """() => Array.from(document.querySelectorAll('[data-tier-row]')).map((row) => [
-                        row.closest('[data-tier-lane]').dataset.tierLane.toLowerCase(), row.dataset.tierRow,
-                        Array.from(row.querySelectorAll('[data-tier-hero]'), (hero) => hero.dataset.tierHero).sort(),
-                    ])"""
-                )
+                # One table: every hero, or one lane. Each lane matches the public page.
+                def read_table(page=page) -> dict[str, list[str]]:
+                    return page.evaluate(
+                        """() => Object.fromEntries(Array.from(document.querySelectorAll('[data-tier-row]'), (row) => [
+                            row.dataset.tierRow,
+                            Array.from(row.querySelectorAll('[data-tier-hero]'), (hero) => hero.dataset.tierHero).sort(),
+                        ]))"""
+                    )
+
+                everyone = read_table()
+                shown = []
+                lane_filter = page.locator("main [role='group'] button")
+                for index, lane in enumerate(("ds_lane", "jungle", "mid", "dragon_lane", "roam"), start=1):
+                    lane_filter.nth(index).click()
+                    expect(lane_filter.nth(index)).to_have_attribute("aria-pressed", "true")
+                    shown += [[lane, tier, names] for tier, names in read_table().items()]
+                lane_filter.first.click()
+                for tier, names in everyone.items():
+                    assert names == sorted(n for _, t, row in shown if t == tier for n in row), f"{tier} at {where}"
                 expected = page.evaluate(
                     """(html) => Array.from(
                         new DOMParser().parseFromString(html, 'text/html').querySelectorAll('section .tier')

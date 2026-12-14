@@ -2510,7 +2510,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ซ่อนขั้นตอนเริ่มใช้ Business": "Hide Business setup steps",
   "เสร็จแล้ว": "Done",
   "Tier List": "Tier List",
-  "Tier List ตามเลน": "Tier List by Lane",
   "Tier ดูจากเกมโปรลีก และปรับเองบางตัว กดที่ฮีโร่เพื่อดูตัวแก้ทาง": "Tiers come from pro games, with a few set by hand. Tap a hero to see its counters.",
   "{0} ชนะทางใคร": "{0} Is Strong Against",
   "{0} ดวล 1v1 เลนเดียวกัน": "{0} in Same-Lane 1v1s",

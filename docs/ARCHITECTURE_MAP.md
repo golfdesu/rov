@@ -143,7 +143,7 @@ ROV/
 │   │       ├── practiceShared.ts    # Practice side labels and shared button class
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
 │   │       ├── RankedCardInspect.tsx # Ranked card inspector modal (reasons, matchup lines, hide/upgrade)
-│   │       ├── TierListView.tsx     # Tier List tab by lane (/tier-list)
+│   │       ├── TierListView.tsx     # Tier List tab: one table, all heroes or one lane (/tier-list)
 │   │       ├── HeroCounterModal.tsx # One hero's counters, partners, 1v1 duels and items, opened from the Tier List
 │   │       ├── DraftCompareModal.tsx # Side-by-side comparison of two picks, or the upgrade prompt
 │   │       ├── rankedReasons.ts     # Ranked recommendation reason copy shared by the board and inspector
