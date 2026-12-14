@@ -2996,6 +2996,13 @@ export interface components {
              * @description Items this hero buys to beat the listed heroes
              */
             items_for: components["schemas"]["HeroItemTipSchema"][];
+            /**
+             * Lane Tiers
+             * @description Main lane first
+             */
+            lane_tiers: {
+                [key: string]: "S+" | "S" | "A" | "B" | "C";
+            };
             /** Lanes */
             lanes: ("DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam")[];
             /**

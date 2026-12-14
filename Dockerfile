@@ -30,7 +30,6 @@ COPY src/backend/ ./src/backend/
 COPY \
     data/heroes_130_summary.csv \
     data/hero_draft_stats.csv \
-    data/hero_tier_overrides.json \
     data/dataset_metadata.json \
     data/matches_training.json \
     data/heroes_130_full.json \

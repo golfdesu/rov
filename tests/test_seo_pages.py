@@ -11,7 +11,7 @@ from src.backend.api import app, predictor
 from src.backend.config import config
 from src.backend.routes import seo
 from src.backend.seo_data import HERO_REWORKS, MIN_GAMES, build_seo_data, hero_slug
-from src.backend.seo_pages import render_counter, render_tier_list
+from src.backend.seo_pages import LANE_TH, render_counter, render_tier_list
 from src.ml.hero_releases import HERO_REWORKS as ML_HERO_REWORKS
 
 client = TestClient(app, follow_redirects=False)
@@ -273,9 +273,10 @@ def test_hero_counters_match_the_public_page():
     for name in predictor.hero_names:
         response = client.get(f"/heroes/{name}/counters")
         assert response.status_code == 200, name
-        assert response.headers["cache-control"] == "public, max-age=3600"
+        assert response.headers["cache-control"] == "public, no-cache"
         body, facts = response.json(), data.heroes[name]
         assert (body["hero"], body["tier"], body["lanes"]) == (name, facts.tier, list(facts.lanes))
+        assert list(body["lane_tiers"]) == body["lanes"] and body["lane_tiers"][body["lanes"][0]] == body["tier"]
         assert body["win_pct"] == facts.win_pct and body["picks"] == facts.picks
         for key in ("counters", "strong_against", "allies"):
             assert [(row["hero"], row["wins"], row["games"]) for row in body[key]] == [
@@ -286,6 +287,7 @@ def test_hero_counters_match_the_public_page():
                 (tip.item, tip.reason, tip.heroes) for tip in getattr(facts, key)
             ]
         html = client.get(f"/counter/{facts.slug}").text
+        assert " · ".join(f"{LANE_TH[lane]} Tier {tier}" for lane, tier in body["lane_tiers"].items()) in html
         shown = re.findall(r"<td[^>]*>(ได้เปรียบ|เสียเปรียบ|สูสี)</td>", html)
         words = {"ahead": "ได้เปรียบ", "behind": "เสียเปรียบ", "even": "สูสี"}
         assert shown == [words[verdict] for duel in body["duels"] for verdict in duel["verdicts"]]

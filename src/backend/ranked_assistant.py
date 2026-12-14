@@ -23,9 +23,9 @@ from src.backend.schemas import (
     RankedStageVerdict,
 )
 from src.backend.search.draft_mcts import encode_batch, run_model
+from src.backend.seo_data import HERO_REWORKS, _match_date
 
 _LANE_ASSIGNMENTS = tuple(np.array(list(permutations(range(5), size))) for size in range(1, 6))
-_TIER_BOOST = {"S+": 0.12, "S": 0.07, "A": 0.02, "B": 0.0, "C": -0.06}
 _PRO_COORD_HEROES = frozenset({"Rouie", "Zip"})
 _COUNTER_SCALE = 0.12
 _STAGE_EDGE_THRESHOLD = 10.0
@@ -319,10 +319,21 @@ class RankedScorer:
         # New heroes are rated on games since their release (eligible_presence_pct, src/ml/build_draft_stats.py).
         presence_col = "eligible_presence_pct" if "eligible_presence_pct" in stats.columns else "presence_pct"
         self.presence = stats[presence_col].fillna(0).to_numpy() / 100.0
+        base_presence = (
+            stats["presence_pct"].fillna(0).to_numpy() / 100.0 if "presence_pct" in stats.columns else self.presence
+        )
+        self.is_recent_window = np.array(
+            [
+                ((name in HERO_REWORKS) or (float(el) > float(bp) + 0.005)) and float(pk) < 100.0
+                for name, el, bp, pk in zip(self.names, self.presence, base_presence, self.picks, strict=True)
+            ],
+            dtype=bool,
+        )
+        eff_picks = np.where(self.is_recent_window, self.picks * 2.5, self.picks)
         self.meta_matchup_mask = self.presence >= 0.08
         nz_counter = (self.exposure > 0.12).sum(axis=0)
         self.safety_confidence = np.minimum(
-            np.minimum(self.picks / (self.picks + 120.0), np.clip(self.presence / 0.12, 0.15, 1.0)),
+            np.minimum(eff_picks / (eff_picks + 120.0), np.clip(self.presence / 0.12, 0.15, 1.0)),
             np.clip(nz_counter / 18.0, 0.15, 1.0),
         )
 
@@ -340,7 +351,7 @@ class RankedScorer:
         self.sota_prior = sota_prior
 
         raw_win = (stats["smoothed_win_rate_pct"].fillna(50).to_numpy() - 50.0) / 12.0
-        shrunk_win = np.clip(raw_win, -1.0, 1.0) * (self.picks / (self.picks + 150.0))
+        shrunk_win = np.clip(raw_win, -1.0, 1.0) * (eff_picks / (eff_picks + 150.0))
         off_meta_penalty = 0.14 * np.clip((0.06 - self.presence) / 0.06, 0.0, 1.0)
         self.meta = (
             0.34
@@ -354,14 +365,6 @@ class RankedScorer:
         for idx, name in enumerate(self.names):
             if name in _PRO_COORD_HEROES:
                 self.meta[idx] -= 0.12
-        tier_path = config.paths.hero_tier_overrides_path
-        if tier_path.is_file():
-            overrides = json.loads(tier_path.read_text(encoding="utf-8")).get("overrides", {})
-            for idx, name in enumerate(self.names):
-                override = overrides.get(name, {})
-                tier = override.get("tier", "") if isinstance(override, dict) else override
-                picks = float(self.picks[idx])
-                self.meta[idx] += _TIER_BOOST.get(tier, 0.0) * (40.0 / (picks + 40.0))
 
     @staticmethod
     def _load_pair_games(predictor: RoVDraftPredictor) -> np.ndarray:
@@ -372,13 +375,61 @@ class RankedScorer:
             return pair_games
         hero_to_id = predictor.hero_to_id
         for match in json.loads(path.read_text(encoding="utf-8")):
-            blue = [hero_to_id[name] for name in match.get("blue_picks", []) if name in hero_to_id]
-            red = [hero_to_id[name] for name in match.get("red_picks", []) if name in hero_to_id]
+            played = _match_date(str(match.get("date") or ""))
+            blue = [
+                hero_to_id[name]
+                for name in match.get("blue_picks", [])
+                if name in hero_to_id
+                and not (name in HERO_REWORKS and played is not None and played < HERO_REWORKS[name])
+            ]
+            red = [
+                hero_to_id[name]
+                for name in match.get("red_picks", [])
+                if name in hero_to_id
+                and not (name in HERO_REWORKS and played is not None and played < HERO_REWORKS[name])
+            ]
             for b in blue:
                 for r in red:
                     pair_games[b, r] += 1.0
                     pair_games[r, b] += 1.0
         return pair_games
+
+    def _live_model_score(
+        self,
+        ally_names: list[str],
+        enemy_names: list[str],
+        excluded_names: list[str],
+    ) -> np.ndarray | None:
+        """Query the ONNX draft model live on the current Ranked board (no global bans, order-independent)."""
+        if self.predictor.inference_model is None:
+            return None
+        allies_sorted = sorted(ally_names)
+        enemies_sorted = sorted(enemy_names)
+        bans_sorted = sorted(excluded_names)
+        phase = 1 if (len(allies_sorted) + len(enemies_sorted)) < 6 else 2
+        dual_gb = getattr(self.predictor, "use_dual_global_ban", False)
+        batch = [
+            self.predictor._model_input(
+                allies_sorted,
+                enemies_sorted,
+                bans_sorted,
+                [],
+                [],
+                is_pick=True,
+                is_red=is_red,
+                phase=phase,
+            )
+            for is_red in (False, True)
+        ]
+        arrays = encode_batch(batch, len(self.names), dual_global_ban=dual_gb)
+        probs_batch, _ = run_model(self.predictor.inference_model, arrays, self.predictor.device)
+        probs = (probs_batch[0] + probs_batch[1]) / 2.0
+        log_p = np.log1p(probs * 100.0)
+        live = np.clip(log_p / max(float(log_p.max()), 1e-6), 0.0, 1.0)
+        for idx, name in enumerate(self.names):
+            if name in _PRO_COORD_HEROES:
+                live[idx] = max(0.0, live[idx] - 0.18)
+        return live
 
     def _hero_ids(self, heroes: list[str]) -> np.ndarray:
         resolved = self.predictor.resolve_heroes(heroes)
@@ -458,7 +509,9 @@ class RankedScorer:
         candidates = np.flatnonzero(viable & ~unavailable)
 
         locked_rows = self._resolve_locked_lanes(enemy, req.enemy_pick_lanes)
+        ally_names = sorted(self.predictor.resolve_heroes(req.ally_picks))
         enemy_names = list(self.predictor.resolve_heroes(req.enemy_picks))
+        excluded_names = sorted(self.predictor.resolve_heroes(req.excluded_heroes))
         enemy_lanes_canonical: dict[str, LaneKey] = (
             dict(
                 zip(
@@ -492,23 +545,45 @@ class RankedScorer:
         anti_threat = (
             (0.08 * self.escape + 0.025 * self.control) if dive_remedy and lane in (2, 3) else np.zeros(len(self.names))
         )
+        anti_phys_fit = (
+            0.03 * self.phys_immune
+            if lane == 3 and len(enemy) and self.phys_burst_threat[enemy].any()
+            else np.zeros(len(self.names))
+        )
+        verified_lane_edge = (
+            np.where((matchup > 0.045) & (lane_evidence > 0) & (lane_games >= 15), matchup, 0.0).max(axis=1)
+            if len(enemy)
+            else np.zeros(len(self.names))
+        )
+        lane_counter_fit = 0.025 * np.tanh(verified_lane_edge / _COUNTER_SCALE)
         tank_penalty = 0.045 * self.tank if self.tank[ally].sum() >= 2 else 0.0
         comfort = _COMFORT_BOOST * in_pool if req.pool_mode != "off" else np.zeros(len(self.names))
         combo = 0.12 * (len(ally) / 4) * ally_score
-        score = (
+        base_no_comfort = (
             (0.54 - 0.14 * known_weight) * self.meta
             + 0.28 * (1 - known_weight) * safety
             + 0.64 * known_weight * (0.5 + 0.5 * np.tanh(known / _COUNTER_SCALE))
             + 0.11 * np.clip(lane_fit / 0.50, 0.0, 1.0)
             + 0.05 * (self.primary == lane)
-            + comfort
             + combo
             + magic_fit
             + physical_fit
             + frontline_fit
             + anti_threat
+            + anti_phys_fit
+            + lane_counter_fit
             - tank_penalty
         )
+        live_score = self._live_model_score(ally_names, enemy_names, excluded_names)
+        if live_score is not None:
+            low_sample = np.clip(1.0 - self.picks / 120.0, 0.0, 1.0)
+            model_w = np.where(self.is_recent_window, 0.15 + 0.25 * low_sample, 0.12 + 0.10 * low_sample)
+            lane_fit_norm = np.clip(lane_fit / 0.50, 0.0, 1.0)
+            lane_scale = np.where(self.primary == lane, 1.0, 0.55 + 0.35 * lane_fit_norm)
+            model_component = 0.75 * (live_score * lane_scale) + 0.25 * lane_fit_norm
+            score = (1.0 - model_w) * base_no_comfort + model_w * model_component + comfort
+        else:
+            score = base_no_comfort + comfort
         order = candidates[np.argsort(-score[candidates], kind="stable")]
         if req.pool_mode == "only" and len(pool):
             preferred = order[in_pool[order]]

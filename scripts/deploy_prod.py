@@ -28,7 +28,6 @@ SPARSE_PATHS = (
     "/models/sota_draft_gnn_transformer.meta.npz",
     "/data/heroes_130_summary.csv",
     "/data/hero_draft_stats.csv",
-    "/data/hero_tier_overrides.json",
     "/data/dataset_metadata.json",
     "/data/matches_training.json",
     "/data/heroes_130_full.json",
@@ -96,7 +95,7 @@ def check_sparse_checkout(listing: str) -> bool:
     actual = {line.strip() for line in listing.splitlines() if line.strip()}
     desired = set(SPARSE_PATHS)
     if actual == desired:
-        print("Sparse checkout: all 24 production patterns match.")
+        print("Sparse checkout: all 23 production patterns match.")
         return True
     for label, difference in (("Missing", desired - actual), ("Unexpected", actual - desired)):
         if difference:

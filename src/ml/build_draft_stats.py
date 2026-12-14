@@ -1,3 +1,4 @@
+import json
 import math
 import sys
 from collections import defaultdict
@@ -16,24 +17,49 @@ DATA_DIR = BASE_DIR / "data"
 
 
 # Prior strength (in weighted games) pulling a new hero's post-release presence toward its archive presence.
-ELIGIBLE_PRESENCE_PRIOR_GAMES = 20.0
+ELIGIBLE_PRESENCE_PRIOR_GAMES = 8.0
 
 
-def get_recency_weight(year_val: int) -> float:
-    if year_val >= 2026:
-        return 1.0
-    if year_val == 2025:
-        return 0.5
-    return 0.2
+def _load_half_life_days(default: float = 45.0) -> float:
+    cfg_path = BASE_DIR / "configs" / "selected_production_params.json"
+    if cfg_path.is_file():
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+            val = float((cfg.get("study_config") or {}).get("recency_half_life") or default)
+            if val > 0:
+                return val
+        except (ValueError, TypeError, OSError):
+            pass
+    return default
+
+
+def get_recency_weight(g_ord: int, max_ord: int, half_life_days: float = 45.0) -> float:
+    """Exponential decay matching model training (`0.5 ** (age_days / half_life_days)`)."""
+    age = max(0, max_ord - g_ord)
+    return 0.5 ** (age / max(1.0, half_life_days))
 
 
 def main():
     heroes_df = pd.read_csv(DATA_DIR / "heroes_130_summary.csv")
-    matches_df = pd.read_csv(DATA_DIR / "matches_draft_flat.csv", keep_default_na=False)
+    all_matches_df = pd.read_csv(DATA_DIR / "matches_draft_flat.csv", keep_default_na=False)
+    matches_df = all_matches_df
+    train_path = DATA_DIR / "matches_training.json"
+    if train_path.is_file():
+        train_games = json.loads(train_path.read_text(encoding="utf-8"))
+        train_keys = {(str(g["series_id"]), int(g["game_number"])) for g in train_games}
+        matches_df = all_matches_df[
+            all_matches_df.apply(lambda r: (str(r["series_id"]), int(r["game_number"])) in train_keys, axis=1)
+        ].reset_index(drop=True)
+
+    half_life_days = _load_half_life_days(45.0)
+    row_ords = [game_ordinal(row) for _, row in matches_df.iterrows()]
+    max_ord = max(row_ords) if row_ords else 0
 
     hero_names = sorted(heroes_df["name"].tolist())
     total_games = len(matches_df)
-    print(f"Computing recency-weighted draft statistics across {total_games} pro games for {len(hero_names)} heroes...")
+    print(
+        f"Computing {half_life_days:g}d half-life draft statistics across {total_games} training-window games for {len(hero_names)} heroes..."
+    )
 
     blue_pick_cols = [f"blue_pick_{i}" for i in range(1, 6)]
     red_pick_cols = [f"red_pick_{i}" for i in range(1, 6)]
@@ -68,8 +94,10 @@ def main():
 
     # Pairwise counts with recency weights: (hero_a, hero_b)
     synergy_games = defaultdict(float)
+    synergy_raw_games = defaultdict(int)
     synergy_wins = defaultdict(float)
     matchup_games = defaultdict(float)
+    matchup_raw_games = defaultdict(int)
     matchup_wins = defaultdict(float)
     same_lane_games = defaultdict(float)
     same_lane_wins = defaultdict(float)
@@ -81,16 +109,15 @@ def main():
     effective_ords = {**release_ords, **rework_ords}
     eligible_games = dict.fromkeys(effective_ords, 0.0)
 
-    for _, row in matches_df.iterrows():
+    for row_idx, (_, row) in enumerate(matches_df.iterrows()):
         blue_win = int(row["blue_win"])
         if blue_win not in (0, 1):
             continue
-        yr = int(row["year"]) if str(row.get("year", "2025")).isdigit() else 2025
-        weight = get_recency_weight(yr)
+        g_ord = row_ords[row_idx]
+        weight = get_recency_weight(g_ord, max_ord, half_life_days)
         total_effective_games += weight
         pre_rework: set[str] = set()
         if effective_ords:
-            g_ord = game_ordinal(row)
             for name, eff_ord in effective_ords.items():
                 if g_ord >= eff_ord:
                     eligible_games[name] += weight
@@ -178,6 +205,7 @@ def main():
                 hb = b_picks[j]
                 if i != j and hb not in pre_rework:
                     synergy_games[(ha, hb)] += weight
+                    synergy_raw_games[(ha, hb)] += 1
                     if blue_win == 1:
                         synergy_wins[(ha, hb)] += weight
 
@@ -189,6 +217,7 @@ def main():
                 hb = r_picks[j]
                 if i != j and hb not in pre_rework:
                     synergy_games[(ha, hb)] += weight
+                    synergy_raw_games[(ha, hb)] += 1
                     if blue_win == 0:
                         synergy_wins[(ha, hb)] += weight
 
@@ -201,6 +230,8 @@ def main():
                     continue
                 matchup_games[(hb, hr)] += weight
                 matchup_games[(hr, hb)] += weight
+                matchup_raw_games[(hb, hr)] += 1
+                matchup_raw_games[(hr, hb)] += 1
                 if blue_win == 1:
                     matchup_wins[(hb, hr)] += weight
                 elif blue_win == 0:
@@ -253,6 +284,25 @@ def main():
             return 0.0
         return min(1.15, 0.35 + 0.85 * lane_cos + kit_bonus)
 
+    # Fallback archive lane counts + role mapping for heroes with 0 picks in the training window
+    role_default_lane = {
+        "Carry": "Dragon_Lane",
+        "Marksman": "Dragon_Lane",
+        "Mage": "Mid",
+        "Support": "Roam",
+        "Tank": "Roam",
+        "Assassin": "Jungle",
+        "Fighter": "DS_Lane",
+        "Warrior": "DS_Lane",
+    }
+    archive_lane_counts: dict[str, list[int]] = {h: [0, 0, 0, 0, 0] for h in hero_names}
+    for _, row in all_matches_df.iterrows():
+        for cols in (blue_pick_cols, red_pick_cols):
+            for idx, col in enumerate(cols):
+                hname = row[col]
+                if hname in archive_lane_counts and idx < 5:
+                    archive_lane_counts[hname][idx] += 1
+
     # Save hero_draft_stats.csv
     lane_labels = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"]
     hero_rows = []
@@ -270,7 +320,12 @@ def main():
         wr = (s["wins"] / p * 100.0) if p > 0 else 50.0
         smoothed_wr = ((s["weighted_wins"] + 3.0) / (wp + 6.0)) * 100.0
         lane_counts = [s[k] for k in lane_keys]
-        main_lane = lane_labels[int(np.argmax(lane_counts))] if wp > 0 else "Unknown"
+        if wp > 0:
+            main_lane = lane_labels[int(np.argmax(lane_counts))]
+        elif sum(archive_lane_counts[h]) > 0:
+            main_lane = lane_labels[int(np.argmax(archive_lane_counts[h]))]
+        else:
+            main_lane = role_default_lane.get(str(hero_meta.get(h, {}).get("primary_role") or ""), "Mid")
         hero_rows.append(
             {
                 "name": h,
@@ -303,7 +358,7 @@ def main():
     prior_k = 12.0
     synergy_rows = []
     for (ha, hb), g in synergy_games.items():
-        if ha < hb and g >= 3.0:
+        if ha < hb and synergy_raw_games[(ha, hb)] >= 3 and g > 0.0:
             w = synergy_wins[(ha, hb)]
             wr = w / g * 100.0
             exp_wr = 1.0 / (1.0 + math.exp(-(hero_logit[ha] + hero_logit[hb])))
@@ -363,7 +418,7 @@ def main():
             g_censor = g_cen_fwd + g_cen_rev
             w_censor = w_cen_fwd + (g_cen_rev - w_cen_rev)
 
-            if (g + g_censor) >= 3.0:
+            if matchup_raw_games[(ha, hb)] >= 3 or (g + g_censor) >= 3.0:
                 wr = (w / g * 100.0) if g > 0 else (exp_wr * 100.0)
                 played_post_wr = (w + prior_k * exp_wr) / (g + prior_k)
                 played_delta2 = played_post_wr - exp_wr

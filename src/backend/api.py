@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 import math
@@ -120,7 +121,16 @@ logger = logging.getLogger(__name__)
 hero_details_cache = build_hero_details(predictor.hero_names)
 
 
-_PUBLIC_HERO_KEYS = ("id", "name", "role", "lane", "main_pro_lane", "tier", "image_url")
+def revalidated_json(request: Request, body: bytes) -> Response:
+    """JSON the browser keeps but checks on every use, so new tiers show at once after a deploy."""
+    etag = f'W/"{hashlib.sha256(body).hexdigest()[:20]}"'  # weak: the proxy compresses the body
+    headers = {"Cache-Control": "public, no-cache", "ETag": etag}
+    if etag in (tag.strip() for tag in request.headers.get("if-none-match", "").split(",")):
+        return Response(status_code=304, headers=headers)
+    return Response(content=body, media_type="application/json", headers=headers)
+
+
+_PUBLIC_HERO_KEYS = ("id", "name", "role", "lane", "main_pro_lane", "tier", "lane_tiers", "image_url")
 public_hero_details_cache = [{k: h[k] for k in _PUBLIC_HERO_KEYS if k in h} for h in hero_details_cache]
 _dev_heroes_json_bytes = json.dumps(
     {

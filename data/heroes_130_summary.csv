@@ -10,7 +10,7 @@ hero_id,name,primary_role,secondary_role,specialty,attack_range,meta_tier_2026,p
 9,Mortos,Fighter,,,Melee,C,33.3,0.5,0.1,4,False,True,True,True,True,False,True,False,False,False,Passive: Floating Light | Skill 1: Holy Light | Skill 2: Void Portal | Ultimate: Sacred Ground
 10,Arum,Tank,,Initiator,Ranged,C,50.0,0.2,0.0,4,False,False,True,True,False,True,True,False,False,False,Passive: Snare | Skill 1: Uncaged | Skill 2: Lion Tamer | Ultimate: Ravenous Beasts
 11,Astrid,Fighter,,,Melee,S+,49.8,14.1,15.8,4,True,True,False,True,True,False,True,True,False,False,Passive Skill: Bladed Guardian | Skill 1: Spin Slash | Skill 2: Fearless Charge | Skill 3: Dire Blow
-12,Ata,Tank,Fighter,Crowd Controller,Melee,A,35.0,1.1,0.1,4,False,True,False,True,True,False,True,False,True,False,Passive: Passive Child of the Sea | Skill 1: Skill 1 Wavewalking | Skill 2: Skill 2 Sea Anchor | Ultimate: Skill 3 Ghost Ship
+12,Ata,Tank,Fighter,Crowd Controller,Melee,C,35.0,1.1,0.1,4,False,True,False,True,True,False,True,False,True,False,Passive: Passive Child of the Sea | Skill 1: Skill 1 Wavewalking | Skill 2: Skill 2 Sea Anchor | Ultimate: Skill 3 Ghost Ship
 13,Aya,Support,,Buffs,Ranged,C,47.1,3.9,4.9,6,False,False,True,False,True,False,True,True,False,True,Passive Skill: Squirrel Spirit | Skill 1: Sound Breaker | Skill 2: Idol Love | Skill 3: Forest Song | Skill 1: Transform | Skill 2: Hasten
 14,Azzen'Ka,Mage,,,Long Range,C,48.6,2.0,0.4,4,False,False,True,True,True,False,True,False,False,False,Passive: Sand Wraith | Skill 1: Dust Devil | Skill 2: Sand Punch | Ultimate: Sand Trap
 15,Baldum,Tank,,,Melee,A,48.6,6.1,2.8,4,False,True,True,True,True,False,True,False,False,False,Passive: Hulking | Skill 1: Wild Charge | Skill 2: Wild Stomp | Ultimate: Wild Prison
@@ -21,7 +21,7 @@ hero_id,name,primary_role,secondary_role,specialty,attack_range,meta_tier_2026,p
 20,Bonnie,Mage,,,Long Range,C,0.0,0.0,0.0,4,False,False,True,True,False,False,True,False,False,False,Passive: Bonnie Smack! | Skill 1: Gina Thwack! | Skill 2: Allan Kaboom! | Ultimate: Don't Test Me
 21,Bright,Assassin,Carry,Mobility/Finisher,Melee,C,66.7,0.2,0.1,4,True,True,False,True,False,False,True,False,False,False,Passive: Revelation of Light | Skill 1: Dual Flash | Skill 2: Sacred Light Verdict | Ultimate: The Holy Soul Returns
 22,Celica,Carry,,Marksman,Ranged,C,100.0,0.1,0.0,4,False,True,False,False,False,False,True,False,False,True,Passive: Redeploy | Skill 1: Sentry | Skill 2: Entrench | Ultimate: Ballistics
-23,Butterfly,Assassin,,,Melee,A,54.4,5.0,2.8,4,True,True,False,False,True,False,True,True,True,True,Passive: Assassin | Skill 1: Whirlwind | Skill 2: Sword Propel | Ultimate: Backstab
+23,Butterfly,Assassin,,,Melee,B,54.4,5.0,2.8,4,True,True,False,False,True,False,True,True,True,True,Passive: Assassin | Skill 1: Whirlwind | Skill 2: Sword Propel | Ultimate: Backstab
 24,Capheny,Carry,,Marksman,Ranged,A,47.1,24.4,6.6,4,False,True,False,False,False,False,True,False,False,False,Passive: Aquamarine | Skill 1: Pulse Shot | Skill 2: Armorbreaker | Ultimate: Fusillade
 25,Charlotte,Fighter,,Jungle/Slayer,Near,C,42.9,0.4,0.0,4,False,True,False,True,True,False,True,True,False,False,Passive: Splash Gradation | Skill 1: Tri-Slash | Skill 2: Splash Fount | Ultimate: Power Gradation
 26,Chaugnar,Support,Tank,,Melee,B,55.1,3.8,2.4,4,False,False,True,False,True,False,True,True,False,False,Passive: Chaos Protection | Skill 1: Energy Surge | Skill 2: Faithful Herald | Ultimate: Shock Wave
@@ -35,10 +35,10 @@ hero_id,name,primary_role,secondary_role,specialty,attack_range,meta_tier_2026,p
 34,Edras,Fighter,,Transform / Mobility / Damage,Melee,S,51.2,13.3,9.6,4,False,True,False,False,True,False,True,False,False,False,Passive: Essence Blade | Skill 1: Valiant Sprint | Skill 2: Powerful Slash | Ultimate: Essence Discovery: Light
 35,Eland'orr,Carry,,Mobility / Finisher,Ranged,S+,51.0,30.8,40.7,4,False,True,True,False,False,False,True,False,False,False,Passive: Soul Steal | Skill 1: Butterfly Wings | Skill 2: Butterfly Dance | Ultimate: Metamorphosis
 36,Elsu,Carry,Assassin,Marksman,Ranged,B,44.0,4.6,1.7,4,False,True,False,False,False,False,True,False,False,False,Passive: Stalk | Skill 1: Sentinel | Skill 2: Snipe | Ultimate: Disengage
-37,Enzo,Assassin,,Mobility / Finisher,Ranged / Melee,B,48.6,15.4,9.8,4,False,True,False,True,False,False,True,False,False,False,Passive: Crusade | Skill 1: Amputate | Skill 2: Judgment | Ultimate: Decapitate
+37,Enzo,Assassin,,Mobility / Finisher,Ranged / Melee,A,48.6,15.4,9.8,4,False,True,False,True,False,False,True,False,False,False,Passive: Crusade | Skill 1: Amputate | Skill 2: Judgment | Ultimate: Decapitate
 38,Erin,Carry,,Harass,Ranged,C,33.3,0.3,0.0,4,False,True,True,False,True,False,True,True,True,False,Passive: Fairy Dance | Skill 1: Greeting of Leaves | Skill 2: Spinning Song | Ultimate: Laurel Bloom
 39,Errol,Fighter,,Charger,Melee,C,45.5,1.2,0.2,4,False,True,False,False,True,False,True,True,True,False,Passive: Blood Drinker | Skill 1: Ghostscythe | Skill 2: Boneshaver | Ultimate: Demon Claw
-40,Evita,Mage,,Crowd Control / Sustained Damage / Shield,Ranged,S,33.3,0.8,0.9,4,False,False,True,True,True,False,True,False,False,True,Passive: Umbral Origin | Skill 1: Abyssal Assault | Skill 2: Hand of Abyss | Ultimate: Umbral Cloak
+40,Evita,Mage,,Crowd Control / Sustained Damage / Shield,Ranged,S+,33.3,0.8,0.9,4,False,False,True,True,True,False,True,False,False,True,Passive: Umbral Origin | Skill 1: Abyssal Assault | Skill 2: Hand of Abyss | Ultimate: Umbral Cloak
 41,Fennik,Carry,,Mobility,Ranged,B,43.7,10.5,2.6,4,False,True,False,False,True,False,False,True,False,False,Passive Skill: Hidden Weapons | Skill 1: Thief's Mark | Skill 2: Rolling Lightning | Skill 3: Chain Hammer Cyclone
 42,Florentino,Fighter,Assassin,,Melee,S,47.6,10.2,34.5,4,True,True,False,True,False,False,True,True,True,False,Passive: Shuffle | Skill 1: Blossom | Skill 2: Triple Threat | Ultimate: Gentlemen's Duel
 43,Flowborn (Mage),Mage,,,Ranged,C,33.3,0.5,0.0,4,False,False,True,True,True,False,False,False,True,True,Passive: Flow of the World | Skill 1: Convergence | Skill 2: Stellar Flare | Ultimate: Arcane Arts
@@ -46,7 +46,7 @@ hero_id,name,primary_role,secondary_role,specialty,attack_range,meta_tier_2026,p
 45,Gildur,Mage,Tank,Control / Mobility,Melee,C,46.7,5.1,2.1,4,False,True,True,True,False,False,True,False,False,True,Passive: Indulgence | Skill 1: Extravagant | Skill 2: Siege | Ultimate: Midas Touch
 46,Goverra,Mage,,Poke / Pusher / Crowd Control,Ranged,C,41.3,2.5,1.1,4,False,False,True,True,True,False,True,False,False,False,Passive: Mechanoid Legion | Skill 1: Strafe | Skill 2: Air Assault | Ultimate: Deadly Payload
 47,Grakk,Tank,Support,Control,Melee,C,53.8,0.7,0.3,4,False,False,True,True,True,False,True,False,False,True,Passive: World Devourer | Skill 1: Devil's Chain | Skill 2: Earthquake | Ultimate: Blood Ritual
-48,Hayate,Carry,,Harass/Finisher,Ranged,S,52.2,25.1,14.5,4,True,True,False,False,False,False,True,False,True,False,Passive: Blood of the Dragon | Skill 1: Shuriken Toss | Skill 2: Shadow step | Ultimate: Kunai Blitz
+48,Hayate,Carry,,Harass/Finisher,Ranged,A,52.2,25.1,14.5,4,True,True,False,False,False,False,True,False,True,False,Passive: Blood of the Dragon | Skill 1: Shuriken Toss | Skill 2: Shadow step | Ultimate: Kunai Blitz
 49,Heino,Mage,,,Ranged,C,38.9,2.0,1.2,4,False,False,True,False,True,False,True,True,True,False,Passive Skill: Fate's Guidance | Skill 1: Scepter of Fate | Skill 2: Leap of Fate | Skill 3: Fate Rewind
 50,Helen,Support,,Support,Ranged,C,75.0,0.2,0.2,4,False,False,True,True,False,False,True,False,True,True,Passive: Riposte | Skill 1: Floral Remedy | Skill 2: Floral Dance | Ultimate: Florescence
 51,Iggy,Mage,,,Ranged,A,53.6,17.6,6.0,4,False,False,True,True,False,False,True,False,False,False,Passive: Gaze | Skill 1: Explosive Fireball | Skill 2: Fire Shadow | Ultimate: Ember's Gaze
@@ -86,9 +86,9 @@ hero_id,name,primary_role,secondary_role,specialty,attack_range,meta_tier_2026,p
 85,Qi,Fighter,Tank,Mobility / Control,Melee,A,48.5,20.2,12.2,4,False,True,False,True,False,False,True,False,True,False,Passive Skill: Protection Aura | Skill 1: Meteoroid | Skill 2: Mountain Shaker | Skill 3: Brawler
 86,Quillen,Assassin,,,Melee,C,100.0,0.1,0.0,4,False,True,False,False,False,False,True,False,True,False,Passive: Spinal Stab | Skill 1: Mutilate | Skill 2: Decimate | Ultimate: Assassinate
 87,Raz,Mage,Assassin,Middle Lane,Melee,C,44.0,1.4,0.1,4,False,False,True,True,True,False,True,False,True,False,Passive: Fancy Footwork | Skill 1: Rising Uppercut /Rising Dragon Fist | Skill 2: Power Surge | Ultimate: Explosive KO / Odin Fist
-88,Riktor,Fighter,Assassin,Mobility / Finisher / Semi support,Melee,B,46.0,11.8,1.7,4,True,True,True,True,True,False,True,True,True,False,Passive: Battle Instinct | Skill 1: Jungle Strike | Skill 2: Retaliate | Ultimate: Mark of the Hunter
+88,Riktor,Fighter,Assassin,Mobility / Finisher / Semi support,Melee,A,46.0,11.8,1.7,4,True,True,True,True,True,False,True,True,True,False,Passive: Battle Instinct | Skill 1: Jungle Strike | Skill 2: Retaliate | Ultimate: Mark of the Hunter
 89,Rouie,Support,,Buffs,Ranged,S+,53.2,21.4,67.2,4,False,False,True,False,False,False,True,False,False,False,Passive: Floating Light | Skill 1: Holy Light | Skill 2: Void Portal | Ultimate: Sacred Ground
-90,Rourke,Fighter,Carry,Jungling,Ranged,B,55.6,1.0,1.2,4,False,True,False,True,False,False,True,True,False,True,Passive: Determination | Skill 1: Bolt | Skill 2: Charged Shot | Ultimate: Scattershot
+90,Rourke,Fighter,Carry,Jungling,Ranged,C,55.6,1.0,1.2,4,False,True,False,True,False,False,True,True,False,True,Passive: Determination | Skill 1: Bolt | Skill 2: Charged Shot | Ultimate: Scattershot
 91,Roxie,Tank,Fighter,Mobility,Melee,C,56.2,0.9,0.1,4,False,False,True,True,False,False,True,True,True,True,Passive: Fire Spirit | Skill 1: Wild Fire | Skill 2: Blazing Shield | Ultimate: Agnie's Grasp
 92,Ryoma,Fighter,Assassin,,Melee,S,54.1,21.3,9.6,4,False,True,False,True,False,False,True,False,False,False,Passive: Spectral Ire | Skill 1: Wailing Blade | Skill 2: Pinwheel | Ultimate: Naginatajutsu
 93,Sephera,Mage,Support,Buffs,Ranged}},C,50.0,0.3,0.0,4,False,False,True,True,True,False,True,True,True,False,Passive: Tide of Life | Skill 1: Wall of Water | Skill 2: Water Spirits | Ultimate: Living Water
@@ -97,7 +97,7 @@ hero_id,name,primary_role,secondary_role,specialty,attack_range,meta_tier_2026,p
 96,Slimz,Carry,,Mobility / Finisher,Ranged,C,59.3,1.5,0.0,4,True,True,False,True,False,False,True,False,False,False,Passive: Savage Potion | Skill 1: Leap_of_Vitality | Skill 2: Flying Spear | Ultimate: Piercing
 97,Stuart,Carry,,,Ranged,S,50.6,19.6,11.0,4,False,True,False,True,True,False,True,True,False,False,Passive Skill: Crime Spree | Skill 1: Death Bloom | Skill 2: Eyes of Fervor | Skill 3: Last Breath
 98,Superman,Fighter,Tank,,Melee,C,0.0,0.0,0.0,4,False,True,False,True,True,False,True,False,False,False,Passive: Speeding Bullet | Skill 1: Man of Steel | Skill 2: Kryptonian Strength | Ultimate: Flight
-99,Taara,Tank,Fighter,Mobility / Healer,Melee,S,45.9,15.4,10.0,4,False,True,False,False,True,False,True,False,False,False,Passive: Steeled Focus | Skill 1: Whirlwind | Skill 2: Colossal Smash | Ultimate: Fighting Spirit
+99,Taara,Tank,Fighter,Mobility / Healer,Melee,A,45.9,15.4,10.0,4,False,True,False,False,True,False,True,False,False,False,Passive: Steeled Focus | Skill 1: Whirlwind | Skill 2: Colossal Smash | Ultimate: Fighting Spirit
 100,Tachi,Fighter,,Charger/Reap/Herald,Melee,S,47.0,22.0,12.9,4,True,True,False,False,True,False,True,True,False,True,Passive: Spellbound | Skill 1: Moon Pierce | Skill 2: Browbeat | Ultimate: Cliff Breaker
 101,Tamyn,Fighter,,Mobility / Sustained Damage / Recovery,Melee,S+,62.2,6.6,36.8,4,False,True,False,False,True,False,True,False,True,False,Passive: Radiant Holy Spear | Skill 1: Sky-Piercing Spear | Skill 2: Twilight Spear | Ultimate: Gathering Holy Spear
 102,TeeMee,Support,Tank,,Melee,S,49.2,22.2,10.5,4,False,False,True,True,False,False,True,False,False,False,Passive: Scavenge | Skill 1: Pooty Poots (Core) | Skill 2: Chain Lance | Ultimate: Being a Bro
@@ -112,7 +112,7 @@ hero_id,name,primary_role,secondary_role,specialty,attack_range,meta_tier_2026,p
 111,Veera,Mage,,,Long Range,C,0.0,0.0,0.0,4,False,False,True,True,True,False,True,False,False,False,Passive: Ultimate Inferno Bats | Skill 1: Skill 2 Mesmerize | Skill 2: Skill 1 Hell Bat | Ultimate: Passive Come Hither
 112,Veres,Fighter,Assassin,Warrior / Mobility,Melee,C,80.0,0.3,0.0,4,True,True,False,True,True,False,True,False,True,False,Passive: Passive | Skill 1: First Skill | Skill 2: Second Skill | Ultimate: Ultimate
 113,Violet,Carry,,Dragon Lane,Ranged,S,52.8,23.3,8.0,4,False,True,False,False,True,False,True,False,False,False,Passive: Reload | Skill 1: Tactical Fire | Skill 2: Fire In The Hole | Ultimate: Concussive Rounds
-114,Volkath,Fighter,,Mobility,Melee,B,52.0,5.5,6.0,4,True,True,False,True,True,False,True,False,False,True,Passive: Doom Lord | Skill 1: Death Sweep | Skill 2: Execution | Ultimate: Ultima
+114,Volkath,Fighter,,Mobility,Melee,C,52.0,5.5,6.0,4,True,True,False,True,True,False,True,False,False,True,Passive: Doom Lord | Skill 1: Death Sweep | Skill 2: Execution | Ultimate: Ultima
 115,Wiro,Tank,Fighter,Control,Melee,S,45.6,11.9,2.4,4,False,True,True,True,True,False,True,False,True,False,Passive: 212 Nirvana | Skill 1: Shockwave Pummel | Skill 2: Malestorm Punch | Ultimate: Landslide Hack
 116,Wisp,Carry,,Finisher / Control,Ranged,A,53.1,22.5,2.9,4,False,True,False,True,True,False,True,False,False,False,Passive: Shock and Awe | Skill 1: Barrel Bomb | Skill 2: Loose Cannon | Ultimate: Ignite
 117,Wonder Woman,Fighter,,,Melee,C,63.6,1.2,0.2,4,True,True,False,True,True,False,True,False,True,True,Passive: Bracelets of Submission | Skill 1: Lasso of Truth | Skill 2: Sword & Shield | Ultimate: Amazon Shield
@@ -123,7 +123,7 @@ hero_id,name,primary_role,secondary_role,specialty,attack_range,meta_tier_2026,p
 122,Yena,Fighter,Assassin,Mobility / Finisher,Melee,A,47.9,15.8,3.2,4,False,True,False,False,True,False,True,True,False,False,Passive: Lunar Phase | Skill 1: Crescent Strike | Skill 2: Spinning Sickle | Ultimate: Full Moon
 123,Yorn,Carry,,,Long Range,C,50.0,0.1,0.0,4,False,True,True,True,True,False,True,False,False,False,Passive: Heavenly Arrow | Skill 1: Heart Shot | Skill 2: Explosive Arrow | Ultimate: Fierce Shot
 124,Yue,Mage,,,Ranged,A,42.2,11.8,4.9,4,False,False,True,True,False,False,False,False,False,False,Passive: Ultimate | Skill 1: Skill 2 | Skill 2: Skill 1 | Ultimate: Passive
-125,Zanis,Fighter,,,Melee,A,61.9,1.2,0.1,4,True,True,False,True,True,False,True,False,True,False,Passive: Dragon Wraith | Skill 1: Tail Sweep | Skill 2: Blood Wyrm | Ultimate: Dragoon
+125,Zanis,Fighter,,,Melee,S,61.9,1.2,0.1,4,True,True,False,True,True,False,True,False,True,False,Passive: Dragon Wraith | Skill 1: Tail Sweep | Skill 2: Blood Wyrm | Ultimate: Dragoon
 126,Zata,Mage,Assassin,Mobility / Finisher,Ranged,S,51.0,22.7,28.0,4,False,False,True,False,True,False,True,True,False,False,Passive Skill: Windstorm | Skill 1: Eagle Screech | Skill 2: Twister | Skill 3: Ascend
 127,Zephys,Fighter,Assassin,,Melee,A,46.8,22.2,8.6,4,False,True,True,False,False,False,True,False,True,False,Passive: Death From Above | Skill 1: Death Rift | Skill 2: Death Poke | Ultimate: Unwavering Death
 128,Zill,Mage,Assassin,,Rộng,C,0.0,0.1,0.0,4,False,False,True,False,True,False,True,True,False,True,Passive: Tornado | Skill 1: Wind Shift | Skill 2: Wind Blade | Ultimate: Dustdevil

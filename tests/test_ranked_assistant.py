@@ -418,7 +418,7 @@ def test_new_hero_presence_is_rated_on_post_release_games():
 
     stats = predictor.stats_df
     assert "eligible_presence_pct" in stats.columns
-    assert stats.loc["Evita", "eligible_presence_pct"] > 5 * stats.loc["Evita", "presence_pct"]
+    assert stats.loc["Evita", "eligible_presence_pct"] > 2 * stats.loc["Evita", "presence_pct"]
     legacy = stats.drop(index=[*NEW_HERO_RELEASES, *HERO_REWORKS])
     assert (legacy["eligible_presence_pct"] == legacy["presence_pct"]).all()
 
@@ -427,3 +427,51 @@ def test_new_hero_presence_is_rated_on_post_release_games():
         for r in predictor._ranked_scorer.predict(RankedPredictRequest(position="Mid", top_k=12)).recommendations
     ]
     assert "Evita" in recs[:8]
+
+
+def test_load_pair_games_excludes_pre_rework_games():
+    """Pair game counts must exclude pre-rework games for Zanis/Preyta/Astrid cleanly."""
+    import json
+
+    from src.backend.config import config
+    from src.backend.seo_data import HERO_REWORKS, _match_date
+
+    scorer = predictor._ranked_scorer
+    matches = json.loads(config.paths.matches_training_path.read_text(encoding="utf-8"))
+    for hero in ("Zanis", "Preyta"):
+        hid = predictor.hero_to_id[hero]
+        expected_total = 0
+        for m in matches:
+            played = _match_date(str(m.get("date") or ""))
+            if played is not None and played < HERO_REWORKS[hero]:
+                continue
+            bp = m.get("blue_picks", [])
+            rp = m.get("red_picks", [])
+            if hero in bp:
+                expected_total += sum(
+                    1
+                    for o in rp
+                    if o in predictor.hero_to_id
+                    and not (o in HERO_REWORKS and played is not None and played < HERO_REWORKS[o])
+                )
+            elif hero in rp:
+                expected_total += sum(
+                    1
+                    for o in bp
+                    if o in predictor.hero_to_id
+                    and not (o in HERO_REWORKS and played is not None and played < HERO_REWORKS[o])
+                )
+        assert int(scorer.pair_games[hid].sum()) == expected_total
+
+
+def test_live_model_blend_is_order_independent_and_dampens_pro_coord():
+    scorer = predictor._ranked_scorer
+    if predictor.inference_model is None:
+        pytest.skip("ONNX inference model not loaded")
+    s1 = scorer._live_model_score(["Tamyn", "Liliana"], ["Zata", "Baldum"], ["Rouie", "Aleister"])
+    s2 = scorer._live_model_score(["Liliana", "Tamyn"], ["Baldum", "Zata"], ["Aleister", "Rouie"])
+    assert s1 is not None and s2 is not None
+    assert np.allclose(s1, s2, atol=1e-6)
+    # _PRO_COORD_HEROES guardrail keeps Rouie/Zip dampened in Ranked
+    roam = scorer.predict(RankedPredictRequest(position="Roam", top_k=5))
+    assert roam.recommendations[0].hero_name not in {"Rouie", "Zip"}

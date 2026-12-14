@@ -20,7 +20,6 @@ It checks:
 - 130 heroes in `heroes_130_full.json`, `heroes_130_summary.csv`, `hero_draft_stats.csv`
 - every game in `matches_draft_full.json` has 5 + 5 picks and 0 unmapped hero names
 - every game in `true_pick_order.json` exists in Liquipedia data (`series_id` + `game_number`), has no duplicate entry, uses exactly the same 5 heroes per side (only the order may differ), has `source` = `screenshot` / `manual`, and its screenshot file exists
-- every entry in `hero_tier_overrides.json` corresponds to a valid hero in the 130-hero catalog and assigns a valid tier (`S+`, `S`, `A`, `B`, `C`, `D`)
 
 ---
 
@@ -74,12 +73,11 @@ Changing match data or stats changes predictor output, so `tests/test_predictor_
 
 ---
 
-## 5. Hero Tier Overrides (`data/hero_tier_overrides.json`)
+## 5. Hero Tiers (`data/hero_draft_stats.csv`)
 
-- Provides hand-maintained tier corrections for newly released champions, recent reworks, or high-ban pocket picks that suffer from tournament sample lag (e.g. `Evita`, `Tamyn`, `Zanis`, `Ata`).
-- Each entry in `overrides` specifies `tier` (`S+`, `S`, `A`, `B`, `C`, `D`) and a mandatory `reason` string.
-- Audited automatically by `audit_rov_data.py` and tested by `test_data_integrity.py`.
-- Consumed by `src/backend/api.py` (populates `/heroes` details) and `moba-meta-intel` (`scripts/query_meta_intel.py --tier-list`).
+- `src/backend/hero_catalog.py` works out every tier at startup from `eligible_presence_pct` and `TIER_THRESHOLDS`; another lane uses its share of the hero's picks. Run `python src/ml/build_draft_stats.py` after adding matches and the tiers follow.
+- The weighting is the model's: 45-day half-life, and new or reworked heroes count from that date (`src/ml/hero_releases.py`). Add a rework there, never a tier by hand.
+- `meta_tier_2026` in `data/heroes_130_summary.csv` is a copy for other readers, written by `scripts/export_commercial_package.py`. The site does not read it.
 
 ---
 

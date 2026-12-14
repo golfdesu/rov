@@ -131,6 +131,10 @@ def _lanes(hero: HeroFacts) -> str:
     return " / ".join(LANE_TH[lane] for lane in hero.lanes)
 
 
+def _lane_tiers(hero: HeroFacts) -> str:
+    return " · ".join(f"{LANE_TH[lane]} Tier {_e(tier)}" for lane, tier in hero.lane_tiers.items())
+
+
 def _pairings(data: SeoData, rows: list[Pairing], empty: str) -> str:
     if not rows:
         return f'<p class="empty">{_e(empty)}</p>'
@@ -220,7 +224,7 @@ def render_counter(shell: str, data: SeoData, hero: HeroFacts, css_href: str) ->
     few = f"ยังไม่มีตัวที่ชนะเกินครึ่งและมีข้อมูลครบ {MIN_GAMES} เกม"
     body = f"""<p class="crumbs"><a href="/tier">Tier List</a> / {name}</p>
 <section class="hero">{_avatar(hero, 96, lazy=False)}<div><h1>{name} แพ้ทางใคร</h1>
-<p>{_lanes(hero)} · Tier {_e(hero.tier)}{other_name}</p></div></section>
+<p>{_lane_tiers(hero)}{other_name}</p></div></section>
 <dl class="stats">{_stat("Win Rate", win)}{_stat("Pick", f"{hero.pick_pct:.1f}%")}{_stat("Ban", f"{hero.ban_pct:.1f}%")}{_stat("เกมที่หยิบ", f"{hero.picks:,}")}</dl>
 <p class="note">{_source_line(data)}</p>
 <div class="cols">

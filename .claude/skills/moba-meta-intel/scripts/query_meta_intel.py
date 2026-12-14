@@ -2,8 +2,8 @@
 """RoV MOBA Meta Intelligence CLI (Patch-Aware & Recency-Weighted).
 
 Analyzes contested pick/ban rates, flex picks, duo synergies, and hero statistics
-across 4,329 professional games (RPL, APL, AIC, AOG, GCS). Incorporates hand-maintained
-tier overrides (data/hero_tier_overrides.json), patch history (data/hero_patch_history.json),
+across 4,329 professional games (RPL, APL, AIC, AOG, GCS). Incorporates
+patch history (data/hero_patch_history.json),
 recency weighting, and Laplace Bayesian smoothed win rates.
 
 Usage:
@@ -23,10 +23,17 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import pandas as pd
+
 REPO_ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(REPO_ROOT))
+
+from src.backend.hero_catalog import tier_for
+from src.ml.build_draft_stats import _load_half_life_days, get_recency_weight
+from src.ml.hero_releases import game_ordinal
+
 DATA_PATH = REPO_ROOT / "data" / "matches_draft_full.json"
 STATS_PATH = REPO_ROOT / "data" / "hero_draft_stats.csv"
-TIER_OVERRIDES_PATH = REPO_ROOT / "data" / "hero_tier_overrides.json"
 PATCH_HISTORY_PATH = REPO_ROOT / "data" / "hero_patch_history.json"
 
 HERO_ALIASES = {
@@ -47,18 +54,6 @@ def normalize_hero(h: str) -> str:
 def is_blue_win(m: dict) -> bool:
     bw = m.get("blue_win")
     return bw is True or bw == 1 or bw == "1"
-
-
-def get_recency_weight(year_val: int | str) -> float:
-    try:
-        yr = int(year_val)
-    except (ValueError, TypeError):
-        yr = 2026
-    if yr >= 2026:
-        return 1.0
-    if yr == 2025:
-        return 0.5
-    return 0.2
 
 
 def load_matches(league_filter: str | None = None, min_year: int = 2024) -> list[dict]:
@@ -83,18 +78,6 @@ def load_matches(league_filter: str | None = None, min_year: int = 2024) -> list
             continue
         filtered.append(m)
     return filtered
-
-
-def load_tier_overrides() -> dict[str, dict]:
-    if not TIER_OVERRIDES_PATH.exists():
-        return {}
-    try:
-        data = json.loads(TIER_OVERRIDES_PATH.read_text(encoding="utf-8"))
-        raw_overrides = data.get("overrides", {})
-        return {normalize_hero(k): v for k, v in raw_overrides.items()}
-    except Exception as e:  # noqa: BLE001
-        print(f"[WARN] Failed to load hero_tier_overrides.json: {e}")
-        return {}
 
 
 def load_patch_badges() -> dict[str, tuple[str, str]]:
@@ -160,7 +143,7 @@ def run_tier_list(
     matches: list[dict],
     top: int = 25,
     use_recency: bool = True,
-    apply_overrides: bool = True,
+    whole_archive: bool = True,
     verbose: bool = False,
 ) -> None:
     total_games = len(matches)
@@ -168,7 +151,6 @@ def run_tier_list(
         print("[WARN] No games match the specified criteria.")
         return
 
-    overrides = load_tier_overrides() if apply_overrides else {}
     patch_badges = load_patch_badges()
 
     weighted_picks = Counter()
@@ -177,9 +159,11 @@ def run_tier_list(
     raw_picks = Counter()
     raw_bans = Counter()
     total_effective_weight = 0.0
+    newest = max(game_ordinal(m) for m in matches)
+    half_life = _load_half_life_days()
 
     for m in matches:
-        w = get_recency_weight(m.get("year", 2026)) if use_recency else 1.0
+        w = get_recency_weight(game_ordinal(m), newest, half_life) if use_recency else 1.0
         total_effective_weight += w
         b_picks = [normalize_hero(h) for h in m.get("blue_picks") or []]
         r_picks = [normalize_hero(h) for h in m.get("red_picks") or []]
@@ -201,7 +185,10 @@ def run_tier_list(
             weighted_bans[h] += w
             raw_bans[h] += 1
 
-    all_heroes = set(weighted_picks.keys()) | set(weighted_bans.keys())
+    site_presence: dict[str, float] = {}
+    if whole_archive and use_recency:
+        site_presence = pd.read_csv(STATS_PATH).set_index("name")["eligible_presence_pct"].to_dict()
+    all_heroes = (weighted_picks.keys() | weighted_bans.keys()) - {""}
     stats = []
 
     for h in all_heroes:
@@ -211,50 +198,34 @@ def run_tier_list(
         # Laplace Bayesian smoothing: prior 50% with strength 6
         smoothed_wr = ((weighted_wins[h] + 3.0) / (wp + 6.0)) * 100.0
 
-        is_overridden = False
-        override_reason = ""
-        if h in overrides:
-            tier = overrides[h].get("tier", "A")
-            is_overridden = True
-            override_reason = overrides[h].get("reason", "")
-        else:
-            if presence >= 75.0:
-                tier = "S+"
-            elif presence >= 50.0:
-                tier = "S"
-            elif presence >= 25.0:
-                tier = "A"
-            elif presence >= 10.0:
-                tier = "B"
-            else:
-                tier = "C"
+        # All leagues with recency: the tier on the site. A filtered sample is judged on its own games.
+        if site_presence:
+            presence = site_presence[h]
+        tier = tier_for(presence)
 
         badge, patch_detail = patch_badges.get(h, ("", ""))
         stats.append(
             (
                 h,
                 tier,
-                is_overridden,
                 presence,
                 raw_picks[h],
                 raw_bans[h],
                 smoothed_wr,
                 badge,
-                override_reason,
                 patch_detail,
             )
         )
 
     # Sort priority: Tier Rank (S+ > S > A > B > C), then presence descending
     stats.sort(
-        key=lambda x: (TIER_RANKS.get(x[1], 0), x[3]),
+        key=lambda x: (TIER_RANKS.get(x[1], 0), x[2]),
         reverse=True,
     )
 
     mode_desc = "Recency-Weighted + Patch-Aware" if use_recency else "Flat All-Time"
     print("=" * 88)
     print(f"RoV Pro Meta Tier List ({mode_desc} | Top {min(top, len(stats))} Contested Heroes | {total_games:,} Games)")
-    print("Note: (*) indicates hand-maintained tier override (low sample size / patch rework)")
     print("=" * 88)
     print(
         f"{'Rank':<5} {'Hero':<17} {'Tier':<6} {'Presence%':<11} {'Picks':<6} {'Bans':<6} {'S-WinRate%':<12} {'Patch / Status'}"
@@ -262,19 +233,16 @@ def run_tier_list(
     print("-" * 88)
 
     shown = stats[:top]
-    for i, (h, tier, is_ov, pres, p_cnt, b_cnt, swr, badge, _, _) in enumerate(shown, 1):
-        tier_str = f"{tier}*" if is_ov else tier
-        print(f"#{i:<4} {h:<17} {tier_str:<6} {pres:>6.1f}%     {p_cnt:>5}  {b_cnt:>5}   {swr:>6.1f}%     {badge}")
+    for i, (h, tier, pres, p_cnt, b_cnt, swr, badge, _) in enumerate(shown, 1):
+        print(f"#{i:<4} {h:<17} {tier:<6} {pres:>6.1f}%     {p_cnt:>5}  {b_cnt:>5}   {swr:>6.1f}%     {badge}")
     print("=" * 88)
 
     if verbose:
-        overridden_items = [item for item in shown if item[2] or item[7]]
-        if overridden_items:
-            print("\n[Deep Intel: Tier Overrides & Patch Details]")
-            for h, tier, is_ov, _, _, _, _, badge, reason, p_desc in overridden_items:
-                if is_ov and reason:
-                    print(f"  • {h} ({tier}* Override): {reason}")
-                elif badge and p_desc:
+        patched = [item for item in shown if item[6]]
+        if patched:
+            print("\n[Deep Intel: Patch Details]")
+            for h, _, _, _, _, _, badge, p_desc in patched:
+                if p_desc:
                     print(f"  • {h} {badge}: {p_desc}")
             print("=" * 88)
 
@@ -420,7 +388,6 @@ def run_duo_synergy(matches: list[dict], min_games: int = 15) -> None:
 
 def run_hero_stats(matches: list[dict], hero_name: str, verbose: bool = False) -> None:
     norm_hero = normalize_hero(hero_name)
-    overrides = load_tier_overrides()
     patch_badges = load_patch_badges()
 
     total_games = len(matches)
@@ -471,9 +438,6 @@ def run_hero_stats(matches: list[dict], hero_name: str, verbose: bool = False) -
 
     print("=" * 72)
     print(f"Professional Tournament Profile: {norm_hero}")
-    if norm_hero in overrides:
-        ov = overrides[norm_hero]
-        print(f"System Tier Override : {ov.get('tier')}* ({ov.get('reason')})")
     badge, p_desc = patch_badges.get(norm_hero, ("", ""))
     if badge:
         print(f"Patch Alignment Status: {badge} -> {p_desc}")
@@ -504,15 +468,10 @@ def main() -> None:
     parser.add_argument("--min-games", type=int, default=15, help="Minimum games for synergy/flex")
     parser.add_argument("--all-time", action="store_true", help="Disable recency weighting (flat all-time count)")
     parser.add_argument(
-        "--no-overrides",
-        action="store_true",
-        help="Disable hand-maintained tier overrides from hero_tier_overrides.json",
-    )
-    parser.add_argument(
         "--verbose",
         "-v",
         action="store_true",
-        help="Print deep intel on tier overrides & patch notes",
+        help="Print patch notes",
     )
     args = parser.parse_args()
 
@@ -525,7 +484,7 @@ def main() -> None:
             matches,
             top=args.top,
             use_recency=not args.all_time,
-            apply_overrides=not args.no_overrides,
+            whole_archive=not args.league and args.min_year <= 2025,
             verbose=args.verbose,
         )
     elif args.emerging:
@@ -544,7 +503,7 @@ def main() -> None:
             matches,
             top=15,
             use_recency=not args.all_time,
-            apply_overrides=not args.no_overrides,
+            whole_archive=not args.league and args.min_year <= 2025,
             verbose=args.verbose,
         )
 

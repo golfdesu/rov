@@ -12,10 +12,10 @@ import json
 import threading
 from functools import lru_cache
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 
-from src.backend.api import get_dataset_metadata, hero_details_cache, predictor
+from src.backend.api import get_dataset_metadata, hero_details_cache, predictor, revalidated_json
 from src.backend.config import config
 from src.backend.ranked_assistant import _load_mechanical_matchup_index
 from src.backend.routes.auth import _read_public_text_asset
@@ -107,7 +107,7 @@ def counter_page(slug: str):
 
 
 @router.get("/heroes/{hero}/counters", response_model=HeroCountersResponse)
-def hero_counters(hero: str, response: Response) -> HeroCountersResponse:
+def hero_counters(hero: str, request: Request) -> Response:
     data = _data()
     facts = data.heroes.get(hero)
     if facts is None:
@@ -119,11 +119,11 @@ def hero_counters(hero: str, response: Response) -> HeroCountersResponse:
     def items(rows: list[ItemTip]) -> list[HeroItemTipSchema]:
         return [HeroItemTipSchema(item=row.item, reason=row.reason, heroes=list(row.heroes)) for row in rows]
 
-    response.headers.update(_CACHE)
-    return HeroCountersResponse(
+    body = HeroCountersResponse(
         hero=facts.name,
         tier=facts.tier,
         lanes=list(facts.lanes),
+        lane_tiers=facts.lane_tiers,
         win_pct=facts.win_pct,
         pick_pct=facts.pick_pct,
         ban_pct=facts.ban_pct,
@@ -142,6 +142,7 @@ def hero_counters(hero: str, response: Response) -> HeroCountersResponse:
         items_against=items(facts.items_against),
         items_for=items(facts.items_for),
     )
+    return revalidated_json(request, body.model_dump_json().encode())
 
 
 @router.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)

@@ -550,6 +550,7 @@ class HeroCountersResponse(BaseModel):
     hero: str
     tier: Literal["S+", "S", "A", "B", "C"]
     lanes: list[LaneKey]
+    lane_tiers: dict[LaneKey, Literal["S+", "S", "A", "B", "C"]] = Field(description="Main lane first")
     win_pct: FinitePct | None = Field(description="Null when the hero has too few games")
     pick_pct: FinitePct
     ban_pct: FinitePct

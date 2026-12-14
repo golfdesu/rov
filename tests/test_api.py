@@ -327,6 +327,30 @@ def test_hero_lanes_come_from_the_table_that_ships():
         assert set(hero["lane"].split(", ")) == played | {row["main_pro_lane"]}, hero["name"]
 
 
+def test_tiers_follow_the_weighted_draft_stats():
+    """Every tier comes from the recency-weighted table; Eland'orr's jungle does not inherit the tier of his carry."""
+    from src.backend.hero_catalog import tier_for
+
+    assert [tier_for(pct) for pct in (45, 44.9, 25, 12, 4, 3.9)] == ["S+", "S", "S", "A", "B", "C"]
+    columns = {
+        "DS_Lane": "ds_lane_picks",
+        "Jungle": "jungle_picks",
+        "Mid": "mid_picks",
+        "Dragon_Lane": "dragon_lane_picks",
+        "Roam": "roam_picks",
+    }
+    stats = pd.read_csv(config.paths.data_dir / "hero_draft_stats.csv").set_index("name")
+    for hero in client.get("/heroes").json()["hero_details"]:
+        row = stats.loc[hero["name"]]
+        presence, total = row["eligible_presence_pct"], sum(row[column] for column in columns.values())
+        main, *others = hero["lane"].split(", ")
+        assert hero["tier"] == tier_for(presence), hero["name"]
+        assert hero["lane_tiers"] == {
+            main: hero["tier"],
+            **{lane: tier_for(presence * row[columns[lane]] / total) for lane in others},
+        }, hero["name"]
+
+
 def test_heroes_rich_details():
     response = client.get("/heroes")
     assert response.status_code == 200
@@ -353,39 +377,6 @@ def test_heroes_rich_details():
     riktor_hero = hero_by_name.get("Riktor") or hero_by_name.get("Richter")
     assert riktor_hero is not None
     assert riktor_hero["role"] == "Fighter"
-
-    # Verify exact parity with RoV_Pro_Draft_Master_2026.xlsx Hero_Tier_List_2026 sheet
-    assert hero_by_name["Rouie"]["tier"] == "S+"
-    assert hero_by_name["Sinestrea"]["tier"] == "S+"
-    assert hero_by_name["Marja"]["tier"] == "S+"
-    assert hero_by_name["Eland'orr"]["tier"] == "S+"
-    assert hero_by_name["Toro"]["tier"] == "S+"
-    assert hero_by_name["Dolia"]["tier"] == "S+"
-    assert hero_by_name["Florentino"]["tier"] == "S"
-    assert hero_by_name["Tamyn"]["tier"] == "S"
-    assert hero_by_name["Astrid"]["tier"] == "S"
-    assert hero_by_name["Wisp"]["tier"] == "S"
-    assert hero_by_name["Airi"]["tier"] == "S"
-    assert hero_by_name["Mina"]["tier"] == "S"
-    assert hero_by_name["Murad"]["tier"] == "S"
-    assert hero_by_name["Mganga"]["tier"] == "S"
-    assert hero_by_name["Valhein"]["tier"] == "S"
-    assert hero_by_name["Skud"]["tier"] == "S"
-    assert hero_by_name["Enzo"]["tier"] == "S"
-    assert hero_by_name["Taara"]["tier"] == "S"
-    assert hero_by_name["Evita"]["tier"] == "S"
-    assert hero_by_name["Alice"]["tier"] == "A"
-    assert hero_by_name["Annette"]["tier"] == "A"
-    assert hero_by_name["Edras"]["tier"] == "A"
-    assert hero_by_name["Cresht"]["tier"] == "A"
-    assert hero_by_name["Wiro"]["tier"] == "A"
-    assert hero_by_name["Zanis"]["tier"] == "A"
-    assert hero_by_name["Ata"]["tier"] == "A"
-    assert hero_by_name["Chaugnar"]["tier"] == "B"
-    assert hero_by_name["Aya"]["tier"] == "B"
-    assert hero_by_name["Krizzix"]["tier"] == "B"
-    assert hero_by_name["Bijan"]["tier"] == "C"
-    assert hero_by_name["Flowborn (Mage)"]["tier"] == "C"
 
 
 def test_combat_catalog():
@@ -1487,7 +1478,16 @@ def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
         assert "ban_rate" not in prod_heroes[0]
         assert "presence_rate" not in prod_heroes[0]
         assert "tier_reason" not in prod_heroes[0]
-        assert set(prod_heroes[0].keys()) == {"id", "name", "role", "lane", "main_pro_lane", "tier", "image_url"}
+        assert set(prod_heroes[0].keys()) == {
+            "id",
+            "name",
+            "role",
+            "lane",
+            "main_pro_lane",
+            "tier",
+            "lane_tiers",
+            "image_url",
+        }
 
     # 5. Unauthenticated /draft/session does not read/write shared file on disk in production
     put_guest = guest_client.put("/draft/session", json={"stepIndex": 3, "bluePicks": ["Liliana"], "updatedAt": 999})

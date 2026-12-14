@@ -48,7 +48,7 @@ Items marked (enforced) fail `verify` automatically.
     - Live PromptPay tiers `Pro` / `Duo` / `Business`: always say `Business`, never `Team Pro` (`team_pro` stays only as the legacy DB/API enum). Free Pro promo `free_pro_1796576400` (Dec 7, 2026).
     - Owner accounts `@chayanin5392` (admin) and `@golfdesu` (test): their orders and feedback are not customers. The `useLookahead` toggle is retired; never propose it.
     - Auth/state: SQLite via `src/backend/db.py` (`data/rov_app.db`, prod `/app/db/rov_app.db`); secrets stay in gitignored `.env` / `.secrets/` (`test_no_secrets_in_tracked_files`).
-    - VM `~/rov` on `20.2.210.230` uses `git sparse-checkout --no-cone` (`24` paths, listed in `scripts/deploy_prod.py`; `src/ml/` never ships). Never disable it, copy non-prod files there, or `git pull` for non-prod commits.
+    - VM `~/rov` on `20.2.210.230` uses `git sparse-checkout --no-cone` (`23` paths, listed in `scripts/deploy_prod.py`; `src/ml/` never ships). Never disable it, copy non-prod files there, or `git pull` for non-prod commits.
 
 ---
 

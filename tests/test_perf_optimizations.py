@@ -31,7 +31,13 @@ def test_heroes_cache_control_and_static_cache_headers():
     client = TestClient(app)
     res = client.get("/heroes")
     assert res.status_code == 200
-    assert res.headers.get("Cache-Control") == "public, max-age=3600"
+    # Kept by the browser but checked on every use: a new tier shows right after a deploy.
+    assert res.headers.get("Cache-Control") == "public, no-cache"
+    etag = res.headers["ETag"]
+    for sent in (etag, f'"old", {etag}'):
+        unchanged = client.get("/heroes", headers={"If-None-Match": sent})
+        assert (unchanged.status_code, unchanged.content, unchanged.headers["ETag"]) == (304, b"", etag)
+    assert client.get("/heroes", headers={"If-None-Match": '"old"'}).json() == res.json()
 
     assert (
         _FrontendStaticFiles._cache_control_for("/assets/index-1234.js", "application/javascript")

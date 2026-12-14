@@ -10,7 +10,9 @@ export interface Hero {
   role: RoleType;
   lane: string;
   main_pro_lane?: string;
+  /** In the main lane; other lanes are in lane_tiers. */
   tier: "S+" | "S" | "A" | "B" | "C";
+  lane_tiers?: Partial<Record<LaneKey, Hero["tier"]>>;
   rank?: number;
   image_url?: string;
   presence_rate?: number;
@@ -19,7 +21,6 @@ export interface Hero {
   ban_rate?: number;
   total_picks?: number;
   total_bans?: number;
-  tier_reason?: string;
 }
 
 export interface DraftStep {

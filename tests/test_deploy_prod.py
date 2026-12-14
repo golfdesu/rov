@@ -10,7 +10,7 @@ from scripts import deploy_prod
 def test_production_paths_match_the_wiki_and_exclude_docs_tests_and_offline_code():
     wiki = (deploy_prod.ROOT / ".wikiskill/wiki/production_deployment_and_ui.md").read_text(encoding="utf-8")
     sparse_section = wiki.split("### Production VM Sparse-Checkout Invariant", 1)[1].split("**One-time migration", 1)[0]
-    assert len(set(deploy_prod.SPARSE_PATHS)) == 24
+    assert len(set(deploy_prod.SPARSE_PATHS)) == 23
     assert all(f"`{pattern}`" in sparse_section for pattern in deploy_prod.SPARSE_PATHS)
     assert deploy_prod.is_production_path("src/backend/db.py")
     assert deploy_prod.is_production_path("src/frontend/src/App.tsx")
@@ -57,7 +57,7 @@ def test_dry_run_has_no_network_and_refuses_docs_only(monkeypatch, capsys):
 def test_sparse_mismatch_prints_exact_owner_command(capsys):
     old = [path for path in deploy_prod.SPARSE_PATHS if not path.startswith("/src/")]
     old.extend(("/src/**", "/frontend/**"))
-    assert len(old) == 23
+    assert len(old) == 22
     assert not deploy_prod.check_sparse_checkout("\n".join(old))
     assert deploy_prod.SPARSE_COMMAND in capsys.readouterr().out
     assert deploy_prod.check_sparse_checkout("\n".join(reversed(deploy_prod.SPARSE_PATHS)))

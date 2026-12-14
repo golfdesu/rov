@@ -38,7 +38,6 @@ class PathConfig:
         self.counter_csv_path: Path = self.data_dir / "counter_matrix.csv"
         self.draft_session_path: Path = self.data_dir / "draft_session_state.json"
         self.app_db_path: Path = Path(os.environ.get("ROV_DB_PATH", str(self.data_dir / "rov_app.db")))
-        self.hero_tier_overrides_path: Path = self.data_dir / "hero_tier_overrides.json"
         self.frontend_dir: Path = self.base_dir / "src" / "frontend"
         self.frontend_dist_dir: Path = self.frontend_dir / "dist"
         self.frontend_dist_prod_dir: Path = self.frontend_dir / "dist-prod"

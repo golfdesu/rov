@@ -1894,6 +1894,20 @@ def _audit_tier_list(browser, base_url: str) -> None:
                 page.keyboard.press("Escape")
                 expect(drawer).to_have_count(0)
 
+                # With a lane filter on, the board shows the tier in that lane, as the Tier List does.
+                for lane in ("Jungle", "Dragon_Lane"):
+                    lane_chip = page.locator(f"[data-grid-lane='{lane}']:visible")
+                    lane_chip.click()
+                    titles = dict(
+                        page.locator("[data-grid-hero]:visible").evaluate_all(
+                            "(cards) => cards.map((card) => [card.dataset.gridHero, card.title])"
+                        )
+                    )
+                    tiers = {name: title.split(" · Tier ")[1].split(" ")[0] for name, title in titles.items()}
+                    expected = {hero.name: hero.lane_tiers[lane] for hero in facts if lane in hero.lanes}
+                    assert tiers == expected, f"{lane} tiers on the board at {where}"
+                    lane_chip.click()
+
                 # Visit the Tier List with the clock running: the draft and the clock are still there on return.
                 page.locator("[data-timer-entry]:visible").first.click()
                 clock = page.locator("button[data-timer-entry] span.tabular-nums").locator("visible=true").first
@@ -1923,11 +1937,13 @@ def _audit_tier_list(browser, base_url: str) -> None:
                     shown += [[lane, tier, names] for tier, names in read_table().items()]
                 lane_filter.first.click()
                 for tier, names in everyone.items():
-                    assert names == sorted({n for _, t, row in shown if t == tier for n in row}), f"{tier} at {where}"
+                    assert names == sorted(h.name for h in facts if h.tier == tier), f"{tier} at {where}"
                 expected = []
                 for lane in ("ds_lane", "jungle", "mid", "dragon_lane", "roam"):
                     for tier in ("S+", "S", "A", "B", "C"):
-                        names = sorted(h.name for h in facts if lane in map(str.lower, h.lanes) and h.tier == tier)
+                        names = sorted(
+                            h.name for h in facts if (lane, tier) in {(k.lower(), v) for k, v in h.lane_tiers.items()}
+                        )
                         expected += [[lane, tier, names]] if names else []
                 assert shown == expected, f"tiers differ at {where}"
                 assert sum(len(names) for names in everyone.values()) == 130, f"heroes missing at {where}"

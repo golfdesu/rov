@@ -38,6 +38,7 @@ from src.backend.api import (
     get_optional_user,
     get_required_user,
     predictor,
+    revalidated_json,
 )
 from src.backend.config import config
 from src.backend.db import (
@@ -78,13 +79,8 @@ def health_check():
 
 
 @router.get("/heroes")
-def list_heroes():
-    payload = _public_heroes_json_bytes if config.is_production else _dev_heroes_json_bytes
-    return Response(
-        content=payload,
-        media_type="application/json",
-        headers={"Cache-Control": "public, max-age=3600"},
-    )
+def list_heroes(request: Request):
+    return revalidated_json(request, _public_heroes_json_bytes if config.is_production else _dev_heroes_json_bytes)
 
 
 @router.get("/draft/steps")

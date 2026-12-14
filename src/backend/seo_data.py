@@ -60,7 +60,8 @@ class HeroFacts:
     name: str
     slug: str
     lanes: tuple[str, ...]
-    tier: str
+    tier: str  # in the main lane
+    lane_tiers: dict[str, str] = field(default_factory=dict)
     avatar: str = "/logo.png"  # square portrait
     card: str = "/logo.png"  # tall art, used as the share image
     picks: int = 0
@@ -139,11 +140,14 @@ def build_seo_data(
         if main in LANES:
             lanes = [main, *(lane for lane in lanes if lane != main)]
         tier = str(hero.get("tier") or "C")
+        tier = tier if tier in TIERS else "C"
+        lane_tiers = hero.get("lane_tiers") or {}
         facts[hero["name"]] = HeroFacts(
             name=hero["name"],
             slug=hero_slug(hero["name"]),
             lanes=tuple(lanes) or ("DS_Lane",),
-            tier=tier if tier in TIERS else "C",
+            tier=tier,
+            lane_tiers={lane: lane_tiers.get(lane, tier) for lane in lanes or ["DS_Lane"]},
             avatar=hero.get("image_url") or "/logo.png",
             card=hero.get("card_url") or hero.get("image_url") or "/logo.png",
         )

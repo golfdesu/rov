@@ -113,7 +113,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable }: TierLi
 
             <div data-tier-table className="min-w-0 space-y-1.5">
               {TIERS.map((tier) => {
-                const row = shown.filter((hero) => hero.tier === tier);
+                const row = shown.filter((hero) => ((lane && hero.lane_tiers?.[lane]) ?? hero.tier) === tier);
                 if (row.length === 0) return null;
                 return (
                   <div key={tier} data-tier-row={tier} className="flex min-w-0 border border-line bg-panel">

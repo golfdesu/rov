@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-14T03:20:21.050089+00:00",
+  "updated_at": "2026-12-14T07:57:35.241090+00:00",
   "total_heroes": 130,
   "total_skills": 534,
   "total_matches": 4448,
@@ -14,8 +14,8 @@
   "tpo_games": 1929,
   "patch_changes": 363,
   "patch_heroes": 101,
-  "synergy_pairs": 2569,
-  "counter_pairs": 6220,
+  "synergy_pairs": 2394,
+  "counter_pairs": 5620,
   "arcana_tier3": 30,
   "enchantments": 33,
   "flowborn_mage_matches": 9

@@ -61,8 +61,7 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
   const name = displayName(hero);
   usePageMeta(t("{0} แพ้ทางใคร? ตัวแก้ทาง RoV จากเกมโปรลีก | MiniDraft", name), heroPath(hero));
   useDropPrerender(current !== null);
-  const laneNames = (lanes: readonly string[]) => lanes.map((lane) => t(LANE_SHORT[lane]?.th ?? lane)).join(" / ");
-  const tier = data?.tier ?? heroMap.get(hero)?.tier;
+  const laneTiers = Object.entries(data?.lane_tiers ?? heroMap.get(hero)?.lane_tiers ?? {});
 
   const pairings = (title: string, note: string, rows: HeroPairing[]) => (
     <section className="min-w-0 space-y-1.5">
@@ -124,7 +123,7 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
           </span>
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-lg leading-tight font-bold wrap-anywhere text-ink sm:text-xl">{t("{0} แพ้ทางใคร", name)}</h1>
-            <p className="text-xs text-muted sm:text-sm">{[data && laneNames(data.lanes), tier && `Tier ${tier}`].filter(Boolean).join(" · ")}</p>
+            <p className="text-xs text-muted sm:text-sm">{laneTiers.map(([lane, tier]) => `${t(LANE_SHORT[lane]?.th ?? lane)} Tier ${tier}`).join(" · ")}</p>
           </div>
         </header>
 

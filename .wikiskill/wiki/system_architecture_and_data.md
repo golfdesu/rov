@@ -29,11 +29,10 @@ The local `tools/aic_runes/` utility samples Garena RoV Thailand broadcasts. Its
 | `matches_training.json` | Curated SOTA training set | **2,739 games (2025–2026 only)**; all 817 games from 2024 excluded |
 | `true_pick_order.json` | Screenshot-verified pick sequences | **1,929 games** (100% of 2026 games; **70.4%** of training set) |
 | `hero_draft_stats.csv` | Meta rates & lane distributions | 5-lane distributions, pick/ban/win/presence rates |
-| `synergy_matrix.csv` / `counter_matrix.csv` | Pairwise graph edges | **2,569** ally synergy pairs & **6,220** enemy counter pairs |
+| `synergy_matrix.csv` / `counter_matrix.csv` | Pairwise graph edges | **2,394** ally synergy pairs & **5,620** enemy counter pairs |
 | `mechanical_matchups_130x130.csv` | 1v1 simulated combat matrix | **16,770** directional matchups (`8,385` pairs) across Lv.4, Lv.10, Lv.15 |
 | `counter_item_flips.csv` | Lv.15 item counter adaptations | **235** single-item matchup reversals |
 | `arcana.json` / `enchantments.json` | Rune & enchantment catalogs | **30** Tier-III Arcana & **33** Enchantments across 4 factions |
-| `hero_tier_overrides.json` | Manual meta overrides | Tiers for new, reworked, or low-sample heroes (`Evita`, `Zanis`, `Ata`) |
 | `dataset_metadata.json` | SSOT metrics cache | Synchronized across docs via `python scripts/sync_metadata.py` |
 
 > **Off-Limits Folder**: `data/vod_analytics/` is the owner's paused WIP. Never read, move, modify, or inspect it unless explicitly requested.

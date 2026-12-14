@@ -446,13 +446,15 @@ def test_ranked_free_tier_hides_promote_only_within_allowance(ranked_client) -> 
         return [rec["hero_name"] for rec in recs["recommendations"] if not _is_locked(rec)]
 
     # Hides within the allowance promote the next picks, so free users still see 3.
-    assert visible(full[:1]) == full[1:4]
-    assert visible(full[:2]) == full[2:5]
-    # Further hides never reveal anything beyond the allowance window (original #1-#5).
+    # Hiding a hero scores the rest again, so the order comes from the ranking without them.
+    for hidden in (full[:1], full[:2]):
+        ranking = api.predictor.predict_ranked(RankedPredictRequest(**{**_RANKED_PAYLOAD, "excluded_heroes": hidden}))
+        assert visible(hidden) == [r.hero_name for r in ranking.recommendations[:3]]
+    # Further hides never reveal anything beyond the allowance window (the picks shown after two hides).
     allowed = api.predictor.predict_ranked(RankedPredictRequest(**{**_RANKED_PAYLOAD, "excluded_heroes": full[:2]}))
     allowed_top3 = {r.hero_name for r in allowed.recommendations[:3]}
-    assert set(visible(full[:3])) == allowed_top3 - set(full[:3])
-    assert visible(full[:5]) == []
+    for hidden in (full[:3], full[:5]):
+        assert set(visible(hidden)) == allowed_top3 - set(hidden)
 
 
 def test_ranked_unlocks_everything_when_billing_disabled_or_admin(ranked_client, monkeypatch) -> None:

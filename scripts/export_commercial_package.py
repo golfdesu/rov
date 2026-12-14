@@ -11,6 +11,7 @@ pro games (RPL, AOG, GCS, APL, AIC) featuring:
 import csv
 import json
 import math
+import sys
 import zipfile
 from collections import Counter, defaultdict
 from datetime import datetime
@@ -24,6 +25,11 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from src.backend.hero_catalog import tier_for
+
 DATA_DIR = BASE_DIR / "data"
 EXPORT_ROOT = BASE_DIR / "exports"
 PACKAGE_NAME = "RoV_Pro_Draft_Intelligence_2026"
@@ -83,21 +89,7 @@ def load_datasets():
 
     heroes_df = pd.read_csv(DATA_DIR / "heroes_130_summary.csv")
 
-    tier_overrides: dict[str, str] = {}
-    overrides_file = DATA_DIR / "hero_tier_overrides.json"
-    if overrides_file.exists():
-        try:
-            with open(overrides_file, encoding="utf-8") as f:
-                raw_ov = json.load(f).get("overrides", {})
-                for k, v in raw_ov.items():
-                    if isinstance(v, dict) and "tier" in v:
-                        tier_overrides[k] = v["tier"]
-                    elif isinstance(v, str):
-                        tier_overrides[k] = v
-        except Exception:  # noqa: BLE001
-            tier_overrides = {}
-
-    return true_order_data, full_matches, heroes_df, tier_overrides
+    return true_order_data, full_matches, heroes_df
 
 
 def explain_counter_mechanic(c_meta: dict, t_meta: dict, is_same_lane: bool, ban_lift: float = 1.0) -> str:
@@ -169,7 +161,7 @@ def explain_synergy_mechanic(a_meta: dict, b_meta: dict) -> str:
 
 
 def build_dataframes():
-    true_order_games, full_matches, heroes_df, tier_overrides = load_datasets()
+    true_order_games, full_matches, heroes_df = load_datasets()
     match_lookup = {(m["series_id"], int(m["game_number"])): m for m in full_matches}
     hero_meta = {row["name"]: row.to_dict() for _, row in heroes_df.iterrows()}
 
@@ -462,6 +454,9 @@ def build_dataframes():
     df_drafts = pd.DataFrame(draft_rows)
 
     # Build Hero Tier List 2026 DataFrame + Bayesian Log-Odds Baseline
+    # The tiers of the site, so the workbook, /tier and the draft board always agree.
+    draft_stats = pd.read_csv(DATA_DIR / "hero_draft_stats.csv").set_index("name")
+    site_tiers = draft_stats["eligible_presence_pct"].map(tier_for).to_dict()
     hero_rows = []
     hero_base_wr = {}
     hero_smoothed_wr = {}
@@ -530,27 +525,7 @@ def build_dataframes():
         hero_smoothed_wr[hname] = smoothed_p
         hero_logit[hname] = math.log(smoothed_p / (1.0 - smoothed_p))
 
-        # Determine competitive tier based on Recent Patch Presence with curated overrides
-        if hname in ("Evita",):
-            tier = "S"
-        elif hname in ("Zanis", "Ata"):
-            tier = "A"
-        elif hname == "Volkath":
-            tier = "B"
-        elif hname in ("Moren", "Bijan", "Flowborn (Mage)"):
-            tier = "C"
-        elif hname == "Aya":
-            tier = "C" if recent_pres < 0.04 else "B"
-        elif recent_pres >= 0.45:
-            tier = "S+"
-        elif recent_pres >= 0.25:
-            tier = "S"
-        elif recent_pres >= 0.12:
-            tier = "A"
-        elif recent_pres >= 0.04:
-            tier = "B"
-        else:
-            tier = "C"
+        tier = site_tiers[hname]
 
         lcounts = hero_lane_counts[hname]
         if picks > 0 and lcounts:
@@ -1322,25 +1297,7 @@ def inject_excel_formulas_and_watermark(wb: openpyxl.Workbook):
         # Rank (Column A / 1)
         ws_heroes.cell(row=r, column=1, value="=ROW()-1")
 
-        # Tier_2026 formula based on Recent_Patch_Presence (I) with curated overrides
-        ws_heroes.cell(
-            row=r,
-            column=3,
-            value=(
-                f'=IF(B{r}="Evita", "S", '
-                f'IF(B{r}="Zanis", "A", '
-                f'IF(B{r}="Ata", "A", '
-                f'IF(B{r}="Volkath", "B", '
-                f'IF(B{r}="Moren", "C", '
-                f'IF(B{r}="Aya", "C", '
-                f'IF(B{r}="Bijan", "C", '
-                f'IF(B{r}="Flowborn (Mage)", "C", '
-                f'IF(I{r}>=0.45, "S+", '
-                f'IF(I{r}>=0.25, "S", '
-                f'IF(I{r}>=0.12, "A", '
-                f'IF(I{r}>=0.04, "B", "C"))))))))))))'
-            ),
-        )
+        # Tier_2026 (Column C / 3) stays a value: Excel has no games from before 2026 and no recency weights.
 
         # Meta_Trend (Column D / 4)
         ws_heroes.cell(

@@ -23,7 +23,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
   - The retention periods are stated in `src/frontend/public/privacy.html`. Change both together.
   - **Billing & Free Pro Promo**: Live PromptPay serves prepaid Pro, Duo, and Business passes. The Free Pro claim window is controlled by `ROV_FREE_PROMO_UNTIL`; use the server-reported eligibility and expiry when checking its status.
   - **Mobile PromptPay is not a conversion blocker (owner-confirmed 2026-12-10)**: Paying by PromptPay QR on mobile works fine. When a heavy mobile-only user has not bought, do not blame or propose reworking the mobile payment flow; look at pricing, feature value (e.g. Ranked Assistant), and reach of in-app notices instead.
-- **Production-Only VM Checkout (`git sparse-checkout --no-cone`)**: `~/rov` on `rov-draft-vm` checks out only the `24` production paths (including the `13` serving `/data/*` files); the full list and guardrails are in [Section 6](#6-production-vm-operations-rov-draft-vm). Do not run `git pull` on the VM for docs-only commits.
+- **Production-Only VM Checkout (`git sparse-checkout --no-cone`)**: `~/rov` on `rov-draft-vm` checks out only the `23` production paths (including the `12` serving `/data/*` files); the full list and guardrails are in [Section 6](#6-production-vm-operations-rov-draft-vm). Do not run `git pull` on the VM for docs-only commits.
 
 ---
 
@@ -110,7 +110,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
    - **Draft Sync Serialization Guard (`useDraft.ts`, `da515c4`):** Cloud/local sync splits `serializedSyncIdentity` (`useMemo`, excluding `winHistory`/`blueWinRate`) from `serializedSyncState` and uses `lastProcessedSyncStateRef` so UI flags (`isLoading`, `predictError`) do not re-run `JSON.stringify` over up to 500 `seriesGames`. **Invariant:** Any new draft state field that must sync to the backend MUST be added to both `serializedSyncIdentity` and its `useMemo` dependency array, or changes to that field alone will not trigger a sync.
 2. **Backend Inference & HTTP Caching (`src/backend/predictor.py`, `src/backend/search/draft_mcts.py`, `src/backend/league_utils.py`, `src/backend/api.py`, `deploy/compose.yaml`):**
    - **Thread-Safe LRU Cache (`maxsize=512`) & Pure ONNX Serving:** `RoVDraftPredictor.predict()` caches canonicalized 22-field `DraftStateRequest` responses (`~0.07 ms` hit vs `~5.9 ms` cold) with `.model_copy(deep=True)` isolation. Production runs `ROV_INFERENCE_BACKEND=onnx` (`onnxruntime` + pickle-safe `.meta.npz` + NumPy softmax/sigmoid in `src/backend/search/draft_mcts.py` + zero-dependency `src/backend/league_utils.py`), eliminating PyTorch from production Docker builds (`666MB`). `deploy/compose.yaml` pins `OMP_NUM_THREADS=1` / `MKL_NUM_THREADS=1` / `ROV_TORCH_NUM_THREADS=1`.
-   - **Lazy `CombatEngine` & Static `Cache-Control`:** `CombatEngine` is lazy-loaded via `_item_folder_aliases()` (never instantiated at import time). `/heroes` returns `Cache-Control: public, max-age=3600`, `/assets/*` returns `public, max-age=31536000, immutable`, `/avatars/*` + `/hero_images.json` return `public, max-age=86400`, and HTML serves `no-cache`.
+   - **Lazy `CombatEngine` & Static `Cache-Control`:** `CombatEngine` is lazy-loaded via `_item_folder_aliases()` (never instantiated at import time). `/heroes` and `/heroes/{hero}/counters` return `Cache-Control: public, no-cache` with a weak `ETag` (`304` when unchanged), so new tiers show right after a deploy, `/assets/*` returns `public, max-age=31536000, immutable`, `/avatars/*` + `/hero_images.json` return `public, max-age=86400`, and HTML serves `no-cache`.
 3. **SQLite Pragmas, Read Concurrency & Query Consolidation (`src/backend/db.py`, `src/backend/api.py`):**
    - `_connect()` configures `PRAGMA synchronous=NORMAL`, `temp_store=MEMORY`, and `cache_size=-16000`; WAL-safe read paths run without `self._lock`.
    - Seven missing indexes cover `billing_orders`, `billing_passes`, `daily_visits(user_id, visit_date)`, `users(created_at)`, `pricing_survey_responses`, and `team_invites`; redundant prefix `idx_hero_pools_owner` was dropped; `get_admin_users_report()` sorts over a CTE without duplicate `json_extract()`; `/auth/me` and `/billing` consolidate DB reads via `get_auth_user_context()` and `get_billing_snapshot()` (`<= 2` connections per request).
@@ -119,7 +119,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
   - People and search engines share one URL per page. `src/backend/routes/seo.py` serves the app's own `index.html`; `src/backend/seo_pages.py` replaces its title, description, canonical and Open Graph tags and adds the page content in `#prerender`; `src/backend/seo_data.py` computes the facts. The app removes `#prerender` once its own view is ready, so it must keep showing the same facts and the same `h1` and title. The HTML names the hashed bundles, so it is sent with `Cache-Control: no-cache`. No new sparse-checkout path. `/meta`, `/counter` and old hero names redirect with 301. `sw.js` never stores these pages as the offline shell (`PRERENDERED_PATH`).
   - Matchups are ranked by real results in `matches_training.json`, not the model's counter table, which puts heroes with a losing record on top. A pairing needs 10 games and a winning record. A page needs 5 opponents with 10 games each to be indexable; the others carry `noindex` and stay out of the sitemap.
   - In the app, `TierListView.tsx` shows `/tier` from `GET /heroes`, and `HeroCounterPage.tsx` shows `/counter/{slug}` from `GET /heroes/{hero}/counters`. Heroes and top bar tabs are real links. `_audit_seo_pages` and `_audit_tier_list` fail when the app and the server disagree.
-  - A lane on `/tier` lists every hero that pros play there in at least 15% of their recent games, from `data/hero_draft_stats.csv`. Tiers come from `data/hero_tier_overrides.json` first, then `meta_tier_2026` in `data/heroes_130_summary.csv`. `src/backend/hero_catalog.py` must not read `exports/`, which the VM does not have.
+  - A lane on `/tier` lists every hero that pros play there in at least 15% of their recent games, from `data/hero_draft_stats.csv`. Tiers come from the same file: `eligible_presence_pct` (45-day half-life as in the model's training; new and reworked heroes count from that date) against `TIER_THRESHOLDS` in `src/backend/hero_catalog.py`. A lane besides the main one uses its share of the hero's picks. No tier is set by hand. `src/backend/hero_catalog.py` must not read `exports/`, which the VM does not have.
   - `/tier` shows tiers only. The public API does not send pick, ban and win rates, so do not publish the full rate table without the owner's decision.
 
 ---
@@ -163,20 +163,20 @@ What is deployed right now (commit, bundle, backup, model) is the newest entry i
 
 ### Production VM Sparse-Checkout Invariant (NEVER Pull Non-Production Files)
 
-`~/rov` on `rov-draft-vm` (`20.2.210.230`) is locked with `git sparse-checkout --no-cone` to check out **ONLY** the 24 production paths required by `Dockerfile` and `deploy/`:
+`~/rov` on `rov-draft-vm` (`20.2.210.230`) is locked with `git sparse-checkout --no-cone` to check out **ONLY** the 23 production paths required by `Dockerfile` and `deploy/`:
 - `/Dockerfile`, `/.dockerignore`, `/requirements.txt`, `/requirements-prod.txt`
 - `/deploy/**`, `/configs/**`, `/src/__init__.py`, `/src/backend/**`, `/src/frontend/**` (training, HPO and scraper code in `src/ml/` never goes to the VM)
 - `/models/sota_draft_gnn_transformer.onnx`, `/models/sota_draft_gnn_transformer.meta.npz`
-- `/data/heroes_130_summary.csv`, `/data/hero_draft_stats.csv`, `/data/hero_tier_overrides.json`, `/data/dataset_metadata.json`, `/data/matches_training.json`, `/data/heroes_130_full.json`, `/data/hero_level_stats.json`, `/data/hero_skills_full.json`, `/data/items.json`, `/data/arcana.json`, `/data/enchantments.json`, `/data/mechanical_matchups_130x130.csv`, `/data/counter_item_flips.csv`
+- `/data/heroes_130_summary.csv`, `/data/hero_draft_stats.csv`, `/data/dataset_metadata.json`, `/data/matches_training.json`, `/data/heroes_130_full.json`, `/data/hero_level_stats.json`, `/data/hero_skills_full.json`, `/data/items.json`, `/data/arcana.json`, `/data/enchantments.json`, `/data/mechanical_matchups_130x130.csv`, `/data/counter_item_flips.csv`
 
-**One-time migration (done 2026-12-11, release `a927fb6`):** the VM moved from the pre-restructure list (`/src/**`, `/frontend/**`) to the 24 paths above before that release's `git pull`. `scripts/deploy_prod.py` still checks the list on every release.
+**One-time migration (done 2026-12-11, release `a927fb6`):** the VM moved from the pre-restructure list (`/src/**`, `/frontend/**`) to this list before that release's `git pull`. `scripts/deploy_prod.py` still checks the list on every release. `/data/hero_tier_overrides.json` left the list on 2026-12-14; set the new list on the VM in the next release.
 
 From a local checkout, run `python scripts/deploy_prod.py --live <live-commit>` using the release ledger's current commit. It reviews the release diff offline and prints applicable migration, backup and release-log instructions. Use `--sparse-list <file>` to check a captured VM list offline. With separate owner authorization, `--ssh` reads the VM list, and `--ssh --post-deploy --bundle index-<hash>.js` additionally checks the public service and reads recent app logs after a manual release.
 
 **Hard Guardrails for All Agents:**
 1. **NEVER** run `git sparse-checkout disable` or widen the sparse-checkout list on the VM to include `tests/`, `scripts/`, `docs/`, `.wikiskill/`, `.agents/`, `.claude/`, `best_params/`, `models/archive/`, `models/*heuristic*`, `data/draft_screenshots/`, or non-serving `data/*` files.
 2. **NEVER** `scp` or `rsync` non-production files onto the VM.
-3. **NEVER** SSH to run `git pull` on the VM for commits that only touch `docs/`, `.wikiskill/`, `CHANGELOG.md`, `AGENTS.md`, `tests/`, or `scripts/`. Only pull on the VM when deploying changes to the 24 production paths above.
+3. **NEVER** SSH to run `git pull` on the VM for commits that only touch `docs/`, `.wikiskill/`, `CHANGELOG.md`, `AGENTS.md`, `tests/`, or `scripts/`. Only pull on the VM when deploying changes to the 23 production paths above.
 
 ### Active Uncommitted Hotfixes on Production VM (`~/rov`)
 

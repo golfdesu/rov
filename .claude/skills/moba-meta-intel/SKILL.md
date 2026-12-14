@@ -6,7 +6,7 @@ description: >-
 
 # RoV MOBA Meta Intelligence Skill
 
-Use this skill to query, analyze, and synthesize competitive esports draft data across **4,448 professional games** from RPL, APL, AIC, AOG, and GCS tournaments. Incorporates patch recency weighting, hand-maintained tier overrides (`data/hero_tier_overrides.json`), patch history alignment (`data/hero_patch_history.json`), and Bayesian smoothed win rates.
+Use this skill to query, analyze, and synthesize competitive esports draft data across **4,448 professional games** from RPL, APL, AIC, AOG, and GCS tournaments. Incorporates patch recency weighting, patch history alignment (`data/hero_patch_history.json`), and Bayesian smoothed win rates.
 
 ---
 
@@ -32,8 +32,8 @@ python .agents/skills/moba-meta-intel/scripts/query_meta_intel.py --flex-picks
 # 6. Top Winning Duo Synergies (Carry + Support / Jungle duos with >= 20 games)
 python .agents/skills/moba-meta-intel/scripts/query_meta_intel.py --duo-synergy --min-games 20
 
-# 7. Raw Unweighted / No-Override Historical Analysis
-python .agents/skills/moba-meta-intel/scripts/query_meta_intel.py --tier-list --all-time --no-overrides
+# 7. Raw Unweighted Historical Analysis
+python .agents/skills/moba-meta-intel/scripts/query_meta_intel.py --tier-list --all-time
 ```
 
 ---
@@ -41,8 +41,7 @@ python .agents/skills/moba-meta-intel/scripts/query_meta_intel.py --tier-list --
 ## 2. Analytical Capabilities & Use Cases
 
 1. **Patch-Aware & Recency-Weighted Meta Tiers**:
-   - Uses recency weighting (2026 = 1.0, 2025 = 0.5, 2024 = 0.2) to prevent obsolete past seasons from diluting current priorities.
-   - Integrates `data/hero_tier_overrides.json` for heroes with low pro tournament sample size lag, newly released champions (e.g. `Evita [S*]`, `Tamyn [S*]`), and recent balance reworks (e.g. `Zanis [A*]`, `Ata [A*]`).
+   - Shows the same tiers as `/tier`: `eligible_presence_pct` in `data/hero_draft_stats.csv` (45-day half-life as in the model's training; new and reworked heroes count from that date) against `TIER_THRESHOLDS` in `src/backend/hero_catalog.py`. With `--league`, `--all-time` or a later `--min-year` the same thresholds apply to the filtered games.
    - Displays patch alignment badges directly from `data/hero_patch_history.json` (e.g. `[BUFF 10/26]`, `[NEW 2026]`, `[NERF 10/26]`).
    - Uses Laplace Bayesian smoothed win rates `(wins + 3.0) / (picks + 6.0) * 100` to prevent low-sample win rate distortions.
 2. **Emerging Meta Surge (`--emerging`)**:
@@ -67,6 +66,6 @@ python .agents/skills/moba-meta-intel/scripts/query_meta_intel.py --tier-list --
 
 ## 4. Related Skills
 
-- [`rov-data-guardian`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/rov-data-guardian/SKILL.md): Manages canonical datasets, hero skills, and `data/hero_tier_overrides.json`.
+- [`rov-data-guardian`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/rov-data-guardian/SKILL.md): Manages canonical datasets and hero skills.
 - [`draft-screenshot-reader`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/draft-screenshot-reader/SKILL.md): Ingests true chronological pick orders from broadcast screenshots into `data/true_pick_order.json`.
 - [`rov-draft-serving`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/rov-draft-serving/SKILL.md): Serves recommendations and draft prediction models in API and web UI.

@@ -235,6 +235,7 @@ export const HeroGrid = memo(
               <button
                 key={k}
                 type="button"
+                data-grid-lane={k}
                 aria-pressed={lane === k}
                 title={t(LANE_SHORT[k].th)}
                 aria-label={t(LANE_SHORT[k].th)}
@@ -286,6 +287,10 @@ export const HeroGrid = memo(
             const rank = recommendedRanks.get(hero.name);
             const meta = parsedHeroMeta.get(hero.name);
             const primaryLane = meta ? meta.primaryLane : heroPrimaryLane(hero);
+            // With a lane filter on, the card speaks about that lane.
+            const filteredTier = hero.lane_tiers?.[lane as LaneKey];
+            const shownLane = lane && filteredTier ? lane : primaryLane;
+            const shownTier = filteredTier ?? hero.tier;
             const lanesList = meta ? meta.lanes : heroLanes(hero.lane);
             const heroPoolSet = allyPoolHeroLanes?.get(hero.name);
             const fillsLane =
@@ -299,9 +304,10 @@ export const HeroGrid = memo(
               <button
                 key={hero.name}
                 type="button"
+                data-grid-hero={hero.name}
                 disabled={disabled}
                 onClick={() => lockHeroAndResetLane(hero.name, true)}
-                title={`${displayName(hero.name)} · ${hero.role} · ${t(LANE_SHORT[primaryLane]?.th ?? primaryLane)} · Tier ${hero.tier}${
+                title={`${displayName(hero.name)} · ${hero.role} · ${t(LANE_SHORT[shownLane]?.th ?? shownLane)} · Tier ${shownTier}${
                   lockedByGlobalBan
                     ? ` · GLOBAL BAN (${inUnivBan ? t("แบนร่วม") : isBan ? t("{0} เคยใช้แล้ว · ไม่ต้องแบน", opponentTeamName) : t("{0} ใช้แล้ว", lockedByTeamLabel)})`
                     : canBanToDeny
@@ -343,14 +349,14 @@ export const HeroGrid = memo(
                   <span
                     className={`hidden shrink-0 font-mono text-[9px] font-bold xl:inline ${fillsLane ? "text-good" : "text-muted"}`}
                   >
-                    {LANE_SHORT[primaryLane]?.en}
+                    {LANE_SHORT[shownLane]?.en}
                   </span>
                 </div>
                 {!(rank && !taken) && (
                   <span
-                    className={`absolute top-1 left-1 border px-1 font-mono text-[9px] font-bold ${TIER_STYLE[hero.tier] ?? TIER_STYLE.B}`}
+                    className={`absolute top-1 left-1 border px-1 font-mono text-[9px] font-bold ${TIER_STYLE[shownTier] ?? TIER_STYLE.B}`}
                   >
-                    {hero.tier}
+                    {shownTier}
                   </span>
                 )}
                 {rank && !taken && (

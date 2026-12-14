@@ -72,10 +72,9 @@ ROV/
 │   ├── matches_draft_flat.csv       # Flattened match draft table
 │   ├── true_pick_order.json         # 1,929 screenshot-verified chronological pick orders (draft-screenshot-reader)
 │   ├── screenshots_manifest.json    # Hero skill/status & item card screenshot manifest (scripts/build_screenshots_manifest.py)
-│   ├── hero_tier_overrides.json     # Hand-maintained tiers for low-sample/new/reworked heroes (src/backend/api.py, moba-meta-intel)
 │   ├── hero_draft_stats.csv         # 5-lane distributions, pick/ban/win/presence rates
-│   ├── synergy_matrix.csv           # Pairwise ally synergy matrix (2,569 pairs)
-│   ├── counter_matrix.csv           # Pairwise enemy counter matrix (6,220 pairs)
+│   ├── synergy_matrix.csv           # Pairwise ally synergy matrix (2,394 pairs)
+│   ├── counter_matrix.csv           # Pairwise enemy counter matrix (5,620 pairs)
 │   ├── mechanical_matchups_130x130.csv # 16,770 directional 1v1 combat matchups across Lv.4, Lv.10, Lv.15
 │   ├── counter_item_flips.csv       # 235 Lv.15 single-item adaptation matchup reversals
 │   ├── mechanical_matchup_summary.json # Structured summary of same-lane, cross-lane, hidden gems & item flips
@@ -285,7 +284,7 @@ ROV/
 │   ├── process_draft_screenshots.py # Hungarian-matching screenshot reader -> data/true_pick_order.json
 │   ├── build_screenshots_manifest.py # Hero skill/status + item card screenshots -> data/screenshots_manifest.json
 │   ├── normalize_team_names.py      # Team abbreviation normalization across datasets
-│   ├── export_commercial_package.py # 2026 analytics bundle export (reads hero_tier_overrides.json)
+│   ├── export_commercial_package.py # 2026 analytics bundle export
 │   ├── sync_metadata.py             # SSOT dataset metadata generator & automatic documentation synchronizer
 │   ├── start_public_15d.ps1         # Launches production uvicorn + Cloudflare Tunnel (minidraft.app) with auto-restart
 │   ├── simulate_draft_selfplay.py   # 18-step AI vs AI self-play draft simulation
