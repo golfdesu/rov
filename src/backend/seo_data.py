@@ -21,6 +21,13 @@ TOP_PAIRS = 5
 DUEL_ROWS = 6
 MAX_ITEM_HEROES = 4
 
+# Mirror of src/ml/hero_releases.HERO_REWORKS (kept in sync by tests/test_seo_pages.py).
+HERO_REWORKS: dict[str, date] = {
+    "Astrid": date(2026, 3, 31),
+    "Preyta": date(2026, 9, 24),
+    "Zanis": date(2026, 10, 23),
+}
+
 
 @dataclass(frozen=True)
 class Pairing:
@@ -90,8 +97,14 @@ def hero_slug(name: str) -> str:
 
 
 def _match_date(raw: str) -> date | None:
+    text = raw.strip()
+    if len(text) >= 10:
+        try:
+            return date.fromisoformat(text[:10])
+        except ValueError:
+            pass
     try:
-        return datetime.strptime(raw.split(" - ")[0].strip(), "%B %d, %Y").date()
+        return datetime.strptime(text.split(" - ")[0].strip(), "%B %d, %Y").date()
     except ValueError:
         return None
 
@@ -117,6 +130,7 @@ def build_seo_data(
     margins: dict[tuple[str, str], tuple[float, float, float, bool]],
     flips: dict[tuple[str, str], tuple[float, str, str]],
     updated_at: str | None = None,
+    reworks: dict[str, date] | None = None,
 ) -> SeoData:
     facts: dict[str, HeroFacts] = {}
     for hero in heroes:
@@ -134,19 +148,26 @@ def build_seo_data(
             card=hero.get("card_url") or hero.get("image_url") or "/logo.png",
         )
 
+    active_reworks = HERO_REWORKS if reworks is None else reworks
+    rework_eligible: dict[str, int] = dict.fromkeys(active_reworks, 0)
     picks, wins, bans = Counter(), Counter(), Counter()
     picked_games = Counter()
     versus, versus_wins = Counter(), Counter()  # (hero, opponent), from the hero's side
     allied, allied_wins = Counter(), Counter()  # (hero, ally), both orders
     dates: list[date] = []
     for match in matches:
-        blue = [name for name in match.get("blue_picks", []) if name in facts]
-        red = [name for name in match.get("red_picks", []) if name in facts]
-        blue_win = int(match["blue_win"])
-        if (played := _match_date(str(match.get("date") or ""))) is not None:
+        played = _match_date(str(match.get("date") or ""))
+        if played is not None:
             dates.append(played)
+        pre_rework = {hero for hero, cutoff in active_reworks.items() if played is not None and played < cutoff}
+        for hero in rework_eligible:
+            if hero not in pre_rework:
+                rework_eligible[hero] += 1
+        blue = [name for name in match.get("blue_picks", []) if name in facts and name not in pre_rework]
+        red = [name for name in match.get("red_picks", []) if name in facts and name not in pre_rework]
+        blue_win = int(match["blue_win"])
         picked_games.update({*blue, *red})
-        bans.update({*match.get("blue_bans", []), *match.get("red_bans", [])} & facts.keys())
+        bans.update(({*match.get("blue_bans", []), *match.get("red_bans", [])} & facts.keys()) - pre_rework)
         for team, enemies, won in ((blue, red, blue_win), (red, blue, 1 - blue_win)):
             for name in team:
                 picks[name] += 1
@@ -169,9 +190,10 @@ def build_seo_data(
     total = len(matches)
     for name, hero in facts.items():
         hero.picks, hero.wins, hero.bans = picks[name], wins[name], bans[name]
-        if total:
-            hero.pick_pct = 100.0 * picked_games[name] / total
-            hero.ban_pct = 100.0 * bans[name] / total
+        hero_total = rework_eligible[name] if name in rework_eligible else total
+        if hero_total:
+            hero.pick_pct = 100.0 * picked_games[name] / hero_total
+            hero.ban_pct = 100.0 * bans[name] / hero_total
         others = [other for other in facts if other != name]
         hero.counters = _rank(Pairing(o, versus_wins[o, name], versus[o, name]) for o in others)
         hero.strong_against = _rank(Pairing(o, versus_wins[name, o], versus[name, o]) for o in others)

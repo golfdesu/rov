@@ -10,8 +10,9 @@ from fastapi.testclient import TestClient
 from src.backend.api import app, predictor
 from src.backend.config import config
 from src.backend.routes import seo
-from src.backend.seo_data import MIN_GAMES, build_seo_data, hero_slug
+from src.backend.seo_data import HERO_REWORKS, MIN_GAMES, build_seo_data, hero_slug
 from src.backend.seo_pages import render_counter, render_meta
+from src.ml.hero_releases import HERO_REWORKS as ML_HERO_REWORKS
 
 client = TestClient(app, follow_redirects=False)
 THAI_NAMES = ("mortos", "celica", "riktor", "kaine", "stuart", "helen")
@@ -210,3 +211,28 @@ def test_missing_data_files_still_render():
     assert data.last_game is None and not any(hero.indexable for hero in data.heroes.values())
     assert "noindex" in render_counter(data, data.heroes["Aa"], "/seo.css").decode()
     assert render_meta(data, "/seo.css")
+
+
+def test_reworked_heroes_exclude_pre_rework_games():
+    old_match = {**_match(["Preyta", "Cc"], ["Bb"], 1, bans=[]), "date": "September 20, 2026 - 14:00"}
+    old_ban = {**_match(["Cc"], ["Bb"], 1, bans=["Preyta"]), "date": "2026-09-21"}
+    new_win = {**_match(["Preyta", "Cc"], ["Bb"], 1), "date": "September 24, 2026 - 14:00"}
+    new_ban = {**_match(["Cc"], ["Bb"], 0, bans=["Preyta"]), "date": "2026-09-25"}
+    # 12 pre-rework games where Preyta wins (+1 ban) and 11 post-rework games (10 Preyta picks, 1 Preyta ban).
+    matches = [old_match] * 12 + [old_ban] + [new_win] * 10 + [new_ban]
+    data = _data(matches, names=("Preyta", "Bb", "Cc"))
+    preyta, bb = data.heroes["Preyta"], data.heroes["Bb"]
+
+    assert (preyta.picks, preyta.wins, preyta.bans) == (10, 10, 1)
+    assert preyta.pick_pct == pytest.approx(100.0 * 10 / 11)
+    assert preyta.ban_pct == pytest.approx(100.0 * 1 / 11)
+    assert [(p.hero, p.wins, p.games) for p in preyta.strong_against] == [("Bb", 10, 10)]
+    assert [(p.hero, p.wins, p.games) for p in preyta.allies] == [("Cc", 10, 10)]
+    assert [(p.hero, p.wins, p.games) for p in bb.counters] == [("Cc", 23, 24), ("Preyta", 10, 10)]
+    # Bb vs Cc keeps all 24 games (pre-rework only removes the reworked hero from that game).
+    assert bb.allies == []
+    assert data.heroes["Cc"].strong_against[0].games == 24
+
+
+def test_hero_reworks_matches_ml_source():
+    assert {name: cutoff.isoformat() for name, cutoff in HERO_REWORKS.items()} == ML_HERO_REWORKS
