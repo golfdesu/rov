@@ -889,8 +889,8 @@ def test_new_hero_release_masking_and_eligible_presence():
     assert np.isfinite(hero_features).all()
 
 
-def test_reworked_hero_meta_reset_filters_old_kit_without_masking(tmp_path):
-    """HERO_REWORKS excludes pre-rework stats cleanly without masking legal historical steps."""
+def test_reworked_hero_meta_reset_and_pre_rework_softmax_mask(tmp_path):
+    """HERO_REWORKS excludes pre-rework stats and masks pre-rework heroes from softmax (zero policy loss on target)."""
     import json
 
     import numpy as np
@@ -907,13 +907,19 @@ def test_reworked_hero_meta_reset_filters_old_kit_without_masking(tmp_path):
     )
     assert np.isfinite(hero_features).all()
 
-    # Pre-rework games containing Astrid must NEVER mark Astrid as unreleased at step 0 (available before pick).
+    # Pre-rework games containing Astrid mask Astrid at step 0 and zero policy weight if picked/banned as target.
     astrid_id = hero_to_id["Astrid"]
     pre_astrid = next(
         g for g in train_games if game_ordinal(g) < reworks["Astrid"] and "Astrid" in (g["blue_picks"] + g["red_picks"])
     )
     ds = build_tensor_dataset([pre_astrid], hero_to_id, lane_probs, priority_scores)
-    assert not bool(ds.tensors[4].numpy()[0, astrid_id])
+    masks = ds.tensors[4].numpy()
+    targets = ds.tensors[12].numpy()
+    pol_weights = ds.tensors[14].numpy()
+    astrid_step = int(np.where(targets == astrid_id)[0][0])
+    assert bool(masks[0, astrid_id])
+    assert not bool(masks[astrid_step, astrid_id])
+    assert float(pol_weights[astrid_step]) == 0.0
 
     # Synthetic check: 8 pre-rework Preyta games before 2026-09-24 + 2 post-rework games without Preyta -> 0 presence.
     preyta_id = hero_to_id["Preyta"]
@@ -983,3 +989,54 @@ def test_train_from_filters_train_games_while_fixing_val_window():
         tr_apl[:5], hero_to_id, lane_probs, priority_scores, recency_half_life=60.0, recency_floor=0.05
     )
     assert np.isfinite(ds.tensors[7].numpy()).all()  # pol_weights finite with lower floor
+
+
+def test_build_tensor_dataset_masks_reworked_heroes_before_rework_date():
+    """Verify Zanis is masked and zero-weighted pre-rework, but eligible and trained post-rework."""
+    import numpy as np
+
+    from src.ml.train_sota_model import build_tensor_dataset, load_sota_data_and_graphs
+
+    _, hero_to_id, _, lane_probs, priority_scores, *_ = load_sota_data_and_graphs(train_ratio=1.0)
+    zanis_id = hero_to_id["Zanis"]
+    base = {
+        "series_id": "SYNTH_ZANIS",
+        "game_number": 1,
+        "year": "2026",
+        "league": "RPL",
+        "blue_win": 1,
+        "is_true_order": True,
+        "blue_picks": ["Yena", "Zanis", "Liliana", "Violet", "Thane"],
+        "red_picks": ["Airi", "Billow", "Iggy", "Valhein", "TeeMee"],
+        "blue_bans": ["Evita", "Riktor", "Alice", "Elsu"],
+        "red_bans": ["Keera", "Capheny", "Lorion", "Mina"],
+        "blue_pick_order": ["Yena", "Zanis", "Liliana", "Violet", "Thane"],
+        "red_pick_order": ["Airi", "Billow", "Iggy", "Valhein", "TeeMee"],
+    }
+    pre_game = {**base, "date": "September 10, 2026 - 18:00"}
+    post_game = {**base, "series_id": "SYNTH_ZANIS_POST", "date": "November 10, 2026 - 18:00"}
+
+    pre_ds = build_tensor_dataset([pre_game], hero_to_id, lane_probs, priority_scores)
+    pre_masks, pre_targets, pre_pol_w = (
+        pre_ds.tensors[4].numpy(),
+        pre_ds.tensors[12].numpy(),
+        pre_ds.tensors[14].numpy(),
+    )
+    pre_zanis_steps = np.where(pre_targets == zanis_id)[0]
+    assert len(pre_zanis_steps) == 1
+    z_step = int(pre_zanis_steps[0])
+    assert bool(pre_masks[0, zanis_id])
+    assert not bool(pre_masks[z_step, zanis_id])
+    assert float(pre_pol_w[z_step]) == 0.0
+
+    post_ds = build_tensor_dataset([post_game], hero_to_id, lane_probs, priority_scores)
+    post_masks, post_targets, post_pol_w = (
+        post_ds.tensors[4].numpy(),
+        post_ds.tensors[12].numpy(),
+        post_ds.tensors[14].numpy(),
+    )
+    post_zanis_steps = np.where(post_targets == zanis_id)[0]
+    assert len(post_zanis_steps) == 1
+    assert not bool(post_masks[0, zanis_id])
+    assert not bool(post_masks[int(post_zanis_steps[0]), zanis_id])
+    assert float(post_pol_w[int(post_zanis_steps[0])]) > 0.0

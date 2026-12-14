@@ -376,6 +376,9 @@ def load_sota_data_and_graphs(
         hero_to_id[name]: rel_ord for name, rel_ord in load_hero_release_ordinals().items() if name in hero_to_id
     }
     rework_ord_by_id = {
+        hero_to_id[name]: rew_ord for name, rew_ord in load_hero_rework_ordinals().items() if name in hero_to_id
+    }
+    rework_ord_by_id = {
         hero_to_id[name]: rew_ord
         for name, rew_ord in load_hero_rework_ordinals().items()
         if name in hero_to_id and rew_ord <= ref_train_ord
@@ -844,6 +847,9 @@ def build_tensor_dataset(
     release_ord_by_id = {
         hero_to_id[name]: rel_ord for name, rel_ord in load_hero_release_ordinals().items() if name in hero_to_id
     }
+    rework_ord_by_id = {
+        hero_to_id[name]: rew_ord for name, rew_ord in load_hero_rework_ordinals().items() if name in hero_to_id
+    }
     ref_ord = (
         max(datetime(*_parse_game_sort_key(g)[:3]).toordinal() for g, *_ in valid_games)
         if valid_games
@@ -858,8 +864,9 @@ def build_tensor_dataset(
         lg_vec = [1.0 if i == lg_id else 0.0 for i in range(4)]
         recency_w = _compute_match_recency_weight(g, ref_ord, half_life_days=recency_half_life, min_floor=recency_floor)
         g_ord = game_ordinal(g)
-        # Heroes not yet released were unavailable, not skipped: keep them out of the softmax.
+        # Heroes not yet released or pre-rework were unavailable in their current kit: keep them out of softmax.
         unreleased = [hid for hid, rel_ord in release_ord_by_id.items() if rel_ord > g_ord]
+        pre_rework = {hid for hid, rew_ord in rework_ord_by_id.items() if rew_ord > g_ord}
         blue_win = int(g["blue_win"])
         is_true_order = bool(g.get("is_true_order", False))
 
@@ -943,6 +950,8 @@ def build_tensor_dataset(
 
                 for h in unreleased:
                     mask_arr[row_idx, h] = True
+                for h in pre_rework:
+                    mask_arr[row_idx, h] = True
 
                 if action_type == 1:
                     for h in ally_gbans:
@@ -959,6 +968,7 @@ def build_tensor_dataset(
                         egb_arr[row_idx, h] = 1.0
 
                 is_missing_step = target_hero == -1
+                is_pre_rework_target = not is_missing_step and target_hero in pre_rework
                 safe_target = 0 if is_missing_step else target_hero
                 if not is_missing_step:
                     mask_arr[row_idx, target_hero] = False
@@ -967,7 +977,7 @@ def build_tensor_dataset(
 
                 if is_true_order and step_idx in SIMULTANEOUS_PARTNER_STEP:
                     partner_h = step_targets[SIMULTANEOUS_PARTNER_STEP[step_idx]]
-                    if partner_h >= 0 and partner_h != target_hero:
+                    if partner_h >= 0 and partner_h != target_hero and partner_h not in pre_rework:
                         partner_target_arr[row_idx] = partner_h
 
                 for i, (h_ev, act_ev, side_ev, s_ev) in enumerate(history_events):
@@ -1002,7 +1012,7 @@ def build_tensor_dataset(
                 # 2. Policy loss applies to all bans (chronological on Liquipedia) and verified picks,
                 #    with Advantage-Weighted Policy Imitation (1.25x for winning side picks, 0.75x for losing side picks)
                 #    For missing ban steps, pol_weight is strictly 0.0 (Masked Loss: no gradient)
-                if is_missing_step:
+                if is_missing_step or is_pre_rework_target:
                     pol_weight_arr[row_idx] = 0.0
                 elif action_type == 0:
                     pol_weight_arr[row_idx] = recency_w
