@@ -1,6 +1,6 @@
 import { useLanguage } from "../i18n/language";
 import { StableButtonLabel } from "./StableButtonLabel";
-import { Flame, Link2, Loader2, Shield, Sparkles, Swords, Trophy, Zap } from "lucide-react";
+import { ArrowLeftRight, Flame, Link2, Loader2, Shield, Sparkles, Swords, Trophy, Zap } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey } from "../types/draft";
 import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, missingLaneKeys } from "../utils/draft";
@@ -31,6 +31,8 @@ interface AiPanelProps {
   allowLock?: boolean;
   /** `filteredLane` is set when the card was picked under a lane filter. */
   onLockHero: (name: string, filteredLane?: LaneKey) => void;
+  /** Opens the two-pick comparison with the top two cards. Left out where it is not offered. */
+  onCompare?: (heroNames: readonly string[]) => void;
   variant?: "full" | "ribbon";
   allyPoolName?: string;
   allyPoolHeroes?: Set<string>;
@@ -72,6 +74,7 @@ export const AiPanel = memo(function AiPanel({
   winHistory,
   allowLock = true,
   onLockHero,
+  onCompare,
   variant = "full",
   allyPoolName,
   allyPoolHeroes,
@@ -186,6 +189,20 @@ export const AiPanel = memo(function AiPanel({
     );
   }
 
+  // A lane filter may leave one card, so the overall list fills the second place.
+  const comparePicks = [...new Set([...shown.map(({ rec }) => rec.hero_name), ...recommendations.map((r) => r.hero_name)])].slice(0, 2);
+  const compareButton = onCompare && !isBan && comparePicks.length === 2 ? (
+    <button
+      type="button"
+      disabled={!allowLock || isLoading}
+      onClick={() => onCompare(comparePicks)}
+      className="inline-flex h-7 shrink-0 items-center gap-1 border border-gold/50 bg-gold/10 px-1.5 font-display text-[11px] font-bold whitespace-nowrap text-gold transition-colors enabled:hover:bg-gold/20 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <ArrowLeftRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <StableButtonLabel message="เทียบ 2 ตัว" />
+    </button>
+  ) : null;
+
   if (variant === "ribbon") {
     return (
       <section className="flex shrink-0 items-center gap-1.5 border border-line bg-panel px-2 py-1">
@@ -275,6 +292,7 @@ export const AiPanel = memo(function AiPanel({
             </>
           )}
         </div>
+        {compareButton}
       </section>
     );
   }
@@ -293,6 +311,7 @@ export const AiPanel = memo(function AiPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          {compareButton}
           {/* Interactive Lane Filter Tabs */}
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-1" role="group" aria-label={t("กรองตำแหน่งที่แนะนำ")}>
             {LANE_FILTER_TABS.map((tab) => {

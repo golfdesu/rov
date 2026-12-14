@@ -36,6 +36,7 @@ from src.backend.db import (
     UserDatabase,
     coach_brief_quota_window,
 )
+from src.backend.draft_compare import DraftCompareError, compare_picks
 from src.backend.game_plan import CoachProviderError, build_game_plan, coach_brief_facts
 from src.backend.routes.admin import is_admin_activity
 from src.backend.routes.auth import _verify_expected_user
@@ -53,8 +54,21 @@ from src.backend.schemas import (
     RankedPredictResponse,
     _canon_hero_key,
 )
+from src.backend.schemas_draft_compare import DraftCompareRequest, DraftCompareResponse
 
 router = APIRouter()
+
+
+def _is_paid(user: AuthUser | None) -> bool:
+    """Pro, Duo and Business (team members included), the owner, or everyone while billing is off."""
+    if not config.billing_enabled:
+        return True
+    if user is None:
+        return False
+    if config.is_admin_username(user.username):
+        return True
+    ctx = api.get_user_db().get_auth_user_context(user.id, None, True, include_survey=False)
+    return _has_paid_access(user.username, ctx["pass_status"])
 
 
 def _coach_daily_limit(db: UserDatabase, user: AuthUser) -> int:
@@ -186,6 +200,23 @@ async def get_coach_brief(
     return CoachBriefResponse(brief=brief, cached=False, **quota.model_dump())
 
 
+@router.post("/draft/compare", response_model=DraftCompareResponse)
+def compare_draft_picks(
+    payload: DraftCompareRequest,
+    request: Request,
+    user: AuthUser | None = Depends(get_optional_user),
+):
+    """Compare two picks for the current turn: the opponent's answers to each and the reply (paid plans)."""
+    if not _game_plan_rate_limiter.check_and_record(f"compare:{api._client_ip(request)}"):
+        raise HTTPException(status_code=429, detail="Too many requests")
+    if not _is_paid(user):
+        raise HTTPException(status_code=403, detail="pro_required")
+    try:
+        return compare_picks(predictor, payload)
+    except DraftCompareError as exc:
+        raise HTTPException(status_code=422, detail=exc.code) from exc
+
+
 @router.post("/predict/ranked", response_model=RankedPredictResponse)
 def predict_ranked(
     request: RankedPredictRequest,
@@ -194,15 +225,7 @@ def predict_ranked(
 ):
     if not api._predict_rate_limiter.check_and_record(f"rank:{api._client_ip(http_request)}"):
         raise HTTPException(status_code=429, detail="Too many prediction requests, please slow down")
-    if not config.billing_enabled:
-        is_paid = True
-    elif user is None:
-        is_paid = False
-    elif config.is_admin_username(user.username):
-        is_paid = True
-    else:
-        ctx = api.get_user_db().get_auth_user_context(user.id, None, True, include_survey=False)
-        is_paid = _has_paid_access(user.username, ctx["pass_status"])
+    is_paid = _is_paid(user)
     if not is_paid and len(request.pool_heroes) > FREE_RANKED_POOL_LANE_LIMIT:
         # Free comfort picks are capped per lane; a lane-sized pool would also surface locked #4+ picks.
         request = request.model_copy(update={"pool_heroes": request.pool_heroes[:FREE_RANKED_POOL_LANE_LIMIT]})

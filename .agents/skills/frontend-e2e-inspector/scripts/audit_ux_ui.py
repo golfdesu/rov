@@ -32,6 +32,8 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from audit_draft_compare import audit_draft_compare
+
 
 def _free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -1683,6 +1685,7 @@ def main() -> None:
                 _audit_history_trash(browser, base_url)
                 _audit_dialog_loading(browser, base_url)
                 _audit_team_errors(browser, base_url)
+                audit_draft_compare(browser, base_url, _audit_viewport_metrics, _audit_menu_and_dom_clipping)
                 context = browser.new_context(viewport={"width": 390, "height": 844})
                 page = context.new_page()
 
