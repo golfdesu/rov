@@ -20,6 +20,7 @@ ROV/
 ├── pyproject.toml                   # Ruff & Pytest configuration
 ├── requirements.txt                 # Locked Python dependencies
 ├── run_hpo_rov_h100.sbatch          # SLURM job: Optuna HPO (100 trials), multi-seed comparison with production, refit; writes cand_* files only
+├── run_cand_w2025_h100.sbatch       # SLURM job: Test Trial #62 with --train-from 2025-08-01 across 45/60/90d x 3 seeds + refit; writes cand_w2025_*
 ├── run_sota_rov_h100.sbatch         # SLURM job: Direct SOTA training on ERAWAN H100
 ├── run_hpo_heuristic_h100.sbatch    # SLURM job: 0% true pick order heuristic baseline HPO
 ├── .agents/
