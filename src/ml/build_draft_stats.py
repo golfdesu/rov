@@ -10,7 +10,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 if str(BASE_DIR) not in sys.path:  # allow `python src/ml/build_draft_stats.py`
     sys.path.insert(0, str(BASE_DIR))
 
-from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals
+from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals, load_hero_rework_ordinals
 
 DATA_DIR = BASE_DIR / "data"
 
@@ -77,7 +77,9 @@ def main():
     co_p2ban_same_team = defaultdict(float)
     total_effective_games = 0.0
     release_ords = {name: o for name, o in load_hero_release_ordinals().items() if name in stats}
-    eligible_games = dict.fromkeys(release_ords, 0.0)
+    rework_ords = {name: o for name, o in load_hero_rework_ordinals().items() if name in stats}
+    effective_ords = {**release_ords, **rework_ords}
+    eligible_games = dict.fromkeys(effective_ords, 0.0)
 
     for _, row in matches_df.iterrows():
         blue_win = int(row["blue_win"])
@@ -86,11 +88,14 @@ def main():
         yr = int(row["year"]) if str(row.get("year", "2025")).isdigit() else 2025
         weight = get_recency_weight(yr)
         total_effective_games += weight
-        if release_ords:
+        pre_rework: set[str] = set()
+        if effective_ords:
             g_ord = game_ordinal(row)
-            for name, rel_ord in release_ords.items():
-                if g_ord >= rel_ord:
+            for name, eff_ord in effective_ords.items():
+                if g_ord >= eff_ord:
                     eligible_games[name] += weight
+            if rework_ords:
+                pre_rework = {name for name, rew_ord in rework_ords.items() if g_ord < rew_ord}
 
         b_picks_by_lane = [(idx, row[c]) for idx, c in enumerate(blue_pick_cols) if row[c] in stats]
         r_picks_by_lane = [(idx, row[c]) for idx, c in enumerate(red_pick_cols) if row[c] in stats]
@@ -105,10 +110,14 @@ def main():
 
         # Bans
         for h in p1_bans:
+            if h in pre_rework:
+                continue
             stats[h]["bans_total"] += 1
             stats[h]["weighted_bans"] += weight
             stats[h]["bans_phase1"] += 1
         for h in p2_bans:
+            if h in pre_rework:
+                continue
             stats[h]["bans_total"] += 1
             stats[h]["weighted_bans"] += weight
             stats[h]["weighted_bans_p2"] += weight
@@ -116,18 +125,28 @@ def main():
 
         # Same-team protective ban tracking: (picked_target_hero, banned_counter_hero)
         for hp in b_picks:
+            if hp in pre_rework:
+                continue
             for hb in b_bans:
-                co_ban_same_team[(hp, hb)] += weight
+                if hb not in pre_rework:
+                    co_ban_same_team[(hp, hb)] += weight
             for hb in b_bans_p2:
-                co_p2ban_same_team[(hp, hb)] += weight
+                if hb not in pre_rework:
+                    co_p2ban_same_team[(hp, hb)] += weight
         for hp in r_picks:
+            if hp in pre_rework:
+                continue
             for hb in r_bans:
-                co_ban_same_team[(hp, hb)] += weight
+                if hb not in pre_rework:
+                    co_ban_same_team[(hp, hb)] += weight
             for hb in r_bans_p2:
-                co_p2ban_same_team[(hp, hb)] += weight
+                if hb not in pre_rework:
+                    co_p2ban_same_team[(hp, hb)] += weight
 
         # Blue picks (h1=DS, h2=Jungle, h3=Mid, h4=Dragon/Carry, h5=Roam)
         for idx, h in b_picks_by_lane:
+            if h in pre_rework:
+                continue
             stats[h]["picks"] += 1
             stats[h]["weighted_picks"] += weight
             stats[h]["blue_picks"] += 1
@@ -139,6 +158,8 @@ def main():
 
         # Red picks (h1=DS, h2=Jungle, h3=Mid, h4=Dragon/Carry, h5=Roam)
         for idx, h in r_picks_by_lane:
+            if h in pre_rework:
+                continue
             stats[h]["picks"] += 1
             stats[h]["weighted_picks"] += weight
             stats[h]["red_picks"] += 1
@@ -150,24 +171,34 @@ def main():
 
         # Synergy (same team, recency weighted)
         for i in range(len(b_picks)):
+            ha = b_picks[i]
+            if ha in pre_rework:
+                continue
             for j in range(len(b_picks)):
-                if i != j:
-                    ha, hb = b_picks[i], b_picks[j]
+                hb = b_picks[j]
+                if i != j and hb not in pre_rework:
                     synergy_games[(ha, hb)] += weight
                     if blue_win == 1:
                         synergy_wins[(ha, hb)] += weight
 
         for i in range(len(r_picks)):
+            ha = r_picks[i]
+            if ha in pre_rework:
+                continue
             for j in range(len(r_picks)):
-                if i != j:
-                    ha, hb = r_picks[i], r_picks[j]
+                hb = r_picks[j]
+                if i != j and hb not in pre_rework:
                     synergy_games[(ha, hb)] += weight
                     if blue_win == 0:
                         synergy_wins[(ha, hb)] += weight
 
         # Counter / Matchup (opposing teams, recency weighted + exact same-lane 1v1 tracking)
         for i, hb in enumerate(b_picks):
+            if hb in pre_rework:
+                continue
             for j, hr in enumerate(r_picks):
+                if hr in pre_rework:
+                    continue
                 matchup_games[(hb, hr)] += weight
                 matchup_games[(hr, hb)] += weight
                 if blue_win == 1:

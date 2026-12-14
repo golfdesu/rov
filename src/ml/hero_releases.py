@@ -12,7 +12,28 @@ from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
-NEW_HERO_RELEASES: tuple[str, ...] = ("Evita", "Tamyn", "Flowborn (Marksman)", "Flowborn (Mage)")
+NEW_HERO_RELEASES: tuple[str, ...] = (
+    "Billow",
+    "Heino",
+    "Goverra",
+    "Edras",
+    "Dyadia",
+    "Flowborn (Marksman)",
+    "Flowborn (Mage)",
+    "Tamyn",
+    "Evita",
+)
+
+HERO_REWORKS: dict[str, str] = {
+    "Astrid": "2026-03-31",
+    "Preyta": "2026-09-24",
+    "Zanis": "2026-10-23",
+}
+
+
+def load_hero_rework_ordinals() -> dict[str, int]:
+    """Effective ISO date ordinal per HERO_REWORKS hero (pre-rework games reflect the old kit)."""
+    return {name: datetime.strptime(iso, "%Y-%m-%d").toordinal() for name, iso in HERO_REWORKS.items()}
 
 
 def game_ordinal(g: dict) -> int:

@@ -145,6 +145,23 @@ def parse_args():
         default=None,
         help="Also report validation metrics for games from this ISO date on (never used to choose)",
     )
+    parser.add_argument(
+        "--cutoff-ratio",
+        type=float,
+        default=1.0,
+        help="Stage-1 chronological cutoff ratio in (0.0, 1.0] for rolling validation folds",
+    )
+    parser.add_argument(
+        "--train-from",
+        default=None,
+        help="Filter train_games to dates on or after YYYY-MM-DD (after train/val split so val stays fixed)",
+    )
+    parser.add_argument(
+        "--recency-floor",
+        type=float,
+        default=0.15,
+        help="Minimum recency weight floor before league scaling (default: 0.15)",
+    )
     parser.add_argument("--metrics-out", type=Path, default=None, help="Write the metrics of every Stage-1 run to JSON")
     parser.add_argument(
         "--refit-full",
@@ -333,6 +350,7 @@ def main():
         stage_label: str,
         fixed_win_scale: float | None = None,
         stage_seed: int = SEED,
+        stage_cutoff_ratio: float = 1.0,
     ) -> dict:
         _seed_all(stage_seed)
         t_stage = time.time()
@@ -350,6 +368,9 @@ def main():
             args.dataset_path,
             recency_half_life=stage_half_life,
             train_ratio=train_ratio,
+            cutoff_ratio=stage_cutoff_ratio,
+            train_from=args.train_from,
+            recency_floor=args.recency_floor,
         )
 
         print(
@@ -366,6 +387,7 @@ def main():
             augment_factor=augment_factor,
             team_elo_lookup=team_elo_lookup,
             recency_half_life=stage_half_life,
+            recency_floor=args.recency_floor,
         )
         has_val = len(val_games) > 0
         if has_val:
@@ -377,6 +399,7 @@ def main():
                 augment_factor=1,
                 team_elo_lookup=team_elo_lookup,
                 recency_half_life=stage_half_life,
+                recency_floor=args.recency_floor,
             )
             print(
                 f"Train decision steps: {len(train_ds):,} | Val decision steps: {len(val_ds):,} "
@@ -639,6 +662,7 @@ def main():
             "calibrated_win_scale": float(calibrated_win_scale),
             "cal_brier": float(cal_brier),
             "total_params": int(total_params),
+            "cutoff_ratio": float(stage_cutoff_ratio),
             "train_games": train_games,
             "val_games": val_games,
             "checkpoint": checkpoint,
@@ -664,8 +688,9 @@ def main():
                 train_ratio=0.85,
                 max_epochs=epochs,
                 scheduler_t_max=epochs,
-                stage_label=f"Stage-1 Val (hl={hl_val:.0f}d, seed={stage_seed})",
+                stage_label=f"Stage-1 Val (hl={hl_val:.0f}d, seed={stage_seed}, cut={args.cutoff_ratio:.2f})",
                 stage_seed=stage_seed,
+                stage_cutoff_ratio=args.cutoff_ratio,
             )
             stage1_runs.append(res)
     stage1_results = average_by_half_life(stage1_runs)
@@ -686,7 +711,16 @@ def main():
         }
         args.metrics_out.parent.mkdir(parents=True, exist_ok=True)
         args.metrics_out.write_text(
-            json.dumps({"params": used_params, "runs": [summarize_stage(r) for r in stage1_runs]}, indent=2),
+            json.dumps(
+                {
+                    "cutoff_ratio": float(args.cutoff_ratio),
+                    "train_from": args.train_from,
+                    "recency_floor": float(args.recency_floor),
+                    "params": used_params,
+                    "runs": [summarize_stage(r) for r in stage1_runs],
+                },
+                indent=2,
+            ),
             encoding="utf-8",
         )
 

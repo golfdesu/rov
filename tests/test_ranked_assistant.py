@@ -414,10 +414,12 @@ def test_enemy_matchups_cover_board_and_default_to_lane_opponent():
 
 def test_new_hero_presence_is_rated_on_post_release_games():
     """Evita (debut 2026-10-23) must not be diluted by pre-release games in the Mid helper."""
+    from src.ml.hero_releases import HERO_REWORKS, NEW_HERO_RELEASES
+
     stats = predictor.stats_df
     assert "eligible_presence_pct" in stats.columns
     assert stats.loc["Evita", "eligible_presence_pct"] > 5 * stats.loc["Evita", "presence_pct"]
-    legacy = stats.drop(index=["Evita", "Tamyn", "Flowborn (Marksman)", "Flowborn (Mage)"])
+    legacy = stats.drop(index=[*NEW_HERO_RELEASES, *HERO_REWORKS])
     assert (legacy["eligible_presence_pct"] == legacy["presence_pct"]).all()
 
     recs = [

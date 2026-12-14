@@ -28,9 +28,11 @@ from src.ml.hero_releases import game_ordinal
 PRODUCTION_PARAMS_PATH = ROOT / "configs" / "selected_production_params.json"
 PRELIM_SEEDS = (101, 102, 103)
 FINAL_SEEDS = (201, 202, 203, 204, 205)
+ROLLING_FINAL_SEEDS = (201, 202, 203)
 MIN_GAIN = 0.005  # mean validation loss must drop by at least this much
 MIN_SE_RATIO = 2.0  # and by this many standard errors of the paired difference
 MIN_WIN_SHARE = 0.8  # and on 4 of 5 seeds
+MAX_FOLD_REGRESSION = 0.005  # no individual rolling fold may regress worse than this
 
 
 def load_production_trial(path: Path = PRODUCTION_PARAMS_PATH) -> dict:
@@ -65,6 +67,7 @@ def summarize_stage(res: dict) -> dict:
     return {
         "seed": res["seed"],
         "half_life": res["half_life"],
+        "cutoff_ratio": res.get("cutoff_ratio", 1.0),
         "best_epoch": res["best_epoch"],
         "overfit_gap": round(res["best_val_loss"] - res["best_train_pol_loss"], 5),
         **summarize_metrics(res["best_val_loss"], res["best_metrics"]),
@@ -107,6 +110,46 @@ def decide(baseline: list[float], challenger: list[float]) -> dict:
     }
 
 
+def decide_rolling(baseline_by_fold: dict[float, list[float]], challenger_by_fold: dict[float, list[float]]) -> dict:
+    """Paired comparison across expanding chronological validation folds; lower loss is better."""
+    folds = sorted(baseline_by_fold)
+    if len(folds) < 2 or sorted(challenger_by_fold) != folds:
+        raise ValueError("Both sides need the same two or more rolling folds")
+    gains: list[float] = []
+    fold_gains: dict[float, float] = {}
+    for fold in folds:
+        base_losses = baseline_by_fold[fold]
+        chal_losses = challenger_by_fold[fold]
+        if len(base_losses) != len(chal_losses) or len(base_losses) < 2:
+            raise ValueError(f"Fold {fold}: both sides need the same two or more seeds")
+        fg = [b - c for b, c in zip(base_losses, chal_losses, strict=True)]
+        gains.extend(fg)
+        fold_gains[fold] = round(statistics.fmean(fg), 5)
+
+    mean_gain = statistics.fmean(gains)
+    std_error = statistics.stdev(gains) / math.sqrt(len(gains))
+    wins = sum(g > 0 for g in gains)
+    fold_wins = sum(g > 0 for g in fold_gains.values())
+    latest_fold = folds[-1]
+    promote = (
+        mean_gain >= MIN_GAIN
+        and mean_gain > MIN_SE_RATIO * std_error
+        and fold_wins >= math.ceil(0.66 * len(folds))
+        and min(fold_gains.values()) >= -MAX_FOLD_REGRESSION
+        and fold_gains[latest_fold] > 0
+    )
+    return {
+        "mean_gain": round(mean_gain, 5),
+        "std_error": round(std_error, 5),
+        "wins": wins,
+        "pairs": len(gains),
+        "folds": folds,
+        "fold_gains": {str(f): g for f, g in fold_gains.items()},
+        "fold_wins": fold_wins,
+        "promote": promote,
+    }
+
+
 def _mean(runs: list[dict], key: str) -> float:
     return statistics.fmean(r[key] for r in runs)
 
@@ -123,7 +166,9 @@ def _report(label: str, runs: list[dict]) -> str:
     return text
 
 
-def train_on_seeds(trial: dict, study_config: dict, seeds: tuple[int, ...], args, work_dir: Path) -> list[dict]:
+def train_on_seeds(
+    trial: dict, study_config: dict, seeds: tuple[int, ...], args, work_dir: Path, cutoff_ratio: float = 1.0
+) -> list[dict]:
     """Stage-1 training of one setting on each seed, through the production trainer."""
     trial_path, metrics_path = work_dir / "trial.json", work_dir / "metrics.json"
     trial_path.write_text(
@@ -136,9 +181,12 @@ def train_on_seeds(trial: dict, study_config: dict, seeds: tuple[int, ...], args
         *("--recency-half-life", str(args.half_life), "--seeds", *map(str, seeds)),
         *("--output-model-path", str(work_dir / "candidate.pt"), "--metrics-out", str(metrics_path)),
     ]
-    for flag, value in (("--dataset-path", args.dataset_path), ("--slice-from", args.slice_from)):
-        if value:
-            command += [flag, str(value)]
+    if args.dataset_path:
+        command += ["--dataset-path", str(args.dataset_path)]
+    if cutoff_ratio < 1.0:
+        command += ["--cutoff-ratio", str(cutoff_ratio)]
+    elif args.slice_from:
+        command += ["--slice-from", str(args.slice_from)]
     if args.epochs:
         command += ["--epochs", str(args.epochs)]
     subprocess.run(command, check=True)
@@ -149,48 +197,104 @@ def train_on_seeds(trial: dict, study_config: dict, seeds: tuple[int, ...], args
     return payload["runs"]
 
 
+def _run_for_fold(
+    trial: dict, study_config: dict, seeds: tuple[int, ...], args, work_dir: Path, fold: float
+) -> list[dict]:
+    if fold >= 1.0:
+        return train_on_seeds(trial, study_config, seeds, args, work_dir)
+    return train_on_seeds(trial, study_config, seeds, args, work_dir, cutoff_ratio=fold)
+
+
 def select(args) -> dict:
     search = json.loads(args.top5_path.read_text(encoding="utf-8"))
     production = load_production_trial(args.production_path)
     study_config = {**search["study_config"], "recency_half_life": args.half_life}
+    folds = sorted(dict.fromkeys(round(float(f), 4) for f in args.rolling_folds))
+    if not folds or any(f <= 0.0 or f > 1.0 for f in folds):
+        raise ValueError(f"--rolling-folds values must be in (0.0, 1.0], got {args.rolling_folds}")
+    latest_fold = folds[-1]
     # The production settings also run in the search; as a candidate they would only compete with themselves.
     candidates = [t for t in search["top_5_trials"] if t["params"] != production["params"]]
     prelim, final = [], None
     chosen, winner = production, "production"
+    base_by_fold: dict[float, list[dict]] = {}
+    chal_by_fold: dict[float, list[dict]] = {}
+
     with tempfile.TemporaryDirectory() as tmp:
         work_dir = Path(tmp)
         for trial in candidates:
-            runs = train_on_seeds(trial, study_config, PRELIM_SEEDS, args, work_dir)
+            runs = _run_for_fold(trial, study_config, PRELIM_SEEDS, args, work_dir, latest_fold)
             prelim.append(
                 {"trial_number": trial["trial_number"], "mean_val_loss": _mean(runs, "val_loss"), "runs": runs}
             )
-        base_runs = train_on_seeds(production, study_config, FINAL_SEEDS, args, work_dir)
+        final_seeds = FINAL_SEEDS if len(folds) == 1 else ROLLING_FINAL_SEEDS
+        for fold in folds:
+            base_by_fold[fold] = _run_for_fold(production, study_config, final_seeds, args, work_dir, fold)
         if candidates:
             best = min(range(len(candidates)), key=lambda i: prelim[i]["mean_val_loss"])
             challenger = candidates[best]
-            runs = train_on_seeds(challenger, study_config, FINAL_SEEDS, args, work_dir)
-            verdict = decide([r["val_loss"] for r in base_runs], [r["val_loss"] for r in runs])
-            final = {"trial_number": challenger["trial_number"], "runs": runs, **verdict}
+            for fold in folds:
+                chal_by_fold[fold] = _run_for_fold(challenger, study_config, final_seeds, args, work_dir, fold)
+            if len(folds) == 1:
+                verdict = decide(
+                    [r["val_loss"] for r in base_by_fold[latest_fold]],
+                    [r["val_loss"] for r in chal_by_fold[latest_fold]],
+                )
+                final = {"trial_number": challenger["trial_number"], "runs": chal_by_fold[latest_fold], **verdict}
+            else:
+                verdict = decide_rolling(
+                    {f: [r["val_loss"] for r in base_by_fold[f]] for f in folds},
+                    {f: [r["val_loss"] for r in chal_by_fold[f]] for f in folds},
+                )
+                final = {
+                    "trial_number": challenger["trial_number"],
+                    "runs": [r for f in folds for r in chal_by_fold[f]],
+                    "runs_by_fold": {str(f): chal_by_fold[f] for f in folds},
+                    **verdict,
+                }
             if verdict["promote"]:
                 chosen, winner = challenger, "challenger"
 
+    base_runs = base_by_fold[latest_fold]
+    all_base_runs = [r for f in folds for r in base_by_fold[f]]
     print("\n=== Candidate comparison (Stage-1 validation, mean over seeds) ===", flush=True)
     for row in prelim:
         print(_report(f"prelim trial #{row['trial_number']}", row["runs"]), flush=True)
-    print(_report("final production", base_runs), flush=True)
-    if final:
-        print(_report(f"final trial #{final['trial_number']}", final["runs"]), flush=True)
-        print(
-            f"  Gain {final['mean_gain']:+.5f} +/- {final['std_error']:.5f}, better on {final['wins']}/{final['seeds']} "
-            f"seeds (needs >= {MIN_GAIN}, > {MIN_SE_RATIO:g} standard errors and {MIN_WIN_SHARE:.0%} of seeds)",
-            flush=True,
-        )
+    if len(folds) == 1:
+        print(_report("final production", base_runs), flush=True)
+        if final:
+            print(_report(f"final trial #{final['trial_number']}", final["runs"]), flush=True)
+            print(
+                f"  Gain {final['mean_gain']:+.5f} +/- {final['std_error']:.5f}, better on {final['wins']}/{final['seeds']} "
+                f"seeds (needs >= {MIN_GAIN}, > {MIN_SE_RATIO:g} standard errors and {MIN_WIN_SHARE:.0%} of seeds)",
+                flush=True,
+            )
+    else:
+        for fold in folds:
+            print(_report(f"fold {fold:.2f} production", base_by_fold[fold]), flush=True)
+            if final:
+                print(_report(f"fold {fold:.2f} #{final['trial_number']}", chal_by_fold[fold]), flush=True)
+        print(_report("rolling production", all_base_runs), flush=True)
+        if final:
+            print(_report(f"rolling trial #{final['trial_number']}", final["runs"]), flush=True)
+            fold_str = ", ".join(f"{f}={g:+.5f}" for f, g in final["fold_gains"].items())
+            print(
+                f"  Rolling Gain {final['mean_gain']:+.5f} +/- {final['std_error']:.5f}, "
+                f"pairs {final['wins']}/{final['pairs']}, folds {final['fold_wins']}/{len(folds)} ({fold_str})",
+                flush=True,
+            )
     print(f"  Selected: {winner} settings (trial #{chosen.get('trial_number')})", flush=True)
 
-    final_runs = final["runs"] if winner == "challenger" else base_runs
+    if len(folds) == 1:
+        final_runs = final["runs"] if winner == "challenger" else base_runs
+        prod_record = base_runs
+    else:
+        final_runs = (chal_by_fold if winner == "challenger" else base_by_fold)[latest_fold]
+        prod_record = {"by_fold": {str(f): base_by_fold[f] for f in folds}, "latest_runs": base_runs}
     result = {
         "n_trials": search.get("n_trials"),
         "study_config": study_config,
+        "rolling_folds": folds,
         "safest_recommended_trial": {
             "trial_number": chosen.get("trial_number"),
             "val_loss": round(_mean(final_runs, "val_loss"), 5),
@@ -198,7 +302,7 @@ def select(args) -> dict:
             "params": chosen["params"],
         },
         "top_5_trials": search["top_5_trials"],
-        "selection": {"winner": winner, "prelim": prelim, "production_runs": base_runs, "final": final},
+        "selection": {"winner": winner, "prelim": prelim, "production_runs": prod_record, "final": final},
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2), encoding="utf-8")
@@ -250,6 +354,13 @@ def parse_args(argv: list[str] | None = None):
     pick.add_argument("--output", type=Path, required=True, help="Selection JSON, read by train_sota_model.py")
     pick.add_argument("--production-path", type=Path, default=PRODUCTION_PARAMS_PATH)
     pick.add_argument("--slice-from", help="Also report the validation games from this ISO date on (never decides)")
+    pick.add_argument(
+        "--rolling-folds",
+        type=float,
+        nargs="+",
+        default=[1.0],
+        help="Expanding chronological cutoff ratios for the final comparison (default: 1.0)",
+    )
     pick.add_argument("--epochs", type=int, help="Override the trainer's epochs (smoke tests)")
     check = commands.add_parser("score", help="Score a checkpoint on games played after its training data (CPU)")
     check.add_argument("--checkpoint", type=Path, default=ROOT / "models" / "sota_draft_gnn_transformer.pt")

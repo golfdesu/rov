@@ -96,3 +96,81 @@ def test_hpo_job_never_writes_production_files():
     assert '--output-model-path "$WORK_DIR/hpo.pt"' in job and '--output-model-path "$CAND_MODEL"' in job
     for production_file in ("best_params/sota_rov", "models/sota_draft", "configs/"):
         assert production_file not in job
+
+
+@pytest.mark.parametrize(
+    ("fold_gains_by_fold", "promote"),
+    [
+        ({0.7: [0.008, 0.009, 0.007], 0.85: [0.010, 0.008, 0.009], 1.0: [0.007, 0.009, 0.008]}, True),
+        (
+            {0.7: [0.020, 0.020, 0.020], 0.85: [0.020, 0.020, 0.020], 1.0: [-0.001, -0.001, -0.001]},
+            False,
+        ),  # latest <= 0
+        (
+            {0.7: [-0.008, -0.008, -0.008], 0.85: [0.020, 0.020, 0.020], 1.0: [0.020, 0.020, 0.020]},
+            False,
+        ),  # fold regression
+        (
+            {0.7: [-0.002, -0.002, -0.002], 0.85: [-0.002, -0.002, -0.002], 1.0: [0.040, 0.040, 0.040]},
+            False,
+        ),  # only 1/3 folds
+        ({0.7: [0.003, 0.004, 0.003], 0.85: [0.003, 0.004, 0.003], 1.0: [0.003, 0.004, 0.003]}, False),  # mean < 0.005
+    ],
+)
+def test_decide_rolling_needs_gain_certainty_and_fold_consistency(fold_gains_by_fold, promote):
+    seeds = [2.76, 2.77, 2.75]
+    baseline = {f: list(seeds) for f in fold_gains_by_fold}
+    challenger = {f: [b - g for b, g in zip(seeds, gs, strict=True)] for f, gs in fold_gains_by_fold.items()}
+    verdict = cc.decide_rolling(baseline, challenger)
+    assert verdict["promote"] is promote, verdict
+
+
+def test_rolling_cutoff_ratio_produces_series_safe_expanding_folds():
+    from src.ml.sota_data import load_sota_data_and_graphs
+
+    folds = (0.70, 0.85, 1.0)
+    splits = []
+    for cutoff in folds:
+        *_, train_games, val_games = load_sota_data_and_graphs(
+            recency_half_life=60.0, train_ratio=0.85, cutoff_ratio=cutoff
+        )
+        train_series = {g["series_id"] for g in train_games}
+        val_series = {g["series_id"] for g in val_games}
+        assert not (train_series & val_series), f"Series leaked across train/val on fold {cutoff}"
+        splits.append((len(train_games), len(val_games), val_series))
+
+    assert splits[0][0] < splits[1][0] < splits[2][0]
+    assert all(v_cnt > 400 for _, v_cnt, _ in splits)
+    assert not (splits[0][2] & splits[1][2])
+    assert not (splits[1][2] & splits[2][2])
+
+
+def test_select_supports_rolling_folds(tmp_path, monkeypatch):
+    production = cc.load_production_trial()
+    trials = [
+        {"trial_number": 5, "params": {**production["params"], "lr": 0.002}},
+        {"trial_number": 7, "params": {**production["params"], "lr": 0.003}},
+    ]
+    calls = []
+
+    def fake_train(trial, study_config, seeds, args, work_dir, cutoff_ratio=1.0):
+        calls.append((trial["trial_number"], seeds, cutoff_ratio))
+        mean = 2.74 if trial["params"]["lr"] == 0.003 else 2.76
+        metrics = {"overfit_gap": 0.1, "top1_pct": 25.0, "top5_pct": 63.0, "terminal_brier": 0.24, "slice": None}
+        return [{"seed": s, "cutoff_ratio": cutoff_ratio, "val_loss": mean + 0.001 * (s % 3), **metrics} for s in seeds]
+
+    monkeypatch.setattr(cc, "train_on_seeds", fake_train)
+    top5, out = tmp_path / "top5.json", tmp_path / "selection.json"
+    top5.write_text(json.dumps({"study_config": {"recency_half_life": 60.0}, "top_5_trials": trials}), encoding="utf-8")
+    cc.select(
+        cc.parse_args(
+            ["select", "--top5-path", str(top5), "--output", str(out), "--rolling-folds", "0.70", "0.85", "1.0"]
+        )
+    )
+
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    assert saved["rolling_folds"] == [0.7, 0.85, 1.0]
+    assert saved["safest_recommended_trial"]["trial_number"] == 7
+    assert saved["selection"]["winner"] == "challenger"
+    assert saved["selection"]["final"]["pairs"] == 9
+    assert (41, cc.ROLLING_FINAL_SEEDS, 0.7) in calls and (7, cc.ROLLING_FINAL_SEEDS, 0.85) in calls

@@ -112,7 +112,7 @@ For batch processing new screenshots rapidly with Global Hungarian Bipartite Mat
 ## 4. Guardrails
 
 - Use canonical Thai server hero names (`Mortos`, `Celica`, `Riktor`), not legacy Global/Liquipedia names (`Arthur`, `Brunhilda`, `Richter`).
-- `Flowborn (Marksman)` and `Flowborn (Mage)` share one portrait, so the image cannot tell them apart. Take the role from the Liquipedia record for that game (Mage is rare: 9 of 4,425 games).
+- `Flowborn (Marksman)` and `Flowborn (Mage)` share one portrait, so the image cannot tell them apart. Take the role from the Liquipedia record for that game (Mage is rare: 9 of 4,448 games).
 - **Reworked Azzen'Ka vs Default Taara Trap**:
   - Azzen'Ka has a remodeled female appearance (dark hair with purple fringe, tiara, purple eyes as shown in `src/frontend/public/avatars/Azzen_Ka.jpg`), NOT the old classic sand wraith.
   - Taara's default appearance is the full heavy steel/blue armor with horned helmet and glowing blue eyes (`src/frontend/public/avatars/Taara.jpg`).

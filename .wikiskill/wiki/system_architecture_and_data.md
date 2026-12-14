@@ -17,15 +17,19 @@ All exact numerical game parameters in this repository come directly from the **
 
 ## 2. Core Datasets (`data/`)
 
+**AIC 2026 Swiss broadcast boards**
+
+The local `tools/aic_runes/` utility samples Garena RoV Thailand broadcasts. Its separate rune and enchantment images under `output/AIC2026/` describe tournament loadouts. They do not change the owner-entered Build Editor presets or game statistics. Join `manifest.json` and `heroes.csv` to `data/matches_draft_full.json` by `series_id` and `game_number`. The top and bottom rows follow blue and red respectively. Each row follows DSL, JGL, MID, ADL, SUP. Check the status for each image before using the slot coordinates. This layout applies to these pre-game overlays only. Draft lock screenshots follow chronological pick order.
+
 | File | Contents | Key Scope |
 | :--- | :--- | :--- |
 | `heroes_130_full.json` / `heroes_130_summary.csv` | Full hero catalog | **130 / 130 heroes** up to Evita (Oct 2026), Tamyn (Jul 2026), and Flowborn (Marksman & Mage) |
 | `hero_skills_full.json` | Structured skill attributes | **534 skills** (`>= 4` per hero) with numeric cooldown/mana arrays & scalings |
-| `matches_draft_full.json` | Historical pro match archive | **4,425 pro games** (RPL, APL, AIC, AOG, GCS from 2024–2026), 0 unmapped heroes |
-| `matches_training.json` | Curated SOTA training set | **3,608 games (2025–2026 only)**; all 817 games from 2024 excluded |
-| `true_pick_order.json` | Screenshot-verified pick sequences | **1,906 games** (100% of 2026 games; **52.8%** of training set) |
+| `matches_draft_full.json` | Historical pro match archive | **4,448 pro games** (RPL, APL, AIC, AOG, GCS from 2024–2026), 0 unmapped heroes |
+| `matches_training.json` | Curated SOTA training set | **3,631 games (2025–2026 only)**; all 817 games from 2024 excluded |
+| `true_pick_order.json` | Screenshot-verified pick sequences | **1,929 games** (100% of 2026 games; **53.1%** of training set) |
 | `hero_draft_stats.csv` | Meta rates & lane distributions | 5-lane distributions, pick/ban/win/presence rates |
-| `synergy_matrix.csv` / `counter_matrix.csv` | Pairwise graph edges | **2,574** ally synergy pairs & **6,242** enemy counter pairs |
+| `synergy_matrix.csv` / `counter_matrix.csv` | Pairwise graph edges | **2,569** ally synergy pairs & **6,220** enemy counter pairs |
 | `mechanical_matchups_130x130.csv` | 1v1 simulated combat matrix | **16,770** directional matchups (`8,385` pairs) across Lv.4, Lv.10, Lv.15 |
 | `counter_item_flips.csv` | Lv.15 item counter adaptations | **235** single-item matchup reversals |
 | `arcana.json` / `enchantments.json` | Rune & enchantment catalogs | **30** Tier-III Arcana & **33** Enchantments across 4 factions |

@@ -24,6 +24,7 @@ from src.ml.sota_common import (
     encode_league_id,
     game_ordinal,
     load_hero_release_ordinals,
+    load_hero_rework_ordinals,
 )
 
 
@@ -243,6 +244,9 @@ def load_sota_data_and_graphs(
     dataset_path: Path | str | None = None,
     recency_half_life: float = 90.0,
     train_ratio: float = 0.85,
+    cutoff_ratio: float = 1.0,
+    train_from: str | None = None,
+    recency_floor: float = 0.15,
 ):
     """Load 130 heroes, split train/val on series boundaries, and build leak-free GNN features & graphs.
 
@@ -284,9 +288,30 @@ def load_sota_data_and_graphs(
             series_groups.append([])
         series_groups[series_index[sid]].append(g)
 
+    if not (0.0 < cutoff_ratio <= 1.0):
+        raise ValueError(f"cutoff_ratio must be in (0.0, 1.0], got {cutoff_ratio}")
+
     if train_ratio >= 1.0:
         train_games: list[dict] = list(games)
         val_games: list[dict] = []
+    elif cutoff_ratio < 1.0:
+        target_scope = max(2, int(len(games) * cutoff_ratio))
+        scoped_groups: list[list[dict]] = []
+        scoped_count = 0
+        for grp in series_groups:
+            scoped_groups.append(grp)
+            scoped_count += len(grp)
+            if scoped_count >= target_scope and len(scoped_groups) >= 2:
+                break
+        val_target = max(1, int(len(games) * (1.0 - train_ratio)))
+        target_train = max(1, scoped_count - val_target)
+        train_games = []
+        val_games = []
+        for grp in scoped_groups:
+            if len(train_games) < target_train:
+                train_games.extend(grp)
+            else:
+                val_games.extend(grp)
     else:
         target_train = int(len(games) * train_ratio)
         train_games = []
@@ -296,6 +321,12 @@ def load_sota_data_and_graphs(
                 train_games.extend(grp)
             else:
                 val_games.extend(grp)
+
+    if train_from:
+        min_ord = datetime.strptime(train_from, "%Y-%m-%d").toordinal()
+        train_games = [g for g in train_games if game_ordinal(g) >= min_ord]
+        if not train_games:
+            raise ValueError(f"No train games remain on or after train_from={train_from}")
 
     # Look up Liquipedia lane-ordered picks strictly for keys in train_games (never val or 2024 games).
     train_keys = {(str(g.get("series_id", "")), int(g.get("game_number", 0))) for g in train_games}
@@ -340,24 +371,33 @@ def load_sota_data_and_graphs(
         if train_games
         else datetime(2026, 1, 1).toordinal()
     )
-    # New heroes are rated only against games played after their release (see src/ml/hero_releases.py).
+    # New and reworked heroes are rated only against games played on or after their effective date.
     release_ord_by_id = {
         hero_to_id[name]: rel_ord for name, rel_ord in load_hero_release_ordinals().items() if name in hero_to_id
     }
+    rework_ord_by_id = {
+        hero_to_id[name]: rew_ord
+        for name, rew_ord in load_hero_rework_ordinals().items()
+        if name in hero_to_id and rew_ord <= ref_train_ord
+    }
+    effective_ord_by_id = {**release_ord_by_id, **rework_ord_by_id}
     eligible_w = np.zeros(num_heroes, dtype=np.float64)
     for g in train_games:
         bw = g.get("blue_win")
         if bw not in (0, 1):
             continue
         lg_id = encode_league_id(g.get("league", ""))
-        w = _compute_match_recency_weight(g, ref_train_ord, half_life_days=recency_half_life)
+        w = _compute_match_recency_weight(g, ref_train_ord, half_life_days=recency_half_life, min_floor=recency_floor)
         w_patch = _compute_match_recency_weight(g, ref_train_ord, half_life_days=35.0, min_floor=0.03)
         total_effective_w += w
-        if release_ord_by_id:
+        pre_rework: set[int] = set()
+        if effective_ord_by_id:
             g_ord = game_ordinal(g)
-            for hid, rel_ord in release_ord_by_id.items():
-                if g_ord >= rel_ord:
+            for hid, eff_ord in effective_ord_by_id.items():
+                if g_ord >= eff_ord:
                     eligible_w[hid] += w
+            if rework_ord_by_id:
+                pre_rework = {hid for hid, rew_ord in rework_ord_by_id.items() if g_ord < rew_ord}
         w_2026 = w_patch
         blue_win_mult = 1.25 if bw == 1 else 0.75
         red_win_mult = 1.25 if bw == 0 else 0.75
@@ -371,28 +411,44 @@ def load_sota_data_and_graphs(
             lane_bp_names, lane_rp_names = train_lane_lookup[g_key]
             for lane_idx, h_name in enumerate(lane_bp_names[:5]):
                 if h_name in hero_to_id:
-                    train_lane_counts[hero_to_id[h_name], lane_idx] += w
+                    hid = hero_to_id[h_name]
+                    if hid not in pre_rework:
+                        train_lane_counts[hid, lane_idx] += w
             for lane_idx, h_name in enumerate(lane_rp_names[:5]):
                 if h_name in hero_to_id:
-                    train_lane_counts[hero_to_id[h_name], lane_idx] += w
+                    hid = hero_to_id[h_name]
+                    if hid not in pre_rework:
+                        train_lane_counts[hid, lane_idx] += w
         elif not g.get("is_true_order", False):
             for lane_idx, h_id in enumerate(bp[:5]):
-                train_lane_counts[h_id, lane_idx] += w
+                if h_id not in pre_rework:
+                    train_lane_counts[h_id, lane_idx] += w
             for lane_idx, h_id in enumerate(rp[:5]):
-                train_lane_counts[h_id, lane_idx] += w
+                if h_id not in pre_rework:
+                    train_lane_counts[h_id, lane_idx] += w
 
         for hp in bp:
+            if hp in pre_rework:
+                continue
             for hb in bb:
-                co_ban_same[hp, hb] += w
+                if hb not in pre_rework:
+                    co_ban_same[hp, hb] += w
             for hb in bb[2:]:
-                co_p2ban_same[hp, hb] += w
+                if hb not in pre_rework:
+                    co_p2ban_same[hp, hb] += w
         for hp in rp:
+            if hp in pre_rework:
+                continue
             for hb in rb:
-                co_ban_same[hp, hb] += w
+                if hb not in pre_rework:
+                    co_ban_same[hp, hb] += w
             for hb in rb[2:]:
-                co_p2ban_same[hp, hb] += w
+                if hb not in pre_rework:
+                    co_p2ban_same[hp, hb] += w
 
         for h in bp:
+            if h in pre_rework:
+                continue
             raw_pick_counts[h] += w
             pick_counts[h] += w * blue_win_mult
             lg_pick_counts[lg_id, h] += w_2026 * blue_win_mult
@@ -400,6 +456,8 @@ def load_sota_data_and_graphs(
                 hero_wins_train[h] += w
             pick_2026[h] += w_patch * blue_win_mult
         for h in rp:
+            if h in pre_rework:
+                continue
             raw_pick_counts[h] += w
             pick_counts[h] += w * red_win_mult
             lg_pick_counts[lg_id, h] += w_2026 * red_win_mult
@@ -407,18 +465,22 @@ def load_sota_data_and_graphs(
                 hero_wins_train[h] += w
             pick_2026[h] += w_patch * red_win_mult
 
-        p1_bans = [h for h in (bb[:2] + rb[:2]) if h >= 0]
+        p1_bans = [h for h in (bb[:2] + rb[:2]) if h >= 0 and h not in pre_rework]
         for b_i in p1_bans:
             for b_j in p1_bans:
                 if b_i != b_j:
                     ban_co_p1[b_i, b_j] += w
 
         for h in bb[:2] + rb[:2]:
+            if h in pre_rework:
+                continue
             raw_ban_p1_counts[h] += 1.0
             ban_p1_counts[h] += w
             lg_ban_p1_counts[lg_id, h] += w_2026
             ban_p1_2026[h] += w_patch
         for h in bb[2:] + rb[2:]:
+            if h in pre_rework:
+                continue
             ban_p2_counts[h] += w
             lg_ban_p2_counts[lg_id, h] += w_2026
             ban_p2_2026[h] += w_patch
@@ -428,26 +490,40 @@ def load_sota_data_and_graphs(
         rp_p1 = rp[:3] if is_to else rp
         w_br = w if is_to else 0.5 * w
         for eb_h in rb[2:]:
+            if eb_h in pre_rework:
+                continue
             for bp_h in bp_p1:
-                ban_response_mat[eb_h, bp_h] += w_br
+                if bp_h not in pre_rework:
+                    ban_response_mat[eb_h, bp_h] += w_br
         for bb_h in bb[2:]:
+            if bb_h in pre_rework:
+                continue
             for rp_h in rp_p1:
-                ban_response_mat[bb_h, rp_h] += w_br
+                if rp_h not in pre_rework:
+                    ban_response_mat[bb_h, rp_h] += w_br
 
         for i in bp:
+            if i in pre_rework:
+                continue
             for j in bp:
-                if i != j:
+                if i != j and j not in pre_rework:
                     syn_g[i, j] += w
                     if bw == 1:
                         syn_w[i, j] += w
         for i in rp:
+            if i in pre_rework:
+                continue
             for j in rp:
-                if i != j:
+                if i != j and j not in pre_rework:
                     syn_g[i, j] += w
                     if bw == 0:
                         syn_w[i, j] += w
         for i in bp:
+            if i in pre_rework:
+                continue
             for j in rp:
+                if j in pre_rework:
+                    continue
                 cnt_g[i, j] += w
                 cnt_g[j, i] += w
                 if bw == 1:
@@ -509,10 +585,12 @@ def load_sota_data_and_graphs(
 
         wp = float(raw_pick_counts[i])
         wb = float(ban_all_counts[i])
-        # Pre-release games would count as pros skipping a new hero: divide by post-release weight,
-        # floored so a handful of debut games cannot blow up the rates.
+        # Pre-release / pre-rework games would count as pros skipping or using the old kit:
+        # divide by eligible post-date weight, floored so a handful of games cannot blow up rates.
         hero_denom_w = (
-            max(float(eligible_w[i]), NEW_HERO_MIN_ELIGIBLE_SHARE * denom_w, 1.0) if i in release_ord_by_id else denom_w
+            max(float(eligible_w[i]), NEW_HERO_MIN_ELIGIBLE_SHARE * denom_w, 1.0)
+            if i in effective_ord_by_id
+            else denom_w
         )
         pick_rate_pct = (wp / hero_denom_w) * 100.0
         ban_rate_pct = (wb / hero_denom_w) * 100.0
@@ -712,6 +790,7 @@ def build_tensor_dataset(
     augment_factor=1,
     team_elo_lookup: dict[tuple[str, int], tuple[float, float]] | None = None,
     recency_half_life: float = 90.0,
+    recency_floor: float = 0.15,
 ):
     """
     Pre-build contiguous PyTorch TensorDataset in memory.
@@ -777,7 +856,7 @@ def build_tensor_dataset(
         year_val = int(g.get("year", 2026)) if str(g.get("year", "2026")).isdigit() else 2026
         lg_id = encode_league_id(g.get("league", ""))
         lg_vec = [1.0 if i == lg_id else 0.0 for i in range(4)]
-        recency_w = _compute_match_recency_weight(g, ref_ord, half_life_days=recency_half_life)
+        recency_w = _compute_match_recency_weight(g, ref_ord, half_life_days=recency_half_life, min_floor=recency_floor)
         g_ord = game_ordinal(g)
         # Heroes not yet released were unavailable, not skipped: keep them out of the softmax.
         unreleased = [hid for hid, rel_ord in release_ord_by_id.items() if rel_ord > g_ord]

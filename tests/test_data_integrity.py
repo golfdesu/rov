@@ -479,6 +479,15 @@ def test_training_datasets_and_draft_stats_parity():
             assert g.get("blue_win") in (0, 1)
             assert not g.get("is_true_order")
 
+    from src.ml.hero_releases import game_ordinal, load_hero_rework_ordinals
+
     stats_df = pd.read_csv(config.paths.hero_stats_csv_path)
     assert len(stats_df) == 130
-    assert int(stats_df["picks"].sum()) == len(archive) * 10
+    rework_ords = load_hero_rework_ordinals()
+    pre_rework_picks = sum(
+        1
+        for g in archive
+        for h in (*g.get("blue_picks", []), *g.get("red_picks", []))
+        if h in rework_ords and game_ordinal(g) < rework_ords[h]
+    )
+    assert int(stats_df["picks"].sum()) == len(archive) * 10 - pre_rework_picks

@@ -786,8 +786,8 @@ def test_load_sota_data_and_graphs_full_refit_ratio():
         train_ratio=1.0,
     )
     assert len(val_games) == 0
-    assert len(train_games) == 3608
-    assert "December 11, 2026" in str(train_games[-1].get("date", ""))
+    assert len(train_games) == 3631
+    assert "December 13, 2026" in str(train_games[-1].get("date", ""))
     assert hero_features.shape == (130, 37)
     assert np.isfinite(hero_features).all()
     evita_id = hero_to_id["Evita"]
@@ -887,3 +887,99 @@ def test_new_hero_release_masking_and_eligible_presence():
     assert hero_features[evita, 23] > 3 * archive_presence
     assert abs(float(hero_features[evita, 23]) - raw_post_presence) < 0.25
     assert np.isfinite(hero_features).all()
+
+
+def test_reworked_hero_meta_reset_filters_old_kit_without_masking(tmp_path):
+    """HERO_REWORKS excludes pre-rework stats cleanly without masking legal historical steps."""
+    import json
+
+    import numpy as np
+
+    from src.ml.hero_releases import HERO_REWORKS, game_ordinal, load_hero_rework_ordinals
+    from src.ml.train_sota_model import build_tensor_dataset, load_sota_data_and_graphs
+
+    assert set(HERO_REWORKS) == {"Astrid", "Preyta", "Zanis"}
+    assert "Butterfly" not in HERO_REWORKS
+    reworks = load_hero_rework_ordinals()
+
+    hero_names, hero_to_id, hero_features, lane_probs, priority_scores, *_, train_games, _ = load_sota_data_and_graphs(
+        recency_half_life=60.0, train_ratio=1.0
+    )
+    assert np.isfinite(hero_features).all()
+
+    # Pre-rework games containing Astrid must NEVER mark Astrid as unreleased at step 0 (available before pick).
+    astrid_id = hero_to_id["Astrid"]
+    pre_astrid = next(
+        g for g in train_games if game_ordinal(g) < reworks["Astrid"] and "Astrid" in (g["blue_picks"] + g["red_picks"])
+    )
+    ds = build_tensor_dataset([pre_astrid], hero_to_id, lane_probs, priority_scores)
+    assert not bool(ds.tensors[4].numpy()[0, astrid_id])
+
+    # Synthetic check: 8 pre-rework Preyta games before 2026-09-24 + 2 post-rework games without Preyta -> 0 presence.
+    preyta_id = hero_to_id["Preyta"]
+    base_game = dict(train_games[0])
+    pre_games = []
+    for i in range(8):
+        g = dict(base_game)
+        g["series_id"] = f"PRE_{i}"
+        g["game_number"] = 1
+        g["date"] = "September 10, 2026 - 15:00"
+        g["blue_picks"] = ["Preyta", "Nakroth", "Y'bneth", "Violet", "Thane"]
+        g["red_picks"] = ["Airi", "Billow", "Iggy", "Valhein", "TeeMee"]
+        g["blue_bans"] = ["Evita", "Riktor", "Alice", "Elsu"]
+        g["red_bans"] = ["Keera", "Capheny", "Lorion", "Mina"]
+        pre_games.append(g)
+
+    pre_only_path = tmp_path / "pre_only.json"
+    pre_only_path.write_text(json.dumps(pre_games), encoding="utf-8")
+    _, _, feats_pre, *_ = load_sota_data_and_graphs(dataset_path=pre_only_path, train_ratio=1.0)
+    # Cutoff before 2026-09-24: rework reset must not activate yet.
+    assert float(feats_pre[preyta_id, 23]) > 0.5
+
+    post_games = list(pre_games)
+    for i in range(2):
+        g = dict(base_game)
+        g["series_id"] = f"POST_{i}"
+        g["game_number"] = 1
+        g["date"] = "October 10, 2026 - 15:00"
+        g["blue_picks"] = ["Yena", "Nakroth", "Iggy", "Violet", "Thane"]
+        g["red_picks"] = ["Airi", "Billow", "Liliana", "Valhein", "TeeMee"]
+        g["blue_bans"] = ["Evita", "Riktor", "Alice", "Elsu"]
+        g["red_bans"] = ["Keera", "Capheny", "Lorion", "Mina"]
+        post_games.append(g)
+
+    mixed_path = tmp_path / "mixed.json"
+    mixed_path.write_text(json.dumps(post_games), encoding="utf-8")
+    _, _, feats_mixed, *_ = load_sota_data_and_graphs(dataset_path=mixed_path, train_ratio=1.0)
+    assert float(feats_mixed[preyta_id, 23]) == 0.0
+
+
+def test_train_from_filters_train_games_while_fixing_val_window():
+    """Tournament-boundary train_from shrinks train_games without changing val_games."""
+    import numpy as np
+
+    from src.ml.hero_releases import game_ordinal
+    from src.ml.sota_data import build_tensor_dataset, load_sota_data_and_graphs
+
+    _, _, feats_all, *_, tr_all, val_all = load_sota_data_and_graphs(
+        recency_half_life=60.0, train_ratio=0.85, train_from=None, recency_floor=0.15
+    )
+    _, hero_to_id, feats_apl, lane_probs, priority_scores, _, _, tr_apl, val_apl = load_sota_data_and_graphs(
+        recency_half_life=60.0, train_ratio=0.85, train_from="2025-05-20", recency_floor=0.05
+    )
+    _, _, feats_2026, *_, tr_2026, val_2026 = load_sota_data_and_graphs(
+        recency_half_life=60.0, train_ratio=0.85, train_from="2026-01-01", recency_floor=0.15
+    )
+
+    val_keys = [(g["series_id"], g["game_number"]) for g in val_all]
+    assert [(g["series_id"], g["game_number"]) for g in val_apl] == val_keys
+    assert [(g["series_id"], g["game_number"]) for g in val_2026] == val_keys
+    assert len(tr_all) > len(tr_apl) > len(tr_2026) > 500
+    assert all(game_ordinal(g) >= 739773 - 365 for g in tr_2026)  # sanity: all 2026+
+    assert all(int(g.get("year", 0)) >= 2026 for g in tr_2026)
+    assert np.isfinite(feats_all).all() and np.isfinite(feats_apl).all() and np.isfinite(feats_2026).all()
+
+    ds = build_tensor_dataset(
+        tr_apl[:5], hero_to_id, lane_probs, priority_scores, recency_half_life=60.0, recency_floor=0.05
+    )
+    assert np.isfinite(ds.tensors[7].numpy()).all()  # pol_weights finite with lower floor

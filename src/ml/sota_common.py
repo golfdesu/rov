@@ -76,7 +76,7 @@ from src.backend.league_utils import (
     encode_league_id,
 )
 from src.backend.league_utils import get_league_vector as get_league_vector
-from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals
+from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals, load_hero_rework_ordinals
 
 MAX_HISTORY_LEN = 17
 
@@ -96,5 +96,6 @@ __all__ = [
     "game_ordinal",
     "get_league_vector",
     "load_hero_release_ordinals",
+    "load_hero_rework_ordinals",
     "mlflow",
 ]

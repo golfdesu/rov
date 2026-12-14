@@ -6,7 +6,7 @@ description: >-
 
 # RoV MOBA Meta Intelligence Skill
 
-Use this skill to query, analyze, and synthesize competitive esports draft data across **4,425 professional games** from RPL, APL, AIC, AOG, and GCS tournaments. Incorporates patch recency weighting, hand-maintained tier overrides (`data/hero_tier_overrides.json`), patch history alignment (`data/hero_patch_history.json`), and Bayesian smoothed win rates.
+Use this skill to query, analyze, and synthesize competitive esports draft data across **4,448 professional games** from RPL, APL, AIC, AOG, and GCS tournaments. Incorporates patch recency weighting, hand-maintained tier overrides (`data/hero_tier_overrides.json`), patch history alignment (`data/hero_patch_history.json`), and Bayesian smoothed win rates.
 
 ---
 

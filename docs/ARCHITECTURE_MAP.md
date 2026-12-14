@@ -24,7 +24,7 @@ ROV/
 ├── run_hpo_heuristic_h100.sbatch    # SLURM job: 0% true pick order heuristic baseline HPO
 ├── .agents/
 │   └── skills/                      # Progressive-disclosure workspace skills (SOURCE OF TRUTH)
-│       ├── rov-data-guardian/       # Data integrity: 130 heroes, 4,425 matches, true_pick_order.json & tier overrides audit
+│       ├── rov-data-guardian/       # Data integrity: 130 heroes, 4,448 matches, true_pick_order.json & tier overrides audit
 │       ├── hpo-parsimony-selector/  # Top-5 HPO parsimony selector + served-checkpoint vs config check
 │       ├── erawan-hpc-ops/          # ERAWAN HPC H100 SLURM, MLflow & Git sync runbook
 │       ├── rov-draft-serving/       # CLI, FastAPI + web UI, golden test & pytest runbook
@@ -65,16 +65,16 @@ ROV/
 │   ├── dataset_metadata.json        # Auto-generated SSOT metrics (matches, heroes, skills, true order %)
 │   ├── heroes_130_full.json         # Full 130 RoV heroes + skills + capability flags
 │   ├── heroes_130_summary.csv       # Tabular summary of all 130 heroes
-│   ├── matches_training.json        # Curated training set: 3,608 games (2025–2026 only, 2024 excluded, 52.8% true order)
+│   ├── matches_training.json        # Curated training set: 3,631 games (2025–2026 only, 2024 excluded, 53.1% true order)
 │   ├── matches_training_heuristic.json # 0% true pick order experiment set (3,483 games, lane-heuristic order only)
-│   ├── matches_draft_full.json      # Full historical archive: 4,425 pro tournament draft games (2024–2026)
+│   ├── matches_draft_full.json      # Full historical archive: 4,448 pro tournament draft games (2024–2026)
 │   ├── matches_draft_flat.csv       # Flattened match draft table
-│   ├── true_pick_order.json         # 1,906 screenshot-verified chronological pick orders (draft-screenshot-reader)
+│   ├── true_pick_order.json         # 1,929 screenshot-verified chronological pick orders (draft-screenshot-reader)
 │   ├── screenshots_manifest.json    # Hero skill/status & item card screenshot manifest (scripts/build_screenshots_manifest.py)
 │   ├── hero_tier_overrides.json     # Hand-maintained tiers for low-sample/new/reworked heroes (src/backend/api.py, moba-meta-intel)
 │   ├── hero_draft_stats.csv         # 5-lane distributions, pick/ban/win/presence rates
-│   ├── synergy_matrix.csv           # Pairwise ally synergy matrix (2,574 pairs)
-│   ├── counter_matrix.csv           # Pairwise enemy counter matrix (6,242 pairs)
+│   ├── synergy_matrix.csv           # Pairwise ally synergy matrix (2,569 pairs)
+│   ├── counter_matrix.csv           # Pairwise enemy counter matrix (6,220 pairs)
 │   ├── mechanical_matchups_130x130.csv # 16,770 directional 1v1 combat matchups across Lv.4, Lv.10, Lv.15
 │   ├── counter_item_flips.csv       # 235 Lv.15 single-item adaptation matchup reversals
 │   ├── mechanical_matchup_summary.json # Structured summary of same-lane, cross-lane, hidden gems & item flips
@@ -227,6 +227,8 @@ ROV/
 │       ├── scrape_heroes.py         # Liquipedia 130-hero & skill scraper
 │       ├── scrape_matches.py        # Liquipedia pro tournament match scraper
 │       └── train_draft_model.py     # Baseline Deep Sets + MLP trainer
+├── tools/aic_runes/                 # Local AIC broadcast capture, board selection, portrait checks and archive join
+├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/
 │   ├── verify.py                    # Quiet verification: fast (lint, format, oxlint, tsc), test (pytest, vitest; or only the given files), all (+ vite build, docs drift)
 │   ├── outline.py                   # Symbols of a .py/.ts/.tsx/.md file with line ranges; -s NAME prints one symbol
@@ -263,7 +265,7 @@ ROV/
 │   ├── update_lv15_status.py        # Apply level-15 status panels -> data/hero_status_lv15.json
 │   └── archive/                     # Archived one-off patch & migration scripts (21 scripts)
 └── tests/
-    ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,425 match mappings, and item catalog
+    ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,448 match mappings, and item catalog
     ├── test_model_pipeline.py       # Verifies SOTA checkpoint, masking, and predictor output
     ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files
     ├── test_onnx_inference.py       # ONNX vs PyTorch inference parity
