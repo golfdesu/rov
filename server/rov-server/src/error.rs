@@ -68,3 +68,10 @@ impl From<DbError> for ApiError {
         ApiError::new(500, "Internal Server Error")
     }
 }
+
+/// A route declared with `status_code=204`: empty body, but FastAPI still labels it JSON.
+pub fn no_content() -> Response {
+    let mut r = StatusCode::NO_CONTENT.into_response();
+    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    r
+}

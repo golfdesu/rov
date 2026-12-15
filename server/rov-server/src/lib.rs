@@ -7,19 +7,21 @@ pub mod error;
 pub mod ratelimit;
 pub mod request_log;
 pub mod routes;
+pub mod schema;
 pub mod security;
 pub mod state;
 pub mod static_files;
+pub mod validate;
 
 use std::sync::Arc;
 
 use axum::Router;
 use axum::http::{HeaderName, HeaderValue, Method};
 use axum::middleware::from_fn_with_state;
-use axum::routing::get;
+use axum::routing::{get, post, put};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
-use crate::routes::basic;
+use crate::routes::{auth as account, basic};
 use crate::state::AppState;
 
 fn cors(st: &AppState) -> CorsLayer {
@@ -41,7 +43,14 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/heroes", get(basic::heroes))
         .route("/draft/steps", get(basic::draft_steps))
         .route("/privacy", get(basic::privacy))
-        .route("/robots.txt", get(basic::robots));
+        .route("/robots.txt", get(basic::robots))
+        .route("/auth/me", get(account::me))
+        .route("/auth/profile", put(account::update_profile))
+        .route("/auth/register", post(account::register))
+        .route("/auth/login", post(account::login))
+        .route("/auth/logout", post(account::logout))
+        .route("/inbox", get(account::inbox))
+        .route("/inbox/read", post(account::inbox_read));
     if st.config.frontend_dist().join("index.html").is_file() {
         for path in static_files::SPA_PAGE_PATHS {
             api = api.route(path, get(static_files::spa_index));

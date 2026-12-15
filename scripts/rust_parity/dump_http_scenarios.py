@@ -105,7 +105,7 @@ def run(scenario: dict) -> dict:
     reset_limiters()
     config.env = scenario.get("env", "development")
     results = []
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         config.paths.app_db_path = Path(tmp) / "app.db"
         api._user_db = None
         client = TestClient(api.app, raise_server_exceptions=False)
@@ -199,6 +199,57 @@ SCENARIOS: list[dict] = [
         ],
     },
 ]
+
+
+def _auth_steps() -> list[dict]:
+    reg = "/auth/register"
+    return [
+        req("GET", "/auth/me"),
+        req("POST", reg, json_body={"username": "alice_1", "password": "secret1", "display_name": "Alice"}),
+        req("GET", "/auth/me"),
+        req("POST", "/auth/logout"),
+        req("GET", "/auth/me"),
+        req("POST", reg, json_body={"username": "Alice_1", "password": "secret1"}),
+        req("POST", reg, json_body={"username": "ab", "password": "123"}),
+        req("POST", reg, json_body={"username": "bad name!", "password": "secret1", "display_name": "x" * 41}),
+        req("POST", reg, json_body={"username": 123, "password": None}),
+        req("POST", reg, json_body={"password": "secret1"}),
+        req("POST", reg, json_body=["x"]),
+        req("POST", reg, body="", headers={"content-type": "application/json"}),
+        req("POST", reg, body="{bad json", headers={"content-type": "application/json"}),
+        req("POST", reg, json_body={"username": "bob.b", "password": "secret1", "extra": 1}),
+        req("POST", "/auth/login", json_body={"username": "alice_1", "password": "wrong!"}),
+        req("POST", "/auth/login", json_body={"username": "  ALICE_1 ", "password": "secret1"}),
+        req("GET", "/auth/me"),
+        req("PUT", "/auth/profile", json_body={"user_id": 1, "display_name": "  Alicia  "}),
+        req("PUT", "/auth/profile", json_body={"user_id": 2, "display_name": "Other"}),
+        req("PUT", "/auth/profile", json_body={"user_id": 1, "display_name": "Al2", "x": 1}),
+        req("PUT", "/auth/profile", json_body={"user_id": 0, "display_name": "   "}),
+        req("PUT", "/auth/profile", json_body={"user_id": "1", "display_name": "Al3"}),
+        req("PUT", "/auth/profile", json_body={"user_id": 1, "display_name": "Al4"}),
+        req("PUT", "/auth/profile", json_body={"user_id": 1, "display_name": "Al5"}),
+        {"clock": T0 + 3600},
+        req("GET", "/auth/me"),
+        req("GET", "/inbox"),
+        req("GET", "/inbox?guest=true"),
+        req("GET", "/inbox?guest=maybe"),
+        req("GET", "/inbox", headers={"x-expected-user": "someone_else"}),
+        req("GET", "/inbox", headers={"x-expected-user": " Alice_1 "}),
+        req("POST", "/inbox/read", json_body={"message_ids": [1, 2]}),
+        req("POST", "/inbox/read", json_body={"message_ids": None}),
+        req("POST", "/inbox/read", json_body={"message_ids": [0, "3", True]}),
+        req("POST", "/inbox/read", json_body={"message_ids": list(range(1, 32))}),
+        req("POST", "/inbox/read", json_body={}),
+        req("GET", "/inbox"),
+        req("POST", "/auth/logout"),
+        req("POST", "/inbox/read", json_body={"message_ids": [1]}),
+        req("GET", "/inbox", headers={"x-expected-user": "alice_1"}),
+        req("PUT", "/auth/profile", json_body={"user_id": 1, "display_name": "Zed"}),
+        req("POST", "/auth/logout", headers={"cookie": "rov_session=not-a-real-token"}),
+    ]
+
+
+SCENARIOS.append({"name": "auth_accounts", "steps": _auth_steps()})
 
 
 def main() -> None:

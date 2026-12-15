@@ -64,6 +64,8 @@ async fn http_scenarios_match_python() {
     .unwrap();
     let t0 = fixture["t0"].as_f64().unwrap();
     let mut mismatches = 0;
+    // A cleared cookie's `expires` is the real time of the response.
+    let expires = regex::Regex::new(r"expires=[^;]*").unwrap();
     let predictor = AppState::load_predictor(&repo()).unwrap();
     for (si, sc) in fixture["scenarios"].as_array().unwrap().iter().enumerate() {
         let name = sc["name"].as_str().unwrap();
@@ -142,8 +144,11 @@ async fn http_scenarios_match_python() {
                     continue;
                 }
                 let got: Vec<&str> = headers.get_all(h).iter().filter_map(|v| v.to_str().ok()).collect();
-                let got = (!got.is_empty()).then(|| got.join("\n"));
-                let exp = want["headers"].get(h).and_then(Value::as_str).map(String::from);
+                let got = (!got.is_empty()).then(|| expires.replace_all(&got.join("\n"), "expires=*").to_string());
+                let exp = want["headers"]
+                    .get(h)
+                    .and_then(Value::as_str)
+                    .map(|e| expires.replace_all(e, "expires=*").to_string());
                 if got != exp {
                     bad.push(format!("header {h}: {got:?} != {exp:?}"));
                 }

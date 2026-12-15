@@ -533,6 +533,806 @@
      "body": "{\"detail\":\"Payload Too Large\"}"
     }
    ]
+  },
+  {
+   "name": "auth_accounts",
+   "env": "development",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/auth/me",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/auth/register",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"username\": \"alice_1\", \"password\": \"secret1\", \"display_name\": \"Alice\"}"
+    },
+    {
+     "method": "GET",
+     "path": "/auth/me",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/auth/logout",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/auth/me",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/auth/register",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"username\": \"Alice_1\", \"password\": \"secret1\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/auth/register",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"username\": \"ab\", \"password\": \"123\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/auth/register",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"username\": \"bad name!\", \"password\": \"secret1\", \"display_name\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/auth/register",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"username\": 123, \"password\": null}"
+    },
+    {
+     "method": "POST",
+     "path": "/auth/register",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"password\": \"secret1\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/auth/register",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "[\"x\"]"
+    },
+    {
+     "method": "POST",
+     "path": "/auth/register",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": ""
+    },
+    {
+     "method": "POST",
+     "path": "/auth/register",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{bad json"
+    },
+    {
+     "method": "POST",
+     "path": "/auth/register",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"username\": \"bob.b\", \"password\": \"secret1\", \"extra\": 1}"
+    },
+    {
+     "method": "POST",
+     "path": "/auth/login",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"username\": \"alice_1\", \"password\": \"wrong!\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/auth/login",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"username\": \"  ALICE_1 \", \"password\": \"secret1\"}"
+    },
+    {
+     "method": "GET",
+     "path": "/auth/me",
+     "headers": {}
+    },
+    {
+     "method": "PUT",
+     "path": "/auth/profile",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"user_id\": 1, \"display_name\": \"  Alicia  \"}"
+    },
+    {
+     "method": "PUT",
+     "path": "/auth/profile",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"user_id\": 2, \"display_name\": \"Other\"}"
+    },
+    {
+     "method": "PUT",
+     "path": "/auth/profile",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"user_id\": 1, \"display_name\": \"Al2\", \"x\": 1}"
+    },
+    {
+     "method": "PUT",
+     "path": "/auth/profile",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"user_id\": 0, \"display_name\": \"   \"}"
+    },
+    {
+     "method": "PUT",
+     "path": "/auth/profile",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"user_id\": \"1\", \"display_name\": \"Al3\"}"
+    },
+    {
+     "method": "PUT",
+     "path": "/auth/profile",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"user_id\": 1, \"display_name\": \"Al4\"}"
+    },
+    {
+     "method": "PUT",
+     "path": "/auth/profile",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"user_id\": 1, \"display_name\": \"Al5\"}"
+    },
+    {
+     "clock": 1765003600.25
+    },
+    {
+     "method": "GET",
+     "path": "/auth/me",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/inbox",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/inbox?guest=true",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/inbox?guest=maybe",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/inbox",
+     "headers": {
+      "x-expected-user": "someone_else"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/inbox",
+     "headers": {
+      "x-expected-user": " Alice_1 "
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/inbox/read",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"message_ids\": [1, 2]}"
+    },
+    {
+     "method": "POST",
+     "path": "/inbox/read",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"message_ids\": null}"
+    },
+    {
+     "method": "POST",
+     "path": "/inbox/read",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"message_ids\": [0, \"3\", true]}"
+    },
+    {
+     "method": "POST",
+     "path": "/inbox/read",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"message_ids\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}"
+    },
+    {
+     "method": "POST",
+     "path": "/inbox/read",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{}"
+    },
+    {
+     "method": "GET",
+     "path": "/inbox",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/auth/logout",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/inbox/read",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"message_ids\": [1]}"
+    },
+    {
+     "method": "GET",
+     "path": "/inbox",
+     "headers": {
+      "x-expected-user": "alice_1"
+     }
+    },
+    {
+     "method": "PUT",
+     "path": "/auth/profile",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"user_id\": 1, \"display_name\": \"Zed\"}"
+    },
+    {
+     "method": "POST",
+     "path": "/auth/logout",
+     "headers": {
+      "cookie": "rov_session=not-a-real-token"
+     }
+    }
+   ],
+   "results": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "d435f14c55996abf6a2d9dbbfa77bec1ed8740469dca9dcf633bbaed5c194b93",
+     "body": "{\"authenticated\":false,\"user\":null,\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": "rov_session=AgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICE; HttpOnly; Max-Age=2592000; Path=/; SameSite=lax",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "2bdb2b6e63583089aaebc223229a709695a7e4c5bebccb5c820f00ffec6c73b9",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Alice\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":false,\"display_label\":\"@alice_1\",\"display_name_changes_remaining\":3,\"display_name_next_change_at\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"is_paid\":false,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "2bdb2b6e63583089aaebc223229a709695a7e4c5bebccb5c820f00ffec6c73b9",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Alice\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":false,\"display_label\":\"@alice_1\",\"display_name_changes_remaining\":3,\"display_name_next_change_at\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"is_paid\":false,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:41:31 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "d435f14c55996abf6a2d9dbbfa77bec1ed8740469dca9dcf633bbaed5c194b93",
+     "body": "{\"authenticated\":false,\"user\":null,\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "d435f14c55996abf6a2d9dbbfa77bec1ed8740469dca9dcf633bbaed5c194b93",
+     "body": "{\"authenticated\":false,\"user\":null,\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "050794eeb75936207c313f56aa64c8c4dd422ca855a753a6f7cea2cb8bad8f8c",
+     "body": "{\"detail\":\"Username is already taken\"}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "adc57b7550da1b341a7933c9ed03529edc6e24b1261ce8897ae36a259b0f7994",
+     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"username\"],\"msg\":\"String should have at least 3 characters\",\"input\":\"ab\",\"ctx\":{\"min_length\":3}},{\"type\":\"string_too_short\",\"loc\":[\"body\",\"password\"],\"msg\":\"String should have at least 6 characters\",\"input\":\"123\",\"ctx\":{\"min_length\":6}}]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "3348266c28e920cfb382de67c2767e7ec887f7b20cf378f01a851b671a93ba9d",
+     "body": "{\"detail\":[{\"type\":\"string_pattern_mismatch\",\"loc\":[\"body\",\"username\"],\"msg\":\"String should match pattern '^[a-zA-Z0-9_.-]+$'\",\"input\":\"bad name!\",\"ctx\":{\"pattern\":\"^[a-zA-Z0-9_.-]+$\"}},{\"type\":\"string_too_long\",\"loc\":[\"body\",\"display_name\"],\"msg\":\"String should have at most 40 characters\",\"input\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"ctx\":{\"max_length\":40}}]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e5de25d9ade89991f0f3e46aba7fccb6e0afc90e0b456e9316d0451593f6bfca",
+     "body": "{\"detail\":[{\"type\":\"string_type\",\"loc\":[\"body\",\"username\"],\"msg\":\"Input should be a valid string\",\"input\":123},{\"type\":\"string_type\",\"loc\":[\"body\",\"password\"],\"msg\":\"Input should be a valid string\",\"input\":null}]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "6bd5aa01a5c3c3fe4c2475511d38766c30cdf0a0511d9fbbb9d9371b0b90626e",
+     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"username\"],\"msg\":\"Field required\",\"input\":{\"password\":\"secret1\"}}]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "7f6e9812b1b98c59b7bead2243b35912b684bb55a54c89000412365ee52192e4",
+     "body": "{\"detail\":[{\"type\":\"model_attributes_type\",\"loc\":[\"body\"],\"msg\":\"Input should be a valid dictionary or object to extract fields from\",\"input\":[\"x\"]}]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "d9074c92c1e824f4154954e70941ca26ea361a1e4238cd6062bd95562f36e06f",
+     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\"],\"msg\":\"Field required\",\"input\":null}]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "abe90822d456f8bfe228acd5ba955e0d50297e560d9d08327177cdef6c0a6c2a",
+     "body": "{\"detail\":[{\"type\":\"json_invalid\",\"loc\":[\"body\",1],\"msg\":\"JSON decode error\",\"input\":{},\"ctx\":{\"error\":\"Expecting property name enclosed in double quotes\"}}]}"
+    },
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": "rov_session=BQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQ; HttpOnly; Max-Age=2592000; Path=/; SameSite=lax",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "90f6e441d9e6107e2de97192f72145c59ef0fc605c6543a0ab122f991ad284a9",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":2,\"username\":\"bob.b\",\"display_name\":\"bob.b\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":false,\"display_label\":\"@bob.b\",\"display_name_changes_remaining\":3,\"display_name_next_change_at\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"is_paid\":false,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "b8d17e38ecf75987f9baf6c5c5a28c9e5ad8b953bf384321d41401a62c7c0339",
+     "body": "{\"detail\":\"Invalid username or password\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": "rov_session=BgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCU; HttpOnly; Max-Age=2592000; Path=/; SameSite=lax",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "2bdb2b6e63583089aaebc223229a709695a7e4c5bebccb5c820f00ffec6c73b9",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Alice\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":false,\"display_label\":\"@alice_1\",\"display_name_changes_remaining\":3,\"display_name_next_change_at\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"is_paid\":false,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "2bdb2b6e63583089aaebc223229a709695a7e4c5bebccb5c820f00ffec6c73b9",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Alice\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":false,\"display_label\":\"@alice_1\",\"display_name_changes_remaining\":3,\"display_name_next_change_at\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"is_paid\":false,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "f27420aa2a0f3ec6162ef226b071bc1a56482be8530fd82352ddded3015dbd9e",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Alicia\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":true,\"display_label\":\"Alicia\",\"display_name_changes_remaining\":2,\"display_name_next_change_at\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"is_paid\":false,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "488b3254f38d6b229e7e3e5eb07316f9e5ac7942597f1965470c4ab4d742808a",
+     "body": "{\"detail\":\"Active account changed in another session\"}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "5fa4d816d7626b2f78d1567c96cda1632c8861cefee883067bb0f8b772d10360",
+     "body": "{\"detail\":[{\"type\":\"extra_forbidden\",\"loc\":[\"body\",\"x\"],\"msg\":\"Extra inputs are not permitted\",\"input\":1}]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "fca6f4cbceeceae99e96746115d8dbae7e145607214ff650dffca940cc56b16f",
+     "body": "{\"detail\":[{\"type\":\"greater_than\",\"loc\":[\"body\",\"user_id\"],\"msg\":\"Input should be greater than 0\",\"input\":0,\"ctx\":{\"gt\":0}},{\"type\":\"string_too_short\",\"loc\":[\"body\",\"display_name\"],\"msg\":\"String should have at least 1 character\",\"input\":\"   \",\"ctx\":{\"min_length\":1}}]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "43fef9c34f81e4850746ff23790721e87c847d42172e0b5148bcfcabc52f613a",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Al3\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":true,\"display_label\":\"Al3\",\"display_name_changes_remaining\":1,\"display_name_next_change_at\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"is_paid\":false,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e6eb9e7e7655eafa358e46294acd4ba252b8bb2aa648b5af78cc3db75ebbd5d4",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Al4\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":true,\"display_label\":\"Al4\",\"display_name_changes_remaining\":0,\"display_name_next_change_at\":1766209600,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"is_paid\":false,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 429,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "b721f6c77ccdde8b7927365637f604f6883c56cee090c14c52864060ffe37132",
+     "body": "{\"detail\":{\"code\":\"display_name_cooldown\",\"available_at\":1766209600}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e6eb9e7e7655eafa358e46294acd4ba252b8bb2aa648b5af78cc3db75ebbd5d4",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"alice_1\",\"display_name\":\"Al4\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":true,\"display_label\":\"Al4\",\"display_name_changes_remaining\":0,\"display_name_next_change_at\":1766209600,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"is_paid\":false,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "f5811e1d2d85bfb8cc980f1406d011e0545fbd5b25db8e0aa982b93c285cd74c",
+     "body": "{\"messages\":[],\"unread_count\":0}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "f5811e1d2d85bfb8cc980f1406d011e0545fbd5b25db8e0aa982b93c285cd74c",
+     "body": "{\"messages\":[],\"unread_count\":0}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "4bcc2b12875b210393a4bcfa5721cfef1e168e645bfab442d175b916866dcb00",
+     "body": "{\"detail\":[{\"type\":\"bool_parsing\",\"loc\":[\"query\",\"guest\"],\"msg\":\"Input should be a valid boolean, unable to interpret input\",\"input\":\"maybe\"}]}"
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "488b3254f38d6b229e7e3e5eb07316f9e5ac7942597f1965470c4ab4d742808a",
+     "body": "{\"detail\":\"Active account changed in another session\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "f5811e1d2d85bfb8cc980f1406d011e0545fbd5b25db8e0aa982b93c285cd74c",
+     "body": "{\"messages\":[],\"unread_count\":0}"
+    },
+    {
+     "status": 204,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "body": ""
+    },
+    {
+     "status": 204,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "body": ""
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "b59ec2be16f21e460b73aa797f4b329c876d343629636917a3d23f2354e68e15",
+     "body": "{\"detail\":[{\"type\":\"greater_than\",\"loc\":[\"body\",\"message_ids\",0],\"msg\":\"Input should be greater than 0\",\"input\":0,\"ctx\":{\"gt\":0}},{\"type\":\"int_type\",\"loc\":[\"body\",\"message_ids\",1],\"msg\":\"Input should be a valid integer\",\"input\":\"3\"},{\"type\":\"int_type\",\"loc\":[\"body\",\"message_ids\",2],\"msg\":\"Input should be a valid integer\",\"input\":true}]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "617dc177092312c689e9b3da6fa0a752dbbdabe52ca5871e702b0488057fe229",
+     "body": "{\"detail\":[{\"type\":\"too_long\",\"loc\":[\"body\",\"message_ids\"],\"msg\":\"List should have at most 30 items after validation, not 31\",\"input\":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31],\"ctx\":{\"field_type\":\"List\",\"max_length\":30,\"actual_length\":31}}]}"
+    },
+    {
+     "status": 204,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "body": ""
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "f5811e1d2d85bfb8cc980f1406d011e0545fbd5b25db8e0aa982b93c285cd74c",
+     "body": "{\"messages\":[],\"unread_count\":0}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:41:31 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "d435f14c55996abf6a2d9dbbfa77bec1ed8740469dca9dcf633bbaed5c194b93",
+     "body": "{\"authenticated\":false,\"user\":null,\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "9a15b0a3fe33ddcd5af28fef761c068e8d2c5a3d736275728f3fbeef79f0cbc9",
+     "body": "{\"detail\":\"Authentication required\"}"
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "366e8c6fab1eca45bdf97917c88b2dff8c9e8054f4f852a1ab767195e31c9432",
+     "body": "{\"detail\":\"Session expired or logged out\"}"
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "366e8c6fab1eca45bdf97917c88b2dff8c9e8054f4f852a1ab767195e31c9432",
+     "body": "{\"detail\":\"Session expired or logged out\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:41:31 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "d435f14c55996abf6a2d9dbbfa77bec1ed8740469dca9dcf633bbaed5c194b93",
+     "body": "{\"authenticated\":false,\"user\":null,\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    }
+   ]
   }
  ]
 }

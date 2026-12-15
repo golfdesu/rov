@@ -364,7 +364,10 @@ ROV/
 │   │   ├── src/auth.rs              # Session cookie, current-user helpers, AuthUserSchema
 │   │   ├── src/error.rs             # PyJson (Starlette JSON bytes) and ApiError ({"detail": ...})
 │   │   ├── src/static_files.rs      # Built UI and media folders as Starlette StaticFiles serves them
+│   │   ├── src/validate.rs          # FastAPI 422 bodies: pydantic v2 errors, json.loads error messages
+│   │   ├── src/schema.rs            # Response-model field picking with defaults
 │   │   ├── src/routes/basic.rs      # /health, /heroes, /draft/steps, /privacy, /robots.txt
+│   │   ├── src/routes/auth.rs       # /auth/me, profile, register, login, logout, /inbox, /inbox/read
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
 │   └── rov-cli/                     # Offline commands for scripts and tests (placeholder)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
