@@ -16,7 +16,12 @@ pub(crate) enum Begin {
     Deferred,
     /// `BEGIN IMMEDIATE`: take the write lock before reading, for read-modify-write sequences.
     Immediate,
+    /// No transaction at the start; `f` may run `BEGIN IMMEDIATE` itself after some reads. An open transaction is
+    /// committed at the end (Python `with conn:` around reads that may later take the write lock).
+    Lazy,
 }
+
+pub type GameNormalizer = Arc<dyn Fn(&serde_json::Value) -> Result<serde_json::Value, String> + Send + Sync>;
 
 /// Thread-safe SQLite storage isolating draft and combat data per user.
 pub struct UserDatabase {
@@ -29,6 +34,9 @@ pub struct UserDatabase {
     initialized: Mutex<bool>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) tokens: Arc<dyn TokenSource>,
+    /// `RecordedDraftGameSchema.model_validate(game).model_dump()`: the server installs the schema; the default keeps
+    /// the game as stored.
+    pub game_normalizer: Option<GameNormalizer>,
     #[allow(dead_code)] // read by mixins not yet ported
     pub(crate) coach_cache_cleanup_after: AtomicI64,
     #[allow(dead_code)] // read by mixins not yet ported
@@ -61,6 +69,7 @@ impl UserDatabase {
             initialized: Mutex::new(false),
             clock,
             tokens,
+            game_normalizer: None,
             coach_cache_cleanup_after: AtomicI64::new(0),
             page_visits_pruned_on: Mutex::new(None),
             history_pruned_day: Mutex::new(None),
@@ -99,14 +108,22 @@ impl UserDatabase {
             None => self.open_connection()?,
         };
         let result = (|| {
-            conn.execute_batch(if begin == Begin::Immediate { "BEGIN IMMEDIATE" } else { "BEGIN" })?;
+            match begin {
+                Begin::Immediate => conn.execute_batch("BEGIN IMMEDIATE")?,
+                Begin::Deferred => conn.execute_batch("BEGIN")?,
+                Begin::Lazy => {}
+            }
             match f(&conn) {
                 Ok(v) => {
-                    conn.execute_batch("COMMIT")?;
+                    if !conn.is_autocommit() {
+                        conn.execute_batch("COMMIT")?;
+                    }
                     Ok(v)
                 }
                 Err(e) => {
-                    let _ = conn.execute_batch("ROLLBACK");
+                    if !conn.is_autocommit() {
+                        let _ = conn.execute_batch("ROLLBACK");
+                    }
                     Err(e)
                 }
             }
@@ -133,6 +150,13 @@ impl UserDatabase {
         self.pool.lock().unwrap_or_else(|p| p.into_inner()).push(conn);
         *done = true;
         Ok(())
+    }
+
+    pub(crate) fn normalize_game(&self, game: &serde_json::Value) -> crate::DbResult<serde_json::Value> {
+        match &self.game_normalizer {
+            Some(f) => f(game).map_err(crate::DbError::Value),
+            None => Ok(game.clone()),
+        }
     }
 
     /// Close idle connections, e.g. before deleting a temporary database file.

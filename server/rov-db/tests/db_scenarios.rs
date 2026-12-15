@@ -85,6 +85,49 @@ fn hex_lower(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
+/// `RecordedDraftGameSchema.model_validate(game).model_dump()` for valid games: schema field order and defaults,
+/// unknown fields dropped. The full schema (validation included) belongs to rov-server.
+fn recorded_game_dump(game: &Value) -> Result<Value, String> {
+    let g = game.as_object().ok_or("game must be an object")?;
+    let fields: [(&str, Value); 23] = [
+        ("id", Value::Null),
+        ("gameNumber", json!(1)),
+        ("timestamp", Value::Null),
+        ("seriesName", json!("")),
+        ("seriesId", Value::Null),
+        ("seriesTitle", Value::Null),
+        ("gameName", Value::Null),
+        ("gameNameShared", json!(false)),
+        ("teamNamesShared", json!(false)),
+        ("tournament", Value::Null),
+        ("blueTeamName", Value::Null),
+        ("redTeamName", Value::Null),
+        ("blueSideTeam", json!("A")),
+        ("blueBans", json!([])),
+        ("redBans", json!([])),
+        ("bluePicks", json!([])),
+        ("redPicks", json!([])),
+        ("pickLanes", json!({})),
+        ("shownLanes", Value::Null),
+        ("globalBans", Value::Null),
+        ("blueWinRate", json!(50.0)),
+        ("winner", Value::Null),
+        ("locked", json!(false)),
+    ];
+    let mut out = Map::new();
+    for (k, default) in fields {
+        let mut v = g.get(k).cloned().unwrap_or(default);
+        if k == "blueWinRate" {
+            v = json!(v.as_f64().unwrap_or(50.0));
+        }
+        if k == "tournament" && v.is_object() {
+            v = json!({"id": v["id"], "name": v["name"]});
+        }
+        out.insert(k.to_string(), v);
+    }
+    Ok(Value::Object(out))
+}
+
 #[test]
 fn db_scenarios_match_python() {
     let raw = std::fs::read_to_string(repo().join("tests/fixtures/rust_parity/db_scenarios.json")).unwrap();
@@ -98,7 +141,8 @@ fn db_scenarios_match_python() {
         let _ = std::fs::remove_file(&path);
         let clock = Arc::new(TestClock::new(t0));
         let max_users = sc.get("max_users").and_then(Value::as_i64).unwrap_or(rov_db::MAX_USERS_DEFAULT);
-        let db = UserDatabase::with_sources(&path, max_users, clock.clone(), Arc::new(FixedTokens::default()));
+        let mut db = UserDatabase::with_sources(&path, max_users, clock.clone(), Arc::new(FixedTokens::default()));
+        db.game_normalizer = Some(Arc::new(recorded_game_dump));
         let mut users: HashMap<i64, AuthUser> = HashMap::new();
         let mut saved: HashMap<String, Value> = HashMap::new();
         let mut results = Vec::new();

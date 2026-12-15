@@ -6,7 +6,12 @@ mod accounts;
 mod billing;
 mod clock;
 mod conn;
+mod history_log;
+mod inbox;
 mod schema;
+mod teams;
+mod user_state;
+mod util;
 
 use std::sync::LazyLock;
 
@@ -15,8 +20,14 @@ use regex::Regex;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+pub use billing::{AuthUserContext, BillingSnapshot, PassStatus};
 pub use clock::{Clock, FixedTokens, SystemClock, SystemTokens, TestClock, TokenSource};
+pub use conn::GameNormalizer;
 pub use conn::UserDatabase;
+pub use history_log::SaveOrigin;
+pub use inbox::CoachBriefAdmission;
+pub use user_state::DraftSaveOptions;
+pub use util::Obj;
 
 pub const SESSION_COOKIE_NAME: &str = "rov_session";
 /// 30 days (longer than the 15-day open window).
@@ -77,6 +88,10 @@ pub enum DbError {
     Value(String),
     /// Python `RuntimeError(msg)`.
     Runtime(String),
+    /// Python `PermissionError(msg)`: a 403.
+    Permission(String),
+    /// Python `LookupError(msg)`: a 404.
+    Lookup(String),
     /// A draft session write was based on an older version than the stored one.
     DraftStateConflict(Value),
     /// A Ranked comfort-pool write was based on an older version than the stored one.
@@ -92,7 +107,7 @@ pub enum DbError {
 impl std::fmt::Display for DbError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            DbError::Value(m) | DbError::Runtime(m) => f.write_str(m),
+            DbError::Value(m) | DbError::Runtime(m) | DbError::Permission(m) | DbError::Lookup(m) => f.write_str(m),
             DbError::DraftStateConflict(_) => f.write_str("stale_draft_session"),
             DbError::RankedPoolConflict(_) => f.write_str("stale_ranked_pool"),
             DbError::DisplayNameCooldown { .. } => f.write_str("Display name is on cooldown"),
@@ -113,6 +128,34 @@ pub type DbResult<T> = Result<T, DbError>;
 
 pub(crate) fn value_err<T>(msg: impl Into<String>) -> DbResult<T> {
     Err(DbError::Value(msg.into()))
+}
+
+pub(crate) fn permission_err<T>(msg: &str) -> DbResult<T> {
+    Err(DbError::Permission(msg.into()))
+}
+
+pub(crate) fn lookup_err<T>(msg: impl Into<String>) -> DbResult<T> {
+    Err(DbError::Lookup(msg.into()))
+}
+
+/// 3000-01-01T00:00:00Z in epoch milliseconds (upper bound of client timestamps).
+pub const MAX_EPOCH_MS: i64 = 32_503_680_000_000;
+/// Comfort picks per lane in the Ranked Helper.
+pub const RANKED_POOL_LANE_LIMIT: usize = 10;
+
+/// PromptPay prices in satang by (tier, days) (`src/backend/billing.py`).
+pub const PRICE_SATANG: [((&str, i64), i64); 7] = [
+    (("pro", 7), 1900),
+    (("pro", 30), 5900),
+    (("pro", 90), 13900),
+    (("duo", 30), 10900),
+    (("duo", 90), 25900),
+    (("team_pro", 30), 23900),
+    (("team_pro", 90), 56900),
+];
+
+pub fn price_satang(tier: &str, days: i64) -> Option<i64> {
+    PRICE_SATANG.iter().find(|((t, d), _)| *t == tier && *d == days).map(|(_, p)| *p)
 }
 
 /// True for a UNIQUE/CHECK/FOREIGN KEY violation (Python `sqlite3.IntegrityError`).

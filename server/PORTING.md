@@ -27,10 +27,17 @@ until the cutover.
 | :--- | :--- | :--- |
 | `db.py` (schema, migrations, helpers, `AuthUser`) | `lib.rs`, `conn.rs`, `schema.rs` | `db_scenarios.rs` (sqlite_master compared) |
 | `userdb/accounts.py`, `_prune_stale_if_full` | `accounts.rs` | `db_scenarios.rs` |
+| `userdb/billing.py`, `userdb/inbox.py` | `billing.rs`, `inbox.rs` | `db_scenarios.rs` |
+| `userdb/teams.py`, `userdb/history_log.py`, `userdb/user_state.py` | `teams.rs`, `history_log.rs`, `user_state.rs` | `db_scenarios.rs` |
 
 `dump_db_scenarios.py` runs scripted `UserDatabase` calls with a fake clock and fixed tokens (the k-th token call
 returns bytes k, k+1, ... mod 256, as `FixedTokens` does) and stores each result and a dump of every table. The Rust
 test replays the steps through `tests/dispatch/mod.rs`; integers and floats must match by storage class.
+
+Two Python behaviours are injected rather than ported into rov-db:
+- `RecordedDraftGameSchema.model_validate(game).model_dump()` (team copies of stored games) is
+  `UserDatabase::game_normalizer`; rov-server installs the schema. The test uses a field-order normalizer.
+- `_restore_team_games` iterates a Python set of tiers (hash order); Rust restores tiers in first-seen order.
 
 Constant tables are exported mechanically with `python scripts/rust_parity/export_constants.py` into
 `server/rov-core/data/` and embedded at compile time. Re-run it whenever a listed Python table changes.
@@ -56,5 +63,5 @@ prints differing paths. `math.erfc` is the C library `erfc` on both sides.
 
 ## Remaining
 
-`combat_presets.py` (offline scripts only; with `rov-cli`), admin analytics (`analytics*.py`), the other `userdb/` mixins, `rov-server`
+`combat_presets.py` (offline scripts only; with `rov-cli`), admin analytics (`analytics*.py`), `userdb/` telemetry, admin_stats and admin_reports, `rov-server`
 (77 routes), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).

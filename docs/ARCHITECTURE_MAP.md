@@ -338,7 +338,12 @@ ROV/
 │   │   ├── src/conn.rs              # UserDatabase: connection reuse, Python-style transactions, ensure_schema
 │   │   ├── src/schema.rs            # CREATE script and migrations (SQL copied from db.py and history_log.py)
 │   │   ├── src/accounts.rs          # Registration, display names, OAuth users, login, sessions, user cap
-│   │   ├── src/billing.rs           # Pass extension rules (rest of userdb/billing.py in progress)
+│   │   ├── src/billing.rs           # Free Pro promo, PromptPay orders, pass status, history/practice limits
+│   │   ├── src/inbox.rs             # Pricing survey, feedback, inbox, pass reminders, coach brief quota
+│   │   ├── src/teams.rs             # Duo/Business teams, team history, hero pools, Ranked comfort pool
+│   │   ├── src/history_log.rs       # Saved-game change log, deleted-game trash and restore
+│   │   ├── src/user_state.rs        # Draft session, combat builds, practice history, tier lists
+│   │   ├── src/util.rs              # Python value semantics (==, truthiness, casefold) and row-to-dict helpers
 │   │   ├── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
 │   │   └── tests/dispatch/mod.rs    # Maps scenario steps (method + kwargs) to Rust calls
 │   ├── rov-server/                  # axum HTTP server (placeholder)

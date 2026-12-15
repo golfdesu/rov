@@ -858,6 +858,7 @@ dependencies = [
  "indexmap",
  "rand",
  "regex",
+ "rov-core",
  "rusqlite",
  "scrypt",
  "serde",
