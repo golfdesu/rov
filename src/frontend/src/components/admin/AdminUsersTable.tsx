@@ -1,5 +1,6 @@
 import { ArrowUpDown, Search, Sparkles } from "lucide-react";
 import type { AdminUserActivityItem, AdminUsersResponse, UserBtydScore } from "../../types/auth";
+import { FREE_WEEKLY_PRACTICE_LIMIT } from "../../utils/practiceHistory";
 import {
   formatPassTierLabel,
   INITIAL_VISIBLE_USERS,
@@ -240,10 +241,29 @@ export function AdminUsersTable({
                         <div className="text-xs text-dim">ถึงตัวที่ {u.draft_step_index}</div>
                       )}
                     </td>
-                    <td className="px-3 py-2.5 text-right">
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
                       <span className={u.practice_games > 0 ? "font-bold text-gold" : "text-dim"}>
                         {u.practice_games}
                       </span>
+                      {(u.practice_weekly_used ?? 0) > 0 && (() => {
+                        const used = u.practice_weekly_used ?? 0;
+                        const hasPass = Boolean(u.pass_source || u.pass_tier);
+                        const tone = hasPass
+                          ? "text-muted"
+                          : used >= FREE_WEEKLY_PRACTICE_LIMIT
+                            ? "font-bold text-red"
+                            : used >= FREE_WEEKLY_PRACTICE_LIMIT - 5
+                              ? "font-semibold text-gold"
+                              : "text-muted";
+                        return (
+                          <span
+                            title={hasPass ? "โควต้าซ้อมสัปดาห์นี้ (ไม่จำกัด)" : "โควต้าซ้อมสัปดาห์นี้"}
+                            className={`ml-1 text-xs tabular-nums ${tone}`}
+                          >
+                            {hasPass ? `(${used})` : `(${used}/${FREE_WEEKLY_PRACTICE_LIMIT})`}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <span className={(u.rank_games ?? 0) > 0 ? "font-bold text-gold" : "text-dim"}>

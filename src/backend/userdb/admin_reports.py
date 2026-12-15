@@ -18,6 +18,7 @@ from src.backend.db import (
     _epoch_ms,
     _safe_json_loads,
 )
+from src.backend.userdb.billing import _practice_weekly_window
 
 
 class AdminReportsMixin:
@@ -36,6 +37,7 @@ class AdminReportsMixin:
 
         self.ensure_schema()
         now = int(db.time.time())
+        week_start_date, _ = _practice_weekly_window(now)
         tz_th = timezone(timedelta(hours=7))
         now_dt = datetime.fromtimestamp(now, tz_th)
         dates = [(now_dt - timedelta(days=offset)).strftime("%Y-%m-%d") for offset in range(days - 1, -1, -1)]
@@ -312,6 +314,7 @@ class AdminReportsMixin:
             return
         self.ensure_schema()
         now = int(db.time.time())
+        week_start_date, _ = _practice_weekly_window(now)
         tz_th = timezone(timedelta(hours=7))
         today_str = datetime.fromtimestamp(now, tz_th).strftime("%Y-%m-%d")
         with self._lock, self._connect() as conn:
@@ -347,6 +350,7 @@ class AdminReportsMixin:
         """Return per-user activity leaderboard and top returning unlinked guest clients."""
         self.ensure_schema()
         now = int(db.time.time())
+        week_start_date, _ = _practice_weekly_window(now)
         tz_th = timezone(timedelta(hours=7))
         now_dt = datetime.fromtimestamp(now, tz_th)
 
@@ -378,6 +382,7 @@ class AdminReportsMixin:
                         COALESCE(SUM(predict_count), 0) AS predict_calls,
                         COALESCE(SUM(draft_save_count), 0) AS draft_save_calls,
                         COALESCE(SUM(practice_complete_count), 0) AS practice_completed,
+                        COALESCE(SUM(CASE WHEN usage_date >= ? THEN practice_quota_count ELSE 0 END), 0) AS practice_weekly_used,
                         COALESCE(SUM(rank_game_count), 0) AS rank_games
                     FROM user_usage_daily
                     GROUP BY user_id
@@ -433,6 +438,7 @@ class AdminReportsMixin:
                         -- legacy synced history (frozen 2026-12-07) + per-user completion counter
                         COALESCE(json_array_length(json_extract(ph.payload_json, '$.entries')), 0)
                             + COALESCE(ua.practice_completed, 0) AS practice_games,
+                        COALESCE(ua.practice_weekly_used, 0) AS practice_weekly_used,
                         COALESCE(ph.updated_at, 0) AS practice_updated_at,
                         COALESCE(ua.predict_calls, 0) AS predict_calls,
                         COALESCE(ua.draft_save_calls, 0) AS draft_save_calls,
@@ -471,7 +477,7 @@ class AdminReportsMixin:
                     predict_calls DESC,
                     id DESC
                 """,
-                (now, now, now),
+                (week_start_date, now, now, now),
             ).fetchall()
 
             guest_rows = conn.execute(
@@ -536,6 +542,7 @@ class AdminReportsMixin:
                     "draft_step_index": int(r["draft_step_index"] or 0),
                     "last_draft_save_th": _fmt_epoch(int(r["draft_updated_at"] or 0), is_ms=True),
                     "practice_games": int(r["practice_games"] or 0),
+                    "practice_weekly_used": int(r["practice_weekly_used"] or 0),
                     "rank_games": int(r["rank_games"] or 0),
                     "last_practice_save_th": _fmt_epoch(int(r["practice_updated_at"] or 0), is_ms=True),
                     "predict_calls": int(r["predict_calls"] or 0),

@@ -1476,6 +1476,11 @@ export interface components {
              */
             practice_games: number;
             /**
+             * Practice Weekly Used
+             * @default 0
+             */
+            practice_weekly_used: number;
+            /**
              * Predict Calls
              * @default 0
              */

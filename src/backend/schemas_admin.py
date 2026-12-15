@@ -80,6 +80,7 @@ class AdminUserActivitySchema(BaseModel):
     draft_step_index: int = 0
     last_draft_save_th: str | None = None
     practice_games: int = 0
+    practice_weekly_used: int = 0
     rank_games: int = 0
     last_practice_save_th: str | None = None
     predict_calls: int = 0
