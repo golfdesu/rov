@@ -1,0 +1,502 @@
+//! Owner dashboard statistics (port of `userdb/admin_stats.py`, `get_admin_stats`).
+
+use std::collections::{BTreeMap, HashSet};
+use std::sync::Arc;
+
+use chrono::{Duration, TimeZone};
+use indexmap::IndexMap;
+use rov_core::pyfloat::py_round;
+use rusqlite::functions::FunctionFlags;
+use rusqlite::types::ValueRef;
+use serde_json::{Value, json};
+
+use crate::conn::Begin;
+use crate::owner::exclude_owner_activity;
+use crate::util::{Obj, all_obj, get_i64, one_obj, py_str, scalar_i64, truthy};
+use crate::{DbResult, UserDatabase, group_capacity, thailand_tz};
+
+fn th(ts: i64, fmt: &str) -> String {
+    thailand_tz().timestamp_opt(ts, 0).unwrap().format(fmt).to_string()
+}
+
+fn pct(part: i64, whole: i64) -> f64 {
+    if whole > 0 { py_round(part as f64 / whole as f64 * 100.0, 1) } else { 0.0 }
+}
+
+fn thb(satang: i64) -> f64 {
+    py_round(satang as f64 / 100.0, 2)
+}
+
+fn opt_str(r: &Obj, k: &str) -> Value {
+    r.get(k).filter(|v| truthy(v)).map_or(Value::Null, |v| py_str(v).into())
+}
+
+fn names(list: &[&str]) -> HashSet<String> {
+    list.iter().map(|u| crate::py_strip(u).to_lowercase()).filter(|u| !u.is_empty()).collect()
+}
+
+impl UserDatabase {
+    /// Live user, survey, feedback, pass and retention figures without owner accounts and their browsers. Owner
+    /// passes and orders are still listed, marked `is_admin`; those of test accounts are not listed at all.
+    pub fn get_admin_stats(&self, admin_usernames: &[&str], test_usernames: &[&str]) -> DbResult<Obj> {
+        self.ensure_schema()?;
+        let admin_set = names(admin_usernames);
+        let test_set = names(test_usernames);
+        let now = self.now();
+        let tz = thailand_tz();
+        let now_dt = tz.timestamp_opt(now, 0).unwrap();
+        let today_start =
+            tz.from_local_datetime(&now_dt.date_naive().and_hms_opt(0, 0, 0).unwrap()).unwrap().timestamp();
+        let today = now_dt.format("%Y-%m-%d").to_string();
+        let cutoff_7d = (now_dt - Duration::days(6)).format("%Y-%m-%d").to_string();
+        self.tx(Begin::Lazy, |conn| {
+            let both: Vec<&str> = admin_set.iter().chain(&test_set).map(String::as_str).collect();
+            exclude_owner_activity(conn, both)?;
+            let tests = Arc::new(test_set.clone());
+            conn.create_scalar_function("is_test_account", 1, FunctionFlags::SQLITE_UTF8, move |ctx| {
+                let name = match ctx.get_raw(0) {
+                    ValueRef::Text(t) => String::from_utf8_lossy(t).to_lowercase(),
+                    ValueRef::Integer(i) => i.to_string(),
+                    ValueRef::Null => "none".into(),
+                    _ => String::new(),
+                };
+                Ok(tests.contains(&name))
+            })?;
+            let count = |sql: &str, p: &[&dyn rusqlite::ToSql]| scalar_i64(conn, sql, p);
+            let total_users = count("SELECT COUNT(*) FROM users WHERE NOT is_owner(id)", &[])?;
+            let new_today = count("SELECT COUNT(*) FROM users WHERE created_at >= ? AND NOT is_owner(id)", &[&today_start])?;
+            let active_sessions =
+                count("SELECT COUNT(*) FROM auth_sessions WHERE expires_at > ? AND NOT is_owner(user_id)", &[&now])?;
+            let active_session_users = count(
+                "SELECT COUNT(DISTINCT user_id) FROM auth_sessions WHERE expires_at > ? AND NOT is_owner(user_id)",
+                &[&now],
+            )?;
+            let saved_draft_states = count("SELECT COUNT(*) FROM user_draft_states WHERE NOT is_owner(user_id)", &[])?;
+            let oauth: IndexMap<String, i64> = all_obj(
+                conn,
+                "SELECT provider, COUNT(*) AS cnt FROM user_oauth_accounts WHERE NOT is_owner(user_id) GROUP BY provider",
+                [],
+            )?
+            .iter()
+            .map(|r| (py_str(&r["provider"]), get_i64(r, "cnt")))
+            .collect();
+            let password_only = count(
+                "SELECT COUNT(*) FROM users WHERE id NOT IN (SELECT user_id FROM user_oauth_accounts) AND NOT is_owner(id)",
+                &[],
+            )?;
+            let mut by_day: BTreeMap<String, i64> = BTreeMap::new();
+            for r in all_obj(conn, "SELECT created_at FROM users WHERE NOT is_owner(id)", [])? {
+                *by_day.entry(th(get_i64(&r, "created_at"), "%Y-%m-%d")).or_default() += 1;
+            }
+            let signups_by_day: Vec<Value> =
+                by_day.iter().rev().take(7).map(|(d, c)| json!({"date": d, "count": c})).collect();
+
+            let (mut wm, mut wg, mut nm, mut ng) = (0, 0, 0, 0);
+            for r in all_obj(
+                conn,
+                "
+                SELECT choice, is_guest, COUNT(*) AS cnt FROM pricing_survey_responses
+                WHERE NOT is_owner(user_id) AND NOT is_owner_client(client_id)
+                GROUP BY choice, is_guest
+                ",
+                [],
+            )? {
+                let n = get_i64(&r, "cnt");
+                let guest = get_i64(&r, "is_guest") == 1;
+                match py_str(&r["choice"]).as_str() {
+                    "willing" if guest => wg += n,
+                    "willing" => wm += n,
+                    "not_willing" if guest => ng += n,
+                    "not_willing" => nm += n,
+                    _ => {}
+                }
+            }
+            let (willing_total, not_willing_total) = (wm + wg, nm + ng);
+            let survey_total = willing_total + not_willing_total;
+            let recent_votes: Vec<Value> = all_obj(
+                conn,
+                "
+                SELECT p.id, p.choice, p.is_guest, p.updated_at, u.username, u.display_name, u.email
+                FROM pricing_survey_responses p
+                LEFT JOIN users u ON u.id = p.user_id
+                WHERE NOT is_owner(p.user_id) AND NOT is_owner_client(p.client_id)
+                ORDER BY p.updated_at DESC, p.id DESC
+                LIMIT 500
+                ",
+                [],
+            )?
+            .iter()
+            .map(|r| {
+                json!({
+                    "id": get_i64(r, "id"), "choice": py_str(&r["choice"]), "is_guest": truthy(&r["is_guest"]),
+                    "username": opt_str(r, "username"), "display_name": opt_str(r, "display_name"),
+                    "email": opt_str(r, "email"),
+                    "updated_at_th": th(get_i64(r, "updated_at"), "%Y-%m-%d %H:%M:%S"),
+                })
+            })
+            .collect();
+
+            let ret = one_obj(
+                conn,
+                "
+                WITH client_stats AS (
+                    SELECT
+                        client_id,
+                        MIN(visit_date) AS first_date,
+                        MAX(visit_date) AS last_date,
+                        COUNT(*) AS visit_days,
+                        MAX(CASE WHEN visit_date = ? THEN 1 ELSE 0 END) AS visited_today
+                    FROM daily_visits
+                    WHERE NOT is_owner_client(client_id)
+                    GROUP BY client_id
+                )
+                SELECT
+                    COUNT(*) AS total_tracked_clients,
+                    COALESCE(SUM(CASE WHEN visit_days >= 2 THEN 1 ELSE 0 END), 0) AS returning_clients,
+                    COALESCE(SUM(CASE WHEN visit_days >= 2 AND last_date >= ? THEN 1 ELSE 0 END), 0) AS active_returning_7d,
+                    COALESCE(SUM(CASE WHEN visit_days >= 3 AND last_date >= ? THEN 1 ELSE 0 END), 0) AS active_repeat_3plus_7d,
+                    COALESCE(SUM(CASE WHEN visit_days = 2 AND last_date >= ? THEN 1 ELSE 0 END), 0) AS active_returned_once_7d,
+                    COALESCE(SUM(CASE WHEN visit_days >= 2 AND last_date < ? THEN 1 ELSE 0 END), 0) AS dormant_returning,
+                    COALESCE(SUM(CASE WHEN visited_today = 1 AND first_date = ? THEN 1 ELSE 0 END), 0) AS today_new,
+                    COALESCE(SUM(CASE WHEN visited_today = 1 AND first_date < ? THEN 1 ELSE 0 END), 0) AS today_returning,
+                    COALESCE(SUM(CASE WHEN first_date < ? THEN 1 ELSE 0 END), 0) AS d1_eligible,
+                    COALESCE(SUM(CASE WHEN first_date < ? AND visit_days >= 2 THEN 1 ELSE 0 END), 0) AS d1_retained
+                FROM client_stats
+                ",
+                rusqlite::params![today, cutoff_7d, cutoff_7d, cutoff_7d, cutoff_7d, today, today, today, today],
+            )?
+            .unwrap_or_default();
+            let g = |k: &str| get_i64(&ret, k);
+            let total_tracked = g("total_tracked_clients");
+            let daily_breakdown: Vec<Value> = all_obj(
+                conn,
+                "
+                WITH first_seen AS (
+                    SELECT client_id, MIN(visit_date) AS first_date
+                    FROM daily_visits
+                    WHERE NOT is_owner_client(client_id)
+                    GROUP BY client_id
+                )
+                SELECT
+                    dv.visit_date AS date,
+                    SUM(CASE WHEN dv.visit_date = fs.first_date THEN 1 ELSE 0 END) AS new_cnt,
+                    SUM(CASE WHEN dv.visit_date > fs.first_date THEN 1 ELSE 0 END) AS returning_cnt,
+                    COUNT(*) AS total_cnt
+                FROM daily_visits dv
+                JOIN first_seen fs ON fs.client_id = dv.client_id
+                GROUP BY dv.visit_date
+                ORDER BY dv.visit_date DESC
+                LIMIT 7
+                ",
+                [],
+            )?
+            .iter()
+            .map(|r| {
+                json!({"date": py_str(&r["date"]), "new": get_i64(r, "new_cnt"), "returning": get_i64(r, "returning_cnt"),
+                       "total": get_i64(r, "total_cnt")})
+            })
+            .collect();
+            let feedback = one_obj(
+                conn,
+                "
+                SELECT
+                    COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS today
+                FROM user_feedback
+                WHERE NOT is_owner(user_id) AND NOT is_owner_client(client_id)
+                ",
+                [today_start],
+            )?
+            .unwrap_or_default();
+
+            let billing = self.admin_billing_stats(conn, &admin_set, now)?;
+            let mut out = Obj::new();
+            out.insert("generated_at_th".into(), now_dt.format("%Y-%m-%d %H:%M:%S").to_string().into());
+            out.insert(
+                "users".into(),
+                json!({
+                    "total": total_users, "new_today": new_today,
+                    "google": oauth.get("google").copied().unwrap_or(0), "discord": oauth.get("discord").copied().unwrap_or(0),
+                    "password_only": password_only, "saved_draft_states": saved_draft_states,
+                    "active_sessions": active_sessions, "active_session_users": active_session_users,
+                    "signups_by_day": signups_by_day,
+                }),
+            );
+            out.insert(
+                "survey".into(),
+                json!({
+                    "total": survey_total, "willing_total": willing_total, "willing_member": wm, "willing_guest": wg,
+                    "not_willing_total": not_willing_total, "not_willing_member": nm, "not_willing_guest": ng,
+                    "willing_pct": pct(willing_total, survey_total), "recent": recent_votes,
+                }),
+            );
+            out.insert("feedback".into(), json!({"total": get_i64(&feedback, "total"), "today": get_i64(&feedback, "today")}));
+            out.insert("billing".into(), Value::Object(billing));
+            out.insert(
+                "retention".into(),
+                json!({
+                    "today_dau": g("today_new") + g("today_returning"), "today_new": g("today_new"),
+                    "today_returning": g("today_returning"), "total_tracked_clients": total_tracked,
+                    "returning_clients": g("returning_clients"),
+                    "returning_pct": pct(g("returning_clients"), total_tracked),
+                    "active_returning_7d": g("active_returning_7d"),
+                    "active_returning_7d_pct": pct(g("active_returning_7d"), total_tracked),
+                    "active_repeat_3plus_7d": g("active_repeat_3plus_7d"),
+                    "active_returned_once_7d": g("active_returned_once_7d"),
+                    "dormant_returning": g("dormant_returning"), "d1_eligible": g("d1_eligible"),
+                    "d1_retained": g("d1_retained"), "d1_pct": pct(g("d1_retained"), g("d1_eligible")),
+                    "daily_breakdown": daily_breakdown,
+                }),
+            );
+            Ok(out)
+        })
+    }
+
+    fn admin_billing_stats(
+        &self,
+        conn: &rusqlite::Connection,
+        admin_set: &HashSet<String>,
+        now: i64,
+    ) -> rusqlite::Result<Obj> {
+        let pass_rows = all_obj(
+            conn,
+            "
+                WITH paid_agg AS (
+                    SELECT
+                        user_id,
+                        COUNT(*) AS paid_orders,
+                        COALESCE(SUM(amount), 0) AS paid_amount_satang,
+                        MAX(paid_at) AS last_paid_at
+                    FROM billing_orders
+                    WHERE status = 'paid'
+                    GROUP BY user_id
+                )
+                SELECT
+                    bp.user_id,
+                    bp.tier,
+                    bp.expires_at,
+                    bp.paid_until,
+                    u.username,
+                    u.display_name,
+                    u.email,
+                    COALESCE(po.paid_orders, 0) AS paid_orders,
+                    COALESCE(po.paid_amount_satang, 0) AS paid_amount_satang,
+                    po.last_paid_at,
+                    pc.claimed_at AS promo_claimed_at
+                FROM billing_passes bp
+                JOIN users u ON u.id = bp.user_id
+                LEFT JOIN paid_agg po ON po.user_id = bp.user_id
+                LEFT JOIN promo_claims pc
+                    ON pc.user_id = bp.user_id
+                    AND bp.tier = 'pro'
+                    AND pc.promo_key = 'free_pro_' || bp.expires_at
+                WHERE bp.expires_at > ? AND NOT is_test_account(u.username)
+                ",
+            [now],
+        )?;
+        let total_promo_claims = all_obj(
+            conn,
+            "SELECT LOWER(u.username) AS uname FROM promo_claims pc JOIN users u ON u.id = pc.user_id \
+             WHERE NOT is_test_account(u.username)",
+            [],
+        )?
+        .iter()
+        .filter(|r| !admin_set.contains(&py_str(&r["uname"])))
+        .count();
+        let (mut total_paid_orders, mut revenue, mut admin_orders, mut admin_revenue) = (0, 0, 0, 0);
+        for r in all_obj(
+            conn,
+            "
+                SELECT o.amount, LOWER(u.username) AS uname
+                FROM billing_orders o
+                JOIN users u ON u.id = o.user_id
+                WHERE o.status = 'paid' AND NOT is_test_account(u.username)
+                ",
+            [],
+        )? {
+            let amt = get_i64(&r, "amount");
+            if admin_set.contains(&py_str(&r["uname"])) {
+                admin_orders += 1;
+                admin_revenue += amt;
+            } else {
+                total_paid_orders += 1;
+                revenue += amt;
+            }
+        }
+        let tiers =
+            || -> IndexMap<String, i64> { ["pro", "duo", "team_pro"].iter().map(|t| (t.to_string(), 0)).collect() };
+        let (mut paid_by_tier, mut by_tier) = (tiers(), tiers());
+        let (
+            mut paid_users,
+            mut promo_users,
+            mut team_members,
+            mut manual_users,
+            mut non_admin_total,
+            mut admin_passes,
+        ) = (0, 0, 0, 0, 0, 0);
+        let mut passes: Vec<Obj> = Vec::new();
+        let mut pass_index: IndexMap<i64, usize> = IndexMap::new();
+        let days_left = |exp: i64| (exp - now + 86399).div_euclid(86400).max(0);
+        let fmt_opt = |ts: Option<i64>| ts.map_or(Value::Null, |t| th(t, "%Y-%m-%d %H:%M").into());
+        for pr in &pass_rows {
+            let uid = get_i64(pr, "user_id");
+            let uname = py_str(&pr["username"]);
+            let is_admin = admin_set.contains(&uname.to_lowercase());
+            let tier = py_str(&pr["tier"]);
+            let expires_at = get_i64(pr, "expires_at");
+            let last_paid = pr.get("last_paid_at").filter(|v| truthy(v)).and_then(Value::as_i64);
+            let promo_claimed = pr.get("promo_claimed_at").filter(|v| truthy(v)).and_then(Value::as_i64);
+            let source = if promo_claimed.is_some() {
+                "promo_free"
+            } else if get_i64(pr, "paid_until") > now {
+                "paid"
+            } else {
+                "manual"
+            };
+            if is_admin {
+                admin_passes += 1;
+            } else {
+                non_admin_total += 1;
+                *by_tier.entry(tier.clone()).or_default() += 1;
+                match source {
+                    "paid" => {
+                        paid_users += 1;
+                        *paid_by_tier.entry(tier.clone()).or_default() += 1;
+                    }
+                    "promo_free" => promo_users += 1,
+                    _ => manual_users += 1,
+                }
+            }
+            let acquired = match source {
+                "paid" => last_paid,
+                "promo_free" => promo_claimed,
+                _ => None,
+            };
+            let item = json!({
+                "user_id": uid, "username": uname, "display_name": py_str(&pr["display_name"]),
+                "email": opt_str(pr, "email"), "tier": tier, "source": source, "is_admin": is_admin,
+                "paid_orders": get_i64(pr, "paid_orders"), "paid_amount_thb": thb(get_i64(pr, "paid_amount_satang")),
+                "expires_at": expires_at, "expires_at_th": th(expires_at, "%Y-%m-%d %H:%M"),
+                "days_left": days_left(expires_at), "acquired_at": acquired,
+                "acquired_at_th": fmt_opt(acquired.filter(|a| *a != 0)), "claimed_at_th": fmt_opt(promo_claimed),
+                "team_owner_username": null, "team_tier": null,
+            });
+            pass_index.insert(uid, passes.len());
+            passes.push(item.as_object().cloned().unwrap_or_default());
+        }
+        for mr in all_obj(
+            conn,
+            "
+                SELECT
+                    tm.user_id,
+                    tm.tier,
+                    bp.expires_at,
+                    u.username,
+                    u.display_name,
+                    u.email,
+                    owner.username AS team_owner_username
+                FROM team_memberships tm
+                JOIN billing_passes bp ON bp.user_id = tm.owner_id AND bp.tier = tm.tier AND bp.expires_at > ?
+                JOIN users u ON u.id = tm.user_id
+                JOIN users owner ON owner.id = tm.owner_id
+                WHERE NOT is_test_account(u.username)
+                ",
+            [now],
+        )? {
+            let uid = get_i64(&mr, "user_id");
+            let uname = py_str(&mr["username"]);
+            let is_admin = admin_set.contains(&uname.to_lowercase());
+            let tier = py_str(&mr["tier"]);
+            let expires_at = get_i64(&mr, "expires_at");
+            let owner = py_str(&mr["team_owner_username"]);
+            if let Some(&i) = pass_index.get(&uid) {
+                let existing = &mut passes[i];
+                if group_capacity(existing["tier"].as_str().unwrap_or("")).is_some() {
+                    continue; // They run their own group, so the old seat gives them nothing.
+                }
+                existing.insert("team_owner_username".into(), owner.into());
+                existing.insert("team_tier".into(), tier.into());
+                if !is_admin {
+                    team_members += 1;
+                }
+                continue;
+            }
+            if is_admin {
+                admin_passes += 1;
+            } else {
+                team_members += 1;
+                non_admin_total += 1;
+                *by_tier.entry(tier.clone()).or_default() += 1;
+            }
+            let item = json!({
+                "user_id": uid, "username": uname, "display_name": py_str(&mr["display_name"]),
+                "email": opt_str(&mr, "email"), "tier": tier, "source": "team_member", "is_admin": is_admin,
+                "paid_orders": 0, "paid_amount_thb": 0.0, "expires_at": expires_at,
+                "expires_at_th": th(expires_at, "%Y-%m-%d %H:%M"), "days_left": days_left(expires_at),
+                "acquired_at": null, "acquired_at_th": null, "claimed_at_th": null,
+                "team_owner_username": owner, "team_tier": tier,
+            });
+            passes.push(item.as_object().cloned().unwrap_or_default());
+        }
+        let rank = |s: &str| match s {
+            "paid" => 0,
+            "team_member" => 1,
+            "manual" => 2,
+            "promo_free" => 3,
+            _ => 4,
+        };
+        passes.sort_by_key(|p| {
+            (
+                i64::from(p["is_admin"] == Value::Bool(true)),
+                rank(p["source"].as_str().unwrap_or("")),
+                -p["acquired_at"].as_i64().unwrap_or(0),
+                -get_i64(p, "expires_at"),
+                get_i64(p, "user_id"),
+            )
+        });
+        let recent_orders: Vec<Value> = all_obj(
+            conn,
+            "
+                SELECT
+                    o.id,
+                    o.tier,
+                    o.days,
+                    o.amount,
+                    o.status,
+                    o.created_at,
+                    o.paid_at,
+                    u.username,
+                    u.display_name
+                FROM billing_orders o
+                JOIN users u ON u.id = o.user_id
+                WHERE NOT is_test_account(u.username)
+                ORDER BY o.created_at DESC, o.id DESC
+                LIMIT 50
+                ",
+            [],
+        )?
+        .iter()
+        .map(|r| {
+            let uname = py_str(&r["username"]);
+            json!({
+                "id": py_str(&r["id"]), "username": uname, "display_name": py_str(&r["display_name"]),
+                "tier": py_str(&r["tier"]), "days": get_i64(r, "days"), "amount_thb": thb(get_i64(r, "amount")),
+                "status": py_str(&r["status"]), "is_admin": admin_set.contains(&uname.to_lowercase()),
+                "created_at_th": th(get_i64(r, "created_at"), "%Y-%m-%d %H:%M"),
+                "paid_at_th": fmt_opt(r.get("paid_at").filter(|v| truthy(v)).and_then(Value::as_i64)),
+            })
+        })
+        .collect();
+        let v = json!({
+            "active_total": non_admin_total, "active_paid_users": paid_users, "active_promo_users": promo_users,
+            "active_team_members": team_members, "active_manual_users": manual_users,
+            "active_paid_by_tier": paid_by_tier, "active_by_tier": by_tier, "total_promo_claims": total_promo_claims,
+            "total_paid_orders": total_paid_orders, "total_revenue_thb": thb(revenue),
+            "active_admin_passes": admin_passes, "admin_test_orders": admin_orders,
+            "admin_test_revenue_thb": thb(admin_revenue),
+            "active_passes": passes.into_iter().map(Value::Object).collect::<Vec<_>>(),
+            "recent_orders": recent_orders,
+        });
+        Ok(v.as_object().cloned().unwrap_or_default())
+    }
+}

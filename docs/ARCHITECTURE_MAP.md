@@ -343,6 +343,10 @@ ROV/
 │   │   ├── src/teams.rs             # Duo/Business teams, team history, hero pools, Ranked comfort pool
 │   │   ├── src/history_log.rs       # Saved-game change log, deleted-game trash and restore
 │   │   ├── src/user_state.rs        # Draft session, combat builds, practice history, tier lists
+│   │   ├── src/telemetry.rs         # Admin feedback list, daily/page visits, site events, predict telemetry
+│   │   ├── src/admin_stats.rs       # Owner dashboard statistics (users, survey, passes, retention)
+│   │   ├── src/admin_reports.rs     # Growth report, per-user usage counters, users report
+│   │   ├── src/owner.rs             # SQL is_owner/is_owner_client functions that leave owner testing out
 │   │   ├── src/util.rs              # Python value semantics (==, truthiness, casefold) and row-to-dict helpers
 │   │   ├── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
 │   │   └── tests/dispatch/mod.rs    # Maps scenario steps (method + kwargs) to Rust calls

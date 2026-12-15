@@ -3,13 +3,17 @@
 //! so the production database opens unchanged.
 
 mod accounts;
+mod admin_reports;
+mod admin_stats;
 mod billing;
 mod clock;
 mod conn;
 mod history_log;
 mod inbox;
+mod owner;
 mod schema;
 mod teams;
+mod telemetry;
 mod user_state;
 mod util;
 
@@ -20,6 +24,7 @@ use regex::Regex;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+pub use admin_reports::UsageDelta;
 pub use billing::{AuthUserContext, BillingSnapshot, PassStatus};
 pub use clock::{Clock, FixedTokens, SystemClock, SystemTokens, TestClock, TokenSource};
 pub use conn::GameNormalizer;

@@ -10067,6 +10067,3814 @@
      ]
     }
    }
+  },
+  {
+   "name": "telemetry_admin",
+   "steps": [
+    {
+     "call": "register_user",
+     "args": {
+      "username": "owner_admin",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "tester",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "alice",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "bob",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-admin",
+      "user_id": 1,
+      "device_type": "desktop"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-a",
+      "user_id": null,
+      "device_type": "mobile",
+      "visit_date_override": "2025-12-01"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-a",
+      "user_id": 3,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-a",
+      "user_id": 3,
+      "device_type": "desktop"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g",
+      "user_id": null,
+      "device_type": "tablet",
+      "visit_date_override": "2025-12-03"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g",
+      "user_id": null
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-h",
+      "user_id": null,
+      "device_type": "desktop"
+     }
+    },
+    {
+     "call": "record_page_visit",
+     "args": {
+      "client_id": "c-a",
+      "user_id": 3,
+      "page": "draft"
+     }
+    },
+    {
+     "call": "record_page_visit",
+     "args": {
+      "client_id": "c-a",
+      "user_id": null,
+      "page": "draft"
+     }
+    },
+    {
+     "call": "record_page_visit",
+     "args": {
+      "client_id": "c-g",
+      "user_id": null,
+      "page": "draft"
+     }
+    },
+    {
+     "call": "record_page_visit",
+     "args": {
+      "client_id": "c-admin",
+      "user_id": 1,
+      "page": "rank"
+     }
+    },
+    {
+     "call": "record_page_visit",
+     "args": {
+      "client_id": "c-a",
+      "user_id": 3,
+      "page": "rank"
+     }
+    },
+    {
+     "call": "client_used_by_admin",
+     "args": {
+      "client_id": "c-admin",
+      "admin_usernames": [
+       "Owner_Admin "
+      ]
+     }
+    },
+    {
+     "call": "client_used_by_admin",
+     "args": {
+      "client_id": "c-a",
+      "admin_usernames": [
+       "Owner_Admin "
+      ]
+     }
+    },
+    {
+     "call": "client_used_by_admin",
+     "args": {
+      "client_id": "c-a",
+      "admin_usernames": []
+     }
+    },
+    {
+     "call": "record_site_events",
+     "args": {
+      "events": {
+       "draft_started": 3,
+       "tab_rank": 2,
+       "bad": 0,
+       "rank_game_started": 1,
+       "tab_plans": 4
+      }
+     }
+    },
+    {
+     "call": "record_site_events",
+     "args": {
+      "events": {
+       "draft_started": 1,
+       "practice_completed_18": 2
+      }
+     }
+    },
+    {
+     "call": "record_site_events",
+     "args": {
+      "events": {}
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 3,
+      "client_id": null,
+      "elapsed_ms": 12
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-client-1",
+      "elapsed_ms": 150
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "bad id!",
+      "elapsed_ms": 900
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": " guest-client-1 ",
+      "elapsed_ms": -5
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-client-1",
+      "elapsed_ms": 60
+     }
+    },
+    {
+     "call": "record_user_usage",
+     "args": {
+      "user_id": 3,
+      "predict_delta": 2,
+      "practice_complete_delta": 500,
+      "rank_game_delta": 4
+     }
+    },
+    {
+     "call": "record_user_usage",
+     "args": {
+      "user_id": 3,
+      "draft_save_delta": 1,
+      "rank_game_delta": 99
+     }
+    },
+    {
+     "call": "record_user_usage",
+     "args": {
+      "user_id": 3
+     }
+    },
+    {
+     "call": "record_user_feedback",
+     "args": {
+      "user_id": 3,
+      "client_id": "c-a",
+      "message": "Great tool"
+     }
+    },
+    {
+     "call": "record_user_feedback",
+     "args": {
+      "user_id": null,
+      "client_id": "c-admin",
+      "message": "owner test"
+     }
+    },
+    {
+     "call": "record_user_feedback",
+     "args": {
+      "user_id": null,
+      "client_id": "c-g",
+      "message": "guest idea",
+      "page_context": "rank"
+     }
+    },
+    {
+     "call": "create_inbox_message",
+     "args": {
+      "created_by_user_id": 1,
+      "category": "direct",
+      "title": "Re",
+      "body": "Thanks",
+      "target_user_id": 3,
+      "reply_to_feedback_id": 1
+     }
+    },
+    {
+     "call": "record_pricing_survey",
+     "args": {
+      "user_id": 3,
+      "client_id": "c-a",
+      "choice": "willing"
+     }
+    },
+    {
+     "call": "record_pricing_survey",
+     "args": {
+      "user_id": null,
+      "client_id": "c-g",
+      "choice": "not_willing"
+     }
+    },
+    {
+     "call": "record_pricing_survey",
+     "args": {
+      "user_id": 1,
+      "client_id": "c-admin",
+      "choice": "willing"
+     }
+    },
+    {
+     "call": "reserve_billing_order",
+     "args": {
+      "user_id": 3,
+      "tier": "pro",
+      "days": 7,
+      "amount": 1900,
+      "origin": "https://a"
+     },
+     "save": "o"
+    },
+    {
+     "call": "settle_billing_order",
+     "args": {
+      "order_id": {
+       "$var": "o",
+       "$key": "id"
+      },
+      "session_id": "cs",
+      "amount": 1900,
+      "payment_id": "pi"
+     }
+    },
+    {
+     "call": "reserve_billing_order",
+     "args": {
+      "user_id": 1,
+      "tier": "pro",
+      "days": 30,
+      "amount": 5900,
+      "origin": "https://a"
+     },
+     "save": "oa"
+    },
+    {
+     "call": "settle_billing_order",
+     "args": {
+      "order_id": {
+       "$var": "oa",
+       "$key": "id"
+      },
+      "session_id": "cs2",
+      "amount": 5900,
+      "payment_id": "pi2"
+     }
+    },
+    {
+     "call": "grant_pass",
+     "args": {
+      "user_id": 1,
+      "tier": "team_pro",
+      "days": 30
+     }
+    },
+    {
+     "call": "invite_team_member",
+     "args": {
+      "owner_id": 1,
+      "username": "tester"
+     }
+    },
+    {
+     "call": "respond_to_team_invite",
+     "args": {
+      "user_id": 2,
+      "owner_id": 1,
+      "accept": true
+     }
+    },
+    {
+     "call": "claim_free_pro_promo",
+     "args": {
+      "user_id": 4,
+      "expires_at": 1765086400
+     }
+    },
+    {
+     "call": "save_user_ranked_pool",
+     "args": {
+      "user_id": 3,
+      "position": "Mid",
+      "mode": "boost",
+      "lanes": {
+       "Mid": [
+        "Tulen"
+       ]
+      }
+     }
+    },
+    {
+     "call": "save_user_ranked_pool",
+     "args": {
+      "user_id": 4,
+      "position": "Mid",
+      "mode": "boost",
+      "lanes": {}
+     }
+    },
+    {
+     "call": "save_user_draft_state",
+     "args": {
+      "user_id": 3,
+      "payload": {
+       "stepIndex": 3,
+       "bluePicks": [
+        "Lu Bu"
+       ],
+       "seriesGames": [
+        {
+         "id": "g1",
+         "gameNumber": 1,
+         "timestamp": "2025-12-06T05:00:00Z",
+         "seriesName": "AAA vs BBB",
+         "blueTeamName": "AAA",
+         "redTeamName": "BBB",
+         "blueSideTeam": "A",
+         "blueBans": [],
+         "redBans": [],
+         "bluePicks": [
+          "Lu Bu"
+         ],
+         "redPicks": [
+          "Valhein"
+         ],
+         "blueWinRate": 50.0
+        },
+        {
+         "id": "g2",
+         "gameNumber": 2,
+         "timestamp": "2025-12-06T05:00:00Z",
+         "seriesName": "AAA vs BBB",
+         "blueTeamName": "AAA",
+         "redTeamName": "BBB",
+         "blueSideTeam": "A",
+         "blueBans": [],
+         "redBans": [],
+         "bluePicks": [
+          "Lu Bu"
+         ],
+         "redPicks": [
+          "Valhein"
+         ],
+         "blueWinRate": 50.0
+        }
+       ],
+       "updatedAt": 1765000000000
+      },
+      "updated_at": 1765000000000
+     }
+    },
+    {
+     "call": "save_user_practice_history",
+     "args": {
+      "user_id": 3,
+      "payload": {
+       "entries": [
+        {
+         "id": "e1",
+         "recordedAt": "2025-12-06T05:00:00Z"
+        }
+       ]
+      },
+      "updated_at": 1765000000000
+     }
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 3
+     }
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     }
+    },
+    {
+     "call": "upsert_oauth_user",
+     "args": {
+      "provider": "discord",
+      "provider_user_id": "d-77",
+      "email": "z@z.io",
+      "email_verified": true
+     }
+    },
+    {
+     "call": "get_admin_feedback",
+     "args": {
+      "limit": 300,
+      "admin_usernames": [
+       "Owner_Admin "
+      ]
+     }
+    },
+    {
+     "call": "get_admin_feedback",
+     "args": {
+      "limit": 0
+     }
+    },
+    {
+     "call": "get_admin_stats",
+     "args": {
+      "admin_usernames": [
+       "Owner_Admin "
+      ],
+      "test_usernames": [
+       "Tester"
+      ]
+     }
+    },
+    {
+     "call": "get_admin_stats",
+     "args": {}
+    },
+    {
+     "call": "get_admin_growth_report",
+     "args": {
+      "admin_usernames": [
+       "Owner_Admin "
+      ]
+     }
+    },
+    {
+     "call": "get_admin_users_report",
+     "args": {}
+    },
+    {
+     "clock": 1765176400.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-b",
+      "user_id": 4,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_page_visit",
+     "args": {
+      "client_id": "c-b",
+      "user_id": 4,
+      "page": "rank"
+     }
+    },
+    {
+     "call": "record_user_usage",
+     "args": {
+      "user_id": 4,
+      "rank_game_delta": 1
+     }
+    },
+    {
+     "call": "get_admin_growth_report",
+     "args": {
+      "admin_usernames": [
+       "Owner_Admin "
+      ],
+      "days": 5
+     }
+    },
+    {
+     "call": "get_admin_growth_report",
+     "args": {
+      "admin_usernames": [],
+      "days": 3
+     }
+    },
+    {
+     "call": "get_admin_stats",
+     "args": {
+      "admin_usernames": [
+       "Owner_Admin "
+      ],
+      "test_usernames": [
+       "tester"
+      ]
+     }
+    },
+    {
+     "call": "get_admin_users_report",
+     "args": {}
+    },
+    {
+     "clock": 1773640000.25
+    },
+    {
+     "call": "record_page_visit",
+     "args": {
+      "client_id": "c-z",
+      "user_id": null,
+      "page": "home"
+     }
+    },
+    {
+     "call": "get_admin_users_report",
+     "args": {}
+    }
+   ],
+   "results": [
+    {
+     "id": 1,
+     "username": "owner_admin",
+     "display_name": "owner_admin",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@owner_admin",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 2,
+     "username": "tester",
+     "display_name": "tester",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@tester",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 3,
+     "username": "alice",
+     "display_name": "alice",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@alice",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 4,
+     "username": "bob",
+     "display_name": "bob",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@bob",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    "2025-12-06",
+    "2025-12-01",
+    "2025-12-06",
+    "2025-12-06",
+    "2025-12-03",
+    "2025-12-06",
+    "2025-12-06",
+    "2025-12-06",
+    "2025-12-06",
+    "2025-12-06",
+    "2025-12-06",
+    "2025-12-06",
+    true,
+    false,
+    false,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+     "recorded": true,
+     "id": 1,
+     "created_at_th": "2025-12-06 12:46:40"
+    },
+    {
+     "recorded": true,
+     "id": 2,
+     "created_at_th": "2025-12-06 12:46:40"
+    },
+    {
+     "recorded": true,
+     "id": 3,
+     "created_at_th": "2025-12-06 12:46:40"
+    },
+    {
+     "id": 1,
+     "target_user_id": 3,
+     "target_username": "alice",
+     "reply_to_feedback_id": 1,
+     "category": "direct",
+     "title": "Re",
+     "body": "Thanks",
+     "created_at": "2025-12-06T05:46:40.250000+00:00"
+    },
+    null,
+    null,
+    null,
+    {
+     "id": "05060708090a0b0c0d0e0f1011121314",
+     "user_id": 3,
+     "tier": "pro",
+     "days": 7,
+     "amount": 1900,
+     "return_origin": "https://a",
+     "created_at": 1765000000,
+     "status": "pending",
+     "stripe_session_id": null,
+     "stripe_payment_id": null,
+     "paid_at": null
+    },
+    null,
+    {
+     "id": "060708090a0b0c0d0e0f101112131415",
+     "user_id": 1,
+     "tier": "pro",
+     "days": 30,
+     "amount": 5900,
+     "return_origin": "https://a",
+     "created_at": 1765000000,
+     "status": "pending",
+     "stripe_session_id": null,
+     "stripe_payment_id": null,
+     "paid_at": null
+    },
+    null,
+    null,
+    null,
+    null,
+    {
+     "tier": "pro",
+     "expires_at": 1765086400,
+     "is_owner": true,
+     "source": "promo_free"
+    },
+    {
+     "position": "Mid",
+     "mode": "boost",
+     "lanes": {
+      "DS_Lane": [],
+      "Jungle": [],
+      "Mid": [
+       "Tulen"
+      ],
+      "Dragon_Lane": [],
+      "Roam": []
+     },
+     "updated_at": 1765000000250
+    },
+    {
+     "position": "Mid",
+     "mode": "boost",
+     "lanes": {
+      "DS_Lane": [],
+      "Jungle": [],
+      "Mid": [],
+      "Dragon_Lane": [],
+      "Roam": []
+     },
+     "updated_at": 1765000000250
+    },
+    {
+     "stepIndex": 3,
+     "bluePicks": [
+      "Lu Bu"
+     ],
+     "seriesGames": [
+      {
+       "id": "g1",
+       "gameNumber": 1,
+       "timestamp": "2025-12-06T05:00:00Z",
+       "seriesName": "AAA vs BBB",
+       "blueTeamName": "AAA",
+       "redTeamName": "BBB",
+       "blueSideTeam": "A",
+       "blueBans": [],
+       "redBans": [],
+       "bluePicks": [
+        "Lu Bu"
+       ],
+       "redPicks": [
+        "Valhein"
+       ],
+       "blueWinRate": 50.0
+      },
+      {
+       "id": "g2",
+       "gameNumber": 2,
+       "timestamp": "2025-12-06T05:00:00Z",
+       "seriesName": "AAA vs BBB",
+       "blueTeamName": "AAA",
+       "redTeamName": "BBB",
+       "blueSideTeam": "A",
+       "blueBans": [],
+       "redBans": [],
+       "bluePicks": [
+        "Lu Bu"
+       ],
+       "redPicks": [
+        "Valhein"
+       ],
+       "blueWinRate": 50.0
+      }
+     ],
+     "updatedAt": 1765000000000
+    },
+    {
+     "entries": [
+      {
+       "id": "e1",
+       "recordedAt": "2025-12-06T05:00:00Z"
+      }
+     ],
+     "updatedAt": 1765000000000,
+     "deletedIds": [],
+     "clearedAt": 0
+    },
+    "BwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSY",
+    "CAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJic",
+    {
+     "id": 5,
+     "username": "discord_z",
+     "display_name": "discord_z",
+     "created_at": 1765000000,
+     "email": "z@z.io",
+     "auth_provider": "discord",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@discord_z",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "generated_at_th": "2025-12-06 12:46:40",
+     "total": 3,
+     "today": 2,
+     "member_total": 1,
+     "guest_total": 1,
+     "items": [
+      {
+       "id": 3,
+       "user_id": null,
+       "reply_count": 0,
+       "last_replied_at": null,
+       "message": "guest idea",
+       "is_guest": true,
+       "username": null,
+       "display_name": null,
+       "email": null,
+       "client_id": "c-g",
+       "page_context": "rank",
+       "created_at_th": "2025-12-06 12:46:40"
+      },
+      {
+       "id": 2,
+       "user_id": null,
+       "reply_count": 0,
+       "last_replied_at": null,
+       "message": "owner test",
+       "is_guest": true,
+       "username": null,
+       "display_name": null,
+       "email": null,
+       "client_id": "c-admin",
+       "page_context": null,
+       "created_at_th": "2025-12-06 12:46:40"
+      },
+      {
+       "id": 1,
+       "user_id": 3,
+       "reply_count": 1,
+       "last_replied_at": "2025-12-06T05:46:40.250000+00:00",
+       "message": "Great tool",
+       "is_guest": false,
+       "username": "alice",
+       "display_name": "alice",
+       "email": null,
+       "client_id": "c-a",
+       "page_context": null,
+       "created_at_th": "2025-12-06 12:46:40"
+      }
+     ]
+    },
+    {
+     "generated_at_th": "2025-12-06 12:46:40",
+     "total": 3,
+     "today": 3,
+     "member_total": 1,
+     "guest_total": 2,
+     "items": [
+      {
+       "id": 3,
+       "user_id": null,
+       "reply_count": 0,
+       "last_replied_at": null,
+       "message": "guest idea",
+       "is_guest": true,
+       "username": null,
+       "display_name": null,
+       "email": null,
+       "client_id": "c-g",
+       "page_context": "rank",
+       "created_at_th": "2025-12-06 12:46:40"
+      }
+     ]
+    },
+    {
+     "generated_at_th": "2025-12-06 12:46:40",
+     "users": {
+      "total": 3,
+      "new_today": 3,
+      "google": 0,
+      "discord": 1,
+      "password_only": 2,
+      "saved_draft_states": 1,
+      "active_sessions": 1,
+      "active_session_users": 1,
+      "signups_by_day": [
+       {
+        "date": "2025-12-06",
+        "count": 3
+       }
+      ]
+     },
+     "survey": {
+      "total": 2,
+      "willing_total": 1,
+      "willing_member": 1,
+      "willing_guest": 0,
+      "not_willing_total": 1,
+      "not_willing_member": 0,
+      "not_willing_guest": 1,
+      "willing_pct": 50.0,
+      "recent": [
+       {
+        "id": 2,
+        "choice": "not_willing",
+        "is_guest": true,
+        "username": null,
+        "display_name": null,
+        "email": null,
+        "updated_at_th": "2025-12-06 12:46:40"
+       },
+       {
+        "id": 1,
+        "choice": "willing",
+        "is_guest": false,
+        "username": "alice",
+        "display_name": "alice",
+        "email": null,
+        "updated_at_th": "2025-12-06 12:46:40"
+       }
+      ]
+     },
+     "feedback": {
+      "total": 2,
+      "today": 2
+     },
+     "billing": {
+      "active_total": 2,
+      "active_paid_users": 1,
+      "active_promo_users": 1,
+      "active_team_members": 0,
+      "active_manual_users": 0,
+      "active_paid_by_tier": {
+       "pro": 1,
+       "duo": 0,
+       "team_pro": 0
+      },
+      "active_by_tier": {
+       "pro": 2,
+       "duo": 0,
+       "team_pro": 0
+      },
+      "total_promo_claims": 1,
+      "total_paid_orders": 1,
+      "total_revenue_thb": 19.0,
+      "active_admin_passes": 1,
+      "admin_test_orders": 1,
+      "admin_test_revenue_thb": 59.0,
+      "active_passes": [
+       {
+        "user_id": 3,
+        "username": "alice",
+        "display_name": "alice",
+        "email": null,
+        "tier": "pro",
+        "source": "paid",
+        "is_admin": false,
+        "paid_orders": 1,
+        "paid_amount_thb": 19.0,
+        "expires_at": 1765604800,
+        "expires_at_th": "2025-12-13 12:46",
+        "days_left": 7,
+        "acquired_at": 1765000000,
+        "acquired_at_th": "2025-12-06 12:46",
+        "claimed_at_th": null,
+        "team_owner_username": null,
+        "team_tier": null
+       },
+       {
+        "user_id": 4,
+        "username": "bob",
+        "display_name": "bob",
+        "email": null,
+        "tier": "pro",
+        "source": "promo_free",
+        "is_admin": false,
+        "paid_orders": 0,
+        "paid_amount_thb": 0.0,
+        "expires_at": 1765086400,
+        "expires_at_th": "2025-12-07 12:46",
+        "days_left": 1,
+        "acquired_at": 1765000000,
+        "acquired_at_th": "2025-12-06 12:46",
+        "claimed_at_th": "2025-12-06 12:46",
+        "team_owner_username": null,
+        "team_tier": null
+       },
+       {
+        "user_id": 1,
+        "username": "owner_admin",
+        "display_name": "owner_admin",
+        "email": null,
+        "tier": "team_pro",
+        "source": "manual",
+        "is_admin": true,
+        "paid_orders": 1,
+        "paid_amount_thb": 59.0,
+        "expires_at": 1768456000,
+        "expires_at_th": "2026-01-15 12:46",
+        "days_left": 40,
+        "acquired_at": null,
+        "acquired_at_th": null,
+        "claimed_at_th": null,
+        "team_owner_username": null,
+        "team_tier": null
+       }
+      ],
+      "recent_orders": [
+       {
+        "id": "060708090a0b0c0d0e0f101112131415",
+        "username": "owner_admin",
+        "display_name": "owner_admin",
+        "tier": "pro",
+        "days": 30,
+        "amount_thb": 59.0,
+        "status": "paid",
+        "is_admin": true,
+        "created_at_th": "2025-12-06 12:46",
+        "paid_at_th": "2025-12-06 12:46"
+       },
+       {
+        "id": "05060708090a0b0c0d0e0f1011121314",
+        "username": "alice",
+        "display_name": "alice",
+        "tier": "pro",
+        "days": 7,
+        "amount_thb": 19.0,
+        "status": "paid",
+        "is_admin": false,
+        "created_at_th": "2025-12-06 12:46",
+        "paid_at_th": "2025-12-06 12:46"
+       }
+      ]
+     },
+     "retention": {
+      "today_dau": 4,
+      "today_new": 2,
+      "today_returning": 2,
+      "total_tracked_clients": 4,
+      "returning_clients": 2,
+      "returning_pct": 50.0,
+      "active_returning_7d": 2,
+      "active_returning_7d_pct": 50.0,
+      "active_repeat_3plus_7d": 0,
+      "active_returned_once_7d": 2,
+      "dormant_returning": 0,
+      "d1_eligible": 2,
+      "d1_retained": 2,
+      "d1_pct": 100.0,
+      "daily_breakdown": [
+       {
+        "date": "2025-12-06",
+        "new": 2,
+        "returning": 2,
+        "total": 4
+       },
+       {
+        "date": "2025-12-03",
+        "new": 1,
+        "returning": 0,
+        "total": 1
+       },
+       {
+        "date": "2025-12-01",
+        "new": 1,
+        "returning": 0,
+        "total": 1
+       }
+      ]
+     }
+    },
+    {
+     "generated_at_th": "2025-12-06 12:46:40",
+     "users": {
+      "total": 5,
+      "new_today": 5,
+      "google": 0,
+      "discord": 1,
+      "password_only": 4,
+      "saved_draft_states": 1,
+      "active_sessions": 2,
+      "active_session_users": 2,
+      "signups_by_day": [
+       {
+        "date": "2025-12-06",
+        "count": 5
+       }
+      ]
+     },
+     "survey": {
+      "total": 3,
+      "willing_total": 2,
+      "willing_member": 2,
+      "willing_guest": 0,
+      "not_willing_total": 1,
+      "not_willing_member": 0,
+      "not_willing_guest": 1,
+      "willing_pct": 66.7,
+      "recent": [
+       {
+        "id": 3,
+        "choice": "willing",
+        "is_guest": false,
+        "username": "owner_admin",
+        "display_name": "owner_admin",
+        "email": null,
+        "updated_at_th": "2025-12-06 12:46:40"
+       },
+       {
+        "id": 2,
+        "choice": "not_willing",
+        "is_guest": true,
+        "username": null,
+        "display_name": null,
+        "email": null,
+        "updated_at_th": "2025-12-06 12:46:40"
+       },
+       {
+        "id": 1,
+        "choice": "willing",
+        "is_guest": false,
+        "username": "alice",
+        "display_name": "alice",
+        "email": null,
+        "updated_at_th": "2025-12-06 12:46:40"
+       }
+      ]
+     },
+     "feedback": {
+      "total": 3,
+      "today": 3
+     },
+     "billing": {
+      "active_total": 4,
+      "active_paid_users": 1,
+      "active_promo_users": 1,
+      "active_team_members": 1,
+      "active_manual_users": 1,
+      "active_paid_by_tier": {
+       "pro": 1,
+       "duo": 0,
+       "team_pro": 0
+      },
+      "active_by_tier": {
+       "pro": 2,
+       "duo": 0,
+       "team_pro": 2
+      },
+      "total_promo_claims": 1,
+      "total_paid_orders": 2,
+      "total_revenue_thb": 78.0,
+      "active_admin_passes": 0,
+      "admin_test_orders": 0,
+      "admin_test_revenue_thb": 0.0,
+      "active_passes": [
+       {
+        "user_id": 3,
+        "username": "alice",
+        "display_name": "alice",
+        "email": null,
+        "tier": "pro",
+        "source": "paid",
+        "is_admin": false,
+        "paid_orders": 1,
+        "paid_amount_thb": 19.0,
+        "expires_at": 1765604800,
+        "expires_at_th": "2025-12-13 12:46",
+        "days_left": 7,
+        "acquired_at": 1765000000,
+        "acquired_at_th": "2025-12-06 12:46",
+        "claimed_at_th": null,
+        "team_owner_username": null,
+        "team_tier": null
+       },
+       {
+        "user_id": 2,
+        "username": "tester",
+        "display_name": "tester",
+        "email": null,
+        "tier": "team_pro",
+        "source": "team_member",
+        "is_admin": false,
+        "paid_orders": 0,
+        "paid_amount_thb": 0.0,
+        "expires_at": 1768456000,
+        "expires_at_th": "2026-01-15 12:46",
+        "days_left": 40,
+        "acquired_at": null,
+        "acquired_at_th": null,
+        "claimed_at_th": null,
+        "team_owner_username": "owner_admin",
+        "team_tier": "team_pro"
+       },
+       {
+        "user_id": 1,
+        "username": "owner_admin",
+        "display_name": "owner_admin",
+        "email": null,
+        "tier": "team_pro",
+        "source": "manual",
+        "is_admin": false,
+        "paid_orders": 1,
+        "paid_amount_thb": 59.0,
+        "expires_at": 1768456000,
+        "expires_at_th": "2026-01-15 12:46",
+        "days_left": 40,
+        "acquired_at": null,
+        "acquired_at_th": null,
+        "claimed_at_th": null,
+        "team_owner_username": null,
+        "team_tier": null
+       },
+       {
+        "user_id": 4,
+        "username": "bob",
+        "display_name": "bob",
+        "email": null,
+        "tier": "pro",
+        "source": "promo_free",
+        "is_admin": false,
+        "paid_orders": 0,
+        "paid_amount_thb": 0.0,
+        "expires_at": 1765086400,
+        "expires_at_th": "2025-12-07 12:46",
+        "days_left": 1,
+        "acquired_at": 1765000000,
+        "acquired_at_th": "2025-12-06 12:46",
+        "claimed_at_th": "2025-12-06 12:46",
+        "team_owner_username": null,
+        "team_tier": null
+       }
+      ],
+      "recent_orders": [
+       {
+        "id": "060708090a0b0c0d0e0f101112131415",
+        "username": "owner_admin",
+        "display_name": "owner_admin",
+        "tier": "pro",
+        "days": 30,
+        "amount_thb": 59.0,
+        "status": "paid",
+        "is_admin": false,
+        "created_at_th": "2025-12-06 12:46",
+        "paid_at_th": "2025-12-06 12:46"
+       },
+       {
+        "id": "05060708090a0b0c0d0e0f1011121314",
+        "username": "alice",
+        "display_name": "alice",
+        "tier": "pro",
+        "days": 7,
+        "amount_thb": 19.0,
+        "status": "paid",
+        "is_admin": false,
+        "created_at_th": "2025-12-06 12:46",
+        "paid_at_th": "2025-12-06 12:46"
+       }
+      ]
+     },
+     "retention": {
+      "today_dau": 5,
+      "today_new": 3,
+      "today_returning": 2,
+      "total_tracked_clients": 5,
+      "returning_clients": 2,
+      "returning_pct": 40.0,
+      "active_returning_7d": 2,
+      "active_returning_7d_pct": 40.0,
+      "active_repeat_3plus_7d": 0,
+      "active_returned_once_7d": 2,
+      "dormant_returning": 0,
+      "d1_eligible": 2,
+      "d1_retained": 2,
+      "d1_pct": 100.0,
+      "daily_breakdown": [
+       {
+        "date": "2025-12-06",
+        "new": 3,
+        "returning": 2,
+        "total": 5
+       },
+       {
+        "date": "2025-12-03",
+        "new": 1,
+        "returning": 0,
+        "total": 1
+       },
+       {
+        "date": "2025-12-01",
+        "new": 1,
+        "returning": 0,
+        "total": 1
+       }
+      ]
+     }
+    },
+    {
+     "generated_at_th": "2025-12-06 12:46:40",
+     "trend": [
+      {
+       "date": "2025-11-07",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-08",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-09",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-10",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-11",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-12",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-13",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-14",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-15",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-16",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-17",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-18",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-19",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-20",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-21",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-22",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-23",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-24",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-25",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-26",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-27",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-28",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-29",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-11-30",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-12-01",
+       "dau": 1,
+       "new_clients": 1,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-12-02",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-12-03",
+       "dau": 1,
+       "new_clients": 1,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-12-04",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-12-05",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-12-06",
+       "dau": 4,
+       "new_clients": 2,
+       "returning_clients": 2,
+       "signups": 4,
+       "sessions_started": 4,
+       "games_completed": 2,
+       "plans_views": 4,
+       "rank_opens": 2,
+       "rank_games": 1,
+       "orders_created": 1,
+       "orders_paid": 1,
+       "revenue_thb": 19.0
+      }
+     ],
+     "funnel": {
+      "window_days": 30,
+      "visitor_clients": 4,
+      "active_members": 1,
+      "checkout_users": 1,
+      "paid_users": 1,
+      "revenue_thb": 19.0,
+      "plans_views": 4,
+      "games_completed": 2
+     },
+     "promo_expired": {
+      "total": 0,
+      "returned_after_expiry": 0,
+      "active_7d": 0,
+      "converted_paid": 0,
+      "win_back_targets": 0,
+      "users": []
+     },
+     "ranked": {
+      "pool_users": 1,
+      "pool_users_updated_7d": 1,
+      "opens_7d": 2,
+      "opens_window": 2,
+      "hide_hero_7d": 0,
+      "games_7d": 1
+     },
+     "pages_7d": {
+      "tracked_since": "2025-12-06",
+      "pages": [
+       {
+        "page": "draft",
+        "clients": 2,
+        "members": 1
+       },
+       {
+        "page": "rank",
+        "clients": 1,
+        "members": 1
+       }
+      ]
+     }
+    },
+    {
+     "generated_at_th": "2025-12-06 12:46:40",
+     "total_users": 5,
+     "users": [
+      {
+       "id": 3,
+       "username": "alice",
+       "display_name": "alice",
+       "email": null,
+       "auth_provider": "password",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 1,
+       "first_visit": "2025-12-06",
+       "last_visit": "2025-12-06",
+       "saved_series_games": 2,
+       "draft_step_index": 3,
+       "last_draft_save_th": "2025-12-06 12:46:40",
+       "practice_games": 101,
+       "practice_weekly_used": 0,
+       "rank_games": 100,
+       "last_practice_save_th": "2025-12-06 12:46:40",
+       "predict_calls": 3,
+       "draft_save_calls": 1,
+       "active_sessions": 1,
+       "survey_choice": "willing",
+       "pass_tier": "pro",
+       "pass_source": "paid",
+       "pass_expires_at_th": "2025-12-13 12:46",
+       "pass_days_left": 7,
+       "pass_team_owner": null
+      },
+      {
+       "id": 1,
+       "username": "owner_admin",
+       "display_name": "owner_admin",
+       "email": null,
+       "auth_provider": "password",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 1,
+       "first_visit": "2025-12-06",
+       "last_visit": "2025-12-06",
+       "saved_series_games": 0,
+       "draft_step_index": 0,
+       "last_draft_save_th": null,
+       "practice_games": 0,
+       "practice_weekly_used": 0,
+       "rank_games": 0,
+       "last_practice_save_th": null,
+       "predict_calls": 0,
+       "draft_save_calls": 0,
+       "active_sessions": 1,
+       "survey_choice": "willing",
+       "pass_tier": "team_pro",
+       "pass_source": "manual",
+       "pass_expires_at_th": "2026-01-15 12:46",
+       "pass_days_left": 40,
+       "pass_team_owner": null
+      },
+      {
+       "id": 5,
+       "username": "discord_z",
+       "display_name": "discord_z",
+       "email": "z@z.io",
+       "auth_provider": "discord",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 0,
+       "first_visit": null,
+       "last_visit": null,
+       "saved_series_games": 0,
+       "draft_step_index": 0,
+       "last_draft_save_th": null,
+       "practice_games": 0,
+       "practice_weekly_used": 0,
+       "rank_games": 0,
+       "last_practice_save_th": null,
+       "predict_calls": 0,
+       "draft_save_calls": 0,
+       "active_sessions": 0,
+       "survey_choice": null,
+       "pass_tier": null,
+       "pass_source": null,
+       "pass_expires_at_th": null,
+       "pass_days_left": null,
+       "pass_team_owner": null
+      },
+      {
+       "id": 4,
+       "username": "bob",
+       "display_name": "bob",
+       "email": null,
+       "auth_provider": "password",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 0,
+       "first_visit": null,
+       "last_visit": null,
+       "saved_series_games": 0,
+       "draft_step_index": 0,
+       "last_draft_save_th": null,
+       "practice_games": 0,
+       "practice_weekly_used": 0,
+       "rank_games": 0,
+       "last_practice_save_th": null,
+       "predict_calls": 0,
+       "draft_save_calls": 0,
+       "active_sessions": 0,
+       "survey_choice": null,
+       "pass_tier": "pro",
+       "pass_source": "promo_free",
+       "pass_expires_at_th": "2025-12-07 12:46",
+       "pass_days_left": 1,
+       "pass_team_owner": null
+      },
+      {
+       "id": 2,
+       "username": "tester",
+       "display_name": "tester",
+       "email": null,
+       "auth_provider": "password",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 0,
+       "first_visit": null,
+       "last_visit": null,
+       "saved_series_games": 0,
+       "draft_step_index": 0,
+       "last_draft_save_th": null,
+       "practice_games": 0,
+       "practice_weekly_used": 0,
+       "rank_games": 0,
+       "last_practice_save_th": null,
+       "predict_calls": 0,
+       "draft_save_calls": 0,
+       "active_sessions": 0,
+       "survey_choice": null,
+       "pass_tier": "team_pro",
+       "pass_source": "team_member",
+       "pass_expires_at_th": "2026-01-15 12:46",
+       "pass_days_left": 40,
+       "pass_team_owner": "owner_admin"
+      }
+     ],
+     "top_guest_clients": [
+      {
+       "client_id": "c-g",
+       "active_days": 2,
+       "first_visit": "2025-12-03",
+       "last_visit": "2025-12-06",
+       "predict_calls": 0,
+       "device_type": null
+      },
+      {
+       "client_id": "guest-client-1",
+       "active_days": 1,
+       "first_visit": "2025-12-06",
+       "last_visit": "2025-12-06",
+       "predict_calls": 3,
+       "device_type": null
+      },
+      {
+       "client_id": "c-h",
+       "active_days": 1,
+       "first_visit": "2025-12-06",
+       "last_visit": "2025-12-06",
+       "predict_calls": 0,
+       "device_type": "desktop"
+      },
+      {
+       "client_id": "c-a",
+       "active_days": 1,
+       "first_visit": "2025-12-01",
+       "last_visit": "2025-12-01",
+       "predict_calls": 0,
+       "device_type": "mobile"
+      }
+     ]
+    },
+    "2025-12-08",
+    "2025-12-08",
+    null,
+    {
+     "generated_at_th": "2025-12-08 13:46:40",
+     "trend": [
+      {
+       "date": "2025-12-04",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-12-05",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-12-06",
+       "dau": 4,
+       "new_clients": 2,
+       "returning_clients": 2,
+       "signups": 4,
+       "sessions_started": 4,
+       "games_completed": 2,
+       "plans_views": 4,
+       "rank_opens": 2,
+       "rank_games": 1,
+       "orders_created": 1,
+       "orders_paid": 1,
+       "revenue_thb": 19.0
+      },
+      {
+       "date": "2025-12-07",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-12-08",
+       "dau": 1,
+       "new_clients": 1,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      }
+     ],
+     "funnel": {
+      "window_days": 5,
+      "visitor_clients": 5,
+      "active_members": 2,
+      "checkout_users": 1,
+      "paid_users": 1,
+      "revenue_thb": 19.0,
+      "plans_views": 4,
+      "games_completed": 2
+     },
+     "promo_expired": {
+      "total": 1,
+      "returned_after_expiry": 1,
+      "active_7d": 1,
+      "converted_paid": 0,
+      "win_back_targets": 1,
+      "users": [
+       {
+        "user_id": 4,
+        "username": "bob",
+        "display_name": "bob",
+        "claimed_at_th": "2025-12-06",
+        "expired_at_th": "2025-12-07",
+        "last_active_date": "2025-12-08",
+        "days_since_active": 0,
+        "returned_after_expiry": true,
+        "paid": false,
+        "has_active_pass": false
+       }
+      ]
+     },
+     "ranked": {
+      "pool_users": 1,
+      "pool_users_updated_7d": 1,
+      "opens_7d": 2,
+      "opens_window": 2,
+      "hide_hero_7d": 0,
+      "games_7d": 1
+     },
+     "pages_7d": {
+      "tracked_since": "2025-12-06",
+      "pages": [
+       {
+        "page": "draft",
+        "clients": 2,
+        "members": 1
+       },
+       {
+        "page": "rank",
+        "clients": 2,
+        "members": 2
+       }
+      ]
+     }
+    },
+    {
+     "generated_at_th": "2025-12-08 13:46:40",
+     "trend": [
+      {
+       "date": "2025-12-06",
+       "dau": 5,
+       "new_clients": 3,
+       "returning_clients": 2,
+       "signups": 5,
+       "sessions_started": 4,
+       "games_completed": 2,
+       "plans_views": 4,
+       "rank_opens": 2,
+       "rank_games": 1,
+       "orders_created": 2,
+       "orders_paid": 2,
+       "revenue_thb": 78.0
+      },
+      {
+       "date": "2025-12-07",
+       "dau": 0,
+       "new_clients": 0,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      },
+      {
+       "date": "2025-12-08",
+       "dau": 1,
+       "new_clients": 1,
+       "returning_clients": 0,
+       "signups": 0,
+       "sessions_started": 0,
+       "games_completed": 0,
+       "plans_views": 0,
+       "rank_opens": 0,
+       "rank_games": 0,
+       "orders_created": 0,
+       "orders_paid": 0,
+       "revenue_thb": 0.0
+      }
+     ],
+     "funnel": {
+      "window_days": 3,
+      "visitor_clients": 6,
+      "active_members": 3,
+      "checkout_users": 2,
+      "paid_users": 2,
+      "revenue_thb": 78.0,
+      "plans_views": 4,
+      "games_completed": 2
+     },
+     "promo_expired": {
+      "total": 1,
+      "returned_after_expiry": 1,
+      "active_7d": 1,
+      "converted_paid": 0,
+      "win_back_targets": 1,
+      "users": [
+       {
+        "user_id": 4,
+        "username": "bob",
+        "display_name": "bob",
+        "claimed_at_th": "2025-12-06",
+        "expired_at_th": "2025-12-07",
+        "last_active_date": "2025-12-08",
+        "days_since_active": 0,
+        "returned_after_expiry": true,
+        "paid": false,
+        "has_active_pass": false
+       }
+      ]
+     },
+     "ranked": {
+      "pool_users": 1,
+      "pool_users_updated_7d": 1,
+      "opens_7d": 2,
+      "opens_window": 2,
+      "hide_hero_7d": 0,
+      "games_7d": 1
+     },
+     "pages_7d": {
+      "tracked_since": "2025-12-06",
+      "pages": [
+       {
+        "page": "rank",
+        "clients": 3,
+        "members": 3
+       },
+       {
+        "page": "draft",
+        "clients": 2,
+        "members": 1
+       }
+      ]
+     }
+    },
+    {
+     "generated_at_th": "2025-12-08 13:46:40",
+     "users": {
+      "total": 3,
+      "new_today": 0,
+      "google": 0,
+      "discord": 1,
+      "password_only": 2,
+      "saved_draft_states": 1,
+      "active_sessions": 1,
+      "active_session_users": 1,
+      "signups_by_day": [
+       {
+        "date": "2025-12-06",
+        "count": 3
+       }
+      ]
+     },
+     "survey": {
+      "total": 2,
+      "willing_total": 1,
+      "willing_member": 1,
+      "willing_guest": 0,
+      "not_willing_total": 1,
+      "not_willing_member": 0,
+      "not_willing_guest": 1,
+      "willing_pct": 50.0,
+      "recent": [
+       {
+        "id": 2,
+        "choice": "not_willing",
+        "is_guest": true,
+        "username": null,
+        "display_name": null,
+        "email": null,
+        "updated_at_th": "2025-12-06 12:46:40"
+       },
+       {
+        "id": 1,
+        "choice": "willing",
+        "is_guest": false,
+        "username": "alice",
+        "display_name": "alice",
+        "email": null,
+        "updated_at_th": "2025-12-06 12:46:40"
+       }
+      ]
+     },
+     "feedback": {
+      "total": 2,
+      "today": 0
+     },
+     "billing": {
+      "active_total": 1,
+      "active_paid_users": 1,
+      "active_promo_users": 0,
+      "active_team_members": 0,
+      "active_manual_users": 0,
+      "active_paid_by_tier": {
+       "pro": 1,
+       "duo": 0,
+       "team_pro": 0
+      },
+      "active_by_tier": {
+       "pro": 1,
+       "duo": 0,
+       "team_pro": 0
+      },
+      "total_promo_claims": 1,
+      "total_paid_orders": 1,
+      "total_revenue_thb": 19.0,
+      "active_admin_passes": 1,
+      "admin_test_orders": 1,
+      "admin_test_revenue_thb": 59.0,
+      "active_passes": [
+       {
+        "user_id": 3,
+        "username": "alice",
+        "display_name": "alice",
+        "email": null,
+        "tier": "pro",
+        "source": "paid",
+        "is_admin": false,
+        "paid_orders": 1,
+        "paid_amount_thb": 19.0,
+        "expires_at": 1765604800,
+        "expires_at_th": "2025-12-13 12:46",
+        "days_left": 5,
+        "acquired_at": 1765000000,
+        "acquired_at_th": "2025-12-06 12:46",
+        "claimed_at_th": null,
+        "team_owner_username": null,
+        "team_tier": null
+       },
+       {
+        "user_id": 1,
+        "username": "owner_admin",
+        "display_name": "owner_admin",
+        "email": null,
+        "tier": "team_pro",
+        "source": "manual",
+        "is_admin": true,
+        "paid_orders": 1,
+        "paid_amount_thb": 59.0,
+        "expires_at": 1768456000,
+        "expires_at_th": "2026-01-15 12:46",
+        "days_left": 38,
+        "acquired_at": null,
+        "acquired_at_th": null,
+        "claimed_at_th": null,
+        "team_owner_username": null,
+        "team_tier": null
+       }
+      ],
+      "recent_orders": [
+       {
+        "id": "060708090a0b0c0d0e0f101112131415",
+        "username": "owner_admin",
+        "display_name": "owner_admin",
+        "tier": "pro",
+        "days": 30,
+        "amount_thb": 59.0,
+        "status": "paid",
+        "is_admin": true,
+        "created_at_th": "2025-12-06 12:46",
+        "paid_at_th": "2025-12-06 12:46"
+       },
+       {
+        "id": "05060708090a0b0c0d0e0f1011121314",
+        "username": "alice",
+        "display_name": "alice",
+        "tier": "pro",
+        "days": 7,
+        "amount_thb": 19.0,
+        "status": "paid",
+        "is_admin": false,
+        "created_at_th": "2025-12-06 12:46",
+        "paid_at_th": "2025-12-06 12:46"
+       }
+      ]
+     },
+     "retention": {
+      "today_dau": 1,
+      "today_new": 1,
+      "today_returning": 0,
+      "total_tracked_clients": 5,
+      "returning_clients": 2,
+      "returning_pct": 40.0,
+      "active_returning_7d": 2,
+      "active_returning_7d_pct": 40.0,
+      "active_repeat_3plus_7d": 0,
+      "active_returned_once_7d": 2,
+      "dormant_returning": 0,
+      "d1_eligible": 4,
+      "d1_retained": 2,
+      "d1_pct": 50.0,
+      "daily_breakdown": [
+       {
+        "date": "2025-12-08",
+        "new": 1,
+        "returning": 0,
+        "total": 1
+       },
+       {
+        "date": "2025-12-06",
+        "new": 2,
+        "returning": 2,
+        "total": 4
+       },
+       {
+        "date": "2025-12-03",
+        "new": 1,
+        "returning": 0,
+        "total": 1
+       },
+       {
+        "date": "2025-12-01",
+        "new": 1,
+        "returning": 0,
+        "total": 1
+       }
+      ]
+     }
+    },
+    {
+     "generated_at_th": "2025-12-08 13:46:40",
+     "total_users": 5,
+     "users": [
+      {
+       "id": 3,
+       "username": "alice",
+       "display_name": "alice",
+       "email": null,
+       "auth_provider": "password",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 1,
+       "first_visit": "2025-12-06",
+       "last_visit": "2025-12-06",
+       "saved_series_games": 2,
+       "draft_step_index": 3,
+       "last_draft_save_th": "2025-12-06 12:46:40",
+       "practice_games": 101,
+       "practice_weekly_used": 0,
+       "rank_games": 100,
+       "last_practice_save_th": "2025-12-06 12:46:40",
+       "predict_calls": 3,
+       "draft_save_calls": 1,
+       "active_sessions": 1,
+       "survey_choice": "willing",
+       "pass_tier": "pro",
+       "pass_source": "paid",
+       "pass_expires_at_th": "2025-12-13 12:46",
+       "pass_days_left": 5,
+       "pass_team_owner": null
+      },
+      {
+       "id": 4,
+       "username": "bob",
+       "display_name": "bob",
+       "email": null,
+       "auth_provider": "password",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 1,
+       "first_visit": "2025-12-08",
+       "last_visit": "2025-12-08",
+       "saved_series_games": 0,
+       "draft_step_index": 0,
+       "last_draft_save_th": null,
+       "practice_games": 0,
+       "practice_weekly_used": 0,
+       "rank_games": 1,
+       "last_practice_save_th": null,
+       "predict_calls": 0,
+       "draft_save_calls": 0,
+       "active_sessions": 0,
+       "survey_choice": null,
+       "pass_tier": null,
+       "pass_source": null,
+       "pass_expires_at_th": null,
+       "pass_days_left": null,
+       "pass_team_owner": null
+      },
+      {
+       "id": 1,
+       "username": "owner_admin",
+       "display_name": "owner_admin",
+       "email": null,
+       "auth_provider": "password",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 1,
+       "first_visit": "2025-12-06",
+       "last_visit": "2025-12-06",
+       "saved_series_games": 0,
+       "draft_step_index": 0,
+       "last_draft_save_th": null,
+       "practice_games": 0,
+       "practice_weekly_used": 0,
+       "rank_games": 0,
+       "last_practice_save_th": null,
+       "predict_calls": 0,
+       "draft_save_calls": 0,
+       "active_sessions": 1,
+       "survey_choice": "willing",
+       "pass_tier": "team_pro",
+       "pass_source": "manual",
+       "pass_expires_at_th": "2026-01-15 12:46",
+       "pass_days_left": 38,
+       "pass_team_owner": null
+      },
+      {
+       "id": 5,
+       "username": "discord_z",
+       "display_name": "discord_z",
+       "email": "z@z.io",
+       "auth_provider": "discord",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 0,
+       "first_visit": null,
+       "last_visit": null,
+       "saved_series_games": 0,
+       "draft_step_index": 0,
+       "last_draft_save_th": null,
+       "practice_games": 0,
+       "practice_weekly_used": 0,
+       "rank_games": 0,
+       "last_practice_save_th": null,
+       "predict_calls": 0,
+       "draft_save_calls": 0,
+       "active_sessions": 0,
+       "survey_choice": null,
+       "pass_tier": null,
+       "pass_source": null,
+       "pass_expires_at_th": null,
+       "pass_days_left": null,
+       "pass_team_owner": null
+      },
+      {
+       "id": 2,
+       "username": "tester",
+       "display_name": "tester",
+       "email": null,
+       "auth_provider": "password",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 0,
+       "first_visit": null,
+       "last_visit": null,
+       "saved_series_games": 0,
+       "draft_step_index": 0,
+       "last_draft_save_th": null,
+       "practice_games": 0,
+       "practice_weekly_used": 0,
+       "rank_games": 0,
+       "last_practice_save_th": null,
+       "predict_calls": 0,
+       "draft_save_calls": 0,
+       "active_sessions": 0,
+       "survey_choice": null,
+       "pass_tier": "team_pro",
+       "pass_source": "team_member",
+       "pass_expires_at_th": "2026-01-15 12:46",
+       "pass_days_left": 38,
+       "pass_team_owner": "owner_admin"
+      }
+     ],
+     "top_guest_clients": [
+      {
+       "client_id": "c-g",
+       "active_days": 2,
+       "first_visit": "2025-12-03",
+       "last_visit": "2025-12-06",
+       "predict_calls": 0,
+       "device_type": null
+      },
+      {
+       "client_id": "guest-client-1",
+       "active_days": 1,
+       "first_visit": "2025-12-06",
+       "last_visit": "2025-12-06",
+       "predict_calls": 3,
+       "device_type": null
+      },
+      {
+       "client_id": "c-h",
+       "active_days": 1,
+       "first_visit": "2025-12-06",
+       "last_visit": "2025-12-06",
+       "predict_calls": 0,
+       "device_type": "desktop"
+      },
+      {
+       "client_id": "c-a",
+       "active_days": 1,
+       "first_visit": "2025-12-01",
+       "last_visit": "2025-12-01",
+       "predict_calls": 0,
+       "device_type": "mobile"
+      }
+     ]
+    },
+    "2026-03-16",
+    {
+     "generated_at_th": "2026-03-16 12:46:40",
+     "total_users": 5,
+     "users": [
+      {
+       "id": 3,
+       "username": "alice",
+       "display_name": "alice",
+       "email": null,
+       "auth_provider": "password",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 1,
+       "first_visit": "2025-12-06",
+       "last_visit": "2025-12-06",
+       "saved_series_games": 2,
+       "draft_step_index": 3,
+       "last_draft_save_th": "2025-12-06 12:46:40",
+       "practice_games": 101,
+       "practice_weekly_used": 0,
+       "rank_games": 100,
+       "last_practice_save_th": "2025-12-06 12:46:40",
+       "predict_calls": 3,
+       "draft_save_calls": 1,
+       "active_sessions": 0,
+       "survey_choice": "willing",
+       "pass_tier": null,
+       "pass_source": null,
+       "pass_expires_at_th": null,
+       "pass_days_left": null,
+       "pass_team_owner": null
+      },
+      {
+       "id": 4,
+       "username": "bob",
+       "display_name": "bob",
+       "email": null,
+       "auth_provider": "password",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 1,
+       "first_visit": "2025-12-08",
+       "last_visit": "2025-12-08",
+       "saved_series_games": 0,
+       "draft_step_index": 0,
+       "last_draft_save_th": null,
+       "practice_games": 0,
+       "practice_weekly_used": 0,
+       "rank_games": 1,
+       "last_practice_save_th": null,
+       "predict_calls": 0,
+       "draft_save_calls": 0,
+       "active_sessions": 0,
+       "survey_choice": null,
+       "pass_tier": null,
+       "pass_source": null,
+       "pass_expires_at_th": null,
+       "pass_days_left": null,
+       "pass_team_owner": null
+      },
+      {
+       "id": 1,
+       "username": "owner_admin",
+       "display_name": "owner_admin",
+       "email": null,
+       "auth_provider": "password",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 1,
+       "first_visit": "2025-12-06",
+       "last_visit": "2025-12-06",
+       "saved_series_games": 0,
+       "draft_step_index": 0,
+       "last_draft_save_th": null,
+       "practice_games": 0,
+       "practice_weekly_used": 0,
+       "rank_games": 0,
+       "last_practice_save_th": null,
+       "predict_calls": 0,
+       "draft_save_calls": 0,
+       "active_sessions": 0,
+       "survey_choice": "willing",
+       "pass_tier": null,
+       "pass_source": null,
+       "pass_expires_at_th": null,
+       "pass_days_left": null,
+       "pass_team_owner": null
+      },
+      {
+       "id": 5,
+       "username": "discord_z",
+       "display_name": "discord_z",
+       "email": "z@z.io",
+       "auth_provider": "discord",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 0,
+       "first_visit": null,
+       "last_visit": null,
+       "saved_series_games": 0,
+       "draft_step_index": 0,
+       "last_draft_save_th": null,
+       "practice_games": 0,
+       "practice_weekly_used": 0,
+       "rank_games": 0,
+       "last_practice_save_th": null,
+       "predict_calls": 0,
+       "draft_save_calls": 0,
+       "active_sessions": 0,
+       "survey_choice": null,
+       "pass_tier": null,
+       "pass_source": null,
+       "pass_expires_at_th": null,
+       "pass_days_left": null,
+       "pass_team_owner": null
+      },
+      {
+       "id": 2,
+       "username": "tester",
+       "display_name": "tester",
+       "email": null,
+       "auth_provider": "password",
+       "created_at_th": "2025-12-06 12:46:40",
+       "active_days": 0,
+       "first_visit": null,
+       "last_visit": null,
+       "saved_series_games": 0,
+       "draft_step_index": 0,
+       "last_draft_save_th": null,
+       "practice_games": 0,
+       "practice_weekly_used": 0,
+       "rank_games": 0,
+       "last_practice_save_th": null,
+       "predict_calls": 0,
+       "draft_save_calls": 0,
+       "active_sessions": 0,
+       "survey_choice": null,
+       "pass_tier": null,
+       "pass_source": null,
+       "pass_expires_at_th": null,
+       "pass_days_left": null,
+       "pass_team_owner": null
+      }
+     ],
+     "top_guest_clients": [
+      {
+       "client_id": "c-g",
+       "active_days": 2,
+       "first_visit": "2025-12-03",
+       "last_visit": "2025-12-06",
+       "predict_calls": 0,
+       "device_type": null
+      },
+      {
+       "client_id": "guest-client-1",
+       "active_days": 1,
+       "first_visit": "2025-12-06",
+       "last_visit": "2025-12-06",
+       "predict_calls": 3,
+       "device_type": null
+      },
+      {
+       "client_id": "c-h",
+       "active_days": 1,
+       "first_visit": "2025-12-06",
+       "last_visit": "2025-12-06",
+       "predict_calls": 0,
+       "device_type": "desktop"
+      },
+      {
+       "client_id": "c-a",
+       "active_days": 1,
+       "first_visit": "2025-12-01",
+       "last_visit": "2025-12-01",
+       "predict_calls": 0,
+       "device_type": "mobile"
+      }
+     ]
+    }
+   ],
+   "dump": {
+    "master": [
+     {
+      "type": "index",
+      "name": "idx_auth_sessions_expires",
+      "tbl_name": "auth_sessions",
+      "sql": "CREATE INDEX idx_auth_sessions_expires\n                        ON auth_sessions(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_auth_sessions_user_created",
+      "tbl_name": "auth_sessions",
+      "sql": "CREATE INDEX idx_auth_sessions_user_created\n                        ON auth_sessions(user_id, created_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_created",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE INDEX idx_billing_orders_created ON billing_orders(created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_pending",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE UNIQUE INDEX idx_billing_orders_pending ON billing_orders(user_id) WHERE status = 'pending'"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_user_created",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE INDEX idx_billing_orders_user_created ON billing_orders(user_id, created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_user_status",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE INDEX idx_billing_orders_user_status ON billing_orders(user_id, status)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_passes_expires_at",
+      "tbl_name": "billing_passes",
+      "sql": "CREATE INDEX idx_billing_passes_expires_at ON billing_passes(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_coach_brief_cache_reserved_at",
+      "tbl_name": "coach_brief_cache",
+      "sql": "CREATE INDEX idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_daily_visits_date",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE INDEX idx_daily_visits_date\n                        ON daily_visits(visit_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_daily_visits_first_seen",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE INDEX idx_daily_visits_first_seen\n                        ON daily_visits(first_seen_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_daily_visits_user_date",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE INDEX idx_daily_visits_user_date ON daily_visits(user_id, visit_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_deleted_games_deleted",
+      "tbl_name": "deleted_games",
+      "sql": "CREATE INDEX idx_deleted_games_deleted ON deleted_games(deleted_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_deleted_games_user",
+      "tbl_name": "deleted_games",
+      "sql": "CREATE INDEX idx_deleted_games_user ON deleted_games(user_id, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_hero_pools_owner_sort",
+      "tbl_name": "hero_pools",
+      "sql": "CREATE INDEX idx_hero_pools_owner_sort ON hero_pools(owner_id, scope, tier, updated_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_history_events_created",
+      "tbl_name": "history_events",
+      "sql": "CREATE INDEX idx_history_events_created ON history_events(created_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_history_events_user",
+      "tbl_name": "history_events",
+      "sql": "CREATE INDEX idx_history_events_user ON history_events(user_id, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_dedupe",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE UNIQUE INDEX idx_inbox_dedupe\n                    ON inbox_messages(target_user_id, dedupe_key) WHERE dedupe_key IS NOT NULL\n                    "
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_feedback_reply",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE INDEX idx_inbox_feedback_reply\n                        ON inbox_messages(reply_to_feedback_id, created_at DESC)\n                        WHERE reply_to_feedback_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_reads_message",
+      "tbl_name": "inbox_reads",
+      "sql": "CREATE INDEX idx_inbox_reads_message ON inbox_reads(message_id)"
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_target_created",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE INDEX idx_inbox_target_created\n                        ON inbox_messages(target_user_id, created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_page_visits_daily_date",
+      "tbl_name": "page_visits_daily",
+      "sql": "CREATE INDEX idx_page_visits_daily_date\n                        ON page_visits_daily(visit_date, page)"
+     },
+     {
+      "type": "index",
+      "name": "idx_pricing_survey_client",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE UNIQUE INDEX idx_pricing_survey_client\n                        ON pricing_survey_responses(client_id) WHERE client_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_pricing_survey_updated",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE INDEX idx_pricing_survey_updated ON pricing_survey_responses(updated_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_pricing_survey_user",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE UNIQUE INDEX idx_pricing_survey_user\n                        ON pricing_survey_responses(user_id) WHERE user_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_site_events_daily_key",
+      "tbl_name": "site_events_daily",
+      "sql": "CREATE INDEX idx_site_events_daily_key\n                        ON site_events_daily(metric_key, event_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_history_owner",
+      "tbl_name": "team_history",
+      "sql": "CREATE INDEX idx_team_history_owner ON team_history(owner_id, tier, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_invites_owner_tier_exp",
+      "tbl_name": "team_invites",
+      "sql": "CREATE INDEX idx_team_invites_owner_tier_exp ON team_invites(owner_id, tier, expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_invites_user",
+      "tbl_name": "team_invites",
+      "sql": "CREATE INDEX idx_team_invites_user ON team_invites(user_id)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_members_owner",
+      "tbl_name": "team_memberships",
+      "sql": "CREATE INDEX idx_team_members_owner ON team_memberships(owner_id, tier)"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_feedback_created",
+      "tbl_name": "user_feedback",
+      "sql": "CREATE INDEX idx_user_feedback_created\n                        ON user_feedback(created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_feedback_user",
+      "tbl_name": "user_feedback",
+      "sql": "CREATE INDEX idx_user_feedback_user\n                        ON user_feedback(user_id, created_at DESC) WHERE user_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_oauth_user",
+      "tbl_name": "user_oauth_accounts",
+      "sql": "CREATE INDEX idx_user_oauth_user\n                        ON user_oauth_accounts(user_id, created_at DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_usage_daily_date",
+      "tbl_name": "user_usage_daily",
+      "sql": "CREATE INDEX idx_user_usage_daily_date\n                        ON user_usage_daily(usage_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_users_created_at",
+      "tbl_name": "users",
+      "sql": "CREATE INDEX idx_users_created_at ON users(created_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_users_email",
+      "tbl_name": "users",
+      "sql": "CREATE INDEX idx_users_email ON users(email) WHERE email IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_users_google_sub",
+      "tbl_name": "users",
+      "sql": "CREATE UNIQUE INDEX idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_auth_sessions_1",
+      "tbl_name": "auth_sessions",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_billing_orders_1",
+      "tbl_name": "billing_orders",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_billing_orders_2",
+      "tbl_name": "billing_orders",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_billing_orders_3",
+      "tbl_name": "billing_orders",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_coach_brief_cache_1",
+      "tbl_name": "coach_brief_cache",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_coach_brief_global_daily_1",
+      "tbl_name": "coach_brief_global_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_coach_brief_usage_daily_1",
+      "tbl_name": "coach_brief_usage_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_daily_visits_1",
+      "tbl_name": "daily_visits",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_hero_pools_1",
+      "tbl_name": "hero_pools",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_inbox_reads_1",
+      "tbl_name": "inbox_reads",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_page_visits_daily_1",
+      "tbl_name": "page_visits_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_promo_claims_1",
+      "tbl_name": "promo_claims",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_site_events_daily_1",
+      "tbl_name": "site_events_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_team_history_1",
+      "tbl_name": "team_history",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_team_invites_1",
+      "tbl_name": "team_invites",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_user_oauth_accounts_1",
+      "tbl_name": "user_oauth_accounts",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_user_usage_daily_1",
+      "tbl_name": "user_usage_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_users_1",
+      "tbl_name": "users",
+      "sql": null
+     },
+     {
+      "type": "table",
+      "name": "auth_sessions",
+      "tbl_name": "auth_sessions",
+      "sql": "CREATE TABLE auth_sessions (\n                        token_hash TEXT PRIMARY KEY,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        created_at INTEGER NOT NULL,\n                        expires_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "billing_orders",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+     },
+     {
+      "type": "table",
+      "name": "billing_passes",
+      "tbl_name": "billing_passes",
+      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+     },
+     {
+      "type": "table",
+      "name": "coach_brief_cache",
+      "tbl_name": "coach_brief_cache",
+      "sql": "CREATE TABLE coach_brief_cache (\n                        cache_key TEXT PRIMARY KEY,\n                        brief_json TEXT,\n                        reserved_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "coach_brief_global_daily",
+      "tbl_name": "coach_brief_global_daily",
+      "sql": "CREATE TABLE coach_brief_global_daily (\n                        day_utc TEXT PRIMARY KEY,\n                        calls INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "coach_brief_usage_daily",
+      "tbl_name": "coach_brief_usage_daily",
+      "sql": "CREATE TABLE coach_brief_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        day_utc TEXT NOT NULL,\n                        calls INTEGER NOT NULL,\n                        last_requested_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, day_utc)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "daily_visits",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE TABLE daily_visits (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        first_seen_date TEXT NOT NULL,\n                        created_at INTEGER NOT NULL, predict_count INTEGER NOT NULL DEFAULT 0, device_type TEXT,\n                        PRIMARY KEY (client_id, visit_date)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "deleted_games",
+      "tbl_name": "deleted_games",
+      "sql": "CREATE TABLE deleted_games (\n                id INTEGER PRIMARY KEY,\n                deleted_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                tier TEXT,\n                author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                source_id TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_json TEXT NOT NULL,\n                restored_at INTEGER\n            )"
+     },
+     {
+      "type": "table",
+      "name": "hero_pools",
+      "tbl_name": "hero_pools",
+      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "history_events",
+      "tbl_name": "history_events",
+      "sql": "CREATE TABLE history_events (\n                id INTEGER PRIMARY KEY,\n                created_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                action TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_count INTEGER NOT NULL,\n                games_before INTEGER,\n                games_after INTEGER,\n                games_json TEXT NOT NULL,\n                client_build TEXT,\n                device TEXT\n            )"
+     },
+     {
+      "type": "table",
+      "name": "inbox_messages",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE TABLE inbox_messages (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        target_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,\n                        reply_to_feedback_id INTEGER REFERENCES user_feedback(id) ON DELETE SET NULL,\n                        category TEXT NOT NULL DEFAULT 'update'\n                            CHECK (category IN ('update', 'direct', 'billing', 'promo')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        title_th TEXT,\n                        body_th TEXT,\n                        dedupe_key TEXT,\n                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        created_at TEXT NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "inbox_reads",
+      "tbl_name": "inbox_reads",
+      "sql": "CREATE TABLE inbox_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, message_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "page_visits_daily",
+      "tbl_name": "page_visits_daily",
+      "sql": "CREATE TABLE page_visits_daily (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        page TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        user_key INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (client_id, visit_date, page, user_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "pricing_survey_responses",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "promo_claims",
+      "tbl_name": "promo_claims",
+      "sql": "CREATE TABLE promo_claims (\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                PRIMARY KEY (user_id, promo_key)\n            )"
+     },
+     {
+      "type": "table",
+      "name": "site_events_daily",
+      "tbl_name": "site_events_daily",
+      "sql": "CREATE TABLE site_events_daily (\n                        event_date TEXT NOT NULL,\n                        metric_key TEXT NOT NULL,\n                        count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (event_date, metric_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "sqlite_sequence",
+      "tbl_name": "sqlite_sequence",
+      "sql": "CREATE TABLE sqlite_sequence(name,seq)"
+     },
+     {
+      "type": "table",
+      "name": "team_history",
+      "tbl_name": "team_history",
+      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "team_invites",
+      "tbl_name": "team_invites",
+      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "team_memberships",
+      "tbl_name": "team_memberships",
+      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        CHECK(user_id <> owner_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_combat_builds",
+      "tbl_name": "user_combat_builds",
+      "sql": "CREATE TABLE user_combat_builds (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_draft_states",
+      "tbl_name": "user_draft_states",
+      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_feedback",
+      "tbl_name": "user_feedback",
+      "sql": "CREATE TABLE user_feedback (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        message TEXT NOT NULL,\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        page_context TEXT,\n                        created_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_oauth_accounts",
+      "tbl_name": "user_oauth_accounts",
+      "sql": "CREATE TABLE user_oauth_accounts (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        provider TEXT NOT NULL,\n                        provider_user_id TEXT NOT NULL,\n                        email TEXT,\n                        created_at INTEGER NOT NULL,\n                        UNIQUE(provider, provider_user_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_practice_histories",
+      "tbl_name": "user_practice_histories",
+      "sql": "CREATE TABLE user_practice_histories (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_ranked_pools",
+      "tbl_name": "user_ranked_pools",
+      "sql": "CREATE TABLE user_ranked_pools (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        position TEXT NOT NULL DEFAULT 'DS_Lane',\n                        mode TEXT NOT NULL DEFAULT 'boost',\n                        lanes_json TEXT NOT NULL DEFAULT '{}',\n                        updated_at INTEGER NOT NULL DEFAULT 0\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_tier_lists",
+      "tbl_name": "user_tier_lists",
+      "sql": "CREATE TABLE user_tier_lists (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_usage_daily",
+      "tbl_name": "user_usage_daily",
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "users",
+      "tbl_name": "users",
+      "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0\n                    )"
+     }
+    ],
+    "tables": {
+     "auth_sessions": [
+      {
+       "token_hash": "4a3823dd1b2833570546fcd346525b01409e90b4d56d4dd58b444e5e5333e321",
+       "user_id": 3,
+       "created_at": 1765000000,
+       "expires_at": 1767592000
+      },
+      {
+       "token_hash": "cdc70b1db2b0b1b983705de0030a928a1c1e5cf15845da378dc6aad7040eb4a7",
+       "user_id": 1,
+       "created_at": 1765000000,
+       "expires_at": 1767592000
+      }
+     ],
+     "billing_orders": [
+      {
+       "id": "05060708090a0b0c0d0e0f1011121314",
+       "user_id": 3,
+       "tier": "pro",
+       "days": 7,
+       "amount": 1900,
+       "return_origin": "https://a",
+       "created_at": 1765000000,
+       "status": "paid",
+       "stripe_session_id": "cs",
+       "stripe_payment_id": "pi",
+       "paid_at": 1765000000
+      },
+      {
+       "id": "060708090a0b0c0d0e0f101112131415",
+       "user_id": 1,
+       "tier": "pro",
+       "days": 30,
+       "amount": 5900,
+       "return_origin": "https://a",
+       "created_at": 1765000000,
+       "status": "paid",
+       "stripe_session_id": "cs2",
+       "stripe_payment_id": "pi2",
+       "paid_at": 1765000000
+      }
+     ],
+     "billing_passes": [
+      {
+       "user_id": 1,
+       "tier": "team_pro",
+       "expires_at": 1768456000,
+       "paid_until": null
+      },
+      {
+       "user_id": 3,
+       "tier": "pro",
+       "expires_at": 1765604800,
+       "paid_until": 1765604800
+      },
+      {
+       "user_id": 4,
+       "tier": "pro",
+       "expires_at": 1765086400,
+       "paid_until": null
+      }
+     ],
+     "coach_brief_cache": [],
+     "coach_brief_global_daily": [],
+     "coach_brief_usage_daily": [],
+     "daily_visits": [
+      {
+       "client_id": "c-admin",
+       "visit_date": "2025-12-06",
+       "user_id": 1,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765000000,
+       "predict_count": 0,
+       "device_type": "desktop"
+      },
+      {
+       "client_id": "c-a",
+       "visit_date": "2025-12-01",
+       "user_id": null,
+       "first_seen_date": "2025-12-01",
+       "created_at": 1765000000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-a",
+       "visit_date": "2025-12-06",
+       "user_id": 3,
+       "first_seen_date": "2025-12-01",
+       "created_at": 1765000000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g",
+       "visit_date": "2025-12-03",
+       "user_id": null,
+       "first_seen_date": "2025-12-03",
+       "created_at": 1765000000,
+       "predict_count": 0,
+       "device_type": null
+      },
+      {
+       "client_id": "c-g",
+       "visit_date": "2025-12-06",
+       "user_id": null,
+       "first_seen_date": "2025-12-03",
+       "created_at": 1765000000,
+       "predict_count": 0,
+       "device_type": null
+      },
+      {
+       "client_id": "c-h",
+       "visit_date": "2025-12-06",
+       "user_id": null,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765000000,
+       "predict_count": 0,
+       "device_type": "desktop"
+      },
+      {
+       "client_id": "guest-client-1",
+       "visit_date": "2025-12-06",
+       "user_id": null,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765000000,
+       "predict_count": 3,
+       "device_type": null
+      },
+      {
+       "client_id": "c-b",
+       "visit_date": "2025-12-08",
+       "user_id": 4,
+       "first_seen_date": "2025-12-08",
+       "created_at": 1765176400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      }
+     ],
+     "deleted_games": [],
+     "hero_pools": [],
+     "history_events": [
+      {
+       "id": 1,
+       "created_at": 1765000000250,
+       "user_id": 3,
+       "actor_id": 3,
+       "scope": "personal",
+       "action": "added",
+       "cause": "save",
+       "game_count": 2,
+       "games_before": 0,
+       "games_after": 2,
+       "games_json": "[{\"id\": \"g1\", \"label\": \"AAA vs BBB G1\"}, {\"id\": \"g2\", \"label\": \"AAA vs BBB G2\"}]",
+       "client_build": null,
+       "device": null
+      }
+     ],
+     "inbox_messages": [
+      {
+       "id": 1,
+       "target_user_id": 3,
+       "reply_to_feedback_id": 1,
+       "category": "direct",
+       "title": "Re",
+       "body": "Thanks",
+       "title_th": null,
+       "body_th": null,
+       "dedupe_key": null,
+       "created_by_user_id": 1,
+       "created_at": "2025-12-06T05:46:40.250000+00:00"
+      },
+      {
+       "id": 2,
+       "target_user_id": 3,
+       "reply_to_feedback_id": null,
+       "category": "billing",
+       "title": "PromptPay payment confirmed",
+       "body": "Your 7-day Pro pass is active. It expires on 2025-12-13 12:46 (UTC+7).",
+       "title_th": "ชำระเงินผ่าน PromptPay สำเร็จ",
+       "body_th": "เปิดใช้แพ็ก Pro 7 วันแล้ว หมดอายุวันที่ 2025-12-13 12:46 (UTC+7)",
+       "dedupe_key": "billing_settled:05060708090a0b0c0d0e0f1011121314",
+       "created_by_user_id": null,
+       "created_at": "2025-12-06T05:46:40.000000+00:00"
+      },
+      {
+       "id": 3,
+       "target_user_id": 1,
+       "reply_to_feedback_id": null,
+       "category": "billing",
+       "title": "PromptPay payment confirmed",
+       "body": "Your 30-day Pro pass is active. It expires on 2026-01-05 12:46 (UTC+7).",
+       "title_th": "ชำระเงินผ่าน PromptPay สำเร็จ",
+       "body_th": "เปิดใช้แพ็ก Pro 30 วันแล้ว หมดอายุวันที่ 2026-01-05 12:46 (UTC+7)",
+       "dedupe_key": "billing_settled:060708090a0b0c0d0e0f101112131415",
+       "created_by_user_id": null,
+       "created_at": "2025-12-06T05:46:40.000000+00:00"
+      },
+      {
+       "id": 4,
+       "target_user_id": 2,
+       "reply_to_feedback_id": null,
+       "category": "direct",
+       "title": "Team invitation",
+       "body": "@owner_admin invited you to join their Business team. Open Profile → Manage Team to accept.",
+       "title_th": "คำเชิญเข้าทีม",
+       "body_th": "@owner_admin เชิญคุณเข้าทีม Business ไปที่โปรไฟล์ → จัดการทีม เพื่อตอบรับ",
+       "dedupe_key": "team_invite:1:2:1765000000249999872",
+       "created_by_user_id": null,
+       "created_at": "2025-12-06T05:46:40.000000+00:00"
+      }
+     ],
+     "inbox_reads": [],
+     "page_visits_daily": [
+      {
+       "client_id": "c-z",
+       "visit_date": "2026-03-16",
+       "page": "home",
+       "user_id": null,
+       "user_key": 0
+      }
+     ],
+     "pricing_survey_responses": [
+      {
+       "id": 1,
+       "user_id": 3,
+       "client_id": "c-a",
+       "choice": "willing",
+       "is_guest": 0,
+       "created_at": 1765000000,
+       "updated_at": 1765000000
+      },
+      {
+       "id": 2,
+       "user_id": null,
+       "client_id": "c-g",
+       "choice": "not_willing",
+       "is_guest": 1,
+       "created_at": 1765000000,
+       "updated_at": 1765000000
+      },
+      {
+       "id": 3,
+       "user_id": 1,
+       "client_id": "c-admin",
+       "choice": "willing",
+       "is_guest": 0,
+       "created_at": 1765000000,
+       "updated_at": 1765000000
+      }
+     ],
+     "promo_claims": [
+      {
+       "user_id": 4,
+       "promo_key": "free_pro_1765086400",
+       "claimed_at": 1765000000
+      }
+     ],
+     "site_events_daily": [
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "device_desktop",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-01",
+       "metric_key": "device_mobile",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "device_mobile",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "draft_started",
+       "count": 4
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "tab_rank",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "rank_game_started",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "tab_plans",
+       "count": 4
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "practice_completed_18",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "predict_member",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "predict_lat_count",
+       "count": 5
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 1122
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "lat_lt_25ms",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "predict_guest",
+       "count": 4
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "lat_100_500ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "lat_gt_500ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "lat_25_100ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-08",
+       "metric_key": "device_mobile",
+       "count": 1
+      }
+     ],
+     "team_history": [],
+     "team_invites": [],
+     "team_memberships": [
+      {
+       "user_id": 2,
+       "owner_id": 1,
+       "tier": "team_pro"
+      }
+     ],
+     "user_combat_builds": [],
+     "user_draft_states": [
+      {
+       "user_id": 3,
+       "payload_json": "{\"stepIndex\": 3, \"bluePicks\": [\"Lu Bu\"], \"seriesGames\": [{\"id\": \"g1\", \"gameNumber\": 1, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"blueWinRate\": 50.0}, {\"id\": \"g2\", \"gameNumber\": 2, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"blueWinRate\": 50.0}], \"updatedAt\": 1765000000000}",
+       "updated_at": 1765000000000
+      }
+     ],
+     "user_feedback": [
+      {
+       "id": 1,
+       "user_id": 3,
+       "client_id": "c-a",
+       "message": "Great tool",
+       "is_guest": 0,
+       "page_context": null,
+       "created_at": 1765000000
+      },
+      {
+       "id": 2,
+       "user_id": null,
+       "client_id": "c-admin",
+       "message": "owner test",
+       "is_guest": 1,
+       "page_context": null,
+       "created_at": 1765000000
+      },
+      {
+       "id": 3,
+       "user_id": null,
+       "client_id": "c-g",
+       "message": "guest idea",
+       "is_guest": 1,
+       "page_context": "rank",
+       "created_at": 1765000000
+      }
+     ],
+     "user_oauth_accounts": [
+      {
+       "id": 1,
+       "user_id": 5,
+       "provider": "discord",
+       "provider_user_id": "d-77",
+       "email": "z@z.io",
+       "created_at": 1765000000
+      }
+     ],
+     "user_practice_histories": [
+      {
+       "user_id": 3,
+       "payload_json": "{\"entries\": [{\"id\": \"e1\", \"recordedAt\": \"2025-12-06T05:00:00Z\"}], \"updatedAt\": 1765000000000, \"deletedIds\": [], \"clearedAt\": 0}",
+       "updated_at": 1765000000000
+      }
+     ],
+     "user_ranked_pools": [
+      {
+       "user_id": 3,
+       "position": "Mid",
+       "mode": "boost",
+       "lanes_json": "{\"DS_Lane\": [], \"Jungle\": [], \"Mid\": [\"Tulen\"], \"Dragon_Lane\": [], \"Roam\": []}",
+       "updated_at": 1765000000250
+      },
+      {
+       "user_id": 4,
+       "position": "Mid",
+       "mode": "boost",
+       "lanes_json": "{\"DS_Lane\": [], \"Jungle\": [], \"Mid\": [], \"Dragon_Lane\": [], \"Roam\": []}",
+       "updated_at": 1765000000250
+      }
+     ],
+     "user_tier_lists": [],
+     "user_usage_daily": [
+      {
+       "user_id": 3,
+       "usage_date": "2025-12-06",
+       "predict_count": 3,
+       "draft_save_count": 1,
+       "last_seen_at": 1765000000,
+       "practice_complete_count": 100,
+       "rank_game_count": 100,
+       "practice_quota_count": 0
+      },
+      {
+       "user_id": 4,
+       "usage_date": "2025-12-08",
+       "predict_count": 0,
+       "draft_save_count": 0,
+       "last_seen_at": 1765176400,
+       "practice_complete_count": 0,
+       "rank_game_count": 1,
+       "practice_quota_count": 0
+      }
+     ],
+     "users": [
+      {
+       "id": 1,
+       "username": "owner_admin",
+       "display_name": "owner_admin",
+       "password_hash": "scrypt$16384$8$1$0102030405060708090a0b0c0d0e0f10$8ba112c4f828fefd563d35003b127baca63c60777b0300a3ebfcd3e679273e0a",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 2,
+       "username": "tester",
+       "display_name": "tester",
+       "password_hash": "scrypt$16384$8$1$02030405060708090a0b0c0d0e0f1011$a5d5520b1ac553a164eca92aa0a91819e220121930da066304041e8ed4c7e70c",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 3,
+       "username": "alice",
+       "display_name": "alice",
+       "password_hash": "scrypt$16384$8$1$030405060708090a0b0c0d0e0f101112$c0a5c74b1f8c560017172c302860603b00de3c82b00ba8125708123ad0046b45",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 4,
+       "username": "bob",
+       "display_name": "bob",
+       "password_hash": "scrypt$16384$8$1$0405060708090a0b0c0d0e0f10111213$dbfab5b13936337c22683e24b8fcaa8016f574aab36e6554b25ff90eafbc3c7f",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 5,
+       "username": "discord_z",
+       "display_name": "discord_z",
+       "password_hash": "!oauth",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": "z@z.io",
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      }
+     ]
+    }
+   }
   }
  ]
 }

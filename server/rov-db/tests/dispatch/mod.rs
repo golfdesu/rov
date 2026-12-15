@@ -3,7 +3,8 @@
 use std::collections::HashMap;
 
 use rov_db::{
-    AuthUser, CoachBriefAdmission, DbError, DbResult, DraftSaveOptions, Obj, PassStatus, SaveOrigin, UserDatabase,
+    AuthUser, CoachBriefAdmission, DbError, DbResult, DraftSaveOptions, Obj, PassStatus, SaveOrigin, UsageDelta,
+    UserDatabase,
 };
 use serde_json::{Map, Value, json};
 
@@ -97,6 +98,10 @@ impl Args<'_> {
 
     fn b_or(&self, k: &str, default: bool) -> bool {
         self.get(k).and_then(|v| v.as_bool()).unwrap_or(default)
+    }
+
+    fn names(&self, k: &str) -> Vec<String> {
+        self.strs(k)
     }
 
     fn origin(&self, k: &str) -> Option<SaveOrigin> {
@@ -381,6 +386,53 @@ pub fn call(
             a.i("updated_at"),
             a.oi("base_updated_at"),
         )?),
+        "record_daily_visit" => plain(db.record_daily_visit(
+            &a.s("client_id"),
+            a.oi("user_id"),
+            a.os("device_type").as_deref(),
+            a.os("visit_date_override").as_deref(),
+        )?),
+        "record_page_visit" => plain(db.record_page_visit(&a.s("client_id"), a.oi("user_id"), &a.s("page"))?),
+        "client_used_by_admin" => {
+            let names = a.names("admin_usernames");
+            let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+            plain(db.client_used_by_admin(&a.s("client_id"), &refs)?)
+        }
+        "record_site_events" => {
+            let events: Vec<(String, i64)> =
+                a.obj("events").iter().map(|(k, v)| (k.clone(), v.as_i64().unwrap_or(0))).collect();
+            plain(db.record_site_events(&events)?)
+        }
+        "record_predict_telemetry" => {
+            plain(db.record_predict_telemetry(a.oi("user_id"), a.os("client_id").as_deref(), a.i("elapsed_ms"))?)
+        }
+        "record_user_usage" => {
+            let d = |k: &str| a.oi(k).unwrap_or(0);
+            let delta = UsageDelta {
+                predict: d("predict_delta"),
+                draft_save: d("draft_save_delta"),
+                practice_complete: d("practice_complete_delta"),
+                rank_game: d("rank_game_delta"),
+            };
+            plain(db.record_user_usage(a.i("user_id"), delta)?)
+        }
+        "get_admin_feedback" => {
+            let names = a.names("admin_usernames");
+            let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+            plain(db.get_admin_feedback(a.oi("limit").unwrap_or(300), &refs)?)
+        }
+        "get_admin_stats" => {
+            let (admins, tests) = (a.names("admin_usernames"), a.names("test_usernames"));
+            let ar: Vec<&str> = admins.iter().map(String::as_str).collect();
+            let tr: Vec<&str> = tests.iter().map(String::as_str).collect();
+            plain(db.get_admin_stats(&ar, &tr)?)
+        }
+        "get_admin_growth_report" => {
+            let names = a.names("admin_usernames");
+            let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+            plain(db.get_admin_growth_report(&refs, a.oi("days").unwrap_or(30))?)
+        }
+        "get_admin_users_report" => plain(db.get_admin_users_report()?),
         other => panic!("no dispatch for {other}"),
     }
 }
