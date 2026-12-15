@@ -1,0 +1,211 @@
+"""Record HTTP scenarios from the FastAPI app for the Rust parity test (rov-server).
+
+    python scripts/rust_parity/dump_http_scenarios.py
+
+Each scenario runs requests through Starlette's TestClient on a fresh database, with the fake clock and fixed
+tokens of dump_db_scenarios.py, a fixed environment (no Stripe, OAuth, Gemini or Cloudflare keys) and a small UI
+build in tests/fixtures/rust_parity/http_dist. It records the status, selected headers and the exact body bytes.
+Cookies are kept in a minimal jar (only the session cookie) that the Rust test copies.
+
+Step forms: {"clock": seconds} or a request {"method", "path", "headers", "json" | "body", "ignore": [headers]}.
+Writes tests/fixtures/rust_parity/http_scenarios.json.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+DIST = ROOT / "tests" / "fixtures" / "rust_parity" / "http_dist"
+ENV = {
+    "ROV_ENV": "development",
+    "ROV_FRONTEND_DIST": str(DIST),
+    "ROV_ADMIN_USERNAMES": "owner_admin",
+    "ROV_CORS_ORIGINS": "",
+    "ROV_TRUSTED_PROXIES": "loopback",
+    "ROV_LOG_DIR": "",
+    "ROV_FREE_PROMO_UNTIL": "2026-12-07T00:00:00+07:00",
+    "STRIPE_SECRET_KEY": "",
+    "STRIPE_WEBHOOK_SECRET": "",
+    "ROV_GOOGLE_CLIENT_ID": "",
+    "ROV_GOOGLE_CLIENT_SECRET": "",
+    "ROV_DISCORD_CLIENT_ID": "",
+    "ROV_DISCORD_CLIENT_SECRET": "",
+    "ROV_GEMINI_API_KEY": "",
+    "ROV_CF_API_TOKEN": "",
+    "ROV_CF_ACCOUNT_ID": "",
+    "ROV_CF_ZONE_ID": "",
+}
+os.environ.update(ENV)
+
+import secrets
+
+from dump_db_scenarios import T0, FakeTime, FixedTokens
+from fastapi.testclient import TestClient
+
+from src.backend import api
+from src.backend import db as dbmod
+from src.backend.config import config
+from src.backend.db import SESSION_COOKIE_NAME, RateLimiter
+from src.backend.routes import admin, auth, billing, combat, predict, seo, sync
+
+OUT = ROOT / "tests" / "fixtures" / "rust_parity" / "http_scenarios.json"
+KEEP_HEADERS = (
+    "content-type",
+    "cache-control",
+    "etag",
+    "location",
+    "set-cookie",
+    "x-content-type-options",
+    "x-frame-options",
+    "content-security-policy",
+    "strict-transport-security",
+)
+# File ETags hash the modification time, which changes on every checkout.
+STATIC = ("etag",)
+CLIENT_HEADERS = {"user-agent": "testclient", "accept": "*/*"}
+
+
+def req(method: str, path: str, *, json_body=None, body: str | None = None, headers=None, ignore=()) -> dict:
+    step: dict = {"method": method, "path": path, "headers": dict(headers or {})}
+    if json_body is not None:
+        step["body"] = json.dumps(json_body, ensure_ascii=False)
+        step["headers"].setdefault("content-type", "application/json")
+    elif body is not None:
+        step["body"] = body
+    if ignore:
+        step["ignore"] = list(ignore)
+    return step
+
+
+def reset_limiters() -> None:
+    for module in (api, admin, auth, billing, combat, predict, seo, sync):
+        for value in vars(module).values():
+            if isinstance(value, RateLimiter):
+                value._hits.clear()
+
+
+def run(scenario: dict) -> dict:
+    clock = FakeTime(T0)
+    tokens = FixedTokens()
+    dbmod.time = clock
+    secrets.token_bytes, secrets.token_hex, secrets.token_urlsafe = (
+        tokens.token_bytes,
+        tokens.token_hex,
+        tokens.token_urlsafe,
+    )
+    reset_limiters()
+    config.env = scenario.get("env", "development")
+    results = []
+    with tempfile.TemporaryDirectory() as tmp:
+        config.paths.app_db_path = Path(tmp) / "app.db"
+        api._user_db = None
+        client = TestClient(api.app, raise_server_exceptions=False)
+        jar: dict[str, str] = {}
+        for step in scenario["steps"]:
+            if "clock" in step:
+                clock.t = step["clock"]
+                continue
+            headers = {**CLIENT_HEADERS, **step["headers"]}
+            if jar and "cookie" not in headers:
+                headers["cookie"] = "; ".join(f"{k}={v}" for k, v in jar.items())
+            client.cookies.clear()
+            resp = client.request(
+                step["method"],
+                step["path"],
+                content=step.get("body", "").encode("utf-8") if "body" in step else None,
+                headers=headers,
+                follow_redirects=False,
+            )
+            for raw in resp.headers.get_list("set-cookie"):
+                name, _, rest = raw.partition("=")
+                value = rest.split(";", 1)[0]
+                if name == SESSION_COOKIE_NAME:
+                    if "Max-Age=0" in raw or value in ('""', ""):
+                        jar.pop(name, None)
+                    else:
+                        jar[name] = value
+            kept = {
+                h: "\n".join(resp.headers.get_list(h))
+                for h in KEEP_HEADERS
+                if h in resp.headers and h not in step.get("ignore", ())
+            }
+            content = resp.content
+            results.append(
+                {
+                    "status": resp.status_code,
+                    "headers": kept,
+                    "body_sha256": hashlib.sha256(content).hexdigest(),
+                    "body": content.decode("utf-8", "replace") if len(content) <= 20000 else None,
+                }
+            )
+        client.close()
+        api._user_db = None
+    config.env = "development"
+    return {
+        "name": scenario["name"],
+        "env": scenario.get("env", "development"),
+        "steps": scenario["steps"],
+        "results": results,
+    }
+
+
+SCENARIOS: list[dict] = [
+    {
+        "name": "basic_dev",
+        "steps": [
+            req("GET", "/health"),
+            req("GET", "/heroes"),
+            req("GET", "/heroes", headers={"if-none-match": 'x, W/"nope"'}),
+            req("GET", "/draft/steps"),
+            req("GET", "/privacy"),
+            req("GET", "/robots.txt"),
+            req("GET", "/", ignore=STATIC),
+            req("GET", "/index.html", ignore=STATIC),
+            req("GET", "/practice", ignore=STATIC),
+            req("GET", "/admin", ignore=STATIC),
+            req("GET", "/assets/app-abc123.js", ignore=STATIC),
+            req("GET", "/hero_images.json", ignore=STATIC),
+            req("GET", "/missing.png"),
+            req("POST", "/missing"),
+            req("POST", "/health"),
+            req("DELETE", "/heroes"),
+            req("GET", "/heroes-media/nope.png"),
+        ],
+    },
+    {
+        "name": "basic_prod",
+        "env": "production",
+        "steps": [
+            req("GET", "/health"),
+            req("GET", "/heroes"),
+            req("GET", "/docs"),
+            req("GET", "/Docs/../openapi.json"),
+            req("GET", "/billing"),
+            req("GET", "/heroes-media/x.png"),
+            req("POST", "/health", headers={"origin": "https://evil.example"}),
+            req("POST", "/health", headers={"origin": "http://testserver"}),
+            req("POST", "/missing", headers={"cookie": "rov_session=abc", "referer": "https://evil.example/x"}),
+            req("GET", "/practice", ignore=STATIC),
+            req("POST", "/health", headers={"content-length": "999999999"}, body=""),
+        ],
+    },
+]
+
+
+def main() -> None:
+    out = {"t0": T0, "env": ENV, "scenarios": [run(s) for s in SCENARIOS]}
+    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {len(SCENARIOS)} scenarios to {OUT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

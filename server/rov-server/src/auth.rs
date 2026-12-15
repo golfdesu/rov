@@ -1,0 +1,104 @@
+//! Session cookie, the current-user dependencies and `AuthUserSchema` (from `api.py`).
+
+use axum::http::{HeaderMap, HeaderValue, header};
+use rov_db::{AuthUser, AuthUserContext, SESSION_COOKIE_NAME, SESSION_TTL_SECONDS};
+use serde_json::{Value, json};
+
+use crate::ctx::Ctx;
+use crate::error::{ApiError, ApiResult};
+use crate::state::AppState;
+
+/// A cookie value from the `Cookie` header (the first one with that name, as Starlette reads it).
+pub fn cookie<'a>(h: &'a HeaderMap, name: &str) -> Option<&'a str> {
+    h.get_all(header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .filter_map(|kv| kv.trim().split_once('='))
+        .find(|(k, _)| k.trim() == name)
+        .map(|(_, v)| v.trim().trim_matches('"'))
+}
+
+pub fn session_cookie(h: &HeaderMap) -> Option<&str> {
+    cookie(h, SESSION_COOKIE_NAME)
+}
+
+/// `get_optional_user`: the signed-in account, or None.
+pub fn optional_user(st: &AppState, ctx: &Ctx) -> ApiResult<Option<AuthUser>> {
+    let Some(token) = session_cookie(&ctx.headers).filter(|t| !t.is_empty()) else { return Ok(None) };
+    let user = st.db.get_user_by_token(Some(token))?;
+    if let (Some(u), Some(slot)) = (&user, &ctx.slot) {
+        *slot.0.lock().unwrap() = Some(u.id);
+    }
+    Ok(user)
+}
+
+pub fn required_user(st: &AppState, ctx: &Ctx) -> ApiResult<AuthUser> {
+    optional_user(st, ctx)?.ok_or_else(|| ApiError::new(401, "Authentication required"))
+}
+
+/// Owner accounts only; everyone else gets the same 404 as an unknown path.
+pub fn admin_user(st: &AppState, ctx: &Ctx) -> ApiResult<AuthUser> {
+    match optional_user(st, ctx)? {
+        Some(u) if st.config.is_admin_username(&u.username) => Ok(u),
+        _ => Err(ApiError::not_found()),
+    }
+}
+
+/// `Set-Cookie` for a new session (or for clearing it when `token` is None), as Starlette writes it.
+pub fn session_set_cookie(token: Option<&str>, secure: bool) -> HeaderValue {
+    let mut s = match token {
+        Some(t) => format!("{SESSION_COOKIE_NAME}={t}; HttpOnly; Max-Age={SESSION_TTL_SECONDS}; Path=/; SameSite=lax"),
+        None => format!(
+            "{SESSION_COOKIE_NAME}=\"\"; expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax"
+        ),
+    };
+    if secure {
+        s.push_str("; Secure");
+    }
+    HeaderValue::from_str(&s).unwrap()
+}
+
+/// Pro access when billing is on: a live pass or an admin account.
+pub fn has_paid_access(st: &AppState, username: &str, has_pass: bool) -> bool {
+    has_pass || st.config.is_admin_username(username)
+}
+
+/// `_to_user_schema`: the account as the UI sees it, with pass and history limits when billing is on.
+pub fn user_schema(st: &AppState, user: &AuthUser, ctx: Option<&AuthUserContext>) -> ApiResult<Value> {
+    let cfg = &st.config;
+    let billing = cfg.billing_enabled();
+    let fetched;
+    let ctx = match (billing, ctx) {
+        (true, Some(c)) => Some(c),
+        (true, None) => {
+            fetched = st.db.get_auth_user_context(user.id, None, true, false)?;
+            Some(&fetched)
+        }
+        (false, _) => None,
+    };
+    let pass = ctx.and_then(|c| c.pass_status.as_ref());
+    let is_paid = billing && has_paid_access(st, &user.username, pass.is_some());
+    Ok(json!({
+        "id": user.id,
+        "username": user.username,
+        "display_name": user.display_name,
+        "email": user.email,
+        "auth_provider": user.auth_provider,
+        "display_name_is_custom": user.display_name_is_custom,
+        "display_label": user.display_label(),
+        "display_name_changes_remaining": user.display_name_changes_remaining(),
+        "display_name_next_change_at": user.display_name_next_change_at(),
+        "stripe_sandbox_enabled": billing,
+        "stripe_livemode": cfg.stripe_livemode(),
+        "draft_history_limit": ctx.and_then(|c| c.draft_history_limit),
+        "practice_history_limit": ctx.and_then(|c| c.practice_history_limit),
+        "practice_weekly_used": ctx.and_then(|c| c.practice_weekly_used),
+        "practice_weekly_limit": if is_paid { None } else { ctx.and_then(|c| c.practice_weekly_limit) },
+        "practice_weekly_reset_at": ctx.and_then(|c| c.practice_weekly_reset_at),
+        "is_paid": is_paid,
+        "pass_tier": pass.map(|p| p.tier.clone()),
+        "pass_source": pass.map(|p| p.source.clone()),
+        "pass_expires_at": pass.map(|p| p.expires_at),
+    }))
+}

@@ -1,0 +1,168 @@
+//! Replays `tests/fixtures/rust_parity/http_scenarios.json` (recorded from the FastAPI app by
+//! `scripts/rust_parity/dump_http_scenarios.py`) through the axum app and compares status, headers and body bytes.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use axum::body::Body;
+use axum::http::Request;
+use http_body_util::BodyExt;
+use rov_db::{FixedTokens, TestClock, UserDatabase};
+use rov_server::config::Config;
+use rov_server::state::AppState;
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use tower::ServiceExt;
+
+const SESSION: &str = "rov_session";
+
+fn repo() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
+}
+
+fn config(env: &Value, name: &str, db_path: &Path) -> Config {
+    let base = repo();
+    let mut c = Config::from_env(&base);
+    let s = |k: &str| env[k].as_str().unwrap_or("").to_string();
+    c.env = name.to_string();
+    c.app_db_path = db_path.to_path_buf();
+    c.request_log_dir = None;
+    c.frontend_dist_override = Some(PathBuf::from(s("ROV_FRONTEND_DIST")));
+    c.admin_usernames = s("ROV_ADMIN_USERNAMES").split(',').filter(|x| !x.is_empty()).map(String::from).collect();
+    c.cors_origins = if name == "production" {
+        vec!["https://minidraft.app".into(), "https://www.minidraft.app".into()]
+    } else {
+        ["localhost:3000", "127.0.0.1:3000", "localhost:5173", "127.0.0.1:5173", "localhost:8000", "127.0.0.1:8000"]
+            .iter()
+            .map(|h| format!("http://{h}"))
+            .collect()
+    };
+    c.trusted_proxies = vec!["loopback".into()];
+    c.free_promo_until = s("ROV_FREE_PROMO_UNTIL");
+    for f in [
+        &mut c.stripe_secret_key,
+        &mut c.stripe_webhook_secret,
+        &mut c.google_client_id,
+        &mut c.google_client_secret,
+        &mut c.discord_client_id,
+        &mut c.discord_client_secret,
+        &mut c.gemini_api_key,
+        &mut c.cf_api_token,
+        &mut c.cf_account_id,
+        &mut c.cf_zone_id,
+    ] {
+        f.clear();
+    }
+    c
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn http_scenarios_match_python() {
+    let fixture: Value = serde_json::from_str(
+        &std::fs::read_to_string(repo().join("tests/fixtures/rust_parity/http_scenarios.json")).unwrap(),
+    )
+    .unwrap();
+    let t0 = fixture["t0"].as_f64().unwrap();
+    let mut mismatches = 0;
+    let predictor = AppState::load_predictor(&repo()).unwrap();
+    for (si, sc) in fixture["scenarios"].as_array().unwrap().iter().enumerate() {
+        let name = sc["name"].as_str().unwrap();
+        let dir = std::env::temp_dir().join(format!("rov_http_{}_{si}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let db_path = dir.join("app.db");
+        let clock = Arc::new(TestClock::new(t0));
+        let db = UserDatabase::with_sources(
+            &db_path,
+            rov_db::MAX_USERS_DEFAULT,
+            clock.clone(),
+            Arc::new(FixedTokens::default()),
+        );
+        let cfg = config(&fixture["env"], sc["env"].as_str().unwrap(), &db_path);
+        let st = Arc::new(AppState::with_predictor(cfg, db, predictor.clone()).unwrap());
+        let app = rov_server::build_app(st.clone());
+        let mut jar: Option<String> = None;
+        let mut results = sc["results"].as_array().unwrap().iter();
+        for (i, step) in sc["steps"].as_array().unwrap().iter().enumerate() {
+            if let Some(t) = step.get("clock") {
+                clock.set(t.as_f64().unwrap());
+                continue;
+            }
+            let want = results.next().unwrap();
+            let mut rb = Request::builder()
+                .method(step["method"].as_str().unwrap())
+                .uri(step["path"].as_str().unwrap())
+                .header("host", "testserver")
+                .header("user-agent", "testclient")
+                .header("accept", "*/*");
+            let hdrs = step["headers"].as_object().unwrap();
+            for (k, v) in hdrs {
+                rb = rb.header(k.as_str(), v.as_str().unwrap());
+            }
+            if let (Some(tok), false) = (&jar, hdrs.contains_key("cookie")) {
+                rb = rb.header("cookie", format!("{SESSION}={tok}"));
+            }
+            let body = step.get("body").and_then(Value::as_str).unwrap_or("").to_string();
+            let resp = app.clone().oneshot(rb.body(Body::from(body)).unwrap()).await.unwrap();
+            let status = resp.status().as_u16();
+            let headers = resp.headers().clone();
+            for raw in headers.get_all("set-cookie").iter().filter_map(|v| v.to_str().ok()) {
+                if let Some(rest) = raw.strip_prefix(&format!("{SESSION}=")) {
+                    let value = rest.split(';').next().unwrap_or("");
+                    jar = if raw.contains("Max-Age=0") || value.is_empty() || value == "\"\"" {
+                        None
+                    } else {
+                        Some(value.to_string())
+                    };
+                }
+            }
+            let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+            let sha = hex::encode(Sha256::digest(&bytes));
+            let label = format!("{name}#{i} {} {}", step["method"], step["path"]);
+            let mut bad = Vec::new();
+            if want["status"].as_u64() != Some(status as u64) {
+                bad.push(format!("status {status} != {}", want["status"]));
+            }
+            let ignore: Vec<&str> = step
+                .get("ignore")
+                .and_then(Value::as_array)
+                .map_or(vec![], |a| a.iter().filter_map(Value::as_str).collect());
+            for h in [
+                "content-type",
+                "cache-control",
+                "etag",
+                "location",
+                "set-cookie",
+                "x-content-type-options",
+                "x-frame-options",
+                "content-security-policy",
+                "strict-transport-security",
+            ] {
+                if ignore.contains(&h) {
+                    continue;
+                }
+                let got: Vec<&str> = headers.get_all(h).iter().filter_map(|v| v.to_str().ok()).collect();
+                let got = (!got.is_empty()).then(|| got.join("\n"));
+                let exp = want["headers"].get(h).and_then(Value::as_str).map(String::from);
+                if got != exp {
+                    bad.push(format!("header {h}: {got:?} != {exp:?}"));
+                }
+            }
+            if want["body_sha256"].as_str() != Some(sha.as_str()) {
+                let text = String::from_utf8_lossy(&bytes);
+                bad.push(format!(
+                    "body differs\n   got: {}\n  want: {}",
+                    text.chars().take(400).collect::<String>(),
+                    want["body"].as_str().unwrap_or("<large>").chars().take(400).collect::<String>()
+                ));
+            }
+            if !bad.is_empty() {
+                mismatches += 1;
+                println!("MISMATCH {label}\n  {}", bad.join("\n  "));
+            }
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    println!("mismatches={mismatches}");
+    assert_eq!(mismatches, 0);
+}

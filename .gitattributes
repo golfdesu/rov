@@ -2,3 +2,4 @@
 *.sbatch text eol=lf
 *.sh text eol=lf
 *.py text eol=lf
+tests/fixtures/rust_parity/http_dist/** -text

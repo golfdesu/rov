@@ -77,13 +77,13 @@ impl UserDatabase {
     }
 
     /// `int(time.time())`.
-    pub(crate) fn now(&self) -> i64 {
+    pub fn now(&self) -> i64 {
         self.clock.time() as i64
     }
 
     /// `int(time.time() * 1000)`.
     #[allow(dead_code)] // used by mixins not yet ported
-    pub(crate) fn now_ms(&self) -> i64 {
+    pub fn now_ms(&self) -> i64 {
         (self.clock.time() * 1000.0) as i64
     }
 

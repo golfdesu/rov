@@ -1,0 +1,57 @@
+//! MiniDraft HTTP server (port of the FastAPI app in `src/backend/api.py`).
+
+pub mod auth;
+pub mod config;
+pub mod ctx;
+pub mod error;
+pub mod ratelimit;
+pub mod request_log;
+pub mod routes;
+pub mod security;
+pub mod state;
+pub mod static_files;
+
+use std::sync::Arc;
+
+use axum::Router;
+use axum::http::{HeaderName, HeaderValue, Method};
+use axum::middleware::from_fn_with_state;
+use axum::routing::get;
+use tower_http::cors::{AllowOrigin, CorsLayer};
+
+use crate::routes::basic;
+use crate::state::AppState;
+
+fn cors(st: &AppState) -> CorsLayer {
+    let origins: Vec<HeaderValue> =
+        st.config.cors_origins.iter().filter_map(|o| HeaderValue::from_str(o).ok()).collect();
+    CorsLayer::new()
+        .allow_origin(AllowOrigin::list(origins))
+        .allow_credentials(true)
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE, Method::OPTIONS])
+        .allow_headers(
+            ["content-type", "authorization", "accept", "x-expected-user", "x-client-id"].map(HeaderName::from_static),
+        )
+}
+
+/// The whole application with its middleware, in the order `api.py` stacks it (request log outermost).
+pub fn build_app(st: Arc<AppState>) -> Router {
+    let mut api = Router::new()
+        .route("/health", get(basic::health))
+        .route("/heroes", get(basic::heroes))
+        .route("/draft/steps", get(basic::draft_steps))
+        .route("/privacy", get(basic::privacy))
+        .route("/robots.txt", get(basic::robots));
+    if st.config.frontend_dist().join("index.html").is_file() {
+        for path in static_files::SPA_PAGE_PATHS {
+            api = api.route(path, get(static_files::spa_index));
+        }
+    }
+    api.fallback(static_files::fallback)
+        .method_not_allowed_fallback(static_files::fallback)
+        .layer(cors(&st))
+        .layer(from_fn_with_state(st.clone(), security::security_and_lockdown))
+        .layer(from_fn_with_state(st.clone(), security::max_body_size))
+        .layer(from_fn_with_state(st.clone(), request_log::log_requests))
+        .with_state(st)
+}

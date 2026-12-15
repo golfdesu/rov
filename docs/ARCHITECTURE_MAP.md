@@ -352,7 +352,20 @@ ROV/
 │   │   ├── src/util.rs              # Python value semantics (==, truthiness, casefold) and row-to-dict helpers
 │   │   ├── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
 │   │   └── tests/dispatch/mod.rs    # Maps scenario steps (method + kwargs) to Rust calls
-│   ├── rov-server/                  # axum HTTP server (placeholder)
+│   ├── rov-server/                  # axum HTTP server (port of api.py and routes/; in progress)
+│   │   ├── src/main.rs              # Binary: .env, config, state, listener (ROV_BASE_DIR, ROV_HOST, ROV_PORT)
+│   │   ├── src/lib.rs               # build_app: routes and middleware in api.py order
+│   │   ├── src/config.rs            # Settings from the environment (config.py)
+│   │   ├── src/state.rs             # AppState: config, database, shared predictor, /heroes bodies, rate limiters
+│   │   ├── src/security.rs          # Lockdown, origin checks, security headers, body size limit, client IP (api_security.py)
+│   │   ├── src/ratelimit.rs         # Sliding-window RateLimiter (db.RateLimiter)
+│   │   ├── src/request_log.rs       # Daily request log without IPs, cookies or bodies (request_log.py)
+│   │   ├── src/ctx.rs               # Ctx extractor: headers, peer address, log slot
+│   │   ├── src/auth.rs              # Session cookie, current-user helpers, AuthUserSchema
+│   │   ├── src/error.rs             # PyJson (Starlette JSON bytes) and ApiError ({"detail": ...})
+│   │   ├── src/static_files.rs      # Built UI and media folders as Starlette StaticFiles serves them
+│   │   ├── src/routes/basic.rs      # /health, /heroes, /draft/steps, /privacy, /robots.txt
+│   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
 │   └── rov-cli/                     # Offline commands for scripts and tests (placeholder)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/
@@ -371,6 +384,7 @@ ROV/
 │   ├── rust_parity/dump_seo.py      # Writes tests/fixtures/rust_parity/seo.json (SEO facts, pages, payloads)
 │   ├── rust_parity/dump_sample_analytics.py # Writes tests/fixtures/rust_parity/sample_analytics_cases.json (hashes; --full for debug)
 │   ├── rust_parity/dump_db_scenarios.py # Writes tests/fixtures/rust_parity/db_scenarios.json (UserDatabase steps + table dumps)
+│   ├── rust_parity/dump_http_scenarios.py # Writes tests/fixtures/rust_parity/http_scenarios.json (TestClient requests; UI build in http_dist/)
 │   ├── rust_parity/export_constants.py # Exports Python constant tables to server/rov-core/data/*.json
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts

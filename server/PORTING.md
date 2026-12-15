@@ -51,6 +51,19 @@ Sample analytics payloads are 200-600 KB, so their fixture stores a SHA-256 of a
 `.9e`) per case. Run `dump_sample_analytics.py --full` to write the payloads to `server/target/parity/` and the test
 prints differing paths. `math.erfc` is the C library `erfc` on both sides.
 
+## Ported (rov-server)
+
+| Python module | Rust | Parity |
+| :--- | :--- | :--- |
+| `config.py` (`Config`), `api_security.py`, `request_log.py`, `db.RateLimiter` | `config.rs`, `security.rs`, `request_log.rs`, `ratelimit.rs` | `http_scenarios.rs` |
+| `api.py` (state, static mounts, SPA routes), first routes of `routes/auth.py` | `state.rs`, `static_files.rs`, `routes/basic.rs` | `http_scenarios.rs` |
+
+`dump_http_scenarios.py` runs requests through Starlette's TestClient with a fixed environment, the fake clock and
+fixed tokens, and a small UI build (`tests/fixtures/rust_parity/http_dist/`). The Rust test replays them with
+`tower::ServiceExt::oneshot` and compares the status, selected headers and the exact body bytes. File ETags hash the
+modification time, so they are skipped for static files. ONNX Runtime allows one environment per process, so the
+test loads the predictor once (`AppState::load_predictor`) and shares it.
+
 ## Not ported, by decision
 
 - `predictor_matrix.py` (`predict_matrix`): only tests call it; no route uses it.
@@ -65,5 +78,5 @@ prints differing paths. `math.erfc` is the C library `erfc` on both sides.
 
 ## Remaining
 
-`combat_presets.py` (offline scripts only; with `rov-cli`), admin analytics (`analytics*.py`), `rov-server`
-(77 routes), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).
+`combat_presets.py` (offline scripts only; with `rov-cli`), the remaining `rov-server` routes (auth, sync,
+billing, admin, predict, combat, SEO), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).

@@ -1,0 +1,538 @@
+{
+ "t0": 1765000000.25,
+ "env": {
+  "ROV_ENV": "development",
+  "ROV_FRONTEND_DIST": "C:\\Users\\chaya\\Documents\\Program\\Project\\ROV\\tests\\fixtures\\rust_parity\\http_dist",
+  "ROV_ADMIN_USERNAMES": "owner_admin",
+  "ROV_CORS_ORIGINS": "",
+  "ROV_TRUSTED_PROXIES": "loopback",
+  "ROV_LOG_DIR": "",
+  "ROV_FREE_PROMO_UNTIL": "2026-12-07T00:00:00+07:00",
+  "STRIPE_SECRET_KEY": "",
+  "STRIPE_WEBHOOK_SECRET": "",
+  "ROV_GOOGLE_CLIENT_ID": "",
+  "ROV_GOOGLE_CLIENT_SECRET": "",
+  "ROV_DISCORD_CLIENT_ID": "",
+  "ROV_DISCORD_CLIENT_SECRET": "",
+  "ROV_GEMINI_API_KEY": "",
+  "ROV_CF_API_TOKEN": "",
+  "ROV_CF_ACCOUNT_ID": "",
+  "ROV_CF_ZONE_ID": ""
+ },
+ "scenarios": [
+  {
+   "name": "basic_dev",
+   "env": "development",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/health",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/heroes",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/heroes",
+     "headers": {
+      "if-none-match": "x, W/\"nope\""
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/draft/steps",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/privacy",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/robots.txt",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/",
+     "headers": {},
+     "ignore": [
+      "etag"
+     ]
+    },
+    {
+     "method": "GET",
+     "path": "/index.html",
+     "headers": {},
+     "ignore": [
+      "etag"
+     ]
+    },
+    {
+     "method": "GET",
+     "path": "/practice",
+     "headers": {},
+     "ignore": [
+      "etag"
+     ]
+    },
+    {
+     "method": "GET",
+     "path": "/admin",
+     "headers": {},
+     "ignore": [
+      "etag"
+     ]
+    },
+    {
+     "method": "GET",
+     "path": "/assets/app-abc123.js",
+     "headers": {},
+     "ignore": [
+      "etag"
+     ]
+    },
+    {
+     "method": "GET",
+     "path": "/hero_images.json",
+     "headers": {},
+     "ignore": [
+      "etag"
+     ]
+    },
+    {
+     "method": "GET",
+     "path": "/missing.png",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/missing",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/health",
+     "headers": {}
+    },
+    {
+     "method": "DELETE",
+     "path": "/heroes",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/heroes-media/nope.png",
+     "headers": {}
+    }
+   ],
+   "results": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "51020e2df42c41bf62609bc7a1fc46da79a8aabd5ea49cb3053e2a21c3e69f4e",
+     "body": "{\"status\":\"healthy\",\"model_loaded\":true,\"architecture\":\"RoVDraftGNNTransformer\",\"num_heroes\":130,\"val_loss\":2.8489,\"dataset_metadata\":{\"updated_at\":\"2026-12-14T07:57:35.241090+00:00\",\"total_heroes\":130,\"total_skills\":534,\"total_matches\":4448,\"matches_by_year\":{\"2024\":817,\"2025\":1702,\"2026\":1929},\"training_matches\":2739,\"training_true_order\":1929,\"true_order_pct\":70.4,\"tpo_games\":1929,\"patch_changes\":363,\"patch_heroes\":101,\"synergy_pairs\":2394,\"counter_pairs\":5620,\"arcana_tier3\":30,\"enchantments\":33,\"flowborn_mage_matches\":9}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "public, no-cache",
+      "etag": "W/\"2247e2a3e683f0188778\"",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "2247e2a3e683f0188778fe6c37ac93f18a2f830f4a20368c84de40e0dc7ae299",
+     "body": null
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "public, no-cache",
+      "etag": "W/\"2247e2a3e683f0188778\"",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "2247e2a3e683f0188778fe6c37ac93f18a2f830f4a20368c84de40e0dc7ae299",
+     "body": null
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "4318dfd4146d86504313ca682732ff463b105eace93964afdc44decaa5f09695",
+     "body": "{\"steps\":[{\"step\":0,\"phase\":1,\"action\":\"ban\",\"side\":\"blue\"},{\"step\":1,\"phase\":1,\"action\":\"ban\",\"side\":\"red\"},{\"step\":2,\"phase\":1,\"action\":\"ban\",\"side\":\"blue\"},{\"step\":3,\"phase\":1,\"action\":\"ban\",\"side\":\"red\"},{\"step\":4,\"phase\":1,\"action\":\"pick\",\"side\":\"blue\"},{\"step\":5,\"phase\":1,\"action\":\"pick\",\"side\":\"red\"},{\"step\":6,\"phase\":1,\"action\":\"pick\",\"side\":\"red\"},{\"step\":7,\"phase\":1,\"action\":\"pick\",\"side\":\"blue\"},{\"step\":8,\"phase\":1,\"action\":\"pick\",\"side\":\"blue\"},{\"step\":9,\"phase\":1,\"action\":\"pick\",\"side\":\"red\"},{\"step\":10,\"phase\":2,\"action\":\"ban\",\"side\":\"red\"},{\"step\":11,\"phase\":2,\"action\":\"ban\",\"side\":\"blue\"},{\"step\":12,\"phase\":2,\"action\":\"ban\",\"side\":\"red\"},{\"step\":13,\"phase\":2,\"action\":\"ban\",\"side\":\"blue\"},{\"step\":14,\"phase\":2,\"action\":\"pick\",\"side\":\"red\"},{\"step\":15,\"phase\":2,\"action\":\"pick\",\"side\":\"blue\"},{\"step\":16,\"phase\":2,\"action\":\"pick\",\"side\":\"blue\"},{\"step\":17,\"phase\":2,\"action\":\"pick\",\"side\":\"red\"}]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "34b66504139ef48024abd9fccb75097d9a96d7819970bd93a560652d996d14ee",
+     "body": "<h1>Privacy</h1>\n"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/plain; charset=utf-8",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95",
+     "body": "User-agent: *\nAllow: /\n"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "fde51b4ede7acfec28c41e9871c3d57487e88141be6fa822a7cdd269c925f594",
+     "body": "<!doctype html><html><head><title>MiniDraft</title></head><body><div id=\"root\"></div></body></html>\n"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "fde51b4ede7acfec28c41e9871c3d57487e88141be6fa822a7cdd269c925f594",
+     "body": "<!doctype html><html><head><title>MiniDraft</title></head><body><div id=\"root\"></div></body></html>\n"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "fde51b4ede7acfec28c41e9871c3d57487e88141be6fa822a7cdd269c925f594",
+     "body": "<!doctype html><html><head><title>MiniDraft</title></head><body><div id=\"root\"></div></body></html>\n"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "fde51b4ede7acfec28c41e9871c3d57487e88141be6fa822a7cdd269c925f594",
+     "body": "<!doctype html><html><head><title>MiniDraft</title></head><body><div id=\"root\"></div></body></html>\n"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/javascript; charset=utf-8",
+      "cache-control": "public, max-age=31536000, immutable",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "6f4c113f597494422a7a98c570a40307c74039f30cf5d7cb7bcfa1b5ed50c178",
+     "body": "console.log(\"app\");\n"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "public, max-age=86400",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e8c628edc9968ef0c668f54e0ba2636b35503357eb1aca0ddc828aeace432f67",
+     "body": "{\"a\": 1}\n"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    }
+   ]
+  },
+  {
+   "name": "basic_prod",
+   "env": "production",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/health",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/heroes",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/docs",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/Docs/../openapi.json",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/billing",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/heroes-media/x.png",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/health",
+     "headers": {
+      "origin": "https://evil.example"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/health",
+     "headers": {
+      "origin": "http://testserver"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/missing",
+     "headers": {
+      "cookie": "rov_session=abc",
+      "referer": "https://evil.example/x"
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/practice",
+     "headers": {},
+     "ignore": [
+      "etag"
+     ]
+    },
+    {
+     "method": "POST",
+     "path": "/health",
+     "headers": {
+      "content-length": "999999999"
+     },
+     "body": ""
+    }
+   ],
+   "results": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "7e5abbee50afd3ecc8c071e42d5c522882449d1f73c6f4dc805dff4bc44b5470",
+     "body": "{\"status\":\"healthy\",\"model_loaded\":true}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "public, no-cache",
+      "etag": "W/\"52c2792e9b8705fb4f53\"",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "52c2792e9b8705fb4f53f3b6ca1b11632e4481fa6bdb7623e02af01f5af5ba38",
+     "body": null
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "552d35a9327f9fdd2a83c214f4da4f97eb0b33bee586f9a79be58c0b602ac5cf",
+     "body": "{\"detail\":\"Forbidden origin\"}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e7f3b84420f4fa052d8ff631b5ddb03c33ce67ef0c0fa4aa6bb772665e6421bd",
+     "body": "{\"detail\":\"Forbidden referer\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "fde51b4ede7acfec28c41e9871c3d57487e88141be6fa822a7cdd269c925f594",
+     "body": "<!doctype html><html><head><title>MiniDraft</title></head><body><div id=\"root\"></div></body></html>\n"
+    },
+    {
+     "status": 413,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "2149780795d309484f9bc799f791068382275fe8e710bd23420b322dde0483e0",
+     "body": "{\"detail\":\"Payload Too Large\"}"
+    }
+   ]
+  }
+ ]
+}

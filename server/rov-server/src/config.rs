@@ -1,0 +1,195 @@
+//! Server settings from the environment (port of `config.py`'s `Config`; `.env` is read by `main`).
+
+use std::path::{Path, PathBuf};
+
+use chrono::{DateTime, FixedOffset, NaiveDateTime, TimeZone};
+use regex::Regex;
+
+fn env(key: &str) -> String {
+    std::env::var(key).unwrap_or_default().trim().to_string()
+}
+
+fn env_or(key: &str, default: &str) -> String {
+    std::env::var(key).map(|v| v.trim().to_string()).unwrap_or_else(|_| default.to_string())
+}
+
+#[derive(Clone, Debug)]
+pub struct Config {
+    /// Repository root (or `/app` in the container): `data/`, `models/`, `heroes/`, `item/` live under it.
+    pub base_dir: PathBuf,
+    pub app_db_path: PathBuf,
+    pub request_log_dir: Option<PathBuf>,
+    pub env: String,
+    pub cors_origins: Vec<String>,
+    pub trusted_proxies: Vec<String>,
+    pub google_client_id: String,
+    pub google_client_secret: String,
+    pub google_redirect_uri: String,
+    pub discord_client_id: String,
+    pub discord_client_secret: String,
+    pub discord_redirect_uri: String,
+    pub stripe_secret_key: String,
+    pub stripe_webhook_secret: String,
+    pub stripe_live_enabled: bool,
+    pub free_promo_until: String,
+    pub gemini_api_key: String,
+    pub gemini_model: String,
+    pub coach_brief_global_daily_cap: i64,
+    pub admin_usernames: Vec<String>,
+    /// Demo accounts for testing the live site: left out of owner reports, with no admin rights.
+    pub test_usernames: Vec<String>,
+    pub cf_api_token: String,
+    pub cf_account_id: String,
+    pub cf_zone_id: String,
+    pub frontend_dist_override: Option<PathBuf>,
+}
+
+impl Config {
+    /// Read every setting from the process environment, with `base_dir` as the repository root.
+    pub fn from_env(base_dir: &Path) -> Self {
+        let env_name = env_or("ROV_ENV", "development").to_lowercase();
+        let raw_origins = env("ROV_CORS_ORIGINS");
+        let cors_origins: Vec<String> = if !raw_origins.is_empty() {
+            raw_origins.split(',').map(str::trim).filter(|o| !o.is_empty()).map(String::from).collect()
+        } else if env_name == "production" {
+            vec!["https://minidraft.app".into(), "https://www.minidraft.app".into()]
+        } else {
+            ["localhost:3000", "127.0.0.1:3000", "localhost:5173", "127.0.0.1:5173", "localhost:8000", "127.0.0.1:8000"]
+                .iter()
+                .map(|h| format!("http://{h}"))
+                .collect()
+        };
+        let mut trusted_proxies: Vec<String> = env_or("ROV_TRUSTED_PROXIES", "loopback")
+            .split(',')
+            .map(|p| p.trim().to_lowercase())
+            .filter(|p| !p.is_empty())
+            .collect();
+        if trusted_proxies.is_empty() {
+            trusted_proxies.push("loopback".into());
+        }
+        let log_dir = env("ROV_LOG_DIR");
+        let db = std::env::var("ROV_DB_PATH").ok().map(PathBuf::from);
+        let gemini_model = env("ROV_GEMINI_MODEL");
+        let dist = env("ROV_FRONTEND_DIST");
+        Config {
+            base_dir: base_dir.to_path_buf(),
+            app_db_path: db.unwrap_or_else(|| base_dir.join("data").join("rov_app.db")),
+            request_log_dir: (!log_dir.is_empty()).then(|| PathBuf::from(log_dir)),
+            env: env_name,
+            cors_origins,
+            trusted_proxies,
+            google_client_id: env("ROV_GOOGLE_CLIENT_ID"),
+            google_client_secret: env("ROV_GOOGLE_CLIENT_SECRET"),
+            google_redirect_uri: env("ROV_GOOGLE_REDIRECT_URI"),
+            discord_client_id: env("ROV_DISCORD_CLIENT_ID"),
+            discord_client_secret: env("ROV_DISCORD_CLIENT_SECRET"),
+            discord_redirect_uri: env("ROV_DISCORD_REDIRECT_URI"),
+            stripe_secret_key: env("STRIPE_SECRET_KEY"),
+            stripe_webhook_secret: env("STRIPE_WEBHOOK_SECRET"),
+            stripe_live_enabled: !matches!(
+                env_or("ROV_STRIPE_LIVE_ENABLED", "true").to_lowercase().as_str(),
+                "0" | "false" | "no" | "off"
+            ),
+            free_promo_until: env_or("ROV_FREE_PROMO_UNTIL", "2026-12-07T00:00:00+07:00"),
+            gemini_api_key: env("ROV_GEMINI_API_KEY"),
+            gemini_model: if gemini_model.is_empty() { "gemini-3.5-flash-lite".into() } else { gemini_model },
+            coach_brief_global_daily_cap: env_or("ROV_COACH_BRIEF_GLOBAL_DAILY_CAP", "500")
+                .parse::<i64>()
+                .map(|v| v.max(0))
+                .unwrap_or(0),
+            admin_usernames: env("ROV_ADMIN_USERNAMES")
+                .split(',')
+                .map(|u| u.trim().to_lowercase())
+                .filter(|u| !u.is_empty())
+                .collect(),
+            test_usernames: vec!["minidraft".into()],
+            cf_api_token: env("ROV_CF_API_TOKEN"),
+            cf_account_id: env("ROV_CF_ACCOUNT_ID"),
+            cf_zone_id: env("ROV_CF_ZONE_ID"),
+            frontend_dist_override: (!dist.is_empty()).then(|| PathBuf::from(dist)),
+        }
+    }
+
+    pub fn is_admin_username(&self, username: &str) -> bool {
+        let name = username.trim().to_lowercase();
+        !name.is_empty() && self.admin_usernames.contains(&name)
+    }
+
+    /// Accounts left out of owner reports. Never use this for access checks.
+    pub fn unreported_usernames(&self) -> Vec<&str> {
+        self.admin_usernames.iter().chain(&self.test_usernames).map(String::as_str).collect()
+    }
+
+    pub fn coach_brief_enabled(&self) -> bool {
+        let model_ok = Regex::new(r"^gemini-[A-Za-z0-9][A-Za-z0-9._-]{0,95}$").unwrap().is_match(&self.gemini_model);
+        !self.gemini_api_key.is_empty() && self.coach_brief_global_daily_cap > 0 && model_ok
+    }
+
+    pub fn google_oauth_enabled(&self) -> bool {
+        !self.google_client_id.is_empty() && !self.google_client_secret.is_empty()
+    }
+
+    pub fn discord_oauth_enabled(&self) -> bool {
+        !self.discord_client_id.is_empty() && !self.discord_client_secret.is_empty()
+    }
+
+    pub fn is_production(&self) -> bool {
+        self.env == "production"
+    }
+
+    pub fn stripe_livemode(&self) -> bool {
+        self.env == "production"
+            && self.stripe_live_enabled
+            && (self.stripe_secret_key.starts_with("sk_live_") || self.stripe_secret_key.starts_with("rk_live_"))
+            && self.stripe_webhook_secret.starts_with("whsec_")
+    }
+
+    pub fn billing_enabled(&self) -> bool {
+        let test = self.env == "development"
+            && (self.stripe_secret_key.starts_with("sk_test_") || self.stripe_secret_key.starts_with("rk_test_"))
+            && self.stripe_webhook_secret.starts_with("whsec_");
+        test || self.stripe_livemode()
+    }
+
+    /// End of the free Pro promotion (epoch seconds), or None when it is switched off or unreadable.
+    pub fn free_promo_until_ts(&self) -> Option<i64> {
+        let raw = self.free_promo_until.as_str();
+        if raw.is_empty() || matches!(raw.to_lowercase().as_str(), "0" | "false" | "no" | "off" | "none") {
+            return None;
+        }
+        if raw.chars().all(|c| c.is_ascii_digit()) {
+            return raw.parse().ok();
+        }
+        if let Ok(dt) = DateTime::parse_from_rfc3339(raw) {
+            return Some(dt.timestamp());
+        }
+        let naive = ["%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M", "%Y-%m-%d"].iter().find_map(|f| {
+            NaiveDateTime::parse_from_str(raw, f)
+                .ok()
+                .or_else(|| chrono::NaiveDate::parse_from_str(raw, f).ok().and_then(|d| d.and_hms_opt(0, 0, 0)))
+        })?;
+        let tz = FixedOffset::east_opt(7 * 3600).unwrap();
+        tz.from_local_datetime(&naive).single().map(|d| d.timestamp())
+    }
+
+    pub fn free_promo_active(&self, now: i64) -> bool {
+        self.billing_enabled() && self.free_promo_until_ts().is_some_and(|ts| now < ts)
+    }
+
+    /// The built UI: `ROV_FRONTEND_DIST`, else `dist-prod` in production and `dist` otherwise.
+    pub fn frontend_dist(&self) -> PathBuf {
+        if let Some(p) = &self.frontend_dist_override {
+            return p.clone();
+        }
+        let dir = if self.is_production() { "dist-prod" } else { "dist" };
+        self.base_dir.join("src").join("frontend").join(dir)
+    }
+
+    pub fn frontend_dir(&self) -> PathBuf {
+        self.base_dir.join("src").join("frontend")
+    }
+
+    pub fn data_dir(&self) -> PathBuf {
+        self.base_dir.join("data")
+    }
+}

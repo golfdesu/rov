@@ -1,0 +1,150 @@
+//! Shared server state: settings, database, predictor, hero catalog bytes and rate limiters (`api.py` globals).
+
+use std::path::Path;
+use std::sync::Arc;
+
+use rov_core::predictor::{Paths, Predictor};
+use rov_db::UserDatabase;
+use serde_json::{Value, json};
+
+use crate::config::Config;
+use crate::ratelimit::RateLimiter;
+use crate::request_log::RequestLog;
+
+/// Every limiter in `api.py`, keyed by its purpose.
+pub struct Limiters {
+    pub auth: RateLimiter,
+    pub login_user: RateLimiter,
+    pub account_login: RateLimiter,
+    pub global_reg: RateLimiter,
+    pub predict: RateLimiter,
+    pub survey: RateLimiter,
+    pub feedback: RateLimiter,
+    pub game_plan: RateLimiter,
+    pub billing: RateLimiter,
+    pub team: RateLimiter,
+    pub sample_analytics: RateLimiter,
+    pub telemetry: RateLimiter,
+    pub telemetry_event: RateLimiter,
+    /// A real browser sends at most one ping per tracked page a day, so a tight per-IP limit only stops floods.
+    pub page_visit: RateLimiter,
+    pub page_visit_daily: RateLimiter,
+}
+
+impl Limiters {
+    fn new() -> Self {
+        Limiters {
+            auth: RateLimiter::new(20, 60),
+            login_user: RateLimiter::new(10, 300),
+            account_login: RateLimiter::new(20, 300),
+            global_reg: RateLimiter::new(40, 3600),
+            predict: RateLimiter::new(120, 60),
+            survey: RateLimiter::new(10, 60),
+            feedback: RateLimiter::new(6, 60),
+            game_plan: RateLimiter::new(120, 60),
+            billing: RateLimiter::new(12, 60),
+            team: RateLimiter::new(40, 60),
+            sample_analytics: RateLimiter::new(60, 60),
+            telemetry: RateLimiter::new(30, 60),
+            telemetry_event: RateLimiter::new(120, 60),
+            page_visit: RateLimiter::new(30, 60),
+            page_visit_daily: RateLimiter::new(600, 86400),
+        }
+    }
+}
+
+pub struct AppState {
+    pub config: Config,
+    pub db: UserDatabase,
+    pub predictor: Arc<Predictor>,
+    pub val_loss: f64,
+    /// `/heroes` bodies: every catalog field in development, the public subset in production.
+    pub heroes_json_dev: Vec<u8>,
+    pub heroes_json_public: Vec<u8>,
+    pub limiters: Limiters,
+    /// At most 4 password hashes at once (scrypt is memory-heavy).
+    pub scrypt_permits: tokio::sync::Semaphore,
+    pub request_log: Option<RequestLog>,
+}
+
+const PUBLIC_HERO_KEYS: [&str; 8] = ["id", "name", "role", "lane", "main_pro_lane", "tier", "lane_tiers", "image_url"];
+
+fn heroes_body(names: &[String], details: Vec<Value>) -> Vec<u8> {
+    let v = json!({ "count": names.len(), "heroes": names, "hero_details": details });
+    rov_core::pyjson::dumps(&v).into_bytes()
+}
+
+impl AppState {
+    /// Load the model and data under `config.base_dir` and open the database.
+    pub fn load(config: Config, db: UserDatabase) -> anyhow_like::Result<Self> {
+        let predictor = Self::load_predictor(&config.base_dir)?;
+        Self::with_predictor(config, db, predictor)
+    }
+
+    /// The draft model; ONNX Runtime allows one environment per process, so tests share it.
+    pub fn load_predictor(base: &Path) -> anyhow_like::Result<Arc<Predictor>> {
+        let predictor = Predictor::load(&Paths::under(base), 1).map_err(|e| anyhow_like::Error(e.to_string()))?;
+        Ok(Arc::new(predictor))
+    }
+
+    pub fn with_predictor(config: Config, db: UserDatabase, predictor: Arc<Predictor>) -> anyhow_like::Result<Self> {
+        let base = config.base_dir.clone();
+        let val_loss = predictor.model.meta.val_loss;
+        let details = rov_core::catalog::build_hero_details(&base, &predictor.hero_names);
+        let public: Vec<Value> = details
+            .iter()
+            .map(|h| {
+                let obj = h.as_object().cloned().unwrap_or_default();
+                Value::Object(
+                    PUBLIC_HERO_KEYS.iter().filter_map(|k| obj.get(*k).map(|v| (k.to_string(), v.clone()))).collect(),
+                )
+            })
+            .collect();
+        let heroes_json_public = heroes_body(&predictor.hero_names, public);
+        let heroes_json_dev = heroes_body(&predictor.hero_names, details);
+        db.ensure_schema().map_err(|e| anyhow_like::Error(format!("{e:?}")))?;
+        let request_log = config.request_log_dir.as_deref().and_then(RequestLog::open);
+        Ok(AppState {
+            config,
+            db,
+            predictor,
+            val_loss,
+            heroes_json_dev,
+            heroes_json_public,
+            limiters: Limiters::new(),
+            scrypt_permits: tokio::sync::Semaphore::new(4),
+            request_log,
+        })
+    }
+
+    /// `data/dataset_metadata.json`, read on each call as the Python does.
+    pub fn dataset_metadata(&self) -> Option<Value> {
+        let path = self.config.data_dir().join("dataset_metadata.json");
+        let text = std::fs::read_to_string(path).ok()?;
+        serde_json::from_str(&text).ok()
+    }
+
+    pub fn repo(&self) -> &Path {
+        &self.config.base_dir
+    }
+}
+
+/// Run blocking work (SQLite, inference) off the async workers, as FastAPI runs sync routes in a thread pool.
+pub async fn blocking<T: Send + 'static>(st: &Arc<AppState>, f: impl FnOnce(&AppState) -> T + Send + 'static) -> T {
+    let st = st.clone();
+    tokio::task::spawn_blocking(move || f(&st)).await.expect("blocking task panicked")
+}
+
+/// A small error type for start-up, so the crate does not need anyhow.
+pub mod anyhow_like {
+    #[derive(Debug)]
+    pub struct Error(pub String);
+
+    impl std::fmt::Display for Error {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+
+    pub type Result<T> = std::result::Result<T, Error>;
+}
