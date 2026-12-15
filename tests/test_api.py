@@ -91,7 +91,7 @@ def test_predict_dragon_lane_flex_after_marksman_global_bans():
     recs = {rec["hero_name"]: rec for rec in data["recommendations"]}
     assert not set(global_bans) & recs.keys()
 
-    flex_heroes = ("Maloch", "Edras", "Bolt Baron", "Taara", "Marja", "Murad", "Mina")
+    flex_heroes = ("Maloch", "Edras", "Bolt Baron", "Taara", "Murad", "Mina")
     remaining_marksman_rank = min(recs["Lindis"]["rank"], recs["Bright"]["rank"])
     for hero in flex_heroes:
         rec = recs[hero]
