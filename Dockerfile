@@ -40,6 +40,9 @@ COPY \
     data/enchantments.json \
     data/mechanical_matchups_130x130.csv \
     data/counter_item_flips.csv \
+    data/pro_counter_matchups.csv \
+    data/pro_direct_lane_counters.csv \
+    data/pro_synergy_combos.csv \
     ./data/
 COPY models/sota_draft_gnn_transformer.onnx models/sota_draft_gnn_transformer.meta.npz ./models/
 COPY configs/ ./configs/
