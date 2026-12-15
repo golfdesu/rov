@@ -194,7 +194,7 @@ class DeletedGame(BaseModel):
 
 class RestoreGamesRequest(BaseModel):
     scope: Literal["personal", "team"]
-    ids: list[Annotated[int, Field(gt=0)]] = Field(min_length=1, max_length=500)
+    ids: list[Annotated[int, Field(gt=0, le=SQLITE_MAX_INT)]] = Field(min_length=1, max_length=500)
 
 
 class RestoreGamesResponse(BaseModel):

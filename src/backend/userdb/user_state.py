@@ -307,11 +307,32 @@ class UserStateMixin:
         *,
         base_updated_at: int | None = None,
     ) -> dict:
-        """Store a user's custom Tier Lists with optimistic locking via ``base_updated_at``."""
-        return self._save_user_json_state(
-            "user_tier_lists",
-            user_id,
-            payload,
-            updated_at,
-            base_updated_at=base_updated_at,
-        )
+        """Store custom Tier Lists with atomic optimistic locking and a monotonic server timestamp."""
+        self.ensure_schema()
+        with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            previous = conn.execute(
+                "SELECT payload_json, updated_at FROM user_tier_lists WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()
+            stored_at = int(previous["updated_at"]) if previous is not None else None
+            if stored_at is not None and (base_updated_at is None or base_updated_at < stored_at):
+                conn.rollback()
+                raise DraftStateConflict(_safe_json_loads(str(previous["payload_json"])) or {})
+            if stored_at is not None:
+                next_ts = min(max(int(db.time.time() * 1000), updated_at, stored_at + 1), MAX_EPOCH_MS)
+            else:
+                next_ts = min(updated_at if updated_at > 0 else int(db.time.time() * 1000), MAX_EPOCH_MS)
+            payload_copy = {**payload, "updatedAt": next_ts}
+            encoded = json.dumps(payload_copy, ensure_ascii=False, allow_nan=False)
+            conn.execute(
+                """
+                INSERT INTO user_tier_lists (user_id, payload_json, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    payload_json = excluded.payload_json,
+                    updated_at = excluded.updated_at
+                """,
+                (user_id, encoded, next_ts),
+            )
+        return payload_copy

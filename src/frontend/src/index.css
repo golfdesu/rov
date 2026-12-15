@@ -17,6 +17,7 @@
   --color-rank-silver: #dce7f5;
   --color-rank-bronze: #ce9363;
   --color-good: #34d399;
+  --color-warn: #f59e0b;
   --color-lane-missing: #b8a4ff;
 
   --font-display: "Chakra Petch", "IBM Plex Sans Thai", system-ui, sans-serif;
@@ -283,6 +284,8 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

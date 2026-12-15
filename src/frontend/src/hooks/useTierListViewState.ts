@@ -47,9 +47,9 @@ function saveView(view: TierListViewState) {
   }
 }
 
-export function useTierListViewState(ready: boolean) {
+export function useTierListViewState(ready: boolean, defaultMode?: TierListMode) {
   const [initial] = useState(readView);
-  const [mode, setMode] = useState(initial.mode);
+  const [mode, setMode] = useState<TierListMode>(defaultMode ?? initial.mode);
   const [lane, setLane] = useState(initial.lane);
   const viewRef = useRef({ ...initial });
   const scrollRef = useRef<HTMLElement>(null);

@@ -96,9 +96,13 @@ export async function renderTierShareCard(data: TierShareCardData): Promise<Blob
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D unavailable");
 
-  // Preload brand logo and unique hero portraits in parallel.
+  // Preload brand logo, fonts, and unique hero portraits in parallel.
   const distinctHeroes = Array.from(new Set(nonEmptyRows.flatMap((row) => row.heroes)));
-  const [logo, ...loadedEntries] = await Promise.all([
+  const [, logo, ...loadedEntries] = await Promise.all([
+    Promise.race([
+      document.fonts?.ready ?? Promise.resolve(),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 1500)),
+    ]),
     loadImage("/logo.png"),
     ...distinctHeroes.map(async (heroName) => {
       const hero = data.heroMap.get(heroName);

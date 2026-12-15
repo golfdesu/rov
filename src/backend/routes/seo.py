@@ -7,6 +7,7 @@ Included by src.backend.api after auth. Pages are the same for every visitor and
 change with a deploy, so each page is rendered once per version of index.html. Import src.backend.api first, not this module.
 """
 
+import csv
 import hashlib
 import json
 import threading
@@ -19,8 +20,15 @@ from src.backend.api import get_dataset_metadata, hero_details_cache, predictor,
 from src.backend.config import config
 from src.backend.ranked_assistant import _load_mechanical_matchup_index
 from src.backend.routes.auth import _read_public_text_asset
-from src.backend.schemas import HeroCountersResponse, HeroDuelSchema, HeroItemTipSchema, HeroPairingSchema
-from src.backend.seo_data import ItemTip, Pairing, SeoData, build_seo_data, hero_slug
+from src.backend.schemas import (
+    HeroCountersResponse,
+    HeroDuelSchema,
+    HeroItemTipSchema,
+    HeroPairingSchema,
+    TierHeroStatSchema,
+    TierStatsResponse,
+)
+from src.backend.seo_data import MIN_GAMES, ItemTip, Pairing, SeoData, build_seo_data, hero_slug
 from src.backend.seo_pages import (
     counter_path,
     duel_verdict,
@@ -108,12 +116,12 @@ def counter_page(slug: str):
     return RedirectResponse(counter_path(hero), status_code=301, headers=_CACHE)
 
 
-@router.get("/heroes/{hero}/counters", response_model=HeroCountersResponse)
-def hero_counters(hero: str, request: Request) -> Response:
+@lru_cache(maxsize=256)
+def _hero_counters_payload(hero: str) -> tuple[bytes, str] | None:
     data = _data()
     facts = data.heroes.get(hero)
     if facts is None:
-        raise HTTPException(status_code=404, detail="unknown_hero")
+        return None
 
     def pairings(rows: list[Pairing]) -> list[HeroPairingSchema]:
         return [HeroPairingSchema(hero=row.hero, wins=row.wins, games=row.games) for row in rows]
@@ -144,7 +152,63 @@ def hero_counters(hero: str, request: Request) -> Response:
         items_against=items(facts.items_against),
         items_for=items(facts.items_for),
     )
-    return revalidated_json(request, body.model_dump_json().encode())
+    payload = body.model_dump_json().encode()
+    etag = f'W/"{hashlib.sha256(payload).hexdigest()[:20]}"'
+    return payload, etag
+
+
+@router.get("/heroes/{hero}/counters", response_model=HeroCountersResponse)
+def hero_counters(hero: str, request: Request) -> Response:
+    cached = _hero_counters_payload(hero)
+    if cached is None:
+        raise HTTPException(status_code=404, detail="unknown_hero")
+    payload, etag = cached
+    return revalidated_json(request, payload, etag=etag)
+
+
+@lru_cache(maxsize=1)
+def _tier_stats_payload() -> tuple[bytes, str]:
+    data = _data()
+    stats: dict[str, TierHeroStatSchema] = {}
+    csv_path = config.paths.data_dir / "hero_draft_stats.csv"
+    if csv_path.is_file():
+        with csv_path.open(encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                name = str(row.get("name") or "").strip()
+                if not name:
+                    continue
+                picks = int(float(row.get("picks") or 0))
+                win_raw = row.get("win_rate_pct")
+                win_pct = round(float(win_raw), 1) if picks >= MIN_GAMES and win_raw not in (None, "") else None
+                pick_pct = round(float(row.get("pick_rate_pct") or 0.0), 1)
+                ban_pct = round(float(row.get("ban_rate_pct") or 0.0), 1)
+                presence_pct = round(
+                    float(row.get("eligible_presence_pct") or row.get("presence_pct") or 0.0),
+                    1,
+                )
+                stats[name] = TierHeroStatSchema(
+                    win_pct=win_pct,
+                    pick_pct=pick_pct,
+                    ban_pct=ban_pct,
+                    presence_pct=presence_pct,
+                    picks=picks,
+                )
+    body = TierStatsResponse(
+        games=data.games,
+        first_year=data.years[0],
+        last_year=data.years[1],
+        last_game=data.last_game.isoformat() if data.last_game else None,
+        heroes=stats,
+    )
+    payload = body.model_dump_json().encode()
+    etag = f'W/"{hashlib.sha256(payload).hexdigest()[:20]}"'
+    return payload, etag
+
+
+@router.get("/tier/stats", response_model=TierStatsResponse)
+def tier_stats(request: Request) -> Response:
+    payload, etag = _tier_stats_payload()
+    return revalidated_json(request, payload, etag=etag)
 
 
 @router.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)

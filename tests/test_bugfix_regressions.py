@@ -1356,3 +1356,91 @@ def test_settle_next_picks_unblocks_displaced_rank1_hero_for_rank2() -> None:
     stub._settle_next_picks(forecasts, pick_rows, first_side="blue", top_pick=_rec(1, "HeroB"))
     assert [r.hero_name for r in forecasts["blue_next_picks"]] == ["HeroB", "HeroA"]
     assert np.array_equal(stub.seen_ap[0], np.array([0.0, 1.0, 0.0]))
+
+
+def test_tier_page_telemetry_recorded_and_reported_in_admin_growth(tmp_path: Path, monkeypatch) -> None:
+    from fastapi.testclient import TestClient
+
+    import src.backend.api as api
+
+    monkeypatch.setattr(api.config, "admin_usernames", ("owner_admin",))
+    db = UserDatabase(tmp_path / "tier_telemetry.db")
+    monkeypatch.setattr(api, "get_user_db", lambda: db)
+    _create_user(db, "owner_admin")
+    client = TestClient(api.app, base_url="http://localhost:8000")
+
+    res = client.post(
+        "/telemetry/page",
+        headers={"Origin": "http://localhost:8000"},
+        json={"client_id": "client_tier_1234", "page": "tier"},
+    )
+    assert res.status_code == 200
+    assert res.json()["recorded"] is True
+
+    report = db.get_admin_growth_report()
+    pages = {row["page"]: row for row in report["pages_7d"]["pages"]}
+    assert pages["tier"]["clients"] == 1
+
+
+def test_tier_list_sync_optimistic_lock_clock_skew_and_no_store(tmp_path: Path, monkeypatch) -> None:
+    from fastapi.testclient import TestClient
+
+    import src.backend.api as api
+    from src.backend.db import DraftStateConflict
+
+    db = UserDatabase(tmp_path / "tier_lock.db")
+    uid = _create_user(db, "tier_subscriber")
+    _pay(db, uid, "pro", 30)
+    payload_v1 = {
+        "lists": [
+            {
+                "id": "tl-1",
+                "title": "V1",
+                "subtitle": "",
+                "rows": [{"id": "s", "label": "S", "color": "gold", "heroes": ["Zanis"]}],
+                "updatedAt": 5000,
+            }
+        ],
+        "activeId": "tl-1",
+        "updatedAt": 5000,
+    }
+    stored_v1 = db.save_user_tier_lists(uid, payload_v1, 5000)
+    assert stored_v1["updatedAt"] == 5000
+
+    # Omitted base_updated_at on existing row must fail closed with DraftStateConflict
+    with pytest.raises(DraftStateConflict):
+        db.save_user_tier_lists(uid, {**payload_v1, "activeId": "tl-1"}, 6000, base_updated_at=None)
+
+    # Valid base_updated_at with lagging client clock still saves and issues monotonic timestamp
+    payload_v2 = {**payload_v1, "updatedAt": 4000}
+    stored_v2 = db.save_user_tier_lists(uid, payload_v2, 4000, base_updated_at=5000)
+    assert stored_v2["updatedAt"] > 5000
+    assert db.get_user_tier_lists(uid)["updatedAt"] == stored_v2["updatedAt"]
+
+    monkeypatch.setattr(api, "get_user_db", lambda: db)
+    client = TestClient(api.app, base_url="http://localhost:8000")
+    client.cookies.set("rov_session", db.create_session(uid))
+    res = client.get("/tier-lists")
+    assert res.status_code == 200
+    assert "no-store" in res.headers.get("cache-control", "")
+
+
+def test_combat_terrain_edge_and_schema_bounds_and_trash_max_int() -> None:
+    from pydantic import ValidationError
+
+    from src.backend.combat_terrain import WallSegment, resolve_dash_across_walls
+    from src.backend.schemas_combat import CombatScenarioRequest, WallSegmentSchema
+    from src.backend.schemas_history import RestoreGamesRequest
+
+    # Edge-case rounding near wall boundary never raises AssertionError
+    wall = WallSegment(x_min=5.0, y_min=-2.0, x_max=3.0, y_max=2.0, label="rev")
+    assert wall.x_min <= wall.x_max
+    out = resolve_dash_across_walls((0.0, 0.0), (5.0, 0.0), 3.00001, 2.0, [wall])
+    assert out["outcome"] in ("blocked_landing", "crossed_wall", "open_move")
+
+    with pytest.raises(ValidationError):
+        WallSegmentSchema(x_min=float("nan"), y_min=0.0, x_max=1.0, y_max=1.0)
+    with pytest.raises(ValidationError):
+        CombatScenarioRequest(pos_a=(float("inf"), 0.0))
+    with pytest.raises(ValidationError):
+        RestoreGamesRequest(scope="personal", ids=[2**63])

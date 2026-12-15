@@ -261,6 +261,7 @@ function PageUsagePanel({ usage }: { usage: NonNullable<AdminGrowthResponse["pag
     draft: t("กระดานดราฟต์"),
     practice: t("ซ้อมดราฟต์บอท"),
     rank: t("ตัวช่วยลงแร้งก์"),
+    tier: t("Tier List"),
     analytics: t("วิเคราะห์ซ้อมทีม"),
     plans: t("แพ็ก"),
     profile: t("โปรไฟล์"),

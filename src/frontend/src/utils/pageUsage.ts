@@ -2,12 +2,13 @@ import { browserStorage } from "./storage";
 import { getStoredClientId } from "./telemetry";
 
 /** Pages counted in the owner dashboard's unique per-page usage (mirrors `TrackedPage` in src/schemas.py). */
-export type TrackedPage = "draft" | "practice" | "rank" | "analytics" | "plans" | "profile";
+export type TrackedPage = "draft" | "practice" | "rank" | "tier" | "analytics" | "plans" | "profile";
 
 const TRACKED_PAGES: ReadonlySet<string> = new Set<TrackedPage>([
   "draft",
   "practice",
   "rank",
+  "tier",
   "analytics",
   "plans",
   "profile",

@@ -260,6 +260,7 @@ def simulate_duel(
             did_skill = False
             did_attack = False
             skill_used = None
+            skill_cast = None
             base_hit_count = 0
 
             recast_ev = _try_cast_yan_recast(
@@ -364,14 +365,13 @@ def simulate_duel(
                             # Pure melee offensive non-dash skill waits until target is in range (self-buffs like Skud S2 cast immediately)
                             continue
 
+                        skill_cast = sk
                         if me["hero"] == "Skud" and sk["slot"] == "Skill 2":
                             # Skud S2 damage belongs exclusively to the next empowered basic attack (never double-counted on cast)
                             me["skud_s2_bonus_raw"] = max(0.0, raw_dmg)
                             me["skud_s2_empowered_until"] = t + 5.0
                             me["skud_s2_skill_level"] = sk.get("skill_level", 1)
                             me["skud_s2_skill_ref"] = sk
-                            did_skill = True
-                            skill_used = sk
                         elif skill_can_hit and raw_dmg > 0:
                             if _emit_damage(me, opp, sk["name"], max(0.0, raw_dmg), sk_dtype, t, is_skill=True):
                                 did_skill = True
@@ -381,10 +381,10 @@ def simulate_duel(
                                     if (eff and eff.get("sim_hit_marks"))
                                     else sk.get("hits", 1)
                                 )
-                        else:
+                        elif skill_can_hit and sk.get("is_cc"):
                             did_skill = True
                             skill_used = sk
-                        _apply_hero_skill_effect(me, opp, sk, t)
+                        _apply_hero_skill_effect(me, opp, sk, t, skill_did_hit=did_skill)
                         me["spellblade_armed"] = True
                         if me["hero"] == "Elsu" and sk["slot"] == "Skill 2":
                             me["next_attack"] = max(me["next_attack"], t + 1.2)
@@ -433,8 +433,17 @@ def simulate_duel(
                     resolve_skud_s2_basic_attack(me, opp, t, attack_landed=False)
                 me["next_attack"] = t + _attack_interval_for(me, t)
 
-            if did_skill or did_attack:
-                _handle_post_hit_effects(me, opp, t, did_skill, did_attack, skill_used, base_hit_count)
+            if did_skill or did_attack or skill_cast is not None:
+                _handle_post_hit_effects(
+                    me,
+                    opp,
+                    t,
+                    did_skill,
+                    did_attack,
+                    skill_used,
+                    base_hit_count,
+                    skill_cast=skill_cast,
+                )
 
         dead = [s["hp"] <= 0 and s["revive_pending_until"] is None for s in sides]
         if step % 5 == 0 or any(dead):

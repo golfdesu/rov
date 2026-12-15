@@ -18,7 +18,7 @@ from src.backend.combat_sim_setup import (
 from src.backend.combat_terrain import CombatScenario, resolve_skill_wall_interaction
 
 
-def _apply_hero_skill_effect(me: dict, opp: dict, sk: dict, t: float) -> None:
+def _apply_hero_skill_effect(me: dict, opp: dict, sk: dict, t: float, *, skill_did_hit: bool = True) -> None:
     """Apply secondary defensive/buff/sustain/debuff skill mechanics from HERO_SKILL_EFFECTS."""
     hero = me["hero"]
     sl = max(1, int(sk.get("skill_level") or 1))
@@ -27,8 +27,8 @@ def _apply_hero_skill_effect(me: dict, opp: dict, sk: dict, t: float) -> None:
     # Taara Fighting Spirit passive: casting any skill restores 9% lost HP over 3s
     if hero == "Taara" and sk["slot"] in ("Skill 1", "Skill 2", "Ultimate"):
         me["hero_hots"].append({"per_dt": 0.0, "lost_hp_pct_per_dt": 0.03 * DUEL_DT, "until": t + 3.0})
-    # Baldum Hulking passive: skills inflict +8% damage taken for 3s
-    if hero == "Baldum":
+    # Baldum Hulking passive: hitting an enemy with skills inflicts +8% damage taken for 3s
+    if hero == "Baldum" and skill_did_hit:
         opp["baldum_vuln_until"] = max(opp["baldum_vuln_until"], t + 3.0)
 
     scaling = sk.get("scaling") or {}
@@ -71,16 +71,16 @@ def _apply_hero_skill_effect(me: dict, opp: dict, sk: dict, t: float) -> None:
         me["hero_dr_until"] = max(me["hero_dr_until"], t + dur)
     if eff.get("reflect_ba"):
         me["omen_s2_reflect_ready"] = True
-    if "opp_dmg_dealt_pct" in eff:
+    if "opp_dmg_dealt_pct" in eff and skill_did_hit:
         opp["hero_opp_debuff_pct"] = _pick_effect_val(eff["opp_dmg_dealt_pct"], sl)
         opp["hero_opp_debuff_until"] = max(opp["hero_opp_debuff_until"], t + dur)
-    if "opp_armor_shred" in eff:
+    if "opp_armor_shred" in eff and skill_did_hit:
         opp["opp_armor_shred"] = _pick_effect_val(eff["opp_armor_shred"], sl)
         opp["opp_armor_shred_until"] = max(opp["opp_armor_shred_until"], t + dur)
-    if "opp_mdef_shred" in eff:
+    if "opp_mdef_shred" in eff and skill_did_hit:
         opp["opp_mdef_shred"] = _pick_effect_val(eff["opp_mdef_shred"], sl)
         opp["opp_mdef_shred_until"] = max(opp["opp_mdef_shred_until"], t + dur)
-    if "opp_def_shred_pct" in eff:
+    if "opp_def_shred_pct" in eff and skill_did_hit:
         opp["opp_def_shred_pct"] = _pick_effect_val(eff["opp_def_shred_pct"], sl)
         opp["opp_def_shred_until"] = max(opp["opp_def_shred_until"], t + dur)
     if "bonus_pierce_flat" in eff:
@@ -156,7 +156,7 @@ def _apply_hero_skill_effect(me: dict, opp: dict, sk: dict, t: float) -> None:
     if eff.get("lunge_heal"):
         pct = 0.02 + 0.005 * (me["raw_stats"]["bonus_attack_damage"] / 100.0)
         _apply_heal(me, pct * me["max_hp"], t)
-    if eff.get("snare_duration"):
+    if eff.get("snare_duration") and skill_did_hit:
         sn_dur = float(eff["snare_duration"])
         me["stasis_until"] = max(me["stasis_until"], t + sn_dur)
         opp["stasis_until"] = max(opp["stasis_until"], t + sn_dur)
@@ -171,10 +171,37 @@ def _apply_hero_skill_effect(me: dict, opp: dict, sk: dict, t: float) -> None:
 
 
 def _handle_post_hit_effects(
-    me: dict, opp: dict, t: float, did_skill: bool, did_attack: bool, skill_used: dict | None, base_hit_count: int
+    me: dict,
+    opp: dict,
+    t: float,
+    did_skill: bool,
+    did_attack: bool,
+    skill_used: dict | None,
+    base_hit_count: int,
+    *,
+    skill_cast: dict | None = None,
 ) -> None:
+    cast_ref = skill_cast or (skill_used if did_skill else None)
+    hero = me["hero"]
+    if cast_ref is not None:
+        if hero == "Lu Bu":
+            me["hero_as_pct"] = lerp_by_level([35, 70], me["level"])
+            me["hero_as_until"] = max(me["hero_as_until"], t + 3.0)
+        if "Shadow Blade" in me["enchs"] and cast_ref.get("is_mobility"):
+            me["shadow_blade_stacks"] = min(3, me["shadow_blade_stacks"] + 1)
+            me["shadow_blade_until"] = t + 2.0
+        if (
+            "Devil's Awakening" in me["enchs"]
+            and cast_ref.get("level_slot") == "Ultimate"
+            and t + 1e-9 >= me["devils_ready"]
+        ):
+            me["devils_ready"] = t + 30.0
+            me["devils_until"] = t + 6.0
+            for sk in me["skills"]:
+                if sk["level_slot"] != "Ultimate" and sk["ready"] > t:
+                    sk["ready"] = t + 0.70 * (sk["ready"] - t)
+
     if did_skill or did_attack:
-        hero = me["hero"]
         if hero == "Max":
             me["max_shock_until"] = t + 3.0
             if me["max_shock_next"] is None or me["max_shock_next"] < t:
@@ -212,9 +239,6 @@ def _handle_post_hit_effects(
         if did_skill and hero == "Qi":
             me["qi_stacks"] = min(3, me["qi_stacks"] + 1)
             me["qi_until"] = t + 5.0
-        if did_skill and hero == "Lu Bu":
-            me["hero_as_pct"] = lerp_by_level([35, 70], me["level"])
-            me["hero_as_until"] = max(me["hero_as_until"], t + 3.0)
         if hero == "Lu Bu" and me["lubu_on_hit_heal_until"] > t:
             skill_hit = did_skill and skill_used and skill_used["slot"] != "Ultimate" and skill_used["raw_damage"] > 0
             hits = int(did_attack) + int(bool(skill_hit))
@@ -281,19 +305,6 @@ def _handle_post_hit_effects(
             me["nature_rage_until"] = t + 3.0
             me["nature_rage_next"] = round(t + 0.5, 4)
             opp["nature_rage_until"] = max(opp["nature_rage_until"], t + 0.6)
-        if "Shadow Blade" in me["enchs"] and skill_used.get("is_mobility"):
-            me["shadow_blade_stacks"] = min(3, me["shadow_blade_stacks"] + 1)
-            me["shadow_blade_until"] = t + 2.0
-        if (
-            "Devil's Awakening" in me["enchs"]
-            and skill_used.get("level_slot") == "Ultimate"
-            and t + 1e-9 >= me["devils_ready"]
-        ):
-            me["devils_ready"] = t + 30.0
-            me["devils_until"] = t + 6.0
-            for sk in me["skills"]:
-                if sk["level_slot"] != "Ultimate" and sk["ready"] > t:
-                    sk["ready"] = t + 0.70 * (sk["ready"] - t)
 
     if did_attack:
         hero = me["hero"]

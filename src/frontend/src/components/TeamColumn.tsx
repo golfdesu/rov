@@ -1,6 +1,6 @@
 import { useLanguage } from "../i18n/language";
 import { Ban, ClockAlert, Layers, Pencil } from "lucide-react";
-import { type KeyboardEvent, memo } from "react";
+import { type KeyboardEvent, memo, useEffect, useRef } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey } from "../types/draft";
 import { type DraftSlot, LANE_SHORT, laneKey } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
@@ -104,6 +104,26 @@ export const TeamColumn = memo(function TeamColumn({
   variant = "full",
 }: TeamColumnProps) {
   const { t } = useLanguage();
+  // Only animate heroes newly locked while mounted (prevents replay on side-swap or tab switch).
+  const prevPicksRef = useRef<readonly string[]>(picks);
+  const prevBansRef = useRef<readonly string[]>(bans);
+  const animPicksRef = useRef<Set<string>>(new Set());
+  const animBansRef = useRef<Set<string>>(new Set());
+  const syncSlotAnims = (curr: readonly string[], prev: readonly string[], set: Set<string>) => {
+    for (const key of set) {
+      const idx = Number(key.split(":", 1)[0]);
+      if (curr[idx] !== key.slice(key.indexOf(":") + 1)) set.delete(key);
+    }
+    curr.forEach((h, i) => {
+      if (h && prev[i] !== h) set.add(`${i}:${h}`);
+    });
+  };
+  syncSlotAnims(picks, prevPicksRef.current, animPicksRef.current);
+  syncSlotAnims(bans, prevBansRef.current, animBansRef.current);
+  useEffect(() => {
+    prevPicksRef.current = picks;
+    prevBansRef.current = bans;
+  }, [picks, bans]);
   const isBlue = side === "blue";
   const isMyTurn = !editingSlot && currentStep?.side === side;
   const activePickSlot = !editingSlot && currentStep?.side === side && currentStep?.action === "pick" ? picks.length : -1;
@@ -148,9 +168,10 @@ export const TeamColumn = memo(function TeamColumn({
 
   if (variant === "compact") {
     const renderCompactBanSlots = (extraClass = "") => (
-      <div className={`flex items-center gap-1 max-[374px]:gap-0.75 ${isBlue ? "" : "flex-row-reverse"} ${extraClass}`}>
+      <div className={`flex items-center gap-0.5 min-[410px]:gap-1 ${isBlue ? "" : "flex-row-reverse"} ${extraClass}`}>
         {Array.from({ length: 4 }).map((_, i) => {
           const bName = bans[i];
+          const animateBan = Boolean(bName && animBansRef.current.has(`${i}:${bName}`));
           const banTimedOut = bName ? timedOutHeroes[bName] : undefined;
           const isBanActive = i === activeBanSlot;
           const ghostBanOffset = i - bans.length;
@@ -176,7 +197,7 @@ export const TeamColumn = memo(function TeamColumn({
                     ? t("AI คาดการณ์แบน: {0}", displayName(ghostBan.hero_name))
                     : `Ban ${i + 1}`
               )}
-              className={`relative aspect-square h-7.5 w-7.5 shrink-0 overflow-hidden border bg-bg max-[374px]:size-6 min-[380px]:h-8 min-[380px]:w-8 sm:h-9 sm:w-9 ${
+              className={`relative aspect-square h-7 w-7 shrink-0 overflow-hidden border bg-bg max-[374px]:size-6 min-[410px]:h-8 min-[410px]:w-8 sm:h-9 sm:w-9 ${
                 isBanActive
                   ? "border-gold animate-slot-pulse"
                   : edit?.isEditing
@@ -186,13 +207,17 @@ export const TeamColumn = memo(function TeamColumn({
                     : ghostBan
                       ? "border-dashed border-red/50"
                       : "border-line"
-              } ${isReplaceLocked && !edit?.isEditing ? "opacity-45" : ""} ${i === 2 ? (isBlue ? "ml-1" : "mr-1") : ""} ${activate ? "cursor-pointer hover:border-gold/60 focus-visible:border-gold" : ""}`}
+              } ${isReplaceLocked && !edit?.isEditing ? "opacity-45" : ""} ${i === 2 ? (isBlue ? "ml-0.5 min-[410px]:ml-1" : "mr-0.5 min-[410px]:mr-1") : ""} ${activate ? "cursor-pointer hover:border-gold/60 focus-visible:border-gold" : ""}`}
             >
               {edit?.conflict && <ConflictOutline />}
               {bName ? (
-                <div key={bName} className="relative h-full w-full animate-ban-lock">
+                <div key={bName} className={`relative h-full w-full ${animateBan ? "animate-ban-lock" : ""}`}>
                   <HeroPortrait name={bName} hero={heroMap.get(bName)} className="grayscale opacity-65" />
-                  <div className="pointer-events-none absolute inset-0 animate-ban-slash bg-[linear-gradient(135deg,transparent_45%,var(--color-red)_46%,var(--color-red)_54%,transparent_55%)] opacity-85" />
+                  <div
+                    className={`pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,transparent_45%,var(--color-red)_46%,var(--color-red)_54%,transparent_55%)] opacity-85 ${
+                      animateBan ? "animate-ban-slash" : ""
+                    }`}
+                  />
                   {banTimedOut && (
                     <>
                       <span className="pointer-events-none absolute top-0.5 right-0.5 z-10 grid h-3 w-3 place-items-center bg-red text-bg shadow sm:h-3.5 sm:w-3.5">
@@ -296,6 +321,7 @@ export const TeamColumn = memo(function TeamColumn({
         <div className={`grid grid-cols-5 gap-1 sm:gap-1.5 ${isBlue ? "" : "[direction:rtl]"}`}>
           {Array.from({ length: 5 }).map((_, i) => {
             const name = picks[i];
+            const animatePick = Boolean(name && animPicksRef.current.has(`${i}:${name}`));
             const pickTimedOut = name ? timedOutHeroes[name] : undefined;
             const hero = name ? heroMap.get(name) : undefined;
             const manualLane = name ? pickLanes[name] : undefined;
@@ -339,9 +365,9 @@ export const TeamColumn = memo(function TeamColumn({
               >
                 {edit?.conflict && <ConflictOutline />}
                 {name ? (
-                  <div key={name} className="relative h-full w-full animate-lock-in">
+                  <div key={name} className={`relative h-full w-full ${animatePick ? "animate-lock-in" : ""}`}>
                     <HeroPortrait name={name} hero={hero} />
-                    <LockSweepOverlay />
+                    {animatePick && <LockSweepOverlay />}
                     <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-bg via-transparent to-transparent" />
                     {hero && (
                       <span
@@ -425,6 +451,7 @@ export const TeamColumn = memo(function TeamColumn({
           <Ban className="hidden h-4 w-4 shrink-0 text-dim sm:block" aria-label="Bans" />
           {Array.from({ length: 4 }).map((_, i) => {
             const name = bans[i];
+            const animateBan = Boolean(name && animBansRef.current.has(`${i}:${name}`));
             const banTimedOut = name ? timedOutHeroes[name] : undefined;
             const isActive = i === activeBanSlot;
             const ghostBanOffset = i - bans.length;
@@ -466,9 +493,13 @@ export const TeamColumn = memo(function TeamColumn({
               >
                 {edit?.conflict && <ConflictOutline />}
                 {name ? (
-                  <div key={name} className="relative h-full w-full animate-ban-lock">
+                  <div key={name} className={`relative h-full w-full ${animateBan ? "animate-ban-lock" : ""}`}>
                     <HeroPortrait name={name} hero={heroMap.get(name)} className="grayscale opacity-60" />
-                    <div className="pointer-events-none absolute inset-0 animate-ban-slash bg-[linear-gradient(135deg,transparent_46%,var(--color-red)_47%,var(--color-red)_53%,transparent_54%)] opacity-80" />
+                    <div
+                      className={`pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,transparent_46%,var(--color-red)_47%,var(--color-red)_53%,transparent_54%)] opacity-80 ${
+                        animateBan ? "animate-ban-slash" : ""
+                      }`}
+                    />
                     {banTimedOut && (
                       <>
                         <span className="pointer-events-none absolute top-0.5 right-0.5 z-10 grid h-3.5 w-3.5 place-items-center bg-red text-bg shadow sm:h-4 sm:w-4">
@@ -521,6 +552,7 @@ export const TeamColumn = memo(function TeamColumn({
       <div className="flex min-h-[234px] flex-1 flex-col gap-1.5 xl:gap-2">
         {Array.from({ length: 5 }).map((_, i) => {
           const name = picks[i];
+          const animatePick = Boolean(name && animPicksRef.current.has(`${i}:${name}`));
           const pickTimedOut = name ? timedOutHeroes[name] : undefined;
           const hero = name ? heroMap.get(name) : undefined;
           const manualLane = name ? pickLanes[name] : undefined;
@@ -580,20 +612,22 @@ export const TeamColumn = memo(function TeamColumn({
               {name ? (
                 <div
                   key={name}
-                  className={`absolute inset-0 flex animate-lock-in items-center ${isBlue ? "" : "flex-row-reverse"} ${
+                  className={`absolute inset-0 flex items-center ${animatePick ? "animate-lock-in" : ""} ${
+                    isBlue ? "" : "flex-row-reverse"
+                  } ${
                     isBlue
                       ? "bg-gradient-to-r from-blue-deep/50 to-transparent"
                       : "bg-gradient-to-l from-red-deep/50 to-transparent"
                   }`}
                 >
-                  <LockSweepOverlay />
+                  {animatePick && <LockSweepOverlay />}
                   <div className="aspect-square h-full shrink-0">
                     <HeroPortrait name={name} hero={hero} />
                   </div>
                   <div
                     className={`flex min-w-0 flex-1 flex-col justify-center px-2 sm:px-3 ${
-                      isBlue ? "animate-lock-info-left" : "animate-lock-info-right items-end text-right"
-                    }`}
+                      animatePick ? (isBlue ? "animate-lock-info-left" : "animate-lock-info-right") : ""
+                    } ${isBlue ? "" : "items-end text-right"}`}
                   >
                     <div
                       className={`flex w-full min-w-0 items-center justify-between gap-1.5 ${

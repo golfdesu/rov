@@ -121,11 +121,11 @@ logger = logging.getLogger(__name__)
 hero_details_cache = build_hero_details(predictor.hero_names)
 
 
-def revalidated_json(request: Request, body: bytes) -> Response:
+def revalidated_json(request: Request, body: bytes, etag: str | None = None) -> Response:
     """JSON the browser keeps but checks on every use, so new tiers show at once after a deploy."""
-    etag = f'W/"{hashlib.sha256(body).hexdigest()[:20]}"'  # weak: the proxy compresses the body
-    headers = {"Cache-Control": "public, no-cache", "ETag": etag}
-    if etag in (tag.strip() for tag in request.headers.get("if-none-match", "").split(",")):
+    resolved_etag = etag or f'W/"{hashlib.sha256(body).hexdigest()[:20]}"'  # weak: the proxy compresses the body
+    headers = {"Cache-Control": "public, no-cache", "ETag": resolved_etag}
+    if resolved_etag in (tag.strip() for tag in request.headers.get("if-none-match", "").split(",")):
         return Response(status_code=304, headers=headers)
     return Response(content=body, media_type="application/json", headers=headers)
 
@@ -553,6 +553,7 @@ class _FrontendStaticFiles(StaticFiles):
             "/icon-192.png",
             "/favicon.svg",
             "/seo.css",
+            "/seo-tier-startup.js",
         ):
             return "public, max-age=86400"
         if "text/html" in content_type or path in ("", "/", "/index.html", "/sw.js"):

@@ -45,6 +45,7 @@ export function useTierListSync({
 
   const dirtyRef = useRef(false);
   const editSeqRef = useRef(0);
+  const sessionEpochRef = useRef(0);
   const failuresRef = useRef(0);
   const retryTimerRef = useRef<number | undefined>(undefined);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -57,7 +58,13 @@ export function useTierListSync({
     collectionRef.current = collection;
   });
 
-  useEffect(() => () => window.clearTimeout(retryTimerRef.current), []);
+  useEffect(
+    () => () => {
+      sessionEpochRef.current += 1;
+      window.clearTimeout(retryTimerRef.current);
+    },
+    [],
+  );
 
   const markEdited = useCallback(() => {
     if (!enabled) return;
@@ -67,6 +74,8 @@ export function useTierListSync({
   }, [enabled]);
 
   useEffect(() => {
+    sessionEpochRef.current += 1;
+    window.clearTimeout(retryTimerRef.current);
     if (!enabled) {
       dirtyRef.current = false;
       remoteVersionRef.current = 0;
@@ -75,6 +84,7 @@ export function useTierListSync({
       return;
     }
 
+    const epoch = sessionEpochRef.current;
     const controller = new AbortController();
     let timedOut = false;
     const timeout = window.setTimeout(() => {
@@ -87,22 +97,18 @@ export function useTierListSync({
 
     void getTierLists(controller.signal)
       .then((remotePayload) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || sessionEpochRef.current !== epoch) return;
         const remote = sanitizeTierListCollection(remotePayload);
         const remoteVersion = remotePayload.updatedAt ?? 0;
         remoteVersionRef.current = remoteVersion;
 
         const local = collectionRef.current;
         const localHasPlaced = local.lists.some((item) => countPlacedHeroes(item) > 0);
-        const remoteHasPlaced = Boolean(remote && remote.lists.some((item) => countPlacedHeroes(item) > 0));
 
-        if (!dirtyRef.current && remote && (remoteVersion > local.updatedAt || (!localHasPlaced && remoteHasPlaced))) {
+        if (!dirtyRef.current && remote && remoteVersion > local.updatedAt) {
           onRemoteRef.current(remote);
           setSyncStatus("synced");
-        } else if (remote && remote.lists.length > 0 && !localHasPlaced) {
-          onRemoteRef.current(remote);
-          setSyncStatus("synced");
-        } else if ((!remote || remote.lists.length === 0) && localHasPlaced) {
+        } else if (local.updatedAt > remoteVersion && (localHasPlaced || remoteVersion > 0)) {
           dirtyRef.current = true;
           setSyncStatus("syncing");
         } else {
@@ -111,7 +117,7 @@ export function useTierListSync({
         setServerReady(true);
       })
       .catch(() => {
-        if (controller.signal.aborted && !timedOut) return;
+        if ((controller.signal.aborted && !timedOut) || sessionEpochRef.current !== epoch) return;
         setSyncStatus("error");
         setServerReady(true);
       })
@@ -161,7 +167,9 @@ export function useTierListSync({
 
   useEffect(() => {
     if (!enabled || !serverReady || !dirtyRef.current) return;
+    const saveEpoch = sessionEpochRef.current;
     const timer = window.setTimeout(() => {
+      if (sessionEpochRef.current !== saveEpoch) return;
       dirtyRef.current = false;
       window.clearTimeout(retryTimerRef.current);
       const seq = editSeqRef.current;
@@ -176,6 +184,7 @@ export function useTierListSync({
       saveQueueRef.current = saveQueueRef.current
         .then(() => saveTierLists(payload))
         .then((saved) => {
+          if (sessionEpochRef.current !== saveEpoch) return;
           failuresRef.current = 0;
           remoteVersionRef.current = saved.updatedAt ?? snapshot.updatedAt;
           if (seq === editSeqRef.current) {
@@ -183,6 +192,7 @@ export function useTierListSync({
           }
         })
         .catch((error: unknown) => {
+          if (sessionEpochRef.current !== saveEpoch) return;
           const newerEdit = seq !== editSeqRef.current;
           const current = staleTierLists(error);
           if (current) {

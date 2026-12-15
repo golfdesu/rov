@@ -29,6 +29,12 @@ class WallSegment:
     y_max: float
     label: str = "abstract_wall"
 
+    def __post_init__(self) -> None:
+        if self.x_min > self.x_max:
+            self.x_min, self.x_max = self.x_max, self.x_min
+        if self.y_min > self.y_max:
+            self.y_min, self.y_max = self.y_max, self.y_min
+
     @property
     def thickness(self) -> float:
         return min(abs(self.x_max - self.x_min), abs(self.y_max - self.y_min))
@@ -235,7 +241,13 @@ def resolve_dash_across_walls(
         assert first_wall is not None
 
     tr_full = _segment_wall_t_range(start, probe_end, first_wall)
-    assert tr_full is not None
+    if tr_full is None:
+        return {
+            "outcome": "blocked_landing",
+            "crossed_wall": False,
+            "new_pos": start,
+            "wall_label": first_wall.label,
+        }
     t_enter, t_exit = tr_full
     probe_len = distance(start, probe_end)
     enter_dist = max(0.0, t_enter * probe_len - landing_margin)

@@ -233,7 +233,7 @@ class DailyVisitResponse(BaseModel):
     visit_date: str
 
 
-TrackedPage = Literal["draft", "practice", "rank", "analytics", "plans", "profile"]
+TrackedPage = Literal["draft", "practice", "rank", "tier", "analytics", "plans", "profile"]
 
 
 class PageVisitRequest(BaseModel):

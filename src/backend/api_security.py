@@ -209,6 +209,7 @@ async def security_and_lockdown_middleware(request: Request, call_next):
             "/draft/coach-brief",
             "/predict",
             "/combat/",
+            "/tier-lists",
             "/survey/",
             "/feedback",
             "/inbox",

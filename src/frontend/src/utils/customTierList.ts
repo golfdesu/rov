@@ -480,25 +480,52 @@ export function saveCustomTierList(state: CustomTierListState): void {
   }
 }
 
-export function loadTierListCollection(): CustomTierListCollection {
+function collectionStorageKey(scope = "guest"): string {
+  return `${COLLECTION_STORAGE_KEY}:${scope}`;
+}
+
+function createFreshTierListCollection(): CustomTierListCollection {
+  const empty = { ...createEmptyTierList(), updatedAt: 0 };
+  return {
+    lists: [empty],
+    activeId: empty.id,
+    updatedAt: 0,
+  };
+}
+
+export function loadTierListCollection(scope = "guest"): CustomTierListCollection {
+  const scopedKey = collectionStorageKey(scope);
   try {
-    const rawV2 = browserStorage.getItem(COLLECTION_STORAGE_KEY);
-    if (rawV2) {
-      const parsed = sanitizeTierListCollection(JSON.parse(rawV2));
+    const rawScoped = browserStorage.getItem(scopedKey);
+    if (rawScoped) {
+      const parsed = sanitizeTierListCollection(JSON.parse(rawScoped));
       if (parsed) return parsed;
     }
   } catch {
-    // Fall back to v1 migration or a fresh collection.
+    // Fall back to legacy migration or a fresh collection.
   }
 
-  const migrated = loadCustomTierList();
-  if (migrated) return createTierListCollection(migrated);
-  return createTierListCollection();
+  if (scope === "guest") {
+    try {
+      const rawV2 = browserStorage.getItem(COLLECTION_STORAGE_KEY);
+      if (rawV2) {
+        const parsed = sanitizeTierListCollection(JSON.parse(rawV2));
+        if (parsed) return parsed;
+      }
+    } catch {
+      // Fall back to v1 migration or a fresh collection.
+    }
+
+    const migrated = loadCustomTierList();
+    if (migrated) return createTierListCollection(migrated);
+  }
+
+  return createFreshTierListCollection();
 }
 
-export function saveTierListCollection(collection: CustomTierListCollection): void {
+export function saveTierListCollection(collection: CustomTierListCollection, scope = "guest"): void {
   try {
-    browserStorage.setItem(COLLECTION_STORAGE_KEY, JSON.stringify(collection));
+    browserStorage.setItem(collectionStorageKey(scope), JSON.stringify(collection));
   } catch {
     // Storage quota exhausted or blocked by privacy mode.
   }

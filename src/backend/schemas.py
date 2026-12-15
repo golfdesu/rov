@@ -593,3 +593,19 @@ class HeroCountersResponse(BaseModel):
     duels: list[HeroDuelSchema]
     items_against: list[HeroItemTipSchema] = Field(description="Items that let the listed heroes beat this one")
     items_for: list[HeroItemTipSchema] = Field(description="Items this hero buys to beat the listed heroes")
+
+
+class TierHeroStatSchema(BaseModel):
+    win_pct: FinitePct | None = Field(default=None, description="Pro win rate (%) when picks >= MIN_GAMES")
+    pick_pct: FinitePct
+    ban_pct: FinitePct
+    presence_pct: FinitePct
+    picks: int = Field(ge=0)
+
+
+class TierStatsResponse(BaseModel):
+    games: int = Field(ge=0)
+    first_year: str
+    last_year: str
+    last_game: str | None = None
+    heroes: dict[str, TierHeroStatSchema]

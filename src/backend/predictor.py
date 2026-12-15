@@ -489,8 +489,9 @@ class RoVDraftPredictor(LaneForecastMixin, ForecastMixin, MatrixMixin):
         return RankedScorer(self)
 
     @staticmethod
-    def _ranked_cache_key(req: RankedPredictRequest) -> tuple:
+    def _ranked_cache_key(req: RankedPredictRequest, stamp: tuple | None = None) -> tuple:
         return (
+            stamp,
             req.position,
             tuple(sorted(req.enemy_picks)),
             tuple(sorted(req.enemy_pick_lanes.items())),
@@ -518,7 +519,9 @@ class RoVDraftPredictor(LaneForecastMixin, ForecastMixin, MatrixMixin):
                 cache.popitem(last=False)
 
     def predict_ranked(self, req: RankedPredictRequest) -> RankedPredictResponse:
-        cache_key = self._ranked_cache_key(req)
+        from src.backend.ranked_assistant import matchup_index_stamp
+
+        cache_key = self._ranked_cache_key(req, matchup_index_stamp())
         cached = self._lru_cache_get(self._ranked_cache, cache_key)
         if cached is not None:
             return cached

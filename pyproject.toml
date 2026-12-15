@@ -22,6 +22,7 @@ ignore = [
 known-first-party = ["src"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 filterwarnings = [
     "ignore:.*nested tensors.*:UserWarning",
     "ignore:.*httpx.*:DeprecationWarning",

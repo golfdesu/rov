@@ -80,7 +80,7 @@ export const AiPanel = memo(function AiPanel({
   enemyPoolHeroes,
   filterByAllyPool = false,
 }: AiPanelProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [laneFilterState, setLaneFilterState] = useState<{ step: number | undefined; lane: LaneFilter }>({
     step: currentStep?.step,
     lane: "ALL",
@@ -213,7 +213,9 @@ export const AiPanel = memo(function AiPanel({
               {shown.map(({ rec, lane, fillsLane }, idx) => {
                 const hero = heroMap.get(rec.hero_name);
                 const win = rec.lookahead_win_rate_pct ?? rec.predicted_win_rate_pct;
-                const laneHint = fillsLane ? t("เติมเลนที่ยังขาด: {0}", LANE_SHORT[lane]?.th ?? lane) : undefined;
+                const laneText =
+                  language === "en" ? (LANE_SHORT[lane]?.en ?? lane) : (LANE_SHORT[lane]?.th ?? lane);
+                const laneHint = fillsLane ? t("เติมเลนที่ยังขาด: {0}", laneText) : undefined;
                 return (
                   <button
                     type="button"

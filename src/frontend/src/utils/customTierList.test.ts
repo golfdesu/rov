@@ -199,10 +199,20 @@ describe("customTierList", () => {
     collection = selectTierList(collection, collection.lists[0].id);
     expect(getActiveTierList(collection).title).toBe("Legacy Jungle");
     saveTierListCollection(collection);
-    expect(entries.has(COLLECTION_STORAGE_KEY)).toBe(true);
+    expect(entries.has(`${COLLECTION_STORAGE_KEY}:guest`)).toBe(true);
 
     const reloaded = loadTierListCollection();
     expect(reloaded.lists).toHaveLength(3);
+
+    // Account scopes are isolated and untouched fresh accounts start with updatedAt === 0
+    const aliceFresh = loadTierListCollection("user:alice");
+    expect(aliceFresh.updatedAt).toBe(0);
+    expect(aliceFresh.lists[0].updatedAt).toBe(0);
+    saveTierListCollection(collection, "user:alice");
+    const bobFresh = loadTierListCollection("user:bob");
+    expect(bobFresh.updatedAt).toBe(0);
+    expect(bobFresh.lists).toHaveLength(1);
+    expect(loadTierListCollection("user:alice").lists).toHaveLength(3);
 
     let narrowed = createTierListCollection(collection.lists[0]);
     narrowed = deleteTierList(narrowed, narrowed.activeId);

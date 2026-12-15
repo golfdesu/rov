@@ -295,3 +295,27 @@ def test_hero_counters_match_the_public_page():
         words = {"ahead": "ได้เปรียบ", "behind": "เสียเปรียบ", "even": "สูสี"}
         assert shown == [words[verdict] for duel in body["duels"] for verdict in duel["verdicts"]]
     assert client.get("/heroes/not-a-hero/counters").status_code == 404
+
+
+def test_tier_stats_endpoint_serves_cached_draft_stats_with_etag():
+    import csv
+
+    response = client.get("/tier/stats")
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "public, no-cache"
+    etag = response.headers.get("etag")
+    assert etag
+
+    not_modified = client.get("/tier/stats", headers={"If-None-Match": etag})
+    assert not_modified.status_code == 304
+
+    body = response.json()
+    assert body["games"] > 0
+    assert len(body["heroes"]) == 130
+
+    with (config.paths.data_dir / "hero_draft_stats.csv").open(encoding="utf-8-sig", newline="") as f:
+        csv_rows = {row["name"]: row for row in csv.DictReader(f)}
+
+    for name in ("Airi", "Astrid", "Zanis"):
+        expected_pb = round(float(csv_rows[name]["eligible_presence_pct"]), 1)
+        assert body["heroes"][name]["presence_pct"] == expected_pb

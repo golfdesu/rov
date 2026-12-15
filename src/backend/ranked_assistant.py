@@ -57,13 +57,22 @@ def _file_stamp(path: Path) -> tuple[int, int] | None:
     return stat.st_mtime_ns, stat.st_size
 
 
+def matchup_index_stamp() -> tuple:
+    """Return file-stat stamps for the matchup CSVs so caller caches invalidate on disk updates."""
+    data_dir = config.paths.data_dir
+    return (
+        _file_stamp(data_dir / "mechanical_matchups_130x130.csv"),
+        _file_stamp(data_dir / "counter_item_flips.csv"),
+    )
+
+
 def _load_mechanical_matchup_index() -> _MatchupIndex:
     """Return the cached matchup index, reloading when either CSV changes on disk."""
     global _matchup_index_cache
     data_dir = config.paths.data_dir
     matchups_path = data_dir / "mechanical_matchups_130x130.csv"
     flips_path = data_dir / "counter_item_flips.csv"
-    stamp = (_file_stamp(matchups_path), _file_stamp(flips_path))
+    stamp = matchup_index_stamp()
     cached = _matchup_index_cache
     if cached is not None and cached[0] == stamp:
         return cached[1]
