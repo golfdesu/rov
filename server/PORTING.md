@@ -19,6 +19,7 @@ until the cutover.
 | `combat_calculator.py`, `combat_data.py`, `combat_skill_damage.py`, `combat_sim*.py`, `combat_terrain.py`, `combat_runes.py` | `combat/` | `combat_parity.rs` (310 cases) |
 | `sample_analytics*.py` | `analytics/sample/` | `sample_analytics_parity.rs` (241 cases) |
 | `hero_catalog.py` | `catalog.rs` | `catalog_parity.rs` (130 heroes) |
+| `seo_data.py`, `seo_pages.py`, data and payloads of `routes/seo.py` | `seo/` | `seo_parity.rs` (130 heroes, byte-exact HTML) |
 
 Constant tables are exported mechanically with `python scripts/rust_parity/export_constants.py` into
 `server/rov-core/data/` and embedded at compile time. Re-run it whenever a listed Python table changes.
@@ -44,5 +45,5 @@ prints differing paths. `math.erfc` is the C library `erfc` on both sides.
 
 ## Remaining
 
-`combat_presets.py` (offline scripts only; with `rov-cli`), admin analytics (`analytics*.py`), SEO pages, `rov-db`, `rov-server`
+`combat_presets.py` (offline scripts only; with `rov-cli`), admin analytics (`analytics*.py`), `rov-db`, `rov-server`
 (77 routes), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).

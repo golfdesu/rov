@@ -289,6 +289,10 @@ ROV/
 │   │   ├── src/combat/runes.rs      # Arcana recommendation for a lane matchup
 │   │   ├── src/analytics/mod.rs     # Analytics module index
 │   │   ├── src/catalog.rs           # Hero catalog for /heroes: role, lanes, tiers, pro rates, ranks
+│   │   ├── src/seo/mod.rs           # SEO facts: pro pairings, counters, allies, duels, item tips, slugs, data loading
+│   │   ├── src/seo/pages.rs         # /tier, /counter/{slug}, 404 and sitemap HTML
+│   │   ├── src/seo/payloads.rs      # /heroes/{hero}/counters and /tier/stats JSON bodies
+│   │   ├── src/pyjson.rs            # Python json.dumps text (default and compact separators)
 │   │   ├── src/analytics/sample/mod.rs # Scrim Analytics sample datasets: loading, team lookup, response assembly
 │   │   ├── src/analytics/sample/stats.rs # Wilson CI, z-tests, Bradley-Terry, pick/duo/lane aggregation helpers
 │   │   ├── src/analytics/sample/team.rs # One team's scrim analytics
@@ -321,6 +325,7 @@ ROV/
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
 │   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)
 │   │   ├── tests/catalog_parity.rs  # Hero catalog and tier thresholds parity
+│   │   ├── tests/seo_parity.rs      # SEO facts, HTML pages and payloads parity (130 heroes)
 │   │   ├── tests/sample_analytics_parity.rs # Scrim Analytics sample parity (241 cases, SHA-256 of canonical JSON)
 │   │   ├── tests/common/mod.rs      # Shared JSON diff (one 0.01 rounding step allowed) and repo path
 │   │   ├── tests/facts_parity.rs    # Skill mechanics and hero facts parity
@@ -344,6 +349,7 @@ ROV/
 │   ├── rust_parity/dump_ranked.py   # Writes tests/fixtures/rust_parity/ranked_cases.json (240 Ranked boards + responses)
 │   ├── rust_parity/dump_combat.py   # Writes tests/fixtures/rust_parity/combat_cases.json (builds, duels, terrain, runes)
 │   ├── rust_parity/dump_catalog.py  # Writes tests/fixtures/rust_parity/catalog.json (hero catalog, tier_for)
+│   ├── rust_parity/dump_seo.py      # Writes tests/fixtures/rust_parity/seo.json (SEO facts, pages, payloads)
 │   ├── rust_parity/dump_sample_analytics.py # Writes tests/fixtures/rust_parity/sample_analytics_cases.json (hashes; --full for debug)
 │   ├── rust_parity/export_constants.py # Exports Python constant tables to server/rov-core/data/*.json
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/

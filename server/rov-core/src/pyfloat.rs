@@ -98,10 +98,32 @@ pub fn max_f32(v: &[f32]) -> f32 {
     v.iter().copied().fold(f32::NEG_INFINITY, f32::max)
 }
 
-/// Python `repr(float)` for values in the plain (non-exponent) range Python prints without `e`.
+/// Python `repr(float)`: shortest round-trip digits, plain notation for exponents -5 < e < 16, else `1e+16` style.
 pub fn py_repr(x: f64) -> String {
-    let s = format!("{x:?}");
-    if s.contains('e') || s.contains('.') || !x.is_finite() { s } else { format!("{s}.0") }
+    if x.is_nan() {
+        return "nan".into();
+    }
+    if x.is_infinite() {
+        return if x > 0.0 { "inf".into() } else { "-inf".into() };
+    }
+    let sci = format!("{:e}", x.abs());
+    let (mant, exp) = sci.split_once('e').unwrap();
+    let e: i32 = exp.parse().unwrap();
+    let sign = if x.is_sign_negative() { "-" } else { "" };
+    if !(-5 < e && e < 16) {
+        return format!("{sign}{mant}e{}{:02}", if e < 0 { '-' } else { '+' }, e.abs());
+    }
+    let digits: String = mant.chars().filter(|c| *c != '.').collect();
+    if e >= 0 {
+        let int_len = e as usize + 1;
+        if digits.len() <= int_len {
+            format!("{sign}{digits}{}.0", "0".repeat(int_len - digits.len()))
+        } else {
+            format!("{sign}{}.{}", &digits[..int_len], &digits[int_len..])
+        }
+    } else {
+        format!("{sign}0.{}{digits}", "0".repeat((-e - 1) as usize))
+    }
 }
 
 /// Python 3.12+ built-in `sum()` over floats (Neumaier compensated summation, starting from 0).
@@ -119,9 +141,14 @@ pub fn py_sum<I: IntoIterator<Item = f64>>(items: I) -> f64 {
     if c != 0.0 && c.is_finite() { total + c } else { total }
 }
 
+/// Python `format(x, f".{prec}f")` (round half to even on the exact binary value).
+pub fn py_fixed(x: f64, prec: usize) -> String {
+    format!("{x:.prec$}")
+}
+
 #[cfg(test)]
 mod tests {
-    use super::py_round;
+    use super::{py_fixed, py_repr, py_round};
 
     #[test]
     fn matches_python_round() {
@@ -132,5 +159,41 @@ mod tests {
         assert_eq!(py_round(99.995, 2), 100.0); // stored just above the half
         assert_eq!(py_round(9.999, 2), 10.0);
         assert_eq!(py_round(12.3456, 2), 12.35);
+    }
+
+    #[test]
+    fn repr_and_fixed_match_python() {
+        let cases = [
+            (0.0, "0.0"),
+            (-0.0, "-0.0"),
+            (1.0, "1.0"),
+            (0.1, "0.1"),
+            (1e-5, "1e-05"),
+            (0.0001, "0.0001"),
+            (1e16, "1e+16"),
+            (9999999999999998.0, "9999999999999998.0"),
+            (123.456, "123.456"),
+            (1.5e-7, "1.5e-07"),
+            (2.5e20, "2.5e+20"),
+            (-3.25, "-3.25"),
+            (100.0, "100.0"),
+            (1e15, "1000000000000000.0"),
+        ];
+        for (x, want) in cases {
+            assert_eq!(py_repr(x), want, "{x}");
+        }
+        let fixed = [
+            (0.5, 0, "0"),
+            (1.5, 0, "2"),
+            (2.5, 0, "2"),
+            (0.125, 2, "0.12"),
+            (0.375, 2, "0.38"),
+            (66.66666666666667, 1, "66.7"),
+            (12.25, 1, "12.2"),
+            (1234.5, 0, "1234"),
+        ];
+        for (x, p, want) in fixed {
+            assert_eq!(py_fixed(x, p), want, "{x} .{p}f");
+        }
     }
 }
