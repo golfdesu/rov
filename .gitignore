@@ -58,3 +58,6 @@ output/
 data/hero_meta_builds.json
 data/*.db.bak-*
 data/admin_actions.jsonl
+
+# Rust build output
+server/target/

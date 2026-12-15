@@ -266,6 +266,18 @@ ROV/
 │       ├── scrape_heroes.py         # Liquipedia 130-hero & skill scraper
 │       └── scrape_matches.py        # Liquipedia pro tournament match scraper
 ├── tools/aic_runes/                 # Local AIC broadcast capture, board selection, portrait checks and archive join
+├── server/                          # Rust backend port (branch rust-backend; replaces src/backend/ at cutover)
+│   ├── Cargo.toml                   # Workspace: rov-core, rov-db, rov-server, rov-cli; rustfmt.toml sets width 120
+│   ├── rov-core/                    # Library with no HTTP or DB code
+│   │   ├── src/draft_steps.rs       # 18 tournament draft steps and find_matching_step
+│   │   ├── src/encoding.rs          # ModelInput, sequence_events, encode_batch (training layout)
+│   │   ├── src/league.rs            # League id and 4-dim regional vector
+│   │   ├── src/model.rs             # ONNX Runtime session, numpy-order masked softmax and sigmoid
+│   │   ├── src/npz.rs               # Reader for models/*.meta.npz (f4 and unicode arrays)
+│   │   └── tests/model_parity.rs    # Encoding and model output parity on the golden boards
+│   ├── rov-db/                      # SQLite access (placeholder)
+│   ├── rov-server/                  # axum HTTP server (placeholder)
+│   └── rov-cli/                     # Offline commands for scripts and tests (placeholder)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/
 │   ├── verify.py                    # Quiet verification: fast (lint, format, oxlint, tsc), test (pytest, vitest; or only the given files), all (+ vite build, docs drift)
@@ -273,6 +285,7 @@ ROV/
 │   ├── outline.py                   # Symbols of a .py/.ts/.tsx/.md file with line ranges; -s NAME prints one symbol
 │   ├── gen_changelog.py             # `latest` prints the 3 newest entries; `add` writes one in the right period & date group
 │   ├── gen_i18n.py                  # add/find English UI copy in englishMessages.ts without opening it
+│   ├── rust_parity/dump_model_io.py # Writes tests/fixtures/rust_parity/model_io.json from the Python predictor for the Rust parity tests
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts
 │   ├── export_onnx.py               # Exports the served PyTorch checkpoint to models/*.onnx + meta.npz

@@ -1,0 +1,12 @@
+[workspace]
+resolver = "3"
+members = ["rov-core", "rov-db", "rov-server", "rov-cli"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
