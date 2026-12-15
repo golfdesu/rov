@@ -38,7 +38,9 @@ def write(name: str, tables: dict) -> None:
 
 
 def main() -> None:
+    from src.backend import game_plan as gp
     from src.backend import game_plan_facts as gpf
+    from src.backend import game_plan_macro as gpm
     from src.backend import skill_mechanics as sm
 
     write(
@@ -61,6 +63,19 @@ def main() -> None:
             "global_pressure_heroes": gpf.GLOBAL_PRESSURE_HEROES,
             "global_join_heroes": gpf.GLOBAL_JOIN_HEROES,
             "mid_clear_tier_bonus": gpf.MID_CLEAR_TIER_BONUS,
+        },
+    )
+    write(
+        "game_plan_text",
+        {
+            "teamfight": gp.TEAMFIGHT,
+            "against": gp.AGAINST,
+            "timing": gp.TIMING,
+            "counter_item_hints": gp.COUNTER_ITEM_HINTS,
+            "macro_headlines": gpm.MACRO_HEADLINES,
+            "macro_details": gpm.MACRO_DETAILS,
+            "macro_check_lanes": gpm.MACRO_CHECK_LANES,
+            "late_macro_headlines": gpm.LATE_MACRO_HEADLINES,
         },
     )
 

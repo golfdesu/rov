@@ -164,6 +164,34 @@ impl Predictor {
         out
     }
 
+    /// Lane per pick of one team in a saved game, as the board shows it; keys are the names as saved.
+    /// Empty slots and heroes that no longer exist are left out (`/draft/lanes`).
+    pub fn saved_game_lanes(
+        &self,
+        picks: &[String],
+        pick_lanes: &IndexMap<String, String>,
+    ) -> IndexMap<String, String> {
+        let mut names: IndexMap<String, String> = IndexMap::new();
+        for raw in picks {
+            if let Ok(resolved) = self.resolve_heroes(std::slice::from_ref(raw))
+                && let Some(hero) = resolved.into_iter().next()
+            {
+                names.entry(hero).or_insert_with(|| raw.clone());
+            }
+        }
+        let explicit: IndexMap<String, String> =
+            names.iter().filter_map(|(hero, raw)| pick_lanes.get(raw).map(|l| (hero.clone(), l.clone()))).collect();
+        let heroes: Vec<String> = names.keys().cloned().collect();
+        let lanes = self.assign_pick_lanes(&heroes, &explicit, None);
+        names
+            .iter()
+            .map(|(hero, raw)| {
+                let lane = lanes.get(hero).filter(|l| !l.is_empty()).cloned();
+                (raw.clone(), lane.unwrap_or_else(|| self.draft_primary_lane(hero).to_string()))
+            })
+            .collect()
+    }
+
     /// Lane shown for each pick, following the pick order (must match `matchingHeroLane` in the UI).
     pub(crate) fn assign_pick_lanes(
         &self,

@@ -272,9 +272,14 @@ ROV/
 │   ├── rov-core/                    # Library with no HTTP or DB code
 │   │   ├── data/skill_mechanics.json # Curated skill tables exported from skill_mechanics.py (export_constants.py)
 │   │   ├── data/game_plan_facts.json # Macro overrides and hero sets exported from game_plan_facts.py
+│   │   ├── data/game_plan_text.json # Game plan copy ([Thai, English] pairs) exported from game_plan*.py
 │   │   ├── src/combat/skill_mechanics.rs # Per-(hero, slot) shields, heals, buffs from hero_skills_full.json + curated rules
 │   │   ├── src/dates.rs             # Match date parser and hero rework cut-offs
 │   │   ├── src/game_plan/facts.rs   # Macro knowledge, lane matchup lookup, hero macro scores and kit traits
+│   │   ├── src/game_plan/plan.rs    # build_game_plan: tempo, archetypes, combos, lanes, alerts
+│   │   ├── src/game_plan/macro_calls.rs # Early and mid/late macro calls
+│   │   ├── src/game_plan/text.rs    # Lookup into data/game_plan_text.json
+│   │   ├── src/game_plan/types.rs   # GamePlanRequest / GamePlanResponse
 │   │   ├── src/ranked/scorer.rs     # Ranked per-hero tables: meta prior, safety confidence, pair games, kit flags
 │   │   ├── src/ranked/predict.rs    # Ranked recommendations (port of RankedScorer.predict)
 │   │   ├── src/ranked/tips.rs       # Pro 1v1 matchup tips, counter items, lane marginals
@@ -295,6 +300,7 @@ ROV/
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
 │   │   ├── tests/common/mod.rs      # Shared JSON diff (one 0.01 rounding step allowed) and repo path
 │   │   ├── tests/facts_parity.rs    # Skill mechanics and hero facts parity
+│   │   ├── tests/game_plan_parity.rs # Game plan (260 drafts) and saved-game lanes (80) parity
 │   │   ├── tests/predict_parity.rs  # Full /predict parity on 276 golden-board variants
 │   │   └── tests/ranked_parity.rs   # Ranked Assistant parity on 240 random boards
 │   ├── rov-db/                      # SQLite access (placeholder)
@@ -310,6 +316,7 @@ ROV/
 │   ├── rust_parity/dump_model_io.py # Writes tests/fixtures/rust_parity/model_io.json from the Python predictor for the Rust parity tests
 │   ├── rust_parity/dump_predict.py  # Writes tests/fixtures/rust_parity/predict_cases.json (requests + Python /predict responses)
 │   ├── rust_parity/dump_facts.py    # Writes tests/fixtures/rust_parity/facts.json (skill mechanics + hero facts)
+│   ├── rust_parity/dump_game_plan.py # Writes tests/fixtures/rust_parity/game_plan_cases.json (game plans + /draft/lanes)
 │   ├── rust_parity/dump_ranked.py   # Writes tests/fixtures/rust_parity/ranked_cases.json (240 Ranked boards + responses)
 │   ├── rust_parity/export_constants.py # Exports Python constant tables to server/rov-core/data/*.json
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/

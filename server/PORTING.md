@@ -14,6 +14,8 @@ until the cutover.
 | `game_plan_facts.py` (facts, macro knowledge) | `game_plan/facts.rs` | `facts_parity.rs` |
 | `seo_data.py` (`HERO_REWORKS`, `_match_date`) | `dates.rs` | unit test |
 | `ranked_assistant.py` | `ranked/` | `ranked_parity.rs` (240 boards) |
+| `game_plan.py` (`build_game_plan`), `game_plan_macro.py` | `game_plan/plan.rs`, `game_plan/macro_calls.rs` | `game_plan_parity.rs` (260 drafts) |
+| `predictor_lanes.py` (`saved_game_lanes`) | `predictor/lanes.rs` | `game_plan_parity.rs` (80 cases) |
 
 Constant tables are exported mechanically with `python scripts/rust_parity/export_constants.py` into
 `server/rov-core/data/` and embedded at compile time. Re-run it whenever a listed Python table changes.
@@ -22,6 +24,11 @@ Constant tables are exported mechanically with `python scripts/rust_parity/expor
 
 - `predictor_matrix.py` (`predict_matrix`): only tests call it; no route uses it.
 - The Ranked matchup index reloads on CSV change in Python; Rust loads it once at start-up (the server restarts on deploy).
+
+## Deferred to rov-server
+
+- `game_plan.py` coach brief (`coach_brief_facts`, `_trim_brief_text`, `generate_coach_brief`): the cache key hashes
+  Python `json.dumps` output, so it needs a Python-compatible JSON writer and the Gemini HTTP client.
 
 ## Remaining
 

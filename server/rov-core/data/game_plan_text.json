@@ -1,0 +1,154 @@
+{
+ "teamfight": {
+  "wombo_combo": [
+   "คุมทางแคบใกล้จุดเกิดมังกร/ดาร์ก ให้คนเปิดไฟต์ก่อน แล้วค่อยลงสกิลวงกว้างตาม",
+   "Control a choke point near the Abyssal Dragon or Dark Slayer. Let your initiator go first, then layer your area skills."
+  ],
+  "dive_mobility": [
+   "เข้าจากสองมุมพร้อมกัน รอให้แนวหลังใช้สกิลหนีแล้วค่อยตาม เก็บสกิลหนึ่งไว้ถอย",
+   "Attack from two angles together. Wait for the backline to use its escape and keep one skill to get out."
+  ],
+  "poke_siege": [
+   "ดันครีปแล้วค่อยโป๊ก คุมพุ่มข้างก่อนเดินตีป้อม",
+   "Push the wave and chip away from range. Cover the flanks before stepping up to the tower."
+  ],
+  "hyper_sustain": [
+   "ยืนในระยะช่วยกันได้ ค่อย ๆ แลกเลือดแล้วถอยมาฟื้นก่อนกลับเข้าไฟต์",
+   "Stay in range to help each other. Trade in bursts, recover, then re-enter together."
+  ],
+  "balanced": [
+   "ดันครีปแล้วคุมพุ่มก่อนเปิดไฟต์ ให้แนวหน้าบังแครี่และเก็บสกิล CC ไว้กันตัวล้วง",
+   "Push a wave and secure vision before fighting. Let the frontline screen and save control for threats to your carry."
+  ]
+ },
+ "against": {
+  "wombo_combo": [
+   "เว้นระยะกัน และรอให้ฝั่งตรงข้ามใช้สกิลเปิดก่อนเข้า",
+   "Spread out and wait for the enemy to spend its engage before committing."
+  ],
+  "dive_mobility": [
+   "คุมพุ่มข้างแล้วเก็บสกิล CC ไว้กันตัวล้วง",
+   "Watch the flanks and hold a control skill for the hero diving your backline."
+  ],
+  "poke_siege": [
+   "เข้าผ่านพุ่มหรือเข้าจากด้านข้าง ลดเวลาที่ต้องเดินรับสกิลตรง ๆ",
+   "Approach through brush or from the side to avoid taking poke on the way in."
+  ],
+  "hyper_sustain": [
+   "โฟกัสเป้าเดียวแล้วลงดาเมจพร้อมกันตอนสกิลฮีลอีกฝั่งติดคูลดาวน์",
+   "Focus one target and burst together while the enemy's recovery skills are on cooldown."
+  ],
+  "balanced": [
+   "เห็นแนวหลังก่อนค่อยใช้สกิลเปิด",
+   "Locate their backline before using your engage."
+  ]
+ },
+ "timing": {
+  "early": [
+   "ต้นเกมให้ช่วยเลนที่ได้เปรียบ ดันครีปก่อนเข้าแม่น้ำ แล้วใช้พื้นที่ที่คุมได้ไปเอาป้อมหรือออปเจกต์",
+   "Play around a favorable lane early. Push the wave before moving into river, then turn that space into a tower or objective."
+  ],
+  "mid": [
+   "กลางเกมให้รวมทีมตอนอัลติพร้อม ดันครีปก่อน แล้วค่อยคุมพื้นที่รอบมังกร/ดาร์ก",
+   "Group when ultimates are ready in the mid game. Push waves first, then set up around the Abyssal Dragon or Dark Slayer."
+  ],
+  "late": [
+   "รักษาป้อมแล้วฟาร์มรอให้ตัวแบกได้ไอเทมหลัก ระหว่างนี้เลี่ยงไฟต์ยาว",
+   "Protect towers and farm toward your damage dealers' core items. Avoid forcing extended fights before then."
+  ],
+  "even": [
+   "เลือกไฟต์ตอนครีปดันและสกิลหลักพร้อม ถ้าอีกทีมคุมพื้นที่ได้ก่อน ให้ไปแลกออปเจกต์อีกฝั่งของแผนที่",
+   "Fight with pushed waves and key abilities ready. If you lose setup, trade for an objective across the map."
+  ]
+ },
+ "counter_item_hints": {
+  "anti_heal": [
+   "Curse of Death",
+   "Soul Scroll"
+  ],
+  "cleanse": [
+   "Support Cleanse item (team cleanse)",
+   "Purify (self cleanse)"
+  ]
+ },
+ "macro_headlines": {
+  "mid_prio": [
+   "ชิงจังหวะเดินจากเลนกลาง",
+   "Mid priority"
+  ],
+  "river_control": [
+   "ไฟต์ 3v3 กลางแม่น้ำ",
+   "River 3v3"
+  ],
+  "jungle_invade": [
+   "เวดป่าและกันบัฟแรก",
+   "Jungle invade and defense"
+  ],
+  "first_objective": [
+   "มังกร / ดาร์กแรก",
+   "First Dragon / Dark Slayer"
+  ]
+ },
+ "macro_details": {
+  "mid_prio": {
+   "advantage": [
+    "มีโอกาสเคลียร์เวฟแรกก่อน ใช้จังหวะนั้นคุมแม่น้ำหรือเดินช่วยเลนข้าง",
+    "Look to clear the first wave faster, then rotate into river or toward a side lane."
+   ],
+   "caution": [
+    "เมจและโรมอีกฝั่งมีโอกาสเดินก่อน อย่าเดินเช็กพุ่มแม่น้ำคนเดียว",
+    "Their mid and support can move first. Avoid checking river brush alone."
+   ],
+   "even": [
+    "เลนกลางเคลียร์สูสี ให้โรมช่วยดันเวฟแรกเพื่อชิงจังหวะเดิน",
+    "Mid clear looks close. Have support help push the first wave to move first."
+   ]
+  },
+  "river_control": {
+   "advantage": [
+    "กลาง ป่า และโรมมีจังหวะบวกช่วงเลเวล 1–2 คุมพุ่มก่อนแย่งพื้นที่แม่น้ำ",
+    "Mid, jungle, and support can contest at levels 1–2. Take brush control before fighting for river."
+   ],
+   "caution": [
+    "แกนกลางอีกฝั่งมีโอกาสบวกต้นเกมดีกว่า เลี่ยงไฟต์ 3v3 ก่อนเลเวล 4 แล้วฟาร์มแลกพื้นที่",
+    "Their trio has the early edge. Avoid a river 3v3 before level 4 and farm across the map."
+   ],
+   "even": [
+    "รอให้กลางกับโรมเดินถึงพร้อมป่า แล้วค่อยตัดสินใจเข้าไฟต์",
+    "Let mid, jungle, and support arrive together before committing."
+   ]
+  },
+  "jungle_invade": {
+   "advantage": [
+    "มีจังหวะกดดันบัฟแรกได้ ถ้าเคลียร์กลางก่อนและเห็นตำแหน่งป่าอีกฝั่ง",
+    "Look to pressure their first buff if mid clears first and you know where their jungler is."
+   ],
+   "caution": [
+    "ระวังโดนเวด ให้โรมกับเมจช่วยเช็กทางเข้าป่าก่อนเริ่มบัฟแรก",
+    "Watch for an invade. Have support and mid check the jungle entrances before starting your first buff."
+   ],
+   "even": [
+    "เปิดฟาร์มตามปกติ เช็กตำแหน่งป่าอีกฝั่งก่อนข้ามไปเช็กบัฟ",
+    "Open with a normal clear. Locate their jungler before crossing to check a buff."
+   ]
+  }
+ },
+ "macro_check_lanes": [
+  "เช็กตำแหน่งฮีโร่ในเลนที่ยังไม่ชัดก่อนวางแผนเดิน",
+  "Confirm the unclear lane assignments before planning a rotation."
+ ],
+ "late_macro_headlines": {
+  "split_push": [
+   "แยกดัน / 1-3-1",
+   "Split push / 1-3-1"
+  ],
+  "objective_setup": [
+   "คุมดาร์ก / มังกรใหญ่",
+   "Dark Slayer / Dragon setup"
+  ],
+  "global_pressure": [
+   "เดินเกมข้ามแผนที่ / Global",
+   "Global & map pressure"
+  ]
+ }
+}
