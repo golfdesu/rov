@@ -40,6 +40,8 @@ FREE_HISTORY_LIMIT = 7
 PAID_HISTORY_LIMIT = 500
 FREE_PRACTICE_HISTORY_LIMIT = 100
 PAID_PRACTICE_HISTORY_LIMIT = 1000
+FREE_WEEKLY_PRACTICE_LIMIT = 35
+PRACTICE_WEEKLY_QUOTA_START_DATE = "2026-12-15"
 FREE_HERO_POOL_LIMIT = 2
 PAID_HERO_POOL_LIMIT = 50
 TEAM_HERO_POOL_LIMIT = 50
@@ -729,7 +731,7 @@ class UserDatabase(
                 if "device_type" not in visit_cols:
                     conn.execute("ALTER TABLE daily_visits ADD COLUMN device_type TEXT")
                 usage_cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(user_usage_daily)").fetchall()}
-                for column in ("practice_complete_count", "rank_game_count"):
+                for column in ("practice_complete_count", "rank_game_count", "practice_quota_count"):
                     if column not in usage_cols:
                         conn.execute(f"ALTER TABLE user_usage_daily ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
                 page_cols = {str(r["name"]) for r in conn.execute("PRAGMA table_info(page_visits_daily)").fetchall()}

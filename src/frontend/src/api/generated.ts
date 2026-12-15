@@ -997,6 +997,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/practice/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Consume Practice Quota */
+        post: operations["consume_practice_quota_practice_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/predict": {
         parameters: {
             query?: never;
@@ -1669,6 +1686,12 @@ export interface components {
             pass_tier?: ("pro" | "duo" | "team_pro") | null;
             /** Practice History Limit */
             practice_history_limit?: number | null;
+            /** Practice Weekly Limit */
+            practice_weekly_limit?: number | null;
+            /** Practice Weekly Reset At */
+            practice_weekly_reset_at?: number | null;
+            /** Practice Weekly Used */
+            practice_weekly_used?: number | null;
             /**
              * Stripe Livemode
              * @default false
@@ -3231,6 +3254,15 @@ export interface components {
              * @default 0
              */
             updatedAt: number;
+        };
+        /** PracticeQuotaConsumeResponse */
+        PracticeQuotaConsumeResponse: {
+            /** Limit */
+            limit?: number | null;
+            /** Reset At */
+            reset_at: number;
+            /** Used */
+            used: number;
         };
         /** PricingSurveyRequest */
         PricingSurveyRequest: {
@@ -5991,6 +6023,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    consume_practice_quota_practice_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeQuotaConsumeResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -6,6 +6,7 @@ src.backend.api first, not this module.
 """
 
 import sqlite3
+import time
 from typing import Annotated, Literal
 from urllib.parse import urlparse
 
@@ -57,7 +58,8 @@ from src.backend.db import (
     billing_purchase_block,
 )
 from src.backend.routes.auth import _verify_expected_user
-from src.backend.schemas import SQLITE_MAX_INT
+from src.backend.schemas import SQLITE_MAX_INT, PracticeQuotaConsumeResponse
+from src.backend.userdb.billing import _practice_weekly_window
 from src.backend.userdb.history_log import SaveOrigin
 
 SqliteIdPath = Annotated[int, Path(gt=0, le=SQLITE_MAX_INT)]
@@ -408,3 +410,17 @@ def delete_hero_pool(pool_id: SqliteIdPath, user: AuthUser = Depends(_require_te
         raise HTTPException(status_code=403, detail=str(error)) from error
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@router.post("/practice/start", response_model=PracticeQuotaConsumeResponse)
+def consume_practice_quota(user: AuthUser = Depends(get_required_user)) -> PracticeQuotaConsumeResponse:
+    if not config.billing_enabled:
+        _, reset_at = _practice_weekly_window(int(time.time()))
+        return PracticeQuotaConsumeResponse(used=0, limit=None, reset_at=reset_at)
+    try:
+        result = api.get_user_db().consume_practice_weekly_quota(
+            user.id, is_admin=config.is_admin_username(user.username)
+        )
+        return PracticeQuotaConsumeResponse(**result)
+    except ValueError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error

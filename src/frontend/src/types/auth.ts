@@ -12,6 +12,9 @@ export interface AuthUser {
   stripe_livemode?: boolean;
   draft_history_limit?: number | null;
   practice_history_limit?: number | null;
+  practice_weekly_used?: number | null;
+  practice_weekly_limit?: number | null;
+  practice_weekly_reset_at?: number | null;
   is_paid?: boolean;
   pass_tier?: "pro" | "duo" | "team_pro" | null;
   pass_source?: "paid" | "promo_free" | "team_member" | "manual" | null;

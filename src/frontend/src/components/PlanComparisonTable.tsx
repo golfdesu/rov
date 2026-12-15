@@ -10,6 +10,13 @@ const comparisonRows: readonly { feature: string; free: string | null; pro: stri
     team_pro: "✓",
   },
   {
+    feature: "ดราฟต์ vs AI",
+    free: "35 เกม/สัปดาห์",
+    pro: "ไม่จำกัด",
+    duo: "ไม่จำกัด",
+    team_pro: "ไม่จำกัด",
+  },
+  {
     feature: "จำนวนบัญชี",
     free: "1",
     pro: "1",

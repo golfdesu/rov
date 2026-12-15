@@ -1709,3 +1709,77 @@ def test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid(sandbox):
     assert with_curve[0]["power_curve"]["lv10"] in {"advantage", "even", "disadvantage"}
     assert with_curve[0]["power_curve"]["lv15"] in {"advantage", "even", "disadvantage"}
     assert any(rec["enemy_matchups"] for rec in paid_recs)
+
+
+def test_practice_weekly_window_starts_2026_12_15_and_resets_mondays():
+    from datetime import datetime
+
+    from src.backend.db import THAILAND_TZ
+    from src.backend.userdb.billing import _practice_weekly_window
+
+    tue_launch = int(datetime(2026, 12, 15, 10, 0, tzinfo=THAILAND_TZ).timestamp())
+    start_date, next_mon = _practice_weekly_window(tue_launch)
+    assert start_date == "2026-12-15"
+    assert next_mon == int(datetime(2026, 12, 21, 0, 0, tzinfo=THAILAND_TZ).timestamp())
+
+    next_week_tue = int(datetime(2026, 12, 22, 12, 0, tzinfo=THAILAND_TZ).timestamp())
+    start_date_2, next_mon_2 = _practice_weekly_window(next_week_tue)
+    assert start_date_2 == "2026-12-21"
+    assert next_mon_2 == int(datetime(2026, 12, 28, 0, 0, tzinfo=THAILAND_TZ).timestamp())
+
+
+def test_practice_weekly_quota_counts_from_start_date_and_unlocks_on_paid(sandbox, monkeypatch):
+    from datetime import datetime
+
+    from src.backend import api as api_module
+    from src.backend.db import FREE_WEEKLY_PRACTICE_LIMIT, THAILAND_TZ
+
+    client, fake, _, user = sandbox
+    db = api_module.get_user_db()
+    mon_ts = int(datetime(2026, 12, 14, 12, 0, tzinfo=THAILAND_TZ).timestamp())
+    tue_ts = int(datetime(2026, 12, 15, 12, 0, tzinfo=THAILAND_TZ).timestamp())
+
+    # Pre-launch Monday games (whether telemetry or quota) must not count against the first week's quota.
+    monkeypatch.setattr("src.backend.db.time.time", lambda: mon_ts)
+    assert client.post("/practice/start").status_code == 200
+    with db._connect() as conn:
+        conn.execute(
+            "UPDATE user_usage_daily SET practice_quota_count = 25 WHERE user_id = ? AND usage_date = '2026-12-14'",
+            (user.id,),
+        )
+
+    monkeypatch.setattr("src.backend.db.time.time", lambda: tue_ts)
+    for expected_used in range(1, FREE_WEEKLY_PRACTICE_LIMIT + 1):
+        res = client.post("/practice/start")
+        assert res.status_code == 200
+        assert res.json()["used"] == expected_used
+        assert res.json()["limit"] == FREE_WEEKLY_PRACTICE_LIMIT
+
+    # Game 36 in the same week must be blocked with 403 for Free users.
+    blocked = client.post("/practice/start")
+    assert blocked.status_code == 403
+    assert blocked.json()["detail"] == "practice_quota_exhausted"
+
+    me_free = client.get("/auth/me")
+    assert me_free.status_code == 200
+    free_user = me_free.json()["user"]
+    assert free_user["is_paid"] is False
+    assert free_user["practice_weekly_limit"] == FREE_WEEKLY_PRACTICE_LIMIT == 35
+    assert free_user["practice_weekly_used"] == FREE_WEEKLY_PRACTICE_LIMIT
+    assert free_user["practice_weekly_reset_at"] == int(datetime(2026, 12, 21, 0, 0, tzinfo=THAILAND_TZ).timestamp())
+
+    assert create_checkout(client, tier="pro", days=7).status_code == 200
+    session = dict(
+        fake.by_id["cs_test_example0"], payment_status="paid", status="complete", payment_intent="pi_quota_pro7"
+    )
+    assert event(client, session).status_code == 204
+
+    me_paid = client.get("/auth/me")
+    assert me_paid.status_code == 200
+    paid_user = me_paid.json()["user"]
+    assert paid_user["is_paid"] is True
+    assert paid_user["practice_weekly_limit"] is None
+    paid_start = client.post("/practice/start")
+    assert paid_start.status_code == 200
+    assert paid_start.json()["limit"] is None
+    assert api_module.config.billing_enabled is True

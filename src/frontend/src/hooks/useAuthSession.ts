@@ -175,6 +175,9 @@ export function useAuthSession({
               prev.stripe_livemode === user.stripe_livemode &&
               prev.draft_history_limit === user.draft_history_limit &&
               prev.practice_history_limit === user.practice_history_limit &&
+              prev.practice_weekly_used === user.practice_weekly_used &&
+              prev.practice_weekly_limit === user.practice_weekly_limit &&
+              prev.practice_weekly_reset_at === user.practice_weekly_reset_at &&
               prev.is_paid === user.is_paid &&
               prev.pass_tier === user.pass_tier &&
               prev.pass_source === user.pass_source &&

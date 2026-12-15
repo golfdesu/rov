@@ -5,6 +5,133 @@ export type PracticeSide = DraftStep["side"];
 export type PracticeGameCount = 1 | 3 | 5 | 7;
 
 export const PRACTICE_GAME_COUNTS: readonly PracticeGameCount[] = [1, 3, 5, 7];
+export const PRACTICE_QUOTA_CONSUME_STEP = 10;
+export const GUEST_WEEKLY_PRACTICE_LIMIT = 3;
+export const FREE_WEEKLY_PRACTICE_LIMIT = 35;
+const GUEST_WEEKLY_STORAGE_KEY = "rov_practice_weekly_guest:v1";
+const USER_WEEKLY_STORAGE_PREFIX = "rov_practice_weekly_user:v1:";
+const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+export function currentBangkokWeekKey(nowMs = Date.now()): string {
+  const th = new Date(nowMs + BANGKOK_OFFSET_MS);
+  const daysSinceMonday = (th.getUTCDay() + 6) % 7;
+  th.setUTCDate(th.getUTCDate() - daysSinceMonday);
+  return th.toISOString().slice(0, 10);
+}
+
+export function nextBangkokMondayTs(nowMs = Date.now()): number {
+  const th = new Date(nowMs + BANGKOK_OFFSET_MS);
+  const daysSinceMonday = (th.getUTCDay() + 6) % 7;
+  th.setUTCDate(th.getUTCDate() - daysSinceMonday + 7);
+  th.setUTCHours(0, 0, 0, 0);
+  return Math.floor((th.getTime() - BANGKOK_OFFSET_MS) / 1000);
+}
+
+export function getResetCountdownParts(
+  resetAtSec: number,
+  nowMs = Date.now(),
+): { days: number; hours: number; minutes: number } {
+  const remainingSec = Math.max(0, resetAtSec - Math.floor(nowMs / 1000));
+  const days = Math.floor(remainingSec / 86400);
+  const hours = Math.floor((remainingSec % 86400) / 3600);
+  const minutes = Math.floor((remainingSec % 3600) / 60);
+  return { days, hours, minutes };
+}
+
+export function loadGuestWeeklyPracticeCount(nowMs = Date.now()): number {
+  if (typeof window === "undefined") return 0;
+  const week = currentBangkokWeekKey(nowMs);
+  try {
+    const raw = browserStorage.getItem(GUEST_WEEKLY_STORAGE_KEY);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw) as { week?: unknown; count?: unknown };
+    if (parsed.week !== week) return 0;
+    return typeof parsed.count === "number" && Number.isFinite(parsed.count) && parsed.count >= 0
+      ? Math.floor(parsed.count)
+      : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function incrementGuestWeeklyPracticeCount(nowMs = Date.now()): number {
+  const week = currentBangkokWeekKey(nowMs);
+  const next = loadGuestWeeklyPracticeCount(nowMs) + 1;
+  if (typeof window !== "undefined") {
+    try {
+      browserStorage.setItem(GUEST_WEEKLY_STORAGE_KEY, JSON.stringify({ week, count: next }));
+    } catch {
+      // Ignore storage write failures in private mode.
+    }
+  }
+  return next;
+}
+
+export function loadUserWeeklyPracticeCache(userId: number, nowMs = Date.now()): number {
+  if (typeof window === "undefined") return 0;
+  const week = currentBangkokWeekKey(nowMs);
+  try {
+    const raw = browserStorage.getItem(`${USER_WEEKLY_STORAGE_PREFIX}${userId}`);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw) as { week?: unknown; count?: unknown };
+    if (parsed.week !== week) return 0;
+    return typeof parsed.count === "number" && Number.isFinite(parsed.count) && parsed.count >= 0
+      ? Math.floor(parsed.count)
+      : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveUserWeeklyPracticeCache(userId: number, count: number, nowMs = Date.now()): void {
+  if (typeof window === "undefined") return;
+  const week = currentBangkokWeekKey(nowMs);
+  try {
+    browserStorage.setItem(
+      `${USER_WEEKLY_STORAGE_PREFIX}${userId}`,
+      JSON.stringify({ week, count: Math.max(0, Math.floor(count)) }),
+    );
+  } catch {
+    // Ignore storage write failures in private mode.
+  }
+}
+
+export interface PracticeQuotaState {
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+  exhausted: boolean;
+  blockedNewGame: boolean;
+  showBanner: boolean;
+}
+
+export function computePracticeQuota({
+  billingEnabled,
+  isPaid,
+  isAuthenticated,
+  serverLimit,
+  used,
+  displayedUsed,
+  hasAnyAction,
+}: {
+  billingEnabled: boolean;
+  isPaid: boolean;
+  isAuthenticated: boolean;
+  serverLimit: number | null | undefined;
+  used: number;
+  displayedUsed: number;
+  hasAnyAction: boolean;
+}): PracticeQuotaState {
+  if (!billingEnabled || isPaid) {
+    return { limit: null, used: 0, remaining: null, exhausted: false, blockedNewGame: false, showBanner: false };
+  }
+  const limit = isAuthenticated ? (serverLimit ?? FREE_WEEKLY_PRACTICE_LIMIT) : GUEST_WEEKLY_PRACTICE_LIMIT;
+  const remaining = Math.max(0, limit - displayedUsed);
+  const exhausted = used >= limit;
+  const blockedNewGame = exhausted && !hasAnyAction;
+  const showBanner = blockedNewGame || displayedUsed >= limit;
+  return { limit, used, remaining, exhausted, blockedNewGame, showBanner };
+}
 
 export interface PracticeRoundMeta {
   sessionId: string;
@@ -13,6 +140,7 @@ export interface PracticeRoundMeta {
   showHints: boolean;
   previousEstimates: Record<number, number | null>;
   recordedSignatures: string[];
+  consumedSignatures: string[];
 }
 
 export function practiceDraftStorageKey(scope: string): string {
@@ -61,6 +189,7 @@ export function defaultPracticeMeta(): PracticeRoundMeta {
     showHints: true,
     previousEstimates: {},
     recordedSignatures: [],
+    consumedSignatures: [],
   };
 }
 
@@ -87,6 +216,7 @@ export function loadPracticeMeta(scope: string): PracticeRoundMeta {
       showHints: parsed.showHints === undefined ? true : Boolean(parsed.showHints),
       previousEstimates: sanitizePreviousEstimates(parsed.previousEstimates),
       recordedSignatures: sanitizeRecordedSignatures(parsed.recordedSignatures),
+      consumedSignatures: sanitizeRecordedSignatures(parsed.consumedSignatures),
     };
     if (!hasSessionId) savePracticeMeta(scope, resolved);
     return resolved;
@@ -126,6 +256,7 @@ export function clearPracticeActiveRound(
     showHints,
     previousEstimates: {},
     recordedSignatures: [],
+    consumedSignatures: [],
   };
   savePracticeMeta(scope, fresh);
   return fresh;

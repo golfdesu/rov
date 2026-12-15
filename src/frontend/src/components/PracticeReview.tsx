@@ -27,6 +27,7 @@ interface PracticeReviewProps {
   evaluationFailed: boolean;
   gameCount: PracticeGameCount;
   previousEstimates: Record<number, number | null>;
+  quotaExhausted?: boolean;
   onNextGame: (side: Side) => void;
 }
 
@@ -37,6 +38,7 @@ export function PracticeReview({
   evaluationFailed,
   gameCount,
   previousEstimates,
+  quotaExhausted = false,
   onNextGame,
 }: PracticeReviewProps) {
   const { language, t } = useLanguage();
@@ -181,7 +183,7 @@ export function PracticeReview({
             <button
               type="button"
               className="inline-flex min-h-8 items-center justify-center gap-1.5 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-50"
-              disabled={playerEstimate === null && !evaluationFailed}
+              disabled={quotaExhausted || (playerEstimate === null && !evaluationFailed)}
               onClick={() => onNextGame(nextSide)}
             >
               <StableButtonLabel message="เกมถัดไป" />

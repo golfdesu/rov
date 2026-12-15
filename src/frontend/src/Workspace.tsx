@@ -396,6 +396,11 @@ export function Workspace({
           <PracticeDraftView
             key={scope}
             scope={scope}
+            authUser={authUser}
+            isAuthenticated={isAuthenticated}
+            billingEnabled={sandboxBilling}
+            onOpenAuthModal={onOpenAuthModal}
+            onOpenPlans={() => selectTab("plans")}
           />
         ) : tab === "tier" ? (
           <TierListView

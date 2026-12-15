@@ -3,6 +3,16 @@ import { ApiError, postJson } from "./client";
 
 type PromoPass = { tier: "pro"; expires_at: number };
 
+export interface PracticeQuotaConsumeResult {
+  used: number;
+  limit: number | null;
+  reset_at: number;
+}
+
+export async function consumePracticeQuota(): Promise<PracticeQuotaConsumeResult> {
+  return postJson<PracticeQuotaConsumeResult>("/practice/start", {});
+}
+
 export async function claimFreeProPromo(username: string): Promise<PromoPass> {
   const pass = await postJson<PromoPass>("/billing/promo/claim", { expected_username: username });
   captureAnalyticsEvent("promo_claimed", { tier: pass.tier });

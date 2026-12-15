@@ -1,7 +1,10 @@
 import { Bot, PlusCircle, RotateCcw, Shuffle, Sparkles, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { consumePracticeQuota } from "../api/billing";
+import { ApiError } from "../api/client";
 import { useDraft } from "../hooks/useDraft";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
+import type { AuthUser } from "../types/auth";
 import { CANONICAL_DRAFT_STEPS, type LaneKey } from "../types/draft";
 import {
   blueUsedHeroes,
@@ -13,12 +16,22 @@ import {
 import { type TelemetryMetricKey, trackTelemetryEvent } from "../utils/telemetry";
 import {
   clearPracticeActiveRound,
+  computePracticeQuota,
+  FREE_WEEKLY_PRACTICE_LIMIT,
+  getResetCountdownParts,
+  GUEST_WEEKLY_PRACTICE_LIMIT,
+  incrementGuestWeeklyPracticeCount,
+  loadGuestWeeklyPracticeCount,
   loadPracticeMeta,
+  loadUserWeeklyPracticeCache,
+  nextBangkokMondayTs,
   PRACTICE_GAME_COUNTS,
+  PRACTICE_QUOTA_CONSUME_STEP,
   type PracticeGameCount,
   type PracticeRoundMeta,
   practiceDraftStorageKey,
   savePracticeMeta,
+  saveUserWeeklyPracticeCache,
 } from "../utils/practiceHistory";
 import { AiPanel } from "./AiPanel";
 import { Alert } from "./Alert";
@@ -26,6 +39,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { HeroGrid } from "./HeroGrid";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { BUTTON_CLASS, type Side } from "./practiceShared";
+import { PracticeQuotaBanner } from "./PracticeQuotaBanner";
 import { PracticeReview } from "./PracticeReview";
 import { TeamColumn } from "./TeamColumn";
 
@@ -36,9 +50,86 @@ const AI_MIN_THINK_MS = 1000;
 const HEADER_ACTION_CLASS =
   "inline-flex min-h-7 min-w-7 items-center justify-center gap-1 border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:gap-1.5 sm:px-2.5";
 
-export function PracticeDraftView({ scope }: { scope: string }) {
+interface PracticeDraftViewProps {
+  scope: string;
+  authUser?: AuthUser | null;
+  isAuthenticated?: boolean;
+  billingEnabled?: boolean;
+  onOpenAuthModal?: () => void;
+  onOpenPlans?: () => void;
+}
+
+export function PracticeDraftView({
+  scope,
+  authUser = null,
+  isAuthenticated = false,
+  billingEnabled = false,
+  onOpenAuthModal,
+  onOpenPlans,
+}: PracticeDraftViewProps) {
   const [meta, setMeta] = useState<PracticeRoundMeta>(() => loadPracticeMeta(scope));
   const [roundId, setRoundId] = useState(0);
+  const initialQuotaUsed =
+    !billingEnabled || authUser?.is_paid
+      ? 0
+      : isAuthenticated && authUser
+        ? Math.max(authUser.practice_weekly_used ?? 0, loadUserWeeklyPracticeCache(authUser.id))
+        : loadGuestWeeklyPracticeCount();
+  const [actualUsed, setActualUsed] = useState<number>(initialQuotaUsed);
+  const [displayedUsed, setDisplayedUsed] = useState<number>(initialQuotaUsed);
+  const actualUsedRef = useRef<number>(initialQuotaUsed);
+  const userId = authUser?.id ?? null;
+  const serverWeeklyUsed = authUser?.practice_weekly_used ?? 0;
+  const serverWeeklyLimit = authUser?.practice_weekly_limit;
+  const isPaidUser = Boolean(authUser?.is_paid);
+
+  useEffect(() => {
+    const resolved =
+      !billingEnabled || isPaidUser
+        ? 0
+        : isAuthenticated && userId !== null
+          ? Math.max(serverWeeklyUsed, loadUserWeeklyPracticeCache(userId))
+          : loadGuestWeeklyPracticeCount();
+    if (isAuthenticated && userId !== null && serverWeeklyUsed >= loadUserWeeklyPracticeCache(userId)) {
+      saveUserWeeklyPracticeCache(userId, serverWeeklyUsed);
+    }
+    actualUsedRef.current = resolved;
+    setActualUsed(resolved);
+    setDisplayedUsed(resolved);
+  }, [billingEnabled, isAuthenticated, isPaidUser, serverWeeklyUsed, userId]);
+
+  const consumeQuota = useCallback(() => {
+    if (!billingEnabled || isPaidUser) return;
+    const limit = isAuthenticated ? (serverWeeklyLimit ?? FREE_WEEKLY_PRACTICE_LIMIT) : GUEST_WEEKLY_PRACTICE_LIMIT;
+    if (!isAuthenticated || userId === null) {
+      const next = incrementGuestWeeklyPracticeCount();
+      actualUsedRef.current = next;
+      setActualUsed(next);
+      return;
+    }
+    const optimistic = actualUsedRef.current + 1;
+    actualUsedRef.current = optimistic;
+    setActualUsed(optimistic);
+    saveUserWeeklyPracticeCache(userId, optimistic);
+    void consumePracticeQuota()
+      .then((res) => {
+        actualUsedRef.current = res.used;
+        setActualUsed(res.used);
+        saveUserWeeklyPracticeCache(userId, res.used);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 403) {
+          actualUsedRef.current = limit;
+          setActualUsed(limit);
+          setDisplayedUsed(limit);
+          saveUserWeeklyPracticeCache(userId, limit);
+        }
+      });
+  }, [billingEnabled, isAuthenticated, isPaidUser, serverWeeklyLimit, userId]);
+
+  const syncDisplayedQuota = useCallback(() => {
+    setDisplayedUsed(actualUsedRef.current);
+  }, []);
 
   function updateMeta(updater: (prev: PracticeRoundMeta) => PracticeRoundMeta) {
     setMeta((prev) => {
@@ -49,6 +140,7 @@ export function PracticeDraftView({ scope }: { scope: string }) {
   }
 
   function startNewRound(nextSide: Side) {
+    syncDisplayedQuota();
     const fresh = clearPracticeActiveRound(scope, nextSide, meta.gameCount, meta.showHints);
     setMeta(fresh);
     setRoundId((id) => id + 1);
@@ -59,6 +151,15 @@ export function PracticeDraftView({ scope }: { scope: string }) {
       key={roundId}
       scope={scope}
       meta={meta}
+      authUser={authUser}
+      isAuthenticated={isAuthenticated}
+      billingEnabled={billingEnabled}
+      actualUsed={actualUsed}
+      displayedUsed={displayedUsed}
+      onConsumeQuota={consumeQuota}
+      onSyncDisplayedQuota={syncDisplayedQuota}
+      onOpenAuthModal={onOpenAuthModal}
+      onOpenPlans={onOpenPlans}
       onUpdateMeta={updateMeta}
       onSwitchSide={startNewRound}
       onRestart={() => startNewRound(meta.startingSide)}
@@ -69,6 +170,15 @@ export function PracticeDraftView({ scope }: { scope: string }) {
 interface PracticeRoundProps {
   scope: string;
   meta: PracticeRoundMeta;
+  authUser: AuthUser | null;
+  isAuthenticated: boolean;
+  billingEnabled: boolean;
+  actualUsed: number;
+  displayedUsed: number;
+  onConsumeQuota: () => void;
+  onSyncDisplayedQuota: () => void;
+  onOpenAuthModal?: () => void;
+  onOpenPlans?: () => void;
   onUpdateMeta: (updater: (prev: PracticeRoundMeta) => PracticeRoundMeta) => void;
   onSwitchSide: (nextSide: Side) => void;
   onRestart: () => void;
@@ -77,6 +187,15 @@ interface PracticeRoundProps {
 function PracticeRound({
   scope,
   meta,
+  authUser,
+  isAuthenticated,
+  billingEnabled,
+  actualUsed,
+  displayedUsed,
+  onConsumeQuota,
+  onSyncDisplayedQuota,
+  onOpenAuthModal,
+  onOpenPlans,
   onUpdateMeta,
   onSwitchSide,
   onRestart,
@@ -90,6 +209,7 @@ function PracticeRound({
   const aiTurnStartedAt = useRef(0);
   const startedGamesRef = useRef(new Set<string>());
   const completedGamesRef = useRef(new Set<string>());
+  const consumedGamesRef = useRef(new Set<string>());
   const playerTeam = startingSide === "blue" ? "A" : "B";
   const aiTeam = playerTeam === "A" ? "B" : "A";
   const draft = useDraft({
@@ -104,6 +224,31 @@ function PracticeRound({
   const playerSide = draft.globalBans.blueSideTeam === playerTeam ? "blue" : "red";
   const playerTurn = currentStep?.side === playerSide;
   const aiTurn = currentStep !== null && !playerTurn;
+  const hasAnyAction = draft.bluePicks.length + draft.redPicks.length + draft.blueBans.length + draft.redBans.length > 0;
+
+  const {
+    limit: quotaLimit,
+    remaining: quotaRemaining,
+    exhausted: quotaExhausted,
+    blockedNewGame: quotaBlockedNewGame,
+    showBanner: showQuotaBanner,
+  } = computePracticeQuota({
+    billingEnabled,
+    isPaid: Boolean(authUser?.is_paid),
+    isAuthenticated,
+    serverLimit: authUser?.practice_weekly_limit,
+    used: actualUsed,
+    displayedUsed,
+    hasAnyAction,
+  });
+  const resetAtSec = authUser?.practice_weekly_reset_at ?? nextBangkokMondayTs();
+  const countdown = getResetCountdownParts(resetAtSec);
+  const resetCountdown =
+    countdown.days > 0
+      ? t("{0} วัน {1} ชม.", countdown.days, countdown.hours)
+      : countdown.hours > 0
+        ? t("{0} ชม. {1} นาที", countdown.hours, countdown.minutes)
+        : t("{0} นาที", Math.max(1, countdown.minutes));
   const finalBlueEstimate = draft.winHistory[draft.totalSteps];
   const playerEstimate = Number.isFinite(finalBlueEstimate)
     ? playerSide === "blue"
@@ -125,7 +270,7 @@ function PracticeRound({
   }, [aiTurn, currentStepIndex, gameNumber]);
 
   useEffect(() => {
-    if (!aiTurn || isLoading || !draft.heroMap.size || aiCandidates.length === 0) return;
+    if (quotaBlockedNewGame || !aiTurn || isLoading || !draft.heroMap.size || aiCandidates.length === 0) return;
     const remainingThinkTime = Math.max(0, Math.ceil(AI_MIN_THINK_MS - (performance.now() - aiTurnStartedAt.current)));
     const timer = window.setTimeout(() => {
       const roll = Math.random();
@@ -134,7 +279,34 @@ function PracticeRound({
       lockHero(choice.hero_name, currentStepIndex);
     }, remainingThinkTime);
     return () => window.clearTimeout(timer);
-  }, [aiCandidates, aiTurn, currentStepIndex, draft.heroMap.size, gameNumber, isLoading, lockHero]);
+  }, [aiCandidates, aiTurn, currentStepIndex, draft.heroMap.size, gameNumber, isLoading, lockHero, quotaBlockedNewGame]);
+
+  useEffect(() => {
+    const reachedChargeStep =
+      currentStepIndex >= PRACTICE_QUOTA_CONSUME_STEP ||
+      (currentStep === null && draft.bluePicks.length === 5 && draft.redPicks.length === 5);
+    if (!reachedChargeStep) return;
+    const alreadyConsumed = meta.consumedSignatures.some(
+      (signature) => signature === practiceGameKey || signature.startsWith(practiceGameKey + "|"),
+    );
+    if (alreadyConsumed || consumedGamesRef.current.has(practiceGameKey)) return;
+
+    consumedGamesRef.current.add(practiceGameKey);
+    onConsumeQuota();
+    onUpdateMeta((prev) => ({
+      ...prev,
+      consumedSignatures: [...prev.consumedSignatures.slice(-19), practiceGameKey],
+    }));
+  }, [
+    currentStep,
+    currentStepIndex,
+    draft.bluePicks.length,
+    draft.redPicks.length,
+    meta.consumedSignatures,
+    onConsumeQuota,
+    onUpdateMeta,
+    practiceGameKey,
+  ]);
 
   useEffect(() => {
     if (currentStep !== null || draft.bluePicks.length !== 5 || draft.redPicks.length !== 5) return;
@@ -147,6 +319,7 @@ function PracticeRound({
     completedGamesRef.current.add(practiceGameKey);
     trackTelemetryEvent("practice_completed_18");
     trackTelemetryEvent(`mode_bo${gameCount}` as TelemetryMetricKey);
+    onSyncDisplayedQuota();
     onUpdateMeta((prev) => ({
       ...prev,
       recordedSignatures: [...prev.recordedSignatures.slice(-19), practiceGameKey],
@@ -157,6 +330,7 @@ function PracticeRound({
     draft.redPicks.length,
     gameCount,
     meta.recordedSignatures,
+    onSyncDisplayedQuota,
     onUpdateMeta,
     practiceGameKey,
   ]);
@@ -186,12 +360,11 @@ function PracticeRound({
     () => CANONICAL_DRAFT_STEPS.slice(0, currentStepIndex).findLast((step) => step.side === playerSide),
     [currentStepIndex, playerSide],
   );
-  const hasAnyAction = draft.bluePicks.length + draft.redPicks.length + draft.blueBans.length + draft.redBans.length > 0;
-  const canUndoPlayerTurn = Boolean(lastPlayerStep);
+  const canUndoPlayerTurn = Boolean(lastPlayerStep) && currentStep !== null;
 
   const handlePlayerLock = useCallback(
     (hero: string, filteredLane?: LaneKey): boolean => {
-      if (!playerTurn || unavailableHeroes.has(hero)) return false;
+      if (quotaBlockedNewGame || !playerTurn || unavailableHeroes.has(hero)) return false;
       if (!lastPlayerStep && !startedGamesRef.current.has(practiceGameKey)) {
         startedGamesRef.current.add(practiceGameKey);
         trackTelemetryEvent("practice_started");
@@ -200,7 +373,7 @@ function PracticeRound({
       setLaneResetKey((k) => k + 1);
       return true;
     },
-    [playerTurn, unavailableHeroes, lastPlayerStep, practiceGameKey, currentStepIndex, lockHero],
+    [quotaBlockedNewGame, playerTurn, unavailableHeroes, lastPlayerStep, practiceGameKey, currentStepIndex, lockHero],
   );
 
   function handleUndoPlayerTurn() {
@@ -212,7 +385,8 @@ function PracticeRound({
   }
 
   function handleNextGame(nextSide: Side) {
-    if (currentStep || gameNumber >= gameCount || (playerEstimate === null && !evaluationFailed)) return;
+    onSyncDisplayedQuota();
+    if (quotaExhausted || currentStep || gameNumber >= gameCount || (playerEstimate === null && !evaluationFailed)) return;
     onUpdateMeta((prev) => ({
       ...prev,
       previousEstimates: { ...prev.previousEstimates, [gameNumber]: playerEstimate },
@@ -427,6 +601,24 @@ function PracticeRound({
                 {gameNumber === 7 ? t("G7 ใช้ฮีโร่เดิมได้") : "Global Ban"}
               </span>
             )}
+
+            {quotaLimit !== null && quotaRemaining !== null && (
+              <span
+                title={t("รีเซ็ตในอีก {0} (วันจันทร์ 00:00 น.)", resetCountdown)}
+                className={`shrink-0 border px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums sm:px-2 ${
+                  quotaRemaining === 0
+                    ? "border-red/60 bg-red/15 text-red"
+                    : quotaRemaining <= 3
+                      ? "border-gold/60 bg-gold/10 text-gold"
+                      : "border-line bg-panel-2 text-muted"
+                }`}
+              >
+                <span className="sm:hidden">{quotaRemaining}/{quotaLimit}</span>
+                <span className="hidden sm:inline">
+                  {t("เหลือ {0}/{1} เกม · รีเซ็ตใน {2}", quotaRemaining, quotaLimit, resetCountdown)}
+                </span>
+              </span>
+            )}
           </div>
 
           {/* Right: Side switcher + AI Hints + New Round */}
@@ -579,6 +771,14 @@ function PracticeRound({
 
       {/* Main 3-Column Broadcast Workspace */}
       <main className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-1.5 overflow-hidden px-2 py-1.5 sm:px-3 sm:py-2">
+        {showQuotaBanner && (
+          <PracticeQuotaBanner
+            isAuthenticated={isAuthenticated}
+            resetCountdown={resetCountdown}
+            onOpenAuthModal={onOpenAuthModal}
+            onOpenPlans={onOpenPlans}
+          />
+        )}
         {aiError && (
           <div className="shrink-0">
             <Alert className="flex flex-wrap items-center justify-between gap-2">
@@ -627,7 +827,7 @@ function PracticeRound({
                         isLoading={isLoading}
                         blueWinRate={draft.blueWinRate}
                         winHistory={draft.winHistory}
-                        allowLock={playerTurn}
+                        allowLock={playerTurn && !quotaBlockedNewGame}
                         onLockHero={handlePlayerLock}
                       />
                     </div>
@@ -642,7 +842,7 @@ function PracticeRound({
                         isLoading={isLoading}
                         blueWinRate={draft.blueWinRate}
                         winHistory={draft.winHistory}
-                        allowLock={playerTurn}
+                        allowLock={playerTurn && !quotaBlockedNewGame}
                         onLockHero={handlePlayerLock}
                       />
                     </div>
@@ -653,7 +853,7 @@ function PracticeRound({
                       showHints ? "md:col-span-7" : "md:col-span-12"
                     }`}
                   >
-                    {aiTurn && (
+                    {aiTurn && !quotaBlockedNewGame && (
                       <div
                         role="status"
                         className="flex shrink-0 items-center justify-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 font-mono text-xs font-semibold text-gold"
@@ -673,7 +873,7 @@ function PracticeRound({
                       recommendedRanks={hintedRanks}
                       missingAllyLanes={showHints ? draft.missingAllyLanes : EMPTY_MISSING_LANES}
                       currentStep={currentStep}
-                      allowLock={playerTurn}
+                      allowLock={playerTurn && !quotaBlockedNewGame}
                       isLoading={showHints && isLoading}
                       isHeroesLoading={draft.isHeroesLoading}
                       laneResetKey={laneResetKey}
@@ -690,6 +890,7 @@ function PracticeRound({
                   evaluationFailed={evaluationFailed}
                   gameCount={gameCount}
                   previousEstimates={previousEstimates}
+                  quotaExhausted={quotaExhausted}
                   onNextGame={handleNextGame}
                 />
               </div>
@@ -714,7 +915,22 @@ function PracticeRound({
             const action = confirmAction;
             setConfirmAction(null);
             if (action === "restart") onRestart();
-            else if (action === "reset") draft.reset();
+            else if (action === "reset") {
+              draft.reset();
+              startedGamesRef.current.delete(practiceGameKey);
+              completedGamesRef.current.delete(practiceGameKey);
+              consumedGamesRef.current.delete(practiceGameKey);
+              onSyncDisplayedQuota();
+              onUpdateMeta((prev) => ({
+                ...prev,
+                recordedSignatures: prev.recordedSignatures.filter(
+                  (signature) => signature !== practiceGameKey && !signature.startsWith(practiceGameKey + "|"),
+                ),
+                consumedSignatures: prev.consumedSignatures.filter(
+                  (signature) => signature !== practiceGameKey && !signature.startsWith(practiceGameKey + "|"),
+                ),
+              }));
+            }
             else onSwitchSide(action.side);
           }}
         />

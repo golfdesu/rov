@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import secrets
 import sqlite3
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -12,12 +13,25 @@ if TYPE_CHECKING:
 from src.backend import db
 from src.backend.db import (
     FREE_PRACTICE_HISTORY_LIMIT,
+    FREE_WEEKLY_PRACTICE_LIMIT,
     GROUP_CAPACITY,
     PAID_HISTORY_LIMIT,
     PAID_PRACTICE_HISTORY_LIMIT,
     PASS_TIER_NAME,
+    PRACTICE_WEEKLY_QUOTA_START_DATE,
+    THAILAND_TZ,
     billing_purchase_block,
 )
+
+
+def _practice_weekly_window(now: int) -> tuple[str, int]:
+    """Return ``(start_date, next_monday_ts)`` for the Bangkok UTC+7 week containing ``now``."""
+    now_dt = datetime.fromtimestamp(now, THAILAND_TZ)
+    today_midnight = datetime(now_dt.year, now_dt.month, now_dt.day, tzinfo=THAILAND_TZ)
+    monday_dt = today_midnight - timedelta(days=now_dt.weekday())
+    next_monday_ts = int((monday_dt + timedelta(days=7)).timestamp())
+    start_date = max(monday_dt.strftime("%Y-%m-%d"), PRACTICE_WEEKLY_QUOTA_START_DATE)
+    return start_date, next_monday_ts
 
 
 class BillingMixin:
@@ -84,6 +98,9 @@ class BillingMixin:
         promo_claimable = False
         draft_history_limit: int | None = None
         practice_history_limit: int | None = None
+        practice_weekly_used: int | None = None
+        practice_weekly_limit: int | None = None
+        practice_weekly_reset_at: int | None = None
         with self._connect() as conn:
             conn.execute("BEGIN")
             if include_survey:
@@ -100,6 +117,18 @@ class BillingMixin:
                 is_paid = pass_status is not None
                 draft_history_limit = PAID_HISTORY_LIMIT if is_paid else db.FREE_HISTORY_LIMIT
                 practice_history_limit = PAID_PRACTICE_HISTORY_LIMIT if is_paid else FREE_PRACTICE_HISTORY_LIMIT
+                start_date, next_monday_ts = _practice_weekly_window(now)
+                used_row = conn.execute(
+                    """
+                    SELECT COALESCE(SUM(practice_quota_count), 0)
+                    FROM user_usage_daily
+                    WHERE user_id = ? AND usage_date >= ?
+                    """,
+                    (user_id, start_date),
+                ).fetchone()
+                practice_weekly_used = int(used_row[0] or 0) if used_row is not None else 0
+                practice_weekly_limit = None if is_paid else FREE_WEEKLY_PRACTICE_LIMIT
+                practice_weekly_reset_at = next_monday_ts
                 if promo_until is not None and now < promo_until and not is_paid:
                     promo_key = f"free_pro_{promo_until}"
                     claimed = conn.execute(
@@ -113,6 +142,9 @@ class BillingMixin:
             "promo_claimable": promo_claimable,
             "draft_history_limit": draft_history_limit,
             "practice_history_limit": practice_history_limit,
+            "practice_weekly_used": practice_weekly_used,
+            "practice_weekly_limit": practice_weekly_limit,
+            "practice_weekly_reset_at": practice_weekly_reset_at,
         }
 
     def get_billing_snapshot(
@@ -521,6 +553,42 @@ class BillingMixin:
         self.ensure_schema()
         with self._connect() as conn:
             return self._practice_history_limit(conn, user_id)
+
+    def consume_practice_weekly_quota(self, user_id: int, *, is_admin: bool = False) -> dict[str, int | None]:
+        """Atomically charge 1 weekly Draft vs AI game for Free users; Paid/Admin users are unlimited."""
+        self.ensure_schema()
+        now = int(db.time.time())
+        start_date, next_monday_ts = _practice_weekly_window(now)
+        today_str = datetime.fromtimestamp(now, THAILAND_TZ).strftime("%Y-%m-%d")
+        with self._lock, self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            is_paid = is_admin or self._is_paid_user(conn, user_id, now)
+            used_row = conn.execute(
+                """
+                SELECT COALESCE(SUM(practice_quota_count), 0)
+                FROM user_usage_daily
+                WHERE user_id = ? AND usage_date >= ?
+                """,
+                (user_id, start_date),
+            ).fetchone()
+            used = int(used_row[0] or 0) if used_row is not None else 0
+            if not is_paid and used >= FREE_WEEKLY_PRACTICE_LIMIT:
+                raise ValueError("practice_quota_exhausted")
+            conn.execute(
+                """
+                INSERT INTO user_usage_daily (user_id, usage_date, practice_quota_count, last_seen_at)
+                VALUES (?, ?, 1, ?)
+                ON CONFLICT(user_id, usage_date) DO UPDATE SET
+                    practice_quota_count = user_usage_daily.practice_quota_count + 1,
+                    last_seen_at = MAX(user_usage_daily.last_seen_at, excluded.last_seen_at)
+                """,
+                (user_id, today_str, now),
+            )
+            return {
+                "used": used + 1,
+                "limit": None if is_paid else FREE_WEEKLY_PRACTICE_LIMIT,
+                "reset_at": next_monday_ts,
+            }
 
     @staticmethod
     def _team_member_count(conn: sqlite3.Connection, team: sqlite3.Row) -> int:
