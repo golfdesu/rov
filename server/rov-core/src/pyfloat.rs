@@ -1,0 +1,81 @@
+//! Python and numpy numeric behaviour that responses depend on: `round(x, n)`, stable sorts and argsort.
+
+/// Python's `round(x, ndigits)`: rounds the exact binary value half-to-even, then returns the nearest double.
+pub fn py_round(x: f64, ndigits: usize) -> f64 {
+    if !x.is_finite() || x == 0.0 {
+        return x;
+    }
+    // Enough fraction digits to print the double exactly (at most 1074 for subnormals).
+    let exp = x.abs().log2().floor() as i64;
+    let digits = (52 - exp).clamp(ndigits as i64 + 1, 1100) as usize;
+    let exact = format!("{:.*}", digits, x.abs());
+    let (int_part, frac) = exact.split_once('.').unwrap_or((&exact, ""));
+    let keep = &frac[..ndigits];
+    let rest = &frac[ndigits..];
+    let first = rest.as_bytes().first().copied().unwrap_or(b'0');
+    let tail_nonzero = rest.bytes().skip(1).any(|b| b != b'0');
+    let mut num: Vec<u8> = format!("{int_part}{keep}").into_bytes();
+    let last_odd = num.last().is_some_and(|d| (d - b'0') % 2 == 1);
+    let round_up = first > b'5' || (first == b'5' && (tail_nonzero || last_odd));
+    if round_up {
+        let mut i = num.len();
+        loop {
+            if i == 0 {
+                num.insert(0, b'1');
+                break;
+            }
+            i -= 1;
+            if num[i] == b'9' {
+                num[i] = b'0';
+            } else {
+                num[i] += 1;
+                break;
+            }
+        }
+    }
+    let s = String::from_utf8(num).unwrap_or_default();
+    let (ip, fp) = s.split_at(s.len() - ndigits);
+    let text = if ndigits == 0 { ip.to_string() } else { format!("{ip}.{fp}") };
+    let v: f64 = text.parse().unwrap_or(0.0);
+    if x < 0.0 { -v } else { v }
+}
+
+/// `np.argsort(v)[::-1]`: indices by value, largest first; equal values keep the higher index first.
+pub fn argsort_desc(v: &[f32]) -> Vec<usize> {
+    let mut idx: Vec<usize> = (0..v.len()).collect();
+    idx.sort_by(|&a, &b| v[a].total_cmp(&v[b]));
+    idx.reverse();
+    idx
+}
+
+/// `np.argmax(v)`: first index of the maximum.
+pub fn argmax(v: &[f32]) -> usize {
+    let mut best = 0;
+    for (i, &x) in v.iter().enumerate() {
+        if x > v[best] {
+            best = i;
+        }
+    }
+    best
+}
+
+/// `float(arr.max())` for a float32 row.
+pub fn max_f32(v: &[f32]) -> f32 {
+    v.iter().copied().fold(f32::NEG_INFINITY, f32::max)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::py_round;
+
+    #[test]
+    fn matches_python_round() {
+        assert_eq!(py_round(2.675, 2), 2.67); // binary value is below the half
+        assert_eq!(py_round(0.125, 2), 0.12); // exact half rounds to even
+        assert_eq!(py_round(0.375, 2), 0.38);
+        assert_eq!(py_round(-1.005, 2), -1.0);
+        assert_eq!(py_round(99.995, 2), 100.0); // stored just above the half
+        assert_eq!(py_round(9.999, 2), 10.0);
+        assert_eq!(py_round(12.3456, 2), 12.35);
+    }
+}

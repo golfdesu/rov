@@ -5,10 +5,10 @@ use crate::draft_steps::MAX_HISTORY_LEN;
 use crate::encoding::EncodedBatch;
 use crate::npz::{NpyArray, load_npz};
 use anyhow::{Context, Result, anyhow};
+use indexmap::IndexMap;
 use ort::session::Session;
 use ort::value::Tensor;
 use serde::Deserialize;
-use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -16,7 +16,7 @@ use std::sync::Mutex;
 #[derive(Debug, Clone, Deserialize)]
 pub struct ModelMetadata {
     pub hero_names: Vec<String>,
-    pub hero_to_id: HashMap<String, usize>,
+    pub hero_to_id: IndexMap<String, usize>,
     #[serde(default = "default_arch")]
     pub architecture: String,
     #[serde(default)]

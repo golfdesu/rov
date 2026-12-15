@@ -274,7 +274,16 @@ ROV/
 │   │   ├── src/league.rs            # League id and 4-dim regional vector
 │   │   ├── src/model.rs             # ONNX Runtime session, numpy-order masked softmax and sigmoid
 │   │   ├── src/npz.rs               # Reader for models/*.meta.npz (f4 and unicode arrays)
-│   │   └── tests/model_parity.rs    # Encoding and model output parity on the golden boards
+│   │   ├── src/pyfloat.rs           # Python round(), numpy argsort/argmax order
+│   │   ├── src/predictor/mod.rs     # Predictor: load, model input, recommendation cards, pick triggers
+│   │   ├── src/predictor/predict.rs # predict() for /predict (port of _predict_uncached)
+│   │   ├── src/predictor/forecast.rs # Next pick/ban forecasts, settling, ban-unlocked heroes
+│   │   ├── src/predictor/lanes.rs   # Flex-lane solver, needed lanes, lane filter and quota, next pick choice
+│   │   ├── src/predictor/intel.rs   # Ban->pick and pick->phase-2 ban statistics
+│   │   ├── src/predictor/tables.rs  # Hero CSV tables, lane constants, alias lookup
+│   │   ├── src/predictor/types.rs   # DraftStateRequest / DraftPredictionResponse
+│   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
+│   │   └── tests/predict_parity.rs  # Full /predict parity on 276 golden-board variants
 │   ├── rov-db/                      # SQLite access (placeholder)
 │   ├── rov-server/                  # axum HTTP server (placeholder)
 │   └── rov-cli/                     # Offline commands for scripts and tests (placeholder)
@@ -286,6 +295,7 @@ ROV/
 │   ├── gen_changelog.py             # `latest` prints the 3 newest entries; `add` writes one in the right period & date group
 │   ├── gen_i18n.py                  # add/find English UI copy in englishMessages.ts without opening it
 │   ├── rust_parity/dump_model_io.py # Writes tests/fixtures/rust_parity/model_io.json from the Python predictor for the Rust parity tests
+│   ├── rust_parity/dump_predict.py  # Writes tests/fixtures/rust_parity/predict_cases.json (requests + Python /predict responses)
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts
 │   ├── export_onnx.py               # Exports the served PyTorch checkpoint to models/*.onnx + meta.npz

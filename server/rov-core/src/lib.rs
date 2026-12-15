@@ -5,3 +5,5 @@ pub mod encoding;
 pub mod league;
 pub mod model;
 pub mod npz;
+pub mod predictor;
+pub mod pyfloat;
