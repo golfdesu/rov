@@ -163,11 +163,11 @@ Replace the standalone Lookahead button on the Draft Board with the **Assistant*
 
 ---
 
-## 9. Interactive Draft Comparison [x]
+## 9. Interactive Draft Comparison [ ] (Shelved)
 
 Free, Pro, Duo, and Business use the same draft recommendation model. Pro, Duo, and Business get a separate, on-demand tool for comparing two candidate picks side by side.
 
-Built on 2026-12-14 as `POST /draft/compare` (`src/backend/draft_compare.py`) and `DraftCompareModal.tsx`, opened with the "Compare 2 picks" button in the Assistant. One pick is called better only when it leads by at least 3 points after both the likely and the worst response, because the value head calls the winner right in under 60% of games.
+Built on 2026-12-14 as `POST /draft/compare` (`draft_compare.py`) and `DraftCompareModal.tsx`, opened with the "Compare 2 picks" button in the Assistant; **shelved on 2026-12-15** to `archive/draft-compare-2026-12-15/` while Tier List and core flows ship. One pick is called better only when it leads by at least 3 points after both the likely and the worst response, because the value head calls the winner right in under 60% of games.
 
 ### First Release
 

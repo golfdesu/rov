@@ -41,7 +41,6 @@ What each script verifies:
   - **Mobile Modal Ergonomics**: Opening `GlobalBanModal` on `375x667` never auto-focuses search inputs (`activeElement.tagName !== "INPUT"`) and keeps footer actions inside the viewport.
   - **Portal Confirmations**: Rejects native `window.confirm()`/`alert()` dialogs and confirms `ConfirmDialog` (`createPortal(..., document.body)`) is clickable above blurred headers and chamfered modals.
   - **Finish Game Actions**: Verify that choosing a winner leaves history untouched, Later preserves the completed board, and Save keeps the current game. Save & Next advances `gameNumber` without auto-swapping `blueSideTeam`.
-  - **Two-Pick Comparison** (`audit_draft_compare.py`, called from here): paid dialog, chosen opponent pick, candidate swap and lock, plus the Free and Guest upgrade prompt, in TH/EN at `375x667` and `1280x800`. Set `ROV_AUDIT_SHOTS` to a folder to save screenshots.
 
 ---
 

@@ -102,8 +102,8 @@ ROV/
 │   │   ├── api/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from src/backend/schemas.py via `npm run gen:api` (do not edit)
-│   │   │   └── billing.ts, team.ts, ranked.ts, draftCompare.ts, heroCounters.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
-│   │   ├── hooks/                   # useDraft (board state, /predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics)
+│   │   │   └── billing.ts, team.ts, ranked.ts, tierLists.ts, heroCounters.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
+│   │   ├── hooks/                   # useDraft (board state, /predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useTierListSync (subscriber-only custom Tier List multi-board sync), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics)
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
@@ -125,10 +125,11 @@ ROV/
 │   │   │   ├── scrimPeriodDiff.ts   # Period-over-period diff (mirrored by src/backend/sample_analytics_period.py)
 │   │   │   ├── scrimScoutingReport.ts # Markdown scouting report and comp archetype labels
 │   │   │   ├── scrimInsights.ts     # Rule-based strength/weakness cards for /analytics
-│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync; heroPools.test.ts and gameLanes.test.ts are in api/)
+│   │   │   ├── customTierList.ts    # Custom Tier List builder state, Pro Meta prefill, row mutations & browserStorage persistence
+│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync, customTierList; heroPools.test.ts and gameLanes.test.ts are in api/)
 │   │   │   ├── telemetry.ts         # Client ID persistence, device detection & batched /telemetry/event emitter
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching
-│   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards & printable scouting report
+│   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards (draft, series, scrim, tier) & printable scouting report
 │   │   └── components/
 │   │       ├── DraftBoardView.tsx   # Main broadcast-style draft board (composes header, modals, workspace, mobile nav); state lives in hooks/useDraftBoardTurn.ts and useDraftBoardSeries.ts
 │   │       ├── DraftBoardHeader.tsx # Series/history/share toolbar, Global Ban conflict CTA & result button
@@ -142,9 +143,10 @@ ROV/
 │   │       ├── practiceShared.ts    # Practice side labels and shared button class
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
 │   │       ├── RankedCardInspect.tsx # Ranked card inspector modal (reasons, matchup lines, hide/upgrade)
-│   │       ├── TierListView.tsx     # /tier (one table, all heroes or one lane) and the hero page for /counter/{slug}
+│   │       ├── TierListView.tsx     # /tier modes, tab-scoped restoration (hooks/useTierListViewState.ts), and routing for /counter/{slug}
+│   │       ├── TierListBuilder.tsx  # Custom Tier List with drag previews, tap placement, and Hero Pool filtering (hooks/useTierListDrag.ts and hooks/useTierListCardMotion.ts)
+│   │       ├── TierShareModal.tsx   # Lazy share modal exporting custom Tier Lists as PNG cards
 │   │       ├── HeroCounterPage.tsx  # /counter/{slug}: one hero's counters, partners, 1v1 duels and items; HeroLink
-│   │       ├── DraftCompareModal.tsx # Side-by-side comparison of two picks, or the upgrade prompt
 │   │       ├── rankedReasons.ts     # Ranked recommendation reason copy shared by the board and inspector
 │   │       ├── ScrimDashboardView.tsx # /analytics shell: filter bar, advanced switch, results; state lives in scrim/useScrimDashboard.ts
 │   │       ├── scrim/               # /analytics state hook (useScrimDashboard: filters, data loading, derived statistics) and results: ScrimDashboardResults, ScrimAllTeamsResults, ScrimTeamResults, ScrimTeamOverview, ScrimDashboardCards, ScrimAdvancedCards (lane pools, flex, blind/counter slots; re-exports the rest), ScrimCardShell, ScrimCompositionCards, ScrimPeriodDiffCard, scrimCardFormat, ScoutingReportModal, ScrimShareModal, ScrimSeriesPicker (multi-match filter), scrimFilters (saved filter defaults & parsing)
@@ -169,6 +171,7 @@ ROV/
 │       ├── enchantments/            # 33 enchantment icons
 │       ├── logo.png                 # 512x512 PNG MiniDraft logo (rendered from favicon.svg)
 │       ├── seo.css                  # Styles of #prerender, the server copy of /tier and /counter pages before the app loads
+│       ├── seo-tier-startup.js      # Shows the loading state before first paint when /tier resumes the Custom builder
 │       ├── privacy.html             # Public Privacy Policy page (also served at GET /privacy)
 │       └── hero_images.json         # Hero name -> /avatars/<file> (also read by src/backend/api.py)
 ├── heroes/                          # Local, gitignored: in-game skill/status screenshots per hero (served at /heroes-media)
@@ -188,7 +191,7 @@ ROV/
 │   │   │   ├── auth.py                  # Health, heroes, draft steps, privacy/robots, password/Google/Discord auth, inbox
 │   │   │   ├── seo.py                   # /tier and /counter/{slug} (app HTML with the page content; aliases and /meta 301, unknown 404), /sitemap.xml, GET /heroes/{hero}/counters
 │   │   │   ├── billing.py               # Billing, PromptPay checkout, promo, team membership, team history, hero pools
-│   │   │   ├── sync.py                  # Draft session, practice history, ranked pool and combat build sync
+│   │   │   ├── sync.py                  # Draft session, practice history, ranked pool, subscriber tier lists, and combat build sync
 │   │   │   ├── admin.py                 # Telemetry, pricing survey, feedback, owner-only admin dashboard
 │   │   │   ├── predict.py               # Game plan, saved-game lanes (/draft/lanes), coach brief, /predict/ranked and /predict
 │   │   │   └── combat.py                # Dev-only combat lab and /analytics/sample
@@ -217,7 +220,6 @@ ROV/
 │   │   ├── schemas_history.py       # Draft session, saved games, restore and practice history models
 │   │   ├── schemas_admin.py         # Owner dashboard, telemetry, survey, feedback and inbox models
 │   │   ├── schemas_game_plan.py     # Game plan, game lanes and coach brief models
-│   │   ├── schemas_draft_compare.py # Two-pick comparison models (/draft/compare)
 │   │   ├── billing.py               # PromptPay pass prices (Pro/Duo/Business), checkout & order confirmation
 │   │   ├── analytics.py             # Owner analytics report (build_statistical_analytics) and owner exclusion
 │   │   ├── analytics_stats.py       # Its statistical methods (BG/NBD, Markov, Kaplan-Meier, Wilson/Katz)
@@ -234,7 +236,6 @@ ROV/
 │   │   ├── ranked_assistant.py      # Ranked Pick Assistant scoring
 │   │   ├── game_plan.py             # Post-draft Game Plan & Coach Brief (build_game_plan, generate_coach_brief)
 │   │   ├── game_plan_facts.py       # Hero facts: macro knowledge tables, macro scores, catalog traits
-│   │   ├── draft_compare.py         # Two-pick comparison: opponent answers and replies along DRAFT_STEPS
 │   │   ├── game_plan_macro.py       # Early, mid and late game macro calls
 │   │   ├── league_utils.py          # League code helpers
 │   │   ├── combat_calculator.py     # CombatEngine: stat builder (level+items+T3 arcana+enchantments) and duel; composes the two mixins and re-exports the modules below
@@ -311,7 +312,6 @@ ROV/
     ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug
     ├── test_perf_optimizations.py   # Pre-serialized endpoints, cache headers, consolidated queries
     ├── test_inbox_game_plan.py      # Inbox, Game Plan & Coach Brief
-    ├── test_draft_compare.py        # Two-pick comparison: legality, overrides, plan access, latency
     ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked Pick Assistant scoring & telemetry
     ├── test_combat_calculator.py    # Mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel
@@ -324,6 +324,7 @@ ROV/
     ├── test_hard_constraints.py     # AGENTS.md hard constraints: locked capacity, augment_factor <= 2, CLI --mode flag
     ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
     ├── test_seo_pages.py            # /tier and /counter pages: tags, aliases, 404, sitemap, counts vs match file, escaping
+    ├── test_tier_lists_sync.py      # Subscriber-gated GET/PUT /tier-lists cross-device sync, 403/409/422 guards
     ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit)
     ├── test_docs_drift.py           # Living docs match the repo (docs-sync: paths, links, counts, skill registry)
     ├── test_helper_scripts.py       # outline, gen_changelog, gen_i18n and sync_skills

@@ -35,3 +35,4 @@ class Build:
     active_combo_slots: list[str] | None = None
     enable_kiting: bool = True
     enable_actives: bool = True
+    yan_recast_config: dict | None = None

@@ -109,7 +109,11 @@ def _calc_live_damage(attacker: dict, defender: dict, raw: float, dtype: str, t:
             attacker["hero_pierce_flat"] if attacker["hero_pierce_until"] > t else 0.0
         )
         pierce_pct = min(
-            100.0, a_st["armor_pierce_pct"] + allain_pierce + (15.0 if attacker["desperate_active"] else 0.0)
+            100.0,
+            a_st["armor_pierce_pct"]
+            + allain_pierce
+            + (15.0 if attacker["desperate_active"] else 0.0)
+            + (attacker["yan_armor_pierce_pct"] if attacker["yan_empowered_until"] > t else 0.0),
         )
         mit = mitigation_multiplier(eff_armor, flat_p, pierce_pct)
         phys_taken = 1.0 + d_st.get("physical_damage_taken_pct", 0.0) / 100.0
@@ -363,6 +367,39 @@ def _init_sim_side(
         "arduin_bloodlust_ready": 0.0,
         "arduin_bloodlust_until": -1.0,
         "lubu_on_hit_heal_until": -1.0,
+        "lubu_on_hit_heal_base": 0.0,
+        "lubu_on_hit_heal_ad_pct": 0.0,
+        "zanis_ultimate_until": -1.0,
+        "zanis_on_hit_target_hp_pct": 0.0,
+        "butterfly_enhanced_attacks": 0,
+        "butterfly_enhanced_magic_base": 0.0,
+        "butterfly_enhanced_magic_ad_pct": 0.0,
+        "yan_empowered_until": -1.0,
+        "yan_armor_pierce_pct": 0.0,
+        "yan_energy": 0,
+        "yan_enhanced_attack": None,
+        "yan_empowered_rank": 0,
+        "yan_ms_bonus_start": -1.0,
+        "yan_ms_bonus_peak": 0.0,
+        "yan_ms_bonus_duration": 1.0,
+        "yan_recast_unlocked": False,
+        "yan_recast_ready": 0.0,
+        "yan_recast_uses": 0,
+        "yan_recast_events": [],
+        "yan_recast_config": dict(m.get("yan_recast_config") or {}),
+        "skud_s2_ms_start": -1.0,
+        "skud_s2_ms_until": -1.0,
+        "skud_s2_ms_peak_pct": 0.0,
+        "skud_s2_empowered_until": -1.0,
+        "skud_s2_bonus_raw": 0.0,
+        "skud_s2_skill_level": 0,
+        "skud_s2_skill_ref": None,
+        "skud_s2_hits": 0,
+        "skud_s2_expirations": 0,
+        "skud_s2_misses": 0,
+        "skud_s2_refunds": [],
+        "slow_pct": 0.0,
+        "slow_until": -1.0,
         "max_shock_until": -1.0,
         "max_shock_next": None,
         "hero_hots": [],  # list of {"per_dt": float, "lost_hp_pct_per_dt": float, "until": float}
@@ -460,6 +497,30 @@ def _init_sim_side(
     }
 
 
+def _live_move_speed(side: dict, t: float) -> float:
+    """Compute live movement speed including flat/percent bursts, decay curves, and slows."""
+    base_ms = float(side["raw_stats"].get("movement_speed", 360.0))
+    flat_bonus = 0.0
+    if side.get("yan_ms_bonus_start", -1.0) >= 0.0:
+        elapsed = t - float(side["yan_ms_bonus_start"])
+        dur = max(0.05, float(side.get("yan_ms_bonus_duration", 1.0)))
+        if 0.0 <= elapsed < dur:
+            flat_bonus += float(side.get("yan_ms_bonus_peak", 0.0)) * (1.0 - elapsed / dur)
+
+    pct_bonus = 0.0
+    if side.get("skud_s2_ms_start", -1.0) >= 0.0 and t < float(side.get("skud_s2_ms_until", -1.0)) - 1e-9:
+        elapsed = max(0.0, t - float(side["skud_s2_ms_start"]))
+        peak = float(side.get("skud_s2_ms_peak_pct", 0.0))
+        if elapsed <= 3.0 + 1e-9:
+            pct_bonus += peak
+        elif elapsed < 5.0 - 1e-9:
+            # Linear decay from peak -> 0 between t=3s and t=5s (patch text does not specify curve shape)
+            pct_bonus += peak * (5.0 - elapsed) / 2.0
+
+    slow_mult = 1.0 - (float(side["slow_pct"]) / 100.0) if side.get("slow_until", -1.0) > t else 1.0
+    return max(120.0, (base_ms + flat_bonus) * (1.0 + pct_bonus / 100.0) * slow_mult)
+
+
 def _attack_interval_for(side: dict, t: float) -> float:
     base_as = side["raw_stats"]["attack_speed"]
     bonus = 0.0
@@ -491,10 +552,17 @@ def _attack_interval_for(side: dict, t: float) -> float:
         bonus -= 30.0
     eff_as = max(-50.0, min(ATTACK_SPEED_CAP, base_as + bonus))
     aps = BASE_ATTACKS_PER_SEC * (1.0 + eff_as / 100.0)
-    return (1.0 / max(0.2, aps)) * side["k_mult"]
+    k_mult = float(side["k_mult"])
+    if side["hero"] == "Skud" and k_mult > 1.0:
+        base_ms = max(1.0, float(side["raw_stats"].get("movement_speed", 360.0)))
+        live_ms = _live_move_speed(side, t)
+        if live_ms > base_ms:
+            ms_ratio = min(0.6, (live_ms - base_ms) / base_ms)
+            k_mult = 1.0 + (k_mult - 1.0) * (1.0 - ms_ratio)
+    return (1.0 / max(0.2, aps)) * k_mult
 
 
-def _current_ba_raw(me: dict, t: float) -> float:
+def _current_ba_raw(me: dict, t: float, *, allow_crit: bool = True) -> float:
     """Return live normal-attack raw physical damage before defender mitigation."""
     extra_ad = me["hero_bonus_ad"] + (me["hero_temp_ad"] if me["hero_temp_ad_until"] > t else 0.0)
     if me["hero"] == "Celica" and me["celica_until"] > t:
@@ -504,7 +572,10 @@ def _current_ba_raw(me: dict, t: float) -> float:
     if me["hero"] == "Taara" and me["max_hp"] > 0:
         missing_pct = max(0.0, 100.0 * (1.0 - me["hp"] / me["max_hp"]))
         extra_ad += missing_pct * lerp_by_level([3, 7], me["level"])
-    base_raw = me["ba"]["raw_per_hit"] + extra_ad * me["ba"].get("crit_mult", 1.0)
+    if allow_crit:
+        base_raw = me["ba"]["raw_per_hit"] + extra_ad * me["ba"].get("crit_mult", 1.0)
+    else:
+        base_raw = float(me["raw_stats"]["attack_damage"]) + extra_ad
     if me["hero"] == "Omen" and me["omen_thirst_until"] > t:
         base_raw *= 1.25
     if me["hero"] == "Laville" and me["laville_stacks"] >= 3 and me["laville_until"] > t:

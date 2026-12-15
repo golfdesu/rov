@@ -1,0 +1,1818 @@
+diff --git a/src/backend/routes/predict.py b/src/backend/routes/predict.py
+index eda1251..2875d1e 100644
+--- a/src/backend/routes/predict.py
++++ b/src/backend/routes/predict.py
+@@ -36,6 +36,7 @@ from src.backend.db import (
+     UserDatabase,
+     coach_brief_quota_window,
+ )
++from src.backend.draft_compare import DraftCompareError, compare_picks
+ from src.backend.game_plan import CoachProviderError, build_game_plan, coach_brief_facts
+ from src.backend.routes.admin import is_admin_activity
+ from src.backend.routes.auth import _verify_expected_user
+@@ -53,6 +54,7 @@ from src.backend.schemas import (
+     RankedPredictResponse,
+     _canon_hero_key,
+ )
++from src.backend.schemas_draft_compare import DraftCompareRequest, DraftCompareResponse
+ 
+ router = APIRouter()
+ 
+@@ -198,6 +200,23 @@ async def get_coach_brief(
+     return CoachBriefResponse(brief=brief, cached=False, **quota.model_dump())
+ 
+ 
++@router.post("/draft/compare", response_model=DraftCompareResponse)
++def compare_draft_picks(
++    payload: DraftCompareRequest,
++    request: Request,
++    user: AuthUser | None = Depends(get_optional_user),
++):
++    """Compare two picks for the current turn: the opponent's answers to each and the reply (paid plans)."""
++    if not _game_plan_rate_limiter.check_and_record(f"compare:{api._client_ip(request)}"):
++        raise HTTPException(status_code=429, detail="Too many requests")
++    if not _is_paid(user):
++        raise HTTPException(status_code=403, detail="pro_required")
++    try:
++        return compare_picks(predictor, payload)
++    except DraftCompareError as exc:
++        raise HTTPException(status_code=422, detail=exc.code) from exc
++
++
+ @router.post("/predict/ranked", response_model=RankedPredictResponse)
+ def predict_ranked(
+     request: RankedPredictRequest,
+diff --git a/src/frontend/src/components/AiPanel.tsx b/src/frontend/src/components/AiPanel.tsx
+index 1ad3c44..3978f33 100644
+--- a/src/frontend/src/components/AiPanel.tsx
++++ b/src/frontend/src/components/AiPanel.tsx
+@@ -1,6 +1,6 @@
+ import { useLanguage } from "../i18n/language";
+ import { StableButtonLabel } from "./StableButtonLabel";
+-import { Flame, Link2, Loader2, Shield, Sparkles, Swords, Trophy, Zap } from "lucide-react";
++import { ArrowLeftRight, Check, Flame, Link2, Loader2, Shield, Sparkles, Swords, Trophy, Zap } from "lucide-react";
+ import { memo, useMemo, useState } from "react";
+ import type { DraftStep, Hero, HeroRecommendation, LaneKey } from "../types/draft";
+ import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, missingLaneKeys } from "../utils/draft";
+@@ -31,6 +31,8 @@ interface AiPanelProps {
+   allowLock?: boolean;
+   /** `filteredLane` is set when the card was picked under a lane filter. */
+   onLockHero: (name: string, filteredLane?: LaneKey) => void;
++  /** Opens the two-pick comparison with two chosen cards, or the top two. Left out where it is not offered. */
++  onCompare?: (heroNames: readonly string[]) => void;
+   variant?: "full" | "ribbon";
+   allyPoolName?: string;
+   allyPoolHeroes?: Set<string>;
+@@ -72,6 +74,7 @@ export const AiPanel = memo(function AiPanel({
+   winHistory,
+   allowLock = true,
+   onLockHero,
++  onCompare,
+   variant = "full",
+   allyPoolName,
+   allyPoolHeroes,
+@@ -87,6 +90,12 @@ export const AiPanel = memo(function AiPanel({
+   });
+   const selectedLane = laneFilterState.step === currentStep?.step ? laneFilterState.lane : "ALL";
+   const filteredLane = selectedLane === "ALL" ? undefined : selectedLane;
++  // The first card chosen to compare. It survives a lane filter, so the second can come from another lane.
++  const [compareChoice, setCompareChoice] = useState<{ step: number | undefined; hero: string } | null>(null);
++  const compareFirst =
++    compareChoice?.step === currentStep?.step && recommendations.some((r) => r.hero_name === compareChoice?.hero)
++      ? compareChoice?.hero
++      : undefined;
+   const toggleLane = (key: LaneFilter) => {
+     setLaneFilterState((prev) => {
+       const current = prev.step === currentStep?.step ? prev.lane : "ALL";
+@@ -186,6 +195,30 @@ export const AiPanel = memo(function AiPanel({
+     );
+   }
+ 
++  // A lane filter may leave one card, so the overall list fills the second place.
++  const comparePicks = [...new Set([...(compareFirst ? [compareFirst] : []), ...shown.map(({ rec }) => rec.hero_name), ...recommendations.map((r) => r.hero_name)])].slice(0, 2);
++  const startCompare = (picks: readonly string[]) => {
++    setCompareChoice(null);
++    onCompare?.(picks);
++  };
++  const toggleCompare = (heroName: string) => {
++    if (compareFirst === heroName) setCompareChoice(null);
++    else if (compareFirst) startCompare([compareFirst, heroName]);
++    else setCompareChoice({ step: currentStep.step, hero: heroName });
++  };
++  const canCompareCards = Boolean(onCompare) && !isBan && comparePicks.length === 2;
++  const compareButton = canCompareCards ? (
++    <button
++      type="button"
++      disabled={!allowLock || isLoading}
++      onClick={() => startCompare(comparePicks)}
++      className="inline-flex h-7 shrink-0 items-center gap-1 border border-gold/50 bg-gold/10 px-1.5 font-display text-[11px] font-bold whitespace-nowrap text-gold transition-colors enabled:hover:bg-gold/20 disabled:cursor-not-allowed disabled:opacity-60"
++    >
++      <ArrowLeftRight className="h-3 w-3 shrink-0" aria-hidden="true" />
++      <StableButtonLabel message="เทียบ 2 ตัว" />
++    </button>
++  ) : null;
++
+   if (variant === "ribbon") {
+     return (
+       <section className="flex shrink-0 items-center gap-1.5 border border-line bg-panel px-2 py-1">
+@@ -288,6 +321,7 @@ export const AiPanel = memo(function AiPanel({
+             </>
+           )}
+         </div>
++        {compareButton}
+       </section>
+     );
+   }
+@@ -306,6 +340,7 @@ export const AiPanel = memo(function AiPanel({
+         </div>
+ 
+         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
++          {compareButton}
+           {/* Interactive Lane Filter Tabs */}
+           <div className="flex flex-wrap items-center gap-1.5 sm:gap-1" role="group" aria-label={t("กรองตำแหน่งที่แนะนำ")}>
+             {LANE_FILTER_TABS.map((tab) => {
+@@ -436,7 +471,7 @@ export const AiPanel = memo(function AiPanel({
+                 onClick={() => onLockHero(rec.hero_name, filteredLane)}
+                 className={`group flex h-full w-full min-w-0 items-center gap-2.5 overflow-hidden px-3 py-2 text-left clip-chamfer-sm transition-colors enabled:hover:bg-panel-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed sm:px-3.5 sm:py-2.5 lg:flex-col lg:items-stretch lg:justify-between lg:gap-1 lg:p-1.5 xl:gap-1.5 xl:p-2.5 ${
+                   idx === 0 ? "bg-gold/[0.04]" : ""
+-                }`}
++                } ${canCompareCards ? "md:pr-14 lg:pr-1.5 xl:pr-2.5" : ""}`}
+               >
+                 {/* 1. Desktop Layout (lg+): Vertical Stack, Full-Width Trigger Badge & Probability Bar */}
+                 <div className="hidden w-full min-w-0 flex-col items-center gap-1 lg:flex xl:gap-1.5">
+@@ -587,6 +622,30 @@ export const AiPanel = memo(function AiPanel({
+                   </div>
+                 </div>
+               </button>
++              {/* On phones the header button opens the comparison and the picks are changed there. */}
++              {canCompareCards && (
++                <button
++                  type="button"
++                  disabled={!allowLock || isLoading}
++                  aria-pressed={compareFirst === rec.hero_name}
++                  aria-label={t("เทียบ {0}", displayName(rec.hero_name))}
++                  title={compareFirst && compareFirst !== rec.hero_name
++                    ? t("เทียบกับ {0}", displayName(compareFirst))
++                    : t("เทียบ {0}", displayName(rec.hero_name))}
++                  onClick={() => toggleCompare(rec.hero_name)}
++                  className={`absolute top-1/2 right-3 hidden size-8 -translate-y-1/2 place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-60 md:grid lg:top-1 lg:right-1 lg:size-6 lg:translate-y-0 ${
++                    compareFirst === rec.hero_name
++                      ? "border-gold bg-gold text-bg"
++                      : compareFirst
++                        ? "border-gold/70 bg-gold/15 text-gold enabled:hover:bg-gold/30"
++                        : "border-line bg-bg text-muted enabled:hover:border-gold/60 enabled:hover:text-gold"
++                  }`}
++                >
++                  {compareFirst === rec.hero_name
++                    ? <Check className="size-3.5" aria-hidden="true" />
++                    : <ArrowLeftRight className="size-3.5" aria-hidden="true" />}
++                </button>
++              )}
+             </li>
+           );
+         })}
+diff --git a/src/frontend/src/components/DraftBoardModals.tsx b/src/frontend/src/components/DraftBoardModals.tsx
+index f373b3f..a1381c6 100644
+--- a/src/frontend/src/components/DraftBoardModals.tsx
++++ b/src/frontend/src/components/DraftBoardModals.tsx
+@@ -15,6 +15,9 @@ import { StableButtonLabel } from "./StableButtonLabel";
+ import type { LateHeroMap, PromoClaimState, NewSeriesContext, BoardConfirm } from "../types/draftBoard";
+ export type { LateHeroMap, PromoClaimState, NewSeriesContext, BoardConfirm } from "../types/draftBoard";
+ 
++const DraftCompareModal = lazy(() =>
++  import("./DraftCompareModal").then((m) => ({ default: m.DraftCompareModal })),
++);
+ const DraftHistoryModal = lazy(() =>
+   import("./DraftHistoryModal").then((m) => ({ default: m.DraftHistoryModal })),
+ );
+@@ -96,6 +99,10 @@ export interface DraftBoardModalsProps {
+   setLateHeroMap: Dispatch<SetStateAction<LateHeroMap>>;
+   confirmState: BoardConfirm | null;
+   onCancelConfirm: () => void;
++  comparePicks: readonly string[] | null;
++  canCompare: boolean;
++  onCloseCompare: () => void;
++  onLockCompared: (heroName: string) => void;
+ }
+ 
+ /** Every dialog of the draft board. Loaded after the board, which mounts it only while one is open. */
+@@ -155,6 +162,10 @@ export function DraftBoardModals({
+   setLateHeroMap,
+   confirmState,
+   onCancelConfirm,
++  comparePicks,
++  canCompare,
++  onCloseCompare,
++  onLockCompared,
+ }: DraftBoardModalsProps) {
+   const { t } = useLanguage();
+   const historyUpgradeTitleId = useId();
+@@ -314,6 +325,21 @@ export function DraftBoardModals({
+           />
+         )}
+ 
++        {comparePicks && (
++          <DraftCompareModal
++            board={draft.predictPayload}
++            initialPicks={comparePicks}
++            heroes={heroes}
++            heroMap={heroMap}
++            unavailableHeroes={draft.unavailableHeroes}
++            canCompare={canCompare}
++            isAuthenticated={isAuthenticated}
++            onOpenAuthModal={onOpenAuthModal}
++            onLockHero={onLockCompared}
++            onClose={onCloseCompare}
++          />
++        )}
++
+         {isMobileViewport && activeSlotEditor?.view === "hero" && editingHero && (
+           <HeroPickerModal
+             heroes={heroes}
+diff --git a/src/frontend/src/components/DraftBoardView.tsx b/src/frontend/src/components/DraftBoardView.tsx
+index c4bd6bb..e04dfed 100644
+--- a/src/frontend/src/components/DraftBoardView.tsx
++++ b/src/frontend/src/components/DraftBoardView.tsx
+@@ -103,6 +103,9 @@ export function DraftBoardView({
+     setSlotEditor,
+     confirmState,
+     setConfirmState,
++    comparePicks,
++    openCompare,
++    closeCompare,
+     swapCount,
+     swapMenuRef,
+     laneResetKey,
+@@ -383,6 +386,10 @@ export function DraftBoardView({
+             setLateHeroMap={setLateHeroMap}
+             confirmState={confirmState}
+             onCancelConfirm={() => setConfirmState(null)}
++            comparePicks={comparePicks}
++            canCompare={isPaidUser || !sandboxBilling}
++            onCloseCompare={closeCompare}
++            onLockCompared={handleSelectOrLockHero}
+           />
+         </Suspense>
+       )}
+@@ -431,6 +438,7 @@ export function DraftBoardView({
+         openFinishOrUpgradeModal={openFinishOrUpgradeModal}
+         onToggleAssistant={onToggleAssistant}
+         handleSelectOrLockHero={handleSelectOrLockHero}
++        onCompare={openCompare}
+         activeAllyPool={activeAllyPool}
+         activeAllyPoolHeroes={activeAllyPoolHeroes}
+         effectivePoolHeroLanes={effectivePoolHeroLanes}
+diff --git a/src/frontend/src/components/DraftBoardWorkspace.tsx b/src/frontend/src/components/DraftBoardWorkspace.tsx
+index 3aef5c7..8fbeeb9 100644
+--- a/src/frontend/src/components/DraftBoardWorkspace.tsx
++++ b/src/frontend/src/components/DraftBoardWorkspace.tsx
+@@ -77,6 +77,7 @@ export interface DraftBoardWorkspaceProps {
+   openFinishOrUpgradeModal: () => void;
+   onToggleAssistant?: () => void;
+   handleSelectOrLockHero: (heroName: string, filteredLane?: LaneKey) => void | boolean;
++  onCompare: (heroNames: readonly string[]) => void;
+   activeAllyPool?: HeroPoolItem | null;
+   activeAllyPoolHeroes: Set<string>;
+   effectivePoolHeroLanes: Map<string, Set<LaneKey>> | undefined;
+@@ -141,6 +142,7 @@ export function DraftBoardWorkspace({
+   openFinishOrUpgradeModal,
+   onToggleAssistant,
+   handleSelectOrLockHero,
++  onCompare,
+   activeAllyPool,
+   activeAllyPoolHeroes,
+   effectivePoolHeroLanes,
+@@ -453,6 +455,7 @@ export function DraftBoardWorkspace({
+                   winHistory={winHistory}
+                   allowLock={!editingSlot && !isCurrentGameLocked}
+                   onLockHero={handleSelectOrLockHero}
++                  onCompare={onCompare}
+                   allyPoolName={activeAllyPool?.team_name}
+                   allyPoolHeroes={activeAllyPoolHeroes}
+                   allyPoolHeroLanes={effectivePoolHeroLanes}
+@@ -483,6 +486,7 @@ export function DraftBoardWorkspace({
+                   winHistory={winHistory}
+                   allowLock={!editingSlot && !isCurrentGameLocked}
+                   onLockHero={handleSelectOrLockHero}
++                  onCompare={onCompare}
+                   allyPoolName={activeAllyPool?.team_name}
+                   allyPoolHeroes={activeAllyPoolHeroes}
+                   allyPoolHeroLanes={effectivePoolHeroLanes}
+diff --git a/src/frontend/src/components/PlanComparisonTable.tsx b/src/frontend/src/components/PlanComparisonTable.tsx
+index badf2de..b6decf6 100644
+--- a/src/frontend/src/components/PlanComparisonTable.tsx
++++ b/src/frontend/src/components/PlanComparisonTable.tsx
+@@ -30,6 +30,13 @@ const comparisonRows: readonly { feature: string; free: string | null; pro: stri
+     duo: "ภายใน 30 วัน",
+     team_pro: "ภายใน 30 วัน",
+   },
++  {
++    feature: "เทียบ 2 ตัวก่อนล็อก",
++    free: null,
++    pro: "✓",
++    duo: "✓",
++    team_pro: "✓",
++  },
+   {
+     feature: "Hero Pools ส่วนตัว",
+     free: "2 ชุด",
+diff --git a/src/frontend/src/hooks/useDraft.ts b/src/frontend/src/hooks/useDraft.ts
+index 8b770f2..80ecb4d 100644
+--- a/src/frontend/src/hooks/useDraft.ts
++++ b/src/frontend/src/hooks/useDraft.ts
+@@ -601,6 +601,7 @@ export function useDraft(options: UseDraftOptions = {}) {
+     league,
+     setLeague,
+     ...state.prediction,
++    predictPayload,
+     hasPrediction: state.prediction !== EMPTY_PREDICTION,
+     blueWinRate: state.blueWinRate,
+     winHistory: state.winHistory,
+diff --git a/src/frontend/src/hooks/useDraftBoardTurn.ts b/src/frontend/src/hooks/useDraftBoardTurn.ts
+index 7ed3300..fc0d889 100644
+--- a/src/frontend/src/hooks/useDraftBoardTurn.ts
++++ b/src/frontend/src/hooks/useDraftBoardTurn.ts
+@@ -173,6 +173,16 @@ export function useDraftBoardTurn({
+   );
+   const [slotEditor, setSlotEditor] = useState<DraftSlotEditor | null>(null);
+   const [confirmState, setConfirmState] = useState<BoardConfirm | null>(null);
++  // Picks to compare belong to one turn: once the board moves on, the dialog is gone.
++  const [compareContext, setCompareContext] = useState<{ stepIndex: number; picks: readonly string[] } | null>(null);
++  const comparePicks = compareContext?.stepIndex === currentStepIndex && currentStep?.action === "pick" && !isCurrentGameLocked
++    ? compareContext.picks
++    : null;
++  const openCompare = useCallback(
++    (picks: readonly string[]) => setCompareContext({ stepIndex: currentStepIndex, picks }),
++    [currentStepIndex],
++  );
++  const closeCompare = useCallback(() => setCompareContext(null), []);
+   const [swapCount, setSwapCount] = useState(0);
+   const [swapMenuOpen, setSwapMenuOpen] = useState(false);
+   const swapMenuRef = useRef<HTMLDivElement>(null);
+@@ -328,7 +338,8 @@ export function useDraftBoardTurn({
+   // DraftBoardModals is mounted only while one of these is open, so every dialog it renders must be listed.
+   const hasOpenDialog =
+     Boolean(activeSlotEditor) || globalBanModalCat !== null || isHistoryModalOpen || isNewSeriesModalOpen ||
+-    isFinishGameModalOpen || isShareModalOpen || historyUpgradeOpen || isPoolsModalOpen || confirmState !== null;
++    isFinishGameModalOpen || isShareModalOpen || historyUpgradeOpen || isPoolsModalOpen || confirmState !== null ||
++    comparePicks !== null;
+   useEffect(() => {
+     // A failed preload is harmless: opening a dialog loads the file again.
+     const timeout = window.setTimeout(() => void loadBoardModals().catch(() => {}), MODALS_PRELOAD_DELAY_MS);
+@@ -587,6 +598,9 @@ export function useDraftBoardTurn({
+     setSlotEditor,
+     confirmState,
+     setConfirmState,
++    comparePicks,
++    openCompare,
++    closeCompare,
+     swapCount,
+     swapMenuRef,
+     laneResetKey,
+diff --git a/.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py b/.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py
+index 2b7f1be..204e898 100644
+--- a/.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py
++++ b/.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py
+@@ -32,6 +32,8 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
+ if str(REPO_ROOT) not in sys.path:
+     sys.path.insert(0, str(REPO_ROOT))
+ 
++from audit_draft_compare import audit_draft_compare
++
+ 
+ def _free_port() -> int:
+     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+@@ -2078,6 +2080,7 @@ def main() -> None:
+                 _audit_history_trash(browser, base_url)
+                 _audit_dialog_loading(browser, base_url)
+                 _audit_team_errors(browser, base_url)
++                audit_draft_compare(browser, base_url, _audit_viewport_metrics, _audit_menu_and_dom_clipping)
+                 _audit_business_guide(browser, base_url)
+                 _audit_seo_pages(browser, base_url)
+                 _audit_tier_list(browser, base_url)
+diff --git a/.agents/skills/frontend-e2e-inspector/SKILL.md b/.agents/skills/frontend-e2e-inspector/SKILL.md
+index da4d281..621f19e 100644
+--- a/.agents/skills/frontend-e2e-inspector/SKILL.md
++++ b/.agents/skills/frontend-e2e-inspector/SKILL.md
+@@ -41,6 +41,7 @@ What each script verifies:
+   - **Mobile Modal Ergonomics**: Opening `GlobalBanModal` on `375x667` never auto-focuses search inputs (`activeElement.tagName !== "INPUT"`) and keeps footer actions inside the viewport.
+   - **Portal Confirmations**: Rejects native `window.confirm()`/`alert()` dialogs and confirms `ConfirmDialog` (`createPortal(..., document.body)`) is clickable above blurred headers and chamfered modals.
+   - **Finish Game Actions**: Verify that choosing a winner leaves history untouched, Later preserves the completed board, and Save keeps the current game. Save & Next advances `gameNumber` without auto-swapping `blueSideTeam`.
++  - **Two-Pick Comparison** (`audit_draft_compare.py`, called from here): paid dialog, chosen opponent pick, candidate swap and lock, plus the Free and Guest upgrade prompt, in TH/EN at `375x667` and `1280x800`. Set `ROV_AUDIT_SHOTS` to a folder to save screenshots.
+ 
+ ---
+ 
+diff --git a/src/backend/draft_compare.py b/src/backend/draft_compare.py
+new file mode 100644
+index 0000000..d5a6537
+--- /dev/null
++++ b/src/backend/draft_compare.py
+@@ -0,0 +1,406 @@
++"""Side-by-side comparison of two candidate picks (POST /draft/compare).
++
++Locks each candidate, then follows DRAFT_STEPS through the opponent's next pick turn and the acting team's reply.
++The model runs through ``DraftMinimaxSearch.evaluate_batch``; every simulated step shares one batch between branches.
++"""
++
++from __future__ import annotations
++
++import dataclasses
++from typing import TYPE_CHECKING, Literal
++
++import numpy as np
++
++from src.backend.predictor_common import LANE_KEYS
++from src.backend.schemas_draft_compare import (
++    DraftCompareBranch,
++    DraftCompareLine,
++    DraftComparePoolLeft,
++    DraftCompareRequest,
++    DraftCompareResponse,
++    DraftCompareStep,
++)
++from src.backend.search.draft_mcts import DRAFT_STEPS, DraftSearchState
++
++if TYPE_CHECKING:
++    from src.backend.predictor import RoVDraftPredictor
++
++# Responses searched for the worst case: five for a single pick, three first picks times two partners for a double pick.
++SINGLE_PICK_BRANCHES = 5
++DOUBLE_PICK_BRANCHES = (3, 2)
++# The value head calls the winner right in under 60% of games, so a smaller lead counts as even.
++VERDICT_MIN_LEAD_PCT = 3.0
++COUNTER_MIN_EDGE = 0.02  # same cut-off as the "counter" badge in /predict
++POOL_HEROES_SHOWN = 6
++_SIDES = ("blue", "red")
++
++Role = Literal["partner", "response", "ban", "follow_up", "reply"]
++
++
++class DraftCompareError(ValueError):
++    """The board or the chosen heroes cannot be compared; ``code`` is sent to the client."""
++
++    def __init__(self, code: str):
++        super().__init__(code)
++        self.code = code
++
++
++@dataclasses.dataclass(frozen=True)
++class _Line:
++    candidate: int
++    state: DraftSearchState
++    steps: tuple[tuple[int, Role, int], ...] = ()  # (step_idx, role, hero_id)
++    prior: float = 1.0
++    win: float = 0.5  # acting team, after the opponent's response
++
++    def heroes(self, *roles: Role) -> list[int]:
++        return [hero for _, role, hero in self.steps if role in roles]
++
++
++@dataclasses.dataclass(frozen=True)
++class _TeamPool:
++    hero_lanes: dict[str, set[str]]
++    lanes_by_id: dict[int, set[str]]
++    hero_ids: frozenset[int]
++
++
++def plan_steps(root_step: int) -> list[tuple[int, Role]]:
++    """Steps to simulate after the root pick, with the part each one plays. Empty when no opponent pick is left."""
++    root_side = DRAFT_STEPS[root_step][3]
++    plan: list[tuple[int, Role]] = []
++    answered = replied = False
++    last_useful = 0
++    for step_idx, _, action, side in DRAFT_STEPS[root_step + 1 :]:
++        role: Role
++        if action == 0:
++            if replied:
++                break
++            role = "ban"
++        elif side != root_side:
++            if replied:
++                break
++            # A ban after the first answer ends the opponent's turn.
++            role = "response" if not answered or plan[-1][1] == "response" else "follow_up"
++            answered = True
++        else:
++            role = "reply" if answered else "partner"
++            replied = answered
++        plan.append((step_idx, role))
++        if role in ("response", "reply"):
++            last_useful = len(plan)
++    return plan[:last_useful]
++
++
++class DraftComparer:
++    def __init__(self, predictor: RoVDraftPredictor, req: DraftCompareRequest):
++        self.predictor = predictor
++        self.search = predictor.search_engine
++        self.root = self._root_state(req)
++        self.side = self.root.acting_side
++        self.plan = plan_steps(self.root.step_idx)
++        self.pool_mode = self._pool_mode(req)
++        self.pools = {
++            self.side: self._team_pool(req.ally_pool, req.ally_pool_lanes),
++            1 - self.side: self._team_pool(req.enemy_pool, req.enemy_pool_lanes),
++        }
++        ids = predictor.hero_to_id
++        self.candidates = [ids[h] for h in self._resolve([req.candidate_a, req.candidate_b])]
++        self.overrides = [ids[h] for h in self._resolve(req.opponent_override_picks)]
++        self._check_heroes()
++        self.needed_cache: dict = {}
++
++    def _resolve(self, names: list[str]) -> list[str]:
++        try:
++            return self.predictor.resolve_heroes(names)
++        except ValueError as exc:
++            raise DraftCompareError("unknown_hero") from exc
++
++    def _root_state(self, req: DraftCompareRequest) -> DraftSearchState:
++        ids = self.predictor.hero_to_id
++
++        def hero_ids(names: list[str]) -> tuple[int, ...]:
++            return tuple(ids[h] for h in dict.fromkeys(self._resolve(names)))
++
++        ally, enemy = hero_ids(req.ally_picks), hero_ids(req.enemy_picks)
++        ally_bans, enemy_bans = hero_ids(req.ally_bans), hero_ids(req.enemy_bans)
++        ally_lanes = self._pick_lanes(req.ally_pick_lanes, ally)
++        enemy_lanes = self._pick_lanes(req.enemy_pick_lanes, enemy)
++        is_blue = req.side == "blue"
++        blue, red = (ally, enemy) if is_blue else (enemy, ally)
++        blue_bans, red_bans = (ally_bans, enemy_bans) if is_blue else (enemy_bans, ally_bans)
++        counts = (len(blue), len(red), len(blue_bans), len(red_bans))
++        step_idx = self.search.find_matching_step(0 if is_blue else 1, 1, req.phase, *counts)
++        done = DRAFT_STEPS[:step_idx]
++        expected = [sum(1 for _, _, a, s in done if (a, s) == key) for key in ((1, 0), (1, 1), (0, 0), (0, 1))]
++        # Picks must match the step; bans may be missing (a skipped ban) but never ahead of it.
++        if list(counts[:2]) != expected[:2] or counts[2] > expected[2] or counts[3] > expected[3]:
++            raise DraftCompareError("not_a_pick_turn")
++        return DraftSearchState(
++            blue_picks=blue,
++            red_picks=red,
++            blue_bans=blue_bans,
++            red_bans=red_bans,
++            global_bans=hero_ids(req.global_bans),
++            blue_global_bans=hero_ids(req.blue_global_bans),
++            red_global_bans=hero_ids(req.red_global_bans),
++            series_winning_heroes=hero_ids(req.series_winning_heroes),
++            blue_pick_lanes=ally_lanes if is_blue else enemy_lanes,
++            red_pick_lanes=enemy_lanes if is_blue else ally_lanes,
++            step_idx=step_idx,
++            league=req.league,
++        )
++
++    def _pick_lanes(self, lanes: dict, picks: tuple[int, ...]) -> tuple[tuple[str, str], ...]:
++        names = {self.predictor.hero_names[i] for i in picks}
++        self._resolve(list(lanes))
++        return tuple(sorted(self.predictor._resolve_pick_lanes(lanes, names).items()))
++
++    @staticmethod
++    def _pool_mode(req: DraftCompareRequest) -> str:
++        if req.pool_mode is not None:
++            return req.pool_mode
++        if req.pool_only:
++            return "high"
++        return "low" if req.ally_pool or req.enemy_pool or req.ally_pool_lanes or req.enemy_pool_lanes else "off"
++
++    def _team_pool(self, heroes: list[str], lanes: dict) -> _TeamPool:
++        names = self._resolve(heroes)
++        for lane_heroes in lanes.values():
++            names += self._resolve(lane_heroes)
++        hero_lanes = self.predictor._resolve_pool_hero_lanes(lanes)
++        if self.pool_mode == "off":
++            return _TeamPool({}, {}, frozenset())
++        ids = self.predictor.hero_to_id
++        return _TeamPool(hero_lanes, {ids[h]: ln for h, ln in hero_lanes.items()}, frozenset(ids[h] for h in names))
++
++    def _check_heroes(self) -> None:
++        unavailable = self.root.get_unavailable_set()
++        if len(set(self.candidates)) != 2 or unavailable.intersection(self.candidates):
++            raise DraftCompareError("illegal_candidate")
++        if not self.overrides:
++            return
++        enemy_steps = [step for step, role in self.plan if role in ("response", "follow_up")]
++        if len(self.overrides) > len(enemy_steps):
++            raise DraftCompareError("too_many_opponent_picks")
++        opponent_view = dataclasses.replace(self.root, step_idx=enemy_steps[0])
++        blocked = opponent_view.get_unavailable_set() | set(self.candidates)
++        if len(set(self.overrides)) != len(self.overrides) or blocked.intersection(self.overrides):
++            raise DraftCompareError("illegal_opponent_pick")
++
++    # ------------------------------------------------------------------
++    # Simulation
++    # ------------------------------------------------------------------
++
++    def _team(self, state: DraftSearchState, side: int) -> tuple[list[str], dict[str, str]]:
++        picks = state.blue_picks if side == 0 else state.red_picks
++        lanes = state.blue_pick_lanes if side == 0 else state.red_pick_lanes
++        return [self.predictor.hero_names[i] for i in picks], dict(lanes)
++
++    def _lanes(self, state: DraftSearchState, side: int, extra: int | None = None) -> dict[str, str]:
++        """Lane of each pick; a hero without an entry has no free lane left."""
++        names, explicit = self._team(state, side)
++        if extra is not None:
++            names = [*names, self.predictor.hero_names[extra]]
++        return self.predictor._solve_flex_lanes(names, explicit, pool_hero_lanes=self.pools[side].hero_lanes)
++
++    def _prefer_pool(self, probs: np.ndarray, side: int) -> np.ndarray:
++        """Hero Pool influence as in /predict: "high" keeps to the pool, "low" mixes it in."""
++        pool_ids = [i for i in self.pools[side].hero_ids if probs[i] > 0]
++        if not pool_ids:
++            return probs
++        pool = np.zeros_like(probs)
++        if self.pool_mode == "high":
++            pool[pool_ids] = probs[pool_ids]
++            return pool / pool.sum()
++        pool[pool_ids] = probs[pool_ids] ** 0.35
++        return 0.75 * probs / probs.sum() + 0.25 * pool / pool.sum()
++
++    def _options(self, state: DraftSearchState, raw: np.ndarray, count: int) -> list[tuple[int, float]]:
++        """The ``count`` most likely legal actions; picks must also fit a lane the team still needs."""
++        side = state.acting_side
++        pool = self.pools[side]
++        probs, _ = self.search._filtered_action_dist(
++            state,
++            raw,
++            1,
++            root_side=side,
++            pool_hero_lanes=pool.hero_lanes,
++            pool_lanes_by_id=pool.lanes_by_id,
++            needed_cache=self.needed_cache,
++        )
++        probs = probs.copy()
++        blocked = state.get_unavailable_set() | set(self.overrides)
++        probs[list(blocked)] = 0.0
++        if float(probs.sum()) <= 0:
++            return []
++        is_pick = state.action_type == 1
++        by_rank = [int(i) for i in np.argsort(-probs, kind="stable") if probs[i] > 0]
++        if not is_pick:
++            return [(i, float(probs[i])) for i in by_rank[:count]]
++
++        # A team whose picks already clash cannot gain from the lane rule, so it only compares against itself.
++        filled = len(self._lanes(state, side))
++
++        def fitting(ids: list[int]) -> list[int]:
++            out: list[int] = []
++            for hero in ids:
++                if len(self._lanes(state, side, hero)) > filled:
++                    out.append(hero)
++                    if len(out) == count:
++                        break
++            return out
++
++        pooled = self._prefer_pool(probs, side)
++        chosen = fitting([int(i) for i in np.argsort(-pooled, kind="stable") if pooled[i] > 0])
++        # A strict pool may have no hero left for the open lanes.
++        return [(i, float(pooled[i])) for i in chosen] or [(i, float(probs[i])) for i in (fitting(by_rank) or by_rank)]
++
++    def _advance(self, lines: list[_Line], step: int, role: Role, width: int, forced: int | None) -> list[_Line]:
++        """Play one step on every line, with ``width`` alternatives each."""
++        probs, wins = self.search.evaluate_batch([line.state for line in lines])
++        out: list[_Line] = []
++        for row, line in enumerate(lines):
++            options = [(forced, 1.0)] if forced is not None else self._options(line.state, probs[row], width)[:width]
++            for hero, prior in options:
++                win = 1.0 - float(wins[row, hero]) if role == "response" else line.win
++                out.append(
++                    _Line(
++                        line.candidate,
++                        line.state.transition(hero),
++                        (*line.steps, (step, role, hero)),
++                        line.prior * prior if role == "response" else line.prior,
++                        win,
++                    )
++                )
++        return out
++
++    @staticmethod
++    def _likely_and_threat(lines: list[_Line], candidate: int) -> tuple[_Line, _Line | None]:
++        """The most likely response and the worst one. R1+R2 in either order is one response."""
++        unique: dict[frozenset[int], _Line] = {}
++        for line in lines:
++            if line.candidate != candidate:
++                continue
++            key = frozenset(line.heroes("response"))
++            if key not in unique or line.prior > unique[key].prior:
++                unique[key] = line
++        likely = max(unique.values(), key=lambda line: line.prior)
++        threat = min(unique.values(), key=lambda line: line.win)
++        return likely, threat if threat.win < likely.win else None
++
++    def run(self) -> list[tuple[_Line, _Line | None]]:
++        lines = [_Line(i, self.root.transition(hero)) for i, hero in enumerate(self.candidates)]
++        if not self.plan:
++            _, wins = self.search.evaluate_batch([self.root])
++            return [
++                (dataclasses.replace(line, win=float(wins[0, hero])), None)
++                for line, hero in zip(lines, self.candidates, strict=True)
++            ]
++        forced = list(self.overrides)
++        response_steps = [step for step, role in self.plan if role == "response"]
++        widths = DOUBLE_PICK_BRANCHES if len(response_steps) == 2 else (SINGLE_PICK_BRANCHES,)
++        answered: list[tuple[_Line, _Line | None]] = []
++        for step, role in self.plan:
++            hero = forced.pop(0) if forced and role in ("response", "follow_up") else None
++            width = widths[response_steps.index(step)] if role == "response" else 1
++            next_lines = self._advance(lines, step, role, width, hero)
++            if {line.candidate for line in next_lines} != {0, 1}:
++                if not answered:
++                    raise DraftCompareError("no_legal_response")
++                break  # no hero left for a later step: keep the response found so far
++            lines = next_lines
++            if step == response_steps[-1]:
++                answered = [self._likely_and_threat(lines, i) for i in (0, 1)]
++                lines = [line for pair in answered for line in pair if line is not None]
++        # Later steps kept the order and number of lines, so each response finds its continuation by its picks.
++        final = {(line.candidate, tuple(line.heroes("response"))): line for line in lines}
++
++        def finished(line: _Line | None) -> _Line | None:
++            return line and final.get((line.candidate, tuple(line.heroes("response"))), line)
++
++        return [(finished(likely) or likely, finished(threat)) for likely, threat in answered]
++
++    # ------------------------------------------------------------------
++    # Response
++    # ------------------------------------------------------------------
++
++    def _line_out(self, line: _Line) -> DraftCompareLine:
++        names = self.predictor.hero_names
++        lanes = self._lanes(line.state, 0) | self._lanes(line.state, 1)
++        return DraftCompareLine(
++            win_rate_pct=round(line.win * 100.0, 1),
++            steps=[
++                DraftCompareStep(
++                    step_idx=step,
++                    side=_SIDES[DRAFT_STEPS[step][3]],
++                    role=role,
++                    hero_name=names[hero],
++                    lane=None if role == "ban" else lanes.get(names[hero]),
++                )
++                for step, role, hero in line.steps
++            ],
++        )
++
++    def _pool_left(self, hero: int, lane: str | None, pool_lanes: dict) -> DraftComparePoolLeft | None:
++        """Global Ban: what this team still has for the lane next game once the hero is used."""
++        pool = self._resolve(pool_lanes.get(lane) or []) if lane else []
++        if not pool:
++            return None
++        root = self.root
++        own_picks, own_bans = (
++            (root.blue_picks, root.blue_global_bans) if self.side == 0 else (root.red_picks, root.red_global_bans)
++        )
++        used = {hero, *own_picks, *own_bans, *root.global_bans}
++        left = [name for name in dict.fromkeys(pool) if self.predictor.hero_to_id[name] not in used]
++        return DraftComparePoolLeft(count=len(left), heroes=left[:POOL_HEROES_SHOWN])
++
++    def branch(self, index: int, likely: _Line, threat: _Line | None, pool_lanes: dict) -> DraftCompareBranch:
++        hero, other = self.candidates[index], self.candidates[1 - index]
++        name = self.predictor.hero_names[hero]
++        lanes = self._lanes(self.root, self.side, hero)
++        enemy: tuple[Role, ...] = ("response", "follow_up")
++        if other in likely.heroes("partner", "reply"):
++            status = "kept"
++        elif other in likely.heroes(*enemy):
++            status = "taken"
++        elif threat is not None and other in threat.heroes(*enemy):
++            status = "at_risk"
++        else:
++            status = "open"
++        seen = dict.fromkeys([*likely.heroes(*enemy), *(threat.heroes(*enemy) if threat else [])])
++        edges = sorted(((float(self.predictor._counter_mat[e, hero]), e) for e in seen), reverse=True)
++        return DraftCompareBranch(
++            hero_name=name,
++            lane=lanes.get(name),
++            open_lanes=[lane for lane in LANE_KEYS if lane not in lanes.values()],
++            likely=self._line_out(likely),
++            threat=self._line_out(threat) if threat else None,
++            other_candidate=status,
++            countered_by=[self.predictor.hero_names[e] for edge, e in edges if edge >= COUNTER_MIN_EDGE][:2],
++            pool_left=self._pool_left(hero, lanes.get(name), pool_lanes),
++        )
++
++
++def compare_picks(predictor: RoVDraftPredictor, req: DraftCompareRequest) -> DraftCompareResponse:
++    """Compare two candidate picks; raises DraftCompareError for a board or hero that cannot be compared."""
++    comparer = DraftComparer(predictor, req)
++    a, b = (
++        comparer.branch(i, likely, threat, req.ally_pool_lanes) for i, (likely, threat) in enumerate(comparer.run())
++    )
++    likely_delta = round(a.likely.win_rate_pct - b.likely.win_rate_pct, 1)
++    threat_delta = round((a.threat or a.likely).win_rate_pct - (b.threat or b.likely).win_rate_pct, 1)
++    if min(likely_delta, threat_delta) >= VERDICT_MIN_LEAD_PCT:
++        verdict = "a"
++    elif max(likely_delta, threat_delta) <= -VERDICT_MIN_LEAD_PCT:
++        verdict = "b"
++    else:
++        verdict = "even"
++    return DraftCompareResponse(
++        side=req.side,
++        candidate_a=a,
++        candidate_b=b,
++        verdict=verdict,
++        likely_delta_pct=likely_delta,
++        threat_delta_pct=threat_delta,
++        opponent_slots=min(2, sum(1 for _, role in comparer.plan if role in ("response", "follow_up"))),
++    )
+diff --git a/src/backend/schemas_draft_compare.py b/src/backend/schemas_draft_compare.py
+new file mode 100644
+index 0000000..afb29af
+--- /dev/null
++++ b/src/backend/schemas_draft_compare.py
+@@ -0,0 +1,82 @@
++"""Request and response models of the two-pick comparison (POST /draft/compare)."""
++
++from typing import Literal
++
++from pydantic import BaseModel, Field, model_validator
++
++from src.backend.schemas import DraftStateRequest
++from src.backend.schemas_common import FinitePct, HeroStr, LaneKey, _canon_hero_key
++
++
++class DraftCompareRequest(DraftStateRequest):
++    """The board as sent to /predict, plus the two picks to compare."""
++
++    mode: Literal["pick"] = Field(default="pick", description="Only pick turns can be compared")
++    candidate_a: HeroStr = Field(description="First candidate pick of the acting team")
++    candidate_b: HeroStr = Field(description="Second candidate pick of the acting team")
++    opponent_override_picks: list[HeroStr] = Field(
++        default_factory=list,
++        max_length=2,
++        description="The opponent's next picks, in order, in place of the predicted ones",
++    )
++
++    @model_validator(mode="after")
++    def validate_candidates(self) -> "DraftCompareRequest":
++        named = [self.candidate_a, self.candidate_b, *self.opponent_override_picks]
++        keys = [_canon_hero_key(name) for name in named]
++        if not all(keys):
++            raise ValueError("Empty hero name in the comparison")
++        if len(set(keys)) != len(keys):
++            raise ValueError("The candidates and the opponent's picks must be different heroes")
++        return self
++
++
++class DraftCompareStep(BaseModel):
++    """One simulated action after the candidate is locked."""
++
++    step_idx: int = Field(ge=0, le=17, description="Index in the 18-step tournament order")
++    side: Literal["blue", "red"]
++    role: Literal["partner", "response", "ban", "follow_up", "reply"] = Field(
++        description="partner: acting team's pick before the opponent's turn; response: the opponent's next pick turn; "
++        "ban: predicted ban; follow_up: later opponent pick before the reply; reply: acting team's next pick turn",
++    )
++    hero_name: str
++    lane: LaneKey | None = Field(default=None, description="Lane of a pick; null for bans and lane clashes")
++
++
++class DraftCompareLine(BaseModel):
++    win_rate_pct: FinitePct = Field(description="Acting team's win estimate after the opponent's response")
++    steps: list[DraftCompareStep]
++
++
++class DraftComparePoolLeft(BaseModel):
++    """Hero Pool of the candidate's lane that the acting team can still use in the next game of the series."""
++
++    count: int = Field(ge=0)
++    heroes: list[str] = Field(max_length=6, description="First heroes of that list, in Hero Pool order")
++
++
++class DraftCompareBranch(BaseModel):
++    hero_name: str
++    lane: LaneKey | None = Field(description="Lane the candidate fills; null when its lanes are already taken")
++    open_lanes: list[LaneKey] = Field(description="Lanes still open after the candidate is locked")
++    likely: DraftCompareLine = Field(description="The most likely response")
++    threat: DraftCompareLine | None = Field(
++        description="The worst response searched; null when the likely one is the worst or no response is left",
++    )
++    other_candidate: Literal["kept", "taken", "at_risk", "open"] = Field(
++        description="The other candidate in this branch: picked by the acting team, taken in the likely response, "
++        "taken in the worst response, or left alone",
++    )
++    countered_by: list[str] = Field(max_length=2, description="Opponent's simulated picks that counter the candidate")
++    pool_left: DraftComparePoolLeft | None = None
++
++
++class DraftCompareResponse(BaseModel):
++    side: Literal["blue", "red"]
++    candidate_a: DraftCompareBranch
++    candidate_b: DraftCompareBranch
++    verdict: Literal["a", "b", "even"]
++    likely_delta_pct: float = Field(allow_inf_nan=False, description="A minus B after the likely responses")
++    threat_delta_pct: float = Field(allow_inf_nan=False, description="A minus B after the worst responses")
++    opponent_slots: int = Field(ge=0, le=2, description="How many opponent picks the request may override")
+diff --git a/src/frontend/src/api/draftCompare.ts b/src/frontend/src/api/draftCompare.ts
+new file mode 100644
+index 0000000..3dced87
+--- /dev/null
++++ b/src/frontend/src/api/draftCompare.ts
+@@ -0,0 +1,33 @@
++import type { buildPredictPayload } from "../utils/draft";
++import { postJson } from "./client";
++import type { components } from "./generated";
++
++export type DraftComparison = components["schemas"]["DraftCompareResponse"];
++export type DraftCompareBranch = components["schemas"]["DraftCompareBranch"];
++export type DraftCompareLine = components["schemas"]["DraftCompareLine"];
++export type DraftCompareStep = components["schemas"]["DraftCompareStep"];
++
++/** The board as it is sent to /predict. */
++export type DraftBoardPayload = ReturnType<typeof buildPredictPayload>;
++
++export type DraftCompareRequest = DraftBoardPayload & {
++  candidate_a: string;
++  candidate_b: string;
++  opponent_override_picks: readonly string[];
++};
++
++export function compareDraftPicks(request: DraftCompareRequest, signal: AbortSignal): Promise<DraftComparison> {
++  return postJson<DraftComparison>("/draft/compare", request, signal);
++}
++
++/** Heroes the other team cannot pick: the whole board and its own Global Bans. */
++export function opponentUnavailableHeroes(board: DraftBoardPayload): Set<string> {
++  return new Set([
++    ...board.ally_picks,
++    ...board.enemy_picks,
++    ...board.ally_bans,
++    ...board.enemy_bans,
++    ...board.global_bans,
++    ...(board.side === "blue" ? board.red_global_bans : board.blue_global_bans),
++  ]);
++}
+diff --git a/src/frontend/src/components/DraftCompareModal.tsx b/src/frontend/src/components/DraftCompareModal.tsx
+new file mode 100644
+index 0000000..98eb445
+--- /dev/null
++++ b/src/frontend/src/components/DraftCompareModal.tsx
+@@ -0,0 +1,377 @@
++import { ArrowLeftRight, Loader2, Lock, Plus, X } from "lucide-react";
++import { useEffect, useId, useMemo, useState } from "react";
++import { ApiError, isAbortError } from "../api/client";
++import {
++  compareDraftPicks,
++  opponentUnavailableHeroes,
++  type DraftBoardPayload,
++  type DraftCompareBranch,
++  type DraftCompareLine,
++  type DraftCompareRequest,
++  type DraftCompareStep,
++  type DraftComparison,
++} from "../api/draftCompare";
++import { useLanguage } from "../i18n/language";
++import type { Hero } from "../types/draft";
++import { LANE_SHORT } from "../utils/draft";
++import { displayName } from "../utils/heroNames";
++import { handleSpaLinkClick } from "../utils/navigation";
++import { Alert } from "./Alert";
++import { HeroPortrait } from "./HeroPortrait";
++import { LaneIcon } from "./LaneIcon";
++import { HeroPickerModal } from "./lab/HeroPickerModal";
++import { Modal } from "./Modal";
++import { StableButtonLabel } from "./StableButtonLabel";
++
++interface DraftCompareModalProps {
++  board: DraftBoardPayload;
++  /** The two picks to start with: the chosen cards, or the best suggestions. */
++  initialPicks: readonly string[];
++  heroes: Hero[];
++  heroMap: Map<string, Hero>;
++  unavailableHeroes: ReadonlySet<string>;
++  canCompare: boolean;
++  isAuthenticated: boolean;
++  onOpenAuthModal?: () => void;
++  onLockHero: (name: string) => void;
++  onClose: () => void;
++}
++
++type PickerTarget = { kind: "candidate" | "opponent"; index: number };
++type Outcome = { key: string; data?: DraftComparison; error?: string };
++
++const PRIMARY = "inline-flex min-h-10 items-center justify-center gap-1.5 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg hover:bg-gold/90";
++const LABEL = "text-[11px] font-semibold text-muted";
++
++function errorMessage(error: unknown): string {
++  if (error instanceof ApiError) {
++    if (error.status === 403) return "pro_required";
++    if (error.status === 422) return "เทียบสองตัวนี้ไม่ได้ ลองเปลี่ยนตัว";
++    if (error.status === 429) return "เทียบถี่เกินไป รอสักครู่แล้วลองใหม่";
++  }
++  return "เทียบไม่สำเร็จ ลองอีกครั้ง";
++}
++
++function HeroRow({ step, heroMap }: { step: DraftCompareStep; heroMap: Map<string, Hero> }) {
++  return (
++    <li className="flex min-w-0 items-center gap-1.5">
++      <span className="size-7 shrink-0 overflow-hidden border border-line">
++        <HeroPortrait name={step.hero_name} hero={heroMap.get(step.hero_name)} />
++      </span>
++      <span className="min-w-0 flex-1 text-xs leading-tight font-semibold wrap-anywhere text-ink">{displayName(step.hero_name)}</span>
++      {step.lane && <LaneIcon lane={step.lane} className="size-3.5 text-muted" />}
++    </li>
++  );
++}
++
++function Picks({ title, steps, heroMap }: { title: string; steps: DraftCompareStep[]; heroMap: Map<string, Hero> }) {
++  if (steps.length === 0) return null;
++  return (
++    <div className="min-w-0 space-y-1">
++      <p className={LABEL}>{title}</p>
++      <ul className="space-y-1">
++        {steps.map((step) => <HeroRow key={step.step_idx} step={step} heroMap={heroMap} />)}
++      </ul>
++    </div>
++  );
++}
++
++function LineCard({ title, line, heroMap }: { title: string; line: DraftCompareLine; heroMap: Map<string, Hero> }) {
++  const { t } = useLanguage();
++  const byRole = (role: DraftCompareStep["role"]) => line.steps.filter((step) => step.role === role);
++  const bans = byRole("ban");
++  return (
++    <section className="min-w-0 space-y-2 border border-line bg-bg/40 p-2">
++      <header>
++        <h4 className="text-xs font-bold text-ink">{title}</h4>
++        <p className="flex items-baseline justify-between gap-2">
++          <span className={LABEL}>{t("โอกาสชนะ")}</span>
++          <span className={`font-mono text-sm font-bold tabular-nums ${line.win_rate_pct >= 50 ? "text-good" : "text-muted"}`}>
++            {line.win_rate_pct.toFixed(0)}%
++          </span>
++        </p>
++      </header>
++      <Picks title={t("เราหยิบตาม")} steps={byRole("partner")} heroMap={heroMap} />
++      <Picks title={t("ฝั่งตรงข้ามหยิบ")} steps={byRole("response")} heroMap={heroMap} />
++      {bans.length > 0 && (
++        <p className="text-[11px] leading-snug wrap-anywhere text-muted">
++          {t("แบนที่น่าจะเจอ: {0}", bans.map((step) => displayName(step.hero_name)).join(", "))}
++        </p>
++      )}
++      <Picks title={t("ฝั่งตรงข้ามหยิบต่อ")} steps={byRole("follow_up")} heroMap={heroMap} />
++      <Picks title={t("ตัวแก้เกมของเรา")} steps={byRole("reply")} heroMap={heroMap} />
++    </section>
++  );
++}
++
++function BranchFacts({ branch, other }: { branch: DraftCompareBranch; other: string }) {
++  const { t } = useLanguage();
++  const lane = (key: string) => t(LANE_SHORT[key]?.th ?? key);
++  const otherName = displayName(other);
++  const pool = branch.pool_left;
++  return (
++    <ul className="space-y-1 text-xs leading-snug wrap-anywhere text-ink">
++      <li>{branch.lane ? t("เติม{0}", lane(branch.lane)) : t("เลนซ้ำกับตัวที่หยิบไปแล้ว")}</li>
++      {branch.open_lanes.length > 0 && (
++        <li className="text-muted">{t("ยังขาด {0}", branch.open_lanes.map(lane).join(", "))}</li>
++      )}
++      {branch.other_candidate === "kept" && <li className="text-good">{t("ยังหยิบ {0} ตามได้", otherName)}</li>}
++      {branch.other_candidate === "taken" && <li className="text-red">{t("{0} มักโดนหยิบไป", otherName)}</li>}
++      {branch.other_candidate === "at_risk" && <li className="text-red">{t("{0} อาจโดนหยิบไป", otherName)}</li>}
++      {branch.countered_by.length > 0 && (
++        <li className="text-red">{t("ระวัง {0} แก้ทาง", branch.countered_by.map(displayName).join(", "))}</li>
++      )}
++      {pool && (
++        <li className="text-muted">
++          {pool.count === 0
++            ? t("เกมหน้าไม่เหลือตัวใน Pool เลนนี้")
++            : t("เกมหน้า Pool เลนนี้เหลือ {0} ตัว: {1}", pool.count, pool.heroes.map(displayName).join(", ") + (pool.count > pool.heroes.length ? "…" : ""))}
++        </li>
++      )}
++    </ul>
++  );
++}
++
++export function DraftCompareModal({
++  board,
++  initialPicks,
++  heroes,
++  heroMap,
++  unavailableHeroes,
++  canCompare,
++  isAuthenticated,
++  onOpenAuthModal,
++  onLockHero,
++  onClose,
++}: DraftCompareModalProps) {
++  const { t } = useLanguage();
++  const titleId = useId();
++  const [picks, setPicks] = useState<readonly string[]>(initialPicks);
++  const [opponentPicks, setOpponentPicks] = useState<readonly string[]>([]);
++  const [picker, setPicker] = useState<PickerTarget | null>(null);
++  const [outcome, setOutcome] = useState<Outcome | null>(null);
++  const [attempt, setAttempt] = useState(0);
++
++  const [pickA, pickB] = picks;
++  const request = useMemo(() => {
++    if (!canCompare || !pickA || !pickB) return null;
++    const body: DraftCompareRequest = { ...board, candidate_a: pickA, candidate_b: pickB, opponent_override_picks: opponentPicks };
++    return JSON.stringify(body);
++  }, [board, canCompare, pickA, pickB, opponentPicks]);
++  const requestKey = request && `${attempt}:${request}`;
++
++  useEffect(() => {
++    if (!request || !requestKey) return;
++    const controller = new AbortController();
++    compareDraftPicks(JSON.parse(request) as DraftCompareRequest, controller.signal)
++      .then((data) => {
++        if (!controller.signal.aborted) setOutcome({ key: requestKey, data });
++      })
++      .catch((error: unknown) => {
++        if (!controller.signal.aborted && !isAbortError(error)) setOutcome({ key: requestKey, error: errorMessage(error) });
++      });
++    return () => controller.abort();
++  }, [request, requestKey]);
++
++  const current = outcome?.key === requestKey ? outcome : null;
++  const data = current?.data;
++  const needsUpgrade = !canCompare || current?.error === "pro_required";
++  const branches = data ? [data.candidate_a, data.candidate_b] : [];
++  // The number of replaceable picks depends on the turn only, so the last answer keeps the slots in place.
++  const opponentSlots = outcome?.data?.opponent_slots ?? 0;
++
++  const pickerBlocked = useMemo(() => {
++    if (!picker) return undefined;
++    const blocked = picker.kind === "candidate" ? new Set(unavailableHeroes) : opponentUnavailableHeroes(board);
++    const own = picker.kind === "candidate" ? picks[picker.index] : opponentPicks[picker.index];
++    for (const hero of [...picks, ...opponentPicks]) {
++      if (hero !== own) blocked.add(hero);
++    }
++    return blocked;
++  }, [picker, unavailableHeroes, board, picks, opponentPicks]);
++
++  const choose = (hero: string) => {
++    if (!picker) return;
++    const replace = (list: readonly string[]) => {
++      const next = [...list];
++      next[picker.index] = hero;
++      return next;
++    };
++    if (picker.kind === "candidate") setPicks(replace);
++    else setOpponentPicks(replace);
++  };
++
++  const verdict = data && (data.verdict === "even"
++    ? t("สองตัวนี้สูสีกัน")
++    : t("{0} ดูดีกว่า", displayName(data.verdict === "a" ? data.candidate_a.hero_name : data.candidate_b.hero_name)));
++
++  return (
++    <>
++      <Modal labelledBy={titleId} className="max-w-3xl" onClose={onClose}>
++        {(requestClose) => (
++          <>
++            <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-2 border-b border-line bg-panel px-3 py-2 sm:px-4">
++              <h2 id={titleId} className="inline-flex min-w-0 items-center gap-2 font-display text-sm font-bold text-ink sm:text-base">
++                <ArrowLeftRight className="size-4 shrink-0 text-gold" aria-hidden="true" />
++                {t("เทียบ 2 ตัว")}
++              </h2>
++              <button type="button" onClick={() => requestClose()} aria-label={t("ปิด")}
++                className="inline-flex size-8 shrink-0 items-center justify-center text-muted hover:bg-panel-2 hover:text-ink">
++                <X size={18} aria-hidden="true" />
++              </button>
++            </header>
++
++            {needsUpgrade ? (
++              <div className="space-y-3 p-5 text-center sm:p-6" data-compare-upgrade>
++                <div className="flex items-center justify-center gap-3" aria-hidden="true">
++                  {picks.map((hero) => (
++                    <span key={hero} className="size-14 overflow-hidden border border-line">
++                      <HeroPortrait name={hero} hero={heroMap.get(hero)} />
++                    </span>
++                  ))}
++                </div>
++                <p className="mx-auto max-w-sm text-sm leading-relaxed text-ink">
++                  {t("เทียบตัวไหนกับตัวไหนก็ได้ก่อนล็อก ดูว่าฝั่งตรงข้ามจะหยิบอะไรตอบ และเราแก้ด้วยตัวไหนได้")}
++                </p>
++                <p className="text-xs text-muted">{t("ใช้ได้ในแพ็ก Pro, Duo และ Business")}</p>
++                {!isAuthenticated && onOpenAuthModal ? (
++                  <button type="button" onClick={() => requestClose(() => onOpenAuthModal())} className={PRIMARY}>
++                    <StableButtonLabel message="เข้าสู่ระบบ" />
++                  </button>
++                ) : (
++                  <a href="/plans" className={PRIMARY}
++                    onClick={(event) => {
++                      handleSpaLinkClick(event, "/plans");
++                      requestClose();
++                    }}>
++                    <StableButtonLabel message="ดูแพ็ก" />
++                  </a>
++                )}
++              </div>
++            ) : (
++              <div className="space-y-3 p-2.5 sm:p-4">
++                <div role="status" className="flex min-h-12 flex-col items-center justify-center gap-0.5 border border-line bg-panel-2/50 px-3 py-1.5 text-center">
++                  {verdict ? (
++                    <>
++                      <p className={`text-sm font-bold ${data?.verdict === "even" ? "text-ink" : "text-gold"}`}>{verdict}</p>
++                      <p className="text-[11px] leading-snug text-muted">
++                        {t("AI ประเมิน จะบอกว่าดีกว่าเมื่อนำ 3% ขึ้นไปในทุกคำตอบที่เทียบ")}
++                      </p>
++                    </>
++                  ) : current?.error ? (
++                    <p className="text-xs text-muted">{t("ยังไม่มีผลเทียบ")}</p>
++                  ) : (
++                    <p className="inline-flex items-center gap-2 text-xs text-muted">
++                      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
++                      {t("กำลังเทียบ…")}
++                    </p>
++                  )}
++                </div>
++
++                {current?.error && current.error !== "pro_required" && (
++                  <Alert className="flex flex-wrap items-center justify-between gap-2">
++                    <span>{t(current.error)}</span>
++                    <button type="button" onClick={() => setAttempt((value) => value + 1)} className="min-h-8 border border-line-strong px-3 text-ink">
++                      <StableButtonLabel message="ลองอีกครั้ง" />
++                    </button>
++                  </Alert>
++                )}
++
++                <div className="grid grid-cols-2 gap-2 sm:gap-3">
++                  {picks.map((hero, index) => {
++                    const branch = branches[index];
++                    const leads = data?.verdict === (index === 0 ? "a" : "b");
++                    const name = displayName(hero);
++                    return (
++                      <article key={hero} aria-label={name} data-compare-branch
++                        className={`flex min-w-0 flex-col gap-2 border p-2 sm:p-3 ${leads ? "border-gold/60 bg-gold/5" : "border-line"}`}>
++                        <button type="button" onClick={() => setPicker({ kind: "candidate", index })}
++                          aria-label={t("เปลี่ยน {0}", name)}
++                          className="group flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-left">
++                          <span className="size-11 shrink-0 overflow-hidden border border-line group-hover:border-gold/60 sm:size-13">
++                            <HeroPortrait name={hero} hero={heroMap.get(hero)} />
++                          </span>
++                          <span className="min-w-0 flex-1">
++                            <span className="block font-display text-sm leading-tight font-bold wrap-anywhere text-ink">{name}</span>
++                            <span className="text-xs text-gold underline underline-offset-2">{t("เปลี่ยนตัว")}</span>
++                          </span>
++                        </button>
++                        <button type="button" disabled={unavailableHeroes.has(hero)}
++                          onClick={() => requestClose(() => onLockHero(hero))}
++                          className={`${PRIMARY} w-full px-2 disabled:opacity-50`}>
++                          <Lock className="size-3.5 shrink-0" aria-hidden="true" />
++                          <span className="min-w-0 wrap-anywhere">{t("ล็อก {0}", name)}</span>
++                        </button>
++                        {branch ? (
++                          <>
++                            <BranchFacts branch={branch} other={picks[1 - index]} />
++                            <LineCard
++                              title={branch.likely.steps.length === 0 ? t("หลังล็อกตัวนี้") : opponentPicks.length > 0 ? t("คำตอบที่เลือก") : t("คำตอบที่เจอบ่อย")}
++                              line={branch.likely} heroMap={heroMap}
++                            />
++                            {branch.threat ? (
++                              <LineCard title={t("คำตอบที่อันตรายสุด")} line={branch.threat} heroMap={heroMap} />
++                            ) : branch.likely.steps.length > 0 && opponentPicks.length === 0 ? (
++                              <p className="text-[11px] leading-snug text-muted">{t("คำตอบที่เจอบ่อยคือคำตอบที่อันตรายสุดด้วย")}</p>
++                            ) : null}
++                          </>
++                        ) : (
++                          <div className="min-h-64 bg-panel-2/30" aria-hidden="true" />
++                        )}
++                      </article>
++                    );
++                  })}
++                </div>
++
++                {opponentSlots > 0 && (
++                  <section aria-label={t("ลองเปลี่ยนคำตอบของฝั่งตรงข้าม")} className="space-y-2 border border-line p-2 sm:p-3">
++                    <div className="flex min-h-6 items-center justify-between gap-2">
++                      <h3 className="text-xs font-bold text-ink">{t("ลองเปลี่ยนคำตอบของฝั่งตรงข้าม")}</h3>
++                      {opponentPicks.length > 0 && (
++                        <button type="button" onClick={() => setOpponentPicks([])} className="min-h-6 shrink-0 text-xs text-gold underline underline-offset-2">
++                          {t("ใช้ที่ AI คาด")}
++                        </button>
++                      )}
++                    </div>
++                    <div className="flex flex-wrap gap-2">
++                      {Array.from({ length: Math.min(opponentSlots, opponentPicks.length + 1) }, (_, index) => {
++                        const hero = opponentPicks[index];
++                        return (
++                          <button key={index} type="button" onClick={() => setPicker({ kind: "opponent", index })}
++                            className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 border border-line-strong bg-panel-2 px-2 text-xs font-semibold text-ink hover:border-gold/60">
++                            {hero ? (
++                              <>
++                                <span className="size-6 shrink-0 overflow-hidden"><HeroPortrait name={hero} hero={heroMap.get(hero)} /></span>
++                                <span className="min-w-0 truncate">{displayName(hero)}</span>
++                              </>
++                            ) : (
++                              <>
++                                <Plus className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
++                                {t("เลือกฮีโร่")}
++                              </>
++                            )}
++                          </button>
++                        );
++                      })}
++                    </div>
++                  </section>
++                )}
++              </div>
++            )}
++          </>
++        )}
++      </Modal>
++      {picker && (
++        <HeroPickerModal
++          heroes={heroes}
++          currentHero={(picker.kind === "candidate" ? picks : opponentPicks)[picker.index] ?? ""}
++          heroMap={heroMap}
++          title={picker.kind === "candidate" ? t("เลือกตัวที่จะเทียบ") : t("ฝั่งตรงข้ามหยิบ")}
++          unavailableHeroes={pickerBlocked}
++          onSelect={choose}
++          onClose={() => setPicker(null)}
++        />
++      )}
++    </>
++  );
++}
+diff --git a/tests/test_draft_compare.py b/tests/test_draft_compare.py
+new file mode 100644
+index 0000000..a81df65
+--- /dev/null
++++ b/tests/test_draft_compare.py
+@@ -0,0 +1,258 @@
++"""Two-pick comparison: POST /draft/compare and src/backend/draft_compare.py."""
++
++import time
++
++import pytest
++from fastapi.testclient import TestClient
++
++from src.backend import api
++from src.backend.api import app
++from src.backend.config import config
++from src.backend.db import RateLimiter
++from src.backend.draft_compare import compare_picks, plan_steps
++from src.backend.schemas_draft_compare import DraftCompareRequest
++from src.backend.search.draft_mcts import DRAFT_STEPS
++from tests.test_inbox_game_plan import _account_client, _set_pass
++
++PICK_STEPS = [step for step, _, action, _ in DRAFT_STEPS if action == 1]
++# One complete draft in tournament order.
++DRAFT = (
++    "Sinestrea Rouie Dolia Y'bneth Tamyn Astrid Violet Evita Thane Baldum "
++    "Florentino Marja Edras Maloch Iggy Hayate Airi Biron"
++).split()
++
++
++def board(step: int, **extra) -> dict:
++    """The request of that step's team, with everything before it already played."""
++    _, phase, action, side = DRAFT_STEPS[step]
++    played = list(zip(DRAFT_STEPS[:step], DRAFT, strict=False))
++
++    def heroes(act: int, team: int) -> list[str]:
++        return [hero for (_, _, a, s), hero in played if (a, s) == (act, team)]
++
++    return {
++        "mode": "pick" if action else "ban",
++        "side": "blue" if side == 0 else "red",
++        "phase": phase,
++        "ally_picks": heroes(1, side),
++        "enemy_picks": heroes(1, 1 - side),
++        "ally_bans": heroes(0, side),
++        "enemy_bans": heroes(0, 1 - side),
++        "candidate_a": "Ryoma",
++        "candidate_b": "Aya",
++        **extra,
++    }
++
++
++@pytest.fixture
++def client(monkeypatch):
++    monkeypatch.setattr(type(config), "billing_enabled", False)
++    return TestClient(app)
++
++
++def post(client: TestClient, payload: dict):
++    return client.post("/draft/compare", json=payload)
++
++
++def lines(body: dict):
++    for key in ("candidate_a", "candidate_b"):
++        branch = body[key]
++        for line in (branch["likely"], branch["threat"]):
++            if line is not None:
++                yield branch, line
++
++
++def test_plan_follows_the_tournament_order():
++    roles = {step: [role for _, role in plan_steps(step)] for step in PICK_STEPS}
++    assert roles[4] == ["response", "response", "reply", "reply"]  # B1: R1 R2, then B2 B3
++    assert roles[5] == ["partner", "response", "response", "reply"]  # R1 picks R2 before Blue answers
++    assert roles[8] == ["response", *["ban"] * 4, "follow_up", "reply", "reply"]  # B3: across the second bans
++    assert roles[15] == ["partner", "response"]  # B4: nothing left for Blue after R5
++    assert roles[17] == []
++    for step in PICK_STEPS:
++        planned = [s for s, _ in plan_steps(step)]
++        assert planned == list(range(step + 1, step + 1 + len(planned)))
++
++
++@pytest.mark.parametrize("step", PICK_STEPS)
++def test_every_pick_turn_returns_only_legal_heroes(client, step):
++    # Global Bans differ per team: each hero is free for the other side.
++    payload = board(step, global_bans=["Murad"], blue_global_bans=["Toro"], red_global_bans=["Cresht"])
++    response = post(client, payload)
++    assert response.status_code == 200, response.text
++    body = response.json()
++    used_up = {"blue": {"Toro", "Murad"}, "red": {"Cresht", "Murad"}}
++    on_board = {h for k in ("ally_picks", "enemy_picks", "ally_bans", "enemy_bans") for h in payload[k]}
++    for branch, line in lines(body):
++        assert [s["step_idx"] for s in line["steps"]] == [s for s, _ in plan_steps(step)]
++        heroes = [branch["hero_name"], *(s["hero_name"] for s in line["steps"])]
++        assert len(set(heroes)) == len(heroes)
++        assert not on_board.intersection(heroes)
++        for s in line["steps"]:
++            assert s["side"] == ("blue" if DRAFT_STEPS[s["step_idx"]][3] == 0 else "red")
++            if s["role"] != "ban":
++                assert s["hero_name"] not in used_up[s["side"]]
++        assert 0 <= line["win_rate_pct"] <= 100
++    for key in ("candidate_a", "candidate_b"):
++        branch = body[key]
++        if branch["threat"]:
++            assert branch["threat"]["win_rate_pct"] <= branch["likely"]["win_rate_pct"]
++        assert branch["lane"] not in branch["open_lanes"]
++    deltas = (body["likely_delta_pct"], body["threat_delta_pct"])
++    expected = "a" if min(deltas) >= 3 else "b" if max(deltas) <= -3 else "even"
++    assert body["verdict"] == expected
++
++
++def test_swapping_the_candidates_swaps_the_answer(client):
++    one = post(client, board(8)).json()
++    two = post(client, board(8, candidate_a="Aya", candidate_b="Ryoma")).json()
++    assert one["candidate_a"] == two["candidate_b"] and one["candidate_b"] == two["candidate_a"]
++    assert one["likely_delta_pct"] == -two["likely_delta_pct"]
++
++
++def test_simulated_picks_take_different_lanes(client):
++    for step in (4, 7, 14):
++        for _, line in lines(post(client, board(step)).json()):
++            for side in ("blue", "red"):
++                picks = [s["lane"] for s in line["steps"] if s["side"] == side and s["role"] != "ban"]
++                assert None not in picks and len(set(picks)) == len(picks)
++
++
++def test_chosen_opponent_picks_replace_the_prediction(client):
++    body = post(client, board(4, opponent_override_picks=["Murad", "Toro"])).json()
++    assert body["opponent_slots"] == 2
++    for key in ("candidate_a", "candidate_b"):
++        branch = body[key]
++        assert branch["threat"] is None  # one response only, so there is no worse one
++        assert [s["hero_name"] for s in branch["likely"]["steps"] if s["role"] == "response"] == ["Murad", "Toro"]
++    # One chosen pick leaves the second to the model; across the bans the second one is the later pick.
++    one = post(client, board(4, opponent_override_picks=["Murad"])).json()
++    assert all(line["steps"][0]["hero_name"] == "Murad" for _, line in lines(one))
++    late = post(client, board(8, opponent_override_picks=["Murad", "Toro"])).json()
++    for _, line in lines(late):
++        assert [s["hero_name"] for s in line["steps"] if s["side"] == "red" and s["role"] != "ban"] == ["Murad", "Toro"]
++        assert "Murad" not in [s["hero_name"] for s in line["steps"] if s["role"] == "ban"]
++
++
++@pytest.mark.parametrize(
++    ("step", "extra"),
++    [
++        (8, {"opponent_override_picks": ["Tamyn"]}),  # already picked
++        (8, {"opponent_override_picks": ["Sinestrea"]}),  # banned
++        (8, {"opponent_override_picks": ["Ryoma"]}),  # a candidate
++        (8, {"opponent_override_picks": ["Murad", "Murad"]}),
++        (8, {"opponent_override_picks": ["Murad"], "red_global_bans": ["Murad"]}),
++        (8, {"opponent_override_picks": ["Murad", "Toro", "Cresht"]}),
++        (16, {"opponent_override_picks": ["Murad", "Toro"]}),  # only R5 is left
++        (17, {"opponent_override_picks": ["Murad"]}),  # nothing is left
++        (8, {"candidate_b": "Ryoma"}),
++        (8, {"candidate_a": "Arthur", "candidate_b": "Mortos"}),  # one hero, two names
++        (8, {"candidate_a": "Tamyn"}),
++        (8, {"candidate_a": "Rouie"}),
++        (8, {"candidate_a": "Murad", "global_bans": ["Murad"]}),
++        (8, {"candidate_a": "Murad", "blue_global_bans": ["Murad"]}),
++        (8, {"candidate_a": "NotAHero"}),
++        (8, {"candidate_a": ""}),
++        (8, {"candidate_a": "x" * 65}),
++        (8, {"mode": "ban"}),
++        (8, {"phase": 2}),
++        (8, {"side": "red"}),
++        (8, {"phase": 1 << 70}),
++        (8, {"global_bans": [f"Hero {i}" for i in range(61)]}),
++    ],
++)
++def test_invalid_requests_are_rejected(client, step, extra):
++    assert post(client, board(step, **extra)).status_code == 422
++
++
++def test_ban_turns_and_a_full_board_are_rejected(client):
++    assert post(client, board(10)).status_code == 422
++    full = board(17)
++    full["ally_picks"] = [*full["ally_picks"], "Biron"]
++    assert post(client, full).status_code == 422
++
++
++def test_missing_bans_do_not_block_a_pick_turn(client):
++    # /predict accepts a board whose bans were not entered, so the comparison does too.
++    assert post(client, board(8, ally_bans=[], enemy_bans=["Rouie"])).status_code == 200
++    assert post(client, board(8, ally_bans=["Sinestrea", "Dolia", "Murad"])).status_code == 422
++
++
++def test_hero_free_for_one_team_can_still_be_compared(client):
++    # Red used Ryoma in an earlier game; Blue may pick it.
++    assert post(client, board(8, red_global_bans=["Ryoma"])).status_code == 200
++
++
++def test_hero_pools_guide_both_teams_and_show_what_is_left(client):
++    pool = {"Roam": ["Toro", "Cresht"], "DS_Lane": ["Skud", "Ryoma"], "Dragon_Lane": ["Stuart", "Fennik"]}
++    payload = board(
++        8,
++        candidate_a="Stuart",
++        candidate_b="Cresht",
++        ally_pool_lanes=pool,
++        ally_pool=[h for heroes in pool.values() for h in heroes],
++        enemy_pool=["Krixi"],
++        enemy_pool_lanes={"Mid": ["Krixi"]},
++        pool_mode="high",
++        blue_global_bans=["Toro"],
++    )
++    body = post(client, payload).json()
++    assert body["candidate_a"]["pool_left"] == {"count": 1, "heroes": ["Fennik"]}
++    assert body["candidate_b"]["pool_left"] == {"count": 0, "heroes": []}
++    for _, line in lines(body):
++        assert line["steps"][0]["hero_name"] == "Krixi"
++        replies = [s["hero_name"] for s in line["steps"] if s["role"] == "reply"]
++        assert replies and set(replies) <= {"Skud", "Ryoma", "Stuart", "Fennik", "Cresht"}
++    assert post(client, board(8)).json()["candidate_a"]["pool_left"] is None
++
++
++def test_manual_lanes_decide_what_the_candidate_fills(client):
++    body = post(client, board(8, ally_pick_lanes={"Tamyn": "Roam", "Evita": "Mid"}, candidate_a="Stuart")).json()
++    branch = body["candidate_a"]
++    assert branch["lane"] == "Dragon_Lane"
++    assert set(branch["open_lanes"]) == {"DS_Lane", "Jungle"}
++
++
++def test_only_paid_accounts_can_compare(tmp_path, monkeypatch):
++    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "compare.db")
++    monkeypatch.setattr(type(config), "billing_enabled", True)
++    monkeypatch.setattr(config, "admin_usernames", ("compare_owner",))
++    db = api.get_user_db()
++    accounts = {
++        name: _account_client(db, f"compare_{name}") for name in ("free", "pro", "duo", "business", "member", "owner")
++    }
++    ids = {name: account[0] for name, account in accounts.items()}
++    clients = {name: account[1] for name, account in accounts.items()}
++    later = int(time.time()) + 5 * 86400
++    for name, tier in (("pro", "pro"), ("duo", "duo"), ("business", "team_pro")):
++        _set_pass(db, ids[name], tier, later)
++    db.invite_team_member(ids["business"], "compare_member")
++    db.respond_to_team_invite(ids["member"], ids["business"], True)
++
++    for denied in (TestClient(app), clients["free"]):
++        response = post(denied, board(8))
++        assert response.status_code == 403
++        assert response.json() == {"detail": "pro_required"}
++    for name in ("pro", "duo", "business", "member", "owner"):
++        assert post(clients[name], board(8)).status_code == 200, name
++    _set_pass(db, ids["pro"], "pro", int(time.time()) - 60)
++    assert post(clients["pro"], board(8)).status_code == 403
++
++
++def test_requests_are_limited_per_address(client, monkeypatch):
++    from src.backend.routes import predict
++
++    monkeypatch.setattr(predict, "_game_plan_rate_limiter", RateLimiter(max_attempts=2, window_seconds=60))
++    assert [post(client, board(17)).status_code for _ in range(3)] == [200, 200, 429]
++
++
++def test_comparison_is_fast_enough():
++    compare_picks(api.predictor, DraftCompareRequest(**board(7)))  # warm up
++    for step in (4, 7, 9):  # the widest and the longest walks
++        request = DraftCompareRequest(**board(step))
++        times = []
++        for _ in range(5):
++            start = time.perf_counter()
++            compare_picks(api.predictor, request)
++            times.append((time.perf_counter() - start) * 1000)
++        assert min(times) < 250, f"step {step}: {times}"
+diff --git a/.agents/skills/frontend-e2e-inspector/scripts/audit_draft_compare.py b/.agents/skills/frontend-e2e-inspector/scripts/audit_draft_compare.py
+new file mode 100644
+index 0000000..3f44466
+--- /dev/null
++++ b/.agents/skills/frontend-e2e-inspector/scripts/audit_draft_compare.py
+@@ -0,0 +1,222 @@
++"""Browser audit of the two-pick comparison on the draft board. Called by audit_ux_ui.py, which starts the server.
++
++Set ROV_AUDIT_SHOTS to a folder to save a screenshot of every state.
++"""
++
++from __future__ import annotations
++
++import os
++import time
++from collections.abc import Callable
++from pathlib import Path
++
++from playwright.sync_api import Browser, Page, expect
++
++VIEWPORTS = ({"width": 375, "height": 667}, {"width": 1280, "height": 800})
++# Blue Pick 3: the walk crosses the second bans, so the dialog shows every kind of row.
++BOARD = {
++    "stepIndex": 8,
++    "blueBans": ["Sinestrea", "Dolia"],
++    "redBans": ["Rouie", "Y'bneth"],
++    "bluePicks": ["Tamyn", "Evita"],
++    "redPicks": ["Astrid", "Violet"],
++}
++TEXT = {
++    "th": {
++        "open": "เทียบ 2 ตัว",
++        "card": "เทียบ ",
++        "likely": "คำตอบที่เจอบ่อย",
++        "chosen": "คำตอบที่เลือก",
++        "opponent": "ลองเปลี่ยนคำตอบของฝั่งตรงข้าม",
++        "add": "เลือกฮีโร่",
++        "plans": "ดูแพ็ก",
++        "sign_in": "เข้าสู่ระบบ",
++        "lock": "ล็อก ",
++        "change": "เปลี่ยน ",
++    },
++    "en": {
++        "open": "Compare 2 picks",
++        "card": "Compare ",
++        "likely": "Most likely answer",
++        "chosen": "Chosen answer",
++        "opponent": "Try another answer from the opponent",
++        "add": "Pick a Hero",
++        "plans": "View plans",
++        "sign_in": "Log In",
++        "lock": "Lock ",
++        "change": "Change ",
++    },
++}
++
++
++def audit_draft_compare(
++    browser: Browser,
++    base_url: str,
++    viewport_metrics: Callable[[Page], tuple[bool, list[dict]]],
++    dom_metrics: Callable[..., dict],
++) -> None:
++    print("[Compare] Auditing the two-pick comparison and its upgrade prompt (TH/EN, mobile/desktop)...")
++    from src.backend.api import get_user_db
++    from src.backend.db import SESSION_COOKIE_NAME
++
++    db = get_user_db()
++    paid = db.register_user("compare_paid_user", "audit-password")
++    free = db.register_user("compare_free_user", "audit-password")
++    with db._connect() as conn:
++        conn.execute(
++            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'pro', ?)",
++            (paid.id, int(time.time()) + 86400),
++        )
++    shots = os.environ.get("ROV_AUDIT_SHOTS")
++
++    for lang, text in TEXT.items():
++        for viewport in VIEWPORTS:
++            size = f"{lang} {viewport['width']}x{viewport['height']}"
++
++            def check(page: Page, state: str, lang: str = lang, size: str = size) -> None:
++                page.wait_for_timeout(250)
++                if shots:
++                    name = f"{size} {state}".replace(" ", "_")
++                    page.screenshot(path=str(Path(shots) / f"{name}.png"))
++                overflow, undersized = viewport_metrics(page)
++                assert not overflow, f"Compare {state}: horizontal overflow ({size})"
++                assert not undersized, f"Compare {state}: undersized targets ({size}): {undersized}"
++                panel = page.get_by_role("dialog").last
++                inner = panel.evaluate("(el) => el.scrollWidth - el.clientWidth")
++                assert inner <= 1, f"Compare {state}: dialog scrolls sideways by {inner}px ({size})"
++                dom = dom_metrics(page, check_en_leaks=(lang == "en"))
++                assert not dom["enLeaks"], f"Compare {state}: Thai leaks in EN ({size}): {dom['enLeaks']}"
++
++            for user in (paid, free, None):
++                with browser.new_context(viewport=viewport, service_workers="block") as context:
++                    context.add_init_script(f"localStorage.setItem('minidraft_language', '{lang}');")
++                    if user is not None:
++                        context.add_cookies(
++                            [{"name": SESSION_COOKIE_NAME, "value": db.create_session(user.id), "url": base_url}]
++                        )
++                        session_url = f"{base_url}/draft/session"
++                        session = context.request.get(session_url).json()
++                        session.update(BOARD, updatedAt=int(time.time() * 1000))
++                        saved = context.request.put(session_url, data=session, headers={"Origin": base_url})
++                        assert saved.ok, saved.text()
++                    page = context.new_page()
++                    errors: list[str] = []
++                    requests: list[str] = []
++                    page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
++                    page.on(
++                        "request",
++                        lambda r, requests=requests: (
++                            requests.append(r.method) if r.url.endswith("/draft/compare") else None
++                        ),
++                    )
++                    page.route(f"{base_url}/inbox*", lambda route: route.abort())
++                    page.goto(base_url, wait_until="domcontentloaded")
++                    if user is None:
++                        _enter_as_guest(page, lang)
++
++                    open_button = (
++                        page.get_by_role("button", name=text["open"], exact=True).locator("visible=true").first
++                    )
++                    expect(open_button).to_be_enabled(timeout=10_000)
++                    overflow, undersized = viewport_metrics(page)
++                    assert not overflow and not undersized, f"Compare button breaks the board ({size}): {undersized}"
++                    if shots:
++                        page.screenshot(path=str(Path(shots) / f"{size.replace(' ', '_')}_board.png"))
++                    if user is paid:
++                        _audit_card_choice(page, text, viewport["width"], size, shots)
++                    open_button.click()
++                    dialog = page.get_by_role("dialog", name=text["open"])
++                    expect(dialog).to_be_visible()
++
++                    if user is not paid:
++                        expect(dialog.locator("[data-compare-upgrade]")).to_be_visible()
++                        check(page, "guest" if user is None else "free")
++                        assert not requests, f"An account without the feature sent a comparison ({size})"
++                        if user is None:
++                            expect(dialog.get_by_role("button", name=text["sign_in"], exact=True)).to_be_visible()
++                        else:
++                            dialog.get_by_role("link", name=text["plans"], exact=True).click()
++                            page.wait_for_url(f"{base_url}/plans")
++                        assert not errors, errors
++                        continue
++
++                    _audit_paid_dialog(page, text, check)
++                    assert not errors, errors
++
++
++def _audit_card_choice(page: Page, text: dict[str, str], width: int, size: str, shots: str | None) -> None:
++    """Any two suggestion cards can be compared, not only the top two. Phones change the picks in the dialog."""
++    toggles = page.locator("ol > li > button[aria-pressed]").locator("visible=true")
++    if width < 768:
++        expect(toggles).to_have_count(0)
++        return
++    expect(toggles).to_have_count(5)
++    chosen = [(toggles.nth(i).get_attribute("aria-label") or "").removeprefix(text["card"]) for i in (3, 2)]
++    toggles.nth(3).click()
++    expect(toggles.nth(3)).to_have_attribute("aria-pressed", "true")
++    if shots:
++        page.screenshot(path=str(Path(shots) / f"{size.replace(' ', '_')}_choice.png"))
++    toggles.nth(3).click()
++    expect(toggles.nth(3)).to_have_attribute("aria-pressed", "false")
++    toggles.nth(3).click()
++    toggles.nth(2).click()
++    dialog = page.get_by_role("dialog", name=text["open"])
++    branches = dialog.locator("[data-compare-branch]")
++    expect(branches).to_have_count(2)
++    assert [branches.nth(i).get_attribute("aria-label") for i in (0, 1)] == chosen, f"wrong picks ({size})"
++    page.keyboard.press("Escape")
++    expect(dialog).to_have_count(0)
++    expect(toggles.nth(3)).to_have_attribute("aria-pressed", "false")
++
++
++def _enter_as_guest(page: Page, lang: str) -> None:
++    """Guests start on an empty board, so ban two heroes a side to reach the first pick."""
++    name = "เข้าใช้งานแบบ Guest ทันที" if lang == "th" else "Continue as Guest"
++    page.get_by_role("button", name=name).first.click()
++    page.evaluate(
++        """() => {
++            const key = 'rov_draft_session_v1:guest';
++            const saved = JSON.parse(localStorage.getItem(key) || '{}');
++            Object.assign(saved, { stepIndex: 4, blueBans: ['Sinestrea', 'Dolia'], redBans: ['Rouie', "Y'bneth"] });
++            localStorage.setItem(key, JSON.stringify(saved));
++        }"""
++    )
++    page.reload(wait_until="domcontentloaded")
++    page.wait_for_timeout(600)
++    popup = page.get_by_role("dialog")
++    if popup.count():
++        page.keyboard.press("Escape")
++        expect(popup).to_have_count(0)
++
++
++def _audit_paid_dialog(page: Page, text: dict[str, str], check: Callable[[Page, str], None]) -> None:
++    dialog = page.get_by_role("dialog", name=text["open"])
++    branches = dialog.locator("[data-compare-branch]")
++    expect(branches).to_have_count(2)
++    expect(dialog.get_by_role("heading", name=text["likely"], exact=True)).to_have_count(2)
++    check(page, "paid")
++    boxes = [branches.nth(i).bounding_box() for i in (0, 1)]
++    assert boxes[0] and boxes[1] and abs(boxes[0]["y"] - boxes[1]["y"]) < 2, "The two picks are not side by side"
++
++    # A picked opponent answer replaces the predicted ones in both columns.
++    dialog.get_by_role("region", name=text["opponent"]).get_by_role("button", name=text["add"], exact=True).click()
++    picker = page.get_by_role("dialog").last
++    assert picker.locator("button:disabled", has_text="Tamyn").count() == 1, "A picked hero is offered to the opponent"
++    with page.expect_response("**/draft/compare") as answer:
++        picker.locator("button:enabled", has_text="Murad").first.click()
++    body = answer.value.json()
++    assert all(body[key]["likely"]["steps"][0]["hero_name"] == "Murad" for key in ("candidate_a", "candidate_b"))
++    expect(dialog.get_by_role("heading", name=text["chosen"], exact=True)).to_have_count(2)
++    page.wait_for_timeout(250)
++    dialog.evaluate("(el) => { el.scrollTop = el.scrollHeight; }")
++    check(page, "opponent")
++
++    # Swap one candidate, then lock it.
++    dialog.evaluate("(el) => { el.scrollTop = 0; }")
++    branches.nth(1).get_by_role("button", name=text["change"]).click()
++    with page.expect_response("**/draft/compare") as answer:
++        page.get_by_role("dialog").last.locator("button:enabled", has_text="Ryoma").first.click()
++    assert answer.value.json()["candidate_b"]["hero_name"] == "Ryoma"
++    branches.nth(1).get_by_role("button", name=f"{text['lock']}Ryoma", exact=True).click()
++    expect(dialog).to_have_count(0)
++    expect(page.locator('[data-draft-slot="blue-pick-2"]').locator("visible=true").first).to_contain_text("Ryoma")

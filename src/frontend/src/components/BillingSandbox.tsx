@@ -79,7 +79,7 @@ const tierDetails: Record<Tier, TierDetails> = {
     Icon: Users,
     cardClass: "border-good/30 from-good/10",
     iconClass: "border-good/30 bg-good/10 text-good",
-    actionClass: "border-good/60 bg-good/15 text-good enabled:hover:bg-good enabled:hover:text-bg",
+    actionClass: "border-good bg-good text-bg enabled:hover:bg-good/90",
   },
   team_pro: {
     description: "สำหรับทีมสูงสุด 5 บัญชี",
@@ -94,7 +94,7 @@ const tierDetails: Record<Tier, TierDetails> = {
     Icon: UsersRound,
     cardClass: "border-blue/35 from-blue/10",
     iconClass: "border-blue/30 bg-blue/10 text-blue",
-    actionClass: "border-blue/60 bg-blue/15 text-blue enabled:hover:bg-blue enabled:hover:text-bg",
+    actionClass: "border-blue bg-blue text-bg enabled:hover:bg-blue/90",
   },
 };
 const passDurations = [7, 30, 90] as const;

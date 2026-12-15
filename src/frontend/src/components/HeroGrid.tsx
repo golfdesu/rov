@@ -147,15 +147,11 @@ export const HeroGrid = memo(
         HERO_COLLATOR.compare(parsedHeroMeta.get(a.name)?.label ?? a.name, parsedHeroMeta.get(b.name)?.label ?? b.name),
     );
   }, [heroes, parsedHeroMeta, deferredQuery, lane, unavailableHeroes, recommendedRanks, missing, allyPoolHeroLanes]);
-  const chip = (active: boolean, isMissingLane = false) =>
+  const chip = (active: boolean) =>
     `relative h-7 shrink-0 border px-2 font-display text-[10px] font-semibold tracking-wide transition-colors sm:h-7.5 sm:px-2.5 sm:text-[11px] ${
       active
-        ? isMissingLane
-          ? "border-good bg-good text-bg"
-          : "border-ink bg-ink text-bg"
-        : isMissingLane
-          ? "border-good/55 bg-good/10 text-good hover:bg-good/20"
-          : "border-line text-muted hover:border-line-strong hover:text-ink"
+        ? "border-ink bg-ink text-bg"
+        : "border-line text-muted hover:border-line-strong hover:text-ink"
     }`;
 
   return (
@@ -231,21 +227,24 @@ export const HeroGrid = memo(
           </button>
           {LANE_KEYS.map((k) => {
             const isMissingLane = !isBan && missing.size < 5 && missing.has(k);
+            const laneName = t(LANE_SHORT[k].th);
+            const laneStatus = isMissingLane ? t(" (เลนที่ทีมยังขาด)") : undefined;
             return (
               <button
                 key={k}
                 type="button"
                 data-grid-lane={k}
                 aria-pressed={lane === k}
-                title={t(LANE_SHORT[k].th)}
-                aria-label={t(LANE_SHORT[k].th)}
-                className={`${chip(lane === k, isMissingLane)} inline-flex items-center gap-1`}
+                title={`${laneName}${laneStatus ?? ""}`}
+                aria-label={laneName}
+                aria-description={laneStatus?.trim()}
+                className={`${chip(lane === k)} inline-flex items-center gap-1`}
                 onClick={() => setLane(lane === k ? null : k)}
               >
                 <LaneIcon lane={k} className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                 <span className="hidden sm:inline">{LANE_SHORT[k].en}</span>
                 {isMissingLane && (
-                  <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${lane === k ? "bg-bg" : "bg-good"}`} />
+                  <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${lane === k ? "bg-violet-800" : "bg-lane-missing"}`} />
                 )}
               </button>
             );
@@ -305,6 +304,7 @@ export const HeroGrid = memo(
                 key={hero.name}
                 type="button"
                 data-grid-hero={hero.name}
+                data-recommendation-frame={rank}
                 disabled={disabled}
                 onClick={() => lockHeroAndResetLane(hero.name, true)}
                 title={`${displayName(hero.name)} · ${hero.role} · ${t(LANE_SHORT[shownLane]?.th ?? shownLane)} · Tier ${shownTier}${
@@ -316,19 +316,19 @@ export const HeroGrid = memo(
                         ? t(" · {0} ใช้ไปแล้วในเกมก่อน", opponentTeamName)
                         : ""
                 }`}
-                className={`group relative aspect-square overflow-hidden border text-left transition-[border-color,opacity,transform] ${
+                className={`group relative aspect-square overflow-hidden border text-left clip-chamfer-sm transition-[border-color,opacity,transform] focus-visible:border-ink ${
                   isReplacingCurrent
                     ? "border-gold bg-gold/10 ring-1 ring-gold/60 opacity-85"
                     : lockedByGlobalBan
                       ? "border-red/40 opacity-45 grayscale"
                       : taken
                         ? "border-line opacity-25 grayscale"
-                        : rank === 1
-                          ? "border-gold ring-1 ring-gold/40 hover:border-gold"
+                        : rank && rank <= 3
+                          ? "recommendation-rank-frame"
                           : rank && rank <= 5
                             ? "border-gold/45 hover:border-gold"
                             : fillsLane
-                              ? "border-good/40 hover:border-good"
+                              ? "border-lane-missing/40 hover:border-lane-missing"
                               : canBanToDeny
                                 ? "border-blue/50 hover:border-blue"
                                 : replacingHero
@@ -347,23 +347,24 @@ export const HeroGrid = memo(
                     {displayName(hero.name)}
                   </span>
                   <span
-                    className={`hidden shrink-0 font-mono text-[9px] font-bold xl:inline ${fillsLane ? "text-good" : "text-muted"}`}
+                    className={`hidden shrink-0 font-mono text-[9px] font-bold xl:inline ${fillsLane ? "text-lane-missing" : "text-muted"}`}
                   >
                     {LANE_SHORT[shownLane]?.en}
                   </span>
                 </div>
                 {!(rank && !taken) && (
-                  <span
-                    className={`absolute top-1 left-1 border px-1 font-mono text-[9px] font-bold ${TIER_STYLE[shownTier] ?? TIER_STYLE.B}`}
-                  >
-                    {shownTier}
+                  <span className="pointer-events-none absolute top-1 left-1 z-10 bg-bg">
+                    <span className={`block border px-1 font-mono text-[9px] font-bold ${TIER_STYLE[shownTier] ?? TIER_STYLE.B}`}>
+                      {shownTier}
+                    </span>
                   </span>
                 )}
                 {rank && !taken && (
                   <span
-                    className={`absolute top-1 right-1 px-1 font-mono text-[10px] font-bold tabular-nums ${
-                      rank === 1
-                        ? "bg-gold text-bg"
+                    data-recommendation-rank={rank}
+                    className={`pointer-events-none absolute top-1 right-1 z-10 px-1 font-mono text-[10px] font-bold tabular-nums recommendation-rank-badge ${
+                      rank <= 3
+                        ? ""
                         : rank <= 5
                           ? "border border-gold/60 bg-bg/90 text-gold"
                           : "border border-line-strong bg-bg/85 text-ink"

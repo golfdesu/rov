@@ -15,9 +15,6 @@ import { StableButtonLabel } from "./StableButtonLabel";
 import type { LateHeroMap, PromoClaimState, NewSeriesContext, BoardConfirm } from "../types/draftBoard";
 export type { LateHeroMap, PromoClaimState, NewSeriesContext, BoardConfirm } from "../types/draftBoard";
 
-const DraftCompareModal = lazy(() =>
-  import("./DraftCompareModal").then((m) => ({ default: m.DraftCompareModal })),
-);
 const DraftHistoryModal = lazy(() =>
   import("./DraftHistoryModal").then((m) => ({ default: m.DraftHistoryModal })),
 );
@@ -99,10 +96,6 @@ export interface DraftBoardModalsProps {
   setLateHeroMap: Dispatch<SetStateAction<LateHeroMap>>;
   confirmState: BoardConfirm | null;
   onCancelConfirm: () => void;
-  comparePicks: readonly string[] | null;
-  canCompare: boolean;
-  onCloseCompare: () => void;
-  onLockCompared: (heroName: string) => void;
 }
 
 /** Every dialog of the draft board. Loaded after the board, which mounts it only while one is open. */
@@ -162,10 +155,6 @@ export function DraftBoardModals({
   setLateHeroMap,
   confirmState,
   onCancelConfirm,
-  comparePicks,
-  canCompare,
-  onCloseCompare,
-  onLockCompared,
 }: DraftBoardModalsProps) {
   const { t } = useLanguage();
   const historyUpgradeTitleId = useId();
@@ -322,21 +311,6 @@ export function DraftBoardModals({
               setBoardPoolTeam(null);
               onCloseDraftTool?.();
             }}
-          />
-        )}
-
-        {comparePicks && (
-          <DraftCompareModal
-            board={draft.predictPayload}
-            initialPicks={comparePicks}
-            heroes={heroes}
-            heroMap={heroMap}
-            unavailableHeroes={draft.unavailableHeroes}
-            canCompare={canCompare}
-            isAuthenticated={isAuthenticated}
-            onOpenAuthModal={onOpenAuthModal}
-            onLockHero={onLockCompared}
-            onClose={onCloseCompare}
           />
         )}
 

@@ -10,6 +10,12 @@ import { MiniDraftLogo } from "./MiniDraftLogo";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])';
+const DRAWER_TAB_PRIORITY = new Map<string, number>([
+  ["draft", 0],
+  ["rank", 1],
+  ["tier", 2],
+  ["practice", 3],
+]);
 
 export interface MobileDrawerTabItem<T extends string> {
   key: T;
@@ -60,8 +66,17 @@ export function MobileNavDrawer<T extends string>({
   const { canInstall, canInstallIos, promptInstall } = usePwaInstall();
   const [showIosGuide, setShowIosGuide] = useState(false);
   const accountName = authUser ? accountLabel(authUser) : "";
+  const AccountIcon = authUser ? User : LogIn;
+  const plansAction = (authUser ? authUser.stripe_sandbox_enabled : sandboxBilling) ? onOpenPlans : undefined;
+  const heroPoolsAction = sandboxBilling ? (authUser ? onOpenHeroPools : onOpenAuth) : undefined;
+  const analyticsTab = tabs.find(({ key }) => key === "analytics");
+  const mainTabs = tabs.filter(({ key }) => key !== "analytics").sort((a, b) =>
+    (DRAWER_TAB_PRIORITY.get(a.key) ?? DRAWER_TAB_PRIORITY.size) -
+    (DRAWER_TAB_PRIORITY.get(b.key) ?? DRAWER_TAB_PRIORITY.size)
+  );
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   const closeTimerRef = useRef<number | null>(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -97,7 +112,7 @@ export function MobileNavDrawer<T extends string>({
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    (panel?.querySelector<HTMLElement>(FOCUSABLE) ?? panel)?.focus();
+    (closeButtonRef.current ?? panel)?.focus();
     const rafId = window.requestAnimationFrame(() => {
       setIsVisible(true);
     });
@@ -135,6 +150,28 @@ export function MobileNavDrawer<T extends string>({
     };
   }, [requestClose]);
 
+  function renderTab(item: MobileDrawerTabItem<T>) {
+    const active = activeTab === item.key;
+    return (
+      <button
+        key={item.key}
+        type="button"
+        aria-current={active ? "page" : undefined}
+        onClick={() => {
+          onSelectTab(item.key);
+          requestClose();
+        }}
+        className={`flex min-h-10 w-full min-w-0 items-center border px-3 py-1.5 text-left font-display text-xs font-semibold transition-colors ${
+          active
+            ? "border-gold/60 bg-gold/10 text-gold"
+            : "border-line bg-panel-2/60 text-ink hover:border-line-strong"
+        }`}
+      >
+        {t(item.label)}
+      </button>
+    );
+  }
+
   return (
     <div
       className={`fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[2px] transition-opacity duration-200 ease-out motion-reduce:transition-none ${
@@ -154,53 +191,80 @@ export function MobileNavDrawer<T extends string>({
           isVisible ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3">
-          <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-3 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2">
             <MiniDraftLogo className="h-5 w-5 shrink-0" />
-            <h2 id={titleId} className="font-display text-sm font-extrabold tracking-widest text-ink">
+            <h2 id={titleId} className="min-w-0 truncate font-display text-sm font-extrabold tracking-widest text-ink">
               MINI<span className="text-gold">DRAFT</span>
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={() => requestClose()}
-            aria-label={t("ปิดเมนู")}
-            className="inline-flex h-8 w-8 items-center justify-center text-dim transition-colors hover:bg-panel-2 hover:text-ink"
-          >
-            <X size={18} />
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <LanguageSwitch />
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={() => requestClose()}
+              aria-label={t("ปิดเมนู")}
+              className="inline-flex size-8 items-center justify-center text-dim transition-colors hover:bg-panel-2 hover:text-ink"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-          {/* Mode Navigation first for instant mobile/tablet thumb reach */}
-          <div className="flex flex-col gap-1.5 lg:hidden">
-            <span className="font-mono text-[10px] font-semibold tracking-wider text-dim uppercase">{t("โหมดใช้งาน")}</span>
-            {tabs.map((item) => {
-              const active = activeTab === item.key;
-              return (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <span className={`truncate font-mono text-[11px] ${authUser ? "font-bold text-ink" : "text-muted"}`}>
+              {authUser ? accountName : t("โหมด Guest · บันทึกในเครื่องนี้")}
+            </span>
+            <div className="flex min-w-0 items-stretch gap-1.5">
+              <button
+                type="button"
+                aria-label={authUser ? t("เปิดโปรไฟล์ของ {0}", accountName) : undefined}
+                onClick={() => requestClose(authUser ? onOpenProfile : onOpenAuth)}
+                className={`inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 border px-2 py-1 text-center font-display text-xs font-semibold transition-colors hover:border-gold/60 hover:text-gold ${
+                  authUser ? "border-line-strong bg-panel-2 text-ink" : "border-gold/60 bg-gold/10 text-gold"
+                }`}
+              >
+                <AccountIcon className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
+                <StableButtonLabel message={authUser ? "โปรไฟล์" : "เข้าสู่ระบบ / สมัครสมาชิก"} />
+              </button>
+              {plansAction && (
                 <button
-                  key={item.key}
                   type="button"
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => {
-                    onSelectTab(item.key);
-                    requestClose();
-                  }}
-                  className={`flex min-h-10 w-full items-center justify-between border px-3 py-1.5 font-display text-xs font-semibold transition-colors ${
-                    active
-                      ? "border-gold/60 bg-gold/10 text-gold"
-                      : "border-line bg-panel-2/60 text-ink hover:border-line-strong"
-                  }`}
+                  onClick={() => requestClose(plansAction)}
+                  className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 border border-line-strong bg-panel-2 px-2 py-1 text-center font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
                 >
-                  <span>{t(item.label)}</span>
+                  <Crown className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
+                  <StableButtonLabel message="ดูแพ็กเกจ" />
                 </button>
-              );
-            })}
+              )}
+            </div>
           </div>
 
-          {/* Shortcuts: frequently used tools right under mode navigation */}
-          <div className="flex flex-col gap-2">
-            <span className="font-mono text-[10px] font-semibold tracking-wider text-dim uppercase">{t("ทางลัด")}</span>
+          {mainTabs.length > 0 && (
+            <div className="flex min-w-0 flex-col gap-1.5 border-t border-line pt-3 lg:hidden">
+              {mainTabs.map(renderTab)}
+            </div>
+          )}
+
+          {(heroPoolsAction || analyticsTab) && (
+            <div className={`flex min-w-0 flex-col gap-1.5 border-t border-line pt-3 ${heroPoolsAction ? "" : "lg:hidden"}`}>
+              {heroPoolsAction && (
+                <button
+                  type="button"
+                  onClick={() => requestClose(heroPoolsAction)}
+                  className="flex min-h-10 w-full min-w-0 items-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
+                >
+                  <Users className="size-4 shrink-0 text-gold" aria-hidden="true" />
+                  <StableButtonLabel message="Hero Pools" />
+                </button>
+              )}
+              {analyticsTab && <div className="lg:hidden">{renderTab(analyticsTab)}</div>}
+            </div>
+          )}
+
+          <div className="flex min-w-0 flex-col gap-1.5 border-t border-line pt-3">
             <button
               type="button"
               aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : undefined}
@@ -217,86 +281,9 @@ export function MobileNavDrawer<T extends string>({
                 </span>
               )}
             </button>
-            {sandboxBilling && (authUser ? onOpenHeroPools : onOpenAuth) && (
-              <button
-                type="button"
-                // Guests see the feature too; Hero Pools are saved per account, so they sign in first.
-                onClick={() => requestClose(authUser ? onOpenHeroPools : onOpenAuth)}
-                className="flex min-h-10 w-full items-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
-              >
-                <Users className="h-4 w-4 shrink-0 text-gold" />
-                <span>{t("Hero Pools")}</span>
-              </button>
-            )}
           </div>
 
-          <LanguageSwitch />
-          {/* Account Section */}
-          <div className="border border-line bg-bg/60 p-3">
-            {authUser ? (
-              <div className="flex flex-col gap-2.5">
-                <div className="flex min-h-7 min-w-0 items-center gap-2 text-xs text-ink">
-                  <User className="h-4 w-4 shrink-0 text-gold" />
-                  <span className="min-w-0 flex-1 truncate font-mono font-bold">{accountName}</span>
-                </div>
-                <button
-                  type="button"
-                  aria-label={t("เปิดโปรไฟล์ของ {0}", accountName)}
-                  onClick={() => requestClose(onOpenProfile)}
-                  className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 border border-line-strong bg-panel-2 px-3 py-1.5 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
-                >
-                  <User className="h-3.5 w-3.5 shrink-0 text-gold" />
-                  <span><StableButtonLabel message="โปรไฟล์" /></span>
-                </button>
-                {authUser.stripe_sandbox_enabled && onOpenPlans && (
-                  <button
-                    type="button"
-                    onClick={() => requestClose(onOpenPlans)}
-                    className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 border border-line-strong bg-panel-2 px-3 py-1.5 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
-                  >
-                    <Crown className="h-3.5 w-3.5 shrink-0 text-gold" />
-                    <span><StableButtonLabel message="แพ็กเกจ & สิทธิ์ใช้งาน" /></span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => requestClose(onLogout)}
-                  className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 border border-line-strong bg-panel-2 px-3 py-1.5 font-display text-xs font-semibold text-muted transition-colors hover:border-red/60 hover:text-red"
-                >
-                  <LogOut className="h-3.5 w-3.5 shrink-0" />
-                  <span><StableButtonLabel message="ออกจากระบบ" /></span>
-                </button>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                <span className="font-mono text-[11px] text-muted">{t("โหมด Guest · บันทึกในเครื่องนี้")}</span>
-                <button
-                  type="button"
-                  onClick={() => requestClose(onOpenAuth)}
-                  className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 border border-gold/60 bg-gold/10 px-3 py-1.5 font-display text-xs font-bold text-gold transition-colors hover:bg-gold hover:text-bg"
-                >
-                  <LogIn className="h-3.5 w-3.5 shrink-0" />
-                  <span><StableButtonLabel message="เข้าสู่ระบบ / สมัครสมาชิก" /></span>
-                </button>
-                {sandboxBilling && onOpenPlans && (
-                  <button
-                    type="button"
-                    onClick={() => requestClose(onOpenPlans)}
-                    className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 border border-line-strong bg-panel-2 px-3 py-1.5 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
-                  >
-                    <Crown className="h-3.5 w-3.5 shrink-0 text-gold" />
-                    <span><StableButtonLabel message="ดูแพ็กเกจ" /></span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Actions */}
-          <div className="flex flex-col gap-2">
-            <span className="font-mono text-[10px] font-semibold tracking-wider text-dim uppercase">
-              {t("ประกาศ & สนับสนุน")}
-            </span>
+          <div className="flex min-w-0 flex-col gap-1.5 border-t border-line pt-3">
             <button
               type="button"
               onClick={() => requestClose(onOpenGuide)}
@@ -362,6 +349,18 @@ export function MobileNavDrawer<T extends string>({
               </button>
             )}
           </div>
+          {authUser && (
+            <div className="border-t border-line pt-3">
+              <button
+                type="button"
+                onClick={() => requestClose(onLogout)}
+                className="flex min-h-10 w-full items-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-muted transition-colors hover:border-red/60 hover:text-red"
+              >
+                <LogOut className="size-4 shrink-0" aria-hidden="true" />
+                <StableButtonLabel message="ออกจากระบบ" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@
 from src.backend.combat_data import (
     DUEL_DT,
     HERO_SKILL_EFFECTS,
+    SKILL_CAST_GAP,
     _pick_effect_val,
     lerp_by_level,
 )
@@ -14,6 +15,7 @@ from src.backend.combat_sim_setup import (
     _add_shield,
     _apply_heal,
 )
+from src.backend.combat_terrain import CombatScenario, resolve_skill_wall_interaction
 
 
 def _apply_hero_skill_effect(me: dict, opp: dict, sk: dict, t: float) -> None:
@@ -28,6 +30,34 @@ def _apply_hero_skill_effect(me: dict, opp: dict, sk: dict, t: float) -> None:
     # Baldum Hulking passive: skills inflict +8% damage taken for 3s
     if hero == "Baldum":
         opp["baldum_vuln_until"] = max(opp["baldum_vuln_until"], t + 3.0)
+
+    scaling = sk.get("scaling") or {}
+    if hero == "Zanis" and sk["slot"] == "Ultimate" and "on_hit_target_max_hp_pct" in scaling:
+        me["zanis_ultimate_until"] = t + scaling["on_hit_duration"]
+        me["zanis_on_hit_target_hp_pct"] = scaling["on_hit_target_max_hp_pct"]
+    elif hero == "Butterfly" and sk["slot"] == "Skill 2" and "enhanced_magic_base" in scaling:
+        me["butterfly_enhanced_attacks"] = 3
+        me["butterfly_enhanced_magic_base"] = _pick_effect_val(scaling["enhanced_magic_base"], sl)
+        me["butterfly_enhanced_magic_ad_pct"] = scaling["enhanced_magic_ad_pct"]
+    elif hero == "Yan":
+        if sk["slot"] == "Ultimate" and "empowered_duration" in scaling:
+            me["yan_empowered_until"] = t + float(scaling["empowered_duration"])
+            me["yan_armor_pierce_pct"] = _pick_effect_val(scaling["empowered_armor_pierce_pct"], sl)
+            me["yan_empowered_rank"] = sl
+            me["yan_ms_bonus_start"] = t
+            me["yan_ms_bonus_peak"] = _pick_effect_val(scaling.get("empowered_move_speed", [100, 150, 200]), sl)
+            me["yan_ms_bonus_duration"] = 1.0
+            me["yan_recast_unlocked"] = True
+            me["yan_recast_uses"] = 0
+            me["yan_recast_ready"] = t + SKILL_CAST_GAP
+        elif sk["slot"] in ("Skill 1", "Skill 2"):
+            me["yan_energy"] = min(2, me["yan_energy"] + 1)
+            if me["yan_energy"] == 2:
+                me["yan_enhanced_attack"] = sk
+    elif hero == "Skud" and sk["slot"] == "Skill 2":
+        me["skud_s2_ms_start"] = t
+        me["skud_s2_ms_until"] = t + 5.0
+        me["skud_s2_ms_peak_pct"] = [20.0, 24.0, 28.0, 32.0, 36.0, 40.0][min(6, max(1, sl)) - 1]
 
     if not eff:
         return
@@ -119,8 +149,10 @@ def _apply_hero_skill_effect(me: dict, opp: dict, sk: dict, t: float) -> None:
     if eff.get("fanatic_max"):
         me["kilgroth_fanatic"] = 5
         me["kilgroth_fanatic_until"] = max(me["kilgroth_fanatic_until"], t + dur)
-    if eff.get("lubu_on_hit_heal"):
+    if eff.get("lubu_on_hit_heal") and "on_hit_heal_base" in scaling:
         me["lubu_on_hit_heal_until"] = max(me["lubu_on_hit_heal_until"], t + dur)
+        me["lubu_on_hit_heal_base"] = _pick_effect_val(scaling["on_hit_heal_base"], sl)
+        me["lubu_on_hit_heal_ad_pct"] = scaling["on_hit_heal_ad_pct"]
     if eff.get("lunge_heal"):
         pct = 0.02 + 0.005 * (me["raw_stats"]["bonus_attack_damage"] / 100.0)
         _apply_heal(me, pct * me["max_hp"], t)
@@ -183,6 +215,13 @@ def _handle_post_hit_effects(
         if did_skill and hero == "Lu Bu":
             me["hero_as_pct"] = lerp_by_level([35, 70], me["level"])
             me["hero_as_until"] = max(me["hero_as_until"], t + 3.0)
+        if hero == "Lu Bu" and me["lubu_on_hit_heal_until"] > t:
+            skill_hit = did_skill and skill_used and skill_used["slot"] != "Ultimate" and skill_used["raw_damage"] > 0
+            hits = int(did_attack) + int(bool(skill_hit))
+            ad = me["raw_stats"]["attack_damage"]
+            if me["hero_temp_ad_until"] > t:
+                ad += me["hero_temp_ad"]
+            _apply_heal(me, hits * (me["lubu_on_hit_heal_base"] + ad * me["lubu_on_hit_heal_ad_pct"] / 100), t)
         if did_skill and skill_used and skill_used.get("is_cc") and opp["hero"] == "Zanis":
             opp["zanis_stacks"] = min(3, opp["zanis_stacks"] + 2)
             opp["zanis_until"] = t + 6.0
@@ -331,8 +370,8 @@ def _handle_post_hit_effects(
                 t,
                 is_proc=True,
             )
-        if hero == "Lu Bu" and me["lubu_on_hit_heal_until"] > t:
-            _apply_heal(me, 60.0 + 0.20 * me["raw_stats"]["attack_damage"], t)
+        if hero in ("Butterfly", "Yan", "Zanis"):
+            _apply_hero_enhanced_attack(me, opp, t)
 
         if "Fafnir's Talon" in me["items"] and t + 1e-9 >= me["fafnir_ready"]:
             me["fafnir_ready"] = t + 0.35
@@ -439,3 +478,132 @@ def _handle_post_hit_effects(
                     me, opp, p["name"], p["damage"], p["damage_type"], t, is_proc=True, precalculated=p["damage"]
                 )
             _apply_effect_heal_and_shield(me, p, t)
+
+
+def _apply_hero_enhanced_attack(me: dict, opp: dict, t: float) -> None:
+    hero = me["hero"]
+    if hero == "Zanis" and me["zanis_ultimate_until"] > t:
+        raw = opp["max_hp"] * me["zanis_on_hit_target_hp_pct"] / 100
+        _emit_damage(me, opp, "Dragon's Wrath (On Hit)", raw, "true", t, is_proc=True)
+    elif hero == "Butterfly" and me["butterfly_enhanced_attacks"] > 0:
+        me["butterfly_enhanced_attacks"] -= 1
+        stats = me["raw_stats"]
+        bonus = (
+            me["butterfly_enhanced_magic_base"] + stats["attack_damage"] * me["butterfly_enhanced_magic_ad_pct"] / 100
+        )
+        _emit_damage(
+            me, opp, "Sword Propel (Enhanced Attack)", bonus * stats["critical_damage"] / 100, "magic", t, is_proc=True
+        )
+    elif hero == "Yan" and me["yan_enhanced_attack"] is not None:
+        apply_yan_enhanced_attack(me, opp, t, target_type="hero")
+
+
+def apply_yan_enhanced_attack(me: dict, opp: dict, t: float, *, target_type: str = "hero") -> None:
+    """Resolve Yan's 2-stack enhanced basic attack, including rank-2 extension (+2.5s hero / +1.0s non-hero)."""
+    skill = me["yan_enhanced_attack"]
+    if skill is None:
+        return
+    scaling = skill.get("scaling") or {}
+    empowered = me["yan_empowered_until"] > t
+    me["yan_enhanced_attack"] = None
+    # Rank 1+ passive returns 1 energy during empowered state
+    me["yan_energy"] = 1 if empowered else 0
+    if empowered and me["yan_empowered_rank"] >= 2:
+        ext = 2.5 if target_type == "hero" else 1.0
+        me["yan_empowered_until"] += ext
+    if "normal_atk_base" in scaling:
+        base = _pick_effect_val(scaling["normal_atk_base"], skill["skill_level"])
+        raw = base + me["raw_stats"]["attack_damage"] * scaling["normal_atk_ad_pct"] / 100
+        _emit_damage(me, opp, f"{skill['name']} (Enhanced Attack)", raw, "physical", t, is_proc=True)
+
+
+def _try_cast_yan_recast(
+    me: dict,
+    opp: dict,
+    t: float,
+    *,
+    scenario: CombatScenario | None = None,
+    caster_pos: tuple[float, float] | None = None,
+    target_pos: tuple[float, float] | None = None,
+) -> dict | None:
+    """Attempt Yan's Ultimate 2nd cast during empowered state without resetting main Ultimate CD."""
+    if me["hero"] != "Yan" or not me["yan_recast_unlocked"]:
+        return None
+    if me["yan_empowered_until"] <= t or me["stasis_until"] > t:
+        return None
+    if t + 1e-9 < me["yan_recast_ready"] or t + 1e-9 < me["next_cast"]:
+        return None
+    rank = int(me["yan_empowered_rank"])
+    if rank < 2 and me["yan_recast_uses"] >= 1:
+        return None
+
+    cfg = me.get("yan_recast_config") or {}
+    wall_res = None
+    if scenario is not None and caster_pos is not None and target_pos is not None:
+        ov = {}
+        if "dash_range" in cfg:
+            ov["dash_range"] = float(cfg["dash_range"])
+        if "max_wall_thickness" in cfg:
+            ov["max_wall_thickness"] = float(cfg["max_wall_thickness"])
+        wall_res = resolve_skill_wall_interaction(
+            "Yan", "Ultimate Recast", caster_pos, target_pos, scenario, overrides=ov or None
+        )
+
+    knocks_up = rank >= 3
+    grouped = rank >= 3
+    did_hit = True if wall_res is None else bool(wall_res["hit_target"])
+    raw_dmg = float(cfg.get("damage", 0.0) or 0.0)
+    dmg_source = str(cfg.get("source") or ("synthetic_test_fixture" if raw_dmg > 0 else "unmeasured_default_zero"))
+
+    if did_hit and raw_dmg > 0:
+        _emit_damage(me, opp, "Crushing Mountain (Recast)", raw_dmg, "physical", t, is_skill=True)
+    if did_hit and knocks_up:
+        opp["silence_until"] = max(opp["silence_until"], t + 0.5)
+        opp["next_attack"] = max(opp["next_attack"], t + 0.5)
+
+    me["yan_recast_uses"] += 1
+    me["next_cast"] = t + SKILL_CAST_GAP
+    # Rank 2+ recast repeats on a fixed 8.0s cooldown unaffected by CDR; rank 1 allows one recast per window.
+    if rank >= 2:
+        me["yan_recast_ready"] = t + 8.0
+    else:
+        me["yan_recast_unlocked"] = False
+
+    event = {
+        "t": round(t, 2),
+        "rank": rank,
+        "did_hit": did_hit,
+        "knocked_up": bool(did_hit and knocks_up),
+        "grouped": bool(did_hit and grouped),
+        "damage": raw_dmg,
+        "damage_source": dmg_source,
+        "wall_outcome": wall_res["outcome"] if wall_res else None,
+        "crossed_wall": bool(wall_res["crossed_wall"]) if wall_res else False,
+        "new_pos": wall_res["new_pos"] if wall_res else None,
+    }
+    me["yan_recast_events"].append(event)
+    return event
+
+
+def resolve_skud_s2_basic_attack(me: dict, opp: dict, t: float, *, attack_landed: bool) -> None:
+    """Resolve Skud's S2-empowered basic attack: bonus magic damage, 50% slow, and rank-based CD refund."""
+    me["skud_s2_empowered_until"] = -1.0
+    bonus_raw = float(me["skud_s2_bonus_raw"])
+    me["skud_s2_bonus_raw"] = 0.0
+    if not attack_landed:
+        me["skud_s2_misses"] += 1
+        return
+
+    if bonus_raw > 0:
+        _emit_damage(me, opp, "Boiling Blood (Empowered Hit)", bonus_raw, "magic", t, is_proc=True)
+    opp["slow_pct"] = max(float(opp["slow_pct"]), 50.0)
+    opp["slow_until"] = max(float(opp["slow_until"]), t + 2.0)
+
+    sl = max(1, min(6, int(me["skud_s2_skill_level"] or 1)))
+    refund_pct = [0.40, 0.44, 0.48, 0.52, 0.56, 0.60][sl - 1]
+    sk_ref = me.get("skud_s2_skill_ref")
+    if sk_ref is not None:
+        refund_sec = float(sk_ref["cooldown"]) * refund_pct
+        sk_ref["ready"] = max(t + 0.5, float(sk_ref["ready"]) - refund_sec)
+    me["skud_s2_hits"] += 1
+    me["skud_s2_refunds"].append({"t": round(t, 2), "skill_level": sl, "refund_pct": refund_pct})

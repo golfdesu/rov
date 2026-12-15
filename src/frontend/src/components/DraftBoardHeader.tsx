@@ -246,13 +246,13 @@ export function DraftBoardHeader({
                 )}
                 className={`flex h-8 shrink-0 items-center gap-1 border px-1.5 font-display text-xs font-bold whitespace-nowrap transition-colors disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:opacity-35 sm:h-7 sm:gap-1.5 sm:px-2 ${
                   isResultSaved
-                    ? "border-good/50 bg-good/15 text-good disabled:opacity-75"
+                    ? "border-line-strong bg-panel-2 text-ink disabled:opacity-75"
                     : isDraftComplete
                       ? "border-gold bg-gold text-bg hover:bg-gold/90 disabled:opacity-35"
-                      : "border-good/60 bg-good/15 text-good hover:bg-good hover:text-bg disabled:opacity-35"
+                      : "border-line bg-panel text-muted disabled:opacity-60"
                 }`}
               >
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${isResultSaved ? "text-good" : ""}`} aria-hidden="true" />
                 <span className="sm:hidden">{isResultSaved ? t("บันทึกแล้ว") : t("บันทึก")}</span>
                 <StableButtonLabel
                   message={resultMessage}

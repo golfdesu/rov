@@ -31,13 +31,6 @@ const comparisonRows: readonly { feature: string; free: string | null; pro: stri
     team_pro: "ภายใน 30 วัน",
   },
   {
-    feature: "เทียบ 2 ตัวก่อนล็อก",
-    free: null,
-    pro: "✓",
-    duo: "✓",
-    team_pro: "✓",
-  },
-  {
     feature: "Hero Pools ส่วนตัว",
     free: "2 ชุด",
     pro: "50 ชุด",

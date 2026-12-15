@@ -71,6 +71,9 @@ def test_tier_list_links_every_hero_and_has_seo_tags():
     assert response.headers["cache-control"] == "no-cache"
     assert "script-src 'self'" in response.headers["content-security-policy"]
     html = response.text
+    assert re.search(r'<script src="/seo-tier-startup\.js\?v=[0-9a-f]{8}"></script>', html.partition("</head>")[0])
+    assert '<progress aria-labelledby="tier-preview-title"></progress>' in html
+    assert '<div class="tier-pro-preview">' in html
     linked = re.findall(r'<li><a href="/counter/([a-z0-9-]+)">', html)
     assert len(linked) == 130
     assert set(linked) == {hero_slug(name) for name in predictor.hero_names}

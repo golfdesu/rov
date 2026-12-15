@@ -88,6 +88,7 @@ def _layout(
     image: str = "/logo.png",
     index: bool = True,
     graph: list[dict] | None = None,
+    startup_href: str | None = None,
 ) -> bytes:
     title, description = _e(title), _e(description)
     head = [
@@ -108,6 +109,8 @@ def _layout(
             f'<meta property="og:image" content="{_e(SITE + image)}">',
             '<meta name="twitter:card" content="summary">',
         ]
+    if startup_href is not None:
+        head.append(f'<script src="{_e(startup_href)}"></script>')
     head.append(f'<link rel="stylesheet" href="{_e(css_href)}">')
     if graph:
         head.append(_json_ld(graph))
@@ -251,7 +254,7 @@ def render_counter(shell: str, data: SeoData, hero: HeroFacts, css_href: str) ->
     )
 
 
-def render_tier_list(shell: str, data: SeoData, css_href: str) -> bytes:
+def render_tier_list(shell: str, data: SeoData, css_href: str, startup_href: str = "/seo-tier-startup.js") -> bytes:
     heroes = sorted(data.heroes.values(), key=lambda h: h.name)
     rows = []
     for tier in TIERS:
@@ -265,9 +268,14 @@ def render_tier_list(shell: str, data: SeoData, css_href: str) -> bytes:
 
     title = "Tier List RoV จากเกมโปรลีก | MiniDraft"
     description = f"Tier List ฮีโร่ RoV ครบ {len(heroes)} ตัว ทั้งออฟเลน ป่า กลาง แครี่ โรมมิ่ง กดที่ฮีโร่เพื่อดูตัวแก้ทาง ตัวที่ชนะทาง และคู่หูจากเกมโปรลีก"
-    body = f"""<h1>Tier List RoV</h1>
+    body = f"""<h1 id="tier-preview-title">Tier List RoV</h1>
+<div class="tier-resume">
+  <progress aria-labelledby="tier-preview-title"></progress>
+</div>
+<div class="tier-pro-preview">
 <p>Tier ดูจากเกมโปรลีก และปรับเองบางตัว กดที่ฮีโร่เพื่อดูตัวแก้ทาง</p>
-{"".join(rows)}"""
+{"".join(rows)}
+</div>"""
     listed = [h for h in data.heroes.values() if h.indexable]
     listed.sort(key=lambda h: (TIERS.index(h.tier), h.name))
     page = {"@type": "CollectionPage", "name": title, "url": SITE + "/tier", "inLanguage": "th"}
@@ -289,6 +297,7 @@ def render_tier_list(shell: str, data: SeoData, css_href: str) -> bytes:
         body=body,
         css_href=css_href,
         graph=[page, _breadcrumbs([("MiniDraft", "/"), ("Tier List", "/tier")])],
+        startup_href=startup_href,
     )
 
 

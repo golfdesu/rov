@@ -23,7 +23,7 @@ from src.backend.db import (
 class UserStateMixin:
     """Per-user JSON state: draft session, combat builds and practice history. Mixed into ``UserDatabase``; relies on its ``_connect`` and helpers."""
 
-    _USER_STATE_TABLES = ("user_draft_states", "user_combat_builds", "user_practice_histories")
+    _USER_STATE_TABLES = ("user_draft_states", "user_combat_builds", "user_practice_histories", "user_tier_lists")
 
     def _get_user_json_state(self, table: str, user_id: int) -> dict | None:
         if table not in self._USER_STATE_TABLES:
@@ -295,3 +295,23 @@ class UserStateMixin:
                 (user_id, encoded, tombstone_at),
             )
         return tombstone_at
+
+    def get_user_tier_lists(self, user_id: int) -> dict | None:
+        return self._get_user_json_state("user_tier_lists", user_id)
+
+    def save_user_tier_lists(
+        self,
+        user_id: int,
+        payload: dict,
+        updated_at: int,
+        *,
+        base_updated_at: int | None = None,
+    ) -> dict:
+        """Store a user's custom Tier Lists with optimistic locking via ``base_updated_at``."""
+        return self._save_user_json_state(
+            "user_tier_lists",
+            user_id,
+            payload,
+            updated_at,
+            base_updated_at=base_updated_at,
+        )

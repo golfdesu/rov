@@ -22,6 +22,7 @@ Outputs:
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -41,6 +42,12 @@ from src.backend.combat_calculator import (
     compute_kite_params,
     get_engine,
     simulate_duel,
+)
+from src.backend.combat_presets import (
+    STAGE_GOLD_BUDGETS,
+    load_hero_meta_builds,
+    preset_to_build,
+    select_hero_preset,
 )
 
 DATA_DIR = BASE_DIR / "data"
@@ -347,7 +354,18 @@ ARCHETYPE_CONFIGS: dict[str, dict] = {
 }
 
 
-def build_for_stage(hero: str, arch: str, stage: str, custom_items: list[str] | None = None) -> Build:
+def build_for_stage(
+    hero: str,
+    arch: str,
+    stage: str,
+    custom_items: list[str] | None = None,
+    *,
+    preset: dict | None = None,
+    items_db: dict | None = None,
+) -> Build:
+    if preset is not None and items_db is not None:
+        build, _ = preset_to_build(hero, preset, stage, items_db, custom_items=custom_items)
+        return build
     cfg = ARCHETYPE_CONFIGS[arch]
     if stage == "lv4":
         lv = 4
@@ -571,7 +589,35 @@ def select_diverse_top(
     return out
 
 
+def _parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Generate 130x130 mechanical matchups and counter-item reversals.")
+    parser.add_argument(
+        "--meta-builds",
+        type=Path,
+        default=None,
+        help="Optional local hero_meta_builds.json path (defaults to data/hero_meta_builds.json if present).",
+    )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=DATA_DIR,
+        help="Output directory for generated matchup CSVs and summary JSON.",
+    )
+    return parser.parse_args()
+
+
 def main() -> None:
+    args = _parse_args()
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    default_meta_builds = DATA_DIR / "hero_meta_builds.json"
+    meta_builds_path = (
+        args.meta_builds
+        if args.meta_builds is not None
+        else (default_meta_builds if default_meta_builds.is_file() else None)
+    )
+    presets_by_hero = load_hero_meta_builds(meta_builds_path)
+
     t0 = time.perf_counter()
     eng = get_engine()
     heroes = sorted(eng.hero_meta.keys())
@@ -617,11 +663,30 @@ def main() -> None:
         viable_lanes_by_hero[h] = vlanes
         arch_by_hero[h] = choose_archetype(h, eng.hero_meta[h], eng.skills[h], ml)
 
+    preset_by_hero: dict[str, dict | None] = {}
+    provenance_by_hero: dict[str, dict] = {}
     states = {"lv4": {}, "lv10": {}, "lv15": {}}
-    for stg in ("lv4", "lv10", "lv15"):
-        for h in heroes:
-            b = build_for_stage(h, arch_by_hero[h], stg)
+    build_source_counts: dict[str, int] = {}
+    for h in heroes:
+        preset = select_hero_preset(h, main_lane_by_hero[h], presets_by_hero)
+        preset_by_hero[h] = preset
+        prov_meta: dict[str, str] = {
+            "build_source": "archetype_fallback",
+            "lv4_items_source": "archetype",
+            "lv10_items_source": "archetype",
+        }
+        for stg in ("lv4", "lv10", "lv15"):
+            if preset is not None:
+                b, pinfo = preset_to_build(h, preset, stg, eng.items)
+                prov_meta["build_source"] = pinfo["build_source"]
+                if stg in ("lv4", "lv10"):
+                    prov_meta[f"{stg}_items_source"] = pinfo["stage_items_source"]
+            else:
+                b = build_for_stage(h, arch_by_hero[h], stg)
             states[stg][h] = precompute_hero_state(eng, b)
+        provenance_by_hero[h] = prov_meta
+        src_key = prov_meta["build_source"]
+        build_source_counts[src_key] = build_source_counts.get(src_key, 0) + 1
 
     directional_rows: list[dict] = []
     for i in range(n):
@@ -734,6 +799,9 @@ def main() -> None:
                         "same_lane_pro_wr_pct": round(float(same_lane_pro_wr), 1)
                         if same_lane_pro_wr is not None and not pd.isna(same_lane_pro_wr)
                         else None,
+                        "hero_build_source": provenance_by_hero[me]["build_source"],
+                        "hero_lv4_items_source": provenance_by_hero[me]["lv4_items_source"],
+                        "hero_lv10_items_source": provenance_by_hero[me]["lv10_items_source"],
                         "reasons": " | ".join(all_reasons[:4]),
                     }
                 )
@@ -746,7 +814,7 @@ def main() -> None:
         1
     )
 
-    df_all.to_csv(DATA_DIR / "mechanical_matchups_130x130.csv", index=False, encoding="utf-8-sig")
+    df_all.to_csv(out_dir / "mechanical_matchups_130x130.csv", index=False, encoding="utf-8-sig")
 
     # Counter-Item Flip Discovery on Close/Losing Same-Lane Matchups
     close_losing = df_all[
@@ -760,7 +828,7 @@ def main() -> None:
         my_arch = row.hero_arch
         opp_arch = row.opp_arch
         opp_feat = features_by_hero.get(opp, {})
-        base_items = list(ARCHETYPE_CONFIGS[my_arch]["items_lv15"])
+        base_items = list(states["lv15"][me]["build"].items)
 
         counter_candidates: list[tuple[str, str]] = []
         if opp_feat.get("has_heal_sustain") or opp in (
@@ -790,7 +858,9 @@ def main() -> None:
             if c_item in base_items or c_item not in eng.items:
                 continue
             new_items = base_items[:-1] + [c_item]
-            b_adapted = build_for_stage(me, my_arch, "lv15", custom_items=new_items)
+            b_adapted = build_for_stage(
+                me, my_arch, "lv15", custom_items=new_items, preset=preset_by_hero[me], items_db=eng.items
+            )
             st_adapted = precompute_hero_state(eng, b_adapted)
             r_new = fast_duel_pair(eng, st_adapted, states["lv15"][opp])
             if r_new["winner"] == "a" and r_new["duel_margin_a"] >= 10.0:
@@ -810,7 +880,7 @@ def main() -> None:
 
     df_flips = pd.DataFrame(flips).sort_values("swing", ascending=False) if flips else pd.DataFrame()
     if not df_flips.empty:
-        df_flips.to_csv(DATA_DIR / "counter_item_flips.csv", index=False, encoding="utf-8-sig")
+        df_flips.to_csv(out_dir / "counter_item_flips.csv", index=False, encoding="utf-8-sig")
 
     popular_opps = set(df_stats[df_stats["picks"] >= 35].index)
 
@@ -818,6 +888,11 @@ def main() -> None:
         "total_heroes": n,
         "total_directional_matchups": len(df_all),
         "elapsed_seconds": round(time.perf_counter() - t0, 2),
+        "build_provenance": {
+            "meta_builds_file": meta_builds_path.name if meta_builds_path else None,
+            "build_source_counts": build_source_counts,
+            "stage_gold_budgets": STAGE_GOLD_BUDGETS,
+        },
         "same_lane_top": {},
         "same_lane_hidden_gems": {},
         "cross_lane_by_pair": {},
@@ -948,10 +1023,10 @@ def main() -> None:
                 break
         summary["top_item_flips"] = flip_out
 
-    (DATA_DIR / "mechanical_matchup_summary.json").write_text(
+    (out_dir / "mechanical_matchup_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    print(f"Done in {time.perf_counter() - t0:.2f}s -> saved mechanical matchup files to {DATA_DIR}")
+    print(f"Done in {time.perf_counter() - t0:.2f}s -> saved mechanical matchup files to {out_dir}")
 
 
 if __name__ == "__main__":

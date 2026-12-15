@@ -1,5 +1,9 @@
 # 130 x 130 Mechanical + Full 534-Skill / Passive / Item Matchup Discovery
 
+The local export was regenerated for the [December 10, 2026 Thai hotfix](https://www.rov.in.th/patch-notes/hotfix261210), cross-checked against the [Taiwanese notes](https://moba.garena.tw/news/show/5805). It contains 16,770 directional rows and 293 item reversals across 278 directional pairs. Use the current CSVs for numerical results. The examples below describe an earlier run.
+
+The batch export supports real hero/lane presets from an optional local catalog (including composed AIC rune/enchantment + 6-item lane builds, documented Lv.4/Lv.10 gold budgets when observed stage items are absent, and counter-item flips anchored on the hero's selected Lv.15 build). Open terrain remains the batch default, while the simulator now also supports optional 2D wall scenarios (Yan S2 / Ult recast thick-wall crossing, Baldum S1 hit-across-wall without crossing, and detour routing), Yan's separate Ultimate recast state, and Skud's S2 live speed decay and non-crit empowered attack.
+
 > [!IMPORTANT]
 > **Ground-Truth Data Sources**
 > - **130 / 130 Heroes / All 534 Skills (100% Coverage)** (`8,385` unique pairs = `16,770` directional matchups) simulated via the upgraded `CombatEngine` ([src/backend/combat_calculator.py](file:///C:/Users/chaya/Documents/Program/Project/ROV/src/backend/combat_calculator.py)) + [src/backend/skill_mechanics.py](file:///C:/Users/chaya/Documents/Program/Project/ROV/src/backend/skill_mechanics.py) (`dt = 0.05s`).

@@ -36,6 +36,8 @@ from src.backend.schemas import (
     RankedPoolSyncSchema,
     RestoreGamesRequest,
     RestoreGamesResponse,
+    TierListsSaveRequest,
+    TierListsSyncSchema,
 )
 from src.backend.userdb.history_log import SaveOrigin
 
@@ -305,3 +307,59 @@ def clear_combat_builds(
     _verify_expected_user(user, x_expected_user)
     api.get_user_db().clear_user_combat_builds(user.id)
     return CombatBuildsSyncSchema()
+
+
+def _require_tier_list_sync_pass(user: AuthUser) -> None:
+    if not config.billing_enabled:
+        return
+    pass_status = api.get_user_db().user_pass_status(user.id)
+    if not api._has_paid_access(user.username, pass_status):
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "tier_list_sync_requires_pass",
+                "message": "Cross-device Tier List sync requires an active Pro, Duo, or Business pass.",
+            },
+        )
+
+
+@router.get("/tier-lists", response_model=TierListsSyncSchema)
+def get_tier_lists(
+    user: AuthUser = Depends(get_required_user),
+    x_expected_user: str | None = Header(default=None, alias="X-Expected-User"),
+):
+    _verify_expected_user(user, x_expected_user)
+    _require_tier_list_sync_pass(user)
+    raw = api.get_user_db().get_user_tier_lists(user.id)
+    if not raw:
+        return TierListsSyncSchema()
+    try:
+        return TierListsSyncSchema.model_validate(raw)
+    except Exception:  # noqa: BLE001
+        return TierListsSyncSchema()
+
+
+@router.put("/tier-lists", response_model=TierListsSyncSchema)
+def save_tier_lists(
+    payload: TierListsSaveRequest,
+    user: AuthUser = Depends(get_required_user),
+    x_expected_user: str | None = Header(default=None, alias="X-Expected-User"),
+):
+    _verify_expected_user(user, x_expected_user)
+    _require_tier_list_sync_pass(user)
+    state = TierListsSyncSchema.model_validate(payload.model_dump(exclude={"baseUpdatedAt"}))
+    dumped = state.model_dump()
+    try:
+        stored = api.get_user_db().save_user_tier_lists(
+            user.id,
+            dumped,
+            int(state.updatedAt or 0),
+            base_updated_at=payload.baseUpdatedAt,
+        )
+    except DraftStateConflict as conflict:
+        try:
+            current = TierListsSyncSchema.model_validate(conflict.current or {}).model_dump()
+        except Exception:  # noqa: BLE001
+            current = TierListsSyncSchema().model_dump()
+        raise HTTPException(status_code=409, detail={"code": "stale_tier_lists", "current": current}) from None
+    return TierListsSyncSchema.model_validate(stored)

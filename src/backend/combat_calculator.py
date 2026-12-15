@@ -554,7 +554,14 @@ class CombatEngine(SkillDamageMixin, RuneRecommendationMixin):
             and not (sk["slot"].startswith("Passive") and hero in STATEFUL_PASSIVE_HEROES)
         ]
 
-    def duel(self, build_a: Build, build_b: Build, *, include_summary: bool = True) -> dict:
+    def duel(
+        self,
+        build_a: Build,
+        build_b: Build,
+        *,
+        include_summary: bool = True,
+        scenario=None,
+    ) -> dict:
         stats_a, stats_b = self.build_stats(build_a), self.build_stats(build_b)
         skills_a = self.skill_damage(stats_a, stats_b, build_a)
         skills_b = self.skill_damage(stats_b, stats_a, build_b)
@@ -593,6 +600,7 @@ class CombatEngine(SkillDamageMixin, RuneRecommendationMixin):
             "has_hard_cc": bool(meta_a.get("has_hard_cc")),
             "has_mobility": bool(meta_a.get("has_mobility")),
             "dual_form": build_a.active_combo_slots is None,
+            "yan_recast_config": dict(getattr(build_a, "yan_recast_config", None) or {}),
         }
         sim_meta_b = {
             "hero": build_b.hero,
@@ -606,6 +614,7 @@ class CombatEngine(SkillDamageMixin, RuneRecommendationMixin):
             "has_hard_cc": bool(meta_b.get("has_hard_cc")),
             "has_mobility": bool(meta_b.get("has_mobility")),
             "dual_form": build_b.active_combo_slots is None,
+            "yan_recast_config": dict(getattr(build_b, "yan_recast_config", None) or {}),
         }
         sim = simulate_duel(
             (
@@ -624,6 +633,7 @@ class CombatEngine(SkillDamageMixin, RuneRecommendationMixin):
             kite_b=kite_b,
             sim_meta_a=sim_meta_a,
             sim_meta_b=sim_meta_b,
+            scenario=scenario,
         )
 
         if not include_summary:

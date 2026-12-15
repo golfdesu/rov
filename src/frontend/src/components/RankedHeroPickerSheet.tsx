@@ -139,7 +139,7 @@ function RankedHeroPickerContent({
                   }
                 }} aria-pressed={active}
                 aria-label={label} title={label}
-                className={`relative grid size-9 shrink-0 place-items-center border disabled:opacity-45 ${active ? "border-gold/80 bg-gold/10 text-gold" : isMoveTarget ? "border-gold/65 bg-gold/10 text-gold" : name ? "border-good/65" : "border-line text-muted"}`}>
+                className={`relative grid size-9 shrink-0 place-items-center border disabled:opacity-45 ${active ? "border-gold/80 bg-gold/10 text-gold" : isMoveTarget ? "border-gold/65 bg-gold/10 text-gold" : name ? "border-line-strong" : "border-line text-muted"}`}>
                 {name ? (
                   <>
                     <HeroPortrait name={name} hero={heroMap.get(name)} alt="" />

@@ -241,6 +241,34 @@ class RankedPoolSyncSchema(BaseModel):
     base_updated_at: StrictInt | None = Field(default=None, ge=0, le=MAX_EPOCH_MS)
 
 
+TierColorKey = Literal["gold", "amber", "sky", "emerald", "violet", "rose", "slate"]
+
+
+class CustomTierRowSchema(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
+    label: str = Field(default="", max_length=12)
+    color: TierColorKey = "slate"
+    heroes: list[HeroStr] = Field(default_factory=list, max_length=130)
+
+
+class CustomTierListSchema(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
+    title: str = Field(default="RoV Tier List", max_length=60)
+    subtitle: str = Field(default="", max_length=80)
+    rows: list[CustomTierRowSchema] = Field(default_factory=list, min_length=1, max_length=12)
+    updatedAt: StrictInt = Field(default=0, ge=0, le=MAX_EPOCH_MS)
+
+
+class TierListsSyncSchema(BaseModel):
+    lists: list[CustomTierListSchema] = Field(default_factory=list, max_length=30)
+    activeId: str = Field(default="", max_length=64)
+    updatedAt: StrictInt = Field(default=0, ge=0, le=MAX_EPOCH_MS)
+
+
+class TierListsSaveRequest(TierListsSyncSchema):
+    baseUpdatedAt: StrictInt | None = Field(default=None, ge=0, le=MAX_EPOCH_MS)
+
+
 class DraftStateRequest(BaseModel):
     mode: Literal["pick", "ban"] = Field(
         default="pick",

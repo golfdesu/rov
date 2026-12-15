@@ -36,7 +36,6 @@ from src.backend.db import (
     UserDatabase,
     coach_brief_quota_window,
 )
-from src.backend.draft_compare import DraftCompareError, compare_picks
 from src.backend.game_plan import CoachProviderError, build_game_plan, coach_brief_facts
 from src.backend.routes.admin import is_admin_activity
 from src.backend.routes.auth import _verify_expected_user
@@ -54,7 +53,6 @@ from src.backend.schemas import (
     RankedPredictResponse,
     _canon_hero_key,
 )
-from src.backend.schemas_draft_compare import DraftCompareRequest, DraftCompareResponse
 
 router = APIRouter()
 
@@ -198,23 +196,6 @@ async def get_coach_brief(
             await finish_task
             raise
     return CoachBriefResponse(brief=brief, cached=False, **quota.model_dump())
-
-
-@router.post("/draft/compare", response_model=DraftCompareResponse)
-def compare_draft_picks(
-    payload: DraftCompareRequest,
-    request: Request,
-    user: AuthUser | None = Depends(get_optional_user),
-):
-    """Compare two picks for the current turn: the opponent's answers to each and the reply (paid plans)."""
-    if not _game_plan_rate_limiter.check_and_record(f"compare:{api._client_ip(request)}"):
-        raise HTTPException(status_code=429, detail="Too many requests")
-    if not _is_paid(user):
-        raise HTTPException(status_code=403, detail="pro_required")
-    try:
-        return compare_picks(predictor, payload)
-    except DraftCompareError as exc:
-        raise HTTPException(status_code=422, detail=exc.code) from exc
 
 
 @router.post("/predict/ranked", response_model=RankedPredictResponse)

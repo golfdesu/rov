@@ -68,9 +68,32 @@ class CombatStatsRequest(BaseModel):
     target: CombatBuildRequest | None = Field(default=None, description="Optional target for skill damage")
 
 
+class WallSegmentSchema(BaseModel):
+    x_min: float
+    y_min: float
+    x_max: float
+    y_max: float
+    label: ShortStr = "abstract_wall"
+
+
+class CombatScenarioRequest(BaseModel):
+    terrain_type: ShortStr = "open"
+    label: ShortStr = "open_terrain"
+    pos_a: tuple[float, float] = (0.0, 0.0)
+    pos_b: tuple[float, float] = (0.0, 0.0)
+    walls: list[WallSegmentSchema] = Field(default_factory=list, max_length=32)
+    detour_waypoints: list[tuple[float, float]] = Field(default_factory=list, max_length=32)
+    attack_range_a: float | None = Field(default=None, ge=0.5, le=20.0)
+    attack_range_b: float | None = Field(default=None, ge=0.5, le=20.0)
+    normal_wall_thickness_limit: float = Field(default=2.0, ge=0.0, le=20.0)
+    thick_wall_thickness_limit: float = Field(default=3.5, ge=0.0, le=20.0)
+    dash_overrides: dict[ShortStr, dict[str, Any]] = Field(default_factory=dict, max_length=16)
+
+
 class CombatDuelRequest(BaseModel):
     a: CombatBuildRequest
     b: CombatBuildRequest
+    scenario: CombatScenarioRequest | None = None
 
 
 class CombatCatalogResponse(BaseModel):

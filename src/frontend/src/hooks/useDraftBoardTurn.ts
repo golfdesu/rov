@@ -173,16 +173,6 @@ export function useDraftBoardTurn({
   );
   const [slotEditor, setSlotEditor] = useState<DraftSlotEditor | null>(null);
   const [confirmState, setConfirmState] = useState<BoardConfirm | null>(null);
-  // Picks to compare belong to one turn: once the board moves on, the dialog is gone.
-  const [compareContext, setCompareContext] = useState<{ stepIndex: number; picks: readonly string[] } | null>(null);
-  const comparePicks = compareContext?.stepIndex === currentStepIndex && currentStep?.action === "pick" && !isCurrentGameLocked
-    ? compareContext.picks
-    : null;
-  const openCompare = useCallback(
-    (picks: readonly string[]) => setCompareContext({ stepIndex: currentStepIndex, picks }),
-    [currentStepIndex],
-  );
-  const closeCompare = useCallback(() => setCompareContext(null), []);
   const [swapCount, setSwapCount] = useState(0);
   const [swapMenuOpen, setSwapMenuOpen] = useState(false);
   const swapMenuRef = useRef<HTMLDivElement>(null);
@@ -338,8 +328,7 @@ export function useDraftBoardTurn({
   // DraftBoardModals is mounted only while one of these is open, so every dialog it renders must be listed.
   const hasOpenDialog =
     Boolean(activeSlotEditor) || globalBanModalCat !== null || isHistoryModalOpen || isNewSeriesModalOpen ||
-    isFinishGameModalOpen || isShareModalOpen || historyUpgradeOpen || isPoolsModalOpen || confirmState !== null ||
-    comparePicks !== null;
+    isFinishGameModalOpen || isShareModalOpen || historyUpgradeOpen || isPoolsModalOpen || confirmState !== null;
   useEffect(() => {
     // A failed preload is harmless: opening a dialog loads the file again.
     const timeout = window.setTimeout(() => void loadBoardModals().catch(() => {}), MODALS_PRELOAD_DELAY_MS);
@@ -598,9 +587,6 @@ export function useDraftBoardTurn({
     setSlotEditor,
     confirmState,
     setConfirmState,
-    comparePicks,
-    openCompare,
-    closeCompare,
     swapCount,
     swapMenuRef,
     laneResetKey,

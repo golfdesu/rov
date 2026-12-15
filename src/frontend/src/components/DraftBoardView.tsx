@@ -103,9 +103,6 @@ export function DraftBoardView({
     setSlotEditor,
     confirmState,
     setConfirmState,
-    comparePicks,
-    openCompare,
-    closeCompare,
     swapCount,
     swapMenuRef,
     laneResetKey,
@@ -386,10 +383,6 @@ export function DraftBoardView({
             setLateHeroMap={setLateHeroMap}
             confirmState={confirmState}
             onCancelConfirm={() => setConfirmState(null)}
-            comparePicks={comparePicks}
-            canCompare={isPaidUser || !sandboxBilling}
-            onCloseCompare={closeCompare}
-            onLockCompared={handleSelectOrLockHero}
           />
         </Suspense>
       )}
@@ -438,7 +431,6 @@ export function DraftBoardView({
         openFinishOrUpgradeModal={openFinishOrUpgradeModal}
         onToggleAssistant={onToggleAssistant}
         handleSelectOrLockHero={handleSelectOrLockHero}
-        onCompare={openCompare}
         activeAllyPool={activeAllyPool}
         activeAllyPoolHeroes={activeAllyPoolHeroes}
         effectivePoolHeroLanes={effectivePoolHeroLanes}

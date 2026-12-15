@@ -622,13 +622,15 @@ export function ScoreBar({
                       </div>
                       <button
                         type="button"
+                        aria-pressed={timer.enabled}
                         onClick={timer.onToggleEnabled}
-                        className={`min-h-7 border px-3 py-1 font-mono text-[11px] font-bold transition-colors ${
+                        className={`inline-flex min-h-7 items-center gap-1.5 border border-line-strong px-3 py-1 font-mono text-[11px] font-bold transition-colors ${
                           timer.enabled
-                            ? "border-good/60 bg-good/15 text-good"
-                            : "border-line-strong bg-panel text-muted hover:text-ink"
+                            ? "bg-panel-2 text-ink"
+                            : "bg-panel text-muted hover:text-ink"
                         }`}
                       >
+                        <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full bg-good ${timer.enabled ? "" : "invisible"}`} />
                         <StableButtonLabel message={timer.enabled ? "เปิดอยู่" : "ปิดอยู่"} alternatives={["เปิดอยู่", "ปิดอยู่"]} />
                       </button>
                     </div>

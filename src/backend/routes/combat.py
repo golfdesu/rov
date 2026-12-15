@@ -68,7 +68,8 @@ def combat_stats(request: CombatStatsRequest, _guard: None = Depends(require_dev
 @router.post("/combat/duel", response_model=CombatDuelResponse)
 def combat_duel(request: CombatDuelRequest, _guard: None = Depends(require_development)):
     try:
-        return get_engine().duel(Build(**request.a.model_dump()), Build(**request.b.model_dump()))
+        scenario = request.scenario.model_dump() if request.scenario is not None else None
+        return get_engine().duel(Build(**request.a.model_dump()), Build(**request.b.model_dump()), scenario=scenario)
     except (ValueError, KeyError, IndexError, ZeroDivisionError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

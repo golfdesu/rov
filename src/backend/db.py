@@ -492,6 +492,12 @@ class UserDatabase(
                         updated_at INTEGER NOT NULL
                     );
 
+                    CREATE TABLE IF NOT EXISTS user_tier_lists (
+                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                        payload_json TEXT NOT NULL,
+                        updated_at INTEGER NOT NULL
+                    );
+
                     CREATE TABLE IF NOT EXISTS user_ranked_pools (
                         user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
                         position TEXT NOT NULL DEFAULT 'DS_Lane',
@@ -841,6 +847,7 @@ class UserDatabase(
                       AND NOT EXISTS (SELECT 1 FROM user_draft_states d WHERE d.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM user_combat_builds c WHERE c.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM user_practice_histories p WHERE p.user_id = u.id)
+                      AND NOT EXISTS (SELECT 1 FROM user_tier_lists tl WHERE tl.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM billing_orders o WHERE o.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM billing_passes bp WHERE bp.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM promo_claims pc WHERE pc.user_id = u.id)

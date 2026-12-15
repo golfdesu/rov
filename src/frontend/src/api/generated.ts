@@ -758,26 +758,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/draft/compare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Compare Draft Picks
-         * @description Compare two picks for the current turn: the opponent's answers to each and the reply (paid plans).
-         */
-        post: operations["compare_draft_picks_draft_compare_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/draft/game-plan": {
         parameters: {
             query?: never;
@@ -1163,6 +1143,24 @@ export interface paths {
          * @description Record at most one daily visit per browser client_id for returning-user retention analytics.
          */
         post: operations["record_daily_visit_telemetry_visit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tier-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tier Lists */
+        get: operations["get_tier_lists_tier_lists_get"];
+        /** Save Tier Lists */
+        put: operations["save_tier_lists_tier_lists_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1926,6 +1924,7 @@ export interface components {
         CombatDuelRequest: {
             a: components["schemas"]["CombatBuildRequest"];
             b: components["schemas"]["CombatBuildRequest"];
+            scenario?: components["schemas"]["CombatScenarioRequest"] | null;
         };
         /** CombatDuelResponse */
         CombatDuelResponse: {
@@ -1974,6 +1973,68 @@ export interface components {
             trade_verdict: string;
         } & {
             [key: string]: unknown;
+        };
+        /** CombatScenarioRequest */
+        CombatScenarioRequest: {
+            /** Attack Range A */
+            attack_range_a?: number | null;
+            /** Attack Range B */
+            attack_range_b?: number | null;
+            /** Dash Overrides */
+            dash_overrides?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Detour Waypoints */
+            detour_waypoints?: [
+                number,
+                number
+            ][];
+            /**
+             * Label
+             * @default open_terrain
+             */
+            label: string;
+            /**
+             * Normal Wall Thickness Limit
+             * @default 2
+             */
+            normal_wall_thickness_limit: number;
+            /**
+             * Pos A
+             * @default [
+             *       0,
+             *       0
+             *     ]
+             */
+            pos_a: [
+                number,
+                number
+            ];
+            /**
+             * Pos B
+             * @default [
+             *       0,
+             *       0
+             *     ]
+             */
+            pos_b: [
+                number,
+                number
+            ];
+            /**
+             * Terrain Type
+             * @default open
+             */
+            terrain_type: string;
+            /**
+             * Thick Wall Thickness Limit
+             * @default 3.5
+             */
+            thick_wall_thickness_limit: number;
+            /** Walls */
+            walls?: components["schemas"]["WallSegmentSchema"][];
         };
         /** CombatStatsRequest */
         CombatStatsRequest: {
@@ -2026,6 +2087,46 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** CustomTierListSchema */
+        CustomTierListSchema: {
+            /** Id */
+            id: string;
+            /** Rows */
+            rows?: components["schemas"]["CustomTierRowSchema"][];
+            /**
+             * Subtitle
+             * @default
+             */
+            subtitle: string;
+            /**
+             * Title
+             * @default RoV Tier List
+             */
+            title: string;
+            /**
+             * Updatedat
+             * @default 0
+             */
+            updatedAt: number;
+        };
+        /** CustomTierRowSchema */
+        CustomTierRowSchema: {
+            /**
+             * Color
+             * @default slate
+             * @enum {string}
+             */
+            color: "gold" | "amber" | "sky" | "emerald" | "violet" | "rose" | "slate";
+            /** Heroes */
+            heroes?: string[];
+            /** Id */
+            id: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+        };
         /** DailyVisitRequest */
         DailyVisitRequest: {
             /** Client Id */
@@ -2070,274 +2171,6 @@ export interface components {
              * @enum {string}
              */
             status: "ready" | "pass_required" | "number_taken";
-        };
-        /** DraftCompareBranch */
-        DraftCompareBranch: {
-            /**
-             * Countered By
-             * @description Opponent's simulated picks that counter the candidate
-             */
-            countered_by: string[];
-            /** Hero Name */
-            hero_name: string;
-            /**
-             * Lane
-             * @description Lane the candidate fills; null when its lanes are already taken
-             */
-            lane: ("DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam") | null;
-            /** @description The most likely response */
-            likely: components["schemas"]["DraftCompareLine"];
-            /**
-             * Open Lanes
-             * @description Lanes still open after the candidate is locked
-             */
-            open_lanes: ("DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam")[];
-            /**
-             * Other Candidate
-             * @description The other candidate in this branch: picked by the acting team, taken in the likely response, taken in the worst response, or left alone
-             * @enum {string}
-             */
-            other_candidate: "kept" | "taken" | "at_risk" | "open";
-            pool_left?: components["schemas"]["DraftComparePoolLeft"] | null;
-            /** @description The worst response searched; null when the likely one is the worst or no response is left */
-            threat: components["schemas"]["DraftCompareLine"] | null;
-        };
-        /** DraftCompareLine */
-        DraftCompareLine: {
-            /** Steps */
-            steps: components["schemas"]["DraftCompareStep"][];
-            /**
-             * Win Rate Pct
-             * @description Acting team's win estimate after the opponent's response
-             */
-            win_rate_pct: number;
-        };
-        /**
-         * DraftComparePoolLeft
-         * @description Hero Pool of the candidate's lane that the acting team can still use in the next game of the series.
-         */
-        DraftComparePoolLeft: {
-            /** Count */
-            count: number;
-            /**
-             * Heroes
-             * @description First heroes of that list, in Hero Pool order
-             */
-            heroes: string[];
-        };
-        /**
-         * DraftCompareRequest
-         * @description The board as sent to /predict, plus the two picks to compare.
-         */
-        DraftCompareRequest: {
-            /**
-             * Ally Bans
-             * @description Heroes already banned by the acting team (0 to 4 heroes)
-             */
-            ally_bans?: string[];
-            /**
-             * Ally Pick Lanes
-             * @description Optional manual lane overrides for acting team's picked heroes
-             */
-            ally_pick_lanes?: {
-                [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
-            };
-            /**
-             * Ally Picks
-             * @description Heroes already picked by the acting team (0 to 4 heroes if mode='pick', up to 5 if mode='ban')
-             */
-            ally_picks?: string[];
-            /**
-             * Ally Pool
-             * @description Optional acting team's Hero Pool for pick prioritization or strict pool filtering
-             */
-            ally_pool?: string[];
-            /**
-             * Ally Pool Lanes
-             * @description Optional acting team's 5-lane Hero Pool mapping so flex picks match the team's assigned lanes
-             */
-            ally_pool_lanes?: {
-                [key: string]: string[];
-            };
-            /**
-             * Blue Global Bans
-             * @description Heroes unavailable specifically for Blue team due to being used in previous games
-             */
-            blue_global_bans?: string[];
-            /**
-             * Candidate A
-             * @description First candidate pick of the acting team
-             */
-            candidate_a: string;
-            /**
-             * Candidate B
-             * @description Second candidate pick of the acting team
-             */
-            candidate_b: string;
-            /**
-             * Enemy Bans
-             * @description Heroes already banned by the opposing team (0 to 4 heroes)
-             */
-            enemy_bans?: string[];
-            /**
-             * Enemy Pick Lanes
-             * @description Optional manual lane overrides for opposing team's picked heroes
-             */
-            enemy_pick_lanes?: {
-                [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
-            };
-            /**
-             * Enemy Picks
-             * @description Heroes already picked by the opposing team (0 to 5 heroes)
-             */
-            enemy_picks?: string[];
-            /**
-             * Enemy Pool
-             * @description Optional opponent's Hero Pool for target-ban prioritization
-             */
-            enemy_pool?: string[];
-            /**
-             * Enemy Pool Lanes
-             * @description Optional opponent's 5-lane Hero Pool mapping; only used for the lanes shown on their picks
-             */
-            enemy_pool_lanes?: {
-                [key: string]: string[];
-            };
-            /**
-             * Global Bans
-             * @description Heroes unavailable due to Global Ban Pick rule from previous games in the series
-             */
-            global_bans?: string[];
-            /**
-             * League
-             * @description Target regional pro league meta conditioning: 'RPL' (TH), 'AOG' (VN), 'GCS' (TW), 'INTL'/'APL'/'AIC' (international), or 'GLOBAL' (performance-adjusted global blend)
-             * @default GLOBAL
-             * @enum {string}
-             */
-            league: "RPL" | "AOG" | "GCS" | "INTL" | "APL" | "AIC" | "GLOBAL";
-            /**
-             * Lookahead Depth
-             * @description Minimax search depth (lookahead turns)
-             * @default 2
-             */
-            lookahead_depth: number;
-            /**
-             * Mode
-             * @description Only pick turns can be compared
-             * @default pick
-             * @constant
-             */
-            mode: "pick";
-            /**
-             * Opponent Override Picks
-             * @description The opponent's next picks, in order, in place of the predicted ones
-             */
-            opponent_override_picks?: string[];
-            /**
-             * Phase
-             * @description Draft phase: 1 (first ban/pick phase) or 2 (second ban/pick phase)
-             * @default 1
-             */
-            phase: number;
-            /**
-             * Pool Mode
-             * @description Hero Pool influence mode: 'off' (pure meta), 'low' (mixture prior boost), 'high' (strict pool filter in pick/ban modes)
-             */
-            pool_mode?: ("off" | "low" | "high") | null;
-            /**
-             * Pool Only
-             * @description When true with available ally_pool (pick) or enemy_pool (ban) heroes, restrict recommendations strictly to that pool
-             * @default false
-             */
-            pool_only: boolean;
-            /**
-             * Red Global Bans
-             * @description Heroes unavailable specifically for Red team due to being used in previous games
-             */
-            red_global_bans?: string[];
-            /**
-             * Series Winning Heroes
-             * @description Heroes that won previous games in the current series and remain available for steal-pick or target-ban adaptation
-             */
-            series_winning_heroes?: string[];
-            /**
-             * Side
-             * @description Acting team side: 'blue' or 'red'
-             * @default blue
-             * @enum {string}
-             */
-            side: "blue" | "red";
-            /**
-             * Top K
-             * @description Number of top hero recommendations to return
-             * @default 5
-             */
-            top_k: number;
-            /**
-             * Use Lookahead
-             * @description Whether to execute multi-step Minimax lookahead search using Value Head
-             * @default false
-             */
-            use_lookahead: boolean;
-        };
-        /** DraftCompareResponse */
-        DraftCompareResponse: {
-            candidate_a: components["schemas"]["DraftCompareBranch"];
-            candidate_b: components["schemas"]["DraftCompareBranch"];
-            /**
-             * Likely Delta Pct
-             * @description A minus B after the likely responses
-             */
-            likely_delta_pct: number;
-            /**
-             * Opponent Slots
-             * @description How many opponent picks the request may override
-             */
-            opponent_slots: number;
-            /**
-             * Side
-             * @enum {string}
-             */
-            side: "blue" | "red";
-            /**
-             * Threat Delta Pct
-             * @description A minus B after the worst responses
-             */
-            threat_delta_pct: number;
-            /**
-             * Verdict
-             * @enum {string}
-             */
-            verdict: "a" | "b" | "even";
-        };
-        /**
-         * DraftCompareStep
-         * @description One simulated action after the candidate is locked.
-         */
-        DraftCompareStep: {
-            /** Hero Name */
-            hero_name: string;
-            /**
-             * Lane
-             * @description Lane of a pick; null for bans and lane clashes
-             */
-            lane?: ("DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam") | null;
-            /**
-             * Role
-             * @description partner: acting team's pick before the opponent's turn; response: the opponent's next pick turn; ban: predicted ban; follow_up: later opponent pick before the reply; reply: acting team's next pick turn
-             * @enum {string}
-             */
-            role: "partner" | "response" | "ban" | "follow_up" | "reply";
-            /**
-             * Side
-             * @enum {string}
-             */
-            side: "blue" | "red";
-            /**
-             * Step Idx
-             * @description Index in the 18-step tournament order
-             */
-            step_idx: number;
         };
         /** DraftHistoryItemSchema */
         DraftHistoryItemSchema: {
@@ -3829,6 +3662,38 @@ export interface components {
             /** Recorded */
             recorded: boolean;
         };
+        /** TierListsSaveRequest */
+        TierListsSaveRequest: {
+            /**
+             * Activeid
+             * @default
+             */
+            activeId: string;
+            /** Baseupdatedat */
+            baseUpdatedAt?: number | null;
+            /** Lists */
+            lists?: components["schemas"]["CustomTierListSchema"][];
+            /**
+             * Updatedat
+             * @default 0
+             */
+            updatedAt: number;
+        };
+        /** TierListsSyncSchema */
+        TierListsSyncSchema: {
+            /**
+             * Activeid
+             * @default
+             */
+            activeId: string;
+            /** Lists */
+            lists?: components["schemas"]["CustomTierListSchema"][];
+            /**
+             * Updatedat
+             * @default 0
+             */
+            updatedAt: number;
+        };
         /** TournamentRefSchema */
         TournamentRefSchema: {
             /** Id */
@@ -3848,6 +3713,22 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** WallSegmentSchema */
+        WallSegmentSchema: {
+            /**
+             * Label
+             * @default abstract_wall
+             */
+            label: string;
+            /** X Max */
+            x_max: number;
+            /** X Min */
+            x_min: number;
+            /** Y Max */
+            y_max: number;
+            /** Y Min */
+            y_min: number;
         };
     };
     responses: never;
@@ -5449,41 +5330,6 @@ export interface operations {
             };
         };
     };
-    compare_draft_picks_draft_compare_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                rov_session?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DraftCompareRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DraftCompareResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_draft_game_plan_draft_game_plan_post: {
         parameters: {
             query?: never;
@@ -6343,6 +6189,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyVisitResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tier_lists_tier_lists_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Expected-User"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TierListsSyncSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_tier_lists_tier_lists_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Expected-User"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TierListsSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TierListsSyncSchema"];
                 };
             };
             /** @description Validation Error */

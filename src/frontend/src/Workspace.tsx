@@ -398,7 +398,14 @@ export function Workspace({
             scope={scope}
           />
         ) : tab === "tier" ? (
-          <TierListView heroes={draft.heroes} heroMap={draft.heroMap} isLoading={draft.isHeroesLoading} unavailable={draft.heroesFallback} />
+          <TierListView
+            heroes={draft.heroes}
+            heroMap={draft.heroMap}
+            isLoading={draft.isHeroesLoading}
+            unavailable={draft.heroesFallback}
+            authUser={authUser}
+            onOpenPlans={() => selectTab("plans")}
+          />
         ) : tab === "rank" && RankAssistantView ? (
           <RankAssistantView
             key={scope}

@@ -1,6 +1,6 @@
 import { useLanguage } from "../i18n/language";
 import { StableButtonLabel } from "./StableButtonLabel";
-import { ArrowLeftRight, Check, Flame, Link2, Loader2, Shield, Sparkles, Swords, Trophy, Zap } from "lucide-react";
+import { Flame, Link2, Loader2, Shield, Sparkles, Swords, Trophy, Zap } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey } from "../types/draft";
 import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, missingLaneKeys } from "../utils/draft";
@@ -31,8 +31,6 @@ interface AiPanelProps {
   allowLock?: boolean;
   /** `filteredLane` is set when the card was picked under a lane filter. */
   onLockHero: (name: string, filteredLane?: LaneKey) => void;
-  /** Opens the two-pick comparison with two chosen cards, or the top two. Left out where it is not offered. */
-  onCompare?: (heroNames: readonly string[]) => void;
   variant?: "full" | "ribbon";
   allyPoolName?: string;
   allyPoolHeroes?: Set<string>;
@@ -74,7 +72,6 @@ export const AiPanel = memo(function AiPanel({
   winHistory,
   allowLock = true,
   onLockHero,
-  onCompare,
   variant = "full",
   allyPoolName,
   allyPoolHeroes,
@@ -90,12 +87,6 @@ export const AiPanel = memo(function AiPanel({
   });
   const selectedLane = laneFilterState.step === currentStep?.step ? laneFilterState.lane : "ALL";
   const filteredLane = selectedLane === "ALL" ? undefined : selectedLane;
-  // The first card chosen to compare. It survives a lane filter, so the second can come from another lane.
-  const [compareChoice, setCompareChoice] = useState<{ step: number | undefined; hero: string } | null>(null);
-  const compareFirst =
-    compareChoice?.step === currentStep?.step && recommendations.some((r) => r.hero_name === compareChoice?.hero)
-      ? compareChoice?.hero
-      : undefined;
   const toggleLane = (key: LaneFilter) => {
     setLaneFilterState((prev) => {
       const current = prev.step === currentStep?.step ? prev.lane : "ALL";
@@ -195,30 +186,6 @@ export const AiPanel = memo(function AiPanel({
     );
   }
 
-  // A lane filter may leave one card, so the overall list fills the second place.
-  const comparePicks = [...new Set([...(compareFirst ? [compareFirst] : []), ...shown.map(({ rec }) => rec.hero_name), ...recommendations.map((r) => r.hero_name)])].slice(0, 2);
-  const startCompare = (picks: readonly string[]) => {
-    setCompareChoice(null);
-    onCompare?.(picks);
-  };
-  const toggleCompare = (heroName: string) => {
-    if (compareFirst === heroName) setCompareChoice(null);
-    else if (compareFirst) startCompare([compareFirst, heroName]);
-    else setCompareChoice({ step: currentStep.step, hero: heroName });
-  };
-  const canCompareCards = Boolean(onCompare) && !isBan && comparePicks.length === 2;
-  const compareButton = canCompareCards ? (
-    <button
-      type="button"
-      disabled={!allowLock || isLoading}
-      onClick={() => startCompare(comparePicks)}
-      className="inline-flex h-7 shrink-0 items-center gap-1 border border-gold/50 bg-gold/10 px-1.5 font-display text-[11px] font-bold whitespace-nowrap text-gold transition-colors enabled:hover:bg-gold/20 disabled:cursor-not-allowed disabled:opacity-60"
-    >
-      <ArrowLeftRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-      <StableButtonLabel message="เทียบ 2 ตัว" />
-    </button>
-  ) : null;
-
   if (variant === "ribbon") {
     return (
       <section className="flex shrink-0 items-center gap-1.5 border border-line bg-panel px-2 py-1">
@@ -246,6 +213,7 @@ export const AiPanel = memo(function AiPanel({
               {shown.map(({ rec, lane, fillsLane }, idx) => {
                 const hero = heroMap.get(rec.hero_name);
                 const win = rec.lookahead_win_rate_pct ?? rec.predicted_win_rate_pct;
+                const laneHint = fillsLane ? t("เติมเลนที่ยังขาด: {0}", LANE_SHORT[lane]?.th ?? lane) : undefined;
                 return (
                   <button
                     type="button"
@@ -253,6 +221,7 @@ export const AiPanel = memo(function AiPanel({
                     disabled={!allowLock}
                     onClick={() => onLockHero(rec.hero_name, filteredLane)}
                     title={`#${rec.rank} ${displayName(rec.hero_name)} (${LANE_SHORT[lane]?.en ?? lane} · ${win.toFixed(1)}%)`}
+                    aria-description={laneHint}
                     className={`flex h-7 shrink-0 items-center gap-1 border px-1.5 transition-colors disabled:cursor-not-allowed ${
                       idx === 0
                         ? "border-gold/70 bg-gold/10 enabled:hover:bg-gold/20"
@@ -260,11 +229,15 @@ export const AiPanel = memo(function AiPanel({
                     }`}
                   >
                     <span
-                      className={`font-mono text-[9px] font-bold ${idx === 0 ? "text-gold" : "text-muted"}`}
+                      data-recommendation-rank={rec.rank}
+                      className="px-0.5 font-mono text-[9px] font-bold text-muted recommendation-rank-badge"
                     >
                       #{rec.rank}
                     </span>
-                    <div className="h-4.5 w-4.5 shrink-0 overflow-hidden border border-line">
+                    <div
+                      data-recommendation-frame={rec.rank}
+                      className="h-4.5 w-4.5 shrink-0 overflow-hidden border border-line clip-chamfer-sm recommendation-rank-frame"
+                    >
                       <HeroPortrait name={rec.hero_name} hero={hero} />
                     </div>
                     <span className="max-w-[68px] truncate font-display text-[10.5px] font-bold text-ink">
@@ -283,9 +256,16 @@ export const AiPanel = memo(function AiPanel({
                         {enemyPoolName ? enemyPoolName : "TARGET"}
                       </span>
                     )}
+                    {laneHint && (
+                      <span
+                        aria-hidden="true"
+                        className="size-1.5 shrink-0 rounded-full bg-lane-missing"
+                        title={laneHint}
+                      />
+                    )}
                     <span
                       className={`font-mono text-[9px] font-semibold tabular-nums ${
-                        fillsLane || win >= 50 ? "text-good" : "text-muted"
+                        win >= 50 ? "text-good" : "text-muted"
                       }`}
                     >
                       {win.toFixed(0)}% WR
@@ -308,7 +288,6 @@ export const AiPanel = memo(function AiPanel({
             </>
           )}
         </div>
-        {compareButton}
       </section>
     );
   }
@@ -327,7 +306,6 @@ export const AiPanel = memo(function AiPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          {compareButton}
           {/* Interactive Lane Filter Tabs */}
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-1" role="group" aria-label={t("กรองตำแหน่งที่แนะนำ")}>
             {LANE_FILTER_TABS.map((tab) => {
@@ -346,12 +324,8 @@ export const AiPanel = memo(function AiPanel({
                   }
                   className={`border h-8 sm:h-7 px-2.5 sm:px-1.5 font-mono text-xs sm:text-[10px] font-bold transition-colors touch-manipulation inline-flex items-center justify-center gap-1 shrink-0 ${
                     active
-                      ? isMissing
-                        ? "border-good bg-good text-bg"
-                        : "border-ink bg-ink text-bg"
-                      : isMissing
-                        ? "border-good/60 bg-good/10 text-good hover:bg-good/20"
-                        : "border-line bg-bg text-muted hover:border-line-strong hover:text-ink"
+                      ? "border-ink bg-ink text-bg"
+                      : "border-line bg-bg text-muted hover:border-line-strong hover:text-ink"
                   }`}
                 >
                   {tab.key !== "ALL" && <LaneIcon lane={tab.key} className="h-3.5 w-3.5 sm:h-3 sm:w-3" />}
@@ -359,7 +333,7 @@ export const AiPanel = memo(function AiPanel({
                     <StableButtonLabel message={tab.label} />
                   </span>
                   {isMissing && (
-                    <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${active ? "bg-bg" : "bg-good"}`} />
+                    <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${active ? "bg-violet-800" : "bg-lane-missing"}`} />
                   )}
                 </button>
               );
@@ -460,23 +434,21 @@ export const AiPanel = memo(function AiPanel({
                 type="button"
                 disabled={!allowLock}
                 onClick={() => onLockHero(rec.hero_name, filteredLane)}
-                className={`group flex h-full w-full min-w-0 items-center gap-2.5 overflow-hidden px-3 py-2 text-left transition-colors enabled:hover:bg-panel-2 disabled:cursor-not-allowed sm:px-3.5 sm:py-2.5 lg:flex-col lg:items-stretch lg:justify-between lg:gap-1 lg:p-1.5 xl:gap-1.5 xl:p-2.5 ${
+                className={`group flex h-full w-full min-w-0 items-center gap-2.5 overflow-hidden px-3 py-2 text-left clip-chamfer-sm transition-colors enabled:hover:bg-panel-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed sm:px-3.5 sm:py-2.5 lg:flex-col lg:items-stretch lg:justify-between lg:gap-1 lg:p-1.5 xl:gap-1.5 xl:p-2.5 ${
                   idx === 0 ? "bg-gold/[0.04]" : ""
-                } ${canCompareCards ? "md:pr-14 lg:pr-1.5 xl:pr-2.5" : ""}`}
+                }`}
               >
                 {/* 1. Desktop Layout (lg+): Vertical Stack, Full-Width Trigger Badge & Probability Bar */}
                 <div className="hidden w-full min-w-0 flex-col items-center gap-1 lg:flex xl:gap-1.5">
                   {/* Portrait + Rank */}
                   <div
-                    className={`relative h-9 w-9 shrink-0 overflow-hidden border xl:h-13 xl:w-13 ${
-                      idx === 0 ? "border-gold/70 ring-1 ring-gold/40" : "border-line"
-                    }`}
+                    data-recommendation-frame={rec.rank}
+                    className="relative h-9 w-9 shrink-0 overflow-hidden border border-line clip-chamfer-sm recommendation-rank-frame xl:h-13 xl:w-13"
                   >
                     <HeroPortrait name={rec.hero_name} hero={hero} />
                     <span
-                      className={`absolute top-0 left-0 px-1.5 font-mono text-[9px] font-bold ${
-                        idx === 0 ? "bg-gold text-bg" : "bg-bg/85 text-ink"
-                      }`}
+                      data-recommendation-rank={rec.rank}
+                      className="absolute top-0.5 left-1 bg-bg px-1 font-mono text-[9px] font-bold text-ink recommendation-rank-badge"
                     >
                       #{rec.rank}
                     </span>
@@ -489,7 +461,7 @@ export const AiPanel = memo(function AiPanel({
                     </span>
                     <span
                       className={`shrink-0 font-mono text-[9px] font-bold ${
-                        fillsLane ? "border border-good/50 bg-good/10 px-1 text-good" : "text-muted"
+                        fillsLane ? "border border-lane-missing/45 bg-lane-missing/10 px-1 text-lane-missing" : "text-muted"
                       }`}
                       title={fillsLane ? t("เติมเลนที่ยังขาด: {0}", LANE_SHORT[lane]?.th ?? lane) : undefined}
                     >
@@ -539,13 +511,15 @@ export const AiPanel = memo(function AiPanel({
                 {/* 2. Mobile & Tablet Layout (<lg): Horizontal Row */}
                 <div className="flex w-full min-w-0 items-center gap-2.5 lg:hidden">
                   <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
-                    <span className={`w-3.5 shrink-0 font-mono text-xs font-bold sm:w-4 sm:text-sm ${idx === 0 ? "text-gold" : "text-dim"}`}>
+                    <span
+                      data-recommendation-rank={rec.rank}
+                      className="inline-grid min-h-4 w-3.5 shrink-0 place-items-center font-mono text-xs font-bold text-dim recommendation-rank-badge sm:w-4 sm:text-sm"
+                    >
                       {rec.rank}
                     </span>
                     <div
-                      className={`relative h-10 w-10 shrink-0 overflow-hidden border sm:h-11 sm:w-11 ${
-                        idx === 0 ? "border-gold/70 ring-1 ring-gold/40" : "border-line"
-                      }`}
+                      data-recommendation-frame={rec.rank}
+                      className="relative h-10 w-10 shrink-0 overflow-hidden border border-line clip-chamfer-sm recommendation-rank-frame sm:h-11 sm:w-11"
                     >
                       <HeroPortrait name={rec.hero_name} hero={hero} />
                     </div>
@@ -570,7 +544,7 @@ export const AiPanel = memo(function AiPanel({
                         )}
                         <span
                           className={`inline-flex shrink-0 items-center gap-1 font-mono text-[9.5px] font-bold sm:text-[10px] ${
-                            fillsLane ? "border border-good/50 bg-good/10 p-0.5 text-good sm:px-1 sm:py-0" : "text-muted"
+                            fillsLane ? "border border-lane-missing/45 bg-lane-missing/10 p-0.5 text-lane-missing sm:px-1 sm:py-0" : "text-muted"
                           }`}
                           title={fillsLane ? t("เติมเลนที่ยังขาด: {0}", LANE_SHORT[lane]?.th ?? lane) : LANE_SHORT[lane]?.th ?? lane}
                           aria-label={LANE_SHORT[lane]?.th ?? lane}
@@ -613,30 +587,6 @@ export const AiPanel = memo(function AiPanel({
                   </div>
                 </div>
               </button>
-              {/* On phones the header button opens the comparison and the picks are changed there. */}
-              {canCompareCards && (
-                <button
-                  type="button"
-                  disabled={!allowLock || isLoading}
-                  aria-pressed={compareFirst === rec.hero_name}
-                  aria-label={t("เทียบ {0}", displayName(rec.hero_name))}
-                  title={compareFirst && compareFirst !== rec.hero_name
-                    ? t("เทียบกับ {0}", displayName(compareFirst))
-                    : t("เทียบ {0}", displayName(rec.hero_name))}
-                  onClick={() => toggleCompare(rec.hero_name)}
-                  className={`absolute top-1/2 right-3 hidden size-8 -translate-y-1/2 place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-60 md:grid lg:top-1 lg:right-1 lg:size-6 lg:translate-y-0 ${
-                    compareFirst === rec.hero_name
-                      ? "border-gold bg-gold text-bg"
-                      : compareFirst
-                        ? "border-gold/70 bg-gold/15 text-gold enabled:hover:bg-gold/30"
-                        : "border-line bg-bg text-muted enabled:hover:border-gold/60 enabled:hover:text-gold"
-                  }`}
-                >
-                  {compareFirst === rec.hero_name
-                    ? <Check className="size-3.5" aria-hidden="true" />
-                    : <ArrowLeftRight className="size-3.5" aria-hidden="true" />}
-                </button>
-              )}
             </li>
           );
         })}

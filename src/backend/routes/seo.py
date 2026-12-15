@@ -56,10 +56,10 @@ def _data() -> SeoData:
         return _build_data()
 
 
-@lru_cache(maxsize=1)
-def _css_href() -> str:
-    css = _read_public_text_asset("seo.css") or ""
-    return f"/seo.css?v={hashlib.sha256(css.encode()).hexdigest()[:8]}"
+@lru_cache(maxsize=2)
+def _asset_href(name: str) -> str:
+    content = _read_public_text_asset(name) or ""
+    return f"/{name}?v={hashlib.sha256(content.encode()).hexdigest()[:8]}"
 
 
 def _shell() -> str:
@@ -68,13 +68,13 @@ def _shell() -> str:
 
 @lru_cache(maxsize=2)
 def _tier_page(shell: str) -> bytes:
-    return render_tier_list(shell, _data(), _css_href())
+    return render_tier_list(shell, _data(), _asset_href("seo.css"), _asset_href("seo-tier-startup.js"))
 
 
 @lru_cache(maxsize=256)
 def _counter_page(shell: str, slug: str) -> bytes:
     data = _data()
-    return render_counter(shell, data, data.by_slug[slug], _css_href())
+    return render_counter(shell, data, data.by_slug[slug], _asset_href("seo.css"))
 
 
 @router.api_route("/tier", methods=["GET", "HEAD"], include_in_schema=False)
@@ -102,7 +102,9 @@ def counter_page(slug: str):
         names = []
     hero = data.by_slug.get(hero_slug(names[0])) if names else None
     if hero is None:
-        return Response(render_not_found(_shell(), _css_href()), status_code=404, media_type=_HTML, headers=_PAGE_CACHE)
+        return Response(
+            render_not_found(_shell(), _asset_href("seo.css")), status_code=404, media_type=_HTML, headers=_PAGE_CACHE
+        )
     return RedirectResponse(counter_path(hero), status_code=301, headers=_CACHE)
 
 

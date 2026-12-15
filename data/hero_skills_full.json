@@ -1746,8 +1746,8 @@
           "target_hp_pct": 8.0
         },
         "icon_url": "/skills/Baldum/1_wildcharge.png",
-        "desc_th": "Baldum พุ่งไปด้านหน้า สร้างความเสียหายกายภาพ 175 (+50%AD) (+30%โบนัสเกราะ) พร้อมกับงัดฮีโร่ศัตรูคนแรกที่โดนให้ลอยข้ามไปด้านหลังของเขา สร้างความเสียหายกายภาพเพิ่มอีก 8% ของ HP สูงสุด และลดความเร็วเคลื่อนที่ลง 90% เป็นเวลา 1 วิ",
-        "description": "Dashes dealing 175-425 (+50% AD + 30% bonus armor) and flips first enemy hero hit over shoulder, dealing +8% max HP damage and 90% slow."
+        "desc_th": "Baldum พุ่งไปด้านหน้า สร้างความเสียหายกายภาพ 175 (+50%AD) (+30%โบนัสเกราะ) พร้อมกับงัดฮีโร่ศัตรูคนแรกที่โดนให้ลอยข้ามไปด้านหลังของเขา สร้างความเสียหายกายภาพเพิ่มอีก 8% ของ HP สูงสุด และลดความเร็วเคลื่อนที่ลง 90% เป็นเวลา 1 วิ สกิลนี้โจมตีศัตรูผ่านกำแพงได้",
+        "description": "Dashes dealing 175-425 (+50% AD + 30% bonus armor) and flips first enemy hero hit over shoulder, dealing +8% max HP damage and 90% slow. The charge can hit enemies through walls."
       },
       {
         "slot": "Skill 2",
@@ -1771,20 +1771,20 @@
           40
         ],
         "base_damage": [
-          50,
           60,
-          70,
-          80,
-          90,
-          100
+          72,
+          84,
+          96,
+          108,
+          120
         ],
         "scaling": {
-          "ad_pct": 40.0,
+          "ad_pct": 45.0,
           "bonus_armor_pct": 15.0
         },
         "icon_url": "/skills/Baldum/2_wildstomp.png",
-        "desc_th": "Baldum สร้างความเสียหายเวท 50(+40%AD)(+15%โบนัสเกราะ) หน่วยแก่ศัตรูใกล้เคียง 6 ครั้ง พร้อมกับลดความเร็วเคลื่อนที่ลง 30% เป็นเวลา 2 วิ ทุกครั้งที่โจมตีโดนศัตรู Baldum จะได้รับเอฟเฟกต์ป้องกันความเสียหาย 4% เป็นเวลา 2 วิ (สูงสุด 5 ครั้ง) (เปิดใช้งานจะได้รับ 2 ครั้ง)",
-        "description": "Deals 50-100 (+40% AD + 15% bonus armor) magic damage 6 times and slows 30%. Grants 4% damage reduction per hit up to 5 stacks.",
+        "desc_th": "Baldum สร้างความเสียหายเวท 60(+45%AD)(+15%โบนัสเกราะ) หน่วยแก่ศัตรูใกล้เคียง 6 ครั้ง พร้อมกับลดความเร็วเคลื่อนที่ลง 30% เป็นเวลา 2 วิ ทุกครั้งที่โจมตีโดนศัตรู Baldum จะได้รับเอฟเฟกต์ป้องกันความเสียหาย 4% เป็นเวลา 2 วิ (สูงสุด 5 ครั้ง) (เปิดใช้งานจะได้รับ 2 ครั้ง)",
+        "description": "Deals 60-120 (+45% AD + 15% bonus armor) magic damage 6 times and slows 30%. Grants 4% damage reduction per hit up to 5 stacks.",
         "hits": 6
       },
       {
@@ -2731,10 +2731,18 @@
         ],
         "scaling": {
           "ad_pct": 60.0,
-          "enhanced_magic_ad_pct": 30.0
+          "enhanced_magic_base": [
+            15,
+            18,
+            21,
+            24,
+            27,
+            30
+          ],
+          "enhanced_magic_ad_pct": 15.0
         },
-        "desc_th": "Butterfly ฟาดคลื่นดาบไปยังทิศทางที่กำหนด สร้างความเสียหายกายภาพ 200(+60%AD) หน่วยแก่ศัตรู (ศัตรูแรกจะได้รับโบนัสความเสียหายคริติคอลจากพลังเวท 50% และถูกลดความเร็วลง 50% เป็นเวลา 1.5 วิ) หลังจากใช้สกิล จะได้รับความเร็วโจมตีเพิ่มขึ้น 30% (สะสมสูงสุด 2 ครั้ง นาน 4 วินาที) พร้อมกับทำการโจมตีต่อเนื่อง 3 ครั้ง ซึ่งจะสร้างความเสียหายกายภาพ 100%AD หน่วยและความเสียหายเวท 20(+30%AD) หน่วย (การโจมตีทั้งหมดจะเป็นการโจมตีคริติคอล)",
-        "description": "Butterfly launches a sword wave dealing 200/240/280/320/360/400 (+60% AD) physical damage; the first enemy hit takes bonus guaranteed-crit magic damage and is slowed by 50% for 1.5s. Grants +30% attack speed for 4s (up to 2 stacks) and empowers her next 3 attacks to deal 100% AD physical + 20/24/28/32/36/40 (+30% AD) magic damage (all guaranteed critical strikes).",
+        "desc_th": "Butterfly ฟาดคลื่นดาบไปยังทิศทางที่กำหนด สร้างความเสียหายกายภาพ 200(+60%AD) หน่วยแก่ศัตรู (ศัตรูแรกจะได้รับโบนัสความเสียหายคริติคอลจากพลังเวท 50% และถูกลดความเร็วลง 50% เป็นเวลา 1.5 วิ) หลังจากใช้สกิล จะได้รับความเร็วโจมตีเพิ่มขึ้น 30% (สะสมสูงสุด 2 ครั้ง นาน 4 วินาที) พร้อมกับทำการโจมตีต่อเนื่อง 3 ครั้ง ซึ่งจะสร้างความเสียหายกายภาพ 100%AD หน่วยและความเสียหายเวท 15/18/21/24/27/30(+15%AD) หน่วย (การโจมตีทั้งหมดจะเป็นการโจมตีคริติคอล)",
+        "description": "Butterfly launches a sword wave dealing 200/240/280/320/360/400 (+60% AD) physical damage; the first enemy hit takes bonus guaranteed-crit magic damage and is slowed by 50% for 1.5s. Grants +30% attack speed for 4s (up to 2 stacks) and empowers her next 3 attacks to deal 100% AD physical + 15/18/21/24/27/30 (+15% AD) magic damage (all guaranteed critical strikes).",
         "icon_url": "/skills/Butterfly/2_swordpropel.png"
       },
       {
@@ -2753,16 +2761,16 @@
           0
         ],
         "base_damage": [
-          350,
-          525,
-          700
+          320,
+          480,
+          640
         ],
         "scaling": {
-          "ad_pct": 115.0,
+          "ad_pct": 105.0,
           "target_lost_hp_pct": 12.0
         },
-        "desc_th": "Butterfly พุ่งโจมตีเป้าหมายที่กำหนด สร้างความเสียหายกายภาพ 350 (+115%AD) (หากเป้าหมายถูกติดสัญลักษณ์ จะสร้างโบนัสความเสียหายจริงเท่ากับ 12% ของพลังชีวิตที่เสียไป) หลังจากโจมตีโดนเป้าหมาย 3 วิ ถัดมาจะลดความเสียหายที่ได้รับจากการโจมตีปกติลง 50% และติดสัญลักษณ์เป็นเวลา 3 วิ เมื่อโจมตีเป้าหมายที่ติดสัญลักษณ์ 20% ของความเสียหายจะกลายเป็นการฟื้นฟู (ยูนิตที่ไม่ใช่ฮีโร่ลดครึ่งหนึ่ง) หากเป้าหมายตายจะรีเซ็ตคูลดาวน์ของอัลติทันที การโจมตีปกติใส่เป้าหมายที่ติดสัญลักษณ์จะลดคูลดาวน์สกิล 1 และ 2 ลง 1 วิ",
-        "description": "Butterfly lunges at a target dealing 350/525/700 (+115% AD) physical damage (plus 12% target lost HP as true damage if already marked), reducing normal attack damage taken by 50% and marking the target for 3s. Attacking a marked target heals her for 20% of damage dealt (10% against non-heroes). Killing the target resets Ultimate cooldown immediately; normal attacks against marked targets reduce Skill 1 and 2 cooldowns by 1s.",
+        "desc_th": "Butterfly พุ่งโจมตีเป้าหมายที่กำหนด สร้างความเสียหายกายภาพ 320 (+105%AD) (หากเป้าหมายถูกติดสัญลักษณ์ จะสร้างโบนัสความเสียหายจริงเท่ากับ 12% ของพลังชีวิตที่เสียไป) หลังจากโจมตีโดนเป้าหมาย 3 วิ ถัดมาจะลดความเสียหายที่ได้รับจากการโจมตีปกติลง 50% และติดสัญลักษณ์เป็นเวลา 3 วิ เมื่อโจมตีเป้าหมายที่ติดสัญลักษณ์ 20% ของความเสียหายจะกลายเป็นการฟื้นฟู (ยูนิตที่ไม่ใช่ฮีโร่ลดครึ่งหนึ่ง) หากเป้าหมายตายจะรีเซ็ตคูลดาวน์ของอัลติทันที การโจมตีปกติใส่เป้าหมายที่ติดสัญลักษณ์จะลดคูลดาวน์สกิล 1 และ 2 ลง 1 วิ",
+        "description": "Butterfly lunges at a target dealing 320/480/640 (+105% AD) physical damage (plus 12% target lost HP as true damage if already marked), reducing normal attack damage taken by 50% and marking the target for 3s. Attacking a marked target heals her for 20% of damage dealt (10% against non-heroes). Killing the target resets Ultimate cooldown immediately; normal attacks against marked targets reduce Skill 1 and 2 cooldowns by 1s.",
         "icon_url": "/skills/Butterfly/3_backstab.png"
       }
     ],
@@ -8221,11 +8229,11 @@
         "type": "Physical / Mobility",
         "damage_type": "physical",
         "cooldown": [
-          11.0,
-          10.4,
-          9.8,
+          10.0,
+          9.6,
           9.2,
-          8.6,
+          8.8,
+          8.4,
           8.0
         ],
         "mana_cost": [
@@ -8294,8 +8302,8 @@
         "type": "Physical / Cleanse Buff",
         "damage_type": "physical",
         "cooldown": [
-          42.0,
-          36.0,
+          40.0,
+          35.0,
           30.0
         ],
         "mana_cost": [
@@ -8309,10 +8317,16 @@
           300
         ],
         "scaling": {
-          "ad_pct": 50.0
+          "ad_pct": 50.0,
+          "on_hit_heal_base": [
+            150,
+            225,
+            300
+          ],
+          "on_hit_heal_ad_pct": 45.0
         },
-        "desc_th": "Lu Bu ล้างสถานะควบคุมที่ตัวเองได้รับ และ ฟื้นฟู พลังชีวิตที่เสียไป 20% หลังจากนั้นเขาจะเพิ่มพลังโจมตี 80 และต้านสถานะ 10% เมื่อใช้สกิลเขาจะสร้าง ความเสียหายกายภาพ 150(+50%AD) รอบตัว ทุกครั้งที่เขาโจมตีปกติหรือใช้สกิลโดนศัตรูจะฟื้นฟูพลังชีวิตให้ตัวเอง 130(+35%AD) นาน 8 วิ",
-        "description": "Lu Bu removes all control effects on himself and restores 20% of lost HP. He then gains 80 physical attack and 10% resistance, dealing 150 (+50% AD) physical damage to surrounding enemies on cast. For 8s, every normal attack or skill hit heals him for 130 (+35% AD).",
+        "desc_th": "Lu Bu ล้างสถานะควบคุมที่ตัวเองได้รับ และ ฟื้นฟู พลังชีวิตที่เสียไป 20% หลังจากนั้นเขาจะเพิ่มพลังโจมตี 80 และต้านสถานะ 10% เมื่อใช้สกิลเขาจะสร้าง ความเสียหายกายภาพ 150(+50%AD) รอบตัว ทุกครั้งที่เขาโจมตีปกติหรือใช้สกิลโดนศัตรูจะฟื้นฟูพลังชีวิตให้ตัวเอง 150/225/300(+45%AD) นาน 8 วิ",
+        "description": "Lu Bu removes all control effects on himself and restores 20% of lost HP. He then gains 80 physical attack and 10% resistance, dealing 150 (+50% AD) physical damage to surrounding enemies on cast. For 8s, every normal attack or skill hit heals him for 150/225/300 (+45% AD).",
         "icon_url": "/skills/Lu_Bu/1_conqueror.png"
       }
     ],
@@ -8807,15 +8821,16 @@
           0
         ],
         "base_damage": [
-          27
+          28
         ],
         "scaling": {
-          "ap_pct": 6.0
+          "ap_pct": 5.0,
+          "level_scaling": 2.0
         },
-        "description": "Normal attacks and abilities apply Voodoo Marks, dealing 27 (+6% AP) magic damage per second, reducing enemy magic defense by 4% per stack (up to 5 stacks = -20%), and reducing healing for 5s.",
+        "description": "Normal attacks and abilities apply Voodoo Marks, dealing 28 (+2 per hero level after level 1) (+5% AP) magic damage per second, reducing enemy magic defense by 4% per stack (up to 5 stacks = -20%), and reducing healing for 5s.",
         "slot": "Passive",
         "icon_url": "/skills/Mganga/0_voodoo.png",
-        "desc_th": "เมื่อโจมตีปกติ หรือใช้สกิล 1 และ 2 โดน จะทำให้ศัตรูติด Voodoo Mark สร้างความเสียหายเวท 27 (+6% AP) ต่อวิ พร้อมลดเกราะเวทลง 4% และลดการฟื้นฟูเป็นเวลา 5 วิ (สูงสุด 5 ครั้ง)"
+        "desc_th": "เมื่อโจมตีปกติ หรือใช้สกิล 1 และ 2 โดน จะทำให้ศัตรูติด Voodoo Mark สร้างความเสียหายเวท 28 (+2 ต่อเลเวลหลังเลเวล 1) (+5% AP) ต่อวิ พร้อมลดเกราะเวทลง 4% และลดการฟื้นฟูเป็นเวลา 5 วิ (สูงสุด 5 ครั้ง)"
       },
       {
         "name": "Toxic",
@@ -9502,15 +9517,15 @@
           100
         ],
         "base_damage": [
-          220,
-          270,
-          320
+          200,
+          250,
+          300
         ],
         "scaling": {
-          "bonus_ad_pct": 100.0
+          "bonus_ad_pct": 85.0
         },
-        "desc_th": "Nakroth ฟาดฟันศัตรูในระยะอย่างบ้าคลั่ง สร้าง ความเสียหายกายภาพ 220 (+100%โบนัส AD) ในแต่ละครั้ง โดยการโจมตีครั้งสุดท้ายจะทำให้ศัตรูลอยขึ้น ระหว่างนี้จะไม่ติดสถานะ พร้อมได้รับความเสียหายลดลง 25%",
-        "description": "Nakroth furiously slashes nearby enemies, dealing 220/270/320 (+100% Bonus AD) physical damage per strike, knocking enemies up on the final strike. During this ability, he gains CC immunity and 25% damage reduction.",
+        "desc_th": "Nakroth ฟาดฟันศัตรูในระยะอย่างบ้าคลั่ง สร้าง ความเสียหายกายภาพ 200 (+85%โบนัส AD) ในแต่ละครั้ง โดยการโจมตีครั้งสุดท้ายจะทำให้ศัตรูลอยขึ้น ระหว่างนี้จะไม่ติดสถานะ พร้อมได้รับความเสียหายลดลง 25%",
+        "description": "Nakroth furiously slashes nearby enemies, dealing 200/250/300 (+85% Bonus AD) physical damage per strike, knocking enemies up on the final strike. During this ability, he gains CC immunity and 25% damage reduction.",
         "icon_url": "/skills/Nakroth/3_juryfury.png"
       }
     ],
@@ -11448,20 +11463,20 @@
           40
         ],
         "base_damage": [
-          200,
-          240,
-          280,
-          320,
-          360,
-          400
+          210,
+          252,
+          294,
+          336,
+          378,
+          420
         ],
         "scaling": {
           "ad_pct": 100.0,
-          "own_hp_pct": 7.0
+          "own_hp_pct": 7.5
         },
         "icon_url": "/skills/Skud/2_boilingfist.png",
-        "desc_th": "Skud วิ่งเร็วขึ้น เป็น 5 วิ ซึ่งความเร็วเคลื่อนที่จะเป็น 40% ใน 3 วิ (ค่อยๆ ลดลง) พร้อมกับเสริมพลังให้การโจมตีปกติครั้งถัดไป: สร้างโบนัสความเสียหายเวท 200(+7%Max HP)(+100%AD) (การโจมตีปกติครั้งนี้ไม่สามารถติดคริติคอล) และวิ่งช้าลง 50% เป็นเวลา 2 วิ การโจมตีพิเศษโดนศัตรูจะลดคูลดาวน์สกิล 2 40%",
-        "description": "Increases movement speed by 40% decaying over 3s (lasts 5s) and enhances next basic attack: deals 200/240/280/320/360/400 (+100% AD) (+7% Max HP) bonus magic damage (cannot crit) and slows enemies by 50% for 2s. Hitting an enemy reduces Skill 2 cooldown by 40/44/48/52/56/60%."
+        "desc_th": "Skud ได้ความเร็วเคลื่อนที่ 20/24/28/32/36/40% นาน 5 วิ เริ่มลดลงหลัง 3 วิ พร้อมกับเสริมพลังให้การโจมตีปกติครั้งถัดไป: สร้างโบนัสความเสียหายเวท 210(+7.5%Max HP)(+100%AD) (การโจมตีปกติครั้งนี้ไม่สามารถติดคริติคอล) และวิ่งช้าลง 50% เป็นเวลา 2 วิ การโจมตีพิเศษโดนศัตรูจะลดคูลดาวน์สกิล 2 40%",
+        "description": "Grants 20/24/28/32/36/40% movement speed for 5s, fading after 3s and enhances next basic attack: deals 210/252/294/336/378/420 (+100% AD) (+7.5% Max HP) bonus magic damage (cannot crit) and slows enemies by 50% for 2s. Hitting an enemy reduces Skill 2 cooldown by 40/44/48/52/56/60%."
       },
       {
         "name": "Wild Beast Fury",
@@ -14410,19 +14425,27 @@
           40
         ],
         "base_damage": [
-          300,
-          360,
-          420,
-          480,
-          540,
-          600
+          275,
+          330,
+          385,
+          440,
+          495,
+          550
         ],
         "scaling": {
-          "ad_pct": 115.0,
-          "normal_atk_ad_pct": 50.0
+          "ad_pct": 100.0,
+          "normal_atk_base": [
+            200,
+            240,
+            280,
+            320,
+            360,
+            400
+          ],
+          "normal_atk_ad_pct": 40.0
         },
-        "desc_th": "สร้าง ความเสียหายกายภาพ 300 (+115%AD) และ ลดความเร็ว 30% เป็นเวลา 1.5 วิ แก่ศัตรูที่อยู่ด้านหน้า\nบัฟการโจมตีปกติ: กระโดดขึ้นและชาร์จทุบพื้นที่ด้านหน้า (สามารถเคลื่อนที่ขณะใช้งานได้) สร้างโบนัสความเสียหายกายภาพ 250 (+50%AD) และ ทำให้ลอยขึ้น เป็นเวลา 0.5 วิ",
-        "description": "Deals 300 (+115% AD) physical damage and slows enemies in front by 30% for 1.5s.\nEnhanced Normal ATK: Leaps and smashes the ground ahead (can move during casting), dealing a bonus 250 (+50% AD) physical damage and knocking enemies up for 0.5s.",
+        "desc_th": "สร้าง ความเสียหายกายภาพ 275 (+100%AD) และ ลดความเร็ว 30% เป็นเวลา 1.5 วิ แก่ศัตรูที่อยู่ด้านหน้า\nบัฟการโจมตีปกติ: กระโดดขึ้นและชาร์จทุบพื้นที่ด้านหน้า (สามารถเคลื่อนที่ขณะใช้งานได้) สร้างโบนัสความเสียหายกายภาพ 200 (+40%AD) และ ทำให้ลอยขึ้น เป็นเวลา 0.5 วิ",
+        "description": "Deals 275 (+100% AD) physical damage and slows enemies in front by 30% for 1.5s.\nEnhanced Normal ATK: Leaps and smashes the ground ahead (can move during casting), dealing a bonus 200 (+40% AD) physical damage and knocking enemies up for 0.5s.",
         "icon_url": "/skills/Yan/4_splashink.png"
       },
       {
@@ -14457,8 +14480,8 @@
         "scaling": {
           "ad_pct": 60.0
         },
-        "desc_th": "Yan พุ่งไปด้านหน้าเป็นเส้นโค้ง (ระหว่างนี้จะ ป้องกันสถานะ และได้รับความเสียหายลดลง 50%) สร้าง ความเสียหายกายภาพ 125 (+60%AD) แก่ศัตรูที่พุ่งผ่าน;\nบัฟการโจมตีปกติ: พุ่งโจมตีศัตรู สร้างโบนัส ความเสียหายกายภาพ 100 พร้อมใช้งานสกิล 2 ที่มี (นับคูลดาวน์แยก และจะไม่ได้รับพลังงานเพิ่มเติม)",
-        "description": "Yan dashes forward in an arc (becoming immune to control effects and taking 50% reduced damage during the dash), dealing 125 (+60% AD) physical damage to enemies passed through.\nEnhanced Normal ATK: Dashes to attack an enemy, dealing a bonus 100 physical damage and instantly granting another use of Skill 2 (has a separate cooldown and grants no energy).",
+        "desc_th": "Yan พุ่งไปด้านหน้าเป็นเส้นโค้ง (ระหว่างนี้จะ ป้องกันสถานะ และได้รับความเสียหายลดลง 50%) สร้าง ความเสียหายกายภาพ 125 (+60%AD) แก่ศัตรูที่พุ่งผ่าน;\nบัฟการโจมตีปกติ: พุ่งโจมตีศัตรู สร้างโบนัส ความเสียหายกายภาพ 100 พร้อมใช้งานสกิล 2 ที่มี (นับคูลดาวน์แยก และจะไม่ได้รับพลังงานเพิ่มเติม) ปรับจุดลงหลังพุ่งให้ผ่านกำแพงหนาบางจุดได้",
+        "description": "Yan dashes forward in an arc (becoming immune to control effects and taking 50% reduced damage during the dash), dealing 125 (+60% AD) physical damage to enemies passed through.\nEnhanced Normal ATK: Dashes to attack an enemy, dealing a bonus 100 physical damage and instantly granting another use of Skill 2 (has a separate cooldown and grants no energy). The dash can cross some thicker walls.",
         "icon_url": "/skills/Yan/1_coilingdragon.png"
       },
       {
@@ -14482,10 +14505,21 @@
           400
         ],
         "scaling": {
-          "ad_pct": 100.0
+          "ad_pct": 100.0,
+          "empowered_duration": 8.0,
+          "empowered_armor_pierce_pct": [
+            0.0,
+            0.0,
+            30.0
+          ],
+          "empowered_move_speed": [
+            100,
+            150,
+            200
+          ]
         },
-        "desc_th": "Yan ปลดผนึก (ขณะร่ายจะ ป้องกันสถานะ และลดความเสียหายที่ได้รับลง 50%) หลังจากนั้น 1 วิ จะสร้างความเสียหายกายภาพ 200 (+100%AD) พร้อมปลดล็อกขั้นที่ 2 ของสกิลอัลติ ขณะเดียวกันจะเข้าสู่สถานะเสริมพลัง เป็นเวลา 8 วินาที (ระดับสูงจะได้รับเอฟเฟกต์ของระดับที่ต่ำกว่าด้วย):\nLV 1: ได้รับ 20% เจาะเกราะ พร้อมเพิ่มความเสียหายของสกิล 1 และ 2 ขึ้น 20%\nLV 2: หากโจมตีปกติแบบพิเศษโดนศัตรูจะขยายระยะเวลา เสริมพลัง ขึ้น (2.5 วิ สำหรับฮีโร่, 1 วิ สำหรับครีปและมอนสเตอร์ป่า) และสามารถใช้ขั้นที่ 2 ของสกิลอัลติได้หลายครั้งขณะอยู่ในสถานะเสริมพลัง (คูลดาวน์ 8 วิ และไม่ได้รับผลจากการลดคูลดาวน์)\nLV 3: การโจมตีปกติแบบพิเศษจะทำให้ได้รับพลังงาน 1 ขั้น",
-        "description": "Yan unseals his brush (gaining immunity to control effects and 50% damage reduction while casting). After 1s, deals 200 (+100% AD) physical damage, unlocks the 2nd stage of his Ultimate, and enters an empowered state for 8s (higher levels inherit effects of lower levels):\nLV 1: Gains 20% armor pierce and increases damage of Skill 1 & 2 by 20%.\nLV 2: Enhanced basic attacks extend empowered state duration (2.5s for heroes, 1s for creeps/monsters) and allow using Stage 2 Ultimate multiple times (8s cooldown, unaffected by cooldown reduction).\nLV 3: Enhanced basic attacks grant 1 energy stack.",
+        "desc_th": "Yan ปลดผนึกพู่กัน ต้านสถานะและลดความเสียหายที่ได้รับ 50% ระหว่างร่าย หลัง 1 วิ สร้างความเสียหายกายภาพ 200 (+100%AD) และเข้าสู่สถานะเสริมพลัง 8 วิ เมื่อกดอัลติจะได้ความเร็วเคลื่อนที่ 100/150/200 ลดลงภายใน 1 วิ อัลติจังหวะสองจบไวขึ้น พุ่งไกลขึ้น และผ่านกำแพงหนาบางจุดได้\nขั้น 1 โจมตีเสริมพลังจากพาสซีฟจะคืนพลังงาน 1 ชั้น\nขั้น 2 โจมตีเสริมพลังยืดเวลาสถานะ 2.5 วิเมื่อโดนฮีโร่ และ 1 วิเมื่อโดนครีปหรือมอนสเตอร์ อัลติจังหวะสองใช้ซ้ำได้ทุก 8 วิในสถานะนี้ โดยไม่คิดลดคูลดาวน์\nขั้น 3 ได้เจาะเกราะ 30% สกิล 1 ฟันสองครั้ง สกิล 2 ได้โบนัสความเสียหาย และอัลติจังหวะสองรวบศัตรูพร้อมทำให้ลอยขึ้น เอฟเฟกต์ลอยเกิดเฉพาะขั้นนี้",
+        "description": "Yan unseals his brush, gaining control immunity and 50% damage reduction while casting. After 1s he deals 200 (+100% AD) physical damage and enters an empowered state for 8s. Casting grants 100/150/200 movement speed that fades over 1s. The second cast has shorter recovery and travels farther, including through some thick walls.\nLV 1: The enhanced basic attack from his passive returns one energy stack.\nLV 2: Enhanced attacks extend the state by 2.5s against heroes or 1s against minions and monsters. The second cast can repeat every 8s during the state, regardless of cooldown reduction.\nLV 3: Gains 30% armor pierce, Skill 1 strikes twice, Skill 2 deals bonus damage, and the second cast groups and knocks up enemies. It does not knock up at LV 1 or LV 2.",
         "icon_url": "/skills/Yan/2_crushingmountain.png"
       }
     ],
@@ -15071,10 +15105,11 @@
         ],
         "scaling": {
           "ad_pct": 100.0,
-          "target_max_hp_pct": 3.0
+          "on_hit_target_max_hp_pct": 2.5,
+          "on_hit_duration": 5.0
         },
-        "desc_th": "Zanis กระโดดโจมตีเป้าหมายที่กำหนดพร้อมกับทำให้ สตั๊น 0.25 วิ (แต่ละฮีโร่ที่โจมตีโดนจะทำให้ได้รับบัฟ Enrage 1 ครั้ง) สร้าง ความเสียหายจริง 200 (+100%AD) และลดความเร็ว 30% เป็นเวลา 3 วิ หลังจากนั้นจะเพิ่มความสามารถให้การโจมตีปกติของตัวเองเป็นเวลา 5 วิ ซึ่งการโจมตีแต่ละครั้งจะสร้าง ความเสียหายจริง 3% HP สูงสุดของเป้าหมาย (สูงสุด 120 หน่วย หากเป็นมอนสเตอร์ป่า)",
-        "description": "Zanis leaps onto the target, stunning them for 0.25s (each enemy hero hit grants 1 stack of Enrage), dealing 200 (+100% AD) true damage and slowing them by 30% for 3s. For the next 5s, his normal attacks deal additional true damage equal to 3% of the target's max HP (capped at 120 against jungle monsters).",
+        "desc_th": "Zanis กระโดดโจมตีเป้าหมายที่กำหนดพร้อมกับทำให้ สตั๊น 0.25 วิ (แต่ละฮีโร่ที่โจมตีโดนจะทำให้ได้รับบัฟ Enrage 1 ครั้ง) สร้าง ความเสียหายจริง 200 (+100%AD) และลดความเร็ว 30% เป็นเวลา 3 วิ หลังจากนั้นจะเพิ่มความสามารถให้การโจมตีปกติของตัวเองเป็นเวลา 5 วิ ซึ่งการโจมตีแต่ละครั้งจะสร้าง ความเสียหายจริง 2.5% HP สูงสุดของเป้าหมาย (สูงสุด 120 หน่วย หากเป็นมอนสเตอร์ป่า)",
+        "description": "Zanis leaps onto the target, stunning them for 0.25s (each enemy hero hit grants 1 stack of Enrage), dealing 200 (+100% AD) true damage and slowing them by 30% for 3s. For the next 5s, his normal attacks deal additional true damage equal to 2.5% of the target's max HP (capped at 120 against jungle monsters).",
         "icon_url": "/skills/Zanis/3_dragonwraith.png"
       }
     ],
