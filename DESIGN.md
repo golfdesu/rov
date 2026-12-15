@@ -20,6 +20,7 @@ Dark esports broadcast style for the draft board in `src/frontend/`. Tokens live
 | `blue` / `blue-deep` | `#3b9eff` / `#0b3a73` | Blue side |
 | `red` / `red-deep` | `#ff4d5e` / `#6e1622` | Red side, ban strike, negative edges |
 | `gold` | `#f5c451` | Active step, AI #1 pick, focus ring |
+| `lane-missing` | `#b8a4ff` | Missing-lane markers and heroes that fill those lanes |
 | `good` | `#34d399` | Win rate >= 50%, positive synergy/counter edge |
 
 ## Typography
@@ -34,7 +35,9 @@ Dark esports broadcast style for the draft board in `src/frontend/`. Tokens live
 
 - Chamfered corners (`clip-chamfer`, `clip-chamfer-sm`) on panels and slots instead of border radius.
 - `animate-slot-pulse`: gold glow on the slot or step currently being drafted.
-- `animate-lock-in`: brief flash and scale when a hero locks into a slot.
+- `animate-lock-in`, `animate-lock-sweep`, `animate-lock-info-left` / `animate-lock-info-right`: weighted slam, light sweep, and staggered info reveal when a hero locks into a pick slot (full and compact).
+- `animate-ban-lock`, `animate-ban-slash`: monochrome grayscale snap with diagonal red slash reveal when a hero is banned.
+- `animate-ghost-enter`: subtle fade-in when AI predicted pick/ban ghosts update.
 - Bans are grayscale with a diagonal red strike.
 - All motion is disabled under `prefers-reduced-motion`.
 

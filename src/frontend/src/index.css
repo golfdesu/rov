@@ -14,17 +14,32 @@
   --color-red: #ff4d5e;
   --color-red-deep: #6e1622;
   --color-gold: #f5c451;
+  --color-rank-silver: #dce7f5;
+  --color-rank-bronze: #ce9363;
   --color-good: #34d399;
+  --color-lane-missing: #b8a4ff;
 
   --font-display: "Chakra Petch", "IBM Plex Sans Thai", system-ui, sans-serif;
   --font-sans: "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --animate-slot-pulse: slot-pulse 1.6s ease-in-out infinite;
-  --animate-lock-in: lock-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-lock-in: lock-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  --animate-lock-sweep: lock-sweep 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-lock-info-left: lock-info-left 260ms cubic-bezier(0.2, 0.9, 0.3, 1) 60ms both;
+  --animate-lock-info-right: lock-info-right 260ms cubic-bezier(0.2, 0.9, 0.3, 1) 60ms both;
+  --animate-ban-lock: ban-lock 280ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  --animate-ban-slash: ban-slash 240ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+  --animate-ghost-enter: ghost-enter 160ms ease-out both;
   --animate-fade-in: fade-in 250ms ease-out both;
   --animate-side-swap-flash: side-swap-flash 360ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
   --animate-warning-shake: warning-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-tier-edit-wiggle: tier-edit-wiggle 320ms ease-in-out infinite alternate;
+
+  @keyframes tier-edit-wiggle {
+    from { transform: rotate(-1.4deg); }
+    to { transform: rotate(1.4deg); }
+  }
 
   @keyframes side-swap-flash {
     from {
@@ -65,15 +80,87 @@
   }
 
   @keyframes lock-in {
-    from {
+    0% {
       opacity: 0;
-      transform: scale(1.08);
-      filter: brightness(2);
+      transform: scale(1.12);
+      filter: brightness(1.85);
     }
-    to {
+    58% {
+      opacity: 1;
+      transform: scale(0.985);
+      filter: brightness(1.15);
+    }
+    100% {
       opacity: 1;
       transform: scale(1);
       filter: brightness(1);
+    }
+  }
+
+  @keyframes lock-sweep {
+    0% {
+      opacity: 0;
+      transform: translateX(-120%) skewX(-20deg);
+    }
+    25% {
+      opacity: 0.7;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(140%) skewX(-20deg);
+    }
+  }
+
+  @keyframes lock-info-left {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes lock-info-right {
+    from {
+      opacity: 0;
+      transform: translateX(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes ban-lock {
+    0% {
+      opacity: 0;
+      transform: scale(1.14);
+      filter: brightness(1.4);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+      filter: brightness(1);
+    }
+  }
+
+  @keyframes ban-slash {
+    from {
+      clip-path: inset(0 100% 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @keyframes ghost-enter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
     }
   }
 
@@ -144,6 +231,44 @@
 
 @utility clip-chamfer-sm {
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+@utility recommendation-rank-badge {
+  &[data-recommendation-rank="1"] {
+    @apply bg-gold;
+  }
+
+  &[data-recommendation-rank="1"],
+  &[data-recommendation-rank="2"],
+  &[data-recommendation-rank="3"] {
+    @apply text-bg ring-1 ring-bg;
+  }
+
+  &[data-recommendation-rank="2"] {
+    @apply bg-rank-silver;
+  }
+
+  &[data-recommendation-rank="3"] {
+    @apply bg-rank-bronze;
+  }
+}
+
+@utility recommendation-rank-frame {
+  &[data-recommendation-frame="1"] {
+    @apply border-gold/70 ring-1 ring-gold/40 hover:border-gold;
+  }
+
+  &[data-recommendation-frame="2"] {
+    @apply border-rank-silver/70 ring-1 ring-rank-silver/40 hover:border-rank-silver;
+  }
+
+  &[data-recommendation-frame="3"] {
+    @apply border-rank-bronze/70 ring-1 ring-rank-bronze/40 hover:border-rank-bronze;
+  }
+
+  &:focus-visible {
+    @apply border-ink;
+  }
 }
 
 /* Wider phones need more vertical room for the same three square hero rows. */

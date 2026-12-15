@@ -68,6 +68,15 @@ function ConflictOutline() {
   );
 }
 
+function LockSweepOverlay() {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 left-0 z-10 w-1/2 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-lock-sweep"
+    />
+  );
+}
+
 export const TeamColumn = memo(function TeamColumn({
   side,
   teamName,
@@ -181,9 +190,9 @@ export const TeamColumn = memo(function TeamColumn({
             >
               {edit?.conflict && <ConflictOutline />}
               {bName ? (
-                <>
+                <div key={bName} className="relative h-full w-full animate-ban-lock">
                   <HeroPortrait name={bName} hero={heroMap.get(bName)} className="grayscale opacity-65" />
-                  <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,transparent_45%,var(--color-red)_46%,var(--color-red)_54%,transparent_55%)] opacity-85" />
+                  <div className="pointer-events-none absolute inset-0 animate-ban-slash bg-[linear-gradient(135deg,transparent_45%,var(--color-red)_46%,var(--color-red)_54%,transparent_55%)] opacity-85" />
                   {banTimedOut && (
                     <>
                       <span className="pointer-events-none absolute top-0.5 right-0.5 z-10 grid h-3 w-3 place-items-center bg-red text-bg shadow sm:h-3.5 sm:w-3.5">
@@ -199,13 +208,17 @@ export const TeamColumn = memo(function TeamColumn({
                       {t("แก้")}
                     </span>
                   )}
-                </>
+                </div>
               ) : ghostBan ? (
-                <HeroPortrait
-                  name={ghostBan.hero_name}
-                  hero={heroMap.get(ghostBan.hero_name)}
-                  className="opacity-40 saturate-50"
-                />
+                <div className="h-full w-full opacity-40 transition-opacity duration-200 hover:opacity-75">
+                  <div key={ghostBan.hero_name} className="h-full w-full animate-ghost-enter">
+                    <HeroPortrait
+                      name={ghostBan.hero_name}
+                      hero={heroMap.get(ghostBan.hero_name)}
+                      className="saturate-50"
+                    />
+                  </div>
+                </div>
               ) : (
                 <span className="grid h-full place-items-center font-mono text-[10px] font-bold text-dim sm:text-xs">
                   B{i + 1}
@@ -227,12 +240,12 @@ export const TeamColumn = memo(function TeamColumn({
         {/* Row 1: Team Name + Active Turn Badge + (iPad Ban Slots) + Global Ban Button */}
         <div className={`flex min-w-0 items-center justify-between gap-1.5 ${isBlue ? "" : "flex-row-reverse"}`}>
           <div className={`flex min-w-0 flex-1 items-center gap-1.5 ${isBlue ? "" : "flex-row-reverse"}`}>
-            <div className={`h-4 w-1 shrink-0 ${isBlue ? "bg-blue" : "bg-red"}`} />
+            <div className={`h-4 w-1 shrink-0 ${isBlue ? "bg-blue" : "bg-red"} ${isMyTurn ? "animate-pulse" : ""}`} />
             <span className={`truncate font-display text-xs font-bold tracking-wider sm:text-sm ${accent}`}>
               {teamName}
             </span>
             {isMyTurn && (
-              <span className="shrink-0 bg-gold px-1.5 py-0.5 font-display text-[10px] font-bold text-bg">
+              <span className="shrink-0 animate-fade-in bg-gold px-1.5 py-0.5 font-display text-[10px] font-bold text-bg">
                 {currentStep?.action === "ban" ? "BAN" : "PICK"}
               </span>
             )}
@@ -326,8 +339,9 @@ export const TeamColumn = memo(function TeamColumn({
               >
                 {edit?.conflict && <ConflictOutline />}
                 {name ? (
-                  <>
+                  <div key={name} className="relative h-full w-full animate-lock-in">
                     <HeroPortrait name={name} hero={hero} />
+                    <LockSweepOverlay />
                     <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-bg via-transparent to-transparent" />
                     {hero && (
                       <span
@@ -364,15 +378,17 @@ export const TeamColumn = memo(function TeamColumn({
                     <div className="hidden sm:block absolute inset-x-0 bottom-0 truncate px-0.5 pb-0.5 text-center font-display text-[9px] font-bold leading-tight text-ink sm:px-1 sm:text-xs">
                       {displayName(name)}
                     </div>
-                  </>
+                  </div>
                 ) : ghost ? (
-                  <div className="relative h-full w-full opacity-50 hover:opacity-85">
-                    <HeroPortrait name={ghost.hero_name} hero={ghostHero} className="saturate-50" />
-                    <span className="absolute top-0.5 right-0.5 max-w-[calc(100%-4px)] truncate bg-bg/90 px-0.5 font-mono text-[8px] font-bold text-gold sm:text-[9px]">
-                      {ghost.probability_pct.toFixed(0)}%
-                    </span>
-                    <div className="hidden sm:block absolute inset-x-0 bottom-0 truncate bg-bg/85 px-0.5 text-center font-display text-[8px] font-bold text-ink sm:text-[9px]">
-                      {displayName(ghost.hero_name)}
+                  <div className="relative h-full w-full opacity-50 transition-opacity duration-200 hover:opacity-85">
+                    <div key={ghost.hero_name} className="relative h-full w-full animate-ghost-enter">
+                      <HeroPortrait name={ghost.hero_name} hero={ghostHero} className="saturate-50" />
+                      <span className="absolute top-0.5 right-0.5 max-w-[calc(100%-4px)] truncate bg-bg/90 px-0.5 font-mono text-[8px] font-bold text-gold sm:text-[9px]">
+                        {ghost.probability_pct.toFixed(0)}%
+                      </span>
+                      <div className="hidden sm:block absolute inset-x-0 bottom-0 truncate bg-bg/85 px-0.5 text-center font-display text-[8px] font-bold text-ink sm:text-[9px]">
+                        {displayName(ghost.hero_name)}
+                      </div>
                     </div>
                   </div>
                 ) : (
@@ -397,7 +413,7 @@ export const TeamColumn = memo(function TeamColumn({
       {/* Team header */}
       <div className={`flex shrink-0 items-center justify-between gap-2 ${isBlue ? "" : "flex-row-reverse"}`}>
         <div className={`flex min-w-0 items-center gap-2 ${isBlue ? "" : "flex-row-reverse"}`}>
-          <div className={`h-4.5 w-1.5 shrink-0 ${isBlue ? "bg-blue" : "bg-red"}`} />
+          <div className={`h-4.5 w-1.5 shrink-0 ${isBlue ? "bg-blue" : "bg-red"} ${isMyTurn ? "animate-pulse" : ""}`} />
           <h2 className={`truncate font-display text-xs font-bold tracking-[0.12em] sm:text-base ${accent}`}>
             {isBlue ? "BLUE" : "RED"} · <span className="text-ink">{teamName}</span>
           </h2>
@@ -450,9 +466,9 @@ export const TeamColumn = memo(function TeamColumn({
               >
                 {edit?.conflict && <ConflictOutline />}
                 {name ? (
-                  <>
+                  <div key={name} className="relative h-full w-full animate-ban-lock">
                     <HeroPortrait name={name} hero={heroMap.get(name)} className="grayscale opacity-60" />
-                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,transparent_46%,var(--color-red)_47%,var(--color-red)_53%,transparent_54%)] opacity-80" />
+                    <div className="pointer-events-none absolute inset-0 animate-ban-slash bg-[linear-gradient(135deg,transparent_46%,var(--color-red)_47%,var(--color-red)_53%,transparent_54%)] opacity-80" />
                     {banTimedOut && (
                       <>
                         <span className="pointer-events-none absolute top-0.5 right-0.5 z-10 grid h-3.5 w-3.5 place-items-center bg-red text-bg shadow sm:h-4 sm:w-4">
@@ -469,20 +485,22 @@ export const TeamColumn = memo(function TeamColumn({
                         {t("กำลังแก้")}
                       </span>
                     )}
-                  </>
+                  </div>
                 ) : ghostBan ? (
                   <div
-                    className={`relative h-full w-full transition-opacity ${
+                    className={`relative h-full w-full transition-opacity duration-200 ${
                       ghostBanOffset === 0 ? "opacity-45 hover:opacity-85" : "opacity-30 hover:opacity-75"
                     }`}
                   >
-                    <HeroPortrait
-                      name={ghostBan.hero_name}
-                      hero={heroMap.get(ghostBan.hero_name)}
-                      className="saturate-50"
-                    />
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-bg/85 px-0.5 py-0.5 text-center font-mono text-[8px] font-bold text-red sm:text-[9px]">
-                      {displayName(ghostBan.hero_name)}
+                    <div key={ghostBan.hero_name} className="relative h-full w-full animate-ghost-enter">
+                      <HeroPortrait
+                        name={ghostBan.hero_name}
+                        hero={heroMap.get(ghostBan.hero_name)}
+                        className="saturate-50"
+                      />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-bg/85 px-0.5 py-0.5 text-center font-mono text-[8px] font-bold text-red sm:text-[9px]">
+                        {displayName(ghostBan.hero_name)}
+                      </div>
                     </div>
                   </div>
                 ) : (
@@ -568,12 +586,13 @@ export const TeamColumn = memo(function TeamColumn({
                       : "bg-gradient-to-l from-red-deep/50 to-transparent"
                   }`}
                 >
+                  <LockSweepOverlay />
                   <div className="aspect-square h-full shrink-0">
                     <HeroPortrait name={name} hero={hero} />
                   </div>
                   <div
                     className={`flex min-w-0 flex-1 flex-col justify-center px-2 sm:px-3 ${
-                      isBlue ? "" : "items-end text-right"
+                      isBlue ? "animate-lock-info-left" : "animate-lock-info-right items-end text-right"
                     }`}
                   >
                     <div
@@ -634,10 +653,7 @@ export const TeamColumn = memo(function TeamColumn({
                 </div>
               ) : ghost ? (
                 <div
-                  key={`ghost-${ghost.hero_name}-${ghostOffset}`}
-                  className={`absolute inset-0 flex items-center transition-opacity ${
-                    isBlue ? "" : "flex-row-reverse"
-                  } ${
+                  className={`absolute inset-0 transition-opacity duration-200 ${
                     ghostOffset === 0 ? "opacity-50 hover:opacity-85" : "opacity-35 hover:opacity-75"
                   } ${
                     isBlue
@@ -645,50 +661,55 @@ export const TeamColumn = memo(function TeamColumn({
                       : "bg-gradient-to-l from-red-deep/25 to-transparent"
                   }`}
                 >
-                  <div className="aspect-square h-full shrink-0">
-                    <HeroPortrait name={ghost.hero_name} hero={ghostHero} className="saturate-75" />
-                  </div>
                   <div
-                    className={`flex min-w-0 flex-1 flex-col justify-center px-2 sm:px-3 ${
-                      isBlue ? "" : "items-end text-right"
-                    }`}
+                    key={`ghost-${ghost.hero_name}-${ghostOffset}`}
+                    className={`relative flex h-full w-full items-center animate-ghost-enter ${isBlue ? "" : "flex-row-reverse"}`}
                   >
-                    <div className="flex max-w-full items-center gap-1">
-                      <span
-                        className={`shrink-0 font-mono text-[9px] font-semibold tracking-wider uppercase sm:text-[10px] ${
-                          isActive ? "text-gold" : accent
-                        }`}
-                      >
-                        {isActive ? t("คาดการณ์") : `#${ghostOffset + 1}`} · {ghost.probability_pct.toFixed(0)}%
-                      </span>
-                      {triggerList.length > 0 && (
+                    <div className="aspect-square h-full shrink-0">
+                      <HeroPortrait name={ghost.hero_name} hero={ghostHero} className="saturate-75" />
+                    </div>
+                    <div
+                      className={`flex min-w-0 flex-1 flex-col justify-center px-2 sm:px-3 ${
+                        isBlue ? "" : "items-end text-right"
+                      }`}
+                    >
+                      <div className="flex max-w-full items-center gap-1">
                         <span
-                          className={`hidden max-w-full truncate px-1 text-[9px] xl:inline ${
-                            ghost.trigger_reason === "counter"
-                              ? "border border-red/40 bg-red/10 text-red"
-                              : ghost.trigger_reason === "combo"
-                                ? "border border-blue/40 bg-blue/10 text-blue"
-                                : "bg-panel-2 text-gold"
+                          className={`shrink-0 font-mono text-[9px] font-semibold tracking-wider uppercase sm:text-[10px] ${
+                            isActive ? "text-gold" : accent
                           }`}
                         >
-                          {triggerLabel}
+                          {isActive ? t("คาดการณ์") : `#${ghostOffset + 1}`} · {ghost.probability_pct.toFixed(0)}%
                         </span>
-                      )}
+                        {triggerList.length > 0 && (
+                          <span
+                            className={`hidden max-w-full truncate px-1 text-[9px] xl:inline ${
+                              ghost.trigger_reason === "counter"
+                                ? "border border-red/40 bg-red/10 text-red"
+                                : ghost.trigger_reason === "combo"
+                                  ? "border border-blue/40 bg-blue/10 text-blue"
+                                  : "bg-panel-2 text-gold"
+                            }`}
+                          >
+                            {triggerLabel}
+                          </span>
+                        )}
+                      </div>
+                      <div className="max-w-full truncate font-display text-xs font-bold leading-tight tracking-wide text-ink/90 sm:text-base xl:text-lg">
+                        {displayName(ghost.hero_name)}
+                      </div>
+                      <div className="hidden max-w-full items-center gap-1.5 truncate text-[11px] text-muted sm:flex">
+                        <span className={`font-mono font-bold ${accent}`}>
+                          {LANE_SHORT[laneKey(ghost.primary_lane)]?.en ?? laneKey(ghost.primary_lane)}
+                        </span>
+                        <span className="text-dim">·</span>
+                        <span className="truncate">{ghost.primary_role}</span>
+                      </div>
                     </div>
-                    <div className="max-w-full truncate font-display text-xs font-bold leading-tight tracking-wide text-ink/90 sm:text-base xl:text-lg">
-                      {displayName(ghost.hero_name)}
-                    </div>
-                    <div className="hidden max-w-full items-center gap-1.5 truncate text-[11px] text-muted sm:flex">
-                      <span className={`font-mono font-bold ${accent}`}>
-                        {LANE_SHORT[laneKey(ghost.primary_lane)]?.en ?? laneKey(ghost.primary_lane)}
-                      </span>
-                      <span className="text-dim">·</span>
-                      <span className="truncate">{ghost.primary_role}</span>
-                    </div>
+                    <div
+                      className={`absolute inset-y-0 w-0.5 opacity-50 ${isBlue ? "left-0 bg-blue" : "right-0 bg-red"}`}
+                    />
                   </div>
-                  <div
-                    className={`absolute inset-y-0 w-0.5 opacity-50 ${isBlue ? "left-0 bg-blue" : "right-0 bg-red"}`}
-                  />
                 </div>
               ) : (
                 <div
