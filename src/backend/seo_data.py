@@ -6,7 +6,7 @@ Every count comes from data/matches_training.json, so a hero's rates and matchup
 
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from itertools import combinations
@@ -17,6 +17,12 @@ TIERS = ("S+", "S", "A", "B", "C")
 MIN_GAMES = 10  # a pairing with fewer games is never listed, and a lower total hides the win rate
 MIN_OPPONENTS = 5  # opponents with MIN_GAMES that a hero needs before Google may index its page
 PRIOR_GAMES = 20  # pulls small samples toward 50% when ranking; the page shows the raw counts
+LIFT_PRIOR_GAMES = 12  # Empirical-Bayes prior matches RoV_Pro_Draft_Master_2026.xlsx formulas
+MECH_SAME_LANE_WEIGHT = 0.08
+MECH_CROSS_LANE_WEIGHT = 0.03
+PRO_COUNTER_CSV_WEIGHT = 0.45
+PRO_DIRECT_LANE_CSV_WEIGHT = 0.30
+PRO_SYNERGY_CSV_WEIGHT = 0.50
 TOP_PAIRS = 5
 DUEL_ROWS = 6
 MAX_ITEM_HEROES = 4
@@ -36,10 +42,15 @@ class Pairing:
     hero: str
     wins: int
     games: int
+    ban_lift: float | None = None
+
+    @property
+    def is_ban_counter(self) -> bool:
+        return self.ban_lift is not None and (self.games < MIN_GAMES or 2 * self.wins <= self.games)
 
     @property
     def win_pct(self) -> float:
-        return 100.0 * self.wins / self.games
+        return 100.0 * self.wins / self.games if self.games else 0.0
 
 
 @dataclass(frozen=True)
@@ -110,10 +121,47 @@ def _match_date(raw: str) -> date | None:
         return None
 
 
-def _rank(pairs: Iterable[Pairing]) -> list[Pairing]:
-    """Best pairings first. A pairing at or below 50% is never called an advantage."""
-    good = [p for p in pairs if p.games >= MIN_GAMES and 2 * p.wins > p.games]
-    good.sort(key=lambda p: (-(p.wins + PRIOR_GAMES / 2) / (p.games + PRIOR_GAMES), -p.games, p.hero))
+def _bt_vs_expected(p_a: float, p_b: float) -> float:
+    """Bradley-Terry expected head-to-head win rate of A vs B."""
+    denom = p_a + p_b - 2.0 * p_a * p_b
+    return (p_a * (1.0 - p_b)) / denom if denom > 1e-9 else 0.5
+
+
+def _bt_ally_expected(p_a: float, p_b: float) -> float:
+    """Bradley-Terry expected duo win rate of A + B together."""
+    denom = 1.0 - p_a - p_b + 2.0 * p_a * p_b
+    return (p_a * p_b) / denom if denom > 1e-9 else 0.5
+
+
+def _mech_bonus(
+    winner: str,
+    loser: str,
+    facts: dict[str, HeroFacts],
+    margins: dict[tuple[str, str], tuple[float, float, float, bool]],
+) -> float:
+    """Weighted 1v1 combat margin bonus scaled for same-lane vs cross-lane matchups."""
+    entry = margins.get((winner, loser))
+    if entry is None:
+        return 0.0
+    lv4, lv10, lv15, _ = entry
+    mech_raw = (0.25 * lv4 + 0.35 * lv10 + 0.40 * lv15) / 100.0
+    same_lane = bool(set(facts[winner].lanes) & set(facts[loser].lanes))
+    return (MECH_SAME_LANE_WEIGHT if same_lane else MECH_CROSS_LANE_WEIGHT) * mech_raw
+
+
+def _rank(
+    pairs: Iterable[Pairing],
+    score_fn: Callable[[Pairing], float] | None = None,
+    allow_fn: Callable[[Pairing], bool] | None = None,
+) -> list[Pairing]:
+    """Best pairings first. A pairing needs MIN_GAMES and >50% WR unless allowed as a protective-ban counter."""
+    good = [
+        p for p in pairs if (p.games >= MIN_GAMES and 2 * p.wins > p.games) or (allow_fn is not None and allow_fn(p))
+    ]
+    if score_fn is not None:
+        good.sort(key=lambda p: (-score_fn(p), -p.games, p.hero))
+    else:
+        good.sort(key=lambda p: (-(p.wins + PRIOR_GAMES / 2) / (p.games + PRIOR_GAMES), -p.games, p.hero))
     return good[:TOP_PAIRS]
 
 
@@ -132,6 +180,11 @@ def build_seo_data(
     flips: dict[tuple[str, str], tuple[float, str, str]],
     updated_at: str | None = None,
     reworks: dict[str, date] | None = None,
+    *,
+    pro_counters: dict[tuple[str, str], float] | None = None,
+    pro_direct_lane: dict[tuple[str, str], float] | None = None,
+    pro_synergies: dict[tuple[str, str], float] | None = None,
+    pro_ban_lifts: dict[tuple[str, str], float] | None = None,
 ) -> SeoData:
     facts: dict[str, HeroFacts] = {}
     for hero in heroes:
@@ -191,6 +244,33 @@ def build_seo_data(
         flips_for.setdefault(hero, []).append((swing, opponent, item, reason))
         flips_against.setdefault(opponent, []).append((swing, hero, item, reason))
 
+    counter_map = pro_counters or {}
+    direct_map = pro_direct_lane or {}
+    synergy_map = pro_synergies or {}
+    ban_lift_map = pro_ban_lifts or {}
+    base_wr = {n: (wins[n] + PRIOR_GAMES / 2) / (picks[n] + PRIOR_GAMES) for n in facts}
+
+    def _vs_score(winner: str, loser: str, pairing: Pairing) -> float:
+        raw_eb = (pairing.wins + LIFT_PRIOR_GAMES / 2) / (pairing.games + LIFT_PRIOR_GAMES)
+        expected = _bt_vs_expected(base_wr[winner], base_wr[loser])
+        pro_lift = (pairing.wins - pairing.games * expected) / (pairing.games + LIFT_PRIOR_GAMES)
+        if pairing.is_ban_counter:
+            # Tiny censored sample because teams ban the counter out; don't let 2-5 games drag down CSV lift.
+            raw_eb = max(0.55, raw_eb)
+            pro_lift = max(0.0, pro_lift)
+        mech = _mech_bonus(winner, loser, facts, margins)
+        csv_boost = PRO_COUNTER_CSV_WEIGHT * counter_map.get((winner, loser), 0.0) + (
+            PRO_DIRECT_LANE_CSV_WEIGHT * direct_map.get((winner, loser), 0.0)
+        )
+        return 0.40 * raw_eb + pro_lift + mech + csv_boost
+
+    def _ally_score(hero_name: str, pairing: Pairing) -> float:
+        raw_eb = (pairing.wins + LIFT_PRIOR_GAMES / 2) / (pairing.games + LIFT_PRIOR_GAMES)
+        expected = _bt_ally_expected(base_wr[hero_name], base_wr[pairing.hero])
+        ally_lift = (pairing.wins - pairing.games * expected) / (pairing.games + LIFT_PRIOR_GAMES)
+        csv_boost = PRO_SYNERGY_CSV_WEIGHT * synergy_map.get((hero_name, pairing.hero), 0.0)
+        return 0.40 * raw_eb + ally_lift + csv_boost
+
     total = len(matches)
     for name, hero in facts.items():
         hero.picks, hero.wins, hero.bans = picks[name], wins[name], bans[name]
@@ -199,9 +279,20 @@ def build_seo_data(
             hero.pick_pct = 100.0 * picked_games[name] / hero_total
             hero.ban_pct = 100.0 * bans[name] / hero_total
         others = [other for other in facts if other != name]
-        hero.counters = _rank(Pairing(o, versus_wins[o, name], versus[o, name]) for o in others)
-        hero.strong_against = _rank(Pairing(o, versus_wins[name, o], versus[name, o]) for o in others)
-        hero.allies = _rank(Pairing(o, allied_wins[name, o], allied[name, o]) for o in others)
+        hero.counters = _rank(
+            (Pairing(o, versus_wins[o, name], versus[o, name], ban_lift_map.get((o, name))) for o in others),
+            lambda p, target=name: _vs_score(p.hero, target, p),
+            lambda p: p.ban_lift is not None,
+        )
+        hero.strong_against = _rank(
+            (Pairing(o, versus_wins[name, o], versus[name, o], ban_lift_map.get((name, o))) for o in others),
+            lambda p, attacker=name: _vs_score(attacker, p.hero, p),
+            lambda p: p.ban_lift is not None,
+        )
+        hero.allies = _rank(
+            (Pairing(o, allied_wins[name, o], allied[name, o]) for o in others),
+            lambda p, hero_name=name: _ally_score(hero_name, p),
+        )
         # A 1v1 only says something in the same lane. Use the lane the page shows, not the CSV's own flag.
         lane_rivals = [o for o in others if (name, o) in margins and facts[o].lanes[0] == hero.lanes[0]]
         lane_rivals.sort(key=lambda o: (-versus[name, o], TIERS.index(facts[o].tier), o))

@@ -38,6 +38,9 @@ SPARSE_PATHS = (
     "/data/enchantments.json",
     "/data/mechanical_matchups_130x130.csv",
     "/data/counter_item_flips.csv",
+    "/data/pro_counter_matchups.csv",
+    "/data/pro_direct_lane_counters.csv",
+    "/data/pro_synergy_combos.csv",
 )
 SPARSE_COMMAND = "cd ~/rov && " + shlex.join(["git", "sparse-checkout", "set", "--no-cone", *SPARSE_PATHS])
 BACKUP_CODE = """

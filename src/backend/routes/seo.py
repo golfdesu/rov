@@ -48,15 +48,66 @@ _HTML = "text/html; charset=utf-8"
 _data_lock = threading.Lock()
 
 
+def _load_pro_matchup_intelligence() -> tuple[
+    dict[tuple[str, str], float],
+    dict[tuple[str, str], float],
+    dict[tuple[str, str], float],
+    dict[tuple[str, str], float],
+]:
+    pro_counters: dict[tuple[str, str], float] = {}
+    pro_direct_lane: dict[tuple[str, str], float] = {}
+    pro_synergies: dict[tuple[str, str], float] = {}
+    pro_ban_lifts: dict[tuple[str, str], float] = {}
+
+    def _read_rows(path):
+        if not path.is_file():
+            return []
+        with path.open(encoding="utf-8-sig", newline="") as handle:
+            return list(csv.DictReader(handle))
+
+    for path, target_col, lift_col, dest in (
+        (config.paths.pro_counter_matchups_path, "Target_Enemy_Hero", "Counter_Delta2_Lift", pro_counters),
+        (config.paths.pro_direct_lane_counters_path, "Lane_Opponent", "InLane_Delta2_Lift", pro_direct_lane),
+    ):
+        for row in _read_rows(path):
+            key = (row["Counter_Hero"].strip(), row[target_col].strip())
+            val = float(row[lift_col])
+            dest[key] = max(dest.get(key, val), val)
+            if float(row.get("Censored_Ban_Equiv") or 0.0) > 0.0:
+                ban_lift = float(row.get("Protective_Ban_Lift") or 0.0)
+                if ban_lift >= 1.0:
+                    pro_ban_lifts[key] = max(pro_ban_lifts.get(key, ban_lift), ban_lift)
+
+    for row in _read_rows(config.paths.pro_synergy_combos_path):
+        a = row["Hero_A"].strip()
+        b = row["Hero_B"].strip()
+        val = float(row["Synergy_Delta2_Lift"])
+        for pair in ((a, b), (b, a)):
+            pro_synergies[pair] = max(pro_synergies.get(pair, val), val)
+
+    return pro_counters, pro_direct_lane, pro_synergies, pro_ban_lifts
+
+
 @lru_cache(maxsize=1)
 def _build_data() -> SeoData:
     path = config.paths.matches_training_path
     matches = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
     margins, flips = _load_mechanical_matchup_index()
+    pro_counters, pro_direct_lane, pro_synergies, pro_ban_lifts = _load_pro_matchup_intelligence()
     cards = json.loads(_read_public_text_asset("hero_cards.json") or "{}")
     heroes = [{**hero, "card_url": cards.get(hero["name"])} for hero in hero_details_cache]
     updated_at = (get_dataset_metadata() or {}).get("updated_at")
-    return build_seo_data(heroes, matches, margins, flips, updated_at)
+    return build_seo_data(
+        heroes,
+        matches,
+        margins,
+        flips,
+        updated_at,
+        pro_counters=pro_counters,
+        pro_direct_lane=pro_direct_lane,
+        pro_synergies=pro_synergies,
+        pro_ban_lifts=pro_ban_lifts,
+    )
 
 
 def _data() -> SeoData:
@@ -124,7 +175,7 @@ def _hero_counters_payload(hero: str) -> tuple[bytes, str] | None:
         return None
 
     def pairings(rows: list[Pairing]) -> list[HeroPairingSchema]:
-        return [HeroPairingSchema(hero=row.hero, wins=row.wins, games=row.games) for row in rows]
+        return [HeroPairingSchema(hero=row.hero, wins=row.wins, games=row.games, ban_lift=row.ban_lift) for row in rows]
 
     def items(rows: list[ItemTip]) -> list[HeroItemTipSchema]:
         return [HeroItemTipSchema(item=row.item, reason=row.reason, heroes=list(row.heroes)) for row in rows]

@@ -36,6 +36,9 @@ class PathConfig:
         self.enchantments_json_path: Path = self.data_dir / "enchantments.json"
         self.synergy_csv_path: Path = self.data_dir / "synergy_matrix.csv"
         self.counter_csv_path: Path = self.data_dir / "counter_matrix.csv"
+        self.pro_counter_matchups_path: Path = self.data_dir / "pro_counter_matchups.csv"
+        self.pro_direct_lane_counters_path: Path = self.data_dir / "pro_direct_lane_counters.csv"
+        self.pro_synergy_combos_path: Path = self.data_dir / "pro_synergy_combos.csv"
         self.draft_session_path: Path = self.data_dir / "draft_session_state.json"
         self.app_db_path: Path = Path(os.environ.get("ROV_DB_PATH", str(self.data_dir / "rov_app.db")))
         self.frontend_dir: Path = self.base_dir / "src" / "frontend"

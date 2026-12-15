@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { isAbortError } from "../api/client";
 import { getHeroCounters, type DuelVerdict, type HeroCounters, type HeroItemTip, type HeroPairing } from "../api/heroCounters";
@@ -63,7 +63,7 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
   useDropPrerender(current !== null);
   const laneTiers = Object.entries(data?.lane_tiers ?? heroMap.get(hero)?.lane_tiers ?? {});
 
-  const pairings = (title: string, note: string, rows: HeroPairing[]) => (
+  const pairings = (title: string, note: string, rows: HeroPairing[], kind: "counters" | "strong" | "allies") => (
     <section className="min-w-0 space-y-1.5">
       <h2 className={HEADING}>{title}</h2>
       <p className={NOTE}>{note}</p>
@@ -71,21 +71,39 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
         <p className="border border-line p-3 text-xs text-muted">{t("ข้อมูลยังไม่พอ")}</p>
       ) : (
         <ol className="divide-y divide-line border border-line bg-bg/40">
-          {rows.map((row) => (
-            <li key={row.hero}>
-              <HeroLink hero={row.hero}
-                className="flex w-full min-w-0 items-center gap-2 p-1.5 text-left transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold">
-                <span className="size-9 shrink-0 overflow-hidden border border-line">
-                  <HeroPortrait name={row.hero} hero={heroMap.get(row.hero)} alt="" />
-                </span>
-                <span className="min-w-0 flex-1 text-xs leading-tight font-semibold wrap-anywhere text-ink">{displayName(row.hero)}</span>
-                <span className="shrink-0 text-right">
-                  <span className="block font-mono text-sm leading-tight font-bold text-good tabular-nums">{((100 * row.wins) / row.games).toFixed(0)}%</span>
-                  <span className="block text-[11px] leading-tight text-muted">{t("ชนะ {0}/{1} เกม", row.wins, row.games)}</span>
-                </span>
-              </HeroLink>
-            </li>
-          ))}
+          {rows.map((row) => {
+            const isBanCounter = row.ban_lift != null && (row.games < 10 || row.wins * 2 <= row.games);
+            const banTip =
+              kind === "counters"
+                ? t("ทีมโปรที่หยิบ {0} มักแบน {1} ทิ้งก่อน", name, displayName(row.hero))
+                : kind === "strong"
+                  ? t("ทีมโปรที่หยิบ {0} มักแบน {1} ทิ้งก่อน", displayName(row.hero), name)
+                  : undefined;
+            return (
+              <li key={row.hero}>
+                <HeroLink hero={row.hero}
+                  className="flex w-full min-w-0 items-center gap-2 p-1.5 text-left transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold">
+                  <span className="size-9 shrink-0 overflow-hidden border border-line">
+                    <HeroPortrait name={row.hero} hero={heroMap.get(row.hero)} alt="" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-xs leading-tight font-semibold wrap-anywhere text-ink">{displayName(row.hero)}</span>
+                  {isBanCounter ? (
+                    <span className="shrink-0 text-right" title={banTip}>
+                      <span className="block font-display text-xs leading-tight font-bold text-gold">{t("โปรแบนหนี")}</span>
+                      <span className="block text-[11px] leading-tight text-muted">{t("เจอกัน {0} เกม", row.games)}</span>
+                    </span>
+                  ) : (
+                    <span className="shrink-0 text-right">
+                      <span className="block font-mono text-sm leading-tight font-bold text-good tabular-nums">
+                        {row.games > 0 ? `${((100 * row.wins) / row.games).toFixed(0)}%` : "0%"}
+                      </span>
+                      <span className="block text-[11px] leading-tight text-muted">{t("ชนะ {0}/{1} เกม", row.wins, row.games)}</span>
+                    </span>
+                  )}
+                </HeroLink>
+              </li>
+            );
+          })}
         </ol>
       )}
     </section>
@@ -109,10 +127,11 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
   return (
     <main className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4 sm:px-4 sm:py-5">
       <div className="mx-auto max-w-6xl space-y-4">
-        <nav aria-label={t("ตำแหน่งหน้า")} className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+        <nav aria-label={t("ตำแหน่งหน้า")} className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted">
           <a href="/tier" onClick={(event) => handleSpaLinkClick(event, "/tier")}
-            className="inline-flex min-h-6 shrink-0 items-center underline decoration-line-strong underline-offset-2 hover:text-ink">
-            Tier List
+            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 border border-line bg-panel px-3 text-xs font-medium text-ink transition-colors hover:border-gold/60 hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold">
+            <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>{t("กลับ Tier List")}</span>
           </a>
           <span aria-hidden="true">/</span>
           <span aria-current="page" className="min-w-0 truncate">{name}</span>
@@ -171,9 +190,9 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
-            {pairings(t("ตัวแก้ทาง {0}", name), t("อัตราชนะของฮีโร่เหล่านี้ตอนเจอ {0}", name), data.counters)}
-            {pairings(t("{0} ชนะทางใคร", name), t("อัตราชนะของ {0} ตอนเจอฮีโร่เหล่านี้", name), data.strong_against)}
-            {pairings(t("คู่หูของ {0}", name), t("อัตราชนะเมื่ออยู่ทีมเดียวกับ {0}", name), data.allies)}
+            {pairings(t("ตัวแก้ทาง {0}", name), t("อัตราชนะของฮีโร่เหล่านี้ตอนเจอ {0}", name), data.counters, "counters")}
+            {pairings(t("{0} ชนะทางใคร", name), t("อัตราชนะของ {0} ตอนเจอฮีโร่เหล่านี้", name), data.strong_against, "strong")}
+            {pairings(t("คู่หูของ {0}", name), t("อัตราชนะเมื่ออยู่ทีมเดียวกับ {0}", name), data.allies, "allies")}
           </div>
 
           {data.duels.length > 0 && (

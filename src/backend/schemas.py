@@ -556,7 +556,12 @@ class AuthStatusResponse(BaseModel):
 class HeroPairingSchema(BaseModel):
     hero: str
     wins: int = Field(ge=0, description="Whose wins these are is named on each list of HeroCountersResponse")
-    games: int = Field(ge=1)
+    games: int = Field(ge=0)
+    ban_lift: float | None = Field(
+        default=None,
+        ge=1.0,
+        description="Protective ban multiplier when pro teams ban this counter out before enough games are played",
+    )
 
 
 class HeroDuelSchema(BaseModel):

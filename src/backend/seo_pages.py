@@ -144,10 +144,16 @@ def _pairings(data: SeoData, rows: list[Pairing], empty: str) -> str:
     items = []
     for row in rows:
         other = data.heroes[row.hero]
+        if row.is_ban_counter and row.ban_lift is not None:
+            rate_html = f'<span class="rate"><b>โปรแบนหนี</b><small>เจอกัน {row.games} เกม</small></span>'
+        else:
+            rate_html = (
+                f'<span class="rate"><b>{row.win_pct:.0f}%</b><small>ชนะ {row.wins} จาก {row.games} เกม</small></span>'
+            )
         items.append(
             f'<li><a href="{counter_path(other)}">{_avatar(other, 48)}'
             f'<span class="who"><b>{_e(other.name)}</b><small>{_lanes(other)}</small></span>'
-            f'<span class="rate"><b>{row.win_pct:.0f}%</b><small>ชนะ {row.wins} จาก {row.games} เกม</small></span>'
+            f"{rate_html}"
             "</a></li>"
         )
     return f'<ol class="rows">{"".join(items)}</ol>'
@@ -216,7 +222,12 @@ def render_counter(shell: str, data: SeoData, hero: HeroFacts, css_href: str) ->
     path = counter_path(hero)
     title = f"{hero.name} แพ้ทางใคร? ตัวแก้ทาง RoV จากเกมโปรลีก | MiniDraft"
     if hero.counters:
-        top = ", ".join(f"{p.hero} (ชนะ {p.wins} จาก {p.games} เกม)" for p in hero.counters[:3])
+        top = ", ".join(
+            f"{p.hero} (โปรแบนหนี)"
+            if p.is_ban_counter and p.ban_lift is not None
+            else f"{p.hero} (ชนะ {p.wins} จาก {p.games} เกม)"
+            for p in hero.counters[:3]
+        )
         description = f"ตัวแก้ทาง {hero.name} ใน RoV: {top} พร้อมตัวที่ {hero.name} ชนะทาง คู่หูที่เข้ากัน และไอเทมแก้ทาง"
     else:
         description = f"{hero.name} ใน RoV: ตำแหน่ง {_lanes(hero)} ผลดวลจำลองกับคู่เลนเดียวกันและสถิติจากเกมโปรลีก {_span(data)}"
@@ -225,7 +236,7 @@ def render_counter(shell: str, data: SeoData, hero: HeroFacts, css_href: str) ->
     other_name = f" · ชื่ออื่น {_e(other)}" if other else ""
     win = "–" if hero.win_pct is None else f"{hero.win_pct:.1f}%"
     few = f"ยังไม่มีตัวที่ชนะเกินครึ่งและมีข้อมูลครบ {MIN_GAMES} เกม"
-    body = f"""<p class="crumbs"><a href="/tier">Tier List</a> / {name}</p>
+    body = f"""<p class="crumbs"><a href="/tier">← กลับ Tier List</a> / {name}</p>
 <section class="hero">{_avatar(hero, 96, lazy=False)}<div><h1>{name} แพ้ทางใคร</h1>
 <p>{_lane_tiers(hero)}{other_name}</p></div></section>
 <dl class="stats">{_stat("Win Rate", win)}{_stat("Pick", f"{hero.pick_pct:.1f}%")}{_stat("Ban", f"{hero.ban_pct:.1f}%")}{_stat("เกมที่หยิบ", f"{hero.picks:,}")}</dl>

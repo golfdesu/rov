@@ -2596,4 +2596,10 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "กำลังดู Tier List ที่แชร์มา: {0}": "Viewing shared Tier List: {0}",
   "บันทึกเป็นชุดของฉัน": "Save to my lists",
   "คัดลอกลิงก์": "Copy link",
+  "แบนดัก {0}x": "Ban-protected {0}x",
+  "เจอ {0} เกม": "{0} games played",
+  "กลับ Tier List": "Back to Tier List",
+  "โปรแบนหนี": "Pro-banned",
+  "เจอกัน {0} เกม": "{0} games played",
+  "ทีมโปรที่หยิบ {0} มักแบน {1} ทิ้งก่อน": "Pro teams picking {0} often ban {1} away",
 };

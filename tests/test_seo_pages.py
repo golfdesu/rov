@@ -36,9 +36,29 @@ def _match(blue, red, blue_win, bans=()):
     }
 
 
-def _data(matches, names=("Aa", "Bb", "Cc"), margins=None, flips=None):
+def _data(
+    matches,
+    names=("Aa", "Bb", "Cc"),
+    margins=None,
+    flips=None,
+    *,
+    pro_counters=None,
+    pro_direct_lane=None,
+    pro_synergies=None,
+    pro_ban_lifts=None,
+):
     heroes = [{"name": n, "lane": "Mid", "main_pro_lane": "Mid", "tier": "A"} for n in names]
-    return build_seo_data(heroes, matches, margins or {}, flips or {}, "2026-12-12T09:20:42+00:00")
+    return build_seo_data(
+        heroes,
+        matches,
+        margins or {},
+        flips or {},
+        "2026-12-12T09:20:42+00:00",
+        pro_counters=pro_counters,
+        pro_direct_lane=pro_direct_lane,
+        pro_synergies=pro_synergies,
+        pro_ban_lifts=pro_ban_lifts,
+    )
 
 
 SHELL = """<!doctype html><html><head>
@@ -196,8 +216,13 @@ def test_listed_counters_match_the_game_records():
                     games += 1
                     wins += won
         assert (pairing.wins, pairing.games) == (wins, games)
-        assert games >= MIN_GAMES and wins * 2 > games
-        assert f"ชนะ {wins} จาก {games} เกม" in client.get("/counter/florentino").text
+        html = client.get("/counter/florentino").text
+        if pairing.is_ban_counter:
+            assert pairing.ban_lift is not None and pairing.ban_lift >= 1.0
+            assert "โปรแบนหนี" in html
+        else:
+            assert games >= MIN_GAMES and wins * 2 > games
+            assert f"ชนะ {wins} จาก {games} เกม" in html
 
 
 def test_pairings_need_enough_games_and_a_winning_record():
@@ -319,3 +344,76 @@ def test_tier_stats_endpoint_serves_cached_draft_stats_with_etag():
     for name in ("Airi", "Astrid", "Zanis"):
         expected_pb = round(float(csv_rows[name]["eligible_presence_pct"]), 1)
         assert body["heroes"][name]["presence_pct"] == expected_pb
+
+
+def test_counter_ranking_uses_baseline_winrate_lift():
+    """A globally dominant hero that underperforms its baseline vs Target should rank below a true counter."""
+    matches = (
+        [_match(["Op"], ["Fodder"], 1)] * 40
+        + [_match(["Spec"], ["Fodder"], 0)] * 40
+        + [_match(["Target"], ["Fodder"], 1)] * 24
+        + [_match(["Op"], ["Target"], 1)] * 9
+        + [_match(["Op"], ["Target"], 0)] * 3
+        + [_match(["Spec"], ["Target"], 1)] * 8
+        + [_match(["Spec"], ["Target"], 0)] * 4
+    )
+    data = _data(matches, names=("Target", "Op", "Spec", "Fodder"))
+    assert [p.hero for p in data.heroes["Target"].counters] == ["Spec", "Op"]
+
+
+def test_counter_ranking_uses_mechanical_duel_margins():
+    """Equal pro records break in favor of the hero with positive 1v1 combat margins."""
+    matches = (
+        [_match(["DuelWin"], ["Target"], 1)] * 8
+        + [_match(["DuelWin"], ["Target"], 0)] * 4
+        + [_match(["DuelLose"], ["Target"], 1)] * 8
+        + [_match(["DuelLose"], ["Target"], 0)] * 4
+    )
+    margins = {
+        ("DuelWin", "Target"): (35.0, 40.0, 45.0, True),
+        ("DuelLose", "Target"): (-35.0, -40.0, -45.0, True),
+    }
+    data = _data(matches, names=("Target", "DuelWin", "DuelLose"), margins=margins)
+    assert [p.hero for p in data.heroes["Target"].counters] == ["DuelWin", "DuelLose"]
+
+
+def test_counter_ranking_boosts_with_pro_intelligence_csvs_and_enforces_min_games():
+    """Pro CSV lifts promote qualifying pairs; protective-ban counters bypass MIN_GAMES while unbanned <10 pairs stay excluded."""
+    matches = (
+        [_match(["Other", "AllyTop"], ["Target"], 1)] * 8
+        + [_match(["Other"], ["Target"], 0)] * 4
+        + [_match(["CsvCounter", "AllyCsv"], ["Target"], 1)] * 7
+        + [_match(["CsvCounter"], ["Target"], 0)] * 5
+        + [_match(["LowGames"], ["Target"], 1)] * 6
+        + [_match(["LowGames"], ["Target"], 0)] * 1
+        + [_match(["BanOut"], ["Target"], 1)] * 2
+        + [_match(["BanOut"], ["Target"], 0)] * 2
+        + [_match(["Target", "AllyTop"], ["Fodder"], 1)] * 8
+        + [_match(["Target", "AllyTop"], ["Fodder"], 0)] * 4
+        + [_match(["Target", "AllyCsv"], ["Fodder"], 1)] * 7
+        + [_match(["Target", "AllyCsv"], ["Fodder"], 0)] * 5
+    )
+    data = _data(
+        matches,
+        names=("Target", "Other", "CsvCounter", "LowGames", "BanOut", "AllyTop", "AllyCsv", "Fodder"),
+        pro_counters={("CsvCounter", "Target"): 0.22, ("LowGames", "Target"): 0.30, ("BanOut", "Target"): 0.16},
+        pro_ban_lifts={("BanOut", "Target"): 2.1},
+        pro_synergies={("Target", "AllyCsv"): 0.18, ("AllyCsv", "Target"): 0.18},
+    )
+    counters = [(p.hero, p.wins, p.games, p.ban_lift) for p in data.heroes["Target"].counters]
+    assert "LowGames" not in [hero for hero, _, _, _ in counters]
+    assert counters[0] == ("CsvCounter", 7, 12, None)
+    assert ("BanOut", 2, 4, 2.1) in counters
+    assert [p.hero for p in data.heroes["Target"].allies[:2]] == ["AllyCsv", "AllyTop"]
+
+
+def test_omen_includes_protective_ban_counters():
+    """Omen lists Mina and Florentino as counters via protective-ban censorship even with <10 games."""
+    response = client.get("/heroes/Omen/counters")
+    assert response.status_code == 200
+    by_hero = {row["hero"]: row for row in response.json()["counters"]}
+    assert "Mina" in by_hero and by_hero["Mina"]["ban_lift"] >= 2.0
+    assert "Florentino" in by_hero and by_hero["Florentino"]["ban_lift"] >= 1.5
+    html = client.get("/counter/omen").text
+    assert "โปรแบนหนี" in html
+    assert "กลับ Tier List" in html

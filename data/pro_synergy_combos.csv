@@ -1,0 +1,301 @@
+﻿Rank,Hero_A,Hero_B,Primary_Lane_Pair,Games_Together,Wins,Losses,Raw_Duo_WR,Expected_BT_WR,Posterior_EB_WR,Synergy_Delta2_Lift,Synergy_Z_Score,Co_Pick_Lift,Synergy_Mechanism
+1,Keera,Krizzix,Jungle + Roam,15,12,3,0.8,0.4736,0.6549,0.1813,2.25,2.57,CC Setup + Finisher Combo + Carry Peel & Sustain
+2,Florentino,Sinestrea,DS_Lane + Jungle,22,18,4,0.8182,0.5397,0.7199,0.1802,2.41,1.19,CC Setup + Finisher Combo + Carry Peel & Sustain
+3,Enzo,Yena,Roam + DS_Lane,19,14,5,0.7368,0.4643,0.6313,0.1671,2.16,0.85,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+4,Omen,Valhein,DS_Lane + Dragon_Lane,14,11,3,0.7857,0.4888,0.6487,0.1599,1.96,1.48,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+5,Annette,Maloch,Mid + Roam,21,16,5,0.7619,0.5115,0.6709,0.1593,2.1,1.1,CC Setup + Finisher Combo + Carry Peel & Sustain
+6,Annette,Keera,Mid + Jungle,16,12,4,0.75,0.4714,0.6306,0.1592,2.0,0.79,CC Setup + Finisher Combo + Carry Peel & Sustain
+7,Biron,Tachi,DS_Lane + Jungle,31,20,11,0.6452,0.4309,0.5854,0.1545,2.27,0.97,Carry Peel & Sustain + High-Tempo Dive & Rotation
+8,Hayate,Murad,Dragon_Lane + DS_Lane,26,18,8,0.6923,0.4733,0.6232,0.1498,2.08,1.08,CC Setup + Finisher Combo + Carry Peel & Sustain
+9,Capheny,Iggy,Dragon_Lane + Mid,36,25,11,0.6944,0.4994,0.6457,0.1463,2.22,0.89,High-Tempo Dive & Rotation
+10,Volkath,Wisp,Jungle + Dragon_Lane,12,10,2,0.8333,0.5481,0.6907,0.1426,1.72,1.14,CC Setup + Finisher Combo + Carry Peel & Sustain
+11,Stuart,Tamyn,Dragon_Lane + Jungle,19,16,3,0.8421,0.6096,0.7521,0.1425,1.88,1.51,Carry Peel & Sustain + High-Tempo Dive & Rotation
+12,Astrid,Iggy,Jungle + Mid,23,17,6,0.7391,0.5231,0.6651,0.142,1.91,0.96,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+13,Violet,Zephys,Dragon_Lane + Jungle,56,37,19,0.6607,0.4902,0.6306,0.1404,2.47,1.11,Carry Peel & Sustain + High-Tempo Dive & Rotation
+14,TeeMee,Volkath,Roam + Jungle,11,9,2,0.8182,0.5261,0.6658,0.1397,1.66,0.98,CC Setup + Finisher Combo + Carry Peel & Sustain
+15,Marja,Qi,Jungle + DS_Lane,10,8,2,0.8,0.4928,0.6324,0.1396,1.64,0.17,Carry Peel & Sustain + High-Tempo Dive & Rotation
+16,Annette,Krizzix,Mid + Roam,10,9,1,0.9,0.6035,0.7383,0.1348,1.61,1.29,High-Tempo Dive & Rotation
+17,Fennik,TeeMee,Dragon_Lane + Roam,23,15,8,0.6522,0.4483,0.5823,0.134,1.81,0.94,Carry + Support Tactical Pairing
+18,Edras,Fennik,Jungle + Dragon_Lane,23,15,8,0.6522,0.451,0.5832,0.1322,1.79,1.5,Fighter + Carry Tactical Pairing
+19,Ignis,Zephys,Mid + Jungle,28,17,11,0.6071,0.4215,0.5515,0.1299,1.86,1.01,CC Setup + Finisher Combo + Carry Peel & Sustain
+20,Gildur,Hayate,Mid + Dragon_Lane,12,9,3,0.75,0.4938,0.6219,0.1281,1.54,1.08,CC Setup + Finisher Combo + Carry Peel & Sustain
+21,Lorion,Maloch,Mid + Roam,40,26,14,0.65,0.4838,0.6117,0.1278,2.01,1.25,CC Setup + Finisher Combo + Carry Peel & Sustain
+22,Astrid,Rouie,Jungle + Mid,22,16,6,0.7273,0.533,0.6587,0.1257,1.68,0.79,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+23,Keera,Riktor,Jungle + DS_Lane,21,12,9,0.5714,0.3766,0.5006,0.124,1.68,1.39,CC Setup + Finisher Combo + Carry Peel & Sustain
+24,Fennik,Taara,Dragon_Lane + Roam,22,13,9,0.5909,0.4,0.5235,0.1235,1.68,1.34,Carry + Tank Tactical Pairing
+25,Airi,Baldum,DS_Lane + Roam,10,8,2,0.8,0.5296,0.6525,0.1229,1.45,0.71,CC Setup + Finisher Combo + Carry Peel & Sustain
+26,Biron,Violet,DS_Lane + Dragon_Lane,31,20,11,0.6452,0.4781,0.5985,0.1205,1.75,0.86,Carry Peel & Sustain + High-Tempo Dive & Rotation
+27,Liliana,Taara,Mid + DS_Lane,26,16,10,0.6154,0.4419,0.5606,0.1187,1.66,0.84,High-Tempo Dive & Rotation
+28,Skud,Thane,DS_Lane + Roam,28,19,9,0.6786,0.5094,0.6278,0.1184,1.67,0.8,CC Setup + Finisher Combo + Carry Peel & Sustain
+29,Murad,Nakroth,DS_Lane + Jungle,11,7,4,0.6364,0.3891,0.5074,0.1182,1.43,0.81,CC Setup + Finisher Combo + Carry Peel & Sustain
+30,Edras,Liliana,Jungle + Mid,32,21,11,0.6562,0.4939,0.612,0.1181,1.73,1.11,High-Tempo Dive & Rotation
+31,Lorion,Qi,Mid + DS_Lane,48,32,16,0.6667,0.5198,0.6373,0.1175,1.96,0.9,Carry Peel & Sustain + High-Tempo Dive & Rotation
+32,Qi,Ryoma,DS_Lane + Jungle,10,8,2,0.8,0.5425,0.6596,0.117,1.38,0.25,Carry Peel & Sustain + High-Tempo Dive & Rotation
+33,Baldum,Rouie,Roam + Mid,17,12,5,0.7059,0.5073,0.6237,0.1164,1.47,1.23,High-Tempo Dive & Rotation
+34,Airi,Ignis,DS_Lane + Mid,28,19,9,0.6786,0.5126,0.6288,0.1162,1.64,1.07,CC Setup + Finisher Combo + Carry Peel & Sustain
+35,Cresht,Tamyn,Roam + Jungle,12,10,2,0.8333,0.605,0.7191,0.1142,1.39,1.7,CC Setup + Finisher Combo + Carry Peel & Sustain
+36,Airi,Wisp,DS_Lane + Dragon_Lane,35,26,9,0.7429,0.5897,0.7038,0.114,1.74,0.82,CC Setup + Finisher Combo + Carry Peel & Sustain
+37,Capheny,Murad,Dragon_Lane + DS_Lane,18,11,7,0.6111,0.4217,0.5353,0.1137,1.47,0.76,CC Setup + Finisher Combo + Carry Peel & Sustain
+38,Airi,Edras,DS_Lane + Jungle,17,13,4,0.7647,0.5708,0.6845,0.1136,1.45,0.6,CC Setup + Finisher Combo + Carry Peel & Sustain
+39,Mina,Sinestrea,DS_Lane + Jungle,16,13,3,0.8125,0.6179,0.7291,0.1112,1.42,0.83,CC Setup + Finisher Combo + Carry Peel & Sustain
+40,Annette,Florentino,Mid + DS_Lane,20,14,6,0.7,0.5248,0.6343,0.1095,1.43,1.22,CC Setup + Finisher Combo + Carry Peel & Sustain
+41,Billow,Iggy,Jungle + Mid,48,32,16,0.6667,0.5312,0.6396,0.1084,1.81,1.03,CC Setup + Finisher Combo + Carry Peel & Sustain
+42,Billow,Mganga,Jungle + Mid,43,27,16,0.6279,0.4906,0.5979,0.1074,1.72,1.14,Carry Peel & Sustain + High-Tempo Dive & Rotation
+43,Nakroth,Rouie,Jungle + Mid,15,10,5,0.6667,0.4755,0.5817,0.1062,1.32,0.56,CC Setup + Finisher Combo
+44,Wiro,Zata,Roam + Mid,17,11,6,0.6471,0.4684,0.5731,0.1048,1.33,0.61,High-Tempo Dive & Rotation
+45,Eland'orr,Zata,Dragon_Lane + Mid,59,38,21,0.6441,0.519,0.6229,0.1039,1.86,0.88,High-Tempo Dive & Rotation
+46,Dolia,Yue,Roam + Mid,19,11,8,0.5789,0.4097,0.5134,0.1038,1.36,0.86,Support + Mage Tactical Pairing
+47,Florentino,Flowborn (Marksman),DS_Lane + Dragon_Lane,22,13,9,0.5909,0.4311,0.5345,0.1034,1.39,1.26,CC Setup + Finisher Combo + Carry Peel & Sustain
+48,Flowborn (Marksman),Mina,Dragon_Lane + DS_Lane,11,8,3,0.7273,0.511,0.6144,0.1034,1.23,0.61,CC Setup + Finisher Combo + Carry Peel & Sustain
+49,Baldum,Capheny,Roam + Dragon_Lane,18,11,7,0.6111,0.4401,0.5427,0.1026,1.32,1.13,High-Tempo Dive & Rotation
+50,Astrid,Toro,Jungle + Roam,31,19,12,0.6129,0.4715,0.5734,0.1019,1.48,0.77,CC Setup + Finisher Combo + Carry Peel & Sustain
+51,Edras,Yue,Jungle + Mid,18,11,7,0.6111,0.442,0.5435,0.1015,1.31,1.11,Fighter + Mage Tactical Pairing
+52,Eland'orr,Sinestrea,Dragon_Lane + Jungle,38,27,11,0.7105,0.5779,0.6787,0.1008,1.57,0.67,CC Setup + Finisher Combo + Carry Peel & Sustain
+53,Marja,Nakroth,DS_Lane + Jungle,37,21,16,0.5676,0.4342,0.5349,0.1007,1.55,0.94,CC Setup + Finisher Combo + Carry Peel & Sustain
+54,Airi,Volkath,DS_Lane + Jungle,13,10,3,0.7692,0.5782,0.6775,0.0993,1.22,1.24,CC Setup + Finisher Combo + Carry Peel & Sustain
+55,Eland'orr,Volkath,Dragon_Lane + Jungle,14,10,4,0.7143,0.5303,0.6294,0.0991,1.22,0.89,CC Setup + Finisher Combo + Carry Peel & Sustain
+56,Biron,Flowborn (Marksman),DS_Lane + Dragon_Lane,23,13,10,0.5652,0.4149,0.5137,0.0988,1.35,0.86,Carry Peel & Sustain + High-Tempo Dive & Rotation
+57,Fennik,Lorion,Dragon_Lane + Mid,21,13,8,0.619,0.464,0.5627,0.0987,1.31,0.69,Carry Peel & Sustain
+58,Sinestrea,Zata,Jungle + Mid,40,28,12,0.7,0.5728,0.6706,0.0979,1.55,1.0,CC Setup + Finisher Combo + Carry Peel & Sustain
+59,Aoi,Thane,Jungle + Roam,17,12,5,0.7059,0.5397,0.6371,0.0974,1.24,1.85,CC Setup + Finisher Combo + Carry Peel & Sustain
+60,Chaugnar,Rouie,Roam + Mid,28,20,8,0.7143,0.5753,0.6726,0.0973,1.39,3.91,High-Tempo Dive & Rotation
+61,Skud,Yue,DS_Lane + Mid,15,9,6,0.6,0.4261,0.5227,0.0966,1.21,0.72,Carry Peel & Sustain
+62,Y'bneth,Zuka,Roam + Jungle,23,17,6,0.7391,0.5932,0.6891,0.0959,1.31,1.09,Carry Peel & Sustain + High-Tempo Dive & Rotation
+63,Cresht,Sinestrea,Roam + Jungle,21,15,6,0.7143,0.5638,0.6596,0.0958,1.27,1.07,CC Setup + Finisher Combo + Carry Peel & Sustain
+64,Florentino,Violet,DS_Lane + Dragon_Lane,15,10,5,0.6667,0.4947,0.5902,0.0955,1.18,0.64,CC Setup + Finisher Combo + Carry Peel & Sustain
+65,Moren,Skud,Dragon_Lane + DS_Lane,10,7,3,0.7,0.4898,0.5854,0.0955,1.12,1.12,Carry Peel & Sustain + High-Tempo Dive & Rotation
+66,Annette,Zephys,Mid + Jungle,29,19,10,0.6552,0.5203,0.6157,0.0954,1.36,0.82,Carry Peel & Sustain + High-Tempo Dive & Rotation
+67,Iggy,Mina,Mid + DS_Lane,19,14,5,0.7368,0.5814,0.6767,0.0953,1.25,1.05,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+68,Qi,Thane,DS_Lane + Roam,41,26,15,0.6341,0.5112,0.6063,0.0951,1.5,1.06,CC Setup + Finisher Combo + Carry Peel & Sustain
+69,Ryoma,Wisp,DS_Lane + Dragon_Lane,52,36,16,0.6923,0.5759,0.6705,0.0946,1.64,1.2,High-Tempo Dive & Rotation
+70,Hayate,Yue,Dragon_Lane + Mid,38,22,16,0.5789,0.4545,0.5491,0.0946,1.47,1.37,CC Setup + Finisher Combo + Carry Peel & Sustain
+71,Lorion,Riktor,Mid + DS_Lane,26,16,10,0.6154,0.4777,0.5719,0.0942,1.31,0.77,CC Setup + Finisher Combo + Carry Peel & Sustain
+72,Biron,Stuart,DS_Lane + Dragon_Lane,18,11,7,0.6111,0.4595,0.5504,0.091,1.17,0.61,Carry Peel & Sustain + High-Tempo Dive & Rotation
+73,Mina,Toro,DS_Lane + Roam,24,16,8,0.6667,0.5305,0.6213,0.0908,1.24,0.79,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+74,Lorion,Tachi,Mid + Jungle,51,31,20,0.6078,0.4973,0.5868,0.0895,1.52,0.89,Carry Peel & Sustain + High-Tempo Dive & Rotation
+75,Butterfly,Lorion,Jungle + Mid,12,9,3,0.75,0.5723,0.6612,0.0888,1.07,0.93,Carry Peel & Sustain + High-Tempo Dive & Rotation
+76,Marja,Zata,DS_Lane + Mid,59,36,23,0.6102,0.5035,0.5921,0.0887,1.59,0.91,High-Tempo Dive & Rotation
+77,Astrid,Valhein,Jungle + Dragon_Lane,20,13,7,0.65,0.5081,0.5968,0.0887,1.16,0.88,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+78,Dolia,Marja,Roam + DS_Lane,39,23,16,0.5897,0.4742,0.5626,0.0884,1.38,0.7,High-Tempo Dive & Rotation
+79,Taara,Tachi,DS_Lane + Jungle,21,12,9,0.5714,0.4325,0.5209,0.0884,1.18,0.68,Carry Peel & Sustain + High-Tempo Dive & Rotation
+80,Ignis,Keera,Mid + Jungle,15,8,7,0.5333,0.3746,0.4628,0.0882,1.12,0.95,CC Setup + Finisher Combo + Carry Peel & Sustain
+81,Cresht,Edras,Roam + Jungle,15,10,5,0.6667,0.5084,0.5963,0.088,1.09,1.02,CC Setup + Finisher Combo + Carry Peel & Sustain
+82,Capheny,Omen,Dragon_Lane + DS_Lane,13,8,5,0.6154,0.4465,0.5343,0.0878,1.07,0.98,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+83,Biron,Ignis,DS_Lane + Mid,18,10,8,0.5556,0.4097,0.4972,0.0875,1.13,0.91,CC Setup + Finisher Combo + Carry Peel & Sustain
+84,Flowborn (Marksman),Skud,Dragon_Lane + DS_Lane,37,21,16,0.5676,0.4518,0.5392,0.0874,1.34,1.2,Carry Peel & Sustain + High-Tempo Dive & Rotation
+85,Alice,TeeMee,Mid + Roam,26,19,7,0.7308,0.6031,0.6905,0.0874,1.24,1.38,High-Tempo Dive & Rotation
+86,Murad,Taara,DS_Lane + Jungle,10,6,4,0.6,0.4095,0.4961,0.0866,1.03,0.66,CC Setup + Finisher Combo + Carry Peel & Sustain
+87,Airi,Y'bneth,DS_Lane + Roam,86,62,24,0.7209,0.6241,0.7091,0.085,1.81,1.34,CC Setup + Finisher Combo + Carry Peel & Sustain
+88,Capheny,Toro,Dragon_Lane + Roam,60,33,27,0.55,0.448,0.533,0.085,1.54,0.89,Carry Peel & Sustain + High-Tempo Dive & Rotation
+89,Capheny,Qi,Dragon_Lane + DS_Lane,38,22,16,0.5789,0.4672,0.5521,0.085,1.31,0.84,Carry Peel & Sustain + High-Tempo Dive & Rotation
+90,Tamyn,Zata,Jungle + Mid,10,8,2,0.8,0.6137,0.6984,0.0847,1.01,0.69,Carry Peel & Sustain + High-Tempo Dive & Rotation
+91,Rouie,Valhein,Mid + Dragon_Lane,22,15,7,0.6818,0.5516,0.6359,0.0843,1.13,0.66,High-Tempo Dive & Rotation
+92,Aya,Billow,Mid + Jungle,16,10,6,0.625,0.4778,0.5619,0.0841,1.05,1.67,Carry Peel & Sustain + High-Tempo Dive & Rotation
+93,Keera,Skud,Jungle + DS_Lane,14,8,6,0.5714,0.4152,0.4993,0.0841,1.04,0.64,CC Setup + Finisher Combo + Carry Peel & Sustain
+94,Butterfly,Stuart,Jungle + Dragon_Lane,11,8,3,0.7273,0.5516,0.6356,0.084,1.0,1.23,CC Setup + Finisher Combo + Carry Peel & Sustain
+95,Airi,Butterfly,DS_Lane + Jungle,13,10,3,0.7692,0.6081,0.6919,0.0838,1.03,1.35,CC Setup + Finisher Combo + Carry Peel & Sustain
+96,Keera,Moren,Jungle + Dragon_Lane,10,6,4,0.6,0.4162,0.4997,0.0836,0.99,1.61,CC Setup + Finisher Combo + Carry Peel & Sustain
+97,Eland'orr,Enzo,Dragon_Lane + Roam,48,29,19,0.6042,0.5002,0.5834,0.0832,1.38,1.08,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+98,Gildur,Y'bneth,Mid + Roam,21,14,7,0.6667,0.5366,0.6194,0.0828,1.1,1.43,High-Tempo Dive & Rotation
+99,Astrid,Skud,Jungle + DS_Lane,28,17,11,0.6071,0.4891,0.5717,0.0826,1.17,1.15,CC Setup + Finisher Combo + Carry Peel & Sustain
+100,Iggy,TeeMee,Mid + Roam,34,22,12,0.6471,0.5363,0.6182,0.0819,1.22,0.89,High-Tempo Dive & Rotation
+101,Astrid,Qi,Jungle + DS_Lane,28,17,11,0.6071,0.4908,0.5723,0.0814,1.15,1.04,CC Setup + Finisher Combo + Carry Peel & Sustain
+102,Airi,Rouie,DS_Lane + Mid,56,39,17,0.6964,0.5978,0.679,0.0813,1.45,1.35,CC Setup + Finisher Combo + Carry Peel & Sustain
+103,Violet,Yan,Dragon_Lane + DS_Lane,10,7,3,0.7,0.5213,0.6025,0.0812,0.96,1.61,Carry Peel & Sustain + High-Tempo Dive & Rotation
+104,Alice,Wiro,Mid + Roam,11,8,3,0.7273,0.5579,0.6389,0.081,0.97,1.01,High-Tempo Dive & Rotation
+105,Annette,Riktor,Mid + DS_Lane,12,8,4,0.6667,0.5054,0.5861,0.0806,0.97,0.6,CC Setup + Finisher Combo + Carry Peel & Sustain
+106,Qi,Zuka,DS_Lane + Jungle,10,7,3,0.7,0.5244,0.6042,0.0798,0.94,0.76,Carry Peel & Sustain + High-Tempo Dive & Rotation
+107,Tachi,Valhein,Jungle + Dragon_Lane,46,27,19,0.587,0.4871,0.5663,0.0792,1.3,1.34,CC Setup + Finisher Combo + Carry Peel & Sustain
+108,Capheny,Cresht,Dragon_Lane + Roam,22,13,9,0.5909,0.4687,0.5478,0.0791,1.06,0.89,CC Setup + Finisher Combo + Carry Peel & Sustain
+109,Maloch,Valhein,Roam + Dragon_Lane,20,12,8,0.6,0.4736,0.5526,0.079,1.03,1.04,CC Setup + Finisher Combo + Carry Peel & Sustain
+110,Mganga,Violet,Mid + Dragon_Lane,29,18,11,0.6207,0.5091,0.588,0.0789,1.13,0.88,Carry Peel & Sustain + High-Tempo Dive & Rotation
+111,Aya,Murad,Mid + Jungle,12,7,5,0.5833,0.4256,0.5045,0.0789,0.95,3.29,CC Setup + Finisher Combo + Carry Peel & Sustain
+112,Airi,Eland'orr,DS_Lane + Dragon_Lane,60,40,20,0.6667,0.5723,0.6509,0.0786,1.43,0.94,CC Setup + Finisher Combo + Carry Peel & Sustain
+113,Thane,Valhein,Roam + Dragon_Lane,38,24,14,0.6316,0.5284,0.6068,0.0784,1.21,1.16,CC Setup + Finisher Combo + Carry Peel & Sustain
+114,Mganga,TeeMee,Mid + Roam,28,17,11,0.6071,0.4957,0.5737,0.078,1.1,0.9,High-Tempo Dive & Rotation
+115,Biron,Liliana,DS_Lane + Mid,31,17,14,0.5484,0.4403,0.5182,0.0779,1.14,0.97,Carry Peel & Sustain + High-Tempo Dive & Rotation
+116,Flowborn (Marksman),TeeMee,Dragon_Lane + Roam,48,27,21,0.5625,0.4652,0.543,0.0778,1.3,1.25,Carry Peel & Sustain + High-Tempo Dive & Rotation
+117,Marja,Stuart,DS_Lane + Dragon_Lane,66,39,27,0.5909,0.4992,0.5768,0.0776,1.45,1.17,Carry Peel & Sustain + High-Tempo Dive & Rotation
+118,Dolia,Stuart,Roam + Dragon_Lane,63,36,27,0.5714,0.4802,0.5568,0.0767,1.41,1.76,High-Tempo Dive & Rotation
+119,Sinestrea,Wisp,Jungle + Dragon_Lane,21,15,6,0.7143,0.5953,0.671,0.0757,1.02,0.55,CC Setup + Finisher Combo + Carry Peel & Sustain
+120,Enzo,Tachi,Roam + Jungle,43,24,19,0.5581,0.4618,0.5371,0.0753,1.21,1.44,CC Setup + Finisher Combo + Carry Peel & Sustain
+121,Yena,Zata,DS_Lane + Mid,36,21,15,0.5833,0.483,0.5583,0.0752,1.14,1.06,High-Tempo Dive & Rotation
+122,Alice,Mina,Mid + DS_Lane,14,11,3,0.7857,0.646,0.7212,0.0752,0.95,1.57,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+123,Annette,Edras,Mid + Jungle,19,13,6,0.6842,0.5617,0.6368,0.0751,0.98,0.84,Carry Peel & Sustain + High-Tempo Dive & Rotation
+124,Cresht,Rouie,Roam + Mid,10,7,3,0.7,0.536,0.6105,0.0745,0.88,0.47,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+125,Billow,Toro,Jungle + Roam,76,43,33,0.5658,0.4796,0.554,0.0744,1.47,0.97,CC Setup + Finisher Combo + Carry Peel & Sustain
+126,Mganga,Sinestrea,Mid + Jungle,32,21,11,0.6562,0.554,0.6284,0.0744,1.1,1.23,CC Setup + Finisher Combo + Carry Peel & Sustain
+127,Taara,Yena,Jungle + DS_Lane,12,7,5,0.5833,0.4349,0.5091,0.0742,0.9,0.52,High-Tempo Dive & Rotation
+128,Omen,TeeMee,DS_Lane + Roam,11,7,4,0.6364,0.4833,0.5565,0.0732,0.87,0.88,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+129,Ignis,Thane,Mid + Roam,28,16,12,0.5714,0.467,0.5401,0.0731,1.04,1.1,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+130,Taara,Y'bneth,DS_Lane + Roam,27,17,10,0.6296,0.5244,0.5973,0.0728,1.02,0.58,High-Tempo Dive & Rotation
+131,Maloch,Nakroth,Roam + Jungle,13,7,6,0.5385,0.3988,0.4714,0.0726,0.9,0.84,CC Setup + Finisher Combo + Carry Peel & Sustain
+132,Ryoma,Skud,Jungle + DS_Lane,10,7,3,0.7,0.5408,0.6131,0.0724,0.85,0.27,Carry Peel & Sustain + High-Tempo Dive & Rotation
+133,Flowborn (Marksman),Keera,Dragon_Lane + Jungle,18,9,9,0.5,0.3796,0.4519,0.0722,0.95,0.84,CC Setup + Finisher Combo + Carry Peel & Sustain
+134,Edras,Thane,Jungle + Roam,27,17,10,0.6296,0.5256,0.5976,0.072,1.01,0.98,CC Setup + Finisher Combo + Carry Peel & Sustain
+135,Cresht,Nakroth,Roam + Jungle,20,11,9,0.55,0.4353,0.507,0.0717,0.94,1.41,CC Setup + Finisher Combo + Carry Peel & Sustain
+136,Violet,Y'bneth,Dragon_Lane + Roam,58,39,19,0.6724,0.5865,0.6577,0.0712,1.28,0.79,Carry Peel & Sustain + High-Tempo Dive & Rotation
+137,Biron,Toro,DS_Lane + Roam,36,19,17,0.5278,0.434,0.5043,0.0704,1.08,0.8,Carry Peel & Sustain + High-Tempo Dive & Rotation
+138,Mina,TeeMee,DS_Lane + Roam,24,16,8,0.6667,0.5613,0.6315,0.0703,0.96,1.04,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+139,Butterfly,Violet,Jungle + Dragon_Lane,19,13,6,0.6842,0.57,0.64,0.07,0.91,1.73,Carry Peel & Sustain + High-Tempo Dive & Rotation
+140,Airi,Aoi,DS_Lane + Jungle,14,10,4,0.7143,0.5846,0.6544,0.0698,0.87,1.47,CC Setup + Finisher Combo + Carry Peel & Sustain
+141,Edras,Stuart,Jungle + Dragon_Lane,14,9,5,0.6429,0.5132,0.583,0.0698,0.86,0.53,High-Tempo Dive & Rotation
+142,Airi,Zephys,DS_Lane + Jungle,37,23,14,0.6216,0.5296,0.5991,0.0695,1.07,0.83,CC Setup + Finisher Combo + Carry Peel & Sustain
+143,Omen,Rouie,DS_Lane + Mid,14,9,5,0.6429,0.5137,0.5833,0.0695,0.85,1.22,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+144,Capheny,Sinestrea,Dragon_Lane + Jungle,25,16,9,0.64,0.5373,0.6067,0.0694,0.96,0.59,CC Setup + Finisher Combo + Carry Peel & Sustain
+145,Nakroth,Yue,Jungle + Mid,14,7,7,0.5,0.3712,0.4406,0.0693,0.87,0.89,CC Setup + Finisher Combo
+146,Flowborn (Marksman),Riktor,Dragon_Lane + DS_Lane,17,9,8,0.5294,0.4123,0.4809,0.0687,0.88,0.8,CC Setup + Finisher Combo + Carry Peel & Sustain
+147,Alice,Keera,Mid + Jungle,14,9,5,0.6429,0.5166,0.5846,0.068,0.83,1.33,CC Setup + Finisher Combo + Carry Peel & Sustain
+148,Elsu,Y'bneth,Dragon_Lane + Roam,16,10,6,0.625,0.5079,0.5748,0.0669,0.84,1.18,Carry Peel & Sustain + High-Tempo Dive & Rotation
+149,Riktor,Rouie,DS_Lane + Mid,29,17,12,0.5862,0.4924,0.5588,0.0664,0.95,1.18,CC Setup + Finisher Combo + Carry Peel & Sustain
+150,Edras,Hayate,Jungle + Dragon_Lane,32,20,12,0.625,0.5338,0.6001,0.0663,0.97,0.98,Carry Peel & Sustain + High-Tempo Dive & Rotation
+151,Evita,Riktor,Mid + DS_Lane,10,6,4,0.6,0.4542,0.5205,0.0663,0.78,2.58,CC Setup + Finisher Combo + Carry Peel & Sustain
+152,Capheny,Nakroth,Dragon_Lane + Jungle,32,16,16,0.5,0.4091,0.4752,0.0661,0.98,1.04,CC Setup + Finisher Combo
+153,Iggy,Tachi,Mid + Jungle,25,15,10,0.6,0.5021,0.5682,0.0661,0.91,0.69,CC Setup + Finisher Combo + Carry Peel & Sustain
+154,Billow,Moren,Jungle + Dragon_Lane,11,7,4,0.6364,0.4982,0.5643,0.0661,0.78,0.81,CC Setup + Finisher Combo + Carry Peel & Sustain
+155,Liliana,Y'bneth,Mid + Roam,80,50,30,0.625,0.5492,0.6151,0.0659,1.33,1.23,High-Tempo Dive & Rotation
+156,Cresht,Violet,Roam + Dragon_Lane,26,16,10,0.6154,0.519,0.5849,0.0659,0.92,1.04,CC Setup + Finisher Combo + Carry Peel & Sustain
+157,Ryoma,Wiro,DS_Lane + Roam,30,18,12,0.6,0.5079,0.5737,0.0658,0.95,1.13,Carry Peel & Sustain + High-Tempo Dive & Rotation
+158,Capheny,Mganga,Dragon_Lane + Mid,29,16,13,0.5517,0.4588,0.5245,0.0657,0.94,0.89,Carry Peel & Sustain + High-Tempo Dive & Rotation
+159,Iggy,Thane,Mid + Roam,25,16,9,0.64,0.5433,0.6086,0.0653,0.9,0.72,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+160,Riktor,Yue,DS_Lane + Mid,16,8,8,0.5,0.3871,0.4516,0.0645,0.82,1.11,CC Setup + Finisher Combo + Carry Peel & Sustain
+161,Eland'orr,Evita,Dragon_Lane + Mid,16,10,6,0.625,0.5122,0.5766,0.0645,0.81,1.64,Carry Peel & Sustain + High-Tempo Dive & Rotation
+162,Nakroth,Riktor,Jungle + DS_Lane,18,9,9,0.5,0.3929,0.4572,0.0643,0.84,1.1,CC Setup + Finisher Combo + Carry Peel & Sustain
+163,Airi,Capheny,DS_Lane + Dragon_Lane,39,24,15,0.6154,0.5316,0.5957,0.0641,1.0,0.82,CC Setup + Finisher Combo + Carry Peel & Sustain
+164,Yue,Zuka,Mid + Jungle,10,6,4,0.6,0.4594,0.5233,0.0639,0.75,1.27,Carry Peel & Sustain
+165,Ryoma,Y'bneth,DS_Lane + Roam,76,52,24,0.6842,0.6107,0.6742,0.0635,1.28,1.16,Carry Peel & Sustain + High-Tempo Dive & Rotation
+166,Fennik,Liliana,Dragon_Lane + Mid,21,11,10,0.5238,0.4241,0.4875,0.0635,0.85,0.92,Carry + Mage Tactical Pairing
+167,Billow,Yena,Jungle + DS_Lane,41,23,18,0.561,0.479,0.5424,0.0634,1.0,0.98,Carry Peel & Sustain + High-Tempo Dive & Rotation
+168,Flowborn (Marksman),Zata,Dragon_Lane + Mid,27,15,12,0.5556,0.4642,0.5274,0.0633,0.89,0.71,Carry Peel & Sustain + High-Tempo Dive & Rotation
+169,Keera,Ryoma,Jungle + DS_Lane,25,14,11,0.56,0.4665,0.5297,0.0632,0.87,0.97,CC Setup + Finisher Combo + Carry Peel & Sustain
+170,Omen,Tachi,DS_Lane + Jungle,20,11,9,0.55,0.4492,0.5122,0.063,0.83,1.69,CC Setup + Finisher Combo + Carry Peel & Sustain
+171,Enzo,Mganga,Roam + Mid,45,25,20,0.5556,0.4759,0.5388,0.0629,1.03,2.21,CC Setup + Finisher Combo + Carry Peel & Sustain
+172,Biron,Iggy,DS_Lane + Mid,26,15,11,0.5769,0.4852,0.548,0.0628,0.87,0.97,Carry Peel & Sustain + High-Tempo Dive & Rotation
+173,Ryoma,Zata,DS_Lane + Mid,54,34,20,0.6296,0.5531,0.6157,0.0626,1.09,1.18,High-Tempo Dive & Rotation
+174,Lorion,Thane,Mid + Roam,42,26,16,0.619,0.5386,0.6012,0.0626,1.0,0.77,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+175,Alice,Violet,Mid + Dragon_Lane,21,15,6,0.7143,0.6158,0.6785,0.0626,0.85,1.05,Carry Peel & Sustain + High-Tempo Dive & Rotation
+176,Billow,Capheny,Jungle + Dragon_Lane,62,34,28,0.5484,0.4738,0.5363,0.0625,1.14,1.0,Carry Peel & Sustain + High-Tempo Dive & Rotation
+177,Alice,Toro,Mid + Roam,24,16,8,0.6667,0.573,0.6354,0.0624,0.86,0.96,High-Tempo Dive & Rotation
+178,Skud,Valhein,DS_Lane + Dragon_Lane,25,15,10,0.6,0.5078,0.5701,0.0623,0.86,0.85,Carry Peel & Sustain + High-Tempo Dive & Rotation
+179,Aoi,Capheny,Jungle + Dragon_Lane,13,8,5,0.6154,0.4957,0.5579,0.0622,0.75,1.21,CC Setup + Finisher Combo + Carry Peel & Sustain
+180,Omen,Zata,DS_Lane + Mid,17,10,7,0.5882,0.4822,0.5444,0.0621,0.79,1.37,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+181,Astrid,Baldum,Jungle + Roam,10,6,4,0.6,0.4637,0.5256,0.062,0.73,1.05,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+182,Keera,Yue,Jungle + Mid,15,7,8,0.4667,0.3553,0.4172,0.0619,0.79,1.04,CC Setup + Finisher Combo + Carry Peel & Sustain
+183,Alice,Baldum,Mid + Roam,10,7,3,0.7,0.5652,0.6265,0.0613,0.72,1.7,High-Tempo Dive & Rotation
+184,Wiro,Wisp,Roam + Dragon_Lane,24,14,10,0.5833,0.4915,0.5527,0.0612,0.83,0.91,Carry Peel & Sustain + High-Tempo Dive & Rotation
+185,Hayate,Toro,Dragon_Lane + Roam,95,54,41,0.5684,0.5001,0.5608,0.0607,1.31,1.38,CC Setup + Finisher Combo + Carry Peel & Sustain
+186,Riktor,Y'bneth,DS_Lane + Roam,47,28,19,0.5957,0.5201,0.5804,0.0602,1.0,1.23,CC Setup + Finisher Combo + Carry Peel & Sustain
+187,Dolia,Ryoma,Roam + DS_Lane,33,20,13,0.6061,0.524,0.5842,0.0602,0.89,0.84,High-Tempo Dive & Rotation
+188,Hayate,Ryoma,Dragon_Lane + DS_Lane,37,24,13,0.6486,0.5692,0.6292,0.06,0.93,0.75,CC Setup + Finisher Combo + Carry Peel & Sustain
+189,Flowborn (Marksman),Iggy,Dragon_Lane + Mid,28,16,12,0.5714,0.4857,0.5457,0.06,0.85,0.92,Carry Peel & Sustain + High-Tempo Dive & Rotation
+190,Skud,Tamyn,DS_Lane + Jungle,11,8,3,0.7273,0.6018,0.6618,0.06,0.72,0.94,Carry Peel & Sustain + High-Tempo Dive & Rotation
+191,Qi,Sinestrea,DS_Lane + Jungle,31,20,11,0.6452,0.5623,0.622,0.0597,0.87,0.87,CC Setup + Finisher Combo + Carry Peel & Sustain
+192,Liliana,Omen,Mid + DS_Lane,16,9,7,0.5625,0.4587,0.518,0.0593,0.74,1.35,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+193,Rouie,Ryoma,Mid + DS_Lane,16,11,5,0.6875,0.584,0.6431,0.0591,0.75,0.38,High-Tempo Dive & Rotation
+194,Keera,Valhein,Jungle + Dragon_Lane,27,14,13,0.5185,0.4338,0.4924,0.0587,0.83,1.32,CC Setup + Finisher Combo + Carry Peel & Sustain
+195,Billow,Florentino,Jungle + DS_Lane,23,13,10,0.5652,0.4762,0.5347,0.0585,0.79,0.85,CC Setup + Finisher Combo + Carry Peel & Sustain
+196,Baldum,Biron,Roam + DS_Lane,13,7,6,0.5385,0.4262,0.4846,0.0584,0.71,1.23,Carry Peel & Sustain + High-Tempo Dive & Rotation
+197,Krizzix,Marja,Roam + DS_Lane,12,8,4,0.6667,0.5501,0.6084,0.0583,0.7,0.86,High-Tempo Dive & Rotation
+198,Annette,Skud,Mid + DS_Lane,27,17,10,0.6296,0.5457,0.6038,0.0581,0.82,0.93,Carry Peel & Sustain + High-Tempo Dive & Rotation
+199,Alice,Edras,Mid + Jungle,11,8,3,0.7273,0.6057,0.6639,0.0581,0.7,0.93,Carry Peel & Sustain + High-Tempo Dive & Rotation
+200,Marja,Volkath,DS_Lane + Jungle,11,7,4,0.6364,0.5148,0.5729,0.0581,0.69,0.73,CC Setup + Finisher Combo + Carry Peel & Sustain
+201,Lorion,Nakroth,Mid + Jungle,43,23,20,0.5349,0.4609,0.5187,0.0578,0.93,1.17,CC Setup + Finisher Combo + Carry Peel & Sustain
+202,Eland'orr,Mina,Dragon_Lane + DS_Lane,39,25,14,0.641,0.5655,0.6232,0.0578,0.91,1.21,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+203,Hayate,Wiro,Dragon_Lane + Roam,19,11,8,0.5789,0.4847,0.5425,0.0578,0.75,0.63,CC Setup + Finisher Combo + Carry Peel & Sustain
+204,Maloch,TeeMee,DS_Lane + Roam,12,7,5,0.5833,0.4681,0.5257,0.0576,0.69,0.47,CC Setup + Finisher Combo + Carry Peel & Sustain
+205,Wisp,Zuka,Dragon_Lane + Jungle,20,13,7,0.65,0.5579,0.6155,0.0575,0.76,1.44,Carry Peel & Sustain + High-Tempo Dive & Rotation
+206,Flowborn (Marksman),Sinestrea,Dragon_Lane + Jungle,47,28,19,0.5957,0.5237,0.5811,0.0574,0.95,1.47,CC Setup + Finisher Combo + Carry Peel & Sustain
+207,Eland'orr,Maloch,Dragon_Lane + Roam,44,24,20,0.5455,0.4724,0.5298,0.0574,0.93,1.22,CC Setup + Finisher Combo + Carry Peel & Sustain
+208,Florentino,TeeMee,DS_Lane + Roam,21,12,9,0.5714,0.4813,0.5387,0.0573,0.76,0.95,CC Setup + Finisher Combo + Carry Peel & Sustain
+209,Keera,Thane,Jungle + Roam,25,13,12,0.52,0.4353,0.4925,0.0572,0.79,1.02,CC Setup + Finisher Combo + Carry Peel & Sustain
+210,Enzo,Nakroth,Roam + Jungle,11,6,5,0.5455,0.4258,0.483,0.0572,0.69,0.57,CC Setup + Finisher Combo
+211,Maloch,Ryoma,Roam + DS_Lane,13,8,5,0.6154,0.5066,0.5632,0.0566,0.69,0.53,CC Setup + Finisher Combo + Carry Peel & Sustain
+212,Hayate,Liliana,Dragon_Lane + Mid,45,26,19,0.5778,0.5065,0.5628,0.0563,0.92,0.92,CC Setup + Finisher Combo + Carry Peel & Sustain
+213,Hayate,Krizzix,Dragon_Lane + Roam,10,7,3,0.7,0.5762,0.6325,0.0563,0.67,0.89,CC Setup + Finisher Combo + Carry Peel & Sustain
+214,Taara,Wisp,DS_Lane + Dragon_Lane,30,17,13,0.5667,0.4884,0.5443,0.0559,0.81,0.98,High-Tempo Dive & Rotation
+215,Hayate,Y'bneth,Dragon_Lane + Roam,72,47,25,0.6528,0.5884,0.6436,0.0552,1.08,0.98,CC Setup + Finisher Combo + Carry Peel & Sustain
+216,Liliana,Sinestrea,Mid + Jungle,32,20,12,0.625,0.5495,0.6044,0.0549,0.81,0.84,CC Setup + Finisher Combo + Carry Peel & Sustain
+217,Annette,Violet,Mid + Dragon_Lane,50,32,18,0.64,0.5722,0.6269,0.0547,0.93,1.3,Carry Peel & Sustain + High-Tempo Dive & Rotation
+218,Tachi,Y'bneth,Jungle + Roam,41,25,16,0.6098,0.5397,0.5939,0.0542,0.86,0.63,CC Setup + Finisher Combo + Carry Peel & Sustain
+219,Hayate,Yena,Dragon_Lane + DS_Lane,44,25,19,0.5682,0.4994,0.5534,0.054,0.87,1.2,Carry Peel & Sustain + High-Tempo Dive & Rotation
+220,Iggy,Qi,Mid + DS_Lane,30,18,12,0.6,0.5246,0.5785,0.0539,0.78,0.88,Carry Peel & Sustain + High-Tempo Dive & Rotation
+221,Nakroth,Wiro,Jungle + Roam,14,7,7,0.5,0.4,0.4538,0.0538,0.67,0.82,CC Setup + Finisher Combo + Carry Peel & Sustain
+222,Alice,Flowborn (Marksman),Mid + Dragon_Lane,22,14,8,0.6364,0.5538,0.6072,0.0534,0.72,1.48,Carry Peel & Sustain + High-Tempo Dive & Rotation
+223,Skud,Volkath,DS_Lane + Jungle,13,8,5,0.6154,0.5126,0.566,0.0534,0.65,1.44,CC Setup + Finisher Combo + Carry Peel & Sustain
+224,Dolia,Zata,Roam + Mid,142,77,65,0.5423,0.4844,0.5377,0.0533,1.36,3.47,High-Tempo Dive & Rotation
+225,Marja,Mganga,DS_Lane + Mid,36,20,16,0.5556,0.4844,0.5378,0.0533,0.81,0.86,High-Tempo Dive & Rotation
+226,Volkath,Y'bneth,Jungle + Roam,10,7,3,0.7,0.5835,0.6364,0.053,0.63,0.63,CC Setup + Finisher Combo + Carry Peel & Sustain
+227,Astrid,Eland'orr,Jungle + Dragon_Lane,65,37,28,0.5692,0.5068,0.5595,0.0527,0.98,1.52,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+228,Annette,Valhein,Mid + Dragon_Lane,33,21,12,0.6364,0.5645,0.6172,0.0527,0.79,1.22,Carry Peel & Sustain + High-Tempo Dive & Rotation
+229,Marja,Violet,DS_Lane + Dragon_Lane,62,36,26,0.5806,0.5179,0.5705,0.0526,0.96,0.89,Carry Peel & Sustain + High-Tempo Dive & Rotation
+230,Liliana,Valhein,Mid + Dragon_Lane,28,16,12,0.5714,0.4967,0.549,0.0523,0.74,0.81,High-Tempo Dive & Rotation
+231,Mina,Zephys,DS_Lane + Jungle,25,15,10,0.6,0.5226,0.5749,0.0523,0.72,1.11,CC Setup + Finisher Combo + Carry Peel & Sustain
+232,Dyadia,Ryoma,Roam + DS_Lane,13,8,5,0.6154,0.5148,0.5671,0.0523,0.63,1.77,Carry Peel & Sustain + High-Tempo Dive & Rotation
+233,Evita,Thane,Mid + Roam,13,8,5,0.6154,0.515,0.5672,0.0522,0.63,2.07,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+234,Enzo,Riktor,Roam + DS_Lane,21,11,10,0.5238,0.4424,0.4942,0.0518,0.69,1.19,CC Setup + Finisher Combo + Carry Peel & Sustain
+235,Keera,Omen,Jungle + DS_Lane,12,6,6,0.5,0.3968,0.4484,0.0516,0.63,1.71,CC Setup + Finisher Combo + Carry Peel & Sustain
+236,Evita,Nakroth,Mid + Jungle,11,6,5,0.5455,0.4375,0.4891,0.0516,0.62,2.61,CC Setup + Finisher Combo + Carry Peel & Sustain
+237,Fennik,Zephys,Dragon_Lane + Jungle,29,14,15,0.4828,0.4102,0.4615,0.0514,0.74,1.21,Carry Peel & Sustain
+238,Billow,Mina,Jungle + DS_Lane,27,17,10,0.6296,0.5562,0.6071,0.0508,0.72,0.96,CC Setup + Finisher Combo + Carry Peel & Sustain
+239,Biron,Edras,DS_Lane + Jungle,22,12,10,0.5455,0.4674,0.5179,0.0505,0.67,1.03,Carry Peel & Sustain + High-Tempo Dive & Rotation
+240,TeeMee,Zephys,Roam + Jungle,52,28,24,0.5385,0.4768,0.5269,0.0501,0.86,1.09,Carry Peel & Sustain + High-Tempo Dive & Rotation
+241,Biron,Enzo,DS_Lane + Roam,21,11,10,0.5238,0.445,0.4952,0.0501,0.67,0.94,CC Setup + Finisher Combo + Carry Peel & Sustain
+242,Edras,Wiro,Jungle + Roam,18,10,8,0.5556,0.4721,0.5222,0.0501,0.64,1.02,Carry Peel & Sustain + High-Tempo Dive & Rotation
+243,Airi,Taara,DS_Lane + Jungle,13,8,5,0.6154,0.519,0.5691,0.0501,0.61,0.43,CC Setup + Finisher Combo + Carry Peel & Sustain
+244,Rouie,Wisp,Mid + Dragon_Lane,46,29,17,0.6304,0.5679,0.6175,0.0496,0.82,1.1,High-Tempo Dive & Rotation
+245,Mganga,Yena,Mid + DS_Lane,30,16,14,0.5333,0.464,0.5135,0.0495,0.71,1.37,Carry Peel & Sustain + High-Tempo Dive & Rotation
+246,Airi,Nakroth,DS_Lane + Jungle,30,17,13,0.5667,0.4979,0.547,0.0492,0.71,1.09,CC Setup + Finisher Combo + Carry Peel & Sustain
+247,Baldum,Florentino,Roam + DS_Lane,11,6,5,0.5455,0.4426,0.4918,0.0492,0.59,1.6,CC Setup + Finisher Combo + Carry Peel & Sustain
+248,Biron,Zata,DS_Lane + Mid,32,17,15,0.5312,0.4637,0.5128,0.0491,0.72,0.95,Carry Peel & Sustain + High-Tempo Dive & Rotation
+249,Alice,Skud,Mid + DS_Lane,21,14,7,0.6667,0.5901,0.6388,0.0487,0.65,1.39,Carry Peel & Sustain + High-Tempo Dive & Rotation
+250,Tachi,Yena,Jungle + DS_Lane,51,26,25,0.5098,0.45,0.4984,0.0484,0.83,1.58,Carry Peel & Sustain + High-Tempo Dive & Rotation
+251,Ryoma,Sinestrea,DS_Lane + Jungle,34,23,11,0.6765,0.611,0.6594,0.0484,0.74,0.88,CC Setup + Finisher Combo + Carry Peel & Sustain
+252,Omen,Zephys,DS_Lane + Jungle,11,6,5,0.5455,0.4445,0.4928,0.0483,0.58,0.89,CC Setup + Finisher Combo + Carry Peel & Sustain
+253,Alice,Tamyn,Mid + Jungle,10,8,2,0.8,0.6947,0.7426,0.0479,0.6,1.77,Carry Peel & Sustain + High-Tempo Dive & Rotation
+254,Mganga,Mina,Mid + DS_Lane,16,10,6,0.625,0.5414,0.5892,0.0478,0.6,1.09,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+255,Valhein,Yena,Dragon_Lane + DS_Lane,25,14,11,0.56,0.4896,0.5372,0.0476,0.65,0.97,High-Tempo Dive & Rotation
+256,Gildur,Toro,Mid + Roam,13,7,6,0.5385,0.4476,0.4948,0.0473,0.58,0.95,High-Tempo Dive & Rotation
+257,Capheny,Krizzix,Dragon_Lane + Roam,13,8,5,0.6154,0.5245,0.5718,0.0473,0.57,1.19,Carry Peel & Sustain + High-Tempo Dive & Rotation
+258,Marja,Zuka,DS_Lane + Jungle,27,16,11,0.5926,0.5248,0.5717,0.0469,0.66,1.36,Carry Peel & Sustain + High-Tempo Dive & Rotation
+259,Billow,Wiro,Jungle + Roam,40,21,19,0.525,0.4643,0.511,0.0467,0.73,1.17,CC Setup + Finisher Combo + Carry Peel & Sustain
+260,Alice,Dolia,Mid + Roam,12,8,4,0.6667,0.5737,0.6202,0.0465,0.56,0.75,High-Tempo Dive & Rotation
+261,Skud,Toro,DS_Lane + Roam,55,29,26,0.5273,0.4713,0.5172,0.046,0.8,1.06,Carry Peel & Sustain + High-Tempo Dive & Rotation
+262,Airi,Mganga,DS_Lane + Mid,26,16,10,0.6154,0.5483,0.5942,0.0459,0.64,0.9,CC Setup + Finisher Combo + Carry Peel & Sustain
+263,Mganga,Thane,Mid + Roam,30,17,13,0.5667,0.5028,0.5484,0.0456,0.66,1.07,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+264,Tamyn,Violet,Jungle + Dragon_Lane,23,16,7,0.6957,0.6273,0.6722,0.0449,0.62,1.48,Carry Peel & Sustain + High-Tempo Dive & Rotation
+265,Dolia,Edras,Roam + Jungle,14,8,6,0.5714,0.4882,0.533,0.0448,0.55,0.54,High-Tempo Dive & Rotation
+266,Flowborn (Marksman),Ignis,Dragon_Lane + Mid,23,11,12,0.4783,0.4102,0.4549,0.0447,0.61,1.03,CC Setup + Finisher Combo + Carry Peel & Sustain
+267,Astrid,Stuart,Jungle + Dragon_Lane,23,13,10,0.5652,0.4973,0.5419,0.0447,0.6,0.88,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+268,Enzo,Valhein,Roam + Dragon_Lane,21,12,9,0.5714,0.5015,0.546,0.0445,0.59,0.88,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+269,Biron,Keera,DS_Lane + Jungle,20,9,11,0.45,0.3792,0.4234,0.0443,0.59,1.05,CC Setup + Finisher Combo + Carry Peel & Sustain
+270,Iggy,Wisp,Mid + Dragon_Lane,34,21,13,0.6176,0.5582,0.6021,0.0439,0.66,0.94,High-Tempo Dive & Rotation
+271,Mina,Zata,DS_Lane + Mid,19,12,7,0.6316,0.5602,0.604,0.0437,0.57,0.84,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+272,Billow,Marja,Jungle + DS_Lane,93,51,42,0.5484,0.4994,0.5428,0.0434,0.92,1.17,Carry Peel & Sustain + High-Tempo Dive & Rotation
+273,Enzo,Natalya,Roam + Mid,10,5,5,0.5,0.4051,0.4482,0.0431,0.51,2.73,CC Setup + Finisher Combo + Carry Peel & Sustain
+274,Krizzix,Zephys,Roam + Jungle,15,9,6,0.6,0.5225,0.5656,0.043,0.53,1.46,Carry Peel & Sustain + High-Tempo Dive & Rotation
+275,Cresht,Taara,Roam + DS_Lane,17,9,8,0.5294,0.4562,0.4991,0.0429,0.54,1.08,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+276,Rouie,Yena,Mid + DS_Lane,26,15,11,0.5769,0.5145,0.5572,0.0427,0.59,0.83,High-Tempo Dive & Rotation
+277,Mganga,Volkath,Mid + Jungle,10,6,4,0.6,0.506,0.5487,0.0427,0.5,1.39,CC Setup + Finisher Combo + Carry Peel & Sustain
+278,Biron,Valhein,DS_Lane + Dragon_Lane,38,20,18,0.5263,0.4702,0.5129,0.0426,0.66,1.49,Carry Peel & Sustain + High-Tempo Dive & Rotation
+279,Enzo,Zata,Roam + Mid,40,22,18,0.55,0.4949,0.5373,0.0424,0.66,1.27,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+280,Elsu,Thane,Dragon_Lane + Roam,11,6,5,0.5455,0.457,0.4993,0.0423,0.5,1.28,CC Setup + Finisher Combo + Carry Peel & Sustain
+281,Nakroth,Zata,Jungle + Mid,36,18,18,0.5,0.4443,0.4861,0.0418,0.64,1.24,CC Setup + Finisher Combo
+282,Murad,TeeMee,DS_Lane + Roam,19,10,9,0.5263,0.4581,0.4999,0.0418,0.54,0.84,CC Setup + Finisher Combo + Carry Peel & Sustain
+283,Alice,Qi,Mid + DS_Lane,15,10,5,0.6667,0.5918,0.6334,0.0416,0.52,0.9,Carry Peel & Sustain + High-Tempo Dive & Rotation
+284,Taara,Zephys,DS_Lane + Jungle,16,8,8,0.5,0.4278,0.4691,0.0413,0.52,0.5,Carry Peel & Sustain + High-Tempo Dive & Rotation
+285,Stuart,Zata,Dragon_Lane + Mid,50,28,22,0.56,0.5095,0.5502,0.0408,0.69,1.21,High-Tempo Dive & Rotation
+286,Moren,Thane,Dragon_Lane + Roam,10,6,4,0.6,0.5104,0.5511,0.0407,0.48,1.0,CC Setup + Finisher Combo + Carry Peel & Sustain
+287,Enzo,Qi,Roam + DS_Lane,41,22,19,0.5366,0.4842,0.5247,0.0405,0.64,1.46,CC Setup + Finisher Combo + Carry Peel & Sustain
+288,Annette,Marja,Mid + DS_Lane,57,34,23,0.5965,0.5479,0.588,0.0402,0.71,1.17,High-Tempo Dive & Rotation
+289,Tachi,Zata,Jungle + Mid,49,26,23,0.5306,0.4805,0.5208,0.0402,0.67,1.08,Carry Peel & Sustain + High-Tempo Dive & Rotation
+290,Billow,Flowborn (Marksman),Jungle + Dragon_Lane,61,31,30,0.5082,0.4602,0.5003,0.0401,0.73,1.31,CC Setup + Finisher Combo + Carry Peel & Sustain
+291,Astrid,Dolia,Jungle + Roam,42,22,20,0.5238,0.4722,0.5124,0.0401,0.64,1.62,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+292,Enzo,Rouie,Roam + Mid,38,22,16,0.5789,0.5264,0.5663,0.04,0.62,1.31,CC Setup + Finisher Combo + High-Tempo Dive & Rotation
+293,Eland'orr,Liliana,Dragon_Lane + Mid,72,39,33,0.5417,0.4954,0.5351,0.0397,0.76,1.12,High-Tempo Dive & Rotation
+294,Riktor,Wisp,DS_Lane + Dragon_Lane,22,12,10,0.5455,0.4841,0.5238,0.0397,0.53,0.87,CC Setup + Finisher Combo + Carry Peel & Sustain
+295,Ignis,Ryoma,Mid + DS_Lane,27,15,12,0.5556,0.4984,0.538,0.0396,0.55,1.01,CC Setup + Finisher Combo + Carry Peel & Sustain
+296,Aoi,Enzo,Jungle + Roam,10,6,4,0.6,0.5128,0.5524,0.0396,0.47,1.5,CC Setup + Finisher Combo + Carry Peel & Sustain
+297,Billow,Taara,Jungle + DS_Lane,37,19,18,0.5135,0.4612,0.5007,0.0395,0.61,0.93,Carry Peel & Sustain + High-Tempo Dive & Rotation
+298,Riktor,TeeMee,DS_Lane + Roam,25,13,12,0.52,0.462,0.5012,0.0392,0.54,0.92,CC Setup + Finisher Combo + Carry Peel & Sustain
+299,Keera,Zata,Jungle + Mid,14,7,7,0.5,0.4273,0.4665,0.0391,0.48,0.52,CC Setup + Finisher Combo + Carry Peel & Sustain
+300,Dolia,Taara,Roam + DS_Lane,39,19,20,0.4872,0.4363,0.4752,0.0389,0.61,1.4,High-Tempo Dive & Rotation

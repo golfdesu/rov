@@ -2903,6 +2903,11 @@ export interface components {
         };
         /** HeroPairingSchema */
         HeroPairingSchema: {
+            /**
+             * Ban Lift
+             * @description Protective ban multiplier when pro teams ban this counter out before enough games are played
+             */
+            ban_lift?: number | null;
             /** Games */
             games: number;
             /** Hero */
