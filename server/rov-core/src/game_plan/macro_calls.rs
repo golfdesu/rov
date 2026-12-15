@@ -4,6 +4,7 @@
 use super::facts::{HeroFacts, HeroMacroProfile, MACRO_CORE, TABLES};
 use super::text::text;
 use super::types::{GamePlanLane, GamePlanMacroCall};
+use crate::pyfloat::py_sum;
 use indexmap::IndexMap;
 use serde_json::Value;
 
@@ -78,8 +79,7 @@ pub fn build_early_macro(
         push(&mut calls, "first_objective", "caution", headline("first_objective"), check(), objective_heroes);
         return calls;
     }
-    let fight =
-        |t: &IndexMap<String, HeroMacroProfile>| MACRO_CORE.iter().fold(0.0, |s, l| s + t[*l].skirmish_lv1_2) / 3.0;
+    let fight = |t: &IndexMap<String, HeroMacroProfile>| py_sum(MACRO_CORE.iter().map(|l| t[*l].skirmish_lv1_2)) / 3.0;
     let (ally_fight, enemy_fight) = (fight(&ap), fight(&ep));
     let river_margin = ally_fight - enemy_fight;
     let river_status = status(river_margin, 0.7);
@@ -148,11 +148,11 @@ pub fn build_early_macro(
     let (ally_burn, enemy_burn) = (burn(&ap), burn(&ep));
     let lv4_power = knowledge.get("hero_lv4_power");
     let lv4 = |m: &IndexMap<&str, &str>| {
-        [("Jungle", 0.35), ("Mid", 0.25), ("Dragon_Lane", 0.25), ("Roam", 0.15)].iter().fold(0.0, |s, (ln, w)| {
+        py_sum([("Jungle", 0.35), ("Mid", 0.25), ("Dragon_Lane", 0.25), ("Roam", 0.15)].iter().map(|(ln, w)| {
             let hero = m.get(ln).copied().unwrap_or("");
             let v = lv4_power.and_then(|p| p.get(hero)).and_then(Value::as_f64).unwrap_or(5.0);
-            s + v * w
-        })
+            v * w
+        }))
     };
     let (ally_lv4, enemy_lv4) = (lv4(&ally), lv4(&enemy));
     let edges: IndexMap<&str, &str> = lanes.iter().map(|r| (r.lane.as_str(), r.edge.as_str())).collect();
@@ -335,7 +335,7 @@ pub fn build_mid_late_macro(
                 + facts[by["Mid"]].macro_.objective_burn)
                 / 5.0
         } else {
-            roster.iter().fold(0.0, |s, h| s + facts[h].macro_.objective_burn) / roster.len().max(1) as f64
+            py_sum(roster.iter().map(|h| facts[h].macro_.objective_burn)) / roster.len().max(1) as f64
         }
     };
     let ally_burn = team_burn(&ally_by, allies);

@@ -7,6 +7,7 @@ use super::text::text;
 use super::types::{GamePlanAlert, GamePlanCombo, GamePlanLane, GamePlanRequest, GamePlanResponse, GamePlanTempo};
 use crate::predictor::Predictor;
 use crate::predictor::tables::LANE_KEYS;
+use crate::pyfloat::py_sum;
 use anyhow::{Context, Result, bail};
 use indexmap::IndexMap;
 use serde_json::Value;
@@ -35,7 +36,7 @@ fn duo_tempo_delta(duo: Option<&Value>, picks: &[String], key: &str) -> f64 {
         .filter_map(|(a, b)| duo?.get(format!("{a}|{b}"))?.get(key)?.as_f64())
         .map(|wr| wr - 0.5)
         .collect();
-    if deltas.is_empty() { 0.0 } else { deltas.iter().fold(0.0, |s, d| s + d) / deltas.len() as f64 }
+    if deltas.is_empty() { 0.0 } else { py_sum(deltas.iter().copied()) / deltas.len() as f64 }
 }
 
 fn count(team: &[&HeroFacts], f: impl Fn(&HeroFacts) -> bool) -> i64 {
@@ -150,7 +151,7 @@ fn lanes_for(
         };
         let mut best: Option<(f64, Vec<&str>)> = None;
         for order in permutations(&open, remaining.len()) {
-            let s = remaining.iter().zip(&order).fold(0.0, |s, (h, l)| s + score(h, l));
+            let s = py_sum(remaining.iter().zip(&order).map(|(h, l)| score(h, l)));
             if best.as_ref().is_none_or(|b| s > b.0) {
                 best = Some((s, order));
             }
@@ -177,8 +178,8 @@ fn threats(enemies: &[String], facts: &IndexMap<String, HeroFacts>) -> Vec<GameP
         }
     }
     let damage: Vec<f64> =
-        (0..DAMAGE_TYPES.len()).map(|i| enemies.iter().fold(0.0, |s, n| s + facts[n].damage[i])).collect();
-    let total = damage.iter().fold(0.0, |s, d| s + d);
+        (0..DAMAGE_TYPES.len()).map(|i| py_sum(enemies.iter().map(|n| facts[n].damage[i]))).collect();
+    let total = py_sum(damage.iter().copied());
     for (i, kind) in ["physical_defense", "magic_defense"].iter().enumerate() {
         if total != 0.0 && damage[i] / total > 0.7 {
             alerts.push(GamePlanAlert { kind: kind.to_string(), heroes: vec![] });
@@ -225,9 +226,9 @@ pub fn build_game_plan(
     let mut margins = [0.0f64; 3];
     for (i, key) in ["early_wr", "mid_wr", "late_wr"].iter().enumerate() {
         let wr = |names: &[String]| {
-            names.iter().fold(0.0, |s, n| {
-                s + curves.and_then(|c| c.get(n)).and_then(|c| c.get(*key)).and_then(Value::as_f64).unwrap_or(0.5)
-            }) / 5.0
+            py_sum(names.iter().map(|n| {
+                curves.and_then(|c| c.get(n)).and_then(|c| c.get(*key)).and_then(Value::as_f64).unwrap_or(0.5)
+            })) / 5.0
         };
         let (aw, ew) = (wr(allies), wr(enemies));
         let (ad, ed) = (duo_tempo_delta(duo, allies, key), duo_tempo_delta(duo, enemies, key));

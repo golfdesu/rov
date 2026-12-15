@@ -2,6 +2,7 @@
 //! (port of `src/backend/game_plan_facts.py`; tables in `data/game_plan_facts.json`).
 
 use crate::combat::skill_mechanics::{Effect, extract_all, truthy};
+use crate::pyfloat::py_sum;
 use indexmap::IndexMap;
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -165,7 +166,7 @@ pub fn score_hero_macro(
     }
     let strongest = active.iter().copied().fold(0.0f64, |a, b| if b > a { b } else { a });
     let strongest = if active.is_empty() { 0.0 } else { strongest };
-    let total: f64 = active.iter().fold(0.0, |a, b| a + b);
+    let total: f64 = py_sum(active.iter().copied());
     let burst = strongest + 0.35 * (total - strongest);
     let b = |x: bool| if x { 1.0 } else { 0.0 };
     let scores = [

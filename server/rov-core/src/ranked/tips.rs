@@ -3,6 +3,7 @@
 
 use super::types::{RankedCounterItem, RankedEnemyMatchup, RankedPowerCurve};
 use crate::predictor::tables::LANE_KEYS;
+use crate::pyfloat::py_sum;
 use indexmap::IndexMap;
 use std::collections::HashMap;
 use std::path::Path;
@@ -89,7 +90,7 @@ pub fn sort_enemy_picks(enemy: &[String], lanes: &IndexMap<String, String>) -> V
 
 fn curve(ms: &[(f64, f64, f64, bool)], focus: Option<String>) -> RankedPowerCurve {
     let n = ms.len() as f64;
-    let avg = |f: fn(&(f64, f64, f64, bool)) -> f64| ms.iter().fold(0.0, |a, m| a + f(m)) / n;
+    let avg = |f: fn(&(f64, f64, f64, bool)) -> f64| py_sum(ms.iter().map(f)) / n;
     RankedPowerCurve {
         lv4: stage_verdict(avg(|m| m.0)),
         lv10: stage_verdict(avg(|m| m.1)),
