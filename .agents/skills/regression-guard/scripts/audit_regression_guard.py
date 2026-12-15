@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """RoV Regression Guard Auditor.
 
-Audits draft predictor golden snapshots (72 states) and combat calculator
+Audits draft predictor golden snapshots (36 states) and combat calculator
 duel benchmarks to prevent algorithmic or numerical regression.
 
 Usage:
@@ -107,13 +107,6 @@ def audit_predictions(verbose: bool = False) -> tuple[int, int, list[str]]:
                     f"{name} [rec #{idx}]: WinRate delta {abs(exp_wr - act_wr):.4f} > tol {FLOAT_TOL} "
                     f"(exp {exp_wr}, act {act_wr})"
                 )
-                break
-            exp_la = exp_rec.get("lookahead_win_rate_pct")
-            act_la = act_rec.get("lookahead_win_rate_pct")
-            if (exp_la is None) != (act_la is None) or (
-                exp_la is not None and abs(float(exp_la) - float(act_la)) > FLOAT_TOL
-            ):
-                scenario_err = f"{name} [rec #{idx}]: Lookahead mismatch (exp {exp_la}, act {act_la})"
                 break
 
         if scenario_err is None:

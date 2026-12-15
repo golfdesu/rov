@@ -36,7 +36,6 @@ export interface HeroRecommendation {
   hero_name: string;
   probability_pct: number;
   predicted_win_rate_pct: number;
-  lookahead_win_rate_pct?: number | null;
   primary_lane: string;
   flex_lanes?: string[];
   primary_role: string;
@@ -148,7 +147,6 @@ export interface DraftSessionPayload {
   history: DraftHistoryItem[];
   winHistory: (number | null)[];
   blueWinRate: number;
-  useLookahead: boolean;
   engine?: "sota";
   league?: LeagueCode;
   globalBans: GlobalBanState;

@@ -9,7 +9,7 @@
 - [ ] **Section 4:** Simultaneous Pro Use (2 active paid-drafting slots per account with 5-minute inactivity timeout)
 - [x] **Section 5.3:** Support CLI `src/backend/manage_subscription.py` for passes and orders
 - [x] **Section 7:** Draft History JSON Export & Import (`DraftHistoryModal.tsx`)
-- [x] **Section 8:** Draft Board Assistant (`useLookahead` toggle retired; Assistant active across all tiers)
+- [x] **Section 8:** Draft Board Assistant (Assistant active across all tiers)
 - [x] **Section 9:** Interactive Draft Comparison (side-by-side 2-candidate branching)
 - [x] **Section 10:** Hero Pools & Team-Name Auto-Sync (personal & shared team pools)
 - [x] **Section 11:** Scrim Analytics & A4 PDF Scouting Report (`ScrimDashboardView.tsx`)
@@ -155,7 +155,7 @@ Add an **Export** button to Draft History so users can download their saved game
 
 ## 8. Draft Board Assistant [x]
 
-Replace the standalone Lookahead button on the Draft Board with the **Assistant** toggle from Draft vs AI. Reuse its localized label and toggle design.
+Add the **Assistant** toggle from Draft vs AI to the Draft Board. Reuse its localized label and toggle design.
 
 - Start with Assistant on for every tier. Assistant use has no turn allowance. History capacity applies to saved games.
 - When Assistant is on, show ranked Pick/Ban suggestions, lane highlights, and the live estimated win chance.
@@ -340,13 +340,13 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 
 > **Decision:** The owner wants the backend in Rust in the future. No start date, scope or framework is chosen yet. Each step below needs its own approved plan.
 
-1. **Baseline (2026-12-12, owner's PC, ONNX on one thread, median of 36 new boards, no lookahead, 50 candidates):**
+1. **Baseline (2026-12-12, owner's PC, ONNX on one thread, median of 36 new boards, 50 candidates):**
    - The user waits about 12 ms for `/predict`: 3.3 ms in ONNX Runtime (already C++), 3.6 ms in Python ranking code and about 5 ms in the web layer, including test client overhead.
    - Rust could bring this to about 5 ms. That is an estimate, not a measurement, and network time is not included.
    - Size: about 20,500 lines in `src/backend/` and 11,200 lines of Python tests.
 2. **Suggested order:**
    - **Step 1, combat duel simulator:** port `combat_sim_setup.py` and `combat_sim.py` as a module that Python calls (for example PyO3). It is pure computation, does not touch billing or user data, and can be checked against the `regression-guard` duel benchmarks.
-   - **Step 2, predictor ranking and lookahead search:** only if step 1 goes well; `tests/fixtures/predict_golden.json` must still match.
+   - **Step 2, predictor ranking:** only if step 1 goes well; `tests/fixtures/predict_golden.json` must still match.
    - **Step 3, web layer, accounts and billing:** last, because mistakes here cost money or user data.
    - Training (`src/ml/`) stays in Python.
 3. **Load test (2026-12-13, `python scripts/load_test.py --compare --rounds 3`, owner's PC, server limited to 2 cores; the production VM also has 2, but its speed was not measured):**

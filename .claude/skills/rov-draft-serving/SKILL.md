@@ -30,7 +30,7 @@ python .agents/skills/frontend-e2e-inspector/scripts/inspect_frontend_e2e.py
 
 ## 2. Predictor Golden Test (`tests/test_predictor_golden.py`)
 
-`tests/fixtures/predict_golden.json` pins the full `predict()` output for 72 draft states replayed from real pro games (`tests/golden_scenarios.py`: 4 games x 9 steps x lookahead on/off).
+`tests/fixtures/predict_golden.json` pins the full `predict()` output for 36 draft states replayed from real pro games (`tests/golden_scenarios.py`: 4 games x 9 steps).
 
 - A **refactor or optimisation** of `src/backend/predictor.py` or `src/backend/search/draft_mcts.py` must pass it unchanged. A failure means behaviour changed: fix the code, never the fixture.
 - Regenerate **only** for an intended behaviour change (new checkpoint, data refresh, new scoring rule), and say so in `CHANGELOG.md`:
@@ -110,17 +110,9 @@ Playwright (Python) and Chromium are installed. Build the frontend, start uvicor
 
 ---
 
-## 5. Full 18-Step Self-Play Simulation (`scripts/simulate_draft_selfplay.py`)
+## 5. Related Skills
 
-```bash
-python scripts/simulate_draft_selfplay.py --blue-strategy lookahead --red-strategy greedy --depth 2
-```
-
----
-
-## 6. Related Skills
-
-- [`regression-guard`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/regression-guard/SKILL.md): Audits 72 pro draft states and 3 combat duel benchmarks to prevent algorithmic or numerical regressions.
+- [`regression-guard`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/regression-guard/SKILL.md): Audits 36 pro draft states and 3 combat duel benchmarks to prevent algorithmic or numerical regressions.
 - [`frontend-e2e-inspector`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/frontend-e2e-inspector/SKILL.md): Audits production bundle integrity, 130 hero avatars, skill screenshots, and item card endpoints.
 - [`security-audit`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/security-audit/SKILL.md): Multi-phase security audit (pickle safety, traversal, bounds, secrets).
 - [`moba-meta-intel`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/moba-meta-intel/SKILL.md): Query tournament meta intelligence, patch recency, and tier list overrides across all 4,448 games.

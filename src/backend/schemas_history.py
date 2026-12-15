@@ -137,7 +137,6 @@ class DraftSessionStateSchema(BaseModel):
     history: list[DraftHistoryItemSchema] = Field(default_factory=list, max_length=25)
     winHistory: list[FinitePct | None] = Field(default_factory=list, max_length=25)
     blueWinRate: FinitePct = 50.0
-    useLookahead: bool = False
     engine: Literal["sota"] = "sota"
     league: Literal["RPL", "AOG", "GCS", "INTL", "APL", "AIC", "GLOBAL"] = "GLOBAL"
     globalBans: GlobalBanStateSchema = Field(default_factory=GlobalBanStateSchema)

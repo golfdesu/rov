@@ -24,7 +24,7 @@ python .agents/skills/arch-perf-auditor/scripts/audit_arch_perf.py --skip-bench
 ## 2. Five Core Engineering Pillars
 
 ### Pillar 1: Serving, Inference Caching & Algorithmic Hot Paths
-- **Precomputed GNN Embeddings**: `RoVDraftGNNTransformer` precomputes `_cached_h_gnn` via `precompute_gnn_embeddings()` when `RoVDraftPredictor` initializes in `eval()` mode, avoiding redundant message passing on static hero graphs across direct and Minimax lookahead forward passes.
+- **Precomputed GNN Embeddings**: `RoVDraftGNNTransformer` precomputes `_cached_h_gnn` via `precompute_gnn_embeddings()` when `RoVDraftPredictor` initializes in `eval()` mode, avoiding redundant message passing on static hero graphs.
 - **Cache Safety**: `.train(True)` and `._apply(fn)` automatically invalidate `_cached_h_gnn = None` so training gradients and device/dtype transfers never use stale tensors.
 - **LRU Prediction Cache & Inference Mode (`src/backend/predictor.py`, `src/backend/search/draft_mcts.py`)**: `RoVDraftPredictor.predict()` wraps `_predict_uncached()` with a thread-safe bounded `OrderedDict` LRU cache (`maxsize = 512`) keyed on all 22 fields of `DraftStateRequest`, returning `.model_copy(deep=True)` to isolate callers (`~0.07 ms` hit vs `~5.9 ms` cold). `run_model()` executes inside `torch.inference_mode()` and reuses the uploaded `unavail` tensor (`tensors[4]`) without duplicate host-to-device allocation.
 - **OpenMP Thread Cap (`deploy/compose.yaml`, `src/backend/predictor.py`)**: Set `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`, and `ROV_TORCH_NUM_THREADS=1` in container environments to prevent CPU thread oversubscription across AnyIO worker threads.

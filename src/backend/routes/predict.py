@@ -267,7 +267,7 @@ def predict_ranked(
     )
 
 
-def _record_prediction(user: AuthUser | None, client_id: str | None, elapsed_ms: int, use_lookahead: bool) -> None:
+def _record_prediction(user: AuthUser | None, client_id: str | None, elapsed_ms: int) -> None:
     """Count a prediction for the owner dashboard, leaving out the owner's own testing."""
     if is_admin_activity(user, client_id):
         return
@@ -275,7 +275,6 @@ def _record_prediction(user: AuthUser | None, client_id: str | None, elapsed_ms:
         user_id=user.id if user is not None else None,
         client_id=client_id if user is None else None,
         elapsed_ms=elapsed_ms,
-        use_lookahead=use_lookahead,
     )
 
 
@@ -301,13 +300,8 @@ def predict_draft(
         effective_masked = universal_keys | masked_side_keys
         if len(universal_keys) > 20 or len(blue_gb_keys) > 30 or len(red_gb_keys) > 30 or len(effective_masked) > 40:
             raise HTTPException(status_code=400, detail="Global Ban count exceeds single-series limit")
-        if request.top_k > 50 or request.lookahead_depth > 2:
-            request = request.model_copy(
-                update={
-                    "top_k": min(request.top_k, 50),
-                    "lookahead_depth": min(request.lookahead_depth, 2),
-                }
-            )
+        if request.top_k > 50:
+            request = request.model_copy(update={"top_k": 50})
     t0 = api.time.perf_counter()
     try:
         result = predictor.predict(request)
@@ -325,9 +319,7 @@ def predict_draft(
         or request.red_global_bans
     )
     if has_draft_activity:
-        background_tasks.add_task(
-            _record_prediction, user, x_client_id, elapsed_ms, use_lookahead=bool(request.use_lookahead)
-        )
+        background_tasks.add_task(_record_prediction, user, x_client_id, elapsed_ms)
     if restricted_prod:
         return result.model_copy(update={"architecture": "RoV Draft AI"})
     return result

@@ -162,7 +162,7 @@ def test_predict_before_visit_preserves_first_seen_and_device_count(tmp_path: Pa
     db.record_daily_visit(client_id=cid, user_id=None, device_type="mobile", visit_date_override="2026-11-20")
 
     # On a later day, predict telemetry runs before visit telemetry
-    db.record_predict_telemetry(user_id=None, client_id=cid, elapsed_ms=12, use_lookahead=False)
+    db.record_predict_telemetry(user_id=None, client_id=cid, elapsed_ms=12)
     today_str = db.record_daily_visit(client_id=cid, user_id=None, device_type="mobile")
 
     with db._connect() as conn:
@@ -1167,7 +1167,7 @@ def test_sample_analytics_order_does_not_change_between_server_starts() -> None:
 def test_candidate_order_does_not_change_between_server_starts() -> None:
     code = (
         "from src.backend.predictor import RoVDraftPredictor; from tests.golden_scenarios import golden_requests; "
-        "board = dict(golden_requests())['g1000_s9_nola'].model_copy(update={'top_k': 50}); "
+        "board = dict(golden_requests())['g1000_s9'].model_copy(update={'top_k': 50}); "
         "print([x.hero_name for x in RoVDraftPredictor().predict(board).recommendations])"
     )
     orders = {

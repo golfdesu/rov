@@ -84,7 +84,6 @@ def audit_serving_gnn_cache_and_latency(skip_bench: bool = False) -> None:
         ally_bans=["Florentino"],
         enemy_bans=["Nakroth"],
         top_k=5,
-        use_lookahead=False,
     )
     cached_resp = predictor._predict_uncached(req_direct)
     predictor.model.invalidate_gnn_cache()
@@ -100,7 +99,6 @@ def audit_serving_gnn_cache_and_latency(skip_bench: bool = False) -> None:
         print("[PASS] Serving GNN Cache Equivalence Audit (--skip-bench)")
         return
 
-    req_depth2 = req_direct.model_copy(update={"use_lookahead": True, "lookahead_depth": 2})
     # Warm up once before timing uncached neural forward passes & LRU hits
     predictor._predict_uncached(req_direct)
     direct_ms = []
@@ -108,13 +106,6 @@ def audit_serving_gnn_cache_and_latency(skip_bench: bool = False) -> None:
         t0 = time.perf_counter()
         predictor._predict_uncached(req_direct)
         direct_ms.append((time.perf_counter() - t0) * 1000.0)
-
-    predictor._predict_uncached(req_depth2)
-    depth2_ms = []
-    for _ in range(3):
-        t0 = time.perf_counter()
-        predictor._predict_uncached(req_depth2)
-        depth2_ms.append((time.perf_counter() - t0) * 1000.0)
 
     predictor.predict(req_direct)
     lru_ms = []
@@ -125,7 +116,6 @@ def audit_serving_gnn_cache_and_latency(skip_bench: bool = False) -> None:
 
     print(
         f"[PASS] Serving Cache Audit (direct median={statistics.median(direct_ms):.1f} ms, "
-        f"depth-2 median={statistics.median(depth2_ms):.1f} ms, "
         f"LRU hit median={statistics.median(lru_ms):.3f} ms)"
     )
 

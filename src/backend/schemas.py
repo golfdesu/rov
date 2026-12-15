@@ -325,16 +325,6 @@ class DraftStateRequest(BaseModel):
         le=60,
         description="Number of top hero recommendations to return",
     )
-    use_lookahead: bool = Field(
-        default=False,
-        description="Whether to execute multi-step Minimax lookahead search using Value Head",
-    )
-    lookahead_depth: int = Field(
-        default=2,
-        ge=1,
-        le=4,
-        description="Minimax search depth (lookahead turns)",
-    )
     league: Literal["RPL", "AOG", "GCS", "INTL", "APL", "AIC", "GLOBAL"] = Field(
         default="GLOBAL",
         description="Target regional pro league meta conditioning: 'RPL' (TH), 'AOG' (VN), 'GCS' (TW), 'INTL'/'APL'/'AIC' (international), or 'GLOBAL' (performance-adjusted global blend)",
@@ -434,10 +424,6 @@ class HeroRecommendation(BaseModel):
     hero_name: str
     probability_pct: float
     predicted_win_rate_pct: float
-    lookahead_win_rate_pct: float | None = Field(
-        default=None,
-        description="Minimax adversarial lookahead expected win rate percentage",
-    )
     primary_lane: str
     flex_lanes: list[str] = Field(
         default_factory=list, description="Primary lane and supported flex lane keys from pro play"

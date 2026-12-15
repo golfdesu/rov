@@ -46,7 +46,7 @@ Development-only combat and screenshot APIs are registered under `/combat/*`. `t
 
 | Area | Entry | Core logic | Tests |
 | --- | --- | --- | --- |
-| Draft prediction and lookahead | `src/backend/routes/predict.py` | `src/backend/predictor.py`, `predictor_lanes.py`, `predictor_forecast.py`, `predictor_matrix.py`, `src/backend/search/draft_mcts.py` | `tests/test_predictor_golden.py`, `tests/test_onnx_inference.py`, `tests/test_model_pipeline.py` |
+| Draft prediction | `src/backend/routes/predict.py` | `src/backend/predictor.py`, `predictor_lanes.py`, `predictor_forecast.py`, `predictor_matrix.py`, `src/backend/search/draft_mcts.py` | `tests/test_predictor_golden.py`, `tests/test_onnx_inference.py`, `tests/test_model_pipeline.py` |
 | Ranked assistant | `src/backend/routes/predict.py` | `src/backend/ranked_assistant.py` | `tests/test_api.py` |
 | Game plan and coach brief | `src/backend/routes/predict.py` | `src/backend/game_plan.py`, `game_plan_facts.py`, `game_plan_macro.py` | `tests/test_inbox_game_plan.py`, `tests/test_bugfix_regressions.py` |
 | Accounts, sessions, OAuth | `src/backend/routes/auth.py` | `src/backend/db.py`, `src/backend/userdb/accounts.py` | `tests/test_api.py`, `tests/test_security.py` |

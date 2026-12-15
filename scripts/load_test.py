@@ -96,7 +96,7 @@ class Workload:
     def __init__(self, sessions: list[str]):
         from tests.golden_scenarios import golden_requests
 
-        boards = [request.model_dump(mode="json") for name, request in golden_requests() if name.endswith("_nola")]
+        boards = [request.model_dump(mode="json") for _name, request in golden_requests()]
         self.boards = [board for board in boards if board["ally_bans"] or board["enemy_bans"]]
         heroes = json.loads((ROOT / "data" / "heroes_130_full.json").read_text(encoding="utf-8"))
         names = sorted(row["name"] for row in (heroes.values() if isinstance(heroes, dict) else heroes))

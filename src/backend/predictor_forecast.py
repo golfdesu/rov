@@ -322,8 +322,6 @@ class ForecastMixin:
             tuple(req.blue_global_bans),
             tuple(req.red_global_bans),
             req.top_k,
-            req.use_lookahead,
-            req.lookahead_depth,
             req.league,
             tuple(req.series_winning_heroes),
             tuple(sorted(req.ally_pick_lanes.items())),

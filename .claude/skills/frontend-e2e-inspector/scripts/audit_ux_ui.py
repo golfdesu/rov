@@ -2176,7 +2176,6 @@ def main() -> None:
                             history: [],
                             winHistory: [],
                             blueWinRate: 50,
-                            useLookahead: false,
                             engine: 'sota',
                             league: 'GLOBAL',
                             globalBans: {

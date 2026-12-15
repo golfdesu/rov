@@ -43,7 +43,7 @@ Then open `http://localhost:8000` with uvicorn running (`ROV_ENV=production` ser
 | `src/types/draft.ts` | API types and canonical 18-step draft order (matches `DRAFT_STEPS` in `src/backend/search/draft_mcts.py`) |
 | `src/types/combat.ts` | Combat engine schemas, items, arcana, and enchantment types |
 | `src/components/DraftBoardView.tsx` | Main draft board tab view |
-| `src/components/ScoreBar.tsx` | Sticky win-probability bar, turn indicator, lookahead / undo / reset |
+| `src/components/ScoreBar.tsx` | Sticky win-probability bar, turn indicator, undo / reset |
 | `src/components/DraftTimeline.tsx` | 18-step ban/pick timeline |
 | `src/components/TeamColumn.tsx` | Blue / red pick slots and ban strip |
 | `src/components/AiPanel.tsx` | Top-5 recommendations, missing lanes, win trend, draft summary |

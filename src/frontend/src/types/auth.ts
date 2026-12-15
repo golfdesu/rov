@@ -459,7 +459,6 @@ export interface AdminAnalyticsResponse {
     mean_ms: number;
     p50_ms: number;
     p95_ms: number;
-    lookahead_count: number;
     buckets: { lt_25ms: number; ms_25_100: number; ms_100_500: number; gt_500ms: number };
   };
   guest_vs_member_predicts: {

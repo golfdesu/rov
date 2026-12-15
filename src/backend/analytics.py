@@ -512,7 +512,6 @@ def build_statistical_analytics(conn: sqlite3.Connection, today_str: str) -> dic
         "mean_ms": round(lat_sum / lat_count, 1) if lat_count > 0 else 0.0,
         "p50_ms": p50_ms,
         "p95_ms": p95_ms,
-        "lookahead_count": totals.get("predict_lookahead_count", 0),
         "buckets": {
             "lt_25ms": totals.get("lat_lt_25ms", 0),
             "ms_25_100": totals.get("lat_25_100ms", 0),

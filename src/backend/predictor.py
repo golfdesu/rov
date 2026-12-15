@@ -39,11 +39,10 @@ from src.backend.schemas import (
     RankedPredictResponse,
 )
 from src.backend.search.draft_mcts import (
-    DraftMinimaxSearch,
-    DraftSearchState,
     ModelInput,
     OnnxDraftModel,
     encode_batch,
+    find_matching_step,
     run_model,
 )
 
@@ -213,7 +212,6 @@ class RoVDraftPredictor(LaneForecastMixin, ForecastMixin, MatrixMixin):
         self._build_hero_tables()
         self._lookup = self._build_alias_lookup()
         self.ban_to_pick_score, self.pick_to_ban_score = self._build_ban_pick_intel_tables()
-        self.search_engine = DraftMinimaxSearch(self)
         _ = self._ranked_scorer
 
     def _build_hero_tables(self) -> None:
@@ -583,7 +581,6 @@ class RoVDraftPredictor(LaneForecastMixin, ForecastMixin, MatrixMixin):
         win_probs: np.ndarray,
         ap_row: np.ndarray,
         ep_row: np.ndarray,
-        lookahead_val: float | None = None,
         triggered_by: list[str] | None = None,
         trigger_reason: Literal["counter", "combo", "ban_unlock", "protect"] | None = None,
     ) -> HeroRecommendation:
@@ -598,7 +595,6 @@ class RoVDraftPredictor(LaneForecastMixin, ForecastMixin, MatrixMixin):
             hero_name=self.hero_names[h_idx],
             probability_pct=round(float(probs[h_idx] * 100.0), 2),
             predicted_win_rate_pct=round(float(win_probs[h_idx] * 100.0), 2),
-            lookahead_win_rate_pct=lookahead_val,
             primary_lane=self._main_lane[h_idx],
             flex_lanes=list(self._flex_lanes[h_idx]),
             primary_role=self._primary_role[h_idx],
@@ -689,7 +685,7 @@ class RoVDraftPredictor(LaneForecastMixin, ForecastMixin, MatrixMixin):
             TeamDraft("red", red_picks, blue_picks, red_bans, blue_bans),
         ]
 
-        step_idx = self.search_engine.find_matching_step(
+        step_idx = find_matching_step(
             side_val,
             act_type,
             req.phase,
@@ -893,59 +889,13 @@ class RoVDraftPredictor(LaneForecastMixin, ForecastMixin, MatrixMixin):
             reverse=True,
         )
 
-        lookahead_win_rates: dict[int, float] = {}
-        if req.use_lookahead and len(blue_picks) + len(red_picks) < 10:
-            ids = self.hero_to_id
-            b_p = tuple(ids[h] for h in blue_picks)
-            r_p = tuple(ids[h] for h in red_picks)
-            b_b = tuple(ids[h] for h in blue_bans)
-            r_b = tuple(ids[h] for h in red_bans)
-
-            root_state = DraftSearchState(
-                blue_picks=b_p,
-                red_picks=r_p,
-                blue_bans=b_b,
-                red_bans=r_b,
-                global_bans=tuple(ids[h] for h in global_bans),
-                blue_global_bans=tuple(ids[h] for h in blue_gb),
-                red_global_bans=tuple(ids[h] for h in red_gb),
-                series_winning_heroes=tuple(ids[h] for h in win_heroes_resolved if h in ids),
-                blue_pick_lanes=tuple(sorted(pick_lanes_by_side["blue"].items())),
-                red_pick_lanes=tuple(sorted(pick_lanes_by_side["red"].items())),
-                step_idx=step_idx,
-                league=req.league,
-            )
-            search_pool = avail_sorted[: min(max(req.top_k * 2, 8), 60)]
-            lookahead_win_rates = self.search_engine.search_lookahead_win_rates(
-                root_state,
-                search_pool,
-                depth=req.lookahead_depth,
-                branch_factor=5,
-                root_win_probs=win_probs,
-                pool_hero_lanes=pool_hero_lanes if req.mode == "pick" else None,
-                pool_lanes_by_id=pool_lanes_by_id if req.mode == "pick" else None,
-            )
-
-            # Re-rank candidates by blending policy prior and adversarial lookahead win rate,
-            # while strictly keeping needed-lane candidates ahead of already-filled lanes.
-            def rank_score(h_idx: int) -> tuple[int, float]:
-                p_score = float(probs[h_idx])
-                l_score = lookahead_win_rates.get(h_idx, float(win_probs[h_idx] * 100.0)) / 100.0
-                return (is_needed_lane(h_idx), 0.40 * p_score + 0.60 * l_score)
-
-            pool_for_top_k = avail_sorted[: max(req.top_k, len(search_pool))]
-            top_indices = sorted(pool_for_top_k, key=rank_score, reverse=True)[: req.top_k]
-        else:
-            top_indices = avail_sorted[: req.top_k]
+        top_indices = avail_sorted[: req.top_k]
 
         if not pool_only_active:
             top_indices = self._ensure_lane_quota(top_indices, avail_sorted, req.top_k)
 
         recs: list[HeroRecommendation] = []
         for rank_idx, h_idx in enumerate(top_indices, start=1):
-            lookahead_val = (
-                lookahead_win_rates.get(h_idx, round(float(win_probs[h_idx] * 100.0), 2)) if req.use_lookahead else None
-            )
             if req.mode == "ban":
                 triggers = p2b_triggers.get(int(h_idx), [])
                 reason: Literal["counter", "combo", "ban_unlock", "protect"] | None = "protect" if triggers else None
@@ -961,7 +911,6 @@ class RoVDraftPredictor(LaneForecastMixin, ForecastMixin, MatrixMixin):
                     win_probs=win_probs,
                     ap_row=ap_row,
                     ep_row=ep_row,
-                    lookahead_val=lookahead_val,
                     triggered_by=triggers,
                     trigger_reason=reason,
                 )

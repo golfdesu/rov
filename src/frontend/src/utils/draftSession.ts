@@ -218,7 +218,6 @@ export function normalizeSessionPayload(parsed: Partial<DraftSessionPayload>): D
       : [],
     winHistory: Array.isArray(parsed.winHistory) ? parsed.winHistory : [],
     blueWinRate: typeof parsed.blueWinRate === "number" ? parsed.blueWinRate : DEFAULT_WIN_RATE,
-    useLookahead: Boolean(parsed.useLookahead),
     engine: sanitizeEngine(parsed.engine),
     league: sanitizeLeague(parsed.league),
     globalBans,
