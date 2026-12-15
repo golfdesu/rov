@@ -56,7 +56,6 @@ interface DraftSessionSyncOptions {
   state: DraftMachineState;
   activePickLanes: Record<string, LaneKey>;
   globalBans: GlobalBanState;
-  useLookahead: boolean;
   engine: "sota";
   league: LeagueCode;
   fromTeamHistory: boolean;
@@ -65,7 +64,6 @@ interface DraftSessionSyncOptions {
   removedGamesRef: RefObject<RemovedGames>;
   dispatch: Dispatch<DraftAction>;
   setGlobalBans: Dispatch<SetStateAction<GlobalBanState>>;
-  setUseLookahead: Dispatch<SetStateAction<boolean>>;
   setLeague: Dispatch<SetStateAction<LeagueCode>>;
   setFromTeamHistory: Dispatch<SetStateAction<boolean>>;
   setSeriesGames: Dispatch<SetStateAction<RecordedDraftGame[]>>;
@@ -90,8 +88,8 @@ interface DraftSessionSyncOptions {
  */
 export function useDraftSessionSync({
   persistSession, storageKey, initialSession, personalHistoryLimit,
-  state, activePickLanes, globalBans, useLookahead, engine, league, fromTeamHistory, seriesGames, unsavedDraftsRef,
-  removedGamesRef, dispatch, setGlobalBans, setUseLookahead, setLeague, setFromTeamHistory, setSeriesGames, setSyncError,
+  state, activePickLanes, globalBans, engine, league, fromTeamHistory, seriesGames, unsavedDraftsRef,
+  removedGamesRef, dispatch, setGlobalBans, setLeague, setFromTeamHistory, setSeriesGames, setSyncError,
   canPredict, pausePredict, isLoading, predictError, conflictingHero, predictPayloadKey, lastPredictedKeyRef, predictCacheRef,
 }: DraftSessionSyncOptions) {
   const { stepIndex, bluePicks, redPicks, blueBans, redBans } = state;
@@ -158,7 +156,6 @@ export function useDraftSessionSync({
         },
       });
       setGlobalBans(session.globalBans);
-      setUseLookahead(Boolean(session.useLookahead));
       setLeague(sanitizeLeague(session.league));
       setFromTeamHistory(session.fromTeamHistory === true);
       setSeriesGames(session.seriesGames);
@@ -166,7 +163,7 @@ export function useDraftSessionSync({
         saveLocalSession({ ...session, parkedDrafts: unsavedDraftsRef.current, sync: syncRef.current }, storageKey);
       }
     },
-    [storageKey, unsavedDraftsRef, dispatch, setGlobalBans, setUseLookahead, setLeague, setFromTeamHistory, setSeriesGames],
+    [storageKey, unsavedDraftsRef, dispatch, setGlobalBans, setLeague, setFromTeamHistory, setSeriesGames],
   );
 
   /** Uploads the current state again, based on the newest known server version. */
@@ -317,7 +314,6 @@ export function useDraftSessionSync({
       redBans,
       pickLanes: activePickLanes,
       history: state.history,
-      useLookahead,
       engine,
       league,
       globalBans: { ...globalBans, seriesTitle: normalizeHistoryName(globalBans.seriesTitle) },
@@ -334,7 +330,6 @@ export function useDraftSessionSync({
     redBans,
     activePickLanes,
     state.history,
-    useLookahead,
     engine,
     league,
     globalBans,

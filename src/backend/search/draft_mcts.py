@@ -1,25 +1,20 @@
-"""Draft Lookahead Search & Minimax Game-Theoretic Evaluation.
+"""Draft step table, model input encoding and ONNX inference shared by the predictor.
 
-This module implements sequential multi-step draft planning for RoV Pro Draft:
-- Models the 18-step sequential zero-sum draft game (Phase 1 & Phase 2 Bans and Picks).
-- Employs Policy-Guided Branch Pruning (expands Top-K plausible actions via Policy Head).
-- Computes Adversarial Minimax / Expectiminimax lookahead win rates using the Value Head (q_win_logits).
-- Prevents illegal hero selections and duplicate bans across Global BP rules.
+- The 18 canonical tournament draft steps (Phase 1 and Phase 2 bans and picks).
+- Encodes draft states into model input arrays and runs the served ONNX model.
+- Matches a draft query to its step index, even when bans are entered out of order.
 """
 
 from __future__ import annotations
 
-import dataclasses
 import os
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import numpy as np
 
-from src.backend.league_utils import get_league_vector
-
 if TYPE_CHECKING:
-    from src.backend.predictor import RoVDraftPredictor
+    pass
 
 # 18 canonical draft steps in tournament mode:
 # (step_idx, phase, action_type, side) where action_type: 0=BAN, 1=PICK; side: 0=BLUE, 1=RED
@@ -268,485 +263,37 @@ def run_model(
     return _masked_softmax_np(logits_np, arrays[4]), _sigmoid_np(q_win_np)
 
 
-@dataclasses.dataclass(frozen=True)
-class DraftSearchState:
-    """Immutable state representation of an in-progress draft."""
+def find_matching_step(
+    side_val: int,
+    act_type: int,
+    phase: int,
+    b_picks_len: int,
+    r_picks_len: int,
+    b_bans_len: int,
+    r_bans_len: int,
+) -> int:
+    """Find the exact step index matching current draft configuration.
 
-    blue_picks: tuple[int, ...] = ()
-    red_picks: tuple[int, ...] = ()
-    blue_bans: tuple[int, ...] = ()
-    red_bans: tuple[int, ...] = ()
-    global_bans: tuple[int, ...] = ()
-    blue_global_bans: tuple[int, ...] = ()
-    red_global_bans: tuple[int, ...] = ()
-    series_winning_heroes: tuple[int, ...] = ()
-    blue_pick_lanes: tuple[tuple[str, str], ...] = ()
-    red_pick_lanes: tuple[tuple[str, str], ...] = ()
-    step_idx: int = 0
-    league: str = "GLOBAL"
+    When bans are omitted or entered out-of-order (partial-ban query), match by
+    phase, action_type, side_val, and pick counts first so pick queries never
+    collapse onto Ban steps 0/1.
+    """
+    key = (phase, act_type, side_val, b_picks_len, r_picks_len, b_bans_len, r_bans_len)
+    if key in _STEP_LOOKUP:
+        return _STEP_LOOKUP[key]
 
-    @property
-    def is_terminal(self) -> bool:
-        return self.step_idx >= len(DRAFT_STEPS)
+    candidates = [row for row in _STEP_COUNTS if row[1] == phase and row[2] == act_type and row[3] == side_val]
+    if not candidates:
+        candidates = [row for row in _STEP_COUNTS if row[2] == act_type and row[3] == side_val]
+    if not candidates:
+        return min(b_picks_len + r_picks_len + b_bans_len + r_bans_len, 17)
 
-    @property
-    def is_last_step(self) -> bool:
-        return self.step_idx >= len(DRAFT_STEPS) - 1
+    def _distance(row: tuple[int, int, int, int, int, int, int, int]) -> tuple[int, int, int]:
+        step_idx, _p, _a, _s, bp, rp, bb, rb = row
+        pick_diff = abs(bp - b_picks_len) + abs(rp - r_picks_len)
+        ban_diff = abs(bb - b_bans_len) + abs(rb - r_bans_len)
+        primary = pick_diff if act_type == 1 else ban_diff
+        secondary = ban_diff if act_type == 1 else pick_diff
+        return (primary, secondary, step_idx)
 
-    @property
-    def current_step_info(self) -> tuple[int, int, int, int]:
-        if self.is_terminal:
-            return (len(DRAFT_STEPS), 2, 1, 1)
-        return DRAFT_STEPS[self.step_idx]
-
-    @property
-    def phase(self) -> int:
-        return self.current_step_info[1]
-
-    @property
-    def action_type(self) -> int:
-        return self.current_step_info[2]
-
-    @property
-    def acting_side(self) -> int:
-        return self.current_step_info[3]
-
-    def get_unavailable_set(self) -> set[int]:
-        base = (
-            set(self.blue_picks)
-            | set(self.red_picks)
-            | set(self.blue_bans)
-            | set(self.red_bans)
-            | set(self.global_bans)
-        )
-        if self.action_type == 0:  # BAN
-            # When banning, unavailable heroes are those the opponent cannot pick anyway
-            opp_gb = set(self.red_global_bans) if self.acting_side == 0 else set(self.blue_global_bans)
-            return base | opp_gb
-        # PICK
-        # When picking, unavailable heroes are those the acting team cannot pick
-        own_gb = set(self.blue_global_bans) if self.acting_side == 0 else set(self.red_global_bans)
-        return base | own_gb
-
-    def transition(self, hero_idx: int) -> DraftSearchState:
-        """Return the successor state after taking action hero_idx."""
-        if self.is_terminal:
-            raise ValueError(f"Cannot transition from terminal draft step {self.step_idx}")
-
-        b_p, r_p = list(self.blue_picks), list(self.red_picks)
-        b_b, r_b = list(self.blue_bans), list(self.red_bans)
-
-        _, _, action_type, side = DRAFT_STEPS[self.step_idx]
-
-        if side == 0:  # Blue
-            if action_type == 1:
-                b_p.append(hero_idx)
-            else:
-                b_b.append(hero_idx)
-        else:  # Red
-            if action_type == 1:
-                r_p.append(hero_idx)
-            else:
-                r_b.append(hero_idx)
-
-        return DraftSearchState(
-            blue_picks=tuple(b_p),
-            red_picks=tuple(r_p),
-            blue_bans=tuple(b_b),
-            red_bans=tuple(r_b),
-            global_bans=self.global_bans,
-            blue_global_bans=self.blue_global_bans,
-            red_global_bans=self.red_global_bans,
-            series_winning_heroes=self.series_winning_heroes,
-            blue_pick_lanes=self.blue_pick_lanes,
-            red_pick_lanes=self.red_pick_lanes,
-            step_idx=self.step_idx + 1,
-            league=self.league,
-        )
-
-
-class DraftMinimaxSearch:
-    """Adversarial Minimax Lookahead Search Engine using Policy and Value heads."""
-
-    def __init__(self, predictor: RoVDraftPredictor):
-        self.predictor = predictor
-        self.model = predictor.inference_model if hasattr(predictor, "inference_model") else predictor.model
-        self.device = predictor.device
-        self.num_heroes = len(predictor.hero_names)
-
-    def _to_model_input(self, s: DraftSearchState) -> ModelInput:
-        if s.acting_side == 0:  # Blue acting
-            ally_picks, enemy_picks, ally_bans, enemy_bans = s.blue_picks, s.red_picks, s.blue_bans, s.red_bans
-            own_gb, opp_gb = s.blue_global_bans, s.red_global_bans
-        else:  # Red acting
-            ally_picks, enemy_picks, ally_bans, enemy_bans = s.red_picks, s.blue_picks, s.red_bans, s.blue_bans
-            own_gb, opp_gb = s.red_global_bans, s.blue_global_bans
-        side_gb = opp_gb if s.action_type == 0 else own_gb
-        effective_gb = tuple(dict.fromkeys([*s.global_bans, *side_gb]))
-        ally_gb = tuple(dict.fromkeys([*s.global_bans, *own_gb]))
-        enemy_gb = tuple(dict.fromkeys([*s.global_bans, *opp_gb]))
-        model_step = min(s.step_idx, 17)
-        meta = (
-            model_step / 17.0,
-            float(s.phase == 2),
-            float(s.action_type == 1),
-            float(s.acting_side == 1),
-            1.0,
-            len(ally_picks) / 5.0,
-            len(enemy_picks) / 5.0,
-            *get_league_vector(s.league),
-        )
-        return ModelInput(
-            ally_picks,
-            enemy_picks,
-            ally_bans,
-            enemy_bans,
-            effective_gb,
-            meta,
-            s.action_type,
-            s.phase,
-            ally_global_bans=ally_gb,
-            enemy_global_bans=enemy_gb,
-        )
-
-    def evaluate_batch(self, states: list[DraftSearchState]) -> tuple[np.ndarray, np.ndarray]:
-        """Evaluate a batch of draft states through the neural network.
-
-        Returns:
-            policy_probs: (batch_size, num_heroes) probabilities from Policy Head
-            win_probs: (batch_size, num_heroes) acting team win rates from Value Head
-        """
-        if not states:
-            return np.empty(0, dtype=np.float32), np.empty(0, dtype=np.float32)
-
-        dual_gb = bool(getattr(self.model, "use_dual_global_ban", False))
-        arrays = encode_batch([self._to_model_input(s) for s in states], self.num_heroes, dual_global_ban=dual_gb)
-        return run_model(self.model, arrays, self.device)
-
-    @staticmethod
-    def find_matching_step(
-        side_val: int,
-        act_type: int,
-        phase: int,
-        b_picks_len: int,
-        r_picks_len: int,
-        b_bans_len: int,
-        r_bans_len: int,
-    ) -> int:
-        """Find the exact step index matching current draft configuration.
-
-        When bans are omitted or entered out-of-order (partial-ban query), match by
-        phase, action_type, side_val, and pick counts first so pick queries never
-        collapse onto Ban steps 0/1.
-        """
-        key = (phase, act_type, side_val, b_picks_len, r_picks_len, b_bans_len, r_bans_len)
-        if key in _STEP_LOOKUP:
-            return _STEP_LOOKUP[key]
-
-        candidates = [row for row in _STEP_COUNTS if row[1] == phase and row[2] == act_type and row[3] == side_val]
-        if not candidates:
-            candidates = [row for row in _STEP_COUNTS if row[2] == act_type and row[3] == side_val]
-        if not candidates:
-            return min(b_picks_len + r_picks_len + b_bans_len + r_bans_len, 17)
-
-        def _distance(row: tuple[int, int, int, int, int, int, int, int]) -> tuple[int, int, int]:
-            step_idx, _p, _a, _s, bp, rp, bb, rb = row
-            pick_diff = abs(bp - b_picks_len) + abs(rp - r_picks_len)
-            ban_diff = abs(bb - b_bans_len) + abs(rb - r_bans_len)
-            primary = pick_diff if act_type == 1 else ban_diff
-            secondary = ban_diff if act_type == 1 else pick_diff
-            return (primary, secondary, step_idx)
-
-        return min(candidates, key=_distance)[0]
-
-    def _filtered_action_dist(
-        self,
-        state: DraftSearchState,
-        raw_probs: np.ndarray,
-        branch_factor: int,
-        *,
-        root_side: int | None = None,
-        pool_hero_lanes: dict[str, set[str]] | None = None,
-        pool_lanes_by_id: dict[int, set[str]] | None = None,
-        needed_cache: dict[tuple[int, tuple[int, ...], tuple[tuple[str, str], ...]], set[str]] | None = None,
-    ) -> tuple[np.ndarray, list[int]]:
-        """Apply series winning boost + needed lane filter and extract top branch_factor actions."""
-        p_next = raw_probs.copy()
-        if state.series_winning_heroes:
-            unavail = state.get_unavailable_set()
-            for w_hid in state.series_winning_heroes:
-                if w_hid not in unavail:
-                    p_next[w_hid] *= 1.12
-            p_sum = float(p_next.sum())
-            if p_sum > 0:
-                p_next /= p_sum
-
-        if state.action_type == 1:
-            target_pick_ids = state.blue_picks if state.acting_side == 0 else state.red_picks
-            raw_pick_lanes = state.blue_pick_lanes if state.acting_side == 0 else state.red_pick_lanes
-            use_root_pool = root_side is not None and state.acting_side == root_side and bool(pool_lanes_by_id)
-            cache_key = (state.acting_side, target_pick_ids, raw_pick_lanes)
-            if needed_cache is not None and cache_key in needed_cache:
-                needed_next = needed_cache[cache_key]
-            else:
-                target_pick_names = [self.predictor.hero_names[i] for i in target_pick_ids]
-                target_row = np.zeros(self.num_heroes, dtype=np.float32)
-                if target_pick_ids:
-                    target_row[list(target_pick_ids)] = 1.0
-                needed_next = self.predictor._needed_lanes_for_picks(
-                    target_pick_names,
-                    target_row,
-                    explicit_lanes=dict(raw_pick_lanes),
-                    pool_hero_lanes=pool_hero_lanes if use_root_pool else None,
-                )
-                if needed_cache is not None:
-                    needed_cache[cache_key] = needed_next
-            p_next = self.predictor._apply_lane_filter(
-                p_next,
-                needed_next,
-                pool_lanes_by_id=pool_lanes_by_id if use_root_pool else None,
-            )
-
-        top_ids = np.argsort(p_next)[::-1][:branch_factor]
-        filtered = [int(c) for c in top_ids if p_next[c] > 0]
-        return p_next, filtered
-
-    def _evaluate_frontier(
-        self,
-        nodes: list[DraftSearchState],
-        root_side: int,
-        remaining_depth: int,
-        branch_factor: int,
-        *,
-        pool_hero_lanes: dict[str, set[str]] | None = None,
-        pool_lanes_by_id: dict[int, set[str]] | None = None,
-        needed_cache: dict[tuple[int, tuple[int, ...], tuple[tuple[str, str], ...]], set[str]] | None = None,
-    ) -> list[float]:
-        """Batched recursive adversarial minimax/expectiminimax evaluation for depth >= 2."""
-        probs_np, win_np = self.evaluate_batch(nodes)
-
-        node_actions: list[tuple[np.ndarray, list[int]]] = [
-            self._filtered_action_dist(
-                st,
-                probs_np[idx],
-                branch_factor,
-                root_side=root_side,
-                pool_hero_lanes=pool_hero_lanes,
-                pool_lanes_by_id=pool_lanes_by_id,
-                needed_cache=needed_cache,
-            )
-            for idx, st in enumerate(nodes)
-        ]
-
-        if remaining_depth <= 1:
-            out: list[float] = []
-            for idx, (st, (p_next, actions)) in enumerate(zip(nodes, node_actions)):
-                if not actions:
-                    # Fallback mean top win estimate
-                    v = float(win_np[idx].max())
-                    out.append(v if st.acting_side == root_side else 1.0 - v)
-                    continue
-                vals = [
-                    float(win_np[idx, a]) if st.acting_side == root_side else 1.0 - float(win_np[idx, a])
-                    for a in actions
-                ]
-                priors = np.array([float(p_next[a]) for a in actions], dtype=np.float32)
-                p_sum = priors.sum()
-                priors = priors / p_sum if p_sum > 1e-6 else np.ones_like(priors) / len(priors)
-                mm = max(vals) if st.acting_side == root_side else min(vals)
-                ev = float(np.dot(priors, vals))
-                out.append(0.5 * mm + 0.5 * ev)
-            return out
-
-        # Expand non-terminal children across the entire depth frontier in one neural batch
-        child_nodes: list[DraftSearchState] = []
-        child_slices: list[tuple[int, int, int]] = []  # (node_idx, start, count) or (-1, action, node_idx)
-        leaf_fallback: dict[tuple[int, int], float] = {}
-
-        sub_branch = max(2, branch_factor - 1)
-        for idx, (st, (_p_next, actions)) in enumerate(zip(nodes, node_actions)):
-            if not actions or st.is_terminal:
-                v = float(win_np[idx].max())
-                leaf_fallback[(idx, -1)] = v if st.acting_side == root_side else 1.0 - v
-                child_slices.append((idx, -1, 0))
-                continue
-            start = len(child_nodes)
-            unavail = st.get_unavailable_set()
-            expanded_actions: list[int] = []
-            for a in actions:
-                if st.is_last_step or a in unavail:
-                    q_val = float(win_np[idx, a])
-                    leaf_fallback[(idx, a)] = q_val if st.acting_side == root_side else 1.0 - q_val
-                else:
-                    child_nodes.append(st.transition(a))
-                    expanded_actions.append(a)
-            child_slices.append((idx, start, len(expanded_actions)))
-
-        child_vals = (
-            self._evaluate_frontier(
-                child_nodes,
-                root_side,
-                remaining_depth - 1,
-                sub_branch,
-                pool_hero_lanes=pool_hero_lanes,
-                pool_lanes_by_id=pool_lanes_by_id,
-                needed_cache=needed_cache,
-            )
-            if child_nodes
-            else []
-        )
-
-        out_vals: list[float] = []
-        for idx, start, _count in child_slices:
-            st = nodes[idx]
-            p_next, actions = node_actions[idx]
-            if start < 0:
-                out_vals.append(leaf_fallback[(idx, -1)])
-                continue
-            vals: list[float] = []
-            priors_list: list[float] = []
-            c_offset = 0
-            for a in actions:
-                if (idx, a) in leaf_fallback:
-                    vals.append(leaf_fallback[(idx, a)])
-                else:
-                    vals.append(child_vals[start + c_offset])
-                    c_offset += 1
-                priors_list.append(float(p_next[a]))
-            priors = np.array(priors_list, dtype=np.float32)
-            p_sum = priors.sum()
-            priors = priors / p_sum if p_sum > 1e-6 else np.ones_like(priors) / len(priors)
-            mm = max(vals) if st.acting_side == root_side else min(vals)
-            ev = float(np.dot(priors, vals))
-            out_vals.append(0.5 * mm + 0.5 * ev)
-        return out_vals
-
-    def search_lookahead_win_rates(
-        self,
-        root_state: DraftSearchState,
-        candidate_hero_indices: list[int],
-        depth: int = 2,
-        branch_factor: int = 5,
-        root_win_probs: np.ndarray | None = None,
-        pool_hero_lanes: dict[str, set[str]] | None = None,
-        pool_lanes_by_id: dict[int, set[str]] | None = None,
-    ) -> dict[int, float]:
-        """Perform adversarial Minimax / Expectiminimax lookahead for candidate actions.
-
-        Args:
-            root_state: The current draft state
-            candidate_hero_indices: List of candidate actions to evaluate from root
-            depth: Number of lookahead steps (1 = immediate value, 2..4 = multi-ply lookahead)
-            branch_factor: Number of counter-actions to explore per branch
-            root_win_probs: Optional precomputed root value vector to skip redundant root inference
-            pool_hero_lanes: Optional Hero Pool lane assignments for root side consecutive picks
-            pool_lanes_by_id: Optional hero-id keyed Hero Pool lane assignments
-
-        Returns:
-            dict mapping hero_idx -> lookahead expected win rate percentage (0.0 to 100.0)
-        """
-        root_side = root_state.acting_side
-        results: dict[int, float] = {}
-
-        if not candidate_hero_indices:
-            return results
-
-        # 1. Base evaluation of root state (reuse root_win_probs when caller already ran forward pass)
-        if root_win_probs is not None:
-            root_w_np = root_win_probs
-        else:
-            _root_probs, root_win = self.evaluate_batch([root_state])
-            root_w_np = root_win[0]
-
-        if depth <= 1 or root_state.is_last_step:
-            for hid in candidate_hero_indices:
-                results[hid] = round(float(root_w_np[hid] * 100.0), 2)
-            return results
-
-        # 2. Multi-ply Lookahead (depth 2..4): batched child / frontier expansion
-        child_states: list[DraftSearchState] = []
-        valid_candidates: list[int] = []
-
-        unavailable = root_state.get_unavailable_set()
-        for hid in candidate_hero_indices:
-            if hid in unavailable:
-                continue
-            child_states.append(root_state.transition(hid))
-            valid_candidates.append(hid)
-
-        if not child_states:
-            return results
-
-        needed_cache: dict[tuple[int, tuple[int, ...], tuple[tuple[str, str], ...]], set[str]] = {}
-
-        if depth >= 3:
-            frontier_vals = self._evaluate_frontier(
-                child_states,
-                root_side=root_side,
-                remaining_depth=min(depth - 1, 3),
-                branch_factor=max(2, min(branch_factor, 4)),
-                pool_hero_lanes=pool_hero_lanes,
-                pool_lanes_by_id=pool_lanes_by_id,
-                needed_cache=needed_cache,
-            )
-            for hid, val in zip(valid_candidates, frontier_vals):
-                results[hid] = round(float(val * 100.0), 2)
-            return results
-
-        c_probs_np, c_win_np = self.evaluate_batch(child_states)
-
-        for idx, (hid, next_state) in enumerate(zip(valid_candidates, child_states)):
-            next_acting_side = next_state.acting_side
-            p_next, counter_candidates = self._filtered_action_dist(
-                next_state,
-                c_probs_np[idx],
-                branch_factor,
-                root_side=root_side,
-                pool_hero_lanes=pool_hero_lanes,
-                pool_lanes_by_id=pool_lanes_by_id,
-                needed_cache=needed_cache,
-            )
-            w_next = c_win_np[idx]
-
-            if not counter_candidates:
-                # If no counters available, fallback to immediate win probability
-                results[hid] = round(float(root_w_np[hid] * 100.0), 2)
-                continue
-
-            counter_root_values = []
-            counter_priors = []
-
-            for c_hid in counter_candidates:
-                q_val = float(w_next[c_hid])
-                # Value head predicts acting team win rate.
-                # If next acting side is Root, root_win = q_val
-                # If next acting side is Opponent, root_win = 1.0 - q_val
-                if next_acting_side == root_side:
-                    v_root = q_val
-                else:
-                    v_root = 1.0 - q_val
-
-                counter_root_values.append(v_root)
-                counter_priors.append(float(p_next[c_hid]))
-
-            counter_priors_arr = np.array(counter_priors, dtype=np.float32)
-            prior_sum = counter_priors_arr.sum()
-            if prior_sum > 1e-6:
-                counter_priors_arr /= prior_sum
-            else:
-                counter_priors_arr = np.ones_like(counter_priors_arr) / len(counter_priors_arr)
-
-            # Adversarial Minimax: Opponent picks their optimal counter (worst case for Root)
-            # Expectiminimax: Opponent picks according to their pro-meta policy prior
-            if next_acting_side == root_side:
-                minimax_val = max(counter_root_values)
-                expected_val = float(np.dot(counter_priors_arr, counter_root_values))
-            else:
-                minimax_val = min(counter_root_values)
-                expected_val = float(np.dot(counter_priors_arr, counter_root_values))
-
-            # Balanced lookahead score: 50% pessimistic counter-defense + 50% expected counter-rate
-            blended_lookahead = 0.5 * minimax_val + 0.5 * expected_val
-            results[hid] = round(blended_lookahead * 100.0, 2)
-
-        return results
+    return min(candidates, key=_distance)[0]

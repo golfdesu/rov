@@ -23,7 +23,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
   - The retention periods are stated in `src/frontend/public/privacy.html`. Change both together.
   - **Billing & Free Pro Promo**: Live PromptPay serves prepaid Pro, Duo, and Business passes. The Free Pro claim window is controlled by `ROV_FREE_PROMO_UNTIL`; use the server-reported eligibility and expiry when checking its status.
   - **Mobile PromptPay is not a conversion blocker (owner-confirmed 2026-12-10)**: Paying by PromptPay QR on mobile works fine. When a heavy mobile-only user has not bought, do not blame or propose reworking the mobile payment flow; look at pricing, feature value (e.g. Ranked Assistant), and reach of in-app notices instead.
-- **Production-Only VM Checkout (`git sparse-checkout --no-cone`)**: `~/rov` on `rov-draft-vm` checks out only the `23` production paths (including the `12` serving `/data/*` files); the full list and guardrails are in [Section 6](#6-production-vm-operations-rov-draft-vm). Do not run `git pull` on the VM for docs-only commits.
+- **Production-Only VM Checkout (`git sparse-checkout --no-cone`)**: `~/rov` on `rov-draft-vm` checks out only the `26` production paths (including the `15` serving `/data/*` files); the full list and guardrails are in [Section 6](#6-production-vm-operations-rov-draft-vm). Do not run `git pull` on the VM for docs-only commits.
 
 ---
 
@@ -61,7 +61,6 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
      - **Ranked games:** `RankAssistantView.tsx` emits `rank_game_started` once when the board goes from empty to its first hero; the flag resets when the board is empty again ("เริ่มเกมใหม่" or removing all heroes). It feeds `site_events_daily` (`trend[].rank_games`, `ranked.games_7d`) and, for signed-in users, `user_usage_daily.rank_game_count` (admin users column "Ranked (เกม)").
    - **Thai Typography Floor (`>= 12px` / `text-xs`)**: Never use `text-[9px]` or `text-[10px]` on Thai dashboard copy or tables (Thai vowels and tone marks become illegible below `12px`); use `text-xs sm:text-sm` (`12px–14px`) for body/table cells, `text-sm sm:text-base` for card titles, and `fontSize="11"` on SVG chart axes.
 6. **Retired Controls, Telemetry Caveats & Owner Identity**:
-   - **No Lookahead UI Toggle (`useLookahead`)**: The frontend UI button/toggle to enable `useLookahead` was retired and removed; there is no `setUseLookahead` control anywhere in the React UI. Remaining `predict_lookahead_count` telemetry events come solely from legacy saved `user_draft_states` sessions that still hold `"useLookahead": true` — **never** suggest adding, moving, or fixing UI discoverability for a Lookahead button.
    - **Owner / Admin Accounts (`@chayanin5392`, `@golfdesu`)**: `@chayanin5392` is the primary admin account and `@golfdesu` is the owner's secondary/test account. Their test orders, promo claims, and feedback rows in SQLite must be excluded from external customer counts.
    - **Ranked adoption in PostHog**: Use `tab_rank` or a production-domain `$pageview` on `/rank` for visits. The first explicit interaction emits `rank_engaged` once per account scope and browser page until 30 minutes of Ranked inactivity. `rank_results_shown` records visible cards following a user action, including cache hits. `rank_results_failed` records the failure of the current user-triggered request. Initial predictions, pool hydration, tab re-entry without a new action, and canceled requests are excluded from these result events. `rank_inspect_opened` and the existing `rank_hide_hero` capture distinct interactions. Use `cache_hit` when reading `latency_ms`; cache hits report zero API latency.
 7. **Draft Result Dialog**:
@@ -167,11 +166,11 @@ What is deployed right now (commit, bundle, backup, model) is the newest entry i
 
 ### Production VM Sparse-Checkout Invariant (NEVER Pull Non-Production Files)
 
-`~/rov` on `rov-draft-vm` (`20.2.210.230`) is locked with `git sparse-checkout --no-cone` to check out **ONLY** the 23 production paths required by `Dockerfile` and `deploy/`:
+`~/rov` on `rov-draft-vm` (`20.2.210.230`) is locked with `git sparse-checkout --no-cone` to check out **ONLY** the 26 production paths required by `Dockerfile` and `deploy/`:
 - `/Dockerfile`, `/.dockerignore`, `/requirements.txt`, `/requirements-prod.txt`
 - `/deploy/**`, `/configs/**`, `/src/__init__.py`, `/src/backend/**`, `/src/frontend/**` (training, HPO and scraper code in `src/ml/` never goes to the VM)
 - `/models/sota_draft_gnn_transformer.onnx`, `/models/sota_draft_gnn_transformer.meta.npz`
-- `/data/heroes_130_summary.csv`, `/data/hero_draft_stats.csv`, `/data/dataset_metadata.json`, `/data/matches_training.json`, `/data/heroes_130_full.json`, `/data/hero_level_stats.json`, `/data/hero_skills_full.json`, `/data/items.json`, `/data/arcana.json`, `/data/enchantments.json`, `/data/mechanical_matchups_130x130.csv`, `/data/counter_item_flips.csv`
+- `/data/heroes_130_summary.csv`, `/data/hero_draft_stats.csv`, `/data/dataset_metadata.json`, `/data/matches_training.json`, `/data/heroes_130_full.json`, `/data/hero_level_stats.json`, `/data/hero_skills_full.json`, `/data/items.json`, `/data/arcana.json`, `/data/enchantments.json`, `/data/mechanical_matchups_130x130.csv`, `/data/counter_item_flips.csv`, `/data/pro_counter_matchups.csv`, `/data/pro_direct_lane_counters.csv`, `/data/pro_synergy_combos.csv`
 
 **One-time migration (done 2026-12-11, release `a927fb6`):** the VM moved from the pre-restructure list (`/src/**`, `/frontend/**`) to this list before that release's `git pull`. `scripts/deploy_prod.py` still checks the list on every release. `/data/hero_tier_overrides.json` left the list on 2026-12-14; set the new list on the VM in the next release.
 
@@ -180,7 +179,7 @@ From a local checkout, run `python scripts/deploy_prod.py --live <live-commit>` 
 **Hard Guardrails for All Agents:**
 1. **NEVER** run `git sparse-checkout disable` or widen the sparse-checkout list on the VM to include `tests/`, `scripts/`, `docs/`, `.wikiskill/`, `.agents/`, `.claude/`, `best_params/`, `models/archive/`, `models/*heuristic*`, `data/draft_screenshots/`, or non-serving `data/*` files.
 2. **NEVER** `scp` or `rsync` non-production files onto the VM.
-3. **NEVER** SSH to run `git pull` on the VM for commits that only touch `docs/`, `.wikiskill/`, `CHANGELOG.md`, `AGENTS.md`, `tests/`, or `scripts/`. Only pull on the VM when deploying changes to the 23 production paths above.
+3. **NEVER** SSH to run `git pull` on the VM for commits that only touch `docs/`, `.wikiskill/`, `CHANGELOG.md`, `AGENTS.md`, `tests/`, or `scripts/`. Only pull on the VM when deploying changes to the 26 production paths above.
 
 ### Active Uncommitted Hotfixes on Production VM (`~/rov`)
 

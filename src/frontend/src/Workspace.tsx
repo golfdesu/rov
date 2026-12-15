@@ -1,4 +1,4 @@
-import { ChevronDown, CirclePlay, Crown, Gift, LogIn, Mail, Menu, User, X } from "lucide-react";
+import { CirclePlay, Crown, Gift, LogIn, Mail, Menu, User, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { TABS, tabPath, visibleTabs, type DraftToolModal, type Tab } from "./appTabs";
 import { DraftBoardView } from "./components/DraftBoardView";
@@ -198,15 +198,9 @@ export function Workspace({
                 MINI<span className="text-gold">DRAFT</span>
               </span>
             </a>
-            <button
-              type="button"
-              onClick={onOpenMobileDrawer}
-              aria-label={`${activeTabLabel} · ${t("เปิดเมนูเพิ่มเติม")}`}
-              className="inline-flex min-h-7 min-w-0 max-w-[155px] shrink items-center gap-1 border border-line-strong bg-panel-2/80 px-2 py-0.5 font-display text-[11px] font-semibold text-ink transition-colors hover:border-gold/50 lg:hidden"
-            >
-              <span className="truncate">{activeTabLabel}</span>
-              <ChevronDown className="h-3 w-3 shrink-0 text-dim" aria-hidden="true" />
-            </button>
+            <span className="min-w-0 max-w-[155px] shrink truncate font-display text-xs font-semibold text-ink lg:hidden">
+              {activeTabLabel}
+            </span>
             <div className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex">
               {visibleTabs(sandboxBilling).map((item) => (
                 <a
@@ -275,9 +269,10 @@ export function Workspace({
               onClick={onOpenGuide}
               aria-label={t("คู่มือการใช้งาน")}
               title={t("คู่มือการใช้งาน")}
-              className="inline-flex h-8 w-8 items-center justify-center border border-line-strong bg-panel-2 text-ink transition-colors hover:border-gold/60 hover:text-gold"
+              className="inline-flex h-8 min-w-8 items-center justify-center gap-1.5 border border-line-strong bg-panel-2 text-ink transition-colors hover:border-gold/60 hover:text-gold sm:px-2.5"
             >
-              <CirclePlay className="h-4 w-4" />
+              <CirclePlay className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden text-xs font-semibold sm:inline">{t("วิดีโอสอน")}</span>
             </button>
             <button
               type="button"
@@ -392,7 +387,9 @@ export function Workspace({
           <ProfileView user={authUser} onSaveDisplayName={onSaveDisplayName} onOpenHeroPools={onOpenHeroPools} />
         ) : tab === "plans" && authUser?.stripe_sandbox_enabled ? (
           <BillingSandbox key={authUser.id} username={authUser.username} view="plans" livemode={Boolean(authUser.stripe_livemode)} />
-        ) : tab === "practice" ? (
+        ) : tab === "plans" && !authUser && sandboxBilling ? (
+          <BillingSandbox key="guest" username="" view="plans" livemode guest onRequireAuth={onOpenAuthModal} />
+        ) :tab === "practice" ? (
           <PracticeDraftView
             key={scope}
             scope={scope}

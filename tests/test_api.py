@@ -494,7 +494,6 @@ def test_draft_session_persistence_endpoints(tmp_path, monkeypatch):
         ],
         "winHistory": [50.0, 51.2, 49.8, 52.1, 54.5],
         "blueWinRate": 54.5,
-        "useLookahead": True,
         "fromTeamHistory": True,
         "globalBans": {
             "seriesName": "BAC vs BRU",
@@ -710,8 +709,8 @@ def test_completed_5v5_draft_evaluates_exact_step17_matchup_win_rate():
     assert abs(blue_final_win - expected_blue_win) <= 0.02
 
 
-def test_lookahead_respects_open_lane_constraints():
-    r_la = client.post(
+def test_predict_respects_open_lane_constraints():
+    response = client.post(
         "/predict",
         json={
             "mode": "pick",
@@ -722,11 +721,10 @@ def test_lookahead_respects_open_lane_constraints():
             "ally_bans": ["Rouie", "Billow", "Dolia", "Toro"],
             "enemy_bans": ["TeeMee", "Marja", "Heino", "Goverra"],
             "top_k": 20,
-            "use_lookahead": True,
         },
     )
-    assert r_la.status_code == 200
-    top5 = r_la.json()["recommendations"][:5]
+    assert response.status_code == 200
+    top5 = response.json()["recommendations"][:5]
     assert all("Roam" in r["flex_lanes"] for r in top5)
     assert sum(r["primary_lane"] == "Roam" for r in top5) >= 4
 
@@ -774,7 +772,7 @@ def test_series_winning_heroes_adaptation_boost():
 
     r_boost = client.post(
         "/predict",
-        json={**base_payload, "series_winning_heroes": [target_hero], "use_lookahead": True},
+        json={**base_payload, "series_winning_heroes": [target_hero]},
     )
     assert r_boost.status_code == 200
     boost_json = r_boost.json()
@@ -1113,27 +1111,6 @@ def test_predict_rejects_duplicate_alias_and_cross_team_heroes():
         json={"mode": "pick", "side": "blue", "phase": 1, "ally_picks": ["Arthur"], "enemy_bans": ["Mortos"]},
     )
     assert r_ban_pick.status_code == 422
-
-
-def test_predict_lookahead_step_alignment_parity():
-    base = {
-        "mode": "pick",
-        "side": "blue",
-        "phase": 1,
-        "ally_picks": ["Toro"],
-        "enemy_picks": ["Marja"],
-        "ally_bans": ["Rouie"],
-        "enemy_bans": ["Hayate"],
-        "top_k": 30,
-    }
-    r_raw = client.post("/predict", json={**base, "use_lookahead": False})
-    r_look = client.post("/predict", json={**base, "use_lookahead": True})
-    assert r_raw.status_code == 200
-    assert r_look.status_code == 200
-    raw_by_hero = {r["hero_name"]: r["predicted_win_rate_pct"] for r in r_raw.json()["recommendations"]}
-    look_top = r_look.json()["recommendations"][0]
-    assert look_top["hero_name"] in raw_by_hero
-    assert abs(raw_by_hero[look_top["hero_name"]] - look_top["predicted_win_rate_pct"]) < 0.05
 
 
 def test_drive_relative_and_alphanumeric_alias_handling():

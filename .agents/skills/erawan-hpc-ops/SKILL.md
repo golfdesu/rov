@@ -77,5 +77,5 @@ After Option A, add the candidate files instead: `git add best_params/cand_*.jso
 ### Related Skills
 
 - [`hpo-parsimony-selector`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/hpo-parsimony-selector/SKILL.md): Audit Optuna HPO trials, select safe parsimonious parameters, and verify served checkpoint numbers.
-- [`regression-guard`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/regression-guard/SKILL.md): Verify that newly pulled checkpoints preserve 72 golden draft states and combat duel benchmarks.
+- [`regression-guard`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/regression-guard/SKILL.md): Verify that newly pulled checkpoints preserve 36 golden draft states and combat duel benchmarks.
 - [`rov-draft-serving`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/rov-draft-serving/SKILL.md): Deploy and serve newly trained checkpoints via CLI, API, and web UI.

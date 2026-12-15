@@ -401,7 +401,7 @@ function ShowcaseTeam({ side, heroes }: ShowcaseTeamProps) {
         <span className={`font-display text-xs font-bold tracking-[0.18em] ${isBlue ? "text-blue" : "text-red"}`}>
           {isBlue ? "BLUE SIDE" : "RED SIDE"}
         </span>
-        <span className="font-mono text-[10px] tracking-wider text-dim">{isBlue ? "FIRST PICK" : "SECOND PICK"}</span>
+        <span className="font-mono text-[11px] tracking-wider text-dim">{isBlue ? "FIRST PICK" : "SECOND PICK"}</span>
       </div>
       <div className="grid grid-cols-5 gap-1.5" dir={isBlue ? undefined : "rtl"}>
         {heroes.map((hero, i) => (
@@ -413,7 +413,7 @@ function ShowcaseTeam({ side, heroes }: ShowcaseTeamProps) {
             >
               <img src={hero.src} alt={hero.name} className="h-full w-full object-cover" />
             </div>
-            <figcaption className="mt-1 text-center font-mono text-[9.5px] text-dim">
+            <figcaption className="mt-1 text-center font-mono text-[11px] text-dim">
               {isBlue ? "B" : "R"}
               {i + 1}
             </figcaption>
@@ -518,11 +518,11 @@ export function AuthLanding({
                 <button
                   type="button"
                   onClick={onContinueGuest}
-                  className="group inline-flex min-h-10 items-center gap-2 rounded-md border border-line-strong bg-panel px-4 py-2.5 font-display text-[13px] font-semibold text-ink transition-colors hover:border-blue/60 hover:bg-panel-2"
+                  className="group inline-flex min-h-10 items-center gap-2 rounded-md border border-blue/70 bg-blue/15 px-4 py-2.5 font-display text-[13px] font-bold text-ink transition-colors hover:border-blue hover:bg-blue/25"
                 >
                   <UserCheck className="h-4 w-4 shrink-0 text-blue" />
                   <span><StableButtonLabel message="เข้าใช้งานแบบ Guest ทันที" /></span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted transition-all group-hover:translate-x-0.5 group-hover:text-blue" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-blue transition-transform group-hover:translate-x-0.5" />
                 </button>
                 <button
                   type="button"
@@ -536,10 +536,16 @@ export function AuthLanding({
             </div>
 
             {/* Broadcast-style draft preview */}
-            <div className="overflow-hidden rounded-lg border border-line bg-panel/90">
+            <div className="group relative overflow-hidden rounded-lg border border-line bg-panel/90 transition-colors hover:border-blue/50">
+              <button
+                type="button"
+                onClick={onContinueGuest}
+                aria-label={t("ลองกระดานดราฟต์เลย")}
+                className="absolute inset-0 z-10 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold"
+              />
               <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-                <span className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-dim">Draft Preview · Game 1</span>
-                <span className="font-mono text-[10.5px] tracking-wider text-muted">GLOBAL BAN · BO5</span>
+                <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Draft Preview · Game 1</span>
+                <span className="font-mono text-[11px] tracking-wider text-muted">GLOBAL BAN · BO5</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2">
                 <ShowcaseTeam side="blue" heroes={SHOWCASE_BLUE} />
@@ -555,7 +561,7 @@ export function AuthLanding({
                   <div className="h-full rounded-l-full bg-blue" style={{ width: "52.4%" }} />
                   <div className="h-full flex-1 rounded-r-full bg-red" />
                 </div>
-                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/70 pt-2 font-mono text-[10.5px]">
+                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/70 pt-2 font-mono text-[11px]">
                   <span className="flex items-center gap-1.5 text-muted">
                     <Sparkles className="h-3 w-3 shrink-0 text-gold" aria-hidden="true" />
                     <span className="font-semibold text-gold">AI #1 PICK</span>
@@ -563,6 +569,10 @@ export function AuthLanding({
                   </span>
                   <span className="font-semibold tabular-nums text-good">+3.2% Edge</span>
                 </div>
+                <p className="mt-2 flex items-center justify-center gap-1 border-t border-line/70 pt-2 text-xs font-semibold text-blue">
+                  {t("ลองกระดานดราฟต์เลย")}
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </p>
               </div>
             </div>
           </section>
@@ -606,13 +616,13 @@ export function AuthLanding({
             <a
               href="/tier"
               onClick={(event) => handleSpaLinkClick(event, "/tier")}
-              className="inline-flex min-h-6 items-center py-1 underline decoration-line-strong underline-offset-2 hover:text-muted"
+              className="inline-flex min-h-8 items-center py-1 text-xs underline decoration-line-strong underline-offset-2 hover:text-muted sm:min-h-6 sm:text-[11px]"
             >
               Tier List
             </a>
             <a
               href="/privacy"
-              className="inline-flex min-h-6 items-center py-1 underline decoration-line-strong underline-offset-2 hover:text-muted"
+              className="inline-flex min-h-8 items-center py-1 text-xs underline decoration-line-strong underline-offset-2 hover:text-muted sm:min-h-6 sm:text-[11px]"
             >
               {t("นโยบายความเป็นส่วนตัว")}
             </a>

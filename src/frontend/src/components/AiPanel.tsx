@@ -81,6 +81,7 @@ export const AiPanel = memo(function AiPanel({
   filterByAllyPool = false,
 }: AiPanelProps) {
   const { language, t } = useLanguage();
+  const confidenceLabel = t("ความมั่นใจของ AI");
   const [laneFilterState, setLaneFilterState] = useState<{ step: number | undefined; lane: LaneFilter }>({
     step: currentStep?.step,
     lane: "ALL",
@@ -212,7 +213,7 @@ export const AiPanel = memo(function AiPanel({
             <>
               {shown.map(({ rec, lane, fillsLane }, idx) => {
                 const hero = heroMap.get(rec.hero_name);
-                const win = rec.lookahead_win_rate_pct ?? rec.predicted_win_rate_pct;
+                const win = rec.predicted_win_rate_pct;
                 const laneText =
                   language === "en" ? (LANE_SHORT[lane]?.en ?? lane) : (LANE_SHORT[lane]?.th ?? lane);
                 const laneHint = fillsLane ? t("เติมเลนที่ยังขาด: {0}", laneText) : undefined;
@@ -266,7 +267,7 @@ export const AiPanel = memo(function AiPanel({
                       />
                     )}
                     <span
-                      className={`font-mono text-[9px] font-semibold tabular-nums ${
+                      className={`font-mono text-[11px] font-semibold tabular-nums ${
                         win >= 50 ? "text-good" : "text-muted"
                       }`}
                     >
@@ -301,9 +302,10 @@ export const AiPanel = memo(function AiPanel({
         <div className="flex min-w-0 items-center gap-2">
           <Sparkles className="h-4 w-4 shrink-0 text-gold" />
           <h2 className="truncate font-display text-xs font-bold tracking-wider sm:text-base">
-            {isBan ? "BAN PRIORITY" : "PICK PRIORITY"}
+            {isBan ? t("AI แนะนำแบน") : t("AI แนะนำพิก")}
             <span className={`ml-1.5 ${sideText}`}>· {currentStep.side.toUpperCase()}</span>
           </h2>
+          <span className="hidden truncate text-[11px] text-dim sm:inline">{t("% = ความมั่นใจของ AI")}</span>
           {isLoading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted" />}
         </div>
 
@@ -498,13 +500,13 @@ export const AiPanel = memo(function AiPanel({
 
                   {/* Probability Bar */}
                   <div className="flex w-full items-center gap-1 pt-0.5">
-                    <div className="h-1.5 min-w-0 flex-1 bg-panel-2">
+                    <div className="h-1.5 min-w-0 flex-1 bg-panel-2" title={confidenceLabel}>
                       <div
                         className={idx === 0 ? "h-full bg-gold" : "h-full bg-muted/60"}
                         style={{ width: `${(rec.probability_pct / maxProb) * 100}%` }}
                       />
                     </div>
-                    <span className="shrink-0 font-mono text-[10px] font-bold tabular-nums text-ink">
+                    <span className="shrink-0 font-mono text-[11px] font-bold tabular-nums text-ink">
                       {rec.probability_pct.toFixed(0)}%
                     </span>
                   </div>
@@ -575,13 +577,13 @@ export const AiPanel = memo(function AiPanel({
 
                       {/* Probability bar */}
                       <div className="mt-1 flex items-center gap-1.5">
-                        <div className="h-1.5 min-w-0 flex-1 bg-panel-2">
+                        <div className="h-1.5 min-w-0 flex-1 bg-panel-2" title={confidenceLabel}>
                           <div
                             className={idx === 0 ? "h-full bg-gold" : "h-full bg-muted/60"}
                             style={{ width: `${(rec.probability_pct / maxProb) * 100}%` }}
                           />
                         </div>
-                        <span className="shrink-0 font-mono text-[10px] text-muted tabular-nums">
+                        <span className="shrink-0 font-mono text-[11px] text-muted tabular-nums">
                           {rec.probability_pct.toFixed(0)}%
                         </span>
                       </div>

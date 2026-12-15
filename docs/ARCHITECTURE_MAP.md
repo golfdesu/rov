@@ -136,12 +136,15 @@ ROV/
 │   │       ├── DraftBoardModals.tsx # Lazy modal aggregator, loaded after the board and mounted while a dialog is open (hasOpenDialog): confirm, history, share, finish, Global Ban, pools, new series, pick lane, hero picker
 │   │       ├── DraftBoardWorkspace.tsx # Backdrop + main board: matchup bar, alerts, team columns, hero grid & Game Plan
 │   │       ├── DraftBoardMobileNav.tsx # Mobile footer tabs (draft/AI/teams) & game-plan sheet trigger
+│   │       ├── TimerSettingsDialog.tsx # Lazy draft timer settings dialog opened from the ScoreBar clock
 │   │       ├── InlineTeamName.tsx   # Inline editable team name with locked read-only state
 │   │       ├── TeamPoolButton.tsx   # Hero Pool open/create affordance for each team
 │   │       ├── PracticeDraftView.tsx # Draft vs AI practice board, Bo1-Bo7 series & synced history
+│   │       ├── practice/            # PracticeHeaderBar (series length, game and weekly quota chips, side switcher, hints, new round)
 │   │       ├── PracticeReview.tsx   # Post-match practice review with the lazy share card modal
 │   │       ├── practiceShared.ts    # Practice side labels and shared button class
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
+│   │       ├── ranked/              # RankedSuggestionStrip (horizontal suggestion cards, card reason lines and scroll fade)
 │   │       ├── RankedCardInspect.tsx # Ranked card inspector modal (reasons, matchup lines, hide/upgrade)
 │   │       ├── TierListView.tsx     # /tier modes, tab-scoped restoration (hooks/useTierListViewState.ts), and routing for /counter/{slug}
 │   │       ├── TierListBuilder.tsx  # Custom Tier List with drag previews, tap placement, and Hero Pool filtering (hooks/useTierListDrag.ts and hooks/useTierListCardMotion.ts)
@@ -159,7 +162,7 @@ ROV/
 │   │       ├── TeamGlobalBanSummary.tsx # On-board Global Ban list and Hero Pool lane summary under a team column
 │   │       ├── GlobalBanModal.tsx   # Bo1-Bo7 Team A/B used heroes & Universal Ban manager
 │   │       ├── AuthModal.tsx        # Login/Register + Google/Discord OAuth 2.0 PKCE modal & landing
-│   │       ├── BillingSandbox.tsx   # Profile checkout, payment status, and recent orders
+│   │       ├── BillingSandbox.tsx   # Profile checkout, payment status, recent orders, and the signed-out plans preview
 │   │       ├── PlanComparisonTable.tsx # What each plan includes (plans page)
 │   │       ├── BusinessSetupGuide.tsx # Three first steps for the owner of a Business team (inside TeamSandbox)
 │   │       ├── lab/                 # Combat Lab
@@ -232,7 +235,7 @@ ROV/
 │   │   ├── predictor_lanes.py       # Predictor mixin: next pick/ban inputs, lane resolution, flex-lane assignment, lane shown per pick, lane quotas
 │   │   ├── predictor_forecast.py    # Predictor mixin: ban forecasts, forecast evaluation, ban-unlock heroes, predict cache key
 │   │   ├── predictor_matrix.py      # Predictor mixin: full pick/ban recommendation matrix (predict_matrix)
-│   │   ├── search/draft_mcts.py     # DRAFT_STEPS, ModelInput/encode_batch/run_model, DraftMinimaxSearch lookahead
+│   │   ├── search/draft_mcts.py     # DRAFT_STEPS, ModelInput/encode_batch/run_model, find_matching_step
 │   │   ├── ranked_assistant.py      # Ranked Pick Assistant scoring
 │   │   ├── game_plan.py             # Post-draft Game Plan & Coach Brief (build_game_plan, generate_coach_brief)
 │   │   ├── game_plan_facts.py       # Hero facts: macro knowledge tables, macro scores, catalog traits
@@ -247,6 +250,8 @@ ROV/
 │   │   ├── combat_sim.py            # Duel sim loop: per-tick timers, simulate_duel
 │   │   ├── combat_sim_damage.py     # Duel sim: damage dealt and taken, effect heals and shields
 │   │   ├── combat_sim_effects.py    # Duel sim: hero skill effects and on-hit effects
+│   │   ├── combat_presets.py        # Hero build presets: lane choice, composition, stage budgets
+│   │   ├── combat_terrain.py        # 2D terrain: walls, hits across walls, detour routing
 │   │   └── skill_mechanics.py       # 130-hero/534-skill mechanics extractor, curated skill effects & passives
 │   └── ml/                          # OFFLINE only (never on the VM or in the image)
 │       ├── train_sota_model.py      # SOTA training entry point (CLI args, main); re-exports the public names of the three modules below
@@ -288,7 +293,6 @@ ROV/
 │   ├── export_commercial_package.py # 2026 analytics bundle export
 │   ├── sync_metadata.py             # SSOT dataset metadata generator & automatic documentation synchronizer
 │   ├── start_public_15d.ps1         # Launches production uvicorn + Cloudflare Tunnel (minidraft.app) with auto-restart
-│   ├── simulate_draft_selfplay.py   # 18-step AI vs AI self-play draft simulation
 │   ├── build_broadcast_templates.py # Hero card templates from verified pro draft screenshots
 │   ├── build_macro_knowledge.py     # configs/macro_knowledge.json from match durations, map rules & macro profiles
 │   ├── export_sample_package.py     # 2026 pro draft commercial sample package export
@@ -315,9 +319,11 @@ ROV/
     ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked Pick Assistant scoring & telemetry
     ├── test_combat_calculator.py    # Mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel
-    ├── test_predictor_golden.py     # Pins predict() output on 72 replayed pro-game states (fixtures/predict_golden.json)
+    ├── test_combat_december_patch.py # December patch skill scaling and hero effects in the duel sim
+    ├── test_combat_rework_mechanics.py # Build presets, wall traversal, Yan Ult recast, Skud S2 movement
+    ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
+    ├── test_predictor_golden.py     # Pins predict() output on 36 replayed pro-game states (fixtures/predict_golden.json)
     ├── golden_scenarios.py          # The 4 pro games x 9 steps replayed by the golden test and regression-guard
-    ├── test_rl_search.py            # DraftSearchState transitions & DraftMinimaxSearch lookahead (src/backend/search/draft_mcts.py)
     ├── test_scrim_parity.py         # Python sample_analytics vs the TS snapshot (fixtures/scrim_parity_*.json); full lists kept
     ├── test_deploy_prod.py          # scripts/deploy_prod.py: path filter, dry run, sparse check, SSH key, backup
     ├── test_architecture_boundaries.py # backend never imports ml; prod image ships backend only

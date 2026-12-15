@@ -19,7 +19,7 @@ STEP_INDICES = (0, 3, 4, 6, 9, 10, 13, 15, 17)
 
 
 def golden_requests() -> list[tuple[str, DraftStateRequest]]:
-    """Replays a few real games to several draft steps, with and without lookahead."""
+    """Replays a few real games to several draft steps."""
     matches = json.loads(config.paths.matches_json_path.read_text(encoding="utf-8"))
     out: list[tuple[str, DraftStateRequest]] = []
     for g in GAME_INDICES:
@@ -30,17 +30,15 @@ def golden_requests() -> list[tuple[str, DraftStateRequest]]:
                 done[(side, action)] += 1
             phase, action, side = _STEPS[step]
             other = "red" if side == "blue" else "blue"
-            for lookahead in (False, True):
-                req = DraftStateRequest(
-                    mode=action,
-                    side=side,
-                    phase=phase,
-                    ally_picks=m[f"{side}_picks"][: done[(side, "pick")]],
-                    enemy_picks=m[f"{other}_picks"][: done[(other, "pick")]],
-                    ally_bans=m[f"{side}_bans"][: done[(side, "ban")]],
-                    enemy_bans=m[f"{other}_bans"][: done[(other, "ban")]],
-                    top_k=20,
-                    use_lookahead=lookahead,
-                )
-                out.append((f"g{g}_s{step}_{'la' if lookahead else 'nola'}", req))
+            req = DraftStateRequest(
+                mode=action,
+                side=side,
+                phase=phase,
+                ally_picks=m[f"{side}_picks"][: done[(side, "pick")]],
+                enemy_picks=m[f"{other}_picks"][: done[(other, "pick")]],
+                ally_bans=m[f"{side}_bans"][: done[(side, "ban")]],
+                enemy_bans=m[f"{other}_bans"][: done[(other, "ban")]],
+                top_k=20,
+            )
+            out.append((f"g{g}_s{step}", req))
     return out

@@ -1783,3 +1783,20 @@ def test_practice_weekly_quota_counts_from_start_date_and_unlocks_on_paid(sandbo
     assert paid_start.status_code == 200
     assert paid_start.json()["limit"] is None
     assert api_module.config.billing_enabled is True
+
+
+def test_plans_page_prices_match_backend_catalog():
+    """The static prices shown on /plans (guests, owner) must equal what checkout charges."""
+    import re
+    from pathlib import Path
+
+    from src.backend.billing import PRICE_SATANG
+
+    source = (Path(__file__).resolve().parents[1] / "src/frontend/src/components/BillingSandbox.tsx").read_text(
+        encoding="utf-8"
+    )
+    shown = {
+        (tier, int(days)): int(amount)
+        for tier, days, amount in re.findall(r'\{ tier: "(\w+)", days: (\d+), amount: (\d+) \}', source)
+    }
+    assert shown == PRICE_SATANG

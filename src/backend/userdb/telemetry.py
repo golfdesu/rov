@@ -217,7 +217,6 @@ class TelemetryMixin:
         user_id: int | None,
         client_id: str | None,
         elapsed_ms: int,
-        use_lookahead: bool,
     ) -> None:
         """Record member/guest prediction counts, latency histogram buckets, and per-client/user counters."""
         self.ensure_schema()
@@ -240,8 +239,6 @@ class TelemetryMixin:
             (today_str, "predict_lat_sum_ms", lat),
             (today_str, bucket, 1),
         ]
-        if use_lookahead:
-            events.append((today_str, "predict_lookahead_count", 1))
 
         valid_cid = (
             client_id.strip() if client_id and re.fullmatch(r"^[a-zA-Z0-9_-]{8,64}$", client_id.strip()) else None

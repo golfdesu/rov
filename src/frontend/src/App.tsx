@@ -107,7 +107,7 @@ export function App() {
   const [isAdminUser, setIsAdminUser] = useState(false);
   const tab =
     (requestedTab === "profile" && !authUser) ||
-    (requestedTab === "plans" && !authUser?.stripe_sandbox_enabled) ||
+    (requestedTab === "plans" && (authUser ? !authUser.stripe_sandbox_enabled : !sandboxBilling)) ||
     (requestedTab === "analytics" && !sandboxBilling) ||
     (requestedTab === "admin" && !isAdminUser) ? "draft" : requestedTab;
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);

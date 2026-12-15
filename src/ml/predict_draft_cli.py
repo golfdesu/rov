@@ -15,7 +15,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from src.backend.search.draft_mcts import DraftMinimaxSearch, ModelInput, sequence_events
+from src.backend.search.draft_mcts import ModelInput, find_matching_step, sequence_events
 from src.ml.train_sota_model import MAX_HISTORY_LEN, RoVDraftGNNTransformer, get_league_vector
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -215,9 +215,7 @@ def predict_next_action(
 
     b_p, r_p = (enemy_picks, ally_picks) if side_int == 1 else (ally_picks, enemy_picks)
     b_b, r_b = (enemy_bans, ally_bans) if side_int == 1 else (ally_bans, enemy_bans)
-    step_idx = min(
-        DraftMinimaxSearch.find_matching_step(side_int, act_int, phase, len(b_p), len(r_p), len(b_b), len(r_b)), 17
-    )
+    step_idx = min(find_matching_step(side_int, act_int, phase, len(b_p), len(r_p), len(b_b), len(r_b)), 17)
 
     mctx = np.array(
         [

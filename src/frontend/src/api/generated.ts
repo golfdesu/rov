@@ -2361,11 +2361,6 @@ export interface components {
              * @default 0
              */
             updatedAt: number;
-            /**
-             * Uselookahead
-             * @default false
-             */
-            useLookahead: boolean;
             /** Winhistory */
             winHistory?: (number | null)[];
         };
@@ -2425,11 +2420,6 @@ export interface components {
              * @default 0
              */
             updatedAt: number;
-            /**
-             * Uselookahead
-             * @default false
-             */
-            useLookahead: boolean;
             /** Winhistory */
             winHistory?: (number | null)[];
         };
@@ -2511,12 +2501,6 @@ export interface components {
              */
             league: "RPL" | "AOG" | "GCS" | "INTL" | "APL" | "AIC" | "GLOBAL";
             /**
-             * Lookahead Depth
-             * @description Minimax search depth (lookahead turns)
-             * @default 2
-             */
-            lookahead_depth: number;
-            /**
              * Mode
              * @description Current draft action type: 'pick' or 'ban'
              * @default pick
@@ -2563,12 +2547,6 @@ export interface components {
              * @default 5
              */
             top_k: number;
-            /**
-             * Use Lookahead
-             * @description Whether to execute multi-step Minimax lookahead search using Value Head
-             * @default false
-             */
-            use_lookahead: boolean;
         };
         /** FeedbackSubmitRequest */
         FeedbackSubmitRequest: {
@@ -3016,11 +2994,6 @@ export interface components {
             flex_lanes?: string[];
             /** Hero Name */
             hero_name: string;
-            /**
-             * Lookahead Win Rate Pct
-             * @description Minimax adversarial lookahead expected win rate percentage
-             */
-            lookahead_win_rate_pct?: number | null;
             /** Predicted Win Rate Pct */
             predicted_win_rate_pct: number;
             /** Primary Lane */

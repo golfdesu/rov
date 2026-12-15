@@ -176,12 +176,10 @@ def test_heuristic_checkpoint_exists_and_loads():
 
 
 def test_partial_ban_find_matching_step():
-    from src.backend.search.draft_mcts import DRAFT_STEPS, DraftMinimaxSearch
+    from src.backend.search.draft_mcts import DRAFT_STEPS, find_matching_step
 
-    predictor = RoVDraftPredictor()
-    searcher = DraftMinimaxSearch(predictor)
     # 1/2 phase-1 Blue bans recorded (partial ban) + 2 Blue picks + 1 Red pick; next is Red Pick 2
-    step_idx = searcher.find_matching_step(
+    step_idx = find_matching_step(
         side_val=1,
         act_type=1,
         phase=1,
@@ -191,29 +189,6 @@ def test_partial_ban_find_matching_step():
         r_bans_len=2,
     )
     assert DRAFT_STEPS[step_idx] == (6, 1, 1, 1)
-
-
-def test_lookahead_depth_3_and_4():
-    from src.backend.search.draft_mcts import DraftMinimaxSearch, DraftSearchState
-
-    predictor = RoVDraftPredictor()
-    ids = predictor.hero_to_id
-    searcher = DraftMinimaxSearch(predictor)
-    state = DraftSearchState(
-        blue_picks=(ids["Marja"],),
-        red_picks=(ids["Hayate"], ids["Toro"]),
-        blue_bans=(ids["Rouie"], ids["Billow"]),
-        red_bans=(ids["Eland'orr"], ids["Valhein"]),
-        blue_global_bans=(),
-        red_global_bans=(),
-        step_idx=7,
-        league="RPL",
-    )
-    cands = [ids["Florentino"], ids["Dolia"]]
-    for depth in (3, 4):
-        res = searcher.search_lookahead_win_rates(state, cands, depth=depth, branch_factor=2)
-        assert set(res) == set(cands)
-        assert all(0.0 <= v <= 100.0 for v in res.values())
 
 
 def test_predict_matrix_ban_mode_and_forecast_sides():
@@ -424,7 +399,6 @@ def test_predict_cli_aliases_ban_phase_and_completed_win_rate():
             ally_bans=[],
             enemy_bans=[],
             top_k=20,
-            use_lookahead=False,
         )
     )
     chosen_red5 = r17.recommendations[0].hero_name
@@ -438,7 +412,6 @@ def test_predict_cli_aliases_ban_phase_and_completed_win_rate():
             ally_bans=[],
             enemy_bans=[],
             top_k=1,
-            use_lookahead=False,
         )
     )
     assert (
@@ -657,36 +630,16 @@ def test_auto_flex_lane_matching_and_manual_lane_override():
     assert deduped == {"Tamyn": "Jungle"}
 
 
-def test_lookahead_matrix_and_session_pick_lane_validation():
-    """Verify pick-lane overrides propagate through minimax search, predict_matrix forecasts, and schema."""
+def test_matrix_and_session_pick_lane_validation():
+    """Verify pick-lane overrides propagate through predict_matrix forecasts and the session schema."""
     import pytest
     from pydantic import ValidationError
 
     from src.backend.schemas import DraftSessionStateSchema
-    from src.backend.search.draft_mcts import DraftSearchState
 
     predictor = RoVDraftPredictor()
-    ids = predictor.hero_to_id
 
-    # 1. Minimax tree rollout respects red_pick_lanes / blue_pick_lanes
-    import numpy as np
-
-    state = DraftSearchState(
-        blue_picks=(ids["Tamyn"], ids["Yena"], ids["Keera"]),
-        red_picks=(ids["Omen"], ids["Nakroth"]),
-        blue_bans=(ids["Sinestrea"], ids["Eland'orr"]),
-        red_bans=(ids["Marja"], ids["Dolia"]),
-        red_pick_lanes=(("Omen", "Roam"), ("Nakroth", "Mid")),
-        step_idx=9,
-    )
-    raw_probs = np.full(len(predictor.hero_names), 1.0 / len(predictor.hero_names), dtype=np.float32)
-    for hid in state.get_unavailable_set():
-        raw_probs[hid] = 0.0
-    _, branch_ids = predictor.search_engine._filtered_action_dist(state, raw_probs, branch_factor=5)
-    branch_lanes = {predictor._lane_key[hid] for hid in branch_ids}
-    assert branch_lanes <= {"DS_Lane", "Jungle", "Dragon_Lane"}
-
-    # 2. predict_matrix forecasts respect ally_pick_lanes and enemy_pick_lanes
+    # 1. predict_matrix forecasts respect ally_pick_lanes and enemy_pick_lanes
     matrix_resp = predictor.predict_matrix(
         DraftStateRequest(
             mode="pick",
@@ -704,7 +657,7 @@ def test_lookahead_matrix_and_session_pick_lane_validation():
     assert all(r.primary_lane not in {"Roam", "Mid"} for r in matrix_resp.blue_next_picks)
     assert all(r.primary_lane not in {"Roam", "Mid"} for r in matrix_resp.red_next_picks)
 
-    # 3. DraftSessionStateSchema rejects empty or whitespace-only pickLanes hero keys
+    # 2. DraftSessionStateSchema rejects empty or whitespace-only pickLanes hero keys
     for bad_key in ("", "   "):
         with pytest.raises(ValidationError):
             DraftSessionStateSchema(pickLanes={bad_key: "Mid"})
@@ -729,7 +682,6 @@ def test_gnn_cache_inference_equivalence_and_train_invalidation():
         ally_bans=["Florentino"],
         enemy_bans=["Nakroth"],
         top_k=5,
-        use_lookahead=False,
     )
     cached_resp = predictor.predict(req)
 
@@ -765,7 +717,6 @@ def test_empirical_dragon_lane_flex_fighters_surface_when_carries_banned():
         enemy_bans=["Eland'orr", "Hayate", "Capheny", "Fennik"],
         blue_global_bans=["Stuart", "Elsu", "Flowborn (Marksman)", "Wisp", "Slimz", "Moren"],
         top_k=10,
-        use_lookahead=False,
     )
     resp = predictor.predict(req)
     assert resp.missing_ally_lanes == ["Dragon_Lane (แครี่)"]

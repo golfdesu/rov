@@ -78,7 +78,6 @@ export interface DraftSeriesActionsDeps {
   lastPredictedKeyRef: RefObject<string | null>;
   applyRemoteSession: (rawRemote: DraftSessionPayload) => void;
   league: LeagueCode;
-  useLookahead: boolean;
   isHydratingRemoteRef: RefObject<boolean>;
   lastSavedAtRef: RefObject<number>;
   storageKey: string | null;
@@ -112,7 +111,6 @@ export function useDraftSeriesActions({
   lastPredictedKeyRef,
   applyRemoteSession,
   league,
-  useLookahead,
   isHydratingRemoteRef,
   lastSavedAtRef,
   storageKey,
@@ -719,7 +717,7 @@ export function useDraftSeriesActions({
         unsavedDraftsRef.current = {};
         removedGamesRef.current = {};
         lastPredictedKeyRef.current = "";
-        applyRemoteSession({ ...cleared, league, useLookahead });
+        applyRemoteSession({ ...cleared, league });
         setPredictError(null);
         setSyncError(null);
         return true;
@@ -746,7 +744,7 @@ export function useDraftSeriesActions({
       // ignore
     }
     return true;
-  }, [seriesGames, persistSession, storageKey, applyRemoteSession, league, useLookahead, lastSavedAtRef, setSyncError, clearingSessionRef, isHydratingRemoteRef, setSeriesGames, unsavedDraftsRef, removedGamesRef, setPredictError, inflightSessionSaveRef, dispatch, lastPredictedKeyRef, setGlobalBans, setFromTeamHistory]);
+  }, [seriesGames, persistSession, storageKey, applyRemoteSession, league, lastSavedAtRef, setSyncError, clearingSessionRef, isHydratingRemoteRef, setSeriesGames, unsavedDraftsRef, removedGamesRef, setPredictError, inflightSessionSaveRef, dispatch, lastPredictedKeyRef, setGlobalBans, setFromTeamHistory]);
 
   const importDraft = useCallback(
     (draft: {

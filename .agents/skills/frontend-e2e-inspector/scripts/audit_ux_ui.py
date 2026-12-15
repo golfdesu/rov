@@ -32,6 +32,9 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+# The board's reset button, named in Thai or English depending on the UI language.
+RESET_DRAFT_NAME = re.compile(r"^(รีเซ็ตเกมนี้|Reset this game)$")
+
 
 def _free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -1983,7 +1986,7 @@ def _audit_tier_list(browser, base_url: str) -> None:
                 page.wait_for_timeout(1500)
                 open_tab(board)
                 expect(clock).to_be_visible()
-                expect(page.get_by_role("button", name="Reset draft")).to_be_enabled()
+                expect(page.get_by_role("button", name=RESET_DRAFT_NAME)).to_be_enabled()
                 after = clock.inner_text()
                 lost = _clock_seconds(before) - _clock_seconds(after)
                 assert 0 <= lost <= 2, f"clock went {before} -> {after} at {where}"
@@ -2154,7 +2157,7 @@ def main() -> None:
                     }"""
                 )
                 page.reload(wait_until="networkidle")
-                page.get_by_role("button", name="Reset draft").click()
+                page.get_by_role("button", name=RESET_DRAFT_NAME).click()
                 page.get_by_role("button", name="รีเซ็ตกระดาน").click()
                 assert not native_dialogs, f"Native browser dialogs detected: {native_dialogs}"
 
@@ -2173,7 +2176,6 @@ def main() -> None:
                             history: [],
                             winHistory: [],
                             blueWinRate: 50,
-                            useLookahead: false,
                             engine: 'sota',
                             league: 'GLOBAL',
                             globalBans: {

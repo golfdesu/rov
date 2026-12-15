@@ -94,7 +94,6 @@ export function useDraft(options: UseDraftOptions = {}) {
   const [globalBans, setGlobalBans] = useState<GlobalBanState>(
     () => initialSession?.globalBans ?? EMPTY_GLOBAL_BANS,
   );
-  const [useLookahead, setUseLookahead] = useState<boolean>(() => initialSession?.useLookahead ?? false);
   const [league, setLeague] = useState<LeagueCode>(() => sanitizeLeague(initialSession?.league));
   const [fromTeamHistory, setFromTeamHistory] = useState(initialSession?.fromTeamHistory === true);
   const [seriesGames, setSeriesGames] = useState<RecordedDraftGame[]>(
@@ -231,7 +230,6 @@ export function useDraft(options: UseDraftOptions = {}) {
         stepIndex,
         { bluePicks, redPicks, blueBans, redBans },
         predictGlobalBans,
-        false,
         CANDIDATE_POOL,
         league,
         seriesWinningHeroes,
@@ -256,13 +254,13 @@ export function useDraft(options: UseDraftOptions = {}) {
   const { applyRemoteSession, applyRestoredGames, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef } =
     useDraftSessionSync({
       persistSession, storageKey, initialSession, personalHistoryLimit,
-      state, activePickLanes, globalBans, useLookahead, engine, league, fromTeamHistory, seriesGames, unsavedDraftsRef,
-      removedGamesRef, dispatch, setGlobalBans, setUseLookahead, setLeague, setFromTeamHistory, setSeriesGames, setSyncError,
+      state, activePickLanes, globalBans, engine, league, fromTeamHistory, seriesGames, unsavedDraftsRef,
+      removedGamesRef, dispatch, setGlobalBans, setLeague, setFromTeamHistory, setSeriesGames, setSyncError,
       canPredict, pausePredict, isLoading, predictError, conflictingHero, predictPayloadKey,
       lastPredictedKeyRef, predictCacheRef,
     });
 
-  // Fetch AI recommendations whenever the draft or lookahead setting changes.
+  // Fetch AI recommendations whenever the draft changes.
   // Reuses exact payload cache (0 requests on no-op swaps/undo) and debounces rapid bursts.
   const hasPrediction = state.prediction !== EMPTY_PREDICTION;
   useEffect(() => {
@@ -298,7 +296,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       const top = data.recommendations[0];
       let blueWin: number | null = null;
       if (top) {
-        const recWin = top.lookahead_win_rate_pct ?? top.predicted_win_rate_pct;
+        const recWin = top.predicted_win_rate_pct;
         blueWin = Number((step.side === "blue" ? recWin : 100.0 - recWin).toFixed(1));
       }
       dispatch({ type: "predicted", stepIndex, prediction, blueWinRate: blueWin, autoLanes, autoLanesBoard: lanesBoard });
@@ -541,7 +539,6 @@ export function useDraft(options: UseDraftOptions = {}) {
     lastPredictedKeyRef,
     applyRemoteSession,
     league,
-    useLookahead,
     isHydratingRemoteRef,
     lastSavedAtRef,
     storageKey,
@@ -595,8 +592,6 @@ export function useDraft(options: UseDraftOptions = {}) {
     importDraft,
     applyRestoredGames,
     unavailableHeroes,
-    useLookahead,
-    setUseLookahead,
     engine,
     league,
     setLeague,

@@ -14,7 +14,7 @@ Automated regression testing and stability guard for the RoV draft predictor gol
 # Run both prediction stability and combat benchmark audits
 python .agents/skills/regression-guard/scripts/audit_regression_guard.py
 
-# Run only predictor golden state verification (72 pro draft states)
+# Run only predictor golden state verification (36 pro draft states)
 python .agents/skills/regression-guard/scripts/audit_regression_guard.py --predictions
 
 # Run only combat engine simulation verification (3 deterministic duels)
@@ -28,8 +28,8 @@ python .agents/skills/regression-guard/scripts/audit_regression_guard.py --verbo
 
 ## What This Skill Protects
 
-### 1. Predictor Golden Snapshot Stability (72 States)
-- Replays **72 real pro match draft states** (across 4 real tournament matches, 9 turn steps, with and without lookahead) defined in `tests/golden_scenarios.py`.
+### 1. Predictor Golden Snapshot Stability (36 States)
+- Replays **36 real pro match draft states** (across 4 real tournament matches, 9 turn steps) defined in `tests/golden_scenarios.py`.
 - Pins output against `tests/fixtures/predict_golden.json`.
 - Asserts:
   - **Rank #1 Hero Match**: 100% exact match of recommended top hero.

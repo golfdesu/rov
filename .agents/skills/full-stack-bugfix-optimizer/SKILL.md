@@ -52,7 +52,7 @@ Spawn 2–3 read-only `Explore` subagents in parallel to inspect ONLY concrete r
    - Pre-serialize static startup JSON endpoints (`_public_heroes_json_bytes`) and set `Cache-Control: public, max-age=86400` on static icons/media and `immutable` on hashed assets.
    - Maintain single-query consolidated DB reads (`get_auth_user_context`, `get_billing_snapshot`) and memoized React callbacks/props in large grids and modals.
 3. **Add Regression Tests:** Add focused tests to `tests/test_bugfix_regressions.py` for every backend/DB/schema bug fixed.
-4. **Local-Only Discipline:** Do **NOT** `git commit`, `git push`, or deploy to the Azure VM (`20.2.210.230`) unless the user explicitly asks. If the user asks to deploy ONLY bug fixes while uncommitted dev features remain in the working tree, isolate production bug-fix hunks cleanly so dev-only features do not leak into `origin/main` or the 23-path VM sparse-checkout.
+4. **Local-Only Discipline:** Do **NOT** `git commit`, `git push`, or deploy to the Azure VM (`20.2.210.230`) unless the user explicitly asks. If the user asks to deploy ONLY bug fixes while uncommitted dev features remain in the working tree, isolate production bug-fix hunks cleanly so dev-only features do not leak into `origin/main` or the 26-path VM sparse-checkout.
 5. **Deploy Preflight:** Before any owner-approved release, run `python scripts/deploy_prod.py --live <live commit>` (dry run, no network) to confirm production paths changed and get the DB-backup, sparse-checkout and release-log drafts. `--ssh` / `--post-deploy` are read-only checks that still need the owner's explicit go-ahead.
 
 ---

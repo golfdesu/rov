@@ -190,7 +190,6 @@ class MatrixMixin:
                     win_probs=win_probs,
                     ap_row=ap_row,
                     ep_row=ep_row,
-                    lookahead_val=None,
                     triggered_by=triggers,
                     trigger_reason=reason,
                 )

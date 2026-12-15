@@ -132,6 +132,7 @@ export function DraftBoardHeader({
                     swapCount % 2 === 1 ? "rotate-180" : "rotate-0"
                   }`}
                 />
+                <span className="md:hidden"><StableButtonLabel message="สลับ" /></span>
                 <span className="hidden md:inline"><StableButtonLabel message="สลับฝั่ง" /></span>
                 <ChevronDown
                   aria-hidden="true"
@@ -184,7 +185,7 @@ export function DraftBoardHeader({
               className="flex h-8 shrink-0 items-center gap-0.5 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7 sm:gap-1.5 sm:px-2"
             >
               <History className="h-3.5 w-3.5 shrink-0 text-muted" />
-              <span className="hidden md:inline"><StableButtonLabel message="ประวัติ" /></span>
+              <span className="hidden pr-0.5 sm:inline"><StableButtonLabel message="ประวัติ" /></span>
               <span
                 className={`min-w-0 text-center font-mono text-[10px] font-bold leading-none tabular-nums sm:min-w-[calc(7ch+0.75rem+2px)] sm:border sm:px-1.5 sm:py-0.5 ${
                   savedGameCount > 0 ? "text-ink sm:border-ink/40 sm:bg-bg" : "text-muted sm:border-line-strong sm:bg-bg"
@@ -204,6 +205,7 @@ export function DraftBoardHeader({
               className="flex h-8 shrink-0 items-center gap-1 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold disabled:pointer-events-none disabled:opacity-35 sm:h-7 sm:gap-1.5 sm:px-2"
             >
               <Share2 className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
+              <span className="lg:hidden"><StableButtonLabel message="แชร์" /></span>
               <span className="hidden lg:inline"><StableButtonLabel message="แชร์รูป" /></span>
             </button>
 

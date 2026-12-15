@@ -35,7 +35,7 @@ test("opening another draft drops the old lanes; a failed prediction keeps them"
 test("a finished board sends the pools only for lanes, and nothing when pools are off", () => {
   const pools = { allyPool: ["Murad"], enemyPool: [], allyPoolLanes: { Jungle: ["Murad"] as string[] } };
   const payload = (poolMode: "low" | "off") =>
-    buildPredictPayload(18, lastRedPick, EMPTY_GLOBAL_BANS, false, 50, "GLOBAL", [], {}, { ...pools, poolMode });
+    buildPredictPayload(18, lastRedPick, EMPTY_GLOBAL_BANS, 50, "GLOBAL", [], {}, { ...pools, poolMode });
   expect(payload("low")).toMatchObject({ pool_mode: "off", ally_pool_lanes: { Jungle: ["Murad"] }, enemy_pool_lanes: {} });
   expect(payload("off")).not.toHaveProperty("ally_pool_lanes");
 });
