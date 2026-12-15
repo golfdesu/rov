@@ -183,7 +183,7 @@ export function ScrimDashboardView({
                 className="inline-flex min-h-9 shrink-0 items-center gap-1.5 border border-gold/50 bg-gold/10 px-3 font-display text-xs font-bold text-gold hover:bg-gold hover:text-bg"
               >
                 <FileText className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{t("Scouting Report")}</span>
+                <span>{t("รายงานสเกาต์")}</span>
               </button>
             </div>
           )}
@@ -191,13 +191,13 @@ export function ScrimDashboardView({
 
         {demoMode ? (
           <section
-            aria-label={t("โหมดตัวอย่าง (Read-only · {0} เกม)", sampleTotalCount)}
+            aria-label={t("โหมดตัวอย่าง · ดูอย่างเดียว · {0} เกม", sampleTotalCount)}
             className="flex flex-wrap items-center justify-between gap-3 border border-gold/45 bg-gold/10 px-4 py-3"
           >
             <div className="min-w-0 space-y-0.5">
               <p className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wide text-gold sm:text-sm">
                 <Trophy className="size-4 shrink-0" aria-hidden="true" />
-                <span>{t("โหมดตัวอย่าง (Read-only · {0} เกม)", sampleTotalCount)}</span>
+                <span>{t("โหมดตัวอย่าง · ดูอย่างเดียว · {0} เกม", sampleTotalCount)}</span>
               </p>
               <p className="text-xs text-ink/90">
                 {personalGames.length > 0
@@ -260,7 +260,7 @@ export function ScrimDashboardView({
           >
             <Trophy className="size-4 shrink-0 text-gold" aria-hidden="true" />
             <span>
-              {t("กำลังดูข้อมูลตัวอย่าง (Read-only · {0} เกม) — เลือกทัวร์นาเมนต์อื่นเพื่อดูข้อมูลจริงของคุณ", sampleTotalCount)}
+              {t("กำลังดูข้อมูลตัวอย่าง ({0} เกม, ดูอย่างเดียว) — เลือกทัวร์นาเมนต์อื่นเพื่อดูข้อมูลจริงของคุณ", sampleTotalCount)}
             </span>
           </section>
         )}

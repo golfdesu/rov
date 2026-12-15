@@ -181,6 +181,11 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                   )
                 : t("Tier ดูจากเกมโปรลีก กดที่ฮีโร่เพื่อดูตัวแก้ทาง")}
           </p>
+          {mode !== "custom" && (
+            <p className="-mt-1 shrink-0 text-xs leading-relaxed text-dim">
+              {t("Tier จัดตามอัตราหยิบ+แบน · ตัวเลขใต้รูป: อัตราชนะ · อัตราหยิบ+แบน")}
+            </p>
+          )}
 
           {isLoading ? (
             <p role="status" className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted">
@@ -305,7 +310,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                                           ? `Win Rate ${stat.win_pct.toFixed(1)}% · P+B ${stat.presence_pct.toFixed(1)}%`
                                           : `P+B ${stat.presence_pct.toFixed(1)}%`
                                       }
-                                      className="font-mono text-[9.5px] leading-tight whitespace-nowrap tabular-nums sm:text-[10px]"
+                                      className="font-mono text-[11px] leading-tight whitespace-nowrap tabular-nums"
                                     >
                                       {stat.win_pct != null ? (
                                         <>

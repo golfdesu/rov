@@ -167,6 +167,10 @@ export function ScoreBar({
   const blue = Math.min(Math.max(safeBlue, 0), 100);
   const red = 100 - blue;
   const blueAhead = blue >= 50;
+  // Before the first ban or pick the number is only the side's starting edge, so show it neutral.
+  const isBaseline = currentStepIndex === 0;
+  const poolLabel = poolToggle ? t(poolToggle.mode === "high" ? "Pool: เฉพาะ" : poolToggle.mode === "low" ? "Pool: เน้น" : "Pool: ปิด") : "";
+  const baselineTitle = isBaseline ? t("ค่าเริ่มต้นก่อนเริ่มดราฟต์") : undefined;
 
   const showCenterTimer = Boolean(timer?.enabled && currentStep);
   const timerPct =
@@ -264,11 +268,11 @@ export function ScoreBar({
         }`}
       >
         <div
-          className="absolute inset-y-0 left-0 bg-gradient-to-r from-blue-deep to-blue transition-[width] duration-700 ease-out"
+          className={`absolute inset-y-0 left-0 bg-gradient-to-r from-blue-deep to-blue transition-[width] duration-700 ease-out ${isBaseline ? "opacity-35" : ""}`}
           style={{ width: `${blue}%` }}
         />
         <div
-          className="absolute inset-y-0 right-0 bg-gradient-to-l from-red-deep to-red transition-[width] duration-700 ease-out"
+          className={`absolute inset-y-0 right-0 bg-gradient-to-l from-red-deep to-red transition-[width] duration-700 ease-out ${isBaseline ? "opacity-35" : ""}`}
           style={{ width: `${red}%` }}
         />
         <span
@@ -300,7 +304,7 @@ export function ScoreBar({
 
   const winBarComponent =
     showCenterTimer && timer ? (
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5" title={baselineTitle}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
           {/* Left: BLUE % */}
           <div className="justify-self-start leading-none">
@@ -311,7 +315,7 @@ export function ScoreBar({
                 </span>
                 <span
                   className={`font-mono text-sm font-bold tabular-nums sm:text-lg lg:text-xl ${
-                    blueAhead ? "text-blue" : "text-muted"
+                    !isBaseline && blueAhead ? "text-blue" : "text-muted"
                   }`}
                 >
                   {blue.toFixed(1)}
@@ -361,7 +365,7 @@ export function ScoreBar({
               <>
                 <span
                   className={`font-mono text-sm font-bold tabular-nums sm:text-lg lg:text-xl ${
-                    !blueAhead ? "text-red" : "text-muted"
+                    !isBaseline && !blueAhead ? "text-red" : "text-muted"
                   }`}
                 >
                   {red.toFixed(1)}
@@ -380,7 +384,7 @@ export function ScoreBar({
         {continuousBar(true)}
       </div>
     ) : (
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5" title={baselineTitle}>
         <div className="shrink-0 text-right leading-none">
           {assistantEnabled ? (
             <>
@@ -389,7 +393,7 @@ export function ScoreBar({
               </span>
               <span
                 className={`font-mono text-sm font-bold tabular-nums sm:text-lg lg:text-xl xl:text-2xl ${
-                  blueAhead ? "text-blue" : "text-muted"
+                  !isBaseline && blueAhead ? "text-blue" : "text-muted"
                 }`}
               >
                 {blue.toFixed(1)}
@@ -408,7 +412,7 @@ export function ScoreBar({
             <>
               <span
                 className={`font-mono text-sm font-bold tabular-nums sm:text-lg lg:text-xl xl:text-2xl ${
-                  !blueAhead ? "text-red" : "text-muted"
+                  !isBaseline && !blueAhead ? "text-red" : "text-muted"
                 }`}
               >
                 {red.toFixed(1)}
@@ -517,7 +521,7 @@ export function ScoreBar({
                 poolToggle.onCycle();
                 showPoolNote();
               }}
-              aria-label={`${poolToggle.activeTeamName ? `POOL (${poolToggle.activeTeamName})` : "POOL"}: ${poolToggle.mode.toUpperCase()}`}
+              aria-label={`${poolLabel}${poolToggle.activeTeamName ? ` (${poolToggle.activeTeamName})` : ""}`}
               aria-pressed={!poolToggle.disabled && poolToggle.mode !== "off"}
               title={poolTitle}
               className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:h-8.5 sm:px-2.5 ${
@@ -529,15 +533,15 @@ export function ScoreBar({
               }`}
             >
               <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="font-mono text-[10px] font-bold sm:hidden">
-                {poolToggle.mode === "high" ? "P:HI" : poolToggle.mode === "low" ? "P:LO" : "P:OFF"}
+              <span className="text-[11px] font-bold sm:hidden">
+                {t(poolToggle.mode === "high" ? "เฉพาะ" : poolToggle.mode === "low" ? "เน้น" : "ไม่ใช้")}
               </span>
               <span className="hidden sm:inline">
-                {`POOL: ${poolToggle.mode.toUpperCase()}`}
+                {poolLabel}
               </span>
             </button>
             <span role="status" className={`absolute top-full right-0 z-30 mt-1 w-max max-w-[min(16rem,70vw)] whitespace-normal border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink shadow-lg ${poolNoteVisible ? "" : "sr-only"}`}>
-              {poolNoteVisible && `POOL: ${poolToggle.mode.toUpperCase()} · ${poolTitle}`}
+              {poolNoteVisible && `${poolLabel} · ${poolTitle}`}
             </span>
             </span>
           )}
@@ -566,12 +570,12 @@ export function ScoreBar({
             type="button"
             onClick={onReset}
             disabled={!canReset}
-            title="Reset draft"
-            aria-label="Reset draft"
+            title={t("รีเซ็ตเกมนี้")}
+            aria-label={t("รีเซ็ตเกมนี้")}
             className="flex h-8 w-8 items-center justify-center gap-1.5 border border-red/50 bg-red/10 font-display text-xs font-bold tracking-wide text-red transition-colors hover:bg-red hover:text-ink disabled:pointer-events-none disabled:opacity-35 sm:h-8.5 sm:w-auto sm:px-3"
           >
             <RotateCcw className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-            <span className="hidden xl:inline">RESET</span>
+            <span className="hidden xl:inline">{t("รีเซ็ต")}</span>
           </button>
         </div>
       </div>

@@ -221,7 +221,7 @@ export const HeroGrid = memo(
           </span>
         </div>
 
-        <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+        <div className="flex flex-wrap items-center gap-1 pb-0.5">
           <button type="button" aria-pressed={lane === null} className={chip(lane === null)} onClick={() => setLane(null)}>
             {t("ทั้งหมด")}
           </button>
@@ -249,6 +249,9 @@ export const HeroGrid = memo(
               </button>
             );
           })}
+          <span className="ml-auto shrink-0 pl-2 font-mono text-[11px] whitespace-nowrap text-dim">
+            {t("#1 = AI แนะนำ · S+–C = Tier")}
+          </span>
         </div>
       </div>
 

@@ -110,10 +110,15 @@ export function BillingSandbox({
   username,
   view = "profile",
   livemode = false,
+  guest = false,
+  onRequireAuth,
 }: {
   username: string;
   view?: "profile" | "plans";
   livemode?: boolean;
+  /** Signed-out preview of the plans page: static catalog, choosing a plan asks to sign in. */
+  guest?: boolean;
+  onRequireAuth?: () => void;
 }) {
   const { language, t } = useLanguage();
   const sectionId = useId();
@@ -151,7 +156,7 @@ export function BillingSandbox({
     { tier: "team_pro", days: 30, amount: 23900 },
     { tier: "team_pro", days: 90, amount: 56900 },
   ];
-  const allDisplayPackages = isOwnerAccount
+  const allDisplayPackages = guest || isOwnerAccount
     ? catalogDisplayPackages
     : activePass?.tier === "pro" && !packages.some((pass) => pass.tier === "pro")
       ? [...proDisplayPackages, ...packages]
@@ -185,6 +190,7 @@ export function BillingSandbox({
   }, [summary, passKey]);
 
   useEffect(() => {
+    if (guest) return;
     const controller = new AbortController();
     let timer: number | undefined;
     let pending = false;
@@ -238,7 +244,7 @@ export function BillingSandbox({
       window.removeEventListener("pageshow", handlePageShow);
       window.removeEventListener("billingchange", reloadOnReturn);
     };
-  }, [refresh]);
+  }, [guest, refresh]);
 
   async function checkout(pass: PrepaidPass) {
     setProcessing(pass.tier);
@@ -323,7 +329,7 @@ export function BillingSandbox({
           </button>
         </Alert>
       )}
-      {!summary && !error && <p role="status" className="text-sm text-muted">{t("กำลังโหลด…")}</p>}
+      {!summary && !error && !guest && <p role="status" className="text-sm text-muted">{t("กำลังโหลด…")}</p>}
       {pending && (
         <div className="space-y-2 border border-line bg-bg p-3">
           <p role="status" className="text-sm text-ink">
@@ -361,14 +367,16 @@ export function BillingSandbox({
         className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,var(--color-panel-2),transparent_32rem)] px-4 pt-3 pb-8 sm:px-6 sm:pt-6 sm:pb-12"
       >
         <div className={`mx-auto space-y-4 sm:space-y-6 ${displayPackages.length > 2 ? "max-w-6xl" : "max-w-4xl"}`}>
-          <a
-            href="/profile"
-            onClick={(e) => handleSpaLinkClick(e, "/profile")}
-            className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
-          >
-            <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-            <StableButtonLabel message="กลับไปหน้าโปรไฟล์" />
-          </a>
+          {!guest && (
+            <a
+              href="/profile"
+              onClick={(e) => handleSpaLinkClick(e, "/profile")}
+              className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+            >
+              <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+              <StableButtonLabel message="กลับไปหน้าโปรไฟล์" />
+            </a>
+          )}
           <header className="space-y-2 px-2 text-center sm:space-y-3 sm:py-2">
             <h1
               ref={headingRef}
@@ -427,7 +435,7 @@ export function BillingSandbox({
               <span>{t("ข้อมูลทั้งหมดไม่หาย ต่อ Pro ได้หลังหมดอายุ หรืออัปเกรดเป็น Duo/Business ได้เลย")}</span>
             </div>
           )}
-          {summary && !pending && (allDisplayPackages.length > 0 ? (
+          {(summary || guest) && !pending && (allDisplayPackages.length > 0 ? (
             <>
               {isOwnerAccount && (
                 <p className="mx-auto max-w-2xl border border-purple-400/50 bg-purple-500/12 px-4 py-2 text-center text-xs text-purple-200">
@@ -543,7 +551,8 @@ export function BillingSandbox({
                           disabled={busy || isOwnerAccount}
                           className={`${actionClass} mt-3 w-full gap-2 transition-colors ${details.actionClass} ${isOwnerAccount ? "cursor-not-allowed opacity-70" : ""}`}
                           onClick={() => {
-                            if (!isOwnerAccount) void checkout(pass);
+                            if (guest) onRequireAuth?.();
+                            else if (!isOwnerAccount) void checkout(pass);
                           }}
                         >
                           <span>

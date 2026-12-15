@@ -1,4 +1,4 @@
-import { Bot, PlusCircle, RotateCcw, Shuffle, Sparkles, Undo2 } from "lucide-react";
+import { Bot, RotateCcw, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { consumePracticeQuota } from "../api/billing";
 import { ApiError } from "../api/client";
@@ -25,9 +25,7 @@ import {
   loadPracticeMeta,
   loadUserWeeklyPracticeCache,
   nextBangkokMondayTs,
-  PRACTICE_GAME_COUNTS,
   PRACTICE_QUOTA_CONSUME_STEP,
-  type PracticeGameCount,
   type PracticeRoundMeta,
   practiceDraftStorageKey,
   savePracticeMeta,
@@ -39,6 +37,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { HeroGrid } from "./HeroGrid";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { BUTTON_CLASS, type Side } from "./practiceShared";
+import { PracticeHeaderBar } from "./practice/PracticeHeaderBar";
 import { PracticeQuotaBanner } from "./PracticeQuotaBanner";
 import { PracticeReview } from "./PracticeReview";
 import { TeamColumn } from "./TeamColumn";
@@ -46,9 +45,6 @@ import { TeamColumn } from "./TeamColumn";
 const EMPTY_MISSING_LANES: string[] = [];
 
 const AI_MIN_THINK_MS = 1000;
-
-const HEADER_ACTION_CLASS =
-  "inline-flex min-h-7 min-w-7 items-center justify-center gap-1 border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:gap-1.5 sm:px-2.5";
 
 interface PracticeDraftViewProps {
   scope: string;
@@ -435,8 +431,13 @@ function PracticeRound({
   const redPct = 100 - bluePct;
   const progressPct = Math.min(100, Math.round((currentStepIndex / draft.totalSteps) * 100));
 
+  // Before the first ban or pick the number is only the side's starting edge, so show it neutral.
+  const isBaseline = !hasAnyAction;
   const renderCenterBar = (compact: boolean) => (
-    <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5">
+    <div
+      className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2.5"
+      title={isBaseline ? t("ค่าเริ่มต้นก่อนเริ่มดราฟต์") : undefined}
+    >
       <div className="shrink-0 text-right leading-none">
         {showWinBar ? (
           <>
@@ -446,7 +447,7 @@ function PracticeRound({
             <span
               className={`font-mono font-bold tabular-nums ${
                 compact ? "text-xs sm:text-base" : "text-sm sm:text-lg lg:text-xl"
-              } ${bluePct >= 50 ? "text-blue" : "text-muted"}`}
+              } ${!isBaseline && bluePct >= 50 ? "text-blue" : "text-muted"}`}
             >
               {bluePct.toFixed(1)}
               <span className="text-[10px] text-dim">%</span>
@@ -464,11 +465,11 @@ function PracticeRound({
           }`}
         >
           <div
-            className="absolute inset-y-0 left-0 bg-gradient-to-r from-blue-deep to-blue transition-[width] duration-700 ease-out"
+            className={`absolute inset-y-0 left-0 bg-gradient-to-r from-blue-deep to-blue transition-[width] duration-700 ease-out ${isBaseline ? "opacity-35" : ""}`}
             style={{ width: `${bluePct}%` }}
           />
           <div
-            className="absolute inset-y-0 right-0 bg-gradient-to-l from-red-deep to-red transition-[width] duration-700 ease-out"
+            className={`absolute inset-y-0 right-0 bg-gradient-to-l from-red-deep to-red transition-[width] duration-700 ease-out ${isBaseline ? "opacity-35" : ""}`}
             style={{ width: `${redPct}%` }}
           />
           <span
@@ -503,7 +504,7 @@ function PracticeRound({
             <span
               className={`font-mono font-bold tabular-nums ${
                 compact ? "text-xs sm:text-base" : "text-sm sm:text-lg lg:text-xl"
-              } ${redPct >= 50 ? "text-red" : "text-muted"}`}
+              } ${!isBaseline && redPct >= 50 ? "text-red" : "text-muted"}`}
             >
               {redPct.toFixed(1)}
               <span className="text-[10px] text-dim">%</span>
@@ -540,172 +541,21 @@ function PracticeRound({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Sub-Header Controls Bar (Single compact row on mobile, full bar on >= sm) */}
-      <div className="shrink-0 border-b border-line bg-panel/60 px-2 py-1 sm:px-3 sm:py-1.5 xl:px-4">
-        <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-1 sm:gap-1.5">
-          {/* Left: Mode badge + Series BoX selector + Game Status */}
-          <div className="flex min-w-0 items-center gap-1 sm:flex-wrap sm:gap-2">
-            <div className="hidden items-center gap-1.5 sm:flex">
-              <Bot className="size-4 shrink-0 text-gold" aria-hidden="true" />
-              <span className="font-display text-xs font-bold tracking-wider text-ink sm:text-sm">
-                {t("ซ้อมดราฟต์บอท")}
-              </span>
-            </div>
-
-            <select
-              aria-label={t("จำนวนเกม")}
-              value={gameCount}
-              onChange={(e) => onUpdateMeta((prev) => ({ ...prev, gameCount: Number(e.target.value) as PracticeGameCount }))}
-              className="h-7 shrink-0 border border-line bg-bg px-1 font-mono text-[11px] font-bold text-gold focus:border-gold/60 focus:outline-none sm:hidden"
-            >
-              {PRACTICE_GAME_COUNTS.map((count) => (
-                <option key={count} value={count} disabled={count < gameNumber} className="bg-panel text-ink">
-                  Bo{count}
-                </option>
-              ))}
-            </select>
-
-            <div
-              role="radiogroup"
-              aria-label={t("จำนวนเกม")}
-              className="hidden shrink-0 items-center border border-line bg-bg p-0.5 sm:inline-flex"
-            >
-              {PRACTICE_GAME_COUNTS.map((count) => {
-                const lockedBelowCurrent = count < gameNumber;
-                const active = gameCount === count;
-                return (
-                  <button
-                    key={count}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    disabled={lockedBelowCurrent}
-                    onClick={() => onUpdateMeta((prev) => ({ ...prev, gameCount: count }))}
-                    className={`h-7 min-w-8 px-2 font-mono text-[11px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
-                      active ? "bg-ink text-bg" : "text-muted hover:bg-panel-2 hover:text-ink"
-                    }`}
-                  >
-                    Bo{count}
-                  </button>
-                );
-              })}
-            </div>
-
-            <span className="shrink-0 border border-line-strong bg-panel-2 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-ink sm:px-2">
-              <span className="sm:hidden">G{gameNumber}/{gameCount}</span>
-              <span className="hidden sm:inline">{t("เกม {0}/{1}", gameNumber, gameCount)}</span>
-            </span>
-
-            {gameNumber > 1 && (
-              <span className="hidden border border-line bg-panel-2 px-1.5 py-0.5 font-mono text-[10px] text-muted sm:inline-block">
-                {gameNumber === 7 ? t("G7 ใช้ฮีโร่เดิมได้") : "Global Ban"}
-              </span>
-            )}
-
-            {quotaLimit !== null && quotaRemaining !== null && (
-              <span
-                title={t("รีเซ็ตในอีก {0} (วันจันทร์ 00:00 น.)", resetCountdown)}
-                className={`shrink-0 border px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums sm:px-2 ${
-                  quotaRemaining === 0
-                    ? "border-red/60 bg-red/15 text-red"
-                    : quotaRemaining <= 3
-                      ? "border-gold/60 bg-gold/10 text-gold"
-                      : "border-line bg-panel-2 text-muted"
-                }`}
-              >
-                <span className="sm:hidden">{quotaRemaining}/{quotaLimit}</span>
-                <span className="hidden sm:inline">
-                  {t("เหลือ {0}/{1} เกม · รีเซ็ตใน {2}", quotaRemaining, quotaLimit, resetCountdown)}
-                </span>
-              </span>
-            )}
-          </div>
-
-          {/* Right: Side switcher + AI Hints + New Round */}
-          <div className="flex shrink-0 items-center gap-1 sm:flex-wrap sm:gap-1.5">
-            <div className="inline-flex shrink-0 items-center border border-line bg-bg p-0.5">
-              <button
-                type="button"
-                aria-pressed={playerSide === "blue"}
-                aria-label={t("ฝั่งน้ำเงิน")}
-                title={t("ฝั่งน้ำเงิน")}
-                onClick={() => requestSwitchSide("blue")}
-                className={`h-7 px-1.5 font-display text-[11px] font-bold transition-colors sm:px-2 ${
-                  playerSide === "blue"
-                    ? "bg-blue/20 text-blue"
-                    : "text-muted hover:text-blue"
-                }`}
-              >
-                <span className="sm:hidden">BLUE</span>
-                <span className="hidden sm:inline"><StableButtonLabel message="ฝั่งน้ำเงิน" /></span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={playerSide === "red"}
-                aria-label={t("ฝั่งแดง")}
-                title={t("ฝั่งแดง")}
-                onClick={() => requestSwitchSide("red")}
-                className={`h-7 px-1.5 font-display text-[11px] font-bold transition-colors sm:px-2 ${
-                  playerSide === "red"
-                    ? "bg-red/20 text-red"
-                    : "text-muted hover:text-red"
-                }`}
-              >
-                <span className="sm:hidden">RED</span>
-                <span className="hidden sm:inline"><StableButtonLabel message="ฝั่งแดง" /></span>
-              </button>
-              <button
-                type="button"
-                title={t("สุ่มฝั่ง")}
-                aria-label={t("สุ่มฝั่ง")}
-                onClick={() => requestSwitchSide(Math.random() < 0.5 ? "blue" : "red", true)}
-                className="inline-flex h-7 items-center gap-1 border-l border-line px-1.5 font-display text-[11px] font-semibold text-muted transition-colors hover:text-gold sm:px-2"
-              >
-                <Shuffle className="size-3 shrink-0" aria-hidden="true" />
-                <span className="hidden md:inline"><StableButtonLabel message="สุ่มฝั่ง" /></span>
-              </button>
-            </div>
-
-            {currentStep && (
-              <button
-                type="button"
-                aria-pressed={showHints}
-                aria-label={t("ตัวช่วย")}
-                title={t("ตัวช่วย")}
-                onClick={() => {
-                  if (showHints) trackTelemetryEvent("feat_practice_hints_off");
-                  onUpdateMeta((prev) => ({ ...prev, showHints: !prev.showHints }));
-                }}
-                className={`${HEADER_ACTION_CLASS} ${
-                  showHints
-                    ? "border-gold/45 bg-panel-2 text-ink shadow-sm hover:border-gold"
-                    : "border-line-strong bg-panel text-muted hover:border-gold/50 hover:text-ink"
-                }`}
-              >
-                <Sparkles className={`size-3.5 shrink-0 ${showHints ? "text-gold" : "text-dim"}`} aria-hidden="true" />
-                <span className="hidden sm:inline"><StableButtonLabel message="ตัวช่วย" /></span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                if (hasAnyAction || gameNumber > 1) {
-                  setConfirmAction("restart");
-                } else {
-                  onRestart();
-                }
-              }}
-              aria-label={t("เริ่มรอบใหม่")}
-              title={t("เริ่มรอบใหม่")}
-              className={`${HEADER_ACTION_CLASS} border-line-strong bg-panel-2 font-semibold text-ink hover:border-gold/60 hover:text-gold`}
-            >
-              <PlusCircle className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
-              <span className="hidden sm:inline"><StableButtonLabel message="เริ่มรอบใหม่" /></span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <PracticeHeaderBar
+        gameCount={gameCount}
+        gameNumber={gameNumber}
+        quotaLimit={quotaLimit}
+        quotaRemaining={quotaRemaining}
+        resetCountdown={resetCountdown}
+        playerSide={playerSide}
+        currentStep={currentStep}
+        showHints={showHints}
+        hasAnyAction={hasAnyAction}
+        onUpdateMeta={onUpdateMeta}
+        requestSwitchSide={requestSwitchSide}
+        onRequestRestart={() => setConfirmAction("restart")}
+        onRestart={onRestart}
+      />
 
       {/* Broadcast Score & Turn Status Header (Matches ScoreBar layout) */}
       <header className="shrink-0 border-b border-line bg-bg/95 backdrop-blur-md">
@@ -757,7 +607,7 @@ function PracticeRound({
               className="flex h-8 items-center gap-1.5 border border-red/50 bg-red/10 px-2.5 font-display text-xs font-bold text-red transition-colors hover:bg-red hover:text-bg disabled:pointer-events-none disabled:opacity-35 sm:h-8.5"
             >
               <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden xl:inline">RESET</span>
+              <span className="hidden xl:inline">{t("รีเซ็ต")}</span>
             </button>
           </div>
         </div>

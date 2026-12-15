@@ -139,9 +139,11 @@ ROV/
 │   │       ├── InlineTeamName.tsx   # Inline editable team name with locked read-only state
 │   │       ├── TeamPoolButton.tsx   # Hero Pool open/create affordance for each team
 │   │       ├── PracticeDraftView.tsx # Draft vs AI practice board, Bo1-Bo7 series & synced history
+│   │       ├── practice/            # PracticeHeaderBar (series length, game and weekly quota chips, side switcher, hints, new round)
 │   │       ├── PracticeReview.tsx   # Post-match practice review with the lazy share card modal
 │   │       ├── practiceShared.ts    # Practice side labels and shared button class
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
+│   │       ├── ranked/              # RankedSuggestionStrip (horizontal suggestion cards, card reason lines and scroll fade)
 │   │       ├── RankedCardInspect.tsx # Ranked card inspector modal (reasons, matchup lines, hide/upgrade)
 │   │       ├── TierListView.tsx     # /tier modes, tab-scoped restoration (hooks/useTierListViewState.ts), and routing for /counter/{slug}
 │   │       ├── TierListBuilder.tsx  # Custom Tier List with drag previews, tap placement, and Hero Pool filtering (hooks/useTierListDrag.ts and hooks/useTierListCardMotion.ts)
@@ -159,7 +161,7 @@ ROV/
 │   │       ├── TeamGlobalBanSummary.tsx # On-board Global Ban list and Hero Pool lane summary under a team column
 │   │       ├── GlobalBanModal.tsx   # Bo1-Bo7 Team A/B used heroes & Universal Ban manager
 │   │       ├── AuthModal.tsx        # Login/Register + Google/Discord OAuth 2.0 PKCE modal & landing
-│   │       ├── BillingSandbox.tsx   # Profile checkout, payment status, and recent orders
+│   │       ├── BillingSandbox.tsx   # Profile checkout, payment status, recent orders, and the signed-out plans preview
 │   │       ├── PlanComparisonTable.tsx # What each plan includes (plans page)
 │   │       ├── BusinessSetupGuide.tsx # Three first steps for the owner of a Business team (inside TeamSandbox)
 │   │       ├── lab/                 # Combat Lab

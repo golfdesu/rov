@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, ClipboardList, LayoutGrid, Lock, Sparkles, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, ClipboardList, LayoutGrid, Lock, Sparkles, X } from "lucide-react";
 import {
   type ComponentProps,
   type Dispatch,
@@ -7,6 +7,8 @@ import {
   type SetStateAction,
   lazy,
   Suspense,
+  useId,
+  useState,
 } from "react";
 import type { HeroPoolItem } from "../api/heroPools";
 import { type useDraft } from "../hooks/useDraft";
@@ -181,6 +183,9 @@ export function DraftBoardWorkspace({
     heroesFallback,
     selectGameNumber,
   } = draft;
+  // Phones keep the G1–G7 row folded under the game chip so the hero grid starts higher.
+  const [seriesNavOpen, setSeriesNavOpen] = useState(false);
+  const seriesNavId = useId();
 
   return (
     <>
@@ -263,17 +268,29 @@ export function DraftBoardWorkspace({
               onRename={(name) => renameTeamOnBoard(blueTeamId, name)} />
             <span className="min-w-5 shrink-0 border border-blue/40 bg-blue/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{blueWins}</span>
           </div>
-          <span className="inline-grid min-h-6 place-items-center border border-gold/65 bg-gold/15 px-2 font-display text-sm font-bold whitespace-nowrap text-gold tabular-nums">
-            <span
+          <button
+            type="button"
+            onClick={() => setSeriesNavOpen((open) => !open)}
+            aria-expanded={seriesNavOpen}
+            aria-controls={seriesNavId}
+            className="inline-flex min-h-7 items-center gap-1 border border-gold/65 bg-gold/15 px-2 font-display text-sm font-bold whitespace-nowrap text-gold tabular-nums md:pointer-events-none md:min-h-6"
+          >
+            <span className="inline-grid place-items-center">
+              <span
+                aria-hidden="true"
+                className="invisible pointer-events-none select-none col-start-1 row-start-1"
+              >
+                {t("เกม {0}", 7)}
+              </span>
+              <span className="col-start-1 row-start-1">
+                {t("เกม {0}", globalBans.gameNumber)}
+              </span>
+            </span>
+            <ChevronDown
               aria-hidden="true"
-              className="invisible pointer-events-none select-none col-start-1 row-start-1"
-            >
-              {t("เกม {0}", 7)}
-            </span>
-            <span className="col-start-1 row-start-1">
-              {t("เกม {0}", globalBans.gameNumber)}
-            </span>
-          </span>
+              className={`size-3.5 shrink-0 md:hidden motion-safe:transition-transform ${seriesNavOpen ? "rotate-180" : ""}`}
+            />
+          </button>
           <div className="col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-1.5 text-red md:col-start-4">
             <span className="min-w-5 shrink-0 border border-red/40 bg-red/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{redWins}</span>
             <InlineTeamName key={redTeamId} name={rName} side="red" locked={isCurrentGameLocked}
@@ -282,7 +299,7 @@ export function DraftBoardWorkspace({
               <TeamPoolButton name={rName} side="red" hasPool={redPoolHeroes.size > 0} onOpen={() => openBoardPool(rName)} />
             )}
           </div>
-          <nav aria-label={t("ความคืบหน้าแมตช์")} className="relative isolate col-span-3 row-start-2 grid min-w-0 grid-cols-7 gap-1 md:col-span-1 md:col-start-3 md:row-start-1">
+          <nav id={seriesNavId} aria-label={t("ความคืบหน้าแมตช์")} className={`relative isolate col-span-3 row-start-2 grid min-w-0 grid-cols-7 gap-1 md:col-span-1 md:col-start-3 md:row-start-1 ${seriesNavOpen ? "" : "max-md:hidden"}`}>
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-10 col-start-1 col-end-2 row-start-1 row-end-2 border border-gold bg-gold/20 ring-1 ring-gold/50 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none"
