@@ -432,6 +432,11 @@ pub fn call(
             let refs: Vec<&str> = names.iter().map(String::as_str).collect();
             plain(db.get_admin_growth_report(&refs, a.oi("days").unwrap_or(30))?)
         }
+        "get_admin_statistical_analytics" => {
+            let names = a.names("admin_usernames");
+            let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+            plain(db.get_admin_statistical_analytics(&refs)?)
+        }
         "get_admin_users_report" => plain(db.get_admin_users_report()?),
         other => panic!("no dispatch for {other}"),
     }

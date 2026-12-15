@@ -13875,6 +13875,4875 @@
      ]
     }
    }
+  },
+  {
+   "name": "statistical_analytics",
+   "steps": [
+    {
+     "call": "get_admin_statistical_analytics",
+     "args": {
+      "admin_usernames": [
+       "Owner_Admin "
+      ]
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "owner_admin",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "member1",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "member2",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "member3",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "member4",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "member5",
+      "password": "secret1"
+     }
+    },
+    {
+     "clock": 1765000000.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-own",
+      "user_id": 1,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m1",
+      "user_id": 2,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m2",
+      "user_id": 3,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g1",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g2",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_site_events",
+     "args": {
+      "events": {
+       "ai_adopt_top1": 4,
+       "ai_adopt_top2_5": 3,
+       "ai_adopt_top6_10": 2,
+       "ai_adopt_offmeta": 1,
+       "tab_plans": 1,
+       "league_RPL": 2,
+       "mode_bo3": 1
+      }
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-0-0",
+      "elapsed_ms": 8
+     }
+    },
+    {
+     "clock": 1765086400.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-own",
+      "user_id": 1,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m1",
+      "user_id": 2,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m3",
+      "user_id": 4,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g1",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-1-0",
+      "elapsed_ms": 8
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-1-1",
+      "elapsed_ms": 40
+     }
+    },
+    {
+     "clock": 1765172800.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-own",
+      "user_id": 1,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m1",
+      "user_id": 2,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m3",
+      "user_id": 4,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g3",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-2-0",
+      "elapsed_ms": 8
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-2-1",
+      "elapsed_ms": 40
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-2-2",
+      "elapsed_ms": 140
+     }
+    },
+    {
+     "call": "record_user_usage",
+     "args": {
+      "user_id": 3,
+      "predict_delta": 7,
+      "practice_complete_delta": 1
+     }
+    },
+    {
+     "call": "record_user_usage",
+     "args": {
+      "user_id": 2,
+      "predict_delta": 12
+     }
+    },
+    {
+     "clock": 1765259200.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m1",
+      "user_id": 2,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m2",
+      "user_id": 3,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g6",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_site_events",
+     "args": {
+      "events": {
+       "ai_adopt_top1": 7,
+       "ai_adopt_top2_5": 3,
+       "ai_adopt_top6_10": 2,
+       "ai_adopt_offmeta": 2,
+       "tab_plans": 1,
+       "league_RPL": 2,
+       "mode_bo3": 1
+      }
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-3-0",
+      "elapsed_ms": 8
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-3-1",
+      "elapsed_ms": 40
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-3-2",
+      "elapsed_ms": 140
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-3-3",
+      "elapsed_ms": 700
+     }
+    },
+    {
+     "clock": 1765345600.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m1",
+      "user_id": 2,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m4",
+      "user_id": 5,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g6",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-4-0",
+      "elapsed_ms": 8
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-4-1",
+      "elapsed_ms": 40
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-4-2",
+      "elapsed_ms": 140
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-4-3",
+      "elapsed_ms": 700
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-4-4",
+      "elapsed_ms": 20
+     }
+    },
+    {
+     "clock": 1765432000.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-own",
+      "user_id": 1,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m4",
+      "user_id": 5,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g3",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g6",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-5-0",
+      "elapsed_ms": 8
+     }
+    },
+    {
+     "clock": 1765518400.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m1",
+      "user_id": 2,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m4",
+      "user_id": 5,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g3",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g6",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_site_events",
+     "args": {
+      "events": {
+       "ai_adopt_top1": 10,
+       "ai_adopt_top2_5": 3,
+       "ai_adopt_top6_10": 2,
+       "ai_adopt_offmeta": 1,
+       "tab_plans": 1,
+       "league_RPL": 2,
+       "mode_bo3": 1
+      }
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-6-0",
+      "elapsed_ms": 8
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-6-1",
+      "elapsed_ms": 40
+     }
+    },
+    {
+     "call": "record_user_usage",
+     "args": {
+      "user_id": 3,
+      "predict_delta": 7,
+      "practice_complete_delta": 1
+     }
+    },
+    {
+     "call": "record_user_usage",
+     "args": {
+      "user_id": 2,
+      "predict_delta": 12
+     }
+    },
+    {
+     "clock": 1765604800.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m4",
+      "user_id": 5,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g4",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g6",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-7-0",
+      "elapsed_ms": 8
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-7-1",
+      "elapsed_ms": 40
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-7-2",
+      "elapsed_ms": 140
+     }
+    },
+    {
+     "clock": 1765691200.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m1",
+      "user_id": 2,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g6",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-8-0",
+      "elapsed_ms": 8
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-8-1",
+      "elapsed_ms": 40
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-8-2",
+      "elapsed_ms": 140
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-8-3",
+      "elapsed_ms": 700
+     }
+    },
+    {
+     "clock": 1765777600.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m2",
+      "user_id": 3,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g6",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_site_events",
+     "args": {
+      "events": {
+       "ai_adopt_top1": 13,
+       "ai_adopt_top2_5": 3,
+       "ai_adopt_top6_10": 2,
+       "ai_adopt_offmeta": 2,
+       "tab_plans": 1,
+       "league_RPL": 2,
+       "mode_bo3": 1
+      }
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-9-0",
+      "elapsed_ms": 8
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-9-1",
+      "elapsed_ms": 40
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-9-2",
+      "elapsed_ms": 140
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-9-3",
+      "elapsed_ms": 700
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-9-4",
+      "elapsed_ms": 20
+     }
+    },
+    {
+     "clock": 1765864000.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m4",
+      "user_id": 5,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g5",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g6",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-10-0",
+      "elapsed_ms": 8
+     }
+    },
+    {
+     "clock": 1765950400.25
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m1",
+      "user_id": 2,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-m4",
+      "user_id": 5,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g3",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g5",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_daily_visit",
+     "args": {
+      "client_id": "c-g6",
+      "user_id": null,
+      "device_type": "mobile"
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": null,
+      "client_id": "guest-11-0",
+      "elapsed_ms": 8
+     }
+    },
+    {
+     "call": "record_predict_telemetry",
+     "args": {
+      "user_id": 2,
+      "client_id": "guest-11-1",
+      "elapsed_ms": 40
+     }
+    },
+    {
+     "call": "record_pricing_survey",
+     "args": {
+      "user_id": 2,
+      "client_id": "c-m1",
+      "choice": "willing"
+     }
+    },
+    {
+     "call": "record_pricing_survey",
+     "args": {
+      "user_id": 3,
+      "client_id": "c-m2",
+      "choice": "not_willing"
+     }
+    },
+    {
+     "call": "record_pricing_survey",
+     "args": {
+      "user_id": 4,
+      "client_id": "c-m3",
+      "choice": "willing"
+     }
+    },
+    {
+     "call": "record_pricing_survey",
+     "args": {
+      "user_id": 5,
+      "client_id": "c-m4",
+      "choice": "not_willing"
+     }
+    },
+    {
+     "call": "record_pricing_survey",
+     "args": {
+      "user_id": 1,
+      "client_id": "c-own",
+      "choice": "willing"
+     }
+    },
+    {
+     "call": "record_pricing_survey",
+     "args": {
+      "user_id": null,
+      "client_id": "c-g1",
+      "choice": "willing"
+     }
+    },
+    {
+     "call": "record_pricing_survey",
+     "args": {
+      "user_id": null,
+      "client_id": "c-g3",
+      "choice": "not_willing"
+     }
+    },
+    {
+     "call": "record_pricing_survey",
+     "args": {
+      "user_id": null,
+      "client_id": "c-own",
+      "choice": "willing"
+     }
+    },
+    {
+     "call": "save_user_draft_state",
+     "args": {
+      "user_id": 2,
+      "payload": {
+       "stepIndex": 3,
+       "bluePicks": [
+        "Lu Bu"
+       ],
+       "seriesGames": [
+        {
+         "id": "g1",
+         "gameNumber": 1,
+         "timestamp": "2025-12-06T05:00:00Z",
+         "seriesName": "AAA vs BBB",
+         "blueTeamName": "AAA",
+         "redTeamName": "BBB",
+         "blueSideTeam": "A",
+         "blueBans": [],
+         "redBans": [],
+         "bluePicks": [
+          "Lu Bu"
+         ],
+         "redPicks": [
+          "Valhein"
+         ],
+         "blueWinRate": 50.0
+        },
+        {
+         "id": "g2",
+         "gameNumber": 2,
+         "timestamp": "2025-12-06T05:00:00Z",
+         "seriesName": "AAA vs BBB",
+         "blueTeamName": "AAA",
+         "redTeamName": "BBB",
+         "blueSideTeam": "A",
+         "blueBans": [],
+         "redBans": [],
+         "bluePicks": [
+          "Lu Bu"
+         ],
+         "redPicks": [
+          "Valhein"
+         ],
+         "blueWinRate": 50.0
+        }
+       ],
+       "updatedAt": 1765000000000
+      },
+      "updated_at": 1765000000000
+     }
+    },
+    {
+     "call": "upsert_oauth_user",
+     "args": {
+      "provider": "discord",
+      "provider_user_id": "d-1",
+      "email": "q@q.io",
+      "email_verified": true
+     }
+    },
+    {
+     "call": "get_admin_statistical_analytics",
+     "args": {
+      "admin_usernames": [
+       "Owner_Admin "
+      ]
+     }
+    },
+    {
+     "call": "get_admin_statistical_analytics",
+     "args": {}
+    }
+   ],
+   "results": [
+    {
+     "markov_retention": {
+      "transitions": {
+       "new_to_active_pct": 0.0,
+       "new_sample": 0,
+       "retained_to_active_pct": 0.0,
+       "retained_sample": 0,
+       "dormant_to_resurrect_pct": 0.0,
+       "dormant_sample": 0
+      },
+      "matrix_3x3": [
+       {
+        "from_state": "New (D0)",
+        "sample": 0,
+        "to_new_pct": 0.0,
+        "to_active_pct": 0.0,
+        "to_dormant_pct": 0.0
+       },
+       {
+        "from_state": "Active (D1+)",
+        "sample": 0,
+        "to_new_pct": 0.0,
+        "to_active_pct": 0.0,
+        "to_dormant_pct": 0.0
+       },
+       {
+        "from_state": "Dormant",
+        "sample": 0,
+        "to_new_pct": 0.0,
+        "to_active_pct": 0.0,
+        "to_dormant_pct": 0.0
+       }
+      ],
+      "steady_state_active_pct": 0.0,
+      "steady_state_dormant_pct": 100.0,
+      "expected_active_days_14d": 1.0,
+      "expected_active_streak_days": 1.0,
+      "retention_half_life_days": null,
+      "survival_curve": [
+       {
+        "day": 0,
+        "eligible": 0,
+        "survived": 0,
+        "pct": 0.0
+       }
+      ]
+     },
+     "kaplan_meier_survival": {
+      "overall": [],
+      "member": [],
+      "guest": []
+     },
+     "btyd_alive": {
+      "total_clients": 0,
+      "expected_alive_clients": 0.0,
+      "expected_7d_repeat_visits": 0.0,
+      "member_avg_p_alive_pct": 0.0,
+      "guest_avg_p_alive_pct": 0.0,
+      "segments": {
+       "new_today": 0,
+       "active_core": 0,
+       "slipping": 0,
+       "dormant": 0
+      },
+      "params": {
+       "r_shape": 0.45,
+       "alpha_scale": 3.0,
+       "a_bg": 1.0,
+       "b_bg": 0.25
+      }
+     },
+     "bayesian_wtp": {
+      "prior": "Beta(1, 3) (25% baseline)",
+      "engaged": {
+       "n": 0,
+       "willing": 0,
+       "empirical_pct": 0.0,
+       "wilson_ci_95": [
+        0.0,
+        0.0
+       ],
+       "bayes_posterior_pct": 25.0,
+       "bayes_sd_pct": 19.4
+      },
+      "casual": {
+       "n": 0,
+       "willing": 0,
+       "empirical_pct": 0.0,
+       "wilson_ci_95": [
+        0.0,
+        0.0
+       ],
+       "bayes_posterior_pct": 25.0,
+       "bayes_sd_pct": 19.4
+      },
+      "all_members": {
+       "n": 0,
+       "willing": 0,
+       "empirical_pct": 0.0,
+       "wilson_ci_95": [
+        0.0,
+        0.0
+       ],
+       "bayes_posterior_pct": 25.0,
+       "bayes_sd_pct": 19.4
+      },
+      "guests": {
+       "n": 0,
+       "willing": 0,
+       "empirical_pct": 0.0,
+       "wilson_ci_95": [
+        0.0,
+        0.0
+       ],
+       "bayes_posterior_pct": 25.0,
+       "bayes_sd_pct": 19.4
+      },
+      "engaged_vs_casual_test": {
+       "diff_pct": 0.0,
+       "z_stat": 0.0,
+       "p_value": 1.0,
+       "significant_95": false
+      },
+      "willing_vs_not_willing_engaged_rate": {
+       "willing_engaged_pct": 0.0,
+       "not_willing_engaged_pct": 0.0,
+       "diff_pct": 0.0,
+       "z_stat": 0.0,
+       "p_value": 1.0,
+       "significant_95": false
+      },
+      "spearman_engagement_vs_wtp": {
+       "n": 0,
+       "rho": 0.0,
+       "p_value": 1.0
+      }
+     },
+     "member_vs_guest_retention": {
+      "member": {
+       "n": 0,
+       "returning": 0,
+       "rate_pct": 0.0,
+       "ci_95": [
+        0.0,
+        0.0
+       ]
+      },
+      "guest": {
+       "n": 0,
+       "returning": 0,
+       "rate_pct": 0.0,
+       "ci_95": [
+        0.0,
+        0.0
+       ]
+      },
+      "relative_risk": 0.0,
+      "rr_ci_95": [
+       0.0,
+       0.0
+      ],
+      "p_value": 1.0,
+      "significant_95": false
+     },
+     "usage_distribution": {
+      "total_users": 0,
+      "users_with_saved_games": 0,
+      "mean_games_per_user": 0.0,
+      "variance_games": 0.0,
+      "dispersion_index": 0.0,
+      "process_regime": "Poisson-like",
+      "gini_coefficient": 0.0,
+      "top_10pct_share_pct": 0.0,
+      "top_20pct_share_pct": 0.0
+     },
+     "load_forecast": {
+      "dau_next_day": {
+       "observed_days": 0,
+       "expected_next_day": 1.9,
+       "ci_low": 0,
+       "ci_high": 6
+      },
+      "predicts_next_day": null
+     },
+     "ai_trust": {
+      "total_logged_picks": 0,
+      "top1_count": 0,
+      "top2_5_count": 0,
+      "top6_10_count": 0,
+      "offmeta_count": 0,
+      "top1_pct": 0.0,
+      "top5_pct": 0.0,
+      "top5_wilson_ci_95": [
+       0.0,
+       0.0
+      ],
+      "top5_bayes_posterior_pct": 50.0,
+      "top10_pct": 0.0,
+      "random_top5_baseline_pct": 3.85,
+      "binomial_z_vs_random": 0.0,
+      "p_value": 1.0
+     },
+     "latency": {
+      "total_requests": 0,
+      "mean_ms": 0.0,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0,
+      "buckets": {
+       "lt_25ms": 0,
+       "ms_25_100": 0,
+       "ms_100_500": 0,
+       "gt_500ms": 0
+      }
+     },
+     "guest_vs_member_predicts": {
+      "member": 0,
+      "guest": 0,
+      "total": 0,
+      "member_share_pct": 0.0,
+      "guest_share_pct": 0.0
+     },
+     "feature_usage": {
+      "draft_started": 0,
+      "draft_completed_18": 0,
+      "practice_started": 0,
+      "practice_completed_18": 0,
+      "devices": {
+       "mobile": 0,
+       "desktop": 0
+      },
+      "tabs": {
+       "practice": 0,
+       "analytics": 0,
+       "plans": 0,
+       "profile": 0
+      },
+      "funnel": {
+       "auth_skip_guest": 0
+      },
+      "leagues": {
+       "GLOBAL": 0,
+       "RPL": 0,
+       "GCS": 0,
+       "AOG": 0,
+       "INTL": 0
+      },
+      "practice_modes": {
+       "bo1": 0,
+       "bo3": 0,
+       "bo5": 0,
+       "bo7": 0
+      },
+      "tools": {
+       "timer_start": 0,
+       "pick_lane": 0,
+       "replace_hero": 0,
+       "practice_hints_off": 0,
+       "scouting_pdf": 0,
+       "hero_pools": 0,
+       "global_ban": 0,
+       "practice_history": 0,
+       "practice_review": 0
+      }
+     },
+     "behavioral_signals": [],
+     "experiment_guardrails": {
+      "member_vs_guest_retention": {
+       "achieved_power_pct": 0.0,
+       "required_n_per_arm_mde10": 384,
+       "min_arm_n": 0,
+       "status": "underpowered_do_not_peek"
+      },
+      "wtp_engaged_vs_casual": {
+       "achieved_power_pct": 0.0,
+       "required_n_per_arm_mde10": 384,
+       "min_arm_n": 0,
+       "status": "underpowered_do_not_peek"
+      },
+      "latency_sla": {
+       "target_p95_ms": 500.0,
+       "observed_p95_ms": 0.0,
+       "status": "no_data"
+      }
+     },
+     "user_btyd_scores": {},
+     "generated_at_th": "2025-12-06 12:46:40"
+    },
+    {
+     "id": 1,
+     "username": "owner_admin",
+     "display_name": "owner_admin",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@owner_admin",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 2,
+     "username": "member1",
+     "display_name": "member1",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@member1",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 3,
+     "username": "member2",
+     "display_name": "member2",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@member2",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 4,
+     "username": "member3",
+     "display_name": "member3",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@member3",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 5,
+     "username": "member4",
+     "display_name": "member4",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@member4",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 6,
+     "username": "member5",
+     "display_name": "member5",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@member5",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    "2025-12-06",
+    "2025-12-06",
+    "2025-12-06",
+    "2025-12-06",
+    "2025-12-06",
+    null,
+    null,
+    "2025-12-07",
+    "2025-12-07",
+    "2025-12-07",
+    "2025-12-07",
+    null,
+    null,
+    "2025-12-08",
+    "2025-12-08",
+    "2025-12-08",
+    "2025-12-08",
+    null,
+    null,
+    null,
+    null,
+    null,
+    "2025-12-09",
+    "2025-12-09",
+    "2025-12-09",
+    null,
+    null,
+    null,
+    null,
+    null,
+    "2025-12-10",
+    "2025-12-10",
+    "2025-12-10",
+    null,
+    null,
+    null,
+    null,
+    null,
+    "2025-12-11",
+    "2025-12-11",
+    "2025-12-11",
+    "2025-12-11",
+    null,
+    "2025-12-12",
+    "2025-12-12",
+    "2025-12-12",
+    "2025-12-12",
+    null,
+    null,
+    null,
+    null,
+    null,
+    "2025-12-13",
+    "2025-12-13",
+    "2025-12-13",
+    null,
+    null,
+    null,
+    "2025-12-14",
+    "2025-12-14",
+    null,
+    null,
+    null,
+    null,
+    "2025-12-15",
+    "2025-12-15",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    "2025-12-16",
+    "2025-12-16",
+    "2025-12-16",
+    null,
+    "2025-12-17",
+    "2025-12-17",
+    "2025-12-17",
+    "2025-12-17",
+    "2025-12-17",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+     "stepIndex": 3,
+     "bluePicks": [
+      "Lu Bu"
+     ],
+     "seriesGames": [
+      {
+       "id": "g1",
+       "gameNumber": 1,
+       "timestamp": "2025-12-06T05:00:00Z",
+       "seriesName": "AAA vs BBB",
+       "blueTeamName": "AAA",
+       "redTeamName": "BBB",
+       "blueSideTeam": "A",
+       "blueBans": [],
+       "redBans": [],
+       "bluePicks": [
+        "Lu Bu"
+       ],
+       "redPicks": [
+        "Valhein"
+       ],
+       "blueWinRate": 50.0
+      },
+      {
+       "id": "g2",
+       "gameNumber": 2,
+       "timestamp": "2025-12-06T05:00:00Z",
+       "seriesName": "AAA vs BBB",
+       "blueTeamName": "AAA",
+       "redTeamName": "BBB",
+       "blueSideTeam": "A",
+       "blueBans": [],
+       "redBans": [],
+       "bluePicks": [
+        "Lu Bu"
+       ],
+       "redPicks": [
+        "Valhein"
+       ],
+       "blueWinRate": 50.0
+      }
+     ],
+     "updatedAt": 1765000000000
+    },
+    {
+     "id": 7,
+     "username": "discord_q",
+     "display_name": "discord_q",
+     "created_at": 1765950400,
+     "email": "q@q.io",
+     "auth_provider": "discord",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@discord_q",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "markov_retention": {
+      "transitions": {
+       "new_to_active_pct": 20.7,
+       "new_sample": 29,
+       "retained_to_active_pct": 60.9,
+       "retained_sample": 23,
+       "dormant_to_resurrect_pct": 5.8,
+       "dormant_sample": 139
+      },
+      "matrix_3x3": [
+       {
+        "from_state": "New (D0)",
+        "sample": 29,
+        "to_new_pct": 0.0,
+        "to_active_pct": 20.7,
+        "to_dormant_pct": 79.3
+       },
+       {
+        "from_state": "Active (D1+)",
+        "sample": 23,
+        "to_new_pct": 0.0,
+        "to_active_pct": 60.9,
+        "to_dormant_pct": 39.1
+       },
+       {
+        "from_state": "Dormant",
+        "sample": 139,
+        "to_new_pct": 0.0,
+        "to_active_pct": 5.8,
+        "to_dormant_pct": 94.2
+       }
+      ],
+      "steady_state_active_pct": 12.8,
+      "steady_state_dormant_pct": 87.2,
+      "expected_active_days_14d": 2.84,
+      "expected_active_streak_days": 1.53,
+      "retention_half_life_days": 1.4,
+      "survival_curve": [
+       {
+        "day": 0,
+        "eligible": 30,
+        "survived": 30,
+        "pct": 100.0
+       },
+       {
+        "day": 1,
+        "eligible": 29,
+        "survived": 8,
+        "pct": 27.6
+       },
+       {
+        "day": 2,
+        "eligible": 27,
+        "survived": 5,
+        "pct": 18.5
+       },
+       {
+        "day": 3,
+        "eligible": 24,
+        "survived": 5,
+        "pct": 20.8
+       },
+       {
+        "day": 4,
+        "eligible": 22,
+        "survived": 5,
+        "pct": 22.7
+       },
+       {
+        "day": 5,
+        "eligible": 19,
+        "survived": 5,
+        "pct": 26.3
+       },
+       {
+        "day": 6,
+        "eligible": 18,
+        "survived": 5,
+        "pct": 27.8
+       },
+       {
+        "day": 7,
+        "eligible": 17,
+        "survived": 5,
+        "pct": 29.4
+       }
+      ]
+     },
+     "kaplan_meier_survival": {
+      "overall": [
+       {
+        "day": 0,
+        "at_risk": 30,
+        "events": 0,
+        "survival_pct": 100.0,
+        "ci_low": 100.0,
+        "ci_high": 100.0
+       },
+       {
+        "day": 1,
+        "at_risk": 30,
+        "events": 20,
+        "survival_pct": 33.3,
+        "ci_low": 16.5,
+        "ci_high": 50.2
+       },
+       {
+        "day": 2,
+        "at_risk": 9,
+        "events": 2,
+        "survival_pct": 25.9,
+        "ci_low": 10.0,
+        "ci_high": 41.9
+       },
+       {
+        "day": 3,
+        "at_risk": 5,
+        "events": 0,
+        "survival_pct": 25.9,
+        "ci_low": 10.0,
+        "ci_high": 41.9
+       },
+       {
+        "day": 4,
+        "at_risk": 5,
+        "events": 0,
+        "survival_pct": 25.9,
+        "ci_low": 10.0,
+        "ci_high": 41.9
+       },
+       {
+        "day": 5,
+        "at_risk": 5,
+        "events": 0,
+        "survival_pct": 25.9,
+        "ci_low": 10.0,
+        "ci_high": 41.9
+       },
+       {
+        "day": 6,
+        "at_risk": 5,
+        "events": 0,
+        "survival_pct": 25.9,
+        "ci_low": 10.0,
+        "ci_high": 41.9
+       },
+       {
+        "day": 7,
+        "at_risk": 5,
+        "events": 0,
+        "survival_pct": 25.9,
+        "ci_low": 10.0,
+        "ci_high": 41.9
+       },
+       {
+        "day": 8,
+        "at_risk": 5,
+        "events": 0,
+        "survival_pct": 25.9,
+        "ci_low": 10.0,
+        "ci_high": 41.9
+       },
+       {
+        "day": 9,
+        "at_risk": 4,
+        "events": 0,
+        "survival_pct": 25.9,
+        "ci_low": 10.0,
+        "ci_high": 41.9
+       },
+       {
+        "day": 10,
+        "at_risk": 3,
+        "events": 1,
+        "survival_pct": 17.3,
+        "ci_low": 0.0,
+        "ci_high": 34.7
+       },
+       {
+        "day": 11,
+        "at_risk": 1,
+        "events": 0,
+        "survival_pct": 17.3,
+        "ci_low": 0.0,
+        "ci_high": 34.7
+       },
+       {
+        "day": 12,
+        "at_risk": 1,
+        "events": 0,
+        "survival_pct": 17.3,
+        "ci_low": 0.0,
+        "ci_high": 34.7
+       }
+      ],
+      "member": [
+       {
+        "day": 0,
+        "at_risk": 4,
+        "events": 0,
+        "survival_pct": 100.0,
+        "ci_low": 100.0,
+        "ci_high": 100.0
+       },
+       {
+        "day": 1,
+        "at_risk": 4,
+        "events": 0,
+        "survival_pct": 100.0,
+        "ci_low": 100.0,
+        "ci_high": 100.0
+       },
+       {
+        "day": 2,
+        "at_risk": 4,
+        "events": 1,
+        "survival_pct": 75.0,
+        "ci_low": 32.6,
+        "ci_high": 100.0
+       },
+       {
+        "day": 3,
+        "at_risk": 3,
+        "events": 0,
+        "survival_pct": 75.0,
+        "ci_low": 32.6,
+        "ci_high": 100.0
+       },
+       {
+        "day": 4,
+        "at_risk": 3,
+        "events": 0,
+        "survival_pct": 75.0,
+        "ci_low": 32.6,
+        "ci_high": 100.0
+       },
+       {
+        "day": 5,
+        "at_risk": 3,
+        "events": 0,
+        "survival_pct": 75.0,
+        "ci_low": 32.6,
+        "ci_high": 100.0
+       },
+       {
+        "day": 6,
+        "at_risk": 3,
+        "events": 0,
+        "survival_pct": 75.0,
+        "ci_low": 32.6,
+        "ci_high": 100.0
+       },
+       {
+        "day": 7,
+        "at_risk": 3,
+        "events": 0,
+        "survival_pct": 75.0,
+        "ci_low": 32.6,
+        "ci_high": 100.0
+       },
+       {
+        "day": 8,
+        "at_risk": 3,
+        "events": 0,
+        "survival_pct": 75.0,
+        "ci_low": 32.6,
+        "ci_high": 100.0
+       },
+       {
+        "day": 9,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 75.0,
+        "ci_low": 32.6,
+        "ci_high": 100.0
+       },
+       {
+        "day": 10,
+        "at_risk": 2,
+        "events": 1,
+        "survival_pct": 37.5,
+        "ci_low": 0.0,
+        "ci_high": 93.6
+       },
+       {
+        "day": 11,
+        "at_risk": 1,
+        "events": 0,
+        "survival_pct": 37.5,
+        "ci_low": 0.0,
+        "ci_high": 93.6
+       },
+       {
+        "day": 12,
+        "at_risk": 1,
+        "events": 0,
+        "survival_pct": 37.5,
+        "ci_low": 0.0,
+        "ci_high": 93.6
+       }
+      ],
+      "guest": [
+       {
+        "day": 0,
+        "at_risk": 26,
+        "events": 0,
+        "survival_pct": 100.0,
+        "ci_low": 100.0,
+        "ci_high": 100.0
+       },
+       {
+        "day": 1,
+        "at_risk": 26,
+        "events": 20,
+        "survival_pct": 23.1,
+        "ci_low": 6.9,
+        "ci_high": 39.3
+       },
+       {
+        "day": 2,
+        "at_risk": 5,
+        "events": 1,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 3,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 4,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 5,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 6,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 7,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 8,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 9,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 10,
+        "at_risk": 1,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       }
+      ]
+     },
+     "btyd_alive": {
+      "total_clients": 30,
+      "expected_alive_clients": 14.8,
+      "expected_7d_repeat_visits": 20.1,
+      "member_avg_p_alive_pct": 64.7,
+      "guest_avg_p_alive_pct": 46.8,
+      "segments": {
+       "new_today": 1,
+       "active_core": 4,
+       "slipping": 23,
+       "dormant": 2
+      },
+      "params": {
+       "r_shape": 0.35,
+       "alpha_scale": 2.502,
+       "a_bg": 1.0,
+       "b_bg": 1.558
+      }
+     },
+     "bayesian_wtp": {
+      "prior": "Beta(1, 3) (25% baseline)",
+      "engaged": {
+       "n": 4,
+       "willing": 2,
+       "empirical_pct": 50.0,
+       "wilson_ci_95": [
+        15.0,
+        85.0
+       ],
+       "bayes_posterior_pct": 37.5,
+       "bayes_sd_pct": 16.1
+      },
+      "casual": {
+       "n": 0,
+       "willing": 0,
+       "empirical_pct": 0.0,
+       "wilson_ci_95": [
+        0.0,
+        0.0
+       ],
+       "bayes_posterior_pct": 25.0,
+       "bayes_sd_pct": 19.4
+      },
+      "all_members": {
+       "n": 4,
+       "willing": 2,
+       "empirical_pct": 50.0,
+       "wilson_ci_95": [
+        15.0,
+        85.0
+       ],
+       "bayes_posterior_pct": 37.5,
+       "bayes_sd_pct": 16.1
+      },
+      "guests": {
+       "n": 2,
+       "willing": 1,
+       "empirical_pct": 50.0,
+       "wilson_ci_95": [
+        9.5,
+        90.5
+       ],
+       "bayes_posterior_pct": 33.3,
+       "bayes_sd_pct": 17.8
+      },
+      "engaged_vs_casual_test": {
+       "diff_pct": 0.0,
+       "z_stat": 0.0,
+       "p_value": 1.0,
+       "significant_95": false
+      },
+      "willing_vs_not_willing_engaged_rate": {
+       "willing_engaged_pct": 100.0,
+       "not_willing_engaged_pct": 100.0,
+       "diff_pct": 0.0,
+       "z_stat": 0.0,
+       "p_value": 1.0,
+       "significant_95": false
+      },
+      "spearman_engagement_vs_wtp": {
+       "n": 4,
+       "rho": 0.0,
+       "p_value": 1.0
+      }
+     },
+     "member_vs_guest_retention": {
+      "member": {
+       "n": 4,
+       "returning": 4,
+       "rate_pct": 100.0,
+       "ci_95": [
+        51.0,
+        100.0
+       ]
+      },
+      "guest": {
+       "n": 26,
+       "returning": 4,
+       "rate_pct": 15.4,
+       "ci_95": [
+        6.2,
+        33.5
+       ]
+      },
+      "relative_risk": 6.5,
+      "rr_ci_95": [
+       2.64,
+       16.01
+      ],
+      "p_value": 0.0004,
+      "significant_95": true
+     },
+     "usage_distribution": {
+      "total_users": 6,
+      "users_with_saved_games": 2,
+      "mean_games_per_user": 0.67,
+      "variance_games": 1.07,
+      "dispersion_index": 1.6,
+      "process_regime": "Overdispersed (Negative Binomial / Power-Law)",
+      "gini_coefficient": 0.667,
+      "top_10pct_share_pct": 50.0,
+      "top_20pct_share_pct": 100.0
+     },
+     "load_forecast": {
+      "dau_next_day": {
+       "observed_days": 7,
+       "expected_next_day": 5.0,
+       "ci_low": 0,
+       "ci_high": 10
+      },
+      "predicts_next_day": {
+       "observed_days": 7,
+       "expected_next_day": 3.3,
+       "ci_low": 0,
+       "ci_high": 8
+      }
+     },
+     "ai_trust": {
+      "total_logged_picks": 60,
+      "top1_count": 34,
+      "top2_5_count": 12,
+      "top6_10_count": 8,
+      "offmeta_count": 6,
+      "top1_pct": 56.7,
+      "top5_pct": 76.7,
+      "top5_wilson_ci_95": [
+       64.6,
+       85.6
+      ],
+      "top5_bayes_posterior_pct": 75.8,
+      "top10_pct": 90.0,
+      "random_top5_baseline_pct": 3.85,
+      "binomial_z_vs_random": 29.33,
+      "p_value": 0.0
+     },
+     "latency": {
+      "total_requests": 33,
+      "mean_ms": 125.3,
+      "p50_ms": 45.8,
+      "p95_ms": 1087.5,
+      "buckets": {
+       "lt_25ms": 14,
+       "ms_25_100": 9,
+       "ms_100_500": 6,
+       "gt_500ms": 4
+      }
+     },
+     "guest_vs_member_predicts": {
+      "member": 13,
+      "guest": 20,
+      "total": 33,
+      "member_share_pct": 39.4,
+      "guest_share_pct": 60.6
+     },
+     "feature_usage": {
+      "draft_started": 0,
+      "draft_completed_18": 0,
+      "practice_started": 0,
+      "practice_completed_18": 0,
+      "devices": {
+       "mobile": 42,
+       "desktop": 0
+      },
+      "tabs": {
+       "practice": 0,
+       "analytics": 0,
+       "plans": 4,
+       "profile": 0
+      },
+      "funnel": {
+       "auth_skip_guest": 0
+      },
+      "leagues": {
+       "GLOBAL": 0,
+       "RPL": 8,
+       "GCS": 0,
+       "AOG": 0,
+       "INTL": 0
+      },
+      "practice_modes": {
+       "bo1": 0,
+       "bo3": 4,
+       "bo5": 0,
+       "bo7": 0
+      },
+      "tools": {
+       "timer_start": 0,
+       "pick_lane": 0,
+       "replace_hero": 0,
+       "practice_hints_off": 0,
+       "scouting_pdf": 0,
+       "hero_pools": 0,
+       "global_ban": 0,
+       "practice_history": 0,
+       "practice_review": 0
+      }
+     },
+     "behavioral_signals": [
+      {
+       "key": "draft_games",
+       "label": "Saved Draft Games (>= 1)",
+       "rho": 0.577,
+       "p_value": 0.5102,
+       "high_n": 1,
+       "high_wtp_pct": 100.0,
+       "low_n": 3,
+       "low_wtp_pct": 33.3,
+       "lift": 3.0
+      },
+      {
+       "key": "practice_games",
+       "label": "Practice vs AI (>= 1)",
+       "rho": -0.577,
+       "p_value": 0.5102,
+       "high_n": 1,
+       "high_wtp_pct": 0.0,
+       "low_n": 3,
+       "low_wtp_pct": 66.7,
+       "lift": 0.0
+      },
+      {
+       "key": "predict_calls",
+       "label": "AI Predict Calls (>= 5)",
+       "rho": 0.236,
+       "p_value": 0.8102,
+       "high_n": 2,
+       "high_wtp_pct": 50.0,
+       "low_n": 2,
+       "low_wtp_pct": 50.0,
+       "lift": 1.0
+      },
+      {
+       "key": "active_days",
+       "label": "Active Days (>= 2d)",
+       "rho": 0.0,
+       "p_value": 1.0,
+       "high_n": 4,
+       "high_wtp_pct": 50.0,
+       "low_n": 0,
+       "low_wtp_pct": 0.0,
+       "lift": 0.0
+      },
+      {
+       "key": "oauth_linked",
+       "label": "OAuth Linked (Google/Discord)",
+       "rho": 0.0,
+       "p_value": 1.0,
+       "high_n": 0,
+       "high_wtp_pct": 0.0,
+       "low_n": 4,
+       "low_wtp_pct": 50.0,
+       "lift": 0.0
+      },
+      {
+       "key": "tenure_days",
+       "label": "Account Age (>= 1d)",
+       "rho": 0.0,
+       "p_value": 1.0,
+       "high_n": 4,
+       "high_wtp_pct": 50.0,
+       "low_n": 0,
+       "low_wtp_pct": 0.0,
+       "lift": 0.0
+      }
+     ],
+     "experiment_guardrails": {
+      "member_vs_guest_retention": {
+       "achieved_power_pct": 100.0,
+       "required_n_per_arm_mde10": 280,
+       "min_arm_n": 4,
+       "p_value": 0.0004,
+       "status": "reliable_significant"
+      },
+      "wtp_engaged_vs_casual": {
+       "achieved_power_pct": 0.0,
+       "required_n_per_arm_mde10": 384,
+       "min_arm_n": 0,
+       "status": "underpowered_do_not_peek"
+      },
+      "latency_sla": {
+       "target_p95_ms": 500.0,
+       "observed_p95_ms": 1087.5,
+       "status": "warn"
+      }
+     },
+     "user_btyd_scores": {
+      "2": {
+       "p_alive_pct": 90.5,
+       "btyd_tier": "Core",
+       "behavior_score": 80
+      },
+      "3": {
+       "p_alive_pct": 69.4,
+       "btyd_tier": "At-Risk",
+       "behavior_score": 62
+      },
+      "4": {
+       "p_alive_pct": 20.1,
+       "btyd_tier": "Dormant",
+       "behavior_score": 22
+      },
+      "5": {
+       "p_alive_pct": 45.9,
+       "btyd_tier": "At-Risk",
+       "behavior_score": 39
+      },
+      "6": {
+       "p_alive_pct": 33.8,
+       "btyd_tier": "At-Risk",
+       "behavior_score": 0
+      },
+      "7": {
+       "p_alive_pct": 100.0,
+       "btyd_tier": "New",
+       "behavior_score": 5
+      }
+     },
+     "generated_at_th": "2025-12-17 12:46:40"
+    },
+    {
+     "markov_retention": {
+      "transitions": {
+       "new_to_active_pct": 23.3,
+       "new_sample": 30,
+       "retained_to_active_pct": 57.7,
+       "retained_sample": 26,
+       "dormant_to_resurrect_pct": 6.2,
+       "dormant_sample": 146
+      },
+      "matrix_3x3": [
+       {
+        "from_state": "New (D0)",
+        "sample": 30,
+        "to_new_pct": 0.0,
+        "to_active_pct": 23.3,
+        "to_dormant_pct": 76.7
+       },
+       {
+        "from_state": "Active (D1+)",
+        "sample": 26,
+        "to_new_pct": 0.0,
+        "to_active_pct": 57.7,
+        "to_dormant_pct": 42.3
+       },
+       {
+        "from_state": "Dormant",
+        "sample": 146,
+        "to_new_pct": 0.0,
+        "to_active_pct": 6.2,
+        "to_dormant_pct": 93.8
+       }
+      ],
+      "steady_state_active_pct": 12.7,
+      "steady_state_dormant_pct": 87.3,
+      "expected_active_days_14d": 2.87,
+      "expected_active_streak_days": 1.55,
+      "retention_half_life_days": 1.26,
+      "survival_curve": [
+       {
+        "day": 0,
+        "eligible": 31,
+        "survived": 31,
+        "pct": 100.0
+       },
+       {
+        "day": 1,
+        "eligible": 30,
+        "survived": 9,
+        "pct": 30.0
+       },
+       {
+        "day": 2,
+        "eligible": 28,
+        "survived": 6,
+        "pct": 21.4
+       },
+       {
+        "day": 3,
+        "eligible": 25,
+        "survived": 6,
+        "pct": 24.0
+       },
+       {
+        "day": 4,
+        "eligible": 23,
+        "survived": 6,
+        "pct": 26.1
+       },
+       {
+        "day": 5,
+        "eligible": 20,
+        "survived": 6,
+        "pct": 30.0
+       },
+       {
+        "day": 6,
+        "eligible": 19,
+        "survived": 5,
+        "pct": 26.3
+       },
+       {
+        "day": 7,
+        "eligible": 18,
+        "survived": 5,
+        "pct": 27.8
+       }
+      ]
+     },
+     "kaplan_meier_survival": {
+      "overall": [
+       {
+        "day": 0,
+        "at_risk": 31,
+        "events": 0,
+        "survival_pct": 100.0,
+        "ci_low": 100.0,
+        "ci_high": 100.0
+       },
+       {
+        "day": 1,
+        "at_risk": 31,
+        "events": 20,
+        "survival_pct": 35.5,
+        "ci_low": 18.6,
+        "ci_high": 52.3
+       },
+       {
+        "day": 2,
+        "at_risk": 10,
+        "events": 2,
+        "survival_pct": 28.4,
+        "ci_low": 12.3,
+        "ci_high": 44.5
+       },
+       {
+        "day": 3,
+        "at_risk": 6,
+        "events": 0,
+        "survival_pct": 28.4,
+        "ci_low": 12.3,
+        "ci_high": 44.5
+       },
+       {
+        "day": 4,
+        "at_risk": 6,
+        "events": 0,
+        "survival_pct": 28.4,
+        "ci_low": 12.3,
+        "ci_high": 44.5
+       },
+       {
+        "day": 5,
+        "at_risk": 6,
+        "events": 0,
+        "survival_pct": 28.4,
+        "ci_low": 12.3,
+        "ci_high": 44.5
+       },
+       {
+        "day": 6,
+        "at_risk": 6,
+        "events": 1,
+        "survival_pct": 23.7,
+        "ci_low": 7.8,
+        "ci_high": 39.5
+       },
+       {
+        "day": 7,
+        "at_risk": 5,
+        "events": 0,
+        "survival_pct": 23.7,
+        "ci_low": 7.8,
+        "ci_high": 39.5
+       },
+       {
+        "day": 8,
+        "at_risk": 5,
+        "events": 0,
+        "survival_pct": 23.7,
+        "ci_low": 7.8,
+        "ci_high": 39.5
+       },
+       {
+        "day": 9,
+        "at_risk": 4,
+        "events": 0,
+        "survival_pct": 23.7,
+        "ci_low": 7.8,
+        "ci_high": 39.5
+       },
+       {
+        "day": 10,
+        "at_risk": 3,
+        "events": 1,
+        "survival_pct": 15.8,
+        "ci_low": 0.0,
+        "ci_high": 32.2
+       },
+       {
+        "day": 11,
+        "at_risk": 1,
+        "events": 0,
+        "survival_pct": 15.8,
+        "ci_low": 0.0,
+        "ci_high": 32.2
+       },
+       {
+        "day": 12,
+        "at_risk": 1,
+        "events": 0,
+        "survival_pct": 15.8,
+        "ci_low": 0.0,
+        "ci_high": 32.2
+       }
+      ],
+      "member": [
+       {
+        "day": 0,
+        "at_risk": 5,
+        "events": 0,
+        "survival_pct": 100.0,
+        "ci_low": 100.0,
+        "ci_high": 100.0
+       },
+       {
+        "day": 1,
+        "at_risk": 5,
+        "events": 0,
+        "survival_pct": 100.0,
+        "ci_low": 100.0,
+        "ci_high": 100.0
+       },
+       {
+        "day": 2,
+        "at_risk": 5,
+        "events": 1,
+        "survival_pct": 80.0,
+        "ci_low": 44.9,
+        "ci_high": 100.0
+       },
+       {
+        "day": 3,
+        "at_risk": 4,
+        "events": 0,
+        "survival_pct": 80.0,
+        "ci_low": 44.9,
+        "ci_high": 100.0
+       },
+       {
+        "day": 4,
+        "at_risk": 4,
+        "events": 0,
+        "survival_pct": 80.0,
+        "ci_low": 44.9,
+        "ci_high": 100.0
+       },
+       {
+        "day": 5,
+        "at_risk": 4,
+        "events": 0,
+        "survival_pct": 80.0,
+        "ci_low": 44.9,
+        "ci_high": 100.0
+       },
+       {
+        "day": 6,
+        "at_risk": 4,
+        "events": 1,
+        "survival_pct": 60.0,
+        "ci_low": 17.1,
+        "ci_high": 100.0
+       },
+       {
+        "day": 7,
+        "at_risk": 3,
+        "events": 0,
+        "survival_pct": 60.0,
+        "ci_low": 17.1,
+        "ci_high": 100.0
+       },
+       {
+        "day": 8,
+        "at_risk": 3,
+        "events": 0,
+        "survival_pct": 60.0,
+        "ci_low": 17.1,
+        "ci_high": 100.0
+       },
+       {
+        "day": 9,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 60.0,
+        "ci_low": 17.1,
+        "ci_high": 100.0
+       },
+       {
+        "day": 10,
+        "at_risk": 2,
+        "events": 1,
+        "survival_pct": 30.0,
+        "ci_low": 0.0,
+        "ci_high": 76.8
+       },
+       {
+        "day": 11,
+        "at_risk": 1,
+        "events": 0,
+        "survival_pct": 30.0,
+        "ci_low": 0.0,
+        "ci_high": 76.8
+       },
+       {
+        "day": 12,
+        "at_risk": 1,
+        "events": 0,
+        "survival_pct": 30.0,
+        "ci_low": 0.0,
+        "ci_high": 76.8
+       }
+      ],
+      "guest": [
+       {
+        "day": 0,
+        "at_risk": 26,
+        "events": 0,
+        "survival_pct": 100.0,
+        "ci_low": 100.0,
+        "ci_high": 100.0
+       },
+       {
+        "day": 1,
+        "at_risk": 26,
+        "events": 20,
+        "survival_pct": 23.1,
+        "ci_low": 6.9,
+        "ci_high": 39.3
+       },
+       {
+        "day": 2,
+        "at_risk": 5,
+        "events": 1,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 3,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 4,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 5,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 6,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 7,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 8,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 9,
+        "at_risk": 2,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       },
+       {
+        "day": 10,
+        "at_risk": 1,
+        "events": 0,
+        "survival_pct": 18.5,
+        "ci_low": 3.2,
+        "ci_high": 33.7
+       }
+      ]
+     },
+     "btyd_alive": {
+      "total_clients": 31,
+      "expected_alive_clients": 14.4,
+      "expected_7d_repeat_visits": 20.5,
+      "member_avg_p_alive_pct": 57.0,
+      "guest_avg_p_alive_pct": 44.6,
+      "segments": {
+       "new_today": 1,
+       "active_core": 4,
+       "slipping": 24,
+       "dormant": 2
+      },
+      "params": {
+       "r_shape": 0.35,
+       "alpha_scale": 2.425,
+       "a_bg": 1.0,
+       "b_bg": 1.364
+      }
+     },
+     "bayesian_wtp": {
+      "prior": "Beta(1, 3) (25% baseline)",
+      "engaged": {
+       "n": 5,
+       "willing": 3,
+       "empirical_pct": 60.0,
+       "wilson_ci_95": [
+        23.1,
+        88.2
+       ],
+       "bayes_posterior_pct": 44.4,
+       "bayes_sd_pct": 15.7
+      },
+      "casual": {
+       "n": 0,
+       "willing": 0,
+       "empirical_pct": 0.0,
+       "wilson_ci_95": [
+        0.0,
+        0.0
+       ],
+       "bayes_posterior_pct": 25.0,
+       "bayes_sd_pct": 19.4
+      },
+      "all_members": {
+       "n": 5,
+       "willing": 3,
+       "empirical_pct": 60.0,
+       "wilson_ci_95": [
+        23.1,
+        88.2
+       ],
+       "bayes_posterior_pct": 44.4,
+       "bayes_sd_pct": 15.7
+      },
+      "guests": {
+       "n": 2,
+       "willing": 1,
+       "empirical_pct": 50.0,
+       "wilson_ci_95": [
+        9.5,
+        90.5
+       ],
+       "bayes_posterior_pct": 33.3,
+       "bayes_sd_pct": 17.8
+      },
+      "engaged_vs_casual_test": {
+       "diff_pct": 0.0,
+       "z_stat": 0.0,
+       "p_value": 1.0,
+       "significant_95": false
+      },
+      "willing_vs_not_willing_engaged_rate": {
+       "willing_engaged_pct": 100.0,
+       "not_willing_engaged_pct": 100.0,
+       "diff_pct": 0.0,
+       "z_stat": 0.0,
+       "p_value": 1.0,
+       "significant_95": false
+      },
+      "spearman_engagement_vs_wtp": {
+       "n": 5,
+       "rho": -0.289,
+       "p_value": 0.6743
+      }
+     },
+     "member_vs_guest_retention": {
+      "member": {
+       "n": 5,
+       "returning": 5,
+       "rate_pct": 100.0,
+       "ci_95": [
+        56.6,
+        100.0
+       ]
+      },
+      "guest": {
+       "n": 26,
+       "returning": 4,
+       "rate_pct": 15.4,
+       "ci_95": [
+        6.2,
+        33.5
+       ]
+      },
+      "relative_risk": 6.5,
+      "rr_ci_95": [
+       2.64,
+       16.01
+      ],
+      "p_value": 0.0001,
+      "significant_95": true
+     },
+     "usage_distribution": {
+      "total_users": 7,
+      "users_with_saved_games": 2,
+      "mean_games_per_user": 0.57,
+      "variance_games": 0.95,
+      "dispersion_index": 1.67,
+      "process_regime": "Overdispersed (Negative Binomial / Power-Law)",
+      "gini_coefficient": 0.714,
+      "top_10pct_share_pct": 50.0,
+      "top_20pct_share_pct": 100.0
+     },
+     "load_forecast": {
+      "dau_next_day": {
+       "observed_days": 7,
+       "expected_next_day": 5.1,
+       "ci_low": 0,
+       "ci_high": 10
+      },
+      "predicts_next_day": {
+       "observed_days": 7,
+       "expected_next_day": 3.3,
+       "ci_low": 0,
+       "ci_high": 8
+      }
+     },
+     "ai_trust": {
+      "total_logged_picks": 60,
+      "top1_count": 34,
+      "top2_5_count": 12,
+      "top6_10_count": 8,
+      "offmeta_count": 6,
+      "top1_pct": 56.7,
+      "top5_pct": 76.7,
+      "top5_wilson_ci_95": [
+       64.6,
+       85.6
+      ],
+      "top5_bayes_posterior_pct": 75.8,
+      "top10_pct": 90.0,
+      "random_top5_baseline_pct": 3.85,
+      "binomial_z_vs_random": 29.33,
+      "p_value": 0.0
+     },
+     "latency": {
+      "total_requests": 33,
+      "mean_ms": 125.3,
+      "p50_ms": 45.8,
+      "p95_ms": 1087.5,
+      "buckets": {
+       "lt_25ms": 14,
+       "ms_25_100": 9,
+       "ms_100_500": 6,
+       "gt_500ms": 4
+      }
+     },
+     "guest_vs_member_predicts": {
+      "member": 13,
+      "guest": 20,
+      "total": 33,
+      "member_share_pct": 39.4,
+      "guest_share_pct": 60.6
+     },
+     "feature_usage": {
+      "draft_started": 0,
+      "draft_completed_18": 0,
+      "practice_started": 0,
+      "practice_completed_18": 0,
+      "devices": {
+       "mobile": 42,
+       "desktop": 0
+      },
+      "tabs": {
+       "practice": 0,
+       "analytics": 0,
+       "plans": 4,
+       "profile": 0
+      },
+      "funnel": {
+       "auth_skip_guest": 0
+      },
+      "leagues": {
+       "GLOBAL": 0,
+       "RPL": 8,
+       "GCS": 0,
+       "AOG": 0,
+       "INTL": 0
+      },
+      "practice_modes": {
+       "bo1": 0,
+       "bo3": 4,
+       "bo5": 0,
+       "bo7": 0
+      },
+      "tools": {
+       "timer_start": 0,
+       "pick_lane": 0,
+       "replace_hero": 0,
+       "practice_hints_off": 0,
+       "scouting_pdf": 0,
+       "hero_pools": 0,
+       "global_ban": 0,
+       "practice_history": 0,
+       "practice_review": 0
+      }
+     },
+     "behavioral_signals": [
+      {
+       "key": "practice_games",
+       "label": "Practice vs AI (>= 1)",
+       "rho": -0.612,
+       "p_value": 0.3135,
+       "high_n": 1,
+       "high_wtp_pct": 0.0,
+       "low_n": 4,
+       "low_wtp_pct": 75.0,
+       "lift": 0.0
+      },
+      {
+       "key": "draft_games",
+       "label": "Saved Draft Games (>= 1)",
+       "rho": 0.408,
+       "p_value": 0.5398,
+       "high_n": 1,
+       "high_wtp_pct": 100.0,
+       "low_n": 4,
+       "low_wtp_pct": 50.0,
+       "lift": 2.0
+      },
+      {
+       "key": "active_days",
+       "label": "Active Days (>= 2d)",
+       "rho": 0.0,
+       "p_value": 1.0,
+       "high_n": 5,
+       "high_wtp_pct": 60.0,
+       "low_n": 0,
+       "low_wtp_pct": 0.0,
+       "lift": 0.0
+      },
+      {
+       "key": "predict_calls",
+       "label": "AI Predict Calls (>= 5)",
+       "rho": 0.0,
+       "p_value": 1.0,
+       "high_n": 2,
+       "high_wtp_pct": 50.0,
+       "low_n": 3,
+       "low_wtp_pct": 66.7,
+       "lift": 0.75
+      },
+      {
+       "key": "oauth_linked",
+       "label": "OAuth Linked (Google/Discord)",
+       "rho": 0.0,
+       "p_value": 1.0,
+       "high_n": 0,
+       "high_wtp_pct": 0.0,
+       "low_n": 5,
+       "low_wtp_pct": 60.0,
+       "lift": 0.0
+      },
+      {
+       "key": "tenure_days",
+       "label": "Account Age (>= 1d)",
+       "rho": 0.0,
+       "p_value": 1.0,
+       "high_n": 5,
+       "high_wtp_pct": 60.0,
+       "low_n": 0,
+       "low_wtp_pct": 0.0,
+       "lift": 0.0
+      }
+     ],
+     "experiment_guardrails": {
+      "member_vs_guest_retention": {
+       "achieved_power_pct": 100.0,
+       "required_n_per_arm_mde10": 280,
+       "min_arm_n": 5,
+       "p_value": 0.0001,
+       "status": "reliable_significant"
+      },
+      "wtp_engaged_vs_casual": {
+       "achieved_power_pct": 0.0,
+       "required_n_per_arm_mde10": 384,
+       "min_arm_n": 0,
+       "status": "underpowered_do_not_peek"
+      },
+      "latency_sla": {
+       "target_p95_ms": 500.0,
+       "observed_p95_ms": 1087.5,
+       "status": "warn"
+      }
+     },
+     "user_btyd_scores": {
+      "1": {
+       "p_alive_pct": 31.6,
+       "btyd_tier": "At-Risk",
+       "behavior_score": 32
+      },
+      "2": {
+       "p_alive_pct": 90.4,
+       "btyd_tier": "Core",
+       "behavior_score": 80
+      },
+      "3": {
+       "p_alive_pct": 68.4,
+       "btyd_tier": "At-Risk",
+       "behavior_score": 62
+      },
+      "4": {
+       "p_alive_pct": 17.7,
+       "btyd_tier": "Dormant",
+       "behavior_score": 22
+      },
+      "5": {
+       "p_alive_pct": 44.7,
+       "btyd_tier": "At-Risk",
+       "behavior_score": 39
+      },
+      "6": {
+       "p_alive_pct": 31.7,
+       "btyd_tier": "At-Risk",
+       "behavior_score": 0
+      },
+      "7": {
+       "p_alive_pct": 100.0,
+       "btyd_tier": "New",
+       "behavior_score": 5
+      }
+     },
+     "generated_at_th": "2025-12-17 12:46:40"
+    }
+   ],
+   "dump": {
+    "master": [
+     {
+      "type": "index",
+      "name": "idx_auth_sessions_expires",
+      "tbl_name": "auth_sessions",
+      "sql": "CREATE INDEX idx_auth_sessions_expires\n                        ON auth_sessions(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_auth_sessions_user_created",
+      "tbl_name": "auth_sessions",
+      "sql": "CREATE INDEX idx_auth_sessions_user_created\n                        ON auth_sessions(user_id, created_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_created",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE INDEX idx_billing_orders_created ON billing_orders(created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_pending",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE UNIQUE INDEX idx_billing_orders_pending ON billing_orders(user_id) WHERE status = 'pending'"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_user_created",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE INDEX idx_billing_orders_user_created ON billing_orders(user_id, created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_user_status",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE INDEX idx_billing_orders_user_status ON billing_orders(user_id, status)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_passes_expires_at",
+      "tbl_name": "billing_passes",
+      "sql": "CREATE INDEX idx_billing_passes_expires_at ON billing_passes(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_coach_brief_cache_reserved_at",
+      "tbl_name": "coach_brief_cache",
+      "sql": "CREATE INDEX idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_daily_visits_date",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE INDEX idx_daily_visits_date\n                        ON daily_visits(visit_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_daily_visits_first_seen",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE INDEX idx_daily_visits_first_seen\n                        ON daily_visits(first_seen_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_daily_visits_user_date",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE INDEX idx_daily_visits_user_date ON daily_visits(user_id, visit_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_deleted_games_deleted",
+      "tbl_name": "deleted_games",
+      "sql": "CREATE INDEX idx_deleted_games_deleted ON deleted_games(deleted_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_deleted_games_user",
+      "tbl_name": "deleted_games",
+      "sql": "CREATE INDEX idx_deleted_games_user ON deleted_games(user_id, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_hero_pools_owner_sort",
+      "tbl_name": "hero_pools",
+      "sql": "CREATE INDEX idx_hero_pools_owner_sort ON hero_pools(owner_id, scope, tier, updated_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_history_events_created",
+      "tbl_name": "history_events",
+      "sql": "CREATE INDEX idx_history_events_created ON history_events(created_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_history_events_user",
+      "tbl_name": "history_events",
+      "sql": "CREATE INDEX idx_history_events_user ON history_events(user_id, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_dedupe",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE UNIQUE INDEX idx_inbox_dedupe\n                    ON inbox_messages(target_user_id, dedupe_key) WHERE dedupe_key IS NOT NULL\n                    "
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_feedback_reply",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE INDEX idx_inbox_feedback_reply\n                        ON inbox_messages(reply_to_feedback_id, created_at DESC)\n                        WHERE reply_to_feedback_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_reads_message",
+      "tbl_name": "inbox_reads",
+      "sql": "CREATE INDEX idx_inbox_reads_message ON inbox_reads(message_id)"
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_target_created",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE INDEX idx_inbox_target_created\n                        ON inbox_messages(target_user_id, created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_page_visits_daily_date",
+      "tbl_name": "page_visits_daily",
+      "sql": "CREATE INDEX idx_page_visits_daily_date\n                        ON page_visits_daily(visit_date, page)"
+     },
+     {
+      "type": "index",
+      "name": "idx_pricing_survey_client",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE UNIQUE INDEX idx_pricing_survey_client\n                        ON pricing_survey_responses(client_id) WHERE client_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_pricing_survey_updated",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE INDEX idx_pricing_survey_updated ON pricing_survey_responses(updated_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_pricing_survey_user",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE UNIQUE INDEX idx_pricing_survey_user\n                        ON pricing_survey_responses(user_id) WHERE user_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_site_events_daily_key",
+      "tbl_name": "site_events_daily",
+      "sql": "CREATE INDEX idx_site_events_daily_key\n                        ON site_events_daily(metric_key, event_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_history_owner",
+      "tbl_name": "team_history",
+      "sql": "CREATE INDEX idx_team_history_owner ON team_history(owner_id, tier, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_invites_owner_tier_exp",
+      "tbl_name": "team_invites",
+      "sql": "CREATE INDEX idx_team_invites_owner_tier_exp ON team_invites(owner_id, tier, expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_invites_user",
+      "tbl_name": "team_invites",
+      "sql": "CREATE INDEX idx_team_invites_user ON team_invites(user_id)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_members_owner",
+      "tbl_name": "team_memberships",
+      "sql": "CREATE INDEX idx_team_members_owner ON team_memberships(owner_id, tier)"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_feedback_created",
+      "tbl_name": "user_feedback",
+      "sql": "CREATE INDEX idx_user_feedback_created\n                        ON user_feedback(created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_feedback_user",
+      "tbl_name": "user_feedback",
+      "sql": "CREATE INDEX idx_user_feedback_user\n                        ON user_feedback(user_id, created_at DESC) WHERE user_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_oauth_user",
+      "tbl_name": "user_oauth_accounts",
+      "sql": "CREATE INDEX idx_user_oauth_user\n                        ON user_oauth_accounts(user_id, created_at DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_usage_daily_date",
+      "tbl_name": "user_usage_daily",
+      "sql": "CREATE INDEX idx_user_usage_daily_date\n                        ON user_usage_daily(usage_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_users_created_at",
+      "tbl_name": "users",
+      "sql": "CREATE INDEX idx_users_created_at ON users(created_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_users_email",
+      "tbl_name": "users",
+      "sql": "CREATE INDEX idx_users_email ON users(email) WHERE email IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_users_google_sub",
+      "tbl_name": "users",
+      "sql": "CREATE UNIQUE INDEX idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_auth_sessions_1",
+      "tbl_name": "auth_sessions",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_billing_orders_1",
+      "tbl_name": "billing_orders",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_billing_orders_2",
+      "tbl_name": "billing_orders",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_billing_orders_3",
+      "tbl_name": "billing_orders",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_coach_brief_cache_1",
+      "tbl_name": "coach_brief_cache",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_coach_brief_global_daily_1",
+      "tbl_name": "coach_brief_global_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_coach_brief_usage_daily_1",
+      "tbl_name": "coach_brief_usage_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_daily_visits_1",
+      "tbl_name": "daily_visits",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_hero_pools_1",
+      "tbl_name": "hero_pools",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_inbox_reads_1",
+      "tbl_name": "inbox_reads",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_page_visits_daily_1",
+      "tbl_name": "page_visits_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_promo_claims_1",
+      "tbl_name": "promo_claims",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_site_events_daily_1",
+      "tbl_name": "site_events_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_team_history_1",
+      "tbl_name": "team_history",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_team_invites_1",
+      "tbl_name": "team_invites",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_user_oauth_accounts_1",
+      "tbl_name": "user_oauth_accounts",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_user_usage_daily_1",
+      "tbl_name": "user_usage_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_users_1",
+      "tbl_name": "users",
+      "sql": null
+     },
+     {
+      "type": "table",
+      "name": "auth_sessions",
+      "tbl_name": "auth_sessions",
+      "sql": "CREATE TABLE auth_sessions (\n                        token_hash TEXT PRIMARY KEY,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        created_at INTEGER NOT NULL,\n                        expires_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "billing_orders",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+     },
+     {
+      "type": "table",
+      "name": "billing_passes",
+      "tbl_name": "billing_passes",
+      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+     },
+     {
+      "type": "table",
+      "name": "coach_brief_cache",
+      "tbl_name": "coach_brief_cache",
+      "sql": "CREATE TABLE coach_brief_cache (\n                        cache_key TEXT PRIMARY KEY,\n                        brief_json TEXT,\n                        reserved_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "coach_brief_global_daily",
+      "tbl_name": "coach_brief_global_daily",
+      "sql": "CREATE TABLE coach_brief_global_daily (\n                        day_utc TEXT PRIMARY KEY,\n                        calls INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "coach_brief_usage_daily",
+      "tbl_name": "coach_brief_usage_daily",
+      "sql": "CREATE TABLE coach_brief_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        day_utc TEXT NOT NULL,\n                        calls INTEGER NOT NULL,\n                        last_requested_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, day_utc)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "daily_visits",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE TABLE daily_visits (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        first_seen_date TEXT NOT NULL,\n                        created_at INTEGER NOT NULL, predict_count INTEGER NOT NULL DEFAULT 0, device_type TEXT,\n                        PRIMARY KEY (client_id, visit_date)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "deleted_games",
+      "tbl_name": "deleted_games",
+      "sql": "CREATE TABLE deleted_games (\n                id INTEGER PRIMARY KEY,\n                deleted_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                tier TEXT,\n                author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                source_id TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_json TEXT NOT NULL,\n                restored_at INTEGER\n            )"
+     },
+     {
+      "type": "table",
+      "name": "hero_pools",
+      "tbl_name": "hero_pools",
+      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "history_events",
+      "tbl_name": "history_events",
+      "sql": "CREATE TABLE history_events (\n                id INTEGER PRIMARY KEY,\n                created_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                action TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_count INTEGER NOT NULL,\n                games_before INTEGER,\n                games_after INTEGER,\n                games_json TEXT NOT NULL,\n                client_build TEXT,\n                device TEXT\n            )"
+     },
+     {
+      "type": "table",
+      "name": "inbox_messages",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE TABLE inbox_messages (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        target_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,\n                        reply_to_feedback_id INTEGER REFERENCES user_feedback(id) ON DELETE SET NULL,\n                        category TEXT NOT NULL DEFAULT 'update'\n                            CHECK (category IN ('update', 'direct', 'billing', 'promo')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        title_th TEXT,\n                        body_th TEXT,\n                        dedupe_key TEXT,\n                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        created_at TEXT NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "inbox_reads",
+      "tbl_name": "inbox_reads",
+      "sql": "CREATE TABLE inbox_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, message_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "page_visits_daily",
+      "tbl_name": "page_visits_daily",
+      "sql": "CREATE TABLE page_visits_daily (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        page TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        user_key INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (client_id, visit_date, page, user_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "pricing_survey_responses",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "promo_claims",
+      "tbl_name": "promo_claims",
+      "sql": "CREATE TABLE promo_claims (\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                PRIMARY KEY (user_id, promo_key)\n            )"
+     },
+     {
+      "type": "table",
+      "name": "site_events_daily",
+      "tbl_name": "site_events_daily",
+      "sql": "CREATE TABLE site_events_daily (\n                        event_date TEXT NOT NULL,\n                        metric_key TEXT NOT NULL,\n                        count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (event_date, metric_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "sqlite_sequence",
+      "tbl_name": "sqlite_sequence",
+      "sql": "CREATE TABLE sqlite_sequence(name,seq)"
+     },
+     {
+      "type": "table",
+      "name": "team_history",
+      "tbl_name": "team_history",
+      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "team_invites",
+      "tbl_name": "team_invites",
+      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "team_memberships",
+      "tbl_name": "team_memberships",
+      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        CHECK(user_id <> owner_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_combat_builds",
+      "tbl_name": "user_combat_builds",
+      "sql": "CREATE TABLE user_combat_builds (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_draft_states",
+      "tbl_name": "user_draft_states",
+      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_feedback",
+      "tbl_name": "user_feedback",
+      "sql": "CREATE TABLE user_feedback (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        message TEXT NOT NULL,\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        page_context TEXT,\n                        created_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_oauth_accounts",
+      "tbl_name": "user_oauth_accounts",
+      "sql": "CREATE TABLE user_oauth_accounts (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        provider TEXT NOT NULL,\n                        provider_user_id TEXT NOT NULL,\n                        email TEXT,\n                        created_at INTEGER NOT NULL,\n                        UNIQUE(provider, provider_user_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_practice_histories",
+      "tbl_name": "user_practice_histories",
+      "sql": "CREATE TABLE user_practice_histories (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_ranked_pools",
+      "tbl_name": "user_ranked_pools",
+      "sql": "CREATE TABLE user_ranked_pools (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        position TEXT NOT NULL DEFAULT 'DS_Lane',\n                        mode TEXT NOT NULL DEFAULT 'boost',\n                        lanes_json TEXT NOT NULL DEFAULT '{}',\n                        updated_at INTEGER NOT NULL DEFAULT 0\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_tier_lists",
+      "tbl_name": "user_tier_lists",
+      "sql": "CREATE TABLE user_tier_lists (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_usage_daily",
+      "tbl_name": "user_usage_daily",
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "users",
+      "tbl_name": "users",
+      "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0\n                    )"
+     }
+    ],
+    "tables": {
+     "auth_sessions": [],
+     "billing_orders": [],
+     "billing_passes": [],
+     "coach_brief_cache": [],
+     "coach_brief_global_daily": [],
+     "coach_brief_usage_daily": [],
+     "daily_visits": [
+      {
+       "client_id": "c-own",
+       "visit_date": "2025-12-06",
+       "user_id": 1,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765000000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-m1",
+       "visit_date": "2025-12-06",
+       "user_id": 2,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765000000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-m2",
+       "visit_date": "2025-12-06",
+       "user_id": 3,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765000000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g1",
+       "visit_date": "2025-12-06",
+       "user_id": null,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765000000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g2",
+       "visit_date": "2025-12-06",
+       "user_id": null,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765000000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "guest-0-0",
+       "visit_date": "2025-12-06",
+       "user_id": null,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765000000,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "c-own",
+       "visit_date": "2025-12-07",
+       "user_id": 1,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765086400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-m1",
+       "visit_date": "2025-12-07",
+       "user_id": 2,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765086400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-m3",
+       "visit_date": "2025-12-07",
+       "user_id": 4,
+       "first_seen_date": "2025-12-07",
+       "created_at": 1765086400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g1",
+       "visit_date": "2025-12-07",
+       "user_id": null,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765086400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "guest-1-0",
+       "visit_date": "2025-12-07",
+       "user_id": null,
+       "first_seen_date": "2025-12-07",
+       "created_at": 1765086400,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "c-own",
+       "visit_date": "2025-12-08",
+       "user_id": 1,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765172800,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-m1",
+       "visit_date": "2025-12-08",
+       "user_id": 2,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765172800,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-m3",
+       "visit_date": "2025-12-08",
+       "user_id": 4,
+       "first_seen_date": "2025-12-07",
+       "created_at": 1765172800,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g3",
+       "visit_date": "2025-12-08",
+       "user_id": null,
+       "first_seen_date": "2025-12-08",
+       "created_at": 1765172800,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "guest-2-0",
+       "visit_date": "2025-12-08",
+       "user_id": null,
+       "first_seen_date": "2025-12-08",
+       "created_at": 1765172800,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "guest-2-2",
+       "visit_date": "2025-12-08",
+       "user_id": null,
+       "first_seen_date": "2025-12-08",
+       "created_at": 1765172800,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "c-m1",
+       "visit_date": "2025-12-09",
+       "user_id": 2,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765259200,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-m2",
+       "visit_date": "2025-12-09",
+       "user_id": 3,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765259200,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g6",
+       "visit_date": "2025-12-09",
+       "user_id": null,
+       "first_seen_date": "2025-12-09",
+       "created_at": 1765259200,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "guest-3-0",
+       "visit_date": "2025-12-09",
+       "user_id": null,
+       "first_seen_date": "2025-12-09",
+       "created_at": 1765259200,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "guest-3-2",
+       "visit_date": "2025-12-09",
+       "user_id": null,
+       "first_seen_date": "2025-12-09",
+       "created_at": 1765259200,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "c-m1",
+       "visit_date": "2025-12-10",
+       "user_id": 2,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765345600,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-m4",
+       "visit_date": "2025-12-10",
+       "user_id": 5,
+       "first_seen_date": "2025-12-10",
+       "created_at": 1765345600,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g6",
+       "visit_date": "2025-12-10",
+       "user_id": null,
+       "first_seen_date": "2025-12-09",
+       "created_at": 1765345600,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "guest-4-0",
+       "visit_date": "2025-12-10",
+       "user_id": null,
+       "first_seen_date": "2025-12-10",
+       "created_at": 1765345600,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "guest-4-2",
+       "visit_date": "2025-12-10",
+       "user_id": null,
+       "first_seen_date": "2025-12-10",
+       "created_at": 1765345600,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "guest-4-4",
+       "visit_date": "2025-12-10",
+       "user_id": null,
+       "first_seen_date": "2025-12-10",
+       "created_at": 1765345600,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "c-own",
+       "visit_date": "2025-12-11",
+       "user_id": 1,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765432000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-m4",
+       "visit_date": "2025-12-11",
+       "user_id": 5,
+       "first_seen_date": "2025-12-10",
+       "created_at": 1765432000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g3",
+       "visit_date": "2025-12-11",
+       "user_id": null,
+       "first_seen_date": "2025-12-08",
+       "created_at": 1765432000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g6",
+       "visit_date": "2025-12-11",
+       "user_id": null,
+       "first_seen_date": "2025-12-09",
+       "created_at": 1765432000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "guest-5-0",
+       "visit_date": "2025-12-11",
+       "user_id": null,
+       "first_seen_date": "2025-12-11",
+       "created_at": 1765432000,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "c-m1",
+       "visit_date": "2025-12-12",
+       "user_id": 2,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765518400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-m4",
+       "visit_date": "2025-12-12",
+       "user_id": 5,
+       "first_seen_date": "2025-12-10",
+       "created_at": 1765518400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g3",
+       "visit_date": "2025-12-12",
+       "user_id": null,
+       "first_seen_date": "2025-12-08",
+       "created_at": 1765518400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g6",
+       "visit_date": "2025-12-12",
+       "user_id": null,
+       "first_seen_date": "2025-12-09",
+       "created_at": 1765518400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "guest-6-0",
+       "visit_date": "2025-12-12",
+       "user_id": null,
+       "first_seen_date": "2025-12-12",
+       "created_at": 1765518400,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "c-m4",
+       "visit_date": "2025-12-13",
+       "user_id": 5,
+       "first_seen_date": "2025-12-10",
+       "created_at": 1765604800,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g4",
+       "visit_date": "2025-12-13",
+       "user_id": null,
+       "first_seen_date": "2025-12-13",
+       "created_at": 1765604800,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g6",
+       "visit_date": "2025-12-13",
+       "user_id": null,
+       "first_seen_date": "2025-12-09",
+       "created_at": 1765604800,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "guest-7-0",
+       "visit_date": "2025-12-13",
+       "user_id": null,
+       "first_seen_date": "2025-12-13",
+       "created_at": 1765604800,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "guest-7-2",
+       "visit_date": "2025-12-13",
+       "user_id": null,
+       "first_seen_date": "2025-12-13",
+       "created_at": 1765604800,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "c-m1",
+       "visit_date": "2025-12-14",
+       "user_id": 2,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765691200,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g6",
+       "visit_date": "2025-12-14",
+       "user_id": null,
+       "first_seen_date": "2025-12-09",
+       "created_at": 1765691200,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "guest-8-0",
+       "visit_date": "2025-12-14",
+       "user_id": null,
+       "first_seen_date": "2025-12-14",
+       "created_at": 1765691200,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "guest-8-2",
+       "visit_date": "2025-12-14",
+       "user_id": null,
+       "first_seen_date": "2025-12-14",
+       "created_at": 1765691200,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "c-m2",
+       "visit_date": "2025-12-15",
+       "user_id": 3,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765777600,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g6",
+       "visit_date": "2025-12-15",
+       "user_id": null,
+       "first_seen_date": "2025-12-09",
+       "created_at": 1765777600,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "guest-9-0",
+       "visit_date": "2025-12-15",
+       "user_id": null,
+       "first_seen_date": "2025-12-15",
+       "created_at": 1765777600,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "guest-9-2",
+       "visit_date": "2025-12-15",
+       "user_id": null,
+       "first_seen_date": "2025-12-15",
+       "created_at": 1765777600,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "guest-9-4",
+       "visit_date": "2025-12-15",
+       "user_id": null,
+       "first_seen_date": "2025-12-15",
+       "created_at": 1765777600,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "c-m4",
+       "visit_date": "2025-12-16",
+       "user_id": 5,
+       "first_seen_date": "2025-12-10",
+       "created_at": 1765864000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g5",
+       "visit_date": "2025-12-16",
+       "user_id": null,
+       "first_seen_date": "2025-12-16",
+       "created_at": 1765864000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g6",
+       "visit_date": "2025-12-16",
+       "user_id": null,
+       "first_seen_date": "2025-12-09",
+       "created_at": 1765864000,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "guest-10-0",
+       "visit_date": "2025-12-16",
+       "user_id": null,
+       "first_seen_date": "2025-12-16",
+       "created_at": 1765864000,
+       "predict_count": 1,
+       "device_type": null
+      },
+      {
+       "client_id": "c-m1",
+       "visit_date": "2025-12-17",
+       "user_id": 2,
+       "first_seen_date": "2025-12-06",
+       "created_at": 1765950400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-m4",
+       "visit_date": "2025-12-17",
+       "user_id": 5,
+       "first_seen_date": "2025-12-10",
+       "created_at": 1765950400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g3",
+       "visit_date": "2025-12-17",
+       "user_id": null,
+       "first_seen_date": "2025-12-08",
+       "created_at": 1765950400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g5",
+       "visit_date": "2025-12-17",
+       "user_id": null,
+       "first_seen_date": "2025-12-16",
+       "created_at": 1765950400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "c-g6",
+       "visit_date": "2025-12-17",
+       "user_id": null,
+       "first_seen_date": "2025-12-09",
+       "created_at": 1765950400,
+       "predict_count": 0,
+       "device_type": "mobile"
+      },
+      {
+       "client_id": "guest-11-0",
+       "visit_date": "2025-12-17",
+       "user_id": null,
+       "first_seen_date": "2025-12-17",
+       "created_at": 1765950400,
+       "predict_count": 1,
+       "device_type": null
+      }
+     ],
+     "deleted_games": [],
+     "hero_pools": [],
+     "history_events": [
+      {
+       "id": 1,
+       "created_at": 1765950400250,
+       "user_id": 2,
+       "actor_id": 2,
+       "scope": "personal",
+       "action": "added",
+       "cause": "save",
+       "game_count": 2,
+       "games_before": 0,
+       "games_after": 2,
+       "games_json": "[{\"id\": \"g1\", \"label\": \"AAA vs BBB G1\"}, {\"id\": \"g2\", \"label\": \"AAA vs BBB G2\"}]",
+       "client_build": null,
+       "device": null
+      }
+     ],
+     "inbox_messages": [],
+     "inbox_reads": [],
+     "page_visits_daily": [],
+     "pricing_survey_responses": [
+      {
+       "id": 1,
+       "user_id": 2,
+       "client_id": "c-m1",
+       "choice": "willing",
+       "is_guest": 0,
+       "created_at": 1765950400,
+       "updated_at": 1765950400
+      },
+      {
+       "id": 2,
+       "user_id": 3,
+       "client_id": "c-m2",
+       "choice": "not_willing",
+       "is_guest": 0,
+       "created_at": 1765950400,
+       "updated_at": 1765950400
+      },
+      {
+       "id": 3,
+       "user_id": 4,
+       "client_id": "c-m3",
+       "choice": "willing",
+       "is_guest": 0,
+       "created_at": 1765950400,
+       "updated_at": 1765950400
+      },
+      {
+       "id": 4,
+       "user_id": 5,
+       "client_id": "c-m4",
+       "choice": "not_willing",
+       "is_guest": 0,
+       "created_at": 1765950400,
+       "updated_at": 1765950400
+      },
+      {
+       "id": 5,
+       "user_id": 1,
+       "client_id": "c-own",
+       "choice": "willing",
+       "is_guest": 0,
+       "created_at": 1765950400,
+       "updated_at": 1765950400
+      },
+      {
+       "id": 6,
+       "user_id": null,
+       "client_id": "c-g1",
+       "choice": "willing",
+       "is_guest": 1,
+       "created_at": 1765950400,
+       "updated_at": 1765950400
+      },
+      {
+       "id": 7,
+       "user_id": null,
+       "client_id": "c-g3",
+       "choice": "not_willing",
+       "is_guest": 1,
+       "created_at": 1765950400,
+       "updated_at": 1765950400
+      }
+     ],
+     "promo_claims": [],
+     "site_events_daily": [
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "device_mobile",
+       "count": 5
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "ai_adopt_top1",
+       "count": 4
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "ai_adopt_top2_5",
+       "count": 3
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "ai_adopt_top6_10",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "ai_adopt_offmeta",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "tab_plans",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "league_RPL",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "mode_bo3",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "predict_guest",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "predict_lat_count",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 8
+      },
+      {
+       "event_date": "2025-12-06",
+       "metric_key": "lat_lt_25ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-07",
+       "metric_key": "device_mobile",
+       "count": 4
+      },
+      {
+       "event_date": "2025-12-07",
+       "metric_key": "predict_guest",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-07",
+       "metric_key": "predict_lat_count",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-07",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 48
+      },
+      {
+       "event_date": "2025-12-07",
+       "metric_key": "lat_lt_25ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-07",
+       "metric_key": "predict_member",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-07",
+       "metric_key": "lat_25_100ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-08",
+       "metric_key": "device_mobile",
+       "count": 4
+      },
+      {
+       "event_date": "2025-12-08",
+       "metric_key": "predict_guest",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-08",
+       "metric_key": "predict_lat_count",
+       "count": 3
+      },
+      {
+       "event_date": "2025-12-08",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 188
+      },
+      {
+       "event_date": "2025-12-08",
+       "metric_key": "lat_lt_25ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-08",
+       "metric_key": "predict_member",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-08",
+       "metric_key": "lat_25_100ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-08",
+       "metric_key": "lat_100_500ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "device_mobile",
+       "count": 3
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "ai_adopt_top1",
+       "count": 7
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "ai_adopt_top2_5",
+       "count": 3
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "ai_adopt_top6_10",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "ai_adopt_offmeta",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "tab_plans",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "league_RPL",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "mode_bo3",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "predict_guest",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "predict_lat_count",
+       "count": 4
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 888
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "lat_lt_25ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "predict_member",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "lat_25_100ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "lat_100_500ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-09",
+       "metric_key": "lat_gt_500ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-10",
+       "metric_key": "device_mobile",
+       "count": 3
+      },
+      {
+       "event_date": "2025-12-10",
+       "metric_key": "predict_guest",
+       "count": 3
+      },
+      {
+       "event_date": "2025-12-10",
+       "metric_key": "predict_lat_count",
+       "count": 5
+      },
+      {
+       "event_date": "2025-12-10",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 908
+      },
+      {
+       "event_date": "2025-12-10",
+       "metric_key": "lat_lt_25ms",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-10",
+       "metric_key": "predict_member",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-10",
+       "metric_key": "lat_25_100ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-10",
+       "metric_key": "lat_100_500ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-10",
+       "metric_key": "lat_gt_500ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-11",
+       "metric_key": "device_mobile",
+       "count": 4
+      },
+      {
+       "event_date": "2025-12-11",
+       "metric_key": "predict_guest",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-11",
+       "metric_key": "predict_lat_count",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-11",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 8
+      },
+      {
+       "event_date": "2025-12-11",
+       "metric_key": "lat_lt_25ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "device_mobile",
+       "count": 4
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "ai_adopt_top1",
+       "count": 10
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "ai_adopt_top2_5",
+       "count": 3
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "ai_adopt_top6_10",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "ai_adopt_offmeta",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "tab_plans",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "league_RPL",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "mode_bo3",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "predict_guest",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "predict_lat_count",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 48
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "lat_lt_25ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "predict_member",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-12",
+       "metric_key": "lat_25_100ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-13",
+       "metric_key": "device_mobile",
+       "count": 3
+      },
+      {
+       "event_date": "2025-12-13",
+       "metric_key": "predict_guest",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-13",
+       "metric_key": "predict_lat_count",
+       "count": 3
+      },
+      {
+       "event_date": "2025-12-13",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 188
+      },
+      {
+       "event_date": "2025-12-13",
+       "metric_key": "lat_lt_25ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-13",
+       "metric_key": "predict_member",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-13",
+       "metric_key": "lat_25_100ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-13",
+       "metric_key": "lat_100_500ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-14",
+       "metric_key": "device_mobile",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-14",
+       "metric_key": "predict_guest",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-14",
+       "metric_key": "predict_lat_count",
+       "count": 4
+      },
+      {
+       "event_date": "2025-12-14",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 888
+      },
+      {
+       "event_date": "2025-12-14",
+       "metric_key": "lat_lt_25ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-14",
+       "metric_key": "predict_member",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-14",
+       "metric_key": "lat_25_100ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-14",
+       "metric_key": "lat_100_500ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-14",
+       "metric_key": "lat_gt_500ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "device_mobile",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "ai_adopt_top1",
+       "count": 13
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "ai_adopt_top2_5",
+       "count": 3
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "ai_adopt_top6_10",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "ai_adopt_offmeta",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "tab_plans",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "league_RPL",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "mode_bo3",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "predict_guest",
+       "count": 3
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "predict_lat_count",
+       "count": 5
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 908
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "lat_lt_25ms",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "predict_member",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "lat_25_100ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "lat_100_500ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-15",
+       "metric_key": "lat_gt_500ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-16",
+       "metric_key": "device_mobile",
+       "count": 3
+      },
+      {
+       "event_date": "2025-12-16",
+       "metric_key": "predict_guest",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-16",
+       "metric_key": "predict_lat_count",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-16",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 8
+      },
+      {
+       "event_date": "2025-12-16",
+       "metric_key": "lat_lt_25ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-17",
+       "metric_key": "device_mobile",
+       "count": 5
+      },
+      {
+       "event_date": "2025-12-17",
+       "metric_key": "predict_guest",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-17",
+       "metric_key": "predict_lat_count",
+       "count": 2
+      },
+      {
+       "event_date": "2025-12-17",
+       "metric_key": "predict_lat_sum_ms",
+       "count": 48
+      },
+      {
+       "event_date": "2025-12-17",
+       "metric_key": "lat_lt_25ms",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-17",
+       "metric_key": "predict_member",
+       "count": 1
+      },
+      {
+       "event_date": "2025-12-17",
+       "metric_key": "lat_25_100ms",
+       "count": 1
+      }
+     ],
+     "team_history": [],
+     "team_invites": [],
+     "team_memberships": [],
+     "user_combat_builds": [],
+     "user_draft_states": [
+      {
+       "user_id": 2,
+       "payload_json": "{\"stepIndex\": 3, \"bluePicks\": [\"Lu Bu\"], \"seriesGames\": [{\"id\": \"g1\", \"gameNumber\": 1, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"blueWinRate\": 50.0}, {\"id\": \"g2\", \"gameNumber\": 2, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"blueWinRate\": 50.0}], \"updatedAt\": 1765000000000}",
+       "updated_at": 1765000000000
+      }
+     ],
+     "user_feedback": [],
+     "user_oauth_accounts": [
+      {
+       "id": 1,
+       "user_id": 7,
+       "provider": "discord",
+       "provider_user_id": "d-1",
+       "email": "q@q.io",
+       "created_at": 1765950400
+      }
+     ],
+     "user_practice_histories": [],
+     "user_ranked_pools": [],
+     "user_tier_lists": [],
+     "user_usage_daily": [
+      {
+       "user_id": 2,
+       "usage_date": "2025-12-07",
+       "predict_count": 1,
+       "draft_save_count": 0,
+       "last_seen_at": 1765086400,
+       "practice_complete_count": 0,
+       "rank_game_count": 0,
+       "practice_quota_count": 0
+      },
+      {
+       "user_id": 2,
+       "usage_date": "2025-12-08",
+       "predict_count": 13,
+       "draft_save_count": 0,
+       "last_seen_at": 1765172800,
+       "practice_complete_count": 0,
+       "rank_game_count": 0,
+       "practice_quota_count": 0
+      },
+      {
+       "user_id": 3,
+       "usage_date": "2025-12-08",
+       "predict_count": 7,
+       "draft_save_count": 0,
+       "last_seen_at": 1765172800,
+       "practice_complete_count": 1,
+       "rank_game_count": 0,
+       "practice_quota_count": 0
+      },
+      {
+       "user_id": 2,
+       "usage_date": "2025-12-09",
+       "predict_count": 2,
+       "draft_save_count": 0,
+       "last_seen_at": 1765259200,
+       "practice_complete_count": 0,
+       "rank_game_count": 0,
+       "practice_quota_count": 0
+      },
+      {
+       "user_id": 2,
+       "usage_date": "2025-12-10",
+       "predict_count": 2,
+       "draft_save_count": 0,
+       "last_seen_at": 1765345600,
+       "practice_complete_count": 0,
+       "rank_game_count": 0,
+       "practice_quota_count": 0
+      },
+      {
+       "user_id": 2,
+       "usage_date": "2025-12-12",
+       "predict_count": 13,
+       "draft_save_count": 0,
+       "last_seen_at": 1765518400,
+       "practice_complete_count": 0,
+       "rank_game_count": 0,
+       "practice_quota_count": 0
+      },
+      {
+       "user_id": 3,
+       "usage_date": "2025-12-12",
+       "predict_count": 7,
+       "draft_save_count": 0,
+       "last_seen_at": 1765518400,
+       "practice_complete_count": 1,
+       "rank_game_count": 0,
+       "practice_quota_count": 0
+      },
+      {
+       "user_id": 2,
+       "usage_date": "2025-12-13",
+       "predict_count": 1,
+       "draft_save_count": 0,
+       "last_seen_at": 1765604800,
+       "practice_complete_count": 0,
+       "rank_game_count": 0,
+       "practice_quota_count": 0
+      },
+      {
+       "user_id": 2,
+       "usage_date": "2025-12-14",
+       "predict_count": 2,
+       "draft_save_count": 0,
+       "last_seen_at": 1765691200,
+       "practice_complete_count": 0,
+       "rank_game_count": 0,
+       "practice_quota_count": 0
+      },
+      {
+       "user_id": 2,
+       "usage_date": "2025-12-15",
+       "predict_count": 2,
+       "draft_save_count": 0,
+       "last_seen_at": 1765777600,
+       "practice_complete_count": 0,
+       "rank_game_count": 0,
+       "practice_quota_count": 0
+      },
+      {
+       "user_id": 2,
+       "usage_date": "2025-12-17",
+       "predict_count": 1,
+       "draft_save_count": 0,
+       "last_seen_at": 1765950400,
+       "practice_complete_count": 0,
+       "rank_game_count": 0,
+       "practice_quota_count": 0
+      }
+     ],
+     "users": [
+      {
+       "id": 1,
+       "username": "owner_admin",
+       "display_name": "owner_admin",
+       "password_hash": "scrypt$16384$8$1$0102030405060708090a0b0c0d0e0f10$8ba112c4f828fefd563d35003b127baca63c60777b0300a3ebfcd3e679273e0a",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 2,
+       "username": "member1",
+       "display_name": "member1",
+       "password_hash": "scrypt$16384$8$1$02030405060708090a0b0c0d0e0f1011$a5d5520b1ac553a164eca92aa0a91819e220121930da066304041e8ed4c7e70c",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 3,
+       "username": "member2",
+       "display_name": "member2",
+       "password_hash": "scrypt$16384$8$1$030405060708090a0b0c0d0e0f101112$c0a5c74b1f8c560017172c302860603b00de3c82b00ba8125708123ad0046b45",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 4,
+       "username": "member3",
+       "display_name": "member3",
+       "password_hash": "scrypt$16384$8$1$0405060708090a0b0c0d0e0f10111213$dbfab5b13936337c22683e24b8fcaa8016f574aab36e6554b25ff90eafbc3c7f",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 5,
+       "username": "member4",
+       "display_name": "member4",
+       "password_hash": "scrypt$16384$8$1$05060708090a0b0c0d0e0f1011121314$7d40daa385c19739b2aea0056f49e006ae29348ce8e63a1c06726c332f4d0f68",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 6,
+       "username": "member5",
+       "display_name": "member5",
+       "password_hash": "scrypt$16384$8$1$060708090a0b0c0d0e0f101112131415$7d98bb43f20526b7055eb550cddcba76c798611a8be0af1faba57e05ed356158",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 7,
+       "username": "discord_q",
+       "display_name": "discord_q",
+       "password_hash": "!oauth",
+       "created_at": 1765950400,
+       "google_sub": null,
+       "email": "q@q.io",
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      }
+     ]
+    }
+   }
   }
  ]
 }

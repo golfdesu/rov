@@ -5,6 +5,8 @@
 mod accounts;
 mod admin_reports;
 mod admin_stats;
+mod analytics;
+mod analytics_stats;
 mod billing;
 mod clock;
 mod conn;

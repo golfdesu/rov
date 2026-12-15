@@ -860,6 +860,84 @@ SCENARIOS += [
 ]
 
 
+def _analytics_steps() -> list[dict]:
+    """Twelve days of visits from members, guests and the owner, plus surveys, usage and telemetry."""
+    steps: list[dict] = [call("get_admin_statistical_analytics", admin_usernames=ADMINS)]
+    steps += [
+        call("register_user", username=name, password="secret1")
+        for name in ("owner_admin", "member1", "member2", "member3", "member4", "member5")
+    ]
+    # (client, user, days visited); day 0 = T0.
+    plan = [
+        ("c-own", 1, [0, 1, 2, 5]),
+        ("c-m1", 2, [0, 1, 2, 3, 4, 6, 8, 11]),
+        ("c-m2", 3, [0, 3, 9]),
+        ("c-m3", 4, [1, 2]),
+        ("c-m4", 5, [4, 5, 6, 7, 10, 11]),
+        ("c-g1", None, [0, 1]),
+        ("c-g2", None, [0]),
+        ("c-g3", None, [2, 5, 6, 11]),
+        ("c-g4", None, [7]),
+        ("c-g5", None, [10, 11]),
+        ("c-g6", None, [3, 4, 5, 6, 7, 8, 9, 10, 11]),
+    ]
+    for day in range(12):
+        steps.append({"clock": T0 + day * DAY})
+        for client, user, days in plan:
+            if day in days:
+                steps.append(call("record_daily_visit", client_id=client, user_id=user, device_type="mobile"))
+        if day % 3 == 0:
+            steps.append(
+                call(
+                    "record_site_events",
+                    events={
+                        "ai_adopt_top1": 4 + day,
+                        "ai_adopt_top2_5": 3,
+                        "ai_adopt_top6_10": 2,
+                        "ai_adopt_offmeta": 1 + day % 2,
+                        "tab_plans": 1,
+                        "league_RPL": 2,
+                        "mode_bo3": 1,
+                    },
+                )
+            )
+        for i, ms in enumerate((8, 40, 140, 700, 20)[: 1 + day % 5]):
+            steps.append(
+                call(
+                    "record_predict_telemetry",
+                    user_id=2 if i % 2 else None,
+                    client_id=f"guest-{day}-{i}",
+                    elapsed_ms=ms,
+                )
+            )
+        if day in (2, 6):
+            steps.append(call("record_user_usage", user_id=3, predict_delta=7, practice_complete_delta=1))
+            steps.append(call("record_user_usage", user_id=2, predict_delta=12))
+    steps += [
+        call("record_pricing_survey", user_id=2, client_id="c-m1", choice="willing"),
+        call("record_pricing_survey", user_id=3, client_id="c-m2", choice="not_willing"),
+        call("record_pricing_survey", user_id=4, client_id="c-m3", choice="willing"),
+        call("record_pricing_survey", user_id=5, client_id="c-m4", choice="not_willing"),
+        call("record_pricing_survey", user_id=1, client_id="c-own", choice="willing"),
+        call("record_pricing_survey", user_id=None, client_id="c-g1", choice="willing"),
+        call("record_pricing_survey", user_id=None, client_id="c-g3", choice="not_willing"),
+        call("record_pricing_survey", user_id=None, client_id="c-own", choice="willing"),
+        call(
+            "save_user_draft_state",
+            user_id=2,
+            payload=draft([game("g1", 1), game("g2", 2)], 1765000000000),
+            updated_at=1765000000000,
+        ),
+        call("upsert_oauth_user", provider="discord", provider_user_id="d-1", email="q@q.io", email_verified=True),
+        call("get_admin_statistical_analytics", admin_usernames=ADMINS),
+        call("get_admin_statistical_analytics"),
+    ]
+    return steps
+
+
+SCENARIOS.append({"name": "statistical_analytics", "steps": _analytics_steps()})
+
+
 def main() -> None:
     out = {"t0": T0, "scenarios": [run(s) for s in SCENARIOS]}
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")

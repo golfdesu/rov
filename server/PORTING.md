@@ -29,6 +29,7 @@ until the cutover.
 | `userdb/accounts.py`, `_prune_stale_if_full` | `accounts.rs` | `db_scenarios.rs` |
 | `userdb/billing.py`, `userdb/inbox.py` | `billing.rs`, `inbox.rs` | `db_scenarios.rs` |
 | `userdb/teams.py`, `userdb/history_log.py`, `userdb/user_state.py` | `teams.rs`, `history_log.rs`, `user_state.rs` | `db_scenarios.rs` |
+| `analytics.py`, `analytics_stats.py`, `userdb/admin_stats.py` (`get_admin_statistical_analytics`) | `analytics.rs`, `analytics_stats.rs` | `db_scenarios.rs` (strict float equality) |
 | `userdb/telemetry.py`, `userdb/admin_stats.py` (`get_admin_stats`), `userdb/admin_reports.py`, `analytics.exclude_owner_activity` | `telemetry.rs`, `admin_stats.rs`, `admin_reports.rs`, `owner.rs` | `db_scenarios.rs` |
 
 `dump_db_scenarios.py` runs scripted `UserDatabase` calls with a fake clock and fixed tokens (the k-th token call
@@ -64,5 +65,5 @@ prints differing paths. `math.erfc` is the C library `erfc` on both sides.
 
 ## Remaining
 
-`combat_presets.py` (offline scripts only; with `rov-cli`), admin analytics (`analytics*.py`), `analytics.py` + `analytics_stats.py` (`get_admin_statistical_analytics`), `rov-server`
+`combat_presets.py` (offline scripts only; with `rov-cli`), admin analytics (`analytics*.py`), `rov-server`
 (77 routes), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).

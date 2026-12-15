@@ -346,6 +346,8 @@ ROV/
 │   │   ├── src/telemetry.rs         # Admin feedback list, daily/page visits, site events, predict telemetry
 │   │   ├── src/admin_stats.rs       # Owner dashboard statistics (users, survey, passes, retention)
 │   │   ├── src/admin_reports.rs     # Growth report, per-user usage counters, users report
+│   │   ├── src/analytics.rs         # Owner statistical analytics (retention, survival, willingness to pay, telemetry)
+│   │   ├── src/analytics_stats.rs   # Wilson/Beta/Z-test, Spearman, Gini, Markov, Kaplan-Meier, BG/NBD, forecasts
 │   │   ├── src/owner.rs             # SQL is_owner/is_owner_client functions that leave owner testing out
 │   │   ├── src/util.rs              # Python value semantics (==, truthiness, casefold) and row-to-dict helpers
 │   │   ├── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
