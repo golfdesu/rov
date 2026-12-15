@@ -1,0 +1,2688 @@
+{
+ "hero_names": [
+  "Airi",
+  "Aleister",
+  "Alice",
+  "Allain",
+  "Amily",
+  "Annette",
+  "Aoi",
+  "Arduin",
+  "Arum",
+  "Astrid",
+  "Ata",
+  "Aya",
+  "Azzen'Ka",
+  "Baldum",
+  "Bijan",
+  "Billow",
+  "Biron",
+  "Bolt Baron",
+  "Bonnie",
+  "Bright",
+  "Butterfly",
+  "Capheny",
+  "Celica",
+  "Charlotte",
+  "Chaugnar",
+  "Cresht",
+  "D'Arcy",
+  "Dextra",
+  "Diao Chan",
+  "Dirak",
+  "Dolia",
+  "Dyadia",
+  "Edras",
+  "Eland'orr",
+  "Elsu",
+  "Enzo",
+  "Erin",
+  "Errol",
+  "Evita",
+  "Fennik",
+  "Florentino",
+  "Flowborn (Mage)",
+  "Flowborn (Marksman)",
+  "Gildur",
+  "Goverra",
+  "Grakk",
+  "Hayate",
+  "Heino",
+  "Helen",
+  "Iggy",
+  "Ignis",
+  "Ilumia",
+  "Ishar",
+  "Jinnar",
+  "Kahlii",
+  "Kaine",
+  "Keera",
+  "Kil'Groth",
+  "Kriknak",
+  "Krixi",
+  "Krizzix",
+  "Lauriel",
+  "Laville",
+  "Liliana",
+  "Lindis",
+  "Lorion",
+  "Lu Bu",
+  "Lumburr",
+  "Maloch",
+  "Marja",
+  "Max",
+  "Mganga",
+  "Mina",
+  "Ming",
+  "Moren",
+  "Mortos",
+  "Murad",
+  "Nakroth",
+  "Natalya",
+  "Omega",
+  "Omen",
+  "Ormarr",
+  "Paine",
+  "Preyta",
+  "Qi",
+  "Quillen",
+  "Raz",
+  "Riktor",
+  "Rouie",
+  "Rourke",
+  "Roxie",
+  "Ryoma",
+  "Sephera",
+  "Sinestrea",
+  "Skud",
+  "Slimz",
+  "Stuart",
+  "Superman",
+  "Taara",
+  "Tachi",
+  "Tamyn",
+  "TeeMee",
+  "Teeri",
+  "Tel'Annas",
+  "Thane",
+  "The Flash",
+  "Thorne",
+  "Toro",
+  "Tulen",
+  "Valhein",
+  "Veera",
+  "Veres",
+  "Violet",
+  "Volkath",
+  "Wiro",
+  "Wisp",
+  "Wonder Woman",
+  "Wukong",
+  "Xeniel",
+  "Y'bneth",
+  "Yan",
+  "Yena",
+  "Yorn",
+  "Yue",
+  "Zanis",
+  "Zata",
+  "Zephys",
+  "Zill",
+  "Zip",
+  "Zuka"
+ ],
+ "details": [
+  {
+   "id": 0,
+   "name": "Airi",
+   "role": "Assassin",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "S",
+   "lane_tiers": {
+    "DS_Lane": "S"
+   },
+   "rank": 22,
+   "presence_rate": 30.9,
+   "win_rate": 54.7,
+   "pick_rate": 20.5,
+   "ban_rate": 10.4,
+   "total_picks": 497,
+   "total_bans": 224,
+   "image_url": "/avatars/Airi.jpg"
+  },
+  {
+   "id": 1,
+   "name": "Aleister",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 103,
+   "presence_rate": 0.3,
+   "win_rate": 100.0,
+   "pick_rate": 0.2,
+   "ban_rate": 0.1,
+   "total_picks": 8,
+   "total_bans": 2,
+   "image_url": "/avatars/Aleister.jpg"
+  },
+  {
+   "id": 2,
+   "name": "Alice",
+   "role": "Support",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "A",
+   "lane_tiers": {
+    "Mid": "A"
+   },
+   "rank": 48,
+   "presence_rate": 14.2,
+   "win_rate": 58.2,
+   "pick_rate": 8.1,
+   "ban_rate": 6.1,
+   "total_picks": 171,
+   "total_bans": 128,
+   "image_url": "/avatars/Alice.jpg"
+  },
+  {
+   "id": 3,
+   "name": "Allain",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "DS_Lane": "C"
+   },
+   "rank": 113,
+   "presence_rate": 0.1,
+   "win_rate": 100.0,
+   "pick_rate": 0.1,
+   "ban_rate": 0.0,
+   "total_picks": 2,
+   "total_bans": 0,
+   "image_url": "/avatars/Allain.jpg"
+  },
+  {
+   "id": 4,
+   "name": "Amily",
+   "role": "Fighter",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "C",
+   "lane_tiers": {
+    "Jungle": "C"
+   },
+   "rank": 97,
+   "presence_rate": 0.3,
+   "win_rate": 40.0,
+   "pick_rate": 0.3,
+   "ban_rate": 0.0,
+   "total_picks": 6,
+   "total_bans": 2,
+   "image_url": "/avatars/Amily.jpg"
+  },
+  {
+   "id": 5,
+   "name": "Annette",
+   "role": "Support",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "S",
+   "lane_tiers": {
+    "Mid": "S"
+   },
+   "rank": 35,
+   "presence_rate": 25.0,
+   "win_rate": 55.4,
+   "pick_rate": 16.4,
+   "ban_rate": 8.6,
+   "total_picks": 468,
+   "total_bans": 209,
+   "image_url": "/avatars/Annette.jpg"
+  },
+  {
+   "id": 6,
+   "name": "Aoi",
+   "role": "Assassin",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "B",
+   "lane_tiers": {
+    "Jungle": "B"
+   },
+   "rank": 59,
+   "presence_rate": 7.1,
+   "win_rate": 50.6,
+   "pick_rate": 4.6,
+   "ban_rate": 2.5,
+   "total_picks": 128,
+   "total_bans": 64,
+   "image_url": "/avatars/Aoi.jpg"
+  },
+  {
+   "id": 7,
+   "name": "Arduin",
+   "role": "Fighter",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C"
+   },
+   "rank": 70,
+   "presence_rate": 2.2,
+   "win_rate": 47.2,
+   "pick_rate": 2.0,
+   "ban_rate": 0.2,
+   "total_picks": 100,
+   "total_bans": 12,
+   "image_url": "/avatars/Arduin.jpg"
+  },
+  {
+   "id": 8,
+   "name": "Arum",
+   "role": "Tank",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C"
+   },
+   "rank": 105,
+   "presence_rate": 0.2,
+   "win_rate": 50.0,
+   "pick_rate": 0.2,
+   "ban_rate": 0.0,
+   "total_picks": 5,
+   "total_bans": 0,
+   "image_url": "/avatars/Arum.jpg"
+  },
+  {
+   "id": 9,
+   "name": "Astrid",
+   "role": "Fighter",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "S+",
+   "lane_tiers": {
+    "Jungle": "S+"
+   },
+   "rank": 25,
+   "presence_rate": 29.9,
+   "win_rate": 49.8,
+   "pick_rate": 14.1,
+   "ban_rate": 15.8,
+   "total_picks": 271,
+   "total_bans": 298,
+   "image_url": "/avatars/Astrid.jpg"
+  },
+  {
+   "id": 10,
+   "name": "Ata",
+   "role": "Tank",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "DS_Lane": "C"
+   },
+   "rank": 80,
+   "presence_rate": 1.2,
+   "win_rate": 35.0,
+   "pick_rate": 1.1,
+   "ban_rate": 0.1,
+   "total_picks": 76,
+   "total_bans": 26,
+   "image_url": "/avatars/Ata.jpg"
+  },
+  {
+   "id": 11,
+   "name": "Aya",
+   "role": "Support",
+   "lane": "Mid, Roam",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C",
+    "Roam": "C"
+   },
+   "rank": 54,
+   "presence_rate": 8.8,
+   "win_rate": 47.1,
+   "pick_rate": 3.9,
+   "ban_rate": 4.9,
+   "total_picks": 92,
+   "total_bans": 106,
+   "image_url": "/avatars/Aya.jpg"
+  },
+  {
+   "id": 12,
+   "name": "Azzen'Ka",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 68,
+   "presence_rate": 2.4,
+   "win_rate": 48.6,
+   "pick_rate": 2.0,
+   "ban_rate": 0.4,
+   "total_picks": 41,
+   "total_bans": 8,
+   "image_url": "/avatars/Azzen_Ka.jpg"
+  },
+  {
+   "id": 13,
+   "name": "Baldum",
+   "role": "Tank",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "A",
+   "lane_tiers": {
+    "Roam": "A"
+   },
+   "rank": 53,
+   "presence_rate": 8.9,
+   "win_rate": 48.6,
+   "pick_rate": 6.1,
+   "ban_rate": 2.8,
+   "total_picks": 160,
+   "total_bans": 74,
+   "image_url": "/avatars/Baldum.jpg"
+  },
+  {
+   "id": 14,
+   "name": "Bijan",
+   "role": "Fighter",
+   "lane": "Jungle, Roam",
+   "main_pro_lane": "Jungle",
+   "tier": "C",
+   "lane_tiers": {
+    "Jungle": "C",
+    "Roam": "C"
+   },
+   "rank": 106,
+   "presence_rate": 0.2,
+   "win_rate": 66.7,
+   "pick_rate": 0.2,
+   "ban_rate": 0.0,
+   "total_picks": 4,
+   "total_bans": 0,
+   "image_url": "/avatars/Bijan.jpg"
+  },
+  {
+   "id": 15,
+   "name": "Billow",
+   "role": "Fighter",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "S+",
+   "lane_tiers": {
+    "Jungle": "S+"
+   },
+   "rank": 7,
+   "presence_rate": 50.0,
+   "win_rate": 50.0,
+   "pick_rate": 27.3,
+   "ban_rate": 22.7,
+   "total_picks": 768,
+   "total_bans": 802,
+   "image_url": "/avatars/Billow.jpg"
+  },
+  {
+   "id": 16,
+   "name": "Biron",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "A",
+   "lane_tiers": {
+    "DS_Lane": "A"
+   },
+   "rank": 42,
+   "presence_rate": 18.7,
+   "win_rate": 47.7,
+   "pick_rate": 15.8,
+   "ban_rate": 2.9,
+   "total_picks": 470,
+   "total_bans": 90,
+   "image_url": "/avatars/Biron.jpg"
+  },
+  {
+   "id": 17,
+   "name": "Bolt Baron",
+   "role": "Fighter",
+   "lane": "DS_Lane, Jungle, Dragon_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "DS_Lane": "C",
+    "Jungle": "C",
+    "Dragon_Lane": "C"
+   },
+   "rank": 69,
+   "presence_rate": 2.2,
+   "win_rate": 69.2,
+   "pick_rate": 2.1,
+   "ban_rate": 0.1,
+   "total_picks": 140,
+   "total_bans": 19,
+   "image_url": "/avatars/Bolt_Baron.jpg"
+  },
+  {
+   "id": 18,
+   "name": "Bonnie",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 119,
+   "presence_rate": 0.0,
+   "win_rate": 0.0,
+   "pick_rate": 0.0,
+   "ban_rate": 0.0,
+   "total_picks": 1,
+   "total_bans": 0,
+   "image_url": "/avatars/Bonnie.jpg"
+  },
+  {
+   "id": 19,
+   "name": "Bright",
+   "role": "Assassin",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "Dragon_Lane": "C"
+   },
+   "rank": 104,
+   "presence_rate": 0.3,
+   "win_rate": 66.7,
+   "pick_rate": 0.2,
+   "ban_rate": 0.1,
+   "total_picks": 5,
+   "total_bans": 2,
+   "image_url": "/avatars/Bright.jpg"
+  },
+  {
+   "id": 20,
+   "name": "Butterfly",
+   "role": "Assassin",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "B",
+   "lane_tiers": {
+    "Jungle": "B"
+   },
+   "rank": 56,
+   "presence_rate": 7.8,
+   "win_rate": 54.4,
+   "pick_rate": 5.0,
+   "ban_rate": 2.8,
+   "total_picks": 99,
+   "total_bans": 53,
+   "image_url": "/avatars/Butterfly.jpg"
+  },
+  {
+   "id": 21,
+   "name": "Capheny",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "A",
+   "lane_tiers": {
+    "Dragon_Lane": "A"
+   },
+   "rank": 20,
+   "presence_rate": 31.0,
+   "win_rate": 47.1,
+   "pick_rate": 24.4,
+   "ban_rate": 6.6,
+   "total_picks": 701,
+   "total_bans": 181,
+   "image_url": "/avatars/Capheny.jpg"
+  },
+  {
+   "id": 22,
+   "name": "Celica",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "Dragon_Lane": "C"
+   },
+   "rank": 114,
+   "presence_rate": 0.1,
+   "win_rate": 100.0,
+   "pick_rate": 0.1,
+   "ban_rate": 0.0,
+   "total_picks": 2,
+   "total_bans": 0,
+   "image_url": "/avatars/Brunhilda.jpg"
+  },
+  {
+   "id": 23,
+   "name": "Charlotte",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "DS_Lane": "C"
+   },
+   "rank": 95,
+   "presence_rate": 0.4,
+   "win_rate": 42.9,
+   "pick_rate": 0.4,
+   "ban_rate": 0.0,
+   "total_picks": 19,
+   "total_bans": 0,
+   "image_url": "/avatars/Charlotte.jpg"
+  },
+  {
+   "id": 24,
+   "name": "Chaugnar",
+   "role": "Support",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "B",
+   "lane_tiers": {
+    "Roam": "B"
+   },
+   "rank": 61,
+   "presence_rate": 6.2,
+   "win_rate": 55.1,
+   "pick_rate": 3.8,
+   "ban_rate": 2.4,
+   "total_picks": 71,
+   "total_bans": 44,
+   "image_url": "/avatars/Chaugnar.jpg"
+  },
+  {
+   "id": 25,
+   "name": "Cresht",
+   "role": "Tank",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "A",
+   "lane_tiers": {
+    "Roam": "A"
+   },
+   "rank": 47,
+   "presence_rate": 14.3,
+   "win_rate": 49.3,
+   "pick_rate": 11.3,
+   "ban_rate": 3.0,
+   "total_picks": 229,
+   "total_bans": 60,
+   "image_url": "/avatars/Cresht.jpg"
+  },
+  {
+   "id": 26,
+   "name": "D'Arcy",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "B",
+   "lane_tiers": {
+    "Mid": "B"
+   },
+   "rank": 66,
+   "presence_rate": 3.1,
+   "win_rate": 43.2,
+   "pick_rate": 2.0,
+   "ban_rate": 1.1,
+   "total_picks": 38,
+   "total_bans": 20,
+   "image_url": "/avatars/D_Arcy.jpg"
+  },
+  {
+   "id": 27,
+   "name": "Dextra",
+   "role": "Fighter",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C"
+   },
+   "rank": 120,
+   "presence_rate": 0.0,
+   "win_rate": 0.0,
+   "pick_rate": 0.0,
+   "ban_rate": 0.0,
+   "total_picks": 2,
+   "total_bans": 0,
+   "image_url": "/avatars/Dextra.jpg"
+  },
+  {
+   "id": 28,
+   "name": "Diao Chan",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 98,
+   "presence_rate": 0.3,
+   "win_rate": 33.3,
+   "pick_rate": 0.3,
+   "ban_rate": 0.0,
+   "total_picks": 8,
+   "total_bans": 0,
+   "image_url": "/avatars/Diao_Chan.jpg"
+  },
+  {
+   "id": 29,
+   "name": "Dirak",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 121,
+   "presence_rate": 0.0,
+   "win_rate": 0.0,
+   "pick_rate": 0.0,
+   "ban_rate": 0.0,
+   "total_picks": 4,
+   "total_bans": 0,
+   "image_url": "/avatars/Dirak.jpg"
+  },
+  {
+   "id": 30,
+   "name": "Dolia",
+   "role": "Support",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "S+",
+   "lane_tiers": {
+    "Roam": "S+"
+   },
+   "rank": 10,
+   "presence_rate": 45.2,
+   "win_rate": 48.1,
+   "pick_rate": 19.2,
+   "ban_rate": 26.0,
+   "total_picks": 435,
+   "total_bans": 577,
+   "image_url": "/avatars/Dolia.jpg"
+  },
+  {
+   "id": 31,
+   "name": "Dyadia",
+   "role": "Mage",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "B",
+   "lane_tiers": {
+    "Roam": "B"
+   },
+   "rank": 62,
+   "presence_rate": 5.9,
+   "win_rate": 47.8,
+   "pick_rate": 3.7,
+   "ban_rate": 2.2,
+   "total_picks": 69,
+   "total_bans": 41,
+   "image_url": "/avatars/Dyadia.jpg"
+  },
+  {
+   "id": 32,
+   "name": "Edras",
+   "role": "Fighter",
+   "lane": "Jungle, Dragon_Lane",
+   "main_pro_lane": "Jungle",
+   "tier": "S",
+   "lane_tiers": {
+    "Jungle": "S",
+    "Dragon_Lane": "B"
+   },
+   "rank": 38,
+   "presence_rate": 22.9,
+   "win_rate": 51.2,
+   "pick_rate": 13.3,
+   "ban_rate": 9.6,
+   "total_picks": 272,
+   "total_bans": 201,
+   "image_url": "/avatars/Edras.jpg"
+  },
+  {
+   "id": 33,
+   "name": "Eland'orr",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "S+",
+   "lane_tiers": {
+    "Dragon_Lane": "S+"
+   },
+   "rank": 4,
+   "presence_rate": 71.5,
+   "win_rate": 51.0,
+   "pick_rate": 30.8,
+   "ban_rate": 40.7,
+   "total_picks": 758,
+   "total_bans": 1172,
+   "image_url": "/avatars/Eland_orr.jpg"
+  },
+  {
+   "id": 34,
+   "name": "Elsu",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "B",
+   "lane_tiers": {
+    "Dragon_Lane": "B"
+   },
+   "rank": 60,
+   "presence_rate": 6.3,
+   "win_rate": 44.0,
+   "pick_rate": 4.6,
+   "ban_rate": 1.7,
+   "total_picks": 295,
+   "total_bans": 256,
+   "image_url": "/avatars/Elsu.jpg"
+  },
+  {
+   "id": 35,
+   "name": "Enzo",
+   "role": "Assassin",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "A",
+   "lane_tiers": {
+    "Roam": "A"
+   },
+   "rank": 34,
+   "presence_rate": 25.2,
+   "win_rate": 48.6,
+   "pick_rate": 15.4,
+   "ban_rate": 9.8,
+   "total_picks": 515,
+   "total_bans": 350,
+   "image_url": "/avatars/Enzo.jpg"
+  },
+  {
+   "id": 36,
+   "name": "Erin",
+   "role": "Carry",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 99,
+   "presence_rate": 0.3,
+   "win_rate": 33.3,
+   "pick_rate": 0.3,
+   "ban_rate": 0.0,
+   "total_picks": 17,
+   "total_bans": 0,
+   "image_url": "/avatars/Erin.jpg"
+  },
+  {
+   "id": 37,
+   "name": "Errol",
+   "role": "Fighter",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "C",
+   "lane_tiers": {
+    "Jungle": "C"
+   },
+   "rank": 76,
+   "presence_rate": 1.4,
+   "win_rate": 45.5,
+   "pick_rate": 1.2,
+   "ban_rate": 0.2,
+   "total_picks": 24,
+   "total_bans": 4,
+   "image_url": "/avatars/Errol.jpg"
+  },
+  {
+   "id": 38,
+   "name": "Evita",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "S+",
+   "lane_tiers": {
+    "Mid": "S+"
+   },
+   "rank": 73,
+   "presence_rate": 1.7,
+   "win_rate": 33.3,
+   "pick_rate": 0.8,
+   "ban_rate": 0.9,
+   "total_picks": 62,
+   "total_bans": 36,
+   "image_url": "/avatars/Evita.jpg"
+  },
+  {
+   "id": 39,
+   "name": "Fennik",
+   "role": "Carry",
+   "lane": "Dragon_Lane, Jungle",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "B",
+   "lane_tiers": {
+    "Dragon_Lane": "B",
+    "Jungle": "C"
+   },
+   "rank": 50,
+   "presence_rate": 13.1,
+   "win_rate": 43.7,
+   "pick_rate": 10.5,
+   "ban_rate": 2.6,
+   "total_picks": 361,
+   "total_bans": 80,
+   "image_url": "/avatars/Fennik.jpg"
+  },
+  {
+   "id": 40,
+   "name": "Florentino",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "S",
+   "lane_tiers": {
+    "DS_Lane": "S"
+   },
+   "rank": 11,
+   "presence_rate": 44.7,
+   "win_rate": 47.6,
+   "pick_rate": 10.2,
+   "ban_rate": 34.5,
+   "total_picks": 316,
+   "total_bans": 1111,
+   "image_url": "/avatars/Florentino.jpg"
+  },
+  {
+   "id": 41,
+   "name": "Flowborn (Mage)",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 93,
+   "presence_rate": 0.5,
+   "win_rate": 33.3,
+   "pick_rate": 0.5,
+   "ban_rate": 0.0,
+   "total_picks": 9,
+   "total_bans": 0,
+   "image_url": "/avatars/Flowborn_Mage.jpg"
+  },
+  {
+   "id": 42,
+   "name": "Flowborn (Marksman)",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "S",
+   "lane_tiers": {
+    "Dragon_Lane": "S"
+   },
+   "rank": 30,
+   "presence_rate": 26.3,
+   "win_rate": 45.3,
+   "pick_rate": 17.8,
+   "ban_rate": 8.5,
+   "total_picks": 342,
+   "total_bans": 161,
+   "image_url": "/avatars/Flowborn_Marksman.jpg"
+  },
+  {
+   "id": 43,
+   "name": "Gildur",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 58,
+   "presence_rate": 7.2,
+   "win_rate": 46.7,
+   "pick_rate": 5.1,
+   "ban_rate": 2.1,
+   "total_picks": 108,
+   "total_bans": 41,
+   "image_url": "/avatars/Gildur.jpg"
+  },
+  {
+   "id": 44,
+   "name": "Goverra",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 63,
+   "presence_rate": 3.6,
+   "win_rate": 41.3,
+   "pick_rate": 2.5,
+   "ban_rate": 1.1,
+   "total_picks": 170,
+   "total_bans": 83,
+   "image_url": "/avatars/Goverra.jpg"
+  },
+  {
+   "id": 45,
+   "name": "Grakk",
+   "role": "Tank",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C"
+   },
+   "rank": 83,
+   "presence_rate": 1.0,
+   "win_rate": 53.8,
+   "pick_rate": 0.7,
+   "ban_rate": 0.3,
+   "total_picks": 41,
+   "total_bans": 24,
+   "image_url": "/avatars/Grakk.jpg"
+  },
+  {
+   "id": 46,
+   "name": "Hayate",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "A",
+   "lane_tiers": {
+    "Dragon_Lane": "A"
+   },
+   "rank": 13,
+   "presence_rate": 39.6,
+   "win_rate": 52.2,
+   "pick_rate": 25.1,
+   "ban_rate": 14.5,
+   "total_picks": 704,
+   "total_bans": 486,
+   "image_url": "/avatars/Hayate.jpg"
+  },
+  {
+   "id": 47,
+   "name": "Heino",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 65,
+   "presence_rate": 3.2,
+   "win_rate": 38.9,
+   "pick_rate": 2.0,
+   "ban_rate": 1.2,
+   "total_picks": 137,
+   "total_bans": 93,
+   "image_url": "/avatars/Heino.jpg"
+  },
+  {
+   "id": 48,
+   "name": "Helen",
+   "role": "Support",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C"
+   },
+   "rank": 96,
+   "presence_rate": 0.4,
+   "win_rate": 75.0,
+   "pick_rate": 0.2,
+   "ban_rate": 0.2,
+   "total_picks": 13,
+   "total_bans": 15,
+   "image_url": "/avatars/Helen.jpg"
+  },
+  {
+   "id": 49,
+   "name": "Iggy",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "A",
+   "lane_tiers": {
+    "Mid": "A"
+   },
+   "rank": 37,
+   "presence_rate": 23.6,
+   "win_rate": 53.6,
+   "pick_rate": 17.6,
+   "ban_rate": 6.0,
+   "total_picks": 459,
+   "total_bans": 139,
+   "image_url": "/avatars/Iggy.jpg"
+  },
+  {
+   "id": 50,
+   "name": "Ignis",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "A",
+   "lane_tiers": {
+    "Mid": "A"
+   },
+   "rank": 44,
+   "presence_rate": 17.3,
+   "win_rate": 45.5,
+   "pick_rate": 13.4,
+   "ban_rate": 3.9,
+   "total_picks": 440,
+   "total_bans": 119,
+   "image_url": "/avatars/Ignis.jpg"
+  },
+  {
+   "id": 51,
+   "name": "Ilumia",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 107,
+   "presence_rate": 0.2,
+   "win_rate": 33.3,
+   "pick_rate": 0.2,
+   "ban_rate": 0.0,
+   "total_picks": 5,
+   "total_bans": 0,
+   "image_url": "/avatars/Ilumia.jpg"
+  },
+  {
+   "id": 52,
+   "name": "Ishar",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 122,
+   "presence_rate": 0.0,
+   "win_rate": 0.0,
+   "pick_rate": 0.0,
+   "ban_rate": 0.0,
+   "total_picks": 2,
+   "total_bans": 0,
+   "image_url": "/avatars/Ishar.jpg"
+  },
+  {
+   "id": 53,
+   "name": "Jinnar",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 89,
+   "presence_rate": 0.7,
+   "win_rate": 45.5,
+   "pick_rate": 0.6,
+   "ban_rate": 0.1,
+   "total_picks": 12,
+   "total_bans": 1,
+   "image_url": "/avatars/Jinnar.jpg"
+  },
+  {
+   "id": 54,
+   "name": "Kahlii",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 90,
+   "presence_rate": 0.7,
+   "win_rate": 36.4,
+   "pick_rate": 0.6,
+   "ban_rate": 0.1,
+   "total_picks": 29,
+   "total_bans": 9,
+   "image_url": "/avatars/Kahlii.jpg"
+  },
+  {
+   "id": 55,
+   "name": "Kaine",
+   "role": "Assassin",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C"
+   },
+   "rank": 123,
+   "presence_rate": 0.0,
+   "win_rate": 0.0,
+   "pick_rate": 0.0,
+   "ban_rate": 0.0,
+   "total_picks": 7,
+   "total_bans": 1,
+   "image_url": "/avatars/Kaine.jpg"
+  },
+  {
+   "id": 56,
+   "name": "Keera",
+   "role": "Assassin",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "B",
+   "lane_tiers": {
+    "Jungle": "B"
+   },
+   "rank": 41,
+   "presence_rate": 18.8,
+   "win_rate": 40.9,
+   "pick_rate": 12.7,
+   "ban_rate": 6.1,
+   "total_picks": 503,
+   "total_bans": 265,
+   "image_url": "/avatars/Keera.jpg"
+  },
+  {
+   "id": 57,
+   "name": "Kil'Groth",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "DS_Lane": "C"
+   },
+   "rank": 108,
+   "presence_rate": 0.2,
+   "win_rate": 50.0,
+   "pick_rate": 0.2,
+   "ban_rate": 0.0,
+   "total_picks": 17,
+   "total_bans": 5,
+   "image_url": "/avatars/Kil_Groth.jpg"
+  },
+  {
+   "id": 58,
+   "name": "Kriknak",
+   "role": "Assassin",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "C",
+   "lane_tiers": {
+    "Jungle": "C"
+   },
+   "rank": 91,
+   "presence_rate": 0.7,
+   "win_rate": 72.7,
+   "pick_rate": 0.6,
+   "ban_rate": 0.1,
+   "total_picks": 35,
+   "total_bans": 3,
+   "image_url": "/avatars/Kriknak.jpg"
+  },
+  {
+   "id": 59,
+   "name": "Krixi",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 109,
+   "presence_rate": 0.2,
+   "win_rate": 0.0,
+   "pick_rate": 0.2,
+   "ban_rate": 0.0,
+   "total_picks": 7,
+   "total_bans": 1,
+   "image_url": "/avatars/Krixi.jpg"
+  },
+  {
+   "id": 60,
+   "name": "Krizzix",
+   "role": "Support",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "B",
+   "lane_tiers": {
+    "Roam": "B"
+   },
+   "rank": 52,
+   "presence_rate": 11.0,
+   "win_rate": 56.5,
+   "pick_rate": 5.1,
+   "ban_rate": 5.9,
+   "total_picks": 126,
+   "total_bans": 153,
+   "image_url": "/avatars/Krizzix.jpg"
+  },
+  {
+   "id": 61,
+   "name": "Lauriel",
+   "role": "Mage",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "DS_Lane": "C"
+   },
+   "rank": 124,
+   "presence_rate": 0.0,
+   "win_rate": 0.0,
+   "pick_rate": 0.0,
+   "ban_rate": 0.0,
+   "total_picks": 4,
+   "total_bans": 0,
+   "image_url": "/avatars/Lauriel.jpg"
+  },
+  {
+   "id": 62,
+   "name": "Laville",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "Dragon_Lane": "C"
+   },
+   "rank": 110,
+   "presence_rate": 0.2,
+   "win_rate": 0.0,
+   "pick_rate": 0.2,
+   "ban_rate": 0.0,
+   "total_picks": 22,
+   "total_bans": 3,
+   "image_url": "/avatars/Laville.jpg"
+  },
+  {
+   "id": 63,
+   "name": "Liliana",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "S",
+   "lane_tiers": {
+    "Mid": "S"
+   },
+   "rank": 28,
+   "presence_rate": 27.3,
+   "win_rate": 48.4,
+   "pick_rate": 21.2,
+   "ban_rate": 6.1,
+   "total_picks": 509,
+   "total_bans": 128,
+   "image_url": "/avatars/Liliana.jpg"
+  },
+  {
+   "id": 64,
+   "name": "Lindis",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "Dragon_Lane": "C"
+   },
+   "rank": 125,
+   "presence_rate": 0.0,
+   "win_rate": 0.0,
+   "pick_rate": 0.0,
+   "ban_rate": 0.0,
+   "total_picks": 0,
+   "total_bans": 0,
+   "image_url": "/avatars/Lindis.jpg"
+  },
+  {
+   "id": 65,
+   "name": "Lorion",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "S+",
+   "lane_tiers": {
+    "Mid": "S+"
+   },
+   "rank": 9,
+   "presence_rate": 45.7,
+   "win_rate": 53.6,
+   "pick_rate": 28.0,
+   "ban_rate": 17.7,
+   "total_picks": 794,
+   "total_bans": 583,
+   "image_url": "/avatars/Lorion.jpg"
+  },
+  {
+   "id": 66,
+   "name": "Lu Bu",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "DS_Lane": "C"
+   },
+   "rank": 100,
+   "presence_rate": 0.3,
+   "win_rate": 20.0,
+   "pick_rate": 0.3,
+   "ban_rate": 0.0,
+   "total_picks": 7,
+   "total_bans": 0,
+   "image_url": "/avatars/Lu_Bu.jpg"
+  },
+  {
+   "id": 67,
+   "name": "Lumburr",
+   "role": "Support",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C"
+   },
+   "rank": 126,
+   "presence_rate": 0.0,
+   "win_rate": 0.0,
+   "pick_rate": 0.0,
+   "ban_rate": 0.0,
+   "total_picks": 0,
+   "total_bans": 0,
+   "image_url": "/avatars/Lumburr.jpg"
+  },
+  {
+   "id": 68,
+   "name": "Maloch",
+   "role": "Fighter",
+   "lane": "Roam, DS_Lane, Dragon_Lane",
+   "main_pro_lane": "Roam",
+   "tier": "S",
+   "lane_tiers": {
+    "Roam": "S",
+    "DS_Lane": "B",
+    "Dragon_Lane": "B"
+   },
+   "rank": 39,
+   "presence_rate": 20.7,
+   "win_rate": 47.1,
+   "pick_rate": 11.6,
+   "ban_rate": 9.1,
+   "total_picks": 388,
+   "total_bans": 291,
+   "image_url": "/avatars/Maloch.jpg"
+  },
+  {
+   "id": 69,
+   "name": "Marja",
+   "role": "Mage",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "S+",
+   "lane_tiers": {
+    "DS_Lane": "S+"
+   },
+   "rank": 3,
+   "presence_rate": 72.1,
+   "win_rate": 49.7,
+   "pick_rate": 30.6,
+   "ban_rate": 41.5,
+   "total_picks": 834,
+   "total_bans": 1081,
+   "image_url": "/avatars/Marja.jpg"
+  },
+  {
+   "id": 70,
+   "name": "Max",
+   "role": "Fighter",
+   "lane": "DS_Lane, Jungle, Roam",
+   "main_pro_lane": "DS_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "DS_Lane": "C",
+    "Jungle": "C",
+    "Roam": "C"
+   },
+   "rank": 88,
+   "presence_rate": 0.8,
+   "win_rate": 54.5,
+   "pick_rate": 0.6,
+   "ban_rate": 0.2,
+   "total_picks": 14,
+   "total_bans": 5,
+   "image_url": "/avatars/Max.jpg"
+  },
+  {
+   "id": 71,
+   "name": "Mganga",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "A",
+   "lane_tiers": {
+    "Mid": "A"
+   },
+   "rank": 26,
+   "presence_rate": 28.5,
+   "win_rate": 48.9,
+   "pick_rate": 15.1,
+   "ban_rate": 13.4,
+   "total_picks": 447,
+   "total_bans": 466,
+   "image_url": "/avatars/Mganga.jpg"
+  },
+  {
+   "id": 72,
+   "name": "Mina",
+   "role": "Tank",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "S",
+   "lane_tiers": {
+    "DS_Lane": "S"
+   },
+   "rank": 31,
+   "presence_rate": 26.0,
+   "win_rate": 57.6,
+   "pick_rate": 10.5,
+   "ban_rate": 15.5,
+   "total_picks": 299,
+   "total_bans": 387,
+   "image_url": "/avatars/Mina.jpg"
+  },
+  {
+   "id": 73,
+   "name": "Ming",
+   "role": "Support",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C"
+   },
+   "rank": 87,
+   "presence_rate": 0.9,
+   "win_rate": 46.2,
+   "pick_rate": 0.7,
+   "ban_rate": 0.2,
+   "total_picks": 54,
+   "total_bans": 51,
+   "image_url": "/avatars/Ming.jpg"
+  },
+  {
+   "id": 74,
+   "name": "Moren",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "Dragon_Lane": "C"
+   },
+   "rank": 55,
+   "presence_rate": 7.9,
+   "win_rate": 49.5,
+   "pick_rate": 5.5,
+   "ban_rate": 2.4,
+   "total_picks": 99,
+   "total_bans": 43,
+   "image_url": "/avatars/Moren.jpg"
+  },
+  {
+   "id": 75,
+   "name": "Mortos",
+   "role": "Fighter",
+   "lane": "Roam, Jungle",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C",
+    "Jungle": "C"
+   },
+   "rank": 92,
+   "presence_rate": 0.6,
+   "win_rate": 33.3,
+   "pick_rate": 0.5,
+   "ban_rate": 0.1,
+   "total_picks": 10,
+   "total_bans": 1,
+   "image_url": "/avatars/Arthur.jpg"
+  },
+  {
+   "id": 76,
+   "name": "Murad",
+   "role": "Assassin",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "A",
+   "lane_tiers": {
+    "DS_Lane": "A"
+   },
+   "rank": 17,
+   "presence_rate": 31.9,
+   "win_rate": 45.4,
+   "pick_rate": 10.7,
+   "ban_rate": 21.2,
+   "total_picks": 259,
+   "total_bans": 527,
+   "image_url": "/avatars/Murad.jpg"
+  },
+  {
+   "id": 77,
+   "name": "Nakroth",
+   "role": "Assassin",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "S",
+   "lane_tiers": {
+    "Jungle": "S"
+   },
+   "rank": 43,
+   "presence_rate": 18.2,
+   "win_rate": 43.8,
+   "pick_rate": 12.9,
+   "ban_rate": 5.3,
+   "total_picks": 335,
+   "total_bans": 123,
+   "image_url": "/avatars/Nakroth.jpg"
+  },
+  {
+   "id": 78,
+   "name": "Natalya",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 64,
+   "presence_rate": 3.2,
+   "win_rate": 40.0,
+   "pick_rate": 2.8,
+   "ban_rate": 0.4,
+   "total_picks": 100,
+   "total_bans": 27,
+   "image_url": "/avatars/Natalya.jpg"
+  },
+  {
+   "id": 79,
+   "name": "Omega",
+   "role": "Tank",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C"
+   },
+   "rank": 85,
+   "presence_rate": 0.9,
+   "win_rate": 25.0,
+   "pick_rate": 0.9,
+   "ban_rate": 0.0,
+   "total_picks": 28,
+   "total_bans": 0,
+   "image_url": "/avatars/Omega.jpg"
+  },
+  {
+   "id": 80,
+   "name": "Omen",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "S",
+   "lane_tiers": {
+    "DS_Lane": "S"
+   },
+   "rank": 18,
+   "presence_rate": 31.5,
+   "win_rate": 46.7,
+   "pick_rate": 5.9,
+   "ban_rate": 25.6,
+   "total_picks": 140,
+   "total_bans": 688,
+   "image_url": "/avatars/Omen.jpg"
+  },
+  {
+   "id": 81,
+   "name": "Ormarr",
+   "role": "Tank",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C"
+   },
+   "rank": 94,
+   "presence_rate": 0.5,
+   "win_rate": 44.4,
+   "pick_rate": 0.5,
+   "ban_rate": 0.0,
+   "total_picks": 9,
+   "total_bans": 0,
+   "image_url": "/avatars/Ormarr.jpg"
+  },
+  {
+   "id": 82,
+   "name": "Paine",
+   "role": "Assassin",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "C",
+   "lane_tiers": {
+    "Jungle": "C"
+   },
+   "rank": 111,
+   "presence_rate": 0.2,
+   "win_rate": 75.0,
+   "pick_rate": 0.2,
+   "ban_rate": 0.0,
+   "total_picks": 4,
+   "total_bans": 0,
+   "image_url": "/avatars/Paine.jpg"
+  },
+  {
+   "id": 83,
+   "name": "Preyta",
+   "role": "Mage",
+   "lane": "Mid, Dragon_Lane",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C",
+    "Dragon_Lane": "C"
+   },
+   "rank": 79,
+   "presence_rate": 1.3,
+   "win_rate": 47.1,
+   "pick_rate": 0.9,
+   "ban_rate": 0.4,
+   "total_picks": 18,
+   "total_bans": 7,
+   "image_url": "/avatars/Preyta.jpg"
+  },
+  {
+   "id": 84,
+   "name": "Qi",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "A",
+   "lane_tiers": {
+    "DS_Lane": "A"
+   },
+   "rank": 16,
+   "presence_rate": 32.4,
+   "win_rate": 48.5,
+   "pick_rate": 20.2,
+   "ban_rate": 12.2,
+   "total_picks": 597,
+   "total_bans": 434,
+   "image_url": "/avatars/Qi.jpg"
+  },
+  {
+   "id": 85,
+   "name": "Quillen",
+   "role": "Assassin",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "C",
+   "lane_tiers": {
+    "Jungle": "C"
+   },
+   "rank": 115,
+   "presence_rate": 0.1,
+   "win_rate": 100.0,
+   "pick_rate": 0.1,
+   "ban_rate": 0.0,
+   "total_picks": 1,
+   "total_bans": 0,
+   "image_url": "/avatars/Quillen.jpg"
+  },
+  {
+   "id": 86,
+   "name": "Raz",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 75,
+   "presence_rate": 1.5,
+   "win_rate": 44.0,
+   "pick_rate": 1.4,
+   "ban_rate": 0.1,
+   "total_picks": 141,
+   "total_bans": 58,
+   "image_url": "/avatars/Raz.jpg"
+  },
+  {
+   "id": 87,
+   "name": "Riktor",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "A",
+   "lane_tiers": {
+    "DS_Lane": "A"
+   },
+   "rank": 49,
+   "presence_rate": 13.5,
+   "win_rate": 46.0,
+   "pick_rate": 11.8,
+   "ban_rate": 1.7,
+   "total_picks": 369,
+   "total_bans": 51,
+   "image_url": "/avatars/Richter.jpg"
+  },
+  {
+   "id": 88,
+   "name": "Rouie",
+   "role": "Support",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "S+",
+   "lane_tiers": {
+    "Mid": "S+"
+   },
+   "rank": 1,
+   "presence_rate": 88.6,
+   "win_rate": 53.2,
+   "pick_rate": 21.4,
+   "ban_rate": 67.2,
+   "total_picks": 561,
+   "total_bans": 1770,
+   "image_url": "/avatars/Rouie.jpg"
+  },
+  {
+   "id": 89,
+   "name": "Rourke",
+   "role": "Fighter",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "C",
+   "lane_tiers": {
+    "Jungle": "C"
+   },
+   "rank": 71,
+   "presence_rate": 2.2,
+   "win_rate": 55.6,
+   "pick_rate": 1.0,
+   "ban_rate": 1.2,
+   "total_picks": 21,
+   "total_bans": 21,
+   "image_url": "/avatars/Rourke.jpg"
+  },
+  {
+   "id": 90,
+   "name": "Roxie",
+   "role": "Tank",
+   "lane": "Roam, DS_Lane",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C",
+    "DS_Lane": "C"
+   },
+   "rank": 81,
+   "presence_rate": 1.0,
+   "win_rate": 56.2,
+   "pick_rate": 0.9,
+   "ban_rate": 0.1,
+   "total_picks": 34,
+   "total_bans": 17,
+   "image_url": "/avatars/Roxie.jpg"
+  },
+  {
+   "id": 91,
+   "name": "Ryoma",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "S",
+   "lane_tiers": {
+    "DS_Lane": "S"
+   },
+   "rank": 21,
+   "presence_rate": 30.9,
+   "win_rate": 54.1,
+   "pick_rate": 21.3,
+   "ban_rate": 9.6,
+   "total_picks": 527,
+   "total_bans": 207,
+   "image_url": "/avatars/Ryoma.jpg"
+  },
+  {
+   "id": 92,
+   "name": "Sephera",
+   "role": "Mage",
+   "lane": "Mid, Jungle",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C",
+    "Jungle": "C"
+   },
+   "rank": 101,
+   "presence_rate": 0.3,
+   "win_rate": 50.0,
+   "pick_rate": 0.3,
+   "ban_rate": 0.0,
+   "total_picks": 13,
+   "total_bans": 0,
+   "image_url": "/avatars/Sephera.jpg"
+  },
+  {
+   "id": 93,
+   "name": "Sinestrea",
+   "role": "Assassin",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "S+",
+   "lane_tiers": {
+    "Jungle": "S+"
+   },
+   "rank": 2,
+   "presence_rate": 79.8,
+   "win_rate": 57.7,
+   "pick_rate": 18.4,
+   "ban_rate": 61.4,
+   "total_picks": 510,
+   "total_bans": 1611,
+   "image_url": "/avatars/Sinestrea.jpg"
+  },
+  {
+   "id": 94,
+   "name": "Skud",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "A",
+   "lane_tiers": {
+    "DS_Lane": "A"
+   },
+   "rank": 27,
+   "presence_rate": 27.4,
+   "win_rate": 49.5,
+   "pick_rate": 18.4,
+   "ban_rate": 9.0,
+   "total_picks": 558,
+   "total_bans": 259,
+   "image_url": "/avatars/Skud.jpg"
+  },
+  {
+   "id": 95,
+   "name": "Slimz",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "Dragon_Lane": "C"
+   },
+   "rank": 74,
+   "presence_rate": 1.5,
+   "win_rate": 59.3,
+   "pick_rate": 1.5,
+   "ban_rate": 0.0,
+   "total_picks": 38,
+   "total_bans": 0,
+   "image_url": "/avatars/Slimz.jpg"
+  },
+  {
+   "id": 96,
+   "name": "Stuart",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "S",
+   "lane_tiers": {
+    "Dragon_Lane": "S"
+   },
+   "rank": 24,
+   "presence_rate": 30.6,
+   "win_rate": 50.6,
+   "pick_rate": 19.6,
+   "ban_rate": 11.0,
+   "total_picks": 574,
+   "total_bans": 318,
+   "image_url": "/avatars/Stuart.jpg"
+  },
+  {
+   "id": 97,
+   "name": "Superman",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "DS_Lane": "C"
+   },
+   "rank": 127,
+   "presence_rate": 0.0,
+   "win_rate": 0.0,
+   "pick_rate": 0.0,
+   "ban_rate": 0.0,
+   "total_picks": 2,
+   "total_bans": 0,
+   "image_url": "/avatars/Superman.jpg"
+  },
+  {
+   "id": 98,
+   "name": "Taara",
+   "role": "Tank",
+   "lane": "DS_Lane, Jungle",
+   "main_pro_lane": "DS_Lane",
+   "tier": "A",
+   "lane_tiers": {
+    "DS_Lane": "A",
+    "Jungle": "B"
+   },
+   "rank": 33,
+   "presence_rate": 25.4,
+   "win_rate": 45.9,
+   "pick_rate": 15.4,
+   "ban_rate": 10.0,
+   "total_picks": 329,
+   "total_bans": 208,
+   "image_url": "/avatars/Taara.jpg"
+  },
+  {
+   "id": 99,
+   "name": "Tachi",
+   "role": "Fighter",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "S",
+   "lane_tiers": {
+    "Jungle": "S"
+   },
+   "rank": 14,
+   "presence_rate": 34.9,
+   "win_rate": 47.0,
+   "pick_rate": 22.0,
+   "ban_rate": 12.9,
+   "total_picks": 638,
+   "total_bans": 416,
+   "image_url": "/avatars/Tachi.jpg"
+  },
+  {
+   "id": 100,
+   "name": "Tamyn",
+   "role": "Fighter",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "S+",
+   "lane_tiers": {
+    "Jungle": "S+"
+   },
+   "rank": 12,
+   "presence_rate": 43.4,
+   "win_rate": 62.2,
+   "pick_rate": 6.6,
+   "ban_rate": 36.8,
+   "total_picks": 130,
+   "total_bans": 771,
+   "image_url": "/avatars/Tamyn.jpg"
+  },
+  {
+   "id": 101,
+   "name": "TeeMee",
+   "role": "Support",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "S",
+   "lane_tiers": {
+    "Roam": "S"
+   },
+   "rank": 15,
+   "presence_rate": 32.7,
+   "win_rate": 49.2,
+   "pick_rate": 22.2,
+   "ban_rate": 10.5,
+   "total_picks": 668,
+   "total_bans": 286,
+   "image_url": "/avatars/TeeMee.jpg"
+  },
+  {
+   "id": 102,
+   "name": "Teeri",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "Dragon_Lane": "C"
+   },
+   "rank": 128,
+   "presence_rate": 0.0,
+   "win_rate": 0.0,
+   "pick_rate": 0.0,
+   "ban_rate": 0.0,
+   "total_picks": 2,
+   "total_bans": 1,
+   "image_url": "/avatars/Teeri.jpg"
+  },
+  {
+   "id": 103,
+   "name": "Tel'Annas",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "Dragon_Lane": "C"
+   },
+   "rank": 72,
+   "presence_rate": 1.8,
+   "win_rate": 41.9,
+   "pick_rate": 1.7,
+   "ban_rate": 0.1,
+   "total_picks": 35,
+   "total_bans": 2,
+   "image_url": "/avatars/Tel_Annas.jpg"
+  },
+  {
+   "id": 104,
+   "name": "Thane",
+   "role": "Tank",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "S",
+   "lane_tiers": {
+    "Roam": "S"
+   },
+   "rank": 36,
+   "presence_rate": 24.5,
+   "win_rate": 52.0,
+   "pick_rate": 19.3,
+   "ban_rate": 5.2,
+   "total_picks": 568,
+   "total_bans": 147,
+   "image_url": "/avatars/Thane.jpg"
+  },
+  {
+   "id": 105,
+   "name": "The Flash",
+   "role": "Mage",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "C",
+   "lane_tiers": {
+    "Jungle": "C"
+   },
+   "rank": 129,
+   "presence_rate": 0.0,
+   "win_rate": 0.0,
+   "pick_rate": 0.0,
+   "ban_rate": 0.0,
+   "total_picks": 0,
+   "total_bans": 0,
+   "image_url": "/avatars/The_Flash.jpg"
+  },
+  {
+   "id": 106,
+   "name": "Thorne",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "Dragon_Lane": "C"
+   },
+   "rank": 112,
+   "presence_rate": 0.2,
+   "win_rate": 33.3,
+   "pick_rate": 0.2,
+   "ban_rate": 0.0,
+   "total_picks": 20,
+   "total_bans": 0,
+   "image_url": "/avatars/Thorne.jpg"
+  },
+  {
+   "id": 107,
+   "name": "Toro",
+   "role": "Tank",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "A",
+   "lane_tiers": {
+    "Roam": "A"
+   },
+   "rank": 8,
+   "presence_rate": 47.8,
+   "win_rate": 47.4,
+   "pick_rate": 31.1,
+   "ban_rate": 16.7,
+   "total_picks": 860,
+   "total_bans": 479,
+   "image_url": "/avatars/Toro.jpg"
+  },
+  {
+   "id": 108,
+   "name": "Tulen",
+   "role": "Mage",
+   "lane": "Mid, Jungle",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C",
+    "Jungle": "C"
+   },
+   "rank": 86,
+   "presence_rate": 0.9,
+   "win_rate": 50.0,
+   "pick_rate": 0.8,
+   "ban_rate": 0.1,
+   "total_picks": 37,
+   "total_bans": 3,
+   "image_url": "/avatars/Tulen.jpg"
+  },
+  {
+   "id": 109,
+   "name": "Valhein",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "S",
+   "lane_tiers": {
+    "Dragon_Lane": "S"
+   },
+   "rank": 29,
+   "presence_rate": 26.6,
+   "win_rate": 50.2,
+   "pick_rate": 16.2,
+   "ban_rate": 10.4,
+   "total_picks": 561,
+   "total_bans": 568,
+   "image_url": "/avatars/Valhein.jpg"
+  },
+  {
+   "id": 110,
+   "name": "Veera",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 130,
+   "presence_rate": 0.0,
+   "win_rate": 0.0,
+   "pick_rate": 0.0,
+   "ban_rate": 0.0,
+   "total_picks": 0,
+   "total_bans": 0,
+   "image_url": "/avatars/Veera.jpg"
+  },
+  {
+   "id": 111,
+   "name": "Veres",
+   "role": "Fighter",
+   "lane": "DS_Lane, Roam",
+   "main_pro_lane": "DS_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "DS_Lane": "C",
+    "Roam": "C"
+   },
+   "rank": 102,
+   "presence_rate": 0.3,
+   "win_rate": 80.0,
+   "pick_rate": 0.3,
+   "ban_rate": 0.0,
+   "total_picks": 16,
+   "total_bans": 0,
+   "image_url": "/avatars/Veres.jpg"
+  },
+  {
+   "id": 112,
+   "name": "Violet",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "S",
+   "lane_tiers": {
+    "Dragon_Lane": "S"
+   },
+   "rank": 19,
+   "presence_rate": 31.3,
+   "win_rate": 52.8,
+   "pick_rate": 23.3,
+   "ban_rate": 8.0,
+   "total_picks": 518,
+   "total_bans": 154,
+   "image_url": "/avatars/Violet.jpg"
+  },
+  {
+   "id": 113,
+   "name": "Volkath",
+   "role": "Fighter",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "C",
+   "lane_tiers": {
+    "Jungle": "C"
+   },
+   "rank": 51,
+   "presence_rate": 11.5,
+   "win_rate": 52.0,
+   "pick_rate": 5.5,
+   "ban_rate": 6.0,
+   "total_picks": 104,
+   "total_bans": 110,
+   "image_url": "/avatars/Volkath.jpg"
+  },
+  {
+   "id": 114,
+   "name": "Wiro",
+   "role": "Tank",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "S",
+   "lane_tiers": {
+    "Roam": "S"
+   },
+   "rank": 46,
+   "presence_rate": 14.3,
+   "win_rate": 45.6,
+   "pick_rate": 11.9,
+   "ban_rate": 2.4,
+   "total_picks": 289,
+   "total_bans": 56,
+   "image_url": "/avatars/Wiro.jpg"
+  },
+  {
+   "id": 115,
+   "name": "Wisp",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "A",
+   "lane_tiers": {
+    "Dragon_Lane": "A"
+   },
+   "rank": 32,
+   "presence_rate": 25.4,
+   "win_rate": 53.1,
+   "pick_rate": 22.5,
+   "ban_rate": 2.9,
+   "total_picks": 587,
+   "total_bans": 67,
+   "image_url": "/avatars/Wisp.jpg"
+  },
+  {
+   "id": 116,
+   "name": "Wonder Woman",
+   "role": "Fighter",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "C",
+   "lane_tiers": {
+    "Jungle": "C"
+   },
+   "rank": 77,
+   "presence_rate": 1.4,
+   "win_rate": 63.6,
+   "pick_rate": 1.2,
+   "ban_rate": 0.2,
+   "total_picks": 27,
+   "total_bans": 3,
+   "image_url": "/avatars/Wonder_Woman.jpg"
+  },
+  {
+   "id": 117,
+   "name": "Wukong",
+   "role": "Assassin",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "C",
+   "lane_tiers": {
+    "Jungle": "C"
+   },
+   "rank": 116,
+   "presence_rate": 0.1,
+   "win_rate": 100.0,
+   "pick_rate": 0.1,
+   "ban_rate": 0.0,
+   "total_picks": 2,
+   "total_bans": 0,
+   "image_url": "/avatars/Wukong.jpg"
+  },
+  {
+   "id": 118,
+   "name": "Xeniel",
+   "role": "Tank",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C"
+   },
+   "rank": 82,
+   "presence_rate": 1.0,
+   "win_rate": 47.1,
+   "pick_rate": 0.9,
+   "ban_rate": 0.1,
+   "total_picks": 29,
+   "total_bans": 2,
+   "image_url": "/avatars/Xeniel.jpg"
+  },
+  {
+   "id": 119,
+   "name": "Y'bneth",
+   "role": "Tank",
+   "lane": "Roam",
+   "main_pro_lane": "Roam",
+   "tier": "S+",
+   "lane_tiers": {
+    "Roam": "S+"
+   },
+   "rank": 5,
+   "presence_rate": 59.1,
+   "win_rate": 57.0,
+   "pick_rate": 31.2,
+   "ban_rate": 27.9,
+   "total_picks": 723,
+   "total_bans": 592,
+   "image_url": "/avatars/Y_bneth.jpg"
+  },
+  {
+   "id": 120,
+   "name": "Yan",
+   "role": "Fighter",
+   "lane": "DS_Lane, Jungle",
+   "main_pro_lane": "DS_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "DS_Lane": "C",
+    "Jungle": "C"
+   },
+   "rank": 67,
+   "presence_rate": 2.9,
+   "win_rate": 49.0,
+   "pick_rate": 2.8,
+   "ban_rate": 0.1,
+   "total_picks": 80,
+   "total_bans": 4,
+   "image_url": "/avatars/Yan.jpg"
+  },
+  {
+   "id": 121,
+   "name": "Yena",
+   "role": "Fighter",
+   "lane": "DS_Lane",
+   "main_pro_lane": "DS_Lane",
+   "tier": "A",
+   "lane_tiers": {
+    "DS_Lane": "A"
+   },
+   "rank": 40,
+   "presence_rate": 19.0,
+   "win_rate": 47.9,
+   "pick_rate": 15.8,
+   "ban_rate": 3.2,
+   "total_picks": 432,
+   "total_bans": 85,
+   "image_url": "/avatars/Yena.jpg"
+  },
+  {
+   "id": 122,
+   "name": "Yorn",
+   "role": "Carry",
+   "lane": "Dragon_Lane",
+   "main_pro_lane": "Dragon_Lane",
+   "tier": "C",
+   "lane_tiers": {
+    "Dragon_Lane": "C"
+   },
+   "rank": 117,
+   "presence_rate": 0.1,
+   "win_rate": 50.0,
+   "pick_rate": 0.1,
+   "ban_rate": 0.0,
+   "total_picks": 2,
+   "total_bans": 0,
+   "image_url": "/avatars/Yorn.jpg"
+  },
+  {
+   "id": 123,
+   "name": "Yue",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "A",
+   "lane_tiers": {
+    "Mid": "A"
+   },
+   "rank": 45,
+   "presence_rate": 16.7,
+   "win_rate": 42.2,
+   "pick_rate": 11.8,
+   "ban_rate": 4.9,
+   "total_picks": 241,
+   "total_bans": 99,
+   "image_url": "/avatars/Yue.jpg"
+  },
+  {
+   "id": 124,
+   "name": "Zanis",
+   "role": "Fighter",
+   "lane": "Jungle, DS_Lane",
+   "main_pro_lane": "Jungle",
+   "tier": "S",
+   "lane_tiers": {
+    "Jungle": "S",
+    "DS_Lane": "B"
+   },
+   "rank": 78,
+   "presence_rate": 1.3,
+   "win_rate": 61.9,
+   "pick_rate": 1.2,
+   "ban_rate": 0.1,
+   "total_picks": 39,
+   "total_bans": 16,
+   "image_url": "/avatars/Zanis.jpg"
+  },
+  {
+   "id": 125,
+   "name": "Zata",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "S",
+   "lane_tiers": {
+    "Mid": "S"
+   },
+   "rank": 6,
+   "presence_rate": 50.7,
+   "win_rate": 51.0,
+   "pick_rate": 22.7,
+   "ban_rate": 28.0,
+   "total_picks": 438,
+   "total_bans": 516,
+   "image_url": "/avatars/Zata.jpg"
+  },
+  {
+   "id": 126,
+   "name": "Zephys",
+   "role": "Fighter",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "A",
+   "lane_tiers": {
+    "Jungle": "A"
+   },
+   "rank": 23,
+   "presence_rate": 30.8,
+   "win_rate": 46.8,
+   "pick_rate": 22.2,
+   "ban_rate": 8.6,
+   "total_picks": 615,
+   "total_bans": 250,
+   "image_url": "/avatars/Zephys.jpg"
+  },
+  {
+   "id": 127,
+   "name": "Zill",
+   "role": "Mage",
+   "lane": "Mid",
+   "main_pro_lane": "Mid",
+   "tier": "C",
+   "lane_tiers": {
+    "Mid": "C"
+   },
+   "rank": 118,
+   "presence_rate": 0.1,
+   "win_rate": 0.0,
+   "pick_rate": 0.1,
+   "ban_rate": 0.0,
+   "total_picks": 2,
+   "total_bans": 0,
+   "image_url": "/avatars/Zill.jpg"
+  },
+  {
+   "id": 128,
+   "name": "Zip",
+   "role": "Support",
+   "lane": "Roam, Jungle",
+   "main_pro_lane": "Roam",
+   "tier": "C",
+   "lane_tiers": {
+    "Roam": "C",
+    "Jungle": "C"
+   },
+   "rank": 84,
+   "presence_rate": 1.0,
+   "win_rate": 36.4,
+   "pick_rate": 0.6,
+   "ban_rate": 0.4,
+   "total_picks": 39,
+   "total_bans": 47,
+   "image_url": "/avatars/Zip.jpg"
+  },
+  {
+   "id": 129,
+   "name": "Zuka",
+   "role": "Fighter",
+   "lane": "Jungle",
+   "main_pro_lane": "Jungle",
+   "tier": "B",
+   "lane_tiers": {
+    "Jungle": "B"
+   },
+   "rank": 57,
+   "presence_rate": 7.5,
+   "win_rate": 52.7,
+   "pick_rate": 7.2,
+   "ban_rate": 0.3,
+   "total_picks": 150,
+   "total_bans": 8,
+   "image_url": "/avatars/Zuka.jpg"
+  }
+ ],
+ "tiers": [
+  [
+   0.0,
+   "C"
+  ],
+  [
+   -1.0,
+   "C"
+  ],
+  [
+   100.0,
+   "S+"
+  ],
+  [
+   44.99,
+   "S"
+  ],
+  [
+   45.0,
+   "S+"
+  ],
+  [
+   45.01,
+   "S+"
+  ],
+  [
+   24.99,
+   "A"
+  ],
+  [
+   25.0,
+   "S"
+  ],
+  [
+   25.01,
+   "S"
+  ],
+  [
+   11.99,
+   "B"
+  ],
+  [
+   12.0,
+   "A"
+  ],
+  [
+   12.01,
+   "A"
+  ],
+  [
+   3.99,
+   "C"
+  ],
+  [
+   4.0,
+   "B"
+  ],
+  [
+   4.01,
+   "B"
+  ]
+ ]
+}

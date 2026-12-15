@@ -1,6 +1,7 @@
 //! Draft prediction, combat and analytics core for minidraft.app (no HTTP or database code).
 
 pub mod analytics;
+pub mod catalog;
 pub mod combat;
 pub mod dates;
 pub mod draft_steps;
