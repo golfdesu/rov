@@ -1,0 +1,112 @@
+{
+ "macro_overrides": {
+  "Dirak": {
+   "waveclear_lv1": 1.5
+  },
+  "Natalya": {
+   "waveclear_lv1": 1.0
+  },
+  "Ormarr": {
+   "skirmish_lv1_2": 1.4,
+   "invade_power": 1.8
+  },
+  "Ryoma": {
+   "skirmish_lv1_2": 0.6,
+   "invade_power": 1.4
+  },
+  "Eland'orr": {
+   "skirmish_lv1_2": 0.45,
+   "objective_burn": 0.65
+  },
+  "Murad": {
+   "skirmish_lv1_2": -1.25,
+   "invade_power": -2.4
+  },
+  "Lindis": {
+   "skirmish_lv1_2": -0.9,
+   "invade_power": -1.8
+  },
+  "Zill": {
+   "skirmish_lv1_2": -1.1,
+   "invade_power": -2.0
+  }
+ },
+ "team_healer_heroes": [
+  "Dolia",
+  "Dyadia",
+  "Helen",
+  "Mganga",
+  "Ming",
+  "Sephera"
+ ],
+ "anti_heal_heroes": [
+  "Amily",
+  "Arum",
+  "Ata",
+  "Biron",
+  "Dextra",
+  "Dolia",
+  "Dyadia",
+  "Errol",
+  "Florentino",
+  "Heino",
+  "Helen",
+  "Kil'Groth",
+  "Lauriel",
+  "Lu Bu",
+  "Marja",
+  "Mganga",
+  "Ming",
+  "Qi",
+  "Roxie",
+  "Sephera",
+  "Sinestrea",
+  "Skud",
+  "Taara",
+  "Veres",
+  "Y'bneth",
+  "Yan"
+ ],
+ "split_push_heroes": [
+  "Airi",
+  "Allain",
+  "Billow",
+  "Biron",
+  "Eland'orr",
+  "Errol",
+  "Florentino",
+  "Kil'Groth",
+  "Murad",
+  "Nakroth",
+  "Omen",
+  "Qi",
+  "Riktor",
+  "Tachi",
+  "Yan",
+  "Yena",
+  "Zuka"
+ ],
+ "global_pressure_heroes": [
+  "Aoi",
+  "Bijan",
+  "Ilumia",
+  "Max",
+  "Nakroth",
+  "Paine",
+  "Rouie",
+  "Xeniel",
+  "Zip"
+ ],
+ "global_join_heroes": [
+  "Bijan",
+  "Max",
+  "Paine",
+  "Xeniel"
+ ],
+ "mid_clear_tier_bonus": {
+  "S": 0.75,
+  "A": 0.3,
+  "B": 0.0,
+  "C": -0.3
+ }
+}

@@ -268,7 +268,17 @@ ROV/
 ├── tools/aic_runes/                 # Local AIC broadcast capture, board selection, portrait checks and archive join
 ├── server/                          # Rust backend port (branch rust-backend; replaces src/backend/ at cutover)
 │   ├── Cargo.toml                   # Workspace: rov-core, rov-db, rov-server, rov-cli; rustfmt.toml sets width 120
+│   ├── PORTING.md                   # Port status per Python module and what is deliberately not ported
 │   ├── rov-core/                    # Library with no HTTP or DB code
+│   │   ├── data/skill_mechanics.json # Curated skill tables exported from skill_mechanics.py (export_constants.py)
+│   │   ├── data/game_plan_facts.json # Macro overrides and hero sets exported from game_plan_facts.py
+│   │   ├── src/combat/skill_mechanics.rs # Per-(hero, slot) shields, heals, buffs from hero_skills_full.json + curated rules
+│   │   ├── src/dates.rs             # Match date parser and hero rework cut-offs
+│   │   ├── src/game_plan/facts.rs   # Macro knowledge, lane matchup lookup, hero macro scores and kit traits
+│   │   ├── src/ranked/scorer.rs     # Ranked per-hero tables: meta prior, safety confidence, pair games, kit flags
+│   │   ├── src/ranked/predict.rs    # Ranked recommendations (port of RankedScorer.predict)
+│   │   ├── src/ranked/tips.rs       # Pro 1v1 matchup tips, counter items, lane marginals
+│   │   ├── src/ranked/types.rs      # RankedPredictRequest / RankedPredictResponse
 │   │   ├── src/draft_steps.rs       # 18 tournament draft steps and find_matching_step
 │   │   ├── src/encoding.rs          # ModelInput, sequence_events, encode_batch (training layout)
 │   │   ├── src/league.rs            # League id and 4-dim regional vector
@@ -283,7 +293,10 @@ ROV/
 │   │   ├── src/predictor/tables.rs  # Hero CSV tables, lane constants, alias lookup
 │   │   ├── src/predictor/types.rs   # DraftStateRequest / DraftPredictionResponse
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
-│   │   └── tests/predict_parity.rs  # Full /predict parity on 276 golden-board variants
+│   │   ├── tests/common/mod.rs      # Shared JSON diff (one 0.01 rounding step allowed) and repo path
+│   │   ├── tests/facts_parity.rs    # Skill mechanics and hero facts parity
+│   │   ├── tests/predict_parity.rs  # Full /predict parity on 276 golden-board variants
+│   │   └── tests/ranked_parity.rs   # Ranked Assistant parity on 240 random boards
 │   ├── rov-db/                      # SQLite access (placeholder)
 │   ├── rov-server/                  # axum HTTP server (placeholder)
 │   └── rov-cli/                     # Offline commands for scripts and tests (placeholder)
@@ -296,6 +309,9 @@ ROV/
 │   ├── gen_i18n.py                  # add/find English UI copy in englishMessages.ts without opening it
 │   ├── rust_parity/dump_model_io.py # Writes tests/fixtures/rust_parity/model_io.json from the Python predictor for the Rust parity tests
 │   ├── rust_parity/dump_predict.py  # Writes tests/fixtures/rust_parity/predict_cases.json (requests + Python /predict responses)
+│   ├── rust_parity/dump_facts.py    # Writes tests/fixtures/rust_parity/facts.json (skill mechanics + hero facts)
+│   ├── rust_parity/dump_ranked.py   # Writes tests/fixtures/rust_parity/ranked_cases.json (240 Ranked boards + responses)
+│   ├── rust_parity/export_constants.py # Exports Python constant tables to server/rov-core/data/*.json
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts
 │   ├── export_onnx.py               # Exports the served PyTorch checkpoint to models/*.onnx + meta.npz

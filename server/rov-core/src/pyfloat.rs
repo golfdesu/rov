@@ -40,6 +40,40 @@ pub fn py_round(x: f64, ndigits: usize) -> f64 {
     if x < 0.0 { -v } else { v }
 }
 
+/// numpy's float64 pairwise summation, used by `arr.sum()` on a contiguous float64 row.
+pub fn np_sum_f64(a: &[f64]) -> f64 {
+    fn pw(a: &[f64]) -> f64 {
+        let n = a.len();
+        if n < 8 {
+            let mut r = 0.0;
+            for &x in a {
+                r += x;
+            }
+            r
+        } else if n <= 128 {
+            let mut r = [0.0f64; 8];
+            r.copy_from_slice(&a[..8]);
+            let mut i = 8;
+            while i < n - (n % 8) {
+                for j in 0..8 {
+                    r[j] += a[i + j];
+                }
+                i += 8;
+            }
+            let mut res = ((r[0] + r[1]) + (r[2] + r[3])) + ((r[4] + r[5]) + (r[6] + r[7]));
+            for &x in &a[i..] {
+                res += x;
+            }
+            res
+        } else {
+            let mut n2 = n / 2;
+            n2 -= n2 % 8;
+            pw(&a[..n2]) + pw(&a[n2..])
+        }
+    }
+    0.0 + pw(a)
+}
+
 /// `np.argsort(v)[::-1]`: indices by value, largest first; equal values keep the higher index first.
 pub fn argsort_desc(v: &[f32]) -> Vec<usize> {
     let mut idx: Vec<usize> = (0..v.len()).collect();

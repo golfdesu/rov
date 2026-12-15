@@ -1,0 +1,857 @@
+{
+ "extended_stateful_passives": [
+  "Allain",
+  "Amily",
+  "Arduin",
+  "Baldum",
+  "Bolt Baron",
+  "Bright",
+  "Celica",
+  "Dextra",
+  "Diao Chan",
+  "Dirak",
+  "Elsu",
+  "Enzo",
+  "Errol",
+  "Flowborn (Mage)",
+  "Flowborn (Marksman)",
+  "Ignis",
+  "Ilumia",
+  "Keera",
+  "Kil'Groth",
+  "Laville",
+  "Lu Bu",
+  "Maloch",
+  "Marja",
+  "Max",
+  "Mina",
+  "Omen",
+  "Qi",
+  "Rourke",
+  "Sinestrea",
+  "Stuart",
+  "Taara",
+  "Tachi",
+  "Thane",
+  "Thorne",
+  "Yue",
+  "Zanis",
+  "Zephys"
+ ],
+ "extended_stack_passives": {
+  "Aoi": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Arum": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 1.5,
+   "trigger": "any",
+   "heal_base": 25.0,
+   "heal_ap": 0.5,
+   "heal_max_hp_pct": 3.0
+  },
+  "Ata": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "attack",
+   "heal_max_hp_pct": 1.0
+  },
+  "Biron": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack",
+   "heal_base": 70.0
+  },
+  "Dyadia": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 6.0,
+   "trigger": "attack"
+  },
+  "Erin": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Evita": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "skill"
+  },
+  "Florentino": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 5.0,
+   "trigger": "attack",
+   "heal_max_hp_pct": 2.0
+  },
+  "Goverra": {
+   "slot": "Passive",
+   "hits_needed": 4,
+   "cooldown": 0.0,
+   "trigger": "skill"
+  },
+  "Grakk": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 2.0,
+   "trigger": "damage_taken"
+  },
+  "Heino": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "attack",
+   "heal_lost_hp_pct": 4.0
+  },
+  "Helen": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 10.0,
+   "trigger": "damage_taken",
+   "heal_base": 200.0,
+   "heal_ap": 0.5
+  },
+  "Ishar": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 1.5,
+   "trigger": "any"
+  },
+  "Kahlii": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Krizzix": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 6.0,
+   "trigger": "attack"
+  },
+  "Lindis": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 4.0,
+   "trigger": "attack"
+  },
+  "Lorion": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "skill",
+   "heal_ap": 0.1,
+   "heal_base": 60.0
+  },
+  "Mganga": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 1.0,
+   "trigger": "any"
+  },
+  "Ming": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 5.0,
+   "trigger": "attack",
+   "heal_bonus_hp_pct": 4.0
+  },
+  "Moren": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Natalya": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 0.0,
+   "trigger": "skill"
+  },
+  "Omega": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 6.0,
+   "trigger": "attack"
+  },
+  "Ormarr": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 4.0,
+   "trigger": "any"
+  },
+  "Preyta": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "skill"
+  },
+  "Raz": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Ryoma": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 5.0,
+   "trigger": "attack"
+  },
+  "Sephera": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 0.0,
+   "trigger": "skill",
+   "heal_base": 50.0,
+   "heal_ap": 0.1,
+   "heal_bonus_hp_pct": 4.0
+  },
+  "Skud": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "The Flash": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 4.0,
+   "trigger": "any"
+  },
+  "Wonder Woman": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack",
+   "heal_ad": 0.25
+  },
+  "Wisp": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Xeniel": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Yan": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "skill",
+   "heal_max_hp_pct": 6.0
+  },
+  "Yorn": {
+   "slot": "Passive",
+   "hits_needed": 5,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Zata": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  }
+ },
+ "long_range_poke_heroes": [
+  "Celica",
+  "Dirak",
+  "Elsu",
+  "Flowborn (Mage)",
+  "Iggy",
+  "Kahlii",
+  "Liliana",
+  "Natalya",
+  "Tel'Annas",
+  "Tulen",
+  "Violet",
+  "Yue"
+ ],
+ "short_immobile_ranged_heroes": [
+  "Aleister",
+  "Alice",
+  "Aya",
+  "Azzen'Ka",
+  "Diao Chan",
+  "Helen",
+  "Ignis",
+  "Ilumia",
+  "Ishar",
+  "Mganga",
+  "Ming",
+  "Veera"
+ ],
+ "curated_skill_effects": {
+  "Airi|Skill 1": {
+   "sim_mult": 1.0
+  },
+  "Airi|Ultimate": {
+   "reset_s2": true,
+   "shield_max_hp_pct": 10.0,
+   "duration": 4.0
+  },
+  "Aleister|Skill 2": {
+   "sim_mult": 4.0
+  },
+  "Aleister|Ultimate": {
+   "sim_mult": 5.0,
+   "snare_duration": 2.5
+  },
+  "Allain|Skill 1": {
+   "sim_mult": 5.0
+  },
+  "Amily|Ultimate": {
+   "bonus_ad": [
+    100.0,
+    150.0,
+    200.0
+   ],
+   "dr_pct": [
+    15.0,
+    20.0,
+    25.0
+   ],
+   "duration": 8.0
+  },
+  "Annette|Skill 1": {
+   "sim_mult": 6.0
+  },
+  "Aoi|Ultimate": {
+   "invuln_duration": 1.0
+  },
+  "Astrid|Ultimate": {
+   "invuln_duration": 1.0,
+   "shield_max_hp_pct": 12.0,
+   "duration": 3.0
+  },
+  "Baldum|Skill 2": {
+   "dr_pct": 24.0,
+   "duration": 3.0
+  },
+  "Baldum|Ultimate": {
+   "snare_duration": 1.5
+  },
+  "Biron|Skill 1": {
+   "sim_mult": 2.0,
+   "heal_base": 120.0,
+   "heal_bonus_ad": 0.64,
+   "heal_lost_hp_pct": 8.0
+  },
+  "Bolt Baron|Skill 1": {
+   "shield_base": 125.0,
+   "shield_own_hp_pct": 4.0,
+   "duration": 2.0
+  },
+  "Bolt Baron|Ultimate": {
+   "dr_pct": 25.0,
+   "as_pct": 30.0,
+   "sim_mult": 1.5,
+   "duration": 6.0
+  },
+  "Butterfly|Skill 1": {
+   "shield_ad": 1.2,
+   "duration": 3.0
+  },
+  "Butterfly|Ultimate": {
+   "dr_pct": 30.0,
+   "duration": 2.0,
+   "heal_lost_hp_pct": 12.0
+  },
+  "Capheny|Skill 2": {
+   "dmg_dealt_pct": 10.0,
+   "duration": 4.0
+  },
+  "Celica|Skill 1": {
+   "bonus_ad": [
+    70.0,
+    84.0,
+    98.0,
+    112.0,
+    126.0,
+    140.0
+   ],
+   "duration": 3.0
+  },
+  "Chaugnar|Skill 2": {
+   "dr_pct": 10.0,
+   "duration": 2.5
+  },
+  "Chaugnar|Ultimate": {
+   "shield_base": [
+    800.0,
+    1200.0,
+    1600.0
+   ],
+   "duration": 2.0
+  },
+  "Cresht|Skill 2": {
+   "shield_base": [
+    550.0,
+    660.0,
+    770.0,
+    880.0,
+    990.0,
+    1100.0
+   ],
+   "shield_own_hp_pct": 8.0,
+   "duration": 3.0
+  },
+  "Cresht|Ultimate": {
+   "invuln_duration": 0.8,
+   "shield_own_hp_pct": 40.0,
+   "bonus_ad": 150.0,
+   "duration": 8.0
+  },
+  "D'Arcy|Skill 1": {
+   "dr_pct": [
+    20.0,
+    24.0,
+    28.0,
+    32.0,
+    36.0,
+    40.0
+   ],
+   "duration": 2.0
+  },
+  "Dirak|Skill 1": {
+   "sim_mult": 3.0
+  },
+  "Dirak|Skill 2": {
+   "sim_mult": 3.0
+  },
+  "Dirak|Ultimate": {
+   "dr_pct": 25.0,
+   "duration": 4.0
+  },
+  "Dolia|Skill 1": {
+   "sim_mult": 4.0
+  },
+  "Dolia|Ultimate": {
+   "reset_longest_cd": true
+  },
+  "Edras|Skill 1": {
+   "dr_pct": 40.0,
+   "duration": 1.5
+  },
+  "Edras|Ultimate": {
+   "dr_pct": 40.0,
+   "duration": 1.5
+  },
+  "Erin|Skill 2": {
+   "as_pct": [
+    30.0,
+    36.0,
+    42.0,
+    48.0,
+    54.0,
+    60.0
+   ],
+   "duration": 4.0
+  },
+  "Evita|Skill 2": {
+   "sim_mult": 8.0
+  },
+  "Evita|Ultimate": {
+   "sim_mult": 5.0
+  },
+  "Fennik|Skill 2": {
+   "invuln_duration": 0.5
+  },
+  "Goverra|Skill 1": {
+   "sim_mult": 4.0
+  },
+  "Goverra|Skill 2": {
+   "sim_mult": 3.5
+  },
+  "Goverra|Ultimate": {
+   "sim_mult": 6.0,
+   "duration": 3.0
+  },
+  "Heino|Ultimate": {
+   "dr_pct": [
+    15.0,
+    22.5,
+    30.0
+   ],
+   "heal_lost_hp_pct": 15.0,
+   "duration": 4.0
+  },
+  "Helen|Skill 1": {
+   "hot_base_sec": [
+    170.0,
+    204.0,
+    238.0,
+    272.0,
+    306.0,
+    340.0
+   ],
+   "hot_ap_sec": 0.4,
+   "duration": 3.0
+  },
+  "Helen|Ultimate": {
+   "hot_base_sec": [
+    240.0,
+    360.0,
+    480.0
+   ],
+   "hot_ap_sec": 1.2,
+   "bonus_def": [
+    300.0,
+    450.0,
+    600.0
+   ],
+   "duration": 5.0
+  },
+  "Ignis|Skill 1": {
+   "shield_base": [
+    300.0,
+    360.0,
+    420.0,
+    480.0,
+    540.0,
+    600.0
+   ],
+   "shield_ap": 0.5,
+   "duration": 3.0
+  },
+  "Ilumia|Skill 1": {
+   "oracle_stack": true
+  },
+  "Ilumia|Skill 2": {
+   "oracle_stack": true
+  },
+  "Ishar|Skill 2": {
+   "shield_base": [
+    300.0,
+    360.0,
+    420.0,
+    480.0,
+    540.0,
+    600.0
+   ],
+   "shield_ap": 0.7,
+   "duration": 3.0
+  },
+  "Jinnar|Ultimate": {
+   "dr_pct": 15.0,
+   "duration": 5.0
+  },
+  "Kahlii|Skill 2": {
+   "shield_base": [
+    350.0,
+    420.0,
+    490.0,
+    560.0,
+    630.0,
+    700.0
+   ],
+   "shield_ap": 0.65,
+   "duration": 6.0
+  },
+  "Kahlii|Ultimate": {
+   "sim_mult": 12.0
+  },
+  "Krizzix|Skill 2": {
+   "shield_base": [
+    400.0,
+    480.0,
+    560.0,
+    640.0,
+    720.0,
+    800.0
+   ],
+   "shield_own_hp_pct": 8.0,
+   "duration": 3.0
+  },
+  "Lauriel|Skill 1": {
+   "sim_mult": 2.0,
+   "sim_hit_marks": 2
+  },
+  "Lauriel|Skill 2": {
+   "invuln_duration": 0.3,
+   "sim_mult": 3.0,
+   "sim_hit_marks": 3,
+   "cd_refund_sec": 4.0
+  },
+  "Lauriel|Ultimate": {
+   "lauriel_zone": true,
+   "duration": 12.0,
+   "sim_mult": 2.0,
+   "sim_hit_marks": 2
+  },
+  "Laville|Skill 2": {
+   "shield_base": [
+    300.0,
+    360.0,
+    420.0,
+    480.0,
+    540.0,
+    600.0
+   ],
+   "shield_ad": 1.0,
+   "invuln_duration": 0.5,
+   "duration": 3.0
+  },
+  "Maloch|Skill 1": {
+   "maloch_cleave": true
+  },
+  "Maloch|Skill 2": {
+   "shield_own_hp_pct": 7.0,
+   "heal_max_hp_pct": 1.75,
+   "maloch_plunder": true,
+   "duration": 3.0
+  },
+  "Marja|Skill 1": {
+   "sim_mult": 2.0,
+   "marja_summon": 1
+  },
+  "Marja|Skill 2": {
+   "sim_mult": 8.0,
+   "heal_ap": 0.16,
+   "marja_summon": 1
+  },
+  "Marja|Ultimate": {
+   "invuln_duration": 2.0,
+   "sim_mult": 2.0,
+   "marja_summon": 2
+  },
+  "Ming|Skill 2": {
+   "opp_def_shred_pct": 25.0,
+   "duration": 5.0
+  },
+  "Murad|Ultimate": {
+   "invuln_duration": 1.2
+  },
+  "Nakroth|Ultimate": {
+   "dr_pct": 20.0,
+   "duration": 1.5
+  },
+  "Natalya|Skill 2": {
+   "sim_mult": 4.0
+  },
+  "Natalya|Ultimate": {
+   "shield_base": [
+    850.0,
+    1275.0,
+    1700.0
+   ],
+   "shield_ap": 1.0,
+   "duration": 3.5
+  },
+  "Omega|Skill 1": {
+   "shield_base": 400.0,
+   "shield_bonus_hp_pct": 10.0,
+   "duration": 4.0
+  },
+  "Omega|Skill 2": {
+   "sim_mult": 4.0
+  },
+  "Omega|Ultimate": {
+   "sim_mult": 5.0
+  },
+  "Ormarr|Ultimate": {
+   "sim_mult": 5.0
+  },
+  "Paine|Skill 1": {
+   "dr_pct": 40.0,
+   "duration": 1.5
+  },
+  "Preyta|Skill 1": {
+   "as_pct": 40.0,
+   "duration": 4.0,
+   "sim_mult": 2.0
+  },
+  "Preyta|Skill 2": {
+   "sim_mult": 3.0
+  },
+  "Qi|Skill 2": {
+   "opp_armor_shred": [
+    75.0,
+    100.0,
+    125.0,
+    150.0,
+    175.0,
+    200.0
+   ],
+   "duration": 5.0
+  },
+  "Raz|Skill 2": {
+   "opp_mdef_shred": [
+    100.0,
+    120.0,
+    140.0,
+    160.0,
+    180.0,
+    200.0
+   ],
+   "duration": 2.0
+  },
+  "Rourke|Ultimate": {
+   "shield_base": [
+    1200.0,
+    2000.0,
+    2800.0
+   ],
+   "duration": 6.0
+  },
+  "Roxie|Skill 1": {
+   "sim_mult": 5.0
+  },
+  "Roxie|Skill 2": {
+   "shield_base": [
+    250.0,
+    300.0,
+    350.0,
+    400.0,
+    450.0,
+    500.0
+   ],
+   "shield_own_hp_pct": 8.0,
+   "duration": 3.0
+  },
+  "Sephera|Ultimate": {
+   "invuln_duration": 1.5
+  },
+  "Sinestrea|Ultimate": {
+   "lifesteal_pct": 30.0,
+   "duration": 6.0
+  },
+  "Tachi|Ultimate": {
+   "dr_pct": 35.0,
+   "shield_own_hp_pct": 25.0,
+   "duration": 3.0
+  },
+  "Thane|Skill 1": {
+   "sim_mult": 3.0
+  },
+  "The Flash|Skill 1": {
+   "sim_mult": 2.0
+  },
+  "The Flash|Skill 2": {
+   "sim_mult": 5.5
+  },
+  "The Flash|Ultimate": {
+   "invuln_duration": 2.0,
+   "sim_mult": 6.0
+  },
+  "Toro|Skill 2": {
+   "dr_pct": 30.0,
+   "shield_base": [
+    300.0,
+    360.0,
+    420.0,
+    480.0,
+    540.0,
+    600.0
+   ],
+   "duration": 3.0
+  },
+  "Veera|Skill 2": {
+   "opp_mdef_shred": [
+    100.0,
+    120.0,
+    140.0,
+    160.0,
+    180.0,
+    200.0
+   ],
+   "duration": 3.0
+  },
+  "Wonder Woman|Skill 1": {
+   "dr_pct": 20.0,
+   "duration": 2.0
+  },
+  "Xeniel|Skill 1": {
+   "shield_base": [
+    500.0,
+    600.0,
+    700.0,
+    800.0,
+    900.0,
+    1000.0
+   ],
+   "shield_ap": 0.5,
+   "shield_own_hp_pct": [
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0
+   ],
+   "duration": 5.0
+  },
+  "Y'bneth|Ultimate": {
+   "shield_base": [
+    1000.0,
+    1500.0,
+    2000.0
+   ],
+   "heal_max_hp_pct": 10.0,
+   "sim_mult": 8.0,
+   "duration": 4.0
+  },
+  "Yan|Ultimate": {
+   "dr_pct": 50.0,
+   "duration": 2.0
+  },
+  "Yena|Skill 1": {
+   "sim_mult": 2.0
+  },
+  "Yue|Skill 1": {
+   "sim_mult": 2.0,
+   "yue_stack": true
+  },
+  "Yue|Skill 2": {
+   "sim_mult": 2.0,
+   "yue_stack": true
+  },
+  "Zata|Ultimate": {
+   "invuln_duration": 1.5,
+   "sim_mult": 3.5
+  },
+  "Zephys|Skill 2": {
+   "sim_mult": 4.0,
+   "heal_ad": 0.56
+  },
+  "Zip|Skill 2": {
+   "shield_own_hp_pct": 10.0,
+   "heal_base": [
+    200.0,
+    240.0,
+    280.0,
+    320.0,
+    360.0,
+    400.0
+   ],
+   "heal_ap": 0.4,
+   "duration": 3.0
+  },
+  "Zuka|Skill 2": {
+   "shield_base": [
+    350.0,
+    420.0,
+    490.0,
+    560.0,
+    630.0,
+    700.0
+   ],
+   "shield_ad": 2.0,
+   "duration": 2.5
+  }
+ }
+}

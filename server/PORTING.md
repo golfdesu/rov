@@ -1,0 +1,29 @@
+# Rust port status
+
+Branch `rust-backend` ports `src/backend/` to the Rust workspace in `server/`. Each ported module has a parity
+test against fixtures recorded from the Python backend (`scripts/rust_parity/`). Python stays the source of truth
+until the cutover.
+
+## Ported (rov-core)
+
+| Python module | Rust | Parity |
+| :--- | :--- | :--- |
+| `search/draft_mcts.py` (encoding, steps) | `encoding.rs`, `draft_steps.rs`, `model.rs` | `model_parity.rs` (148 rows) |
+| `predictor.py`, `predictor_lanes.py`, `predictor_forecast.py`, `predictor_common.py` | `predictor/` | `predict_parity.rs` (276 boards) |
+| `skill_mechanics.py` | `combat/skill_mechanics.rs` | `facts_parity.rs` |
+| `game_plan_facts.py` (facts, macro knowledge) | `game_plan/facts.rs` | `facts_parity.rs` |
+| `seo_data.py` (`HERO_REWORKS`, `_match_date`) | `dates.rs` | unit test |
+| `ranked_assistant.py` | `ranked/` | `ranked_parity.rs` (240 boards) |
+
+Constant tables are exported mechanically with `python scripts/rust_parity/export_constants.py` into
+`server/rov-core/data/` and embedded at compile time. Re-run it whenever a listed Python table changes.
+
+## Not ported, by decision
+
+- `predictor_matrix.py` (`predict_matrix`): only tests call it; no route uses it.
+- The Ranked matchup index reloads on CSV change in Python; Rust loads it once at start-up (the server restarts on deploy).
+
+## Remaining
+
+Combat engine, game plan text, analytics and sample analytics, SEO pages, hero catalog, `rov-db`, `rov-server`
+(77 routes), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).
