@@ -10,8 +10,11 @@ export const TABS: { key: Tab; label: string }[] = [
 const ANALYTICS_TAB: { key: Tab; label: string } = { key: "analytics", label: "วิเคราะห์ซ้อมทีม" };
 const TIER_LIST_TAB: { key: Tab; label: string } = { key: "tier", label: "Tier List" };
 
+// Same order as the mobile menu: board, ranked, Tier List, practice, then team analytics.
 export function visibleTabs(sandboxBilling: boolean): { key: Tab; label: string }[] {
-  return sandboxBilling ? [...TABS, ANALYTICS_TAB, TIER_LIST_TAB] : [...TABS, TIER_LIST_TAB];
+  const [draft, practice, rank] = TABS;
+  const tabs = [draft, rank, TIER_LIST_TAB, practice];
+  return sandboxBilling ? [...tabs, ANALYTICS_TAB] : tabs;
 }
 
 export function tabPath(tab: Tab): string {

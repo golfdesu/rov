@@ -366,7 +366,7 @@ export function BillingSandbox({
         aria-labelledby={`${sectionId}-heading`}
         className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,var(--color-panel-2),transparent_32rem)] px-4 pt-3 pb-8 sm:px-6 sm:pt-6 sm:pb-12"
       >
-        <div className={`mx-auto space-y-4 sm:space-y-6 ${displayPackages.length > 2 ? "max-w-6xl" : "max-w-4xl"}`}>
+        <div className={`mx-auto space-y-4 sm:space-y-6 ${new Set(allDisplayPackages.map((pass) => pass.tier)).size > 2 ? "max-w-6xl" : "max-w-4xl"}`}>
           {!guest && (
             <a
               href="/profile"
