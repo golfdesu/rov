@@ -287,6 +287,13 @@ ROV/
 │   │   ├── src/combat/terrain.rs    # Walls, dashes across walls, detour steps
 │   │   ├── src/combat/duel.rs       # duel(): simulation plus per-side summaries
 │   │   ├── src/combat/runes.rs      # Arcana recommendation for a lane matchup
+│   │   ├── src/analytics/mod.rs     # Analytics module index
+│   │   ├── src/analytics/sample/mod.rs # Scrim Analytics sample datasets: loading, team lookup, response assembly
+│   │   ├── src/analytics/sample/stats.rs # Wilson CI, z-tests, Bradley-Terry, pick/duo/lane aggregation helpers
+│   │   ├── src/analytics/sample/team.rs # One team's scrim analytics
+│   │   ├── src/analytics/sample/league.rs # League-wide view when no team is selected
+│   │   ├── src/analytics/sample/advanced.rs # Lane pools, blind/counter picks, draft slots, flex, trios, comps
+│   │   ├── src/analytics/sample/period.rs # Period-over-period pick and win-rate shifts
 │   │   ├── src/dates.rs             # Match date parser and hero rework cut-offs
 │   │   ├── src/game_plan/facts.rs   # Macro knowledge, lane matchup lookup, hero macro scores and kit traits
 │   │   ├── src/game_plan/plan.rs    # build_game_plan: tempo, archetypes, combos, lanes, alerts
@@ -312,6 +319,7 @@ ROV/
 │   │   ├── src/predictor/types.rs   # DraftStateRequest / DraftPredictionResponse
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
 │   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)
+│   │   ├── tests/sample_analytics_parity.rs # Scrim Analytics sample parity (241 cases, SHA-256 of canonical JSON)
 │   │   ├── tests/common/mod.rs      # Shared JSON diff (one 0.01 rounding step allowed) and repo path
 │   │   ├── tests/facts_parity.rs    # Skill mechanics and hero facts parity
 │   │   ├── tests/game_plan_parity.rs # Game plan (260 drafts) and saved-game lanes (80) parity
@@ -333,6 +341,7 @@ ROV/
 │   ├── rust_parity/dump_game_plan.py # Writes tests/fixtures/rust_parity/game_plan_cases.json (game plans + /draft/lanes)
 │   ├── rust_parity/dump_ranked.py   # Writes tests/fixtures/rust_parity/ranked_cases.json (240 Ranked boards + responses)
 │   ├── rust_parity/dump_combat.py   # Writes tests/fixtures/rust_parity/combat_cases.json (builds, duels, terrain, runes)
+│   ├── rust_parity/dump_sample_analytics.py # Writes tests/fixtures/rust_parity/sample_analytics_cases.json (hashes; --full for debug)
 │   ├── rust_parity/export_constants.py # Exports Python constant tables to server/rov-core/data/*.json
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts

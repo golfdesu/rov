@@ -17,12 +17,17 @@ until the cutover.
 | `game_plan.py` (`build_game_plan`), `game_plan_macro.py` | `game_plan/plan.rs`, `game_plan/macro_calls.rs` | `game_plan_parity.rs` (260 drafts) |
 | `predictor_lanes.py` (`saved_game_lanes`) | `predictor/lanes.rs` | `game_plan_parity.rs` (80 cases) |
 | `combat_calculator.py`, `combat_data.py`, `combat_skill_damage.py`, `combat_sim*.py`, `combat_terrain.py`, `combat_runes.py` | `combat/` | `combat_parity.rs` (310 cases) |
+| `sample_analytics*.py` | `analytics/sample/` | `sample_analytics_parity.rs` (241 cases) |
 
 Constant tables are exported mechanically with `python scripts/rust_parity/export_constants.py` into
 `server/rov-core/data/` and embedded at compile time. Re-run it whenever a listed Python table changes.
 
 Python 3.12+ `sum()` over floats uses compensated summation: use `pyfloat::py_sum` where the Python code calls
 `sum()`. Fixtures are read with serde_json `float_roundtrip`, so expected floats parse exactly.
+
+Sample analytics payloads are 200-600 KB, so their fixture stores a SHA-256 of a canonical text form (floats as
+`.9e`) per case. Run `dump_sample_analytics.py --full` to write the payloads to `server/target/parity/` and the test
+prints differing paths. `math.erfc` is the C library `erfc` on both sides.
 
 ## Not ported, by decision
 
@@ -38,5 +43,5 @@ Python 3.12+ `sum()` over floats uses compensated summation: use `pyfloat::py_su
 
 ## Remaining
 
-`combat_presets.py` (offline scripts only; with `rov-cli`), analytics and sample analytics, SEO pages, hero catalog, `rov-db`, `rov-server`
+`combat_presets.py` (offline scripts only; with `rov-cli`), admin analytics (`analytics*.py`), SEO pages, hero catalog, `rov-db`, `rov-server`
 (77 routes), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).

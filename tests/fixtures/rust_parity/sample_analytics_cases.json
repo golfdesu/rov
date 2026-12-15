@@ -1,0 +1,1932 @@
+{
+ "cases": [
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "769c67eb87abbf251a53faf176bb0f110f4b8cf162713e0412ea6bb65c7af0ee"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "7a74015b2172d0ffc21c268c43b49bf20db74c95cfab526e90849d9f37d90eee"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "871531295b7328258cb74fbe4fa1e750c848af89008f2df49eb978c564df6ec3"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "42ea7b823b83a052f3bcd9f0c30bd7dbcca3e2ef7585701d30e25a41e500136f"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "c62e588146a6a608b6c2fde18705867f30e20b2b413e70fae258c24526d32ffd"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "f39f9a8a11f777142eacc72552516bf44a9fb9286cf11404aa233de90b620f8a"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "454599c1304425988dc02e8a57be48f44f4134ba56e0550a3075dcab5ab30f99"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "834ce784224f05a6ee3dafdf3c0fb51d459e3ac558499fcdfea2fdf8c7ab16c9"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "cc2aea8d5053bbe795a834cc80ec8b99d4926722ff0458016b856874be07a9cb"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "fc78b33c3c0164203340ed3d824816a135123f7879751d928b19285126744d79"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "e0dc0f212b23ecd5f69113034ad74f27942f373d6b3aae7161b8928c91ee0bf9"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "8ccbb3ab8362b69f471e089107d0b5f4cb2ae816ccabe45285cf7159d8c24103"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "1ea8054e0f8620eb5f31c76faf55dcaf32f5876f1db17a6b5efbf87bf63c024e"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "2d33075fb3e232fbb694cac5030a739c2be9f98666800b396be6b00ee594c3c2"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "df63c5a1ca42de837c1833e621cba7daa8e3900c82a0c6f8757fa98908eb2795"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "ce5fdd9839a13fe5652c5aa36dbe6f048ffa457f3e425465d6dd2c5157dce81f"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "a95bb76951ba2aaa691823b60e0e9b9b1bbb2fce8121a169d4b109f30eac0c94"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "e4eaba14d1c0b7f9c2de04eee4a652f507c1f4f733bf140e90068c646341977a"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "61838a04bedf9c561d278598dc95a0f8940f50f128c667f1c3945ba6c129e410"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "bee731364a9b5dfd142ac3adde6d71e2f14a3988c289bdd3ffc151ab6f257707"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "1d5ae5349f562cdaa197670db6b7d847fc7b41c614e559daff1bbff52dbe075e"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "ac41aa93253ecc7989102228ada2d7a295ab63b29f42f861c93794933d9cc128"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "82ace9972392e2d12eefa2751a084b18213a0dff2f15a174dcc62ff2b4fad2b6"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "84be173cf730e17f3f73aaf3e2d1ba0dba0b133924ddc3bbfc93d1c4f73715fd"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "1fa200624f23b18a8f3720e002418393ec970b0cbaa0f027625e2faf1a774bfe"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "6d633af3dfe3e618d0137d3b374eacff6fc25cde5e2e7e1fc3ca141c36724f70"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "562d9115d8a60d7c83266967fbfd9f59e29c096e94e4e9a8bf626c4858f4ae32"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "0fca552ee78e140093411c3ffe435a6e0b48b4668e58481aa0da94b90be83dfe"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "a7564ee68849500d0be3aa6054726ba1957f75cb2b2ad69f647860e35ee57c02"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "eed0827a98020ef6bbe507cde0181a7ccdd4d8540dc31a23c5060a46407e7464"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "0e6118bebe13dc795d34be235221f9ef30845a7beaea5685258312a113b9b56e"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "9cbbffc514257bea6e813de6cb97a390c5f529579df312c6e35cf0906c391d29"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "8d1990c4fc29e3e20c3466388a96f828adc972418673c2d537dfe899bf7ae6d1"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "c9f3ee579e97613bc395a803618ea43bedbfdeda8e7093bb386059b53df410ec"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "d0d705606a40110888921d1a90df33b5da1d7244cd73c481ef5de7eb8be46753"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "d4ef27373f6a413d2e5ecbe00a61b8b2de635b24fb61c4c44d83a33c6e295246"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "1c0737d57f9ff3d93e6ba3373ebe7ffb26a46b902a8502947a6f72e7ed3a1ffb"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "d6ff385d967f81bcd755d9f373cfd7e0b8ffbcfef60c4b0064d58c940079c1c2"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "819fd64a514f2ff8172768d6c09e144a5eca4f1fa8fe52a01e940c82278e66ab"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "b7d4cbef00ecf7bc9a92521c530aa156389afc824da04784e130f477b3644fd9"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "6b6b001712239f08ce7b7a15269fd34c7a5cb2d01179a760a954dbc186dfd058"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "24cfebc21c4b247ac61aebebd07a055642867fb508ef5ff73895574b562491ba"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "323bd4041f3cbd4850cd01df1a7b809f07212fdfb8345c1e67cb1eb5e191ace2"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "67452830dff9f5473c2afc78ce2bae25f4a907d0bd7738cd37b885fd1d09fcb7"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "33e52f1e72f3d2a7a38d0a68249a9c82ae3025c05bc907a3029ea566927eaaf5"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "79f9e07131e6d2133cac4954bf010482dc423df6996670a834b320358745e905"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "1779ca356868c9cf257bcaf709c4e18beffd38ae83246345e87e376902f10c3a"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "8577f7fc64e905f004b08bef32c6faf7e9367ff1bf617b1f8b981d654c91f9a8"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "a9918691ce8512a6ca8a83af1182d0957c6ca9c3ddce89c8ec6076323c59f653"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "a903be698ef3d80e88dd25c8b7c4487beccc2934997882b2eabf1b792fee3a38"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "9158e803ffd12fe3f65623e463b677c86376ecfd0e9f1efa78a5f3ac34e723d7"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "6841c98260cd1519d873f09a7cd96d7e6d95deb92054f436514176f79bb75a77"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "593ec6b136053eb8be51c2fd7c4f7d419bea824983d856b64df5c0992be51425"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "4a38b40eae2f753fc7b842c582a58f42b89c72a821893993aa2d3c31aeab579c"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "c64f37f49dda40b9eab5051e068d7d8f6e9122831d8771c0a70eaada273697da"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "2f7770c57ab738c90026d9788a612d8e090cfbbeb0201995ca588b85bdcac265"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "cb0d73dd756f98851ca6ca76dd52fddcf53bcf73a8d8160c5b5dbc2102f5ea35"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "8cd7971bb87f98da9c5b8bc6e9f01eb8a59af7bbfd53d955bca2840fc26973d5"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "ee417f5dde5a3ecbcb8362b47ab210c3307e5487953689a1293d170b9910b266"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "e800bad620637ab2a7534292d7364c8cf423defa5595a60619e496da4efcdb65"
+  },
+  {
+   "team": "bru",
+   "opponent": "hd",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "708d9c7cfc7b17bceaa199efb8a7fdb76f4c6b164359e531b90635298e8a14f8"
+  },
+  {
+   "team": "bru",
+   "opponent": "slx",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "49707760b5ae76a1f042e5d77205f0475aa9342665137a04cf95bd4114653a4a"
+  },
+  {
+   "team": "ea",
+   "opponent": "gjc",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "25da5565d15b78ef3f217dff2dc55d53b3abbdaf784545bcff5beaf1044ad79d"
+  },
+  {
+   "team": "ea",
+   "opponent": "bac",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "0c24a30bf275a9df52556dcd7e61adb0eae55beacaad8697bdca29328d4f7e71"
+  },
+  {
+   "team": "FS",
+   "opponent": "kog",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "e7e13d35bd2611ea9d43ae5e1754b034b105f7effab590ad43560e39843353b9"
+  },
+  {
+   "team": "fs",
+   "opponent": "slx",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "5505c2cfc938942b31d2d5581d9759c4441ec2c9416564a5b5a24e87c8fc4e8c"
+  },
+  {
+   "team": "ten",
+   "opponent": "fs",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "d8f5c2236110534dee4d158cce931ef5d4ee3e2a04ac805c9a631c3e28322f47"
+  },
+  {
+   "team": "ten",
+   "opponent": "bac",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "e8a689194c1e3a380d90191559187e9c72e0519e5dfb2d513452255897a14255"
+  },
+  {
+   "team": "bac",
+   "opponent": "fs",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "68f43534de082a18677f2d480b307f6221aa9df4cd01b47e660d0edcee207fdb"
+  },
+  {
+   "team": "BAC",
+   "opponent": "ten",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "f35fe16c47b6f358831aba136cb87dd772234b4622c812515add6e3b6992602b"
+  },
+  {
+   "team": "kog",
+   "opponent": "fs",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "472b83f89f59d0aa86bcfaf4317767e6477eb860088a664e89a104eef83fc97e"
+  },
+  {
+   "team": "kog",
+   "opponent": "ea",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "3f999b70ce4f351a696a357c927f36aa25f417cab2c558112dbfc7666d387c24"
+  },
+  {
+   "team": "slx",
+   "opponent": "hd",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "d345df7f9334414455af56c2fadc99d96d39e46c684d650689c10a1edc79956b"
+  },
+  {
+   "team": "slx",
+   "opponent": "gjc",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "94bb4ec392eaf890d02b5dabc5acf2874c3540554779445bae79289754391a9d"
+  },
+  {
+   "team": "gjc",
+   "opponent": "hd",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "4860ec1803716dfffa870206b9ae9785315db70d66e2c89535bacd5b683272b3"
+  },
+  {
+   "team": "gjc",
+   "opponent": "bru",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "10157cbb20a67c2c36741086c78234ad29d86db819b884682887e71ee342640b"
+  },
+  {
+   "team": "hd",
+   "opponent": "kog",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "f23df6f7e8879deba2d0ab0e5575bd2168daff82820139d1d5f4eace46e20c9c"
+  },
+  {
+   "team": "hd",
+   "opponent": "ten",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-winter",
+   "sha256": "a9872d180132a55ad35be826652b50db0910f661bd3c1d2586e633879bd43ff6"
+  },
+  {
+   "team": "",
+   "opponent": "bru",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "e680c439eb85ec5e4bca12b73b5dab02ea9010e4f2a448870432f6c69ecc0c5a"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "731a3ea1f00dcfef7f26e62bc480078a47f9dcdfb2dbef2abbfba2f0e5bc64e8"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "87ef8e1af0a8adc1d946351fbe629073724f401ce685b9051c93be202c2698bb"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "2249802c2be6dbf0077e19892b903de68b3461382b9d189c5109c8eaa8906419"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "79f5a9b1979f6962053a54e6094fb2be2f73d200d61e250932a9afd20939333c"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "5c8b7f8b31888fb795e2cf73f577bea15de579b5fa5b6cb369c0645fe3a91c6b"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "e4573b664bb791665221301e538945d0f5a73af09ae618184eeee514a66165ce"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "0952c7e8272caef4e9e270b37e83ec8bea0a9d72e596fd2bc1af3e330d9e8498"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "442effef01235ba9def8836a5278d1a7e3e0d1dc5c9a42b1c66503cec8be5a2b"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "c3fdff180c5ce607e28357e22785c36d1eb3aebf8cc5b9d3a9704a0be71d84a7"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "0c0099c86cf64ae6c8232f080eeddec678ed3e6abf7704f71a32299a5400f95a"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "896890663b7b7e8635bec83aeb552e49c3242ea3a6398510ee370ba70f6537d3"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "b69181783f5751fbbe84d975df27aab44712b278147667547f744fc9001b88dd"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "95b89ad43da2c814912814ab5ae00cdf2e578ce22b3fc886e0019989ae774b0b"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "dd94af6931b77148720f2fe5328d07f7bb10247e7cc221a255b5b4c556f12171"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "3a01baea3d78d3e6a28cec17d8005bb74179434bc34d029087c67fa579d3a168"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "136ff9cd1b76cc25a08e76a7c7568b63b03ceb41e45e68f4b0d1ab4b8b2f1c89"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "a095b6ec004704cebe4fbac29dd9ab2549bc234c9a9e3030ae502f341f9afc12"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "a165aec448bec29d2c5f5dcd6d43b68d08d6fe894b1e60dd0ce6516292bd71b7"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "bb459a23aa1687e81494c841cd2198cd7c201f266b1e9bf1588703e1710a1e45"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "a4cb0cfbb8dd479e2d0f997f1d622ece1f037c050500d88e035a44505a79342e"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "bf9e1a827817e526f12d31dd63390cb252a107d6b494e33e887cf3cf1951b2f0"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "e794b7f3ad6700f1a81ad8534a9bf55bdc383cc2fdd3c8fa902b07741943a1b7"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "556780229e885aa20578d17454fa7cbdbd53ba055e25227fa11843a1f77decdd"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "1d2802b3d1c030ca1b28b34fa4910a42759fe2e60a71cc91a3e883d56623b9d1"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "aea9ed08fb89834bb64e6cb80bb6ce78b614314eebc46010272df58a9b605610"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "ca249a4c1dbc42b4e2a7e5aa691bc802cf229683f9fd81634c6ea715e11193f5"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "ab93d8cc4aedae63855587137ec2a23c0920ffb7d702243733d5ba0abbda6734"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "16d8fabf7811500f12bf6e4373f3870163eb704e8bb4c93cffaa9908438348d0"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "92182e61841fdf7a7d6a97efad28568037e3688f77290b8e0c5a46eb806c5c7f"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "bbfebf0f8549457f32c5e72d7387d0f2c7559e129f997e0d8c990c2eb5e40710"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "b7496970f4ddeead6b2d5da9d65cd92483998897767f58c3b183e0606331b3ae"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "6b987eab711dc5e0f26342c02b09c2a444c73b9bc3e69fba1d21b4b3ad703d6d"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "563659b39cd9b07f6f590dbfd7364de11710fa06dd6fad874bc91c83ee1f3773"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "dca87debafcf1476bef3b33db9c38e56dbff3a067c506ec47560e72c8f003875"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "47d8073cfe1a3d5a447e4765cb28a79ddbd26cd1949fe5b2afa73f3396448009"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "d57ee05e798f81cc1a102d522e911af011503d4fcb0d3a05c4269420fb0da68e"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "7a9e1338e19ae839d73fc97e77df9dba9a4fbf1a021e07b31c90518e939190d6"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "302ce58bce26b9decf6c78d83a5be5294231fa33ae5204f93325696f6df0d759"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "29b6295d176afea6d830566ecc2037a174c5c88b899a63d195b83530938f789d"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "9672ebe0015ab252a6db392edd38591ad1a794fe917927db43c0ddb4fa72c425"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "ece4dba3d79817161f21dc8963245bf62efe682eff7628b34060827784b2209b"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "56ff78f1f043f5dc7217bda9d1927fdab266c54d6cd45b9ac06f11489601e48f"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "b46e4a67a1e351a02db182f6cf00f8a17fe39f18b240d59d57bee2841d292cf5"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "0c558fe8db2fa37741c6b81d166c28d5c29ddb8c73bcff79ffd156ab596fb930"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "58bf53421a267ce2934ce9d4fc08ffd4368aed48abf88c7bfc9978bb9e4fc4f7"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "19a4ba34ce49737a17722e1f954a015e0ad6509d627b8555f1767a639f0a33a0"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "0d455c7d3efa9fc875a4d4eede297289dd4e4364c6e5a0f23d948a7fbd62c1bf"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "1d4d8290d8aff5ade940e26258e0aa4ce7338f01d6284641b1cae5859ffd06cf"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "fb708eac4264dd2b592723f98ab4101a55f54dca1c21caee5d87af2415c8b7a4"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "a6c6580d11a3fd4bdfa5042f2a1a70e5f5a6244ebe2dd09b70ca7c889f7eb801"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "a7e9a4b5d0a974434640596d6b4089e74b07b6e894a3cfed030b76a893369e74"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "80a11d0f9a126269d4c524d22107e6fcca4b2e8521e6c3077b6cb57018752a60"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "88fec2cc54d1e314c8a532ca4a11410285b1ea97affa9a8534a2d750612bc73a"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "4fba5afa13e71eff8707166ec968c5d4825fde905e9ece1504775f9243c52239"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "aabd67e17513aab6f389e17e3698dddba21cf43c10b7aac066f63501e6d7a4ff"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "88e83b3f7188b70a550f77abbb716ec01643c40e57f6b5a9f98fbdab40dbeb3c"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "58e91e01ac758d4bf5ca8529f2f2f598167e5d4f1dc8ba8a04a5e07cee12c2e5"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "18b090c52775d5de86ac9b695adc90d489f1c23815d2471fc6635608c9523e05"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "5e6a4d4be1c2f3f2a2ed5521263992c228fe9a88b4a6d807262f6441c087e40e"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "11f8e06a939d3267420fbe122046d58610b7b0f878e16dad4da04645f3ae7390"
+  },
+  {
+   "team": "BRU",
+   "opponent": "bac",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "bff438c0b01f74b1b5546b5ca9cc716b7cf40a0c53abce8994356a347c99436d"
+  },
+  {
+   "team": "bru",
+   "opponent": "hd",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "844c3c67e85e21113e180bfd91379e3e405b527e82e54b1476930f99f3419a09"
+  },
+  {
+   "team": "fs",
+   "opponent": "ten",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "561140a6b4794dc4e6599e24c6fad3bff13c8ceebec57cbf6046d4bf2f2c69ba"
+  },
+  {
+   "team": "fs",
+   "opponent": "gjc",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "c1181d3b1afd7c6f177f6016431f9db3f73a3483743ac44cb9e3dc280714c183"
+  },
+  {
+   "team": "kog",
+   "opponent": "gjc",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "43bdd0819e9d3a63f5110c81b151e359a66da56130b39630276a3ac3af41ab81"
+  },
+  {
+   "team": "kog",
+   "opponent": "slx",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "ceadf3a12e322fcecccaf1d288cce321aa98bc659faf26765b6982a96d4bdaa5"
+  },
+  {
+   "team": "slx",
+   "opponent": "ea",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "de738bde87c1041d51107ba2eaf47e3f55058508bdb287a2fea36d24225b05e5"
+  },
+  {
+   "team": "SLX",
+   "opponent": "ten",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "7d236720f479779580502fb00a0f26d5c6809079ae1ed73e22b8445f0ff26a70"
+  },
+  {
+   "team": "ea",
+   "opponent": "hd",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "f3df3f22eb263cfd7da9a779177c93c5036019aba7fc2fc9e340af9666f7d610"
+  },
+  {
+   "team": "ea",
+   "opponent": "slx",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "c85f58effd0dfa570f98b89405a93a1e6d3ef6abff23e1fcf7b9aa073372d3fd"
+  },
+  {
+   "team": "BAC",
+   "opponent": "ea",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "c30468552ea1cafae831e3da4795bc4fd9bea8453094574cc8cfc7dd756bd52d"
+  },
+  {
+   "team": "bac",
+   "opponent": "ten",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "9c3ef23ba0eabdb7e7f9bb723fb38a37f3be0236d2465bd3f39ad6b3a4f9b75c"
+  },
+  {
+   "team": "ten",
+   "opponent": "bru",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "0beac0b93cc86a3e146721e1261b4f0a1f1dd24a05a8e5f5368f8094ce6634db"
+  },
+  {
+   "team": "ten",
+   "opponent": "fs",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "4ee1f84491c90c5fd8e4197bbe62c43a490615cb19d1bdef57a3dc8814d1ca95"
+  },
+  {
+   "team": "gjc",
+   "opponent": "slx",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "4c372080c918a14267835e71985b722c98d6b4d7b1f3e0c7babe26c427c348f0"
+  },
+  {
+   "team": "gjc",
+   "opponent": "hd",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "rpl-2026-summer",
+   "sha256": "b33e9bd15252ea8d483045c24a1eaa6a20316bf7390eafc209cc69c82f708f36"
+  },
+  {
+   "team": "hd",
+   "opponent": "bac",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "54c885f908fd0e1b301fff8e7e7c9d9dd900df481ca24f08f2e869da06cb41ba"
+  },
+  {
+   "team": "hd",
+   "opponent": "ten",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "e782af53daadd93bae93cfbcd8f6d156943fefcba680c592d0635545d73eabb8"
+  },
+  {
+   "team": "",
+   "opponent": "bru",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-summer",
+   "sha256": "4350001ce10e013be0b6d7d30aa646538ffd0d9bb7242655adc60af82f578e65"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "731a3ea1f00dcfef7f26e62bc480078a47f9dcdfb2dbef2abbfba2f0e5bc64e8"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "87ef8e1af0a8adc1d946351fbe629073724f401ce685b9051c93be202c2698bb"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "2249802c2be6dbf0077e19892b903de68b3461382b9d189c5109c8eaa8906419"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "79f5a9b1979f6962053a54e6094fb2be2f73d200d61e250932a9afd20939333c"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "5c8b7f8b31888fb795e2cf73f577bea15de579b5fa5b6cb369c0645fe3a91c6b"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "e4573b664bb791665221301e538945d0f5a73af09ae618184eeee514a66165ce"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "0952c7e8272caef4e9e270b37e83ec8bea0a9d72e596fd2bc1af3e330d9e8498"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "442effef01235ba9def8836a5278d1a7e3e0d1dc5c9a42b1c66503cec8be5a2b"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "c3fdff180c5ce607e28357e22785c36d1eb3aebf8cc5b9d3a9704a0be71d84a7"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "0c0099c86cf64ae6c8232f080eeddec678ed3e6abf7704f71a32299a5400f95a"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "896890663b7b7e8635bec83aeb552e49c3242ea3a6398510ee370ba70f6537d3"
+  },
+  {
+   "team": "bru",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "b69181783f5751fbbe84d975df27aab44712b278147667547f744fc9001b88dd"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "95b89ad43da2c814912814ab5ae00cdf2e578ce22b3fc886e0019989ae774b0b"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "dd94af6931b77148720f2fe5328d07f7bb10247e7cc221a255b5b4c556f12171"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "3a01baea3d78d3e6a28cec17d8005bb74179434bc34d029087c67fa579d3a168"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "136ff9cd1b76cc25a08e76a7c7568b63b03ceb41e45e68f4b0d1ab4b8b2f1c89"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "a095b6ec004704cebe4fbac29dd9ab2549bc234c9a9e3030ae502f341f9afc12"
+  },
+  {
+   "team": "fs",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "a165aec448bec29d2c5f5dcd6d43b68d08d6fe894b1e60dd0ce6516292bd71b7"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "bb459a23aa1687e81494c841cd2198cd7c201f266b1e9bf1588703e1710a1e45"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "a4cb0cfbb8dd479e2d0f997f1d622ece1f037c050500d88e035a44505a79342e"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "bf9e1a827817e526f12d31dd63390cb252a107d6b494e33e887cf3cf1951b2f0"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "e794b7f3ad6700f1a81ad8534a9bf55bdc383cc2fdd3c8fa902b07741943a1b7"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "556780229e885aa20578d17454fa7cbdbd53ba055e25227fa11843a1f77decdd"
+  },
+  {
+   "team": "kog",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "1d2802b3d1c030ca1b28b34fa4910a42759fe2e60a71cc91a3e883d56623b9d1"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "aea9ed08fb89834bb64e6cb80bb6ce78b614314eebc46010272df58a9b605610"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "ca249a4c1dbc42b4e2a7e5aa691bc802cf229683f9fd81634c6ea715e11193f5"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "ab93d8cc4aedae63855587137ec2a23c0920ffb7d702243733d5ba0abbda6734"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "16d8fabf7811500f12bf6e4373f3870163eb704e8bb4c93cffaa9908438348d0"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "92182e61841fdf7a7d6a97efad28568037e3688f77290b8e0c5a46eb806c5c7f"
+  },
+  {
+   "team": "slx",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "bbfebf0f8549457f32c5e72d7387d0f2c7559e129f997e0d8c990c2eb5e40710"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "b7496970f4ddeead6b2d5da9d65cd92483998897767f58c3b183e0606331b3ae"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "6b987eab711dc5e0f26342c02b09c2a444c73b9bc3e69fba1d21b4b3ad703d6d"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "563659b39cd9b07f6f590dbfd7364de11710fa06dd6fad874bc91c83ee1f3773"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "dca87debafcf1476bef3b33db9c38e56dbff3a067c506ec47560e72c8f003875"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "47d8073cfe1a3d5a447e4765cb28a79ddbd26cd1949fe5b2afa73f3396448009"
+  },
+  {
+   "team": "ea",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "d57ee05e798f81cc1a102d522e911af011503d4fcb0d3a05c4269420fb0da68e"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "7a9e1338e19ae839d73fc97e77df9dba9a4fbf1a021e07b31c90518e939190d6"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "302ce58bce26b9decf6c78d83a5be5294231fa33ae5204f93325696f6df0d759"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "29b6295d176afea6d830566ecc2037a174c5c88b899a63d195b83530938f789d"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "9672ebe0015ab252a6db392edd38591ad1a794fe917927db43c0ddb4fa72c425"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "ece4dba3d79817161f21dc8963245bf62efe682eff7628b34060827784b2209b"
+  },
+  {
+   "team": "bac",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "56ff78f1f043f5dc7217bda9d1927fdab266c54d6cd45b9ac06f11489601e48f"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "b46e4a67a1e351a02db182f6cf00f8a17fe39f18b240d59d57bee2841d292cf5"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "0c558fe8db2fa37741c6b81d166c28d5c29ddb8c73bcff79ffd156ab596fb930"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "58bf53421a267ce2934ce9d4fc08ffd4368aed48abf88c7bfc9978bb9e4fc4f7"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "19a4ba34ce49737a17722e1f954a015e0ad6509d627b8555f1767a639f0a33a0"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "0d455c7d3efa9fc875a4d4eede297289dd4e4364c6e5a0f23d948a7fbd62c1bf"
+  },
+  {
+   "team": "ten",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "1d4d8290d8aff5ade940e26258e0aa4ce7338f01d6284641b1cae5859ffd06cf"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "fb708eac4264dd2b592723f98ab4101a55f54dca1c21caee5d87af2415c8b7a4"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "a6c6580d11a3fd4bdfa5042f2a1a70e5f5a6244ebe2dd09b70ca7c889f7eb801"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "a7e9a4b5d0a974434640596d6b4089e74b07b6e894a3cfed030b76a893369e74"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "80a11d0f9a126269d4c524d22107e6fcca4b2e8521e6c3077b6cb57018752a60"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "88fec2cc54d1e314c8a532ca4a11410285b1ea97affa9a8534a2d750612bc73a"
+  },
+  {
+   "team": "gjc",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "4fba5afa13e71eff8707166ec968c5d4825fde905e9ece1504775f9243c52239"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "aabd67e17513aab6f389e17e3698dddba21cf43c10b7aac066f63501e6d7a4ff"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "88e83b3f7188b70a550f77abbb716ec01643c40e57f6b5a9f98fbdab40dbeb3c"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "58e91e01ac758d4bf5ca8529f2f2f598167e5d4f1dc8ba8a04a5e07cee12c2e5"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "18b090c52775d5de86ac9b695adc90d489f1c23815d2471fc6635608c9523e05"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "5e6a4d4be1c2f3f2a2ed5521263992c228fe9a88b4a6d807262f6441c087e40e"
+  },
+  {
+   "team": "hd",
+   "opponent": "all",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "11f8e06a939d3267420fbe122046d58610b7b0f878e16dad4da04645f3ae7390"
+  },
+  {
+   "team": "bru",
+   "opponent": "fs",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "8c1fcfc11bdfd84472ca25f217afa460de0fecbecea2b943b9a75a123963637c"
+  },
+  {
+   "team": "bru",
+   "opponent": "hd",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "e9e138d2673246d21b45813d1e8705da48ae5856cca69398b0cb0929493c9b03"
+  },
+  {
+   "team": "FS",
+   "opponent": "bac",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "39c9f3c04e374c32debe76002843d6493aa30ef911d3ef77fcc5738e4114e740"
+  },
+  {
+   "team": "fs",
+   "opponent": "slx",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "0ca20e0ff5701a26cc298688a43944dffbd0f4f709b87c96a2a72243c23c176e"
+  },
+  {
+   "team": "kog",
+   "opponent": "bru",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "483e0210145629382fa3ec2d7cf69fc4d0c9a72675c1ba7aa1dbb0b9276fe47f"
+  },
+  {
+   "team": "kog",
+   "opponent": "ea",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "cdb01fab32f3b60dc65d57845cb8a33d31f0ab5451893e082bc5653a746786c2"
+  },
+  {
+   "team": "slx",
+   "opponent": "ten",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "9bbc414b9b379c366af8f6706dee7f67eb1e91bdf8db5409d6b2a36e6d7e13ea"
+  },
+  {
+   "team": "slx",
+   "opponent": "gjc",
+   "preset": "last30",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "25abb183b3b9aec11fb1786ea3f21cab42ef7908acb16507aa870495fd147710"
+  },
+  {
+   "team": "EA",
+   "opponent": "bru",
+   "preset": "last30",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "1e3f73543911979a66ee2bdba2b227653c39f0500f0b3cdecff9adf361765b7e"
+  },
+  {
+   "team": "ea",
+   "opponent": "ten",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "e90ed7083ae3dc35bdc65992e61eb3615fd9407e72d62dae1470f4b7c535d465"
+  },
+  {
+   "team": "bac",
+   "opponent": "slx",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "7b8a4ebfa57da7fa3fe2ba82fd5543fb9b4ad568b17c172e9489f06e24ae3ebc"
+  },
+  {
+   "team": "bac",
+   "opponent": "fs",
+   "preset": "all",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "41cddd0d739c68ac922bc9272ae239d32547d574a9720527a0f2b878f5c27586"
+  },
+  {
+   "team": "ten",
+   "opponent": "fs",
+   "preset": "last7",
+   "mode": "last7_vs_prev",
+   "ds": "sample-league-2026",
+   "sha256": "abe2fba4257691c4affb35e2c35fe5c0cfea409e7f2192c9bb34d388db611971"
+  },
+  {
+   "team": "ten",
+   "opponent": "hd",
+   "preset": "last7",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "f070fb581cd8a0417b5f291ea8722070745a881cdc549c9e797bed36a48f0556"
+  },
+  {
+   "team": "GJC",
+   "opponent": "bru",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "5e3040fcbb9835c83202ba95b6a6091cd7d5f87779d3b5413757a81838267a96"
+  },
+  {
+   "team": "GJC",
+   "opponent": "slx",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "4c372080c918a14267835e71985b722c98d6b4d7b1f3e0c7babe26c427c348f0"
+  },
+  {
+   "team": "HD",
+   "opponent": "bac",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "82a2612c171fb23b086730c51629347db0935aaed87a1995450994814c805c8a"
+  },
+  {
+   "team": "hd",
+   "opponent": "gjc",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "19f5be4d46df3f204365d8880352e97fcd6cebe7da2366909d03bd8840f2eec5"
+  },
+  {
+   "team": "",
+   "opponent": "bru",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "sample-league-2026",
+   "sha256": "4350001ce10e013be0b6d7d30aa646538ffd0d9bb7242655adc60af82f578e65"
+  },
+  {
+   "team": "nope",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "error": "Unknown sample team: nope"
+  },
+  {
+   "team": "bru",
+   "opponent": "nope",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "error": "Unknown sample opponent: nope"
+  },
+  {
+   "team": " bru ",
+   "opponent": " ",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "rpl-2026-winter",
+   "sha256": "454599c1304425988dc02e8a57be48f44f4134ba56e0550a3075dcab5ab30f99"
+  },
+  {
+   "team": "",
+   "opponent": "all",
+   "preset": "all",
+   "mode": "split_half",
+   "ds": "nope",
+   "error": "Unknown sample dataset: nope"
+  }
+ ]
+}
