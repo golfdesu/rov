@@ -332,7 +332,15 @@ ROV/
 │   │   ├── tests/game_plan_parity.rs # Game plan (260 drafts) and saved-game lanes (80) parity
 │   │   ├── tests/predict_parity.rs  # Full /predict parity on 276 golden-board variants
 │   │   └── tests/ranked_parity.rs   # Ranked Assistant parity on 240 random boards
-│   ├── rov-db/                      # SQLite access (placeholder)
+│   ├── rov-db/                      # SQLite accounts, sessions and per-user state (port of db.py + userdb/)
+│   │   ├── src/lib.rs               # Constants, username/password/session helpers, AuthUser, DbError
+│   │   ├── src/clock.rs             # Injectable Clock and TokenSource (system and deterministic test versions)
+│   │   ├── src/conn.rs              # UserDatabase: connection reuse, Python-style transactions, ensure_schema
+│   │   ├── src/schema.rs            # CREATE script and migrations (SQL copied from db.py and history_log.py)
+│   │   ├── src/accounts.rs          # Registration, display names, OAuth users, login, sessions, user cap
+│   │   ├── src/billing.rs           # Pass extension rules (rest of userdb/billing.py in progress)
+│   │   ├── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
+│   │   └── tests/dispatch/mod.rs    # Maps scenario steps (method + kwargs) to Rust calls
 │   ├── rov-server/                  # axum HTTP server (placeholder)
 │   └── rov-cli/                     # Offline commands for scripts and tests (placeholder)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
@@ -351,6 +359,7 @@ ROV/
 │   ├── rust_parity/dump_catalog.py  # Writes tests/fixtures/rust_parity/catalog.json (hero catalog, tier_for)
 │   ├── rust_parity/dump_seo.py      # Writes tests/fixtures/rust_parity/seo.json (SEO facts, pages, payloads)
 │   ├── rust_parity/dump_sample_analytics.py # Writes tests/fixtures/rust_parity/sample_analytics_cases.json (hashes; --full for debug)
+│   ├── rust_parity/dump_db_scenarios.py # Writes tests/fixtures/rust_parity/db_scenarios.json (UserDatabase steps + table dumps)
 │   ├── rust_parity/export_constants.py # Exports Python constant tables to server/rov-core/data/*.json
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts

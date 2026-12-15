@@ -1,0 +1,138 @@
+//! UserDatabase scenarios against the Python backend (fixture written by
+//! `scripts/rust_parity/dump_db_scenarios.py`): every return value or error, then sqlite_master and every table.
+
+mod dispatch;
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use rov_db::{AuthUser, FixedTokens, TestClock, UserDatabase};
+use rusqlite::types::ValueRef;
+use serde_json::{Map, Value, json};
+
+fn repo() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// Strict JSON comparison: an integer never equals a float (SQLite storage classes must match).
+fn diff(e: &Value, a: &Value, path: &str, out: &mut Vec<String>) {
+    match (e, a) {
+        (Value::Object(x), Value::Object(y)) => {
+            let (kx, ky): (Vec<_>, Vec<_>) = (x.keys().collect(), y.keys().collect());
+            if kx != ky {
+                out.push(format!("{path}: keys {kx:?} != {ky:?}"));
+                return;
+            }
+            for (k, v) in x {
+                diff(v, &y[k], &format!("{path}.{k}"), out);
+            }
+        }
+        (Value::Array(x), Value::Array(y)) => {
+            if x.len() != y.len() {
+                out.push(format!("{path}: len {} != {}", x.len(), y.len()));
+            }
+            for (i, (p, q)) in x.iter().zip(y).enumerate() {
+                diff(p, q, &format!("{path}[{i}]"), out);
+            }
+        }
+        _ if e != a => out.push(format!("{path}: {e} != {a}")),
+        _ => {}
+    }
+}
+
+fn dump_db(path: &std::path::Path) -> Value {
+    let conn = rusqlite::Connection::open(path).unwrap();
+    let mut stmt = conn.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name").unwrap();
+    let master: Vec<(String, String, String, Option<String>)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    let mut tables = Map::new();
+    for (kind, name, _, _) in &master {
+        if kind != "table" || name.starts_with("sqlite_") {
+            continue;
+        }
+        let mut stmt = conn.prepare(&format!("SELECT * FROM {name} ORDER BY rowid")).unwrap();
+        let cols: Vec<String> = stmt.column_names().map(|c| c.to_string()).collect();
+        let rows: Vec<Value> = stmt
+            .query_map([], |r| {
+                let mut m = Map::new();
+                for (i, c) in cols.iter().enumerate() {
+                    let v = match r.get_ref(i)? {
+                        ValueRef::Null => Value::Null,
+                        ValueRef::Integer(n) => json!(n),
+                        ValueRef::Real(f) => json!(f),
+                        ValueRef::Text(t) => json!(String::from_utf8_lossy(t)),
+                        ValueRef::Blob(b) => json!({"$bytes": hex_lower(b)}),
+                    };
+                    m.insert(c.clone(), v);
+                }
+                Ok(Value::Object(m))
+            })
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        tables.insert(name.clone(), Value::Array(rows));
+    }
+    let master: Vec<Value> =
+        master.into_iter().map(|(t, n, tb, s)| json!({"type": t, "name": n, "tbl_name": tb, "sql": s})).collect();
+    json!({"master": master, "tables": tables})
+}
+
+fn hex_lower(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+#[test]
+fn db_scenarios_match_python() {
+    let raw = std::fs::read_to_string(repo().join("tests/fixtures/rust_parity/db_scenarios.json")).unwrap();
+    let fx: Value = serde_json::from_str(&raw).unwrap();
+    let t0 = fx["t0"].as_f64().unwrap();
+    let tmp = std::env::temp_dir().join(format!("rov-db-scenarios-{}", std::process::id()));
+    let mut failures = Vec::new();
+    for (si, sc) in fx["scenarios"].as_array().unwrap().iter().enumerate() {
+        let name = sc["name"].as_str().unwrap();
+        let path = tmp.join(format!("{si}-{name}.db"));
+        let _ = std::fs::remove_file(&path);
+        let clock = Arc::new(TestClock::new(t0));
+        let max_users = sc.get("max_users").and_then(Value::as_i64).unwrap_or(rov_db::MAX_USERS_DEFAULT);
+        let db = UserDatabase::with_sources(&path, max_users, clock.clone(), Arc::new(FixedTokens::default()));
+        let mut users: HashMap<i64, AuthUser> = HashMap::new();
+        let mut saved: HashMap<String, Value> = HashMap::new();
+        let mut results = Vec::new();
+        for step in sc["steps"].as_array().unwrap() {
+            if let Some(t) = step.get("clock") {
+                clock.set(t.as_f64().unwrap());
+                continue;
+            }
+            let method = step["call"].as_str().unwrap();
+            let args = step["args"].as_object().unwrap();
+            let out = dispatch::call(&db, method, args, &users, &saved);
+            let out = match out {
+                Ok((v, user)) => {
+                    if let Some(u) = user {
+                        users.insert(u.id, u);
+                    }
+                    if let Some(s) = step.get("save").and_then(Value::as_str) {
+                        saved.insert(s.to_string(), v.clone());
+                    }
+                    v
+                }
+                Err(e) => dispatch::error_json(&e),
+            };
+            results.push(out);
+        }
+        db.close();
+        drop(db);
+        diff(&sc["results"], &json!(results), &format!("{name}.results"), &mut failures);
+        diff(&sc["dump"], &dump_db(&path), &format!("{name}.dump"), &mut failures);
+    }
+    let _ = std::fs::remove_dir_all(&tmp);
+    eprintln!("mismatches={}", failures.len());
+    for f in failures.iter().take(40) {
+        eprintln!("{f}");
+    }
+    assert!(failures.is_empty());
+}

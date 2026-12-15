@@ -1,14 +1,312 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
+//! SQLite-backed accounts, sessions and per-user state for minidraft.app (port of `src/backend/db.py` and the
+//! `src/backend/userdb/` mixins). The schema, migrations and the meaning of every column match the Python backend,
+//! so the production database opens unchanged.
+
+mod accounts;
+mod billing;
+mod clock;
+mod conn;
+mod schema;
+
+use std::sync::LazyLock;
+
+use chrono::{DateTime, Duration, FixedOffset, NaiveDateTime, TimeZone, Timelike};
+use regex::Regex;
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+
+pub use clock::{Clock, FixedTokens, SystemClock, SystemTokens, TestClock, TokenSource};
+pub use conn::UserDatabase;
+
+pub const SESSION_COOKIE_NAME: &str = "rov_session";
+/// 30 days (longer than the 15-day open window).
+pub const SESSION_TTL_SECONDS: i64 = 30 * 24 * 60 * 60;
+pub const MAX_USERS_DEFAULT: i64 = 2000;
+/// Client-reported per-user game counters are capped per day so a scripted client cannot inflate admin figures.
+pub const USER_DAILY_PRACTICE_COMPLETE_CAP: i64 = 100;
+pub const USER_DAILY_RANK_GAME_CAP: i64 = 100;
+pub const PAGE_VISIT_RETENTION_DAYS: i64 = 90;
+pub const ADMIN_GROWTH_WINDOW_DAYS: i64 = 30;
+pub const ADMIN_GROWTH_PROMO_LIST_LIMIT: i64 = 300;
+pub const DISPLAY_NAME_FREE_CHANGES: i64 = 3;
+pub const DISPLAY_NAME_COOLDOWN_SECONDS: i64 = 14 * 24 * 60 * 60;
+/// Seats per group pass (owner included).
+pub const GROUP_CAPACITY: [(&str, i64); 2] = [("duo", 2), ("team_pro", 5)];
+pub const TEAM_HISTORY_LIMIT: i64 = 500;
+pub const FREE_HISTORY_LIMIT: i64 = 7;
+pub const PAID_HISTORY_LIMIT: i64 = 500;
+pub const FREE_PRACTICE_HISTORY_LIMIT: i64 = 100;
+pub const PAID_PRACTICE_HISTORY_LIMIT: i64 = 1000;
+pub const FREE_WEEKLY_PRACTICE_LIMIT: i64 = 35;
+pub const PRACTICE_WEEKLY_QUOTA_START_DATE: &str = "2026-12-15";
+pub const FREE_HERO_POOL_LIMIT: i64 = 2;
+pub const PAID_HERO_POOL_LIMIT: i64 = 50;
+pub const TEAM_HERO_POOL_LIMIT: i64 = 50;
+pub const HERO_POOL_LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
+pub const INBOX_LIMIT: i64 = 30;
+pub const INBOX_CATEGORIES: [&str; 4] = ["update", "direct", "billing", "promo"];
+pub const PASS_REMINDER_SECONDS: i64 = 72 * 60 * 60;
+pub const COACH_BRIEF_COOLDOWN_SECONDS: i64 = 20;
+pub const COACH_BRIEF_LEASE_SECONDS: i64 = 30;
+pub const COACH_BRIEF_CACHE_TTL_SECONDS: i64 = 30 * 86400;
+pub const COACH_BRIEF_CACHE_PRUNE_INTERVAL_SECONDS: i64 = 3600;
+
+pub fn group_capacity(tier: &str) -> Option<i64> {
+    GROUP_CAPACITY.iter().find(|(t, _)| *t == tier).map(|(_, c)| *c)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Display name of a pass tier ("team_pro" is sold as Business).
+pub fn pass_tier_name(tier: &str) -> Option<&'static str> {
+    match tier {
+        "pro" => Some("Pro"),
+        "duo" => Some("Duo"),
+        "team_pro" => Some("Business"),
+        _ => None,
+    }
+}
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
+/// Bangkok, UTC+7.
+pub fn thailand_tz() -> FixedOffset {
+    FixedOffset::east_opt(7 * 3600).unwrap()
+}
+
+/// Errors the routes turn into HTTP answers; Python raised ValueError, RuntimeError or a named exception.
+#[derive(Debug)]
+pub enum DbError {
+    /// Python `ValueError(msg)`: bad input, usually a 400/409/422.
+    Value(String),
+    /// Python `RuntimeError(msg)`.
+    Runtime(String),
+    /// A draft session write was based on an older version than the stored one.
+    DraftStateConflict(Value),
+    /// A Ranked comfort-pool write was based on an older version than the stored one.
+    RankedPoolConflict(Option<Value>),
+    /// The display name can change again at `available_at` (in `retry_after` seconds).
+    DisplayNameCooldown {
+        available_at: i64,
+        retry_after: i64,
+    },
+    Sqlite(rusqlite::Error),
+}
+
+impl std::fmt::Display for DbError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            DbError::Value(m) | DbError::Runtime(m) => f.write_str(m),
+            DbError::DraftStateConflict(_) => f.write_str("stale_draft_session"),
+            DbError::RankedPoolConflict(_) => f.write_str("stale_ranked_pool"),
+            DbError::DisplayNameCooldown { .. } => f.write_str("Display name is on cooldown"),
+            DbError::Sqlite(e) => write!(f, "{e}"),
+        }
+    }
+}
+
+impl std::error::Error for DbError {}
+
+impl From<rusqlite::Error> for DbError {
+    fn from(e: rusqlite::Error) -> Self {
+        DbError::Sqlite(e)
+    }
+}
+
+pub type DbResult<T> = Result<T, DbError>;
+
+pub(crate) fn value_err<T>(msg: impl Into<String>) -> DbResult<T> {
+    Err(DbError::Value(msg.into()))
+}
+
+/// True for a UNIQUE/CHECK/FOREIGN KEY violation (Python `sqlite3.IntegrityError`).
+pub(crate) fn is_integrity(e: &rusqlite::Error) -> bool {
+    matches!(e, rusqlite::Error::SqliteFailure(f, _) if f.code == rusqlite::ErrorCode::ConstraintViolation)
+}
+
+/// Read a stored epoch in milliseconds; values below 10**12 are legacy seconds and are scaled up.
+pub fn epoch_ms(stamp: i64) -> i64 {
+    if 0 < stamp && stamp < 1_000_000_000_000 { stamp * 1000 } else { stamp }
+}
+
+pub fn billing_purchase_block(active_tier: Option<&str>, requested_tier: &str) -> Option<&'static str> {
+    match active_tier {
+        Some(t) if t == requested_tier => Some("pass_active"),
+        Some("pro") => None,
+        Some("team_pro") => Some("team_active"),
+        Some(t) if t == "duo" || requested_tier == "duo" => Some("duo_transition"),
+        _ => None,
+    }
+}
+
+static USERNAME_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[a-zA-Z0-9_.-]{3,32}$").unwrap());
+
+/// Validate and normalize a username to lowercase ASCII.
+pub fn normalize_username(username: &str) -> DbResult<String> {
+    let cleaned = py_strip(username);
+    if !USERNAME_RE.is_match(cleaned) {
+        return value_err("Username must be 3-32 characters using only letters, numbers, '_', '-', or '.'");
+    }
+    Ok(cleaned.to_lowercase())
+}
+
+/// Python `str.strip()` (Unicode whitespace).
+pub fn py_strip(s: &str) -> &str {
+    s.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))
+}
+
+/// The Bangkok calendar date and the next midnight as a Unix timestamp.
+pub fn coach_brief_quota_window(now: i64) -> (String, i64) {
+    let local = thailand_tz().timestamp_opt(now, 0).unwrap();
+    let midnight = local.date_naive().and_hms_opt(0, 0, 0).unwrap() + Duration::days(1);
+    let next = thailand_tz().from_local_datetime(&midnight).unwrap();
+    (local.date_naive().format("%Y-%m-%d").to_string(), next.timestamp())
+}
+
+/// scrypt with a random 16-byte salt, stored as `scrypt$16384$8$1$<salt hex>$<digest hex>`.
+pub fn hash_password_with_salt(password: &str, salt: &[u8]) -> DbResult<String> {
+    let chars = password.chars().count();
+    if !(6..=128).contains(&chars) {
+        return value_err("Password must be between 6 and 128 characters");
+    }
+    let digest =
+        scrypt_digest(password.as_bytes(), salt, 14, 8, 1, 32).ok_or_else(|| DbError::Runtime("scrypt".into()))?;
+    Ok(format!("scrypt$16384$8$1${}${}", hex::encode(salt), hex::encode(digest)))
+}
+
+fn scrypt_digest(password: &[u8], salt: &[u8], log_n: u8, r: u32, p: u32, len: usize) -> Option<Vec<u8>> {
+    let params = scrypt::Params::new(log_n, r, p).ok()?;
+    let mut out = vec![0u8; len];
+    scrypt::scrypt(password, salt, &params, &mut out).ok()?;
+    Some(out)
+}
+
+/// Verify a plaintext password against a stored scrypt digest in constant time.
+pub fn verify_password(password: &str, stored_hash: &str) -> bool {
+    let parts: Vec<&str> = stored_hash.splitn(6, '$').collect();
+    let [algo, n_s, r_s, p_s, salt_hex, digest_hex] = parts[..] else { return false };
+    if algo != "scrypt" {
+        return false;
+    }
+    let (Ok(n), Ok(r), Ok(p), Ok(salt), Ok(expected)) =
+        (n_s.parse::<u64>(), r_s.parse::<u32>(), p_s.parse::<u32>(), hex::decode(salt_hex), hex::decode(digest_hex))
+    else {
+        return false;
+    };
+    if n < 2 || !n.is_power_of_two() || expected.is_empty() {
+        return false;
+    }
+    let Some(actual) = scrypt_digest(password.as_bytes(), &salt, n.trailing_zeros() as u8, r, p, expected.len()) else {
+        return false;
+    };
+    actual.len() == expected.len() && actual.iter().zip(&expected).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0
+}
+
+/// SHA-256 hex of an opaque session token, as stored and queried.
+pub fn hash_session_token(token: &str) -> String {
+    hex::encode(Sha256::digest(token.as_bytes()))
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct AuthUser {
+    pub id: i64,
+    pub username: String,
+    pub display_name: String,
+    pub created_at: i64,
+    pub email: Option<String>,
+    pub auth_provider: String,
+    pub display_name_is_custom: bool,
+    pub display_name_change_count: i64,
+    pub display_name_changed_at: i64,
+}
+
+impl AuthUser {
+    pub fn new(id: i64, username: &str, display_name: &str, created_at: i64) -> Self {
+        Self {
+            id,
+            username: username.into(),
+            display_name: display_name.into(),
+            created_at,
+            email: None,
+            auth_provider: "password".into(),
+            display_name_is_custom: false,
+            display_name_change_count: 0,
+            display_name_changed_at: 0,
+        }
+    }
+
+    pub fn display_label(&self) -> String {
+        let name = py_strip(&self.display_name);
+        if self.display_name_is_custom && !name.is_empty() {
+            return name.to_string();
+        }
+        if self.auth_provider == "google"
+            && let Some(first) = name.split_whitespace().next()
+            && !first.contains('@')
+        {
+            return first.to_string();
+        }
+        format!("@{}", self.username)
+    }
+
+    pub fn display_name_changes_remaining(&self) -> i64 {
+        (DISPLAY_NAME_FREE_CHANGES - self.display_name_change_count).max(0)
+    }
+
+    pub fn display_name_next_change_at(&self) -> Option<i64> {
+        (self.display_name_changes_remaining() == 0)
+            .then_some(self.display_name_changed_at + DISPLAY_NAME_COOLDOWN_SECONDS)
+    }
+}
+
+/// Python `json.loads(raw)` that rejects NaN/Infinity and anything but an object.
+pub fn safe_json_loads(raw: &str) -> Option<serde_json::Map<String, Value>> {
+    match serde_json::from_str::<Value>(raw) {
+        Ok(Value::Object(m)) => Some(m),
+        _ => None,
+    }
+}
+
+/// `recordedAt` of a history entry as epoch milliseconds (naive times are UTC).
+pub fn entry_recorded_ms(entry: &serde_json::Map<String, Value>) -> Option<i64> {
+    let raw = entry.get("recordedAt")?.as_str()?;
+    let text = py_strip(raw);
+    if text.is_empty() {
+        return None;
+    }
+    let text = text.replace('Z', "+00:00");
+    let dt = parse_py_isoformat(&text)?;
+    Some((py_timestamp(&dt) * 1000.0) as i64)
+}
+
+/// Python `aware_datetime.timestamp()`: whole microseconds since the epoch divided by 10**6.
+pub fn py_timestamp<Tz: TimeZone>(dt: &DateTime<Tz>) -> f64 {
+    let micros = dt.timestamp() * 1_000_000 + i64::from(dt.timestamp_subsec_micros());
+    micros as f64 / 1e6
+}
+
+/// Python `datetime.fromisoformat` for the common forms (date, date + time, optional fraction and offset);
+/// a naive value is taken as UTC.
+pub fn parse_py_isoformat(text: &str) -> Option<DateTime<FixedOffset>> {
+    if let Ok(dt) = DateTime::parse_from_rfc3339(text) {
+        return Some(dt);
+    }
+    for fmt in ["%Y-%m-%dT%H:%M:%S%.f%:z", "%Y-%m-%d %H:%M:%S%.f%:z", "%Y-%m-%dT%H:%M%:z"] {
+        if let Ok(dt) = DateTime::parse_from_str(text, fmt) {
+            return Some(dt);
+        }
+    }
+    let utc = FixedOffset::east_opt(0).unwrap();
+    for fmt in ["%Y-%m-%dT%H:%M:%S%.f", "%Y-%m-%d %H:%M:%S%.f", "%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M"] {
+        if let Ok(dt) = NaiveDateTime::parse_from_str(text, fmt) {
+            return utc.from_local_datetime(&dt).single();
+        }
+    }
+    let d = chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()?;
+    utc.from_local_datetime(&d.and_hms_opt(0, 0, 0)?).single()
+}
+
+/// Python `datetime.isoformat()` of an aware UTC time: microseconds only when non-zero.
+pub fn py_isoformat_utc(dt: DateTime<chrono::Utc>) -> String {
+    if dt.nanosecond() / 1000 == 0 {
+        dt.format("%Y-%m-%dT%H:%M:%S+00:00").to_string()
+    } else {
+        format!("{}.{:06}+00:00", dt.format("%Y-%m-%dT%H:%M:%S"), dt.nanosecond() / 1000)
     }
 }

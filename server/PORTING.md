@@ -21,6 +21,17 @@ until the cutover.
 | `hero_catalog.py` | `catalog.rs` | `catalog_parity.rs` (130 heroes) |
 | `seo_data.py`, `seo_pages.py`, data and payloads of `routes/seo.py` | `seo/` | `seo_parity.rs` (130 heroes, byte-exact HTML) |
 
+## Ported (rov-db)
+
+| Python module | Rust | Parity |
+| :--- | :--- | :--- |
+| `db.py` (schema, migrations, helpers, `AuthUser`) | `lib.rs`, `conn.rs`, `schema.rs` | `db_scenarios.rs` (sqlite_master compared) |
+| `userdb/accounts.py`, `_prune_stale_if_full` | `accounts.rs` | `db_scenarios.rs` |
+
+`dump_db_scenarios.py` runs scripted `UserDatabase` calls with a fake clock and fixed tokens (the k-th token call
+returns bytes k, k+1, ... mod 256, as `FixedTokens` does) and stores each result and a dump of every table. The Rust
+test replays the steps through `tests/dispatch/mod.rs`; integers and floats must match by storage class.
+
 Constant tables are exported mechanically with `python scripts/rust_parity/export_constants.py` into
 `server/rov-core/data/` and embedded at compile time. Re-run it whenever a listed Python table changes.
 
@@ -45,5 +56,5 @@ prints differing paths. `math.erfc` is the C library `erfc` on both sides.
 
 ## Remaining
 
-`combat_presets.py` (offline scripts only; with `rov-cli`), admin analytics (`analytics*.py`), `rov-db`, `rov-server`
+`combat_presets.py` (offline scripts only; with `rov-cli`), admin analytics (`analytics*.py`), the other `userdb/` mixins, `rov-server`
 (77 routes), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).

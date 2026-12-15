@@ -1,0 +1,531 @@
+//! Schema creation and migrations (port of `UserDatabase.ensure_schema`, `_ensure_billing_schema`,
+//! `_rebuild_page_visits_with_user_key` and `_ensure_history_log_schema`). The SQL is copied from the Python
+//! backend so a database written by either opens in the other.
+
+use std::collections::HashSet;
+
+use rusqlite::{Connection, params};
+
+use crate::DbResult;
+
+const CREATE_SCRIPT: &str = r#"
+                    CREATE TABLE IF NOT EXISTS users (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        username TEXT NOT NULL UNIQUE,
+                        display_name TEXT NOT NULL,
+                        password_hash TEXT NOT NULL,
+                        created_at INTEGER NOT NULL,
+                        google_sub TEXT,
+                        email TEXT,
+                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,
+                        display_name_change_count INTEGER NOT NULL DEFAULT 0,
+                        display_name_changed_at INTEGER NOT NULL DEFAULT 0
+                    );
+
+                    CREATE TABLE IF NOT EXISTS auth_sessions (
+                        token_hash TEXT PRIMARY KEY,
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        created_at INTEGER NOT NULL,
+                        expires_at INTEGER NOT NULL
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires
+                        ON auth_sessions(expires_at);
+
+                    CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_created
+                        ON auth_sessions(user_id, created_at);
+
+                    CREATE TABLE IF NOT EXISTS user_draft_states (
+                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                        payload_json TEXT NOT NULL,
+                        updated_at INTEGER NOT NULL
+                    );
+
+                    CREATE TABLE IF NOT EXISTS user_combat_builds (
+                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                        payload_json TEXT NOT NULL,
+                        updated_at INTEGER NOT NULL
+                    );
+
+                    CREATE TABLE IF NOT EXISTS user_practice_histories (
+                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                        payload_json TEXT NOT NULL,
+                        updated_at INTEGER NOT NULL
+                    );
+
+                    CREATE TABLE IF NOT EXISTS user_tier_lists (
+                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                        payload_json TEXT NOT NULL,
+                        updated_at INTEGER NOT NULL
+                    );
+
+                    CREATE TABLE IF NOT EXISTS user_ranked_pools (
+                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                        position TEXT NOT NULL DEFAULT 'DS_Lane',
+                        mode TEXT NOT NULL DEFAULT 'boost',
+                        lanes_json TEXT NOT NULL DEFAULT '{}',
+                        updated_at INTEGER NOT NULL DEFAULT 0
+                    );
+
+                    CREATE TABLE IF NOT EXISTS user_oauth_accounts (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        provider TEXT NOT NULL,
+                        provider_user_id TEXT NOT NULL,
+                        email TEXT,
+                        created_at INTEGER NOT NULL,
+                        UNIQUE(provider, provider_user_id)
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_user_oauth_user
+                        ON user_oauth_accounts(user_id, created_at DESC);
+
+                    CREATE TABLE IF NOT EXISTS pricing_survey_responses (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        client_id TEXT,
+                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),
+                        is_guest INTEGER NOT NULL DEFAULT 0,
+                        created_at INTEGER NOT NULL,
+                        updated_at INTEGER NOT NULL
+                    );
+
+                    CREATE UNIQUE INDEX IF NOT EXISTS idx_pricing_survey_user
+                        ON pricing_survey_responses(user_id) WHERE user_id IS NOT NULL;
+
+                    CREATE UNIQUE INDEX IF NOT EXISTS idx_pricing_survey_client
+                        ON pricing_survey_responses(client_id) WHERE client_id IS NOT NULL;
+
+                    CREATE TABLE IF NOT EXISTS user_feedback (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        client_id TEXT,
+                        message TEXT NOT NULL,
+                        is_guest INTEGER NOT NULL DEFAULT 0,
+                        page_context TEXT,
+                        created_at INTEGER NOT NULL
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_user_feedback_created
+                        ON user_feedback(created_at DESC, id DESC);
+
+                    CREATE INDEX IF NOT EXISTS idx_user_feedback_user
+                        ON user_feedback(user_id, created_at DESC) WHERE user_id IS NOT NULL;
+
+                    CREATE TABLE IF NOT EXISTS inbox_messages (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        target_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                        reply_to_feedback_id INTEGER REFERENCES user_feedback(id) ON DELETE SET NULL,
+                        category TEXT NOT NULL DEFAULT 'update'
+                            CHECK (category IN ('update', 'direct', 'billing', 'promo')),
+                        title TEXT NOT NULL,
+                        body TEXT NOT NULL,
+                        title_th TEXT,
+                        body_th TEXT,
+                        dedupe_key TEXT,
+                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        created_at TEXT NOT NULL
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_inbox_target_created
+                        ON inbox_messages(target_user_id, created_at DESC, id DESC);
+
+                    CREATE INDEX IF NOT EXISTS idx_inbox_feedback_reply
+                        ON inbox_messages(reply_to_feedback_id, created_at DESC)
+                        WHERE reply_to_feedback_id IS NOT NULL;
+
+                    CREATE TABLE IF NOT EXISTS inbox_reads (
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,
+                        read_at TEXT NOT NULL,
+                        PRIMARY KEY (user_id, message_id)
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_inbox_reads_message ON inbox_reads(message_id);
+
+                    CREATE TABLE IF NOT EXISTS coach_brief_usage_daily (
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        day_utc TEXT NOT NULL,
+                        calls INTEGER NOT NULL,
+                        last_requested_at INTEGER NOT NULL,
+                        PRIMARY KEY (user_id, day_utc)
+                    );
+                    CREATE TABLE IF NOT EXISTS coach_brief_global_daily (
+                        day_utc TEXT PRIMARY KEY,
+                        calls INTEGER NOT NULL
+                    );
+                    CREATE TABLE IF NOT EXISTS coach_brief_cache (
+                        cache_key TEXT PRIMARY KEY,
+                        brief_json TEXT,
+                        reserved_at INTEGER NOT NULL
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at);
+
+                    CREATE TABLE IF NOT EXISTS daily_visits (
+                        client_id TEXT NOT NULL,
+                        visit_date TEXT NOT NULL,
+                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        first_seen_date TEXT NOT NULL,
+                        created_at INTEGER NOT NULL,
+                        PRIMARY KEY (client_id, visit_date)
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_daily_visits_date
+                        ON daily_visits(visit_date);
+
+                    CREATE INDEX IF NOT EXISTS idx_daily_visits_first_seen
+                        ON daily_visits(first_seen_date);
+
+                    CREATE TABLE IF NOT EXISTS user_usage_daily (
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        usage_date TEXT NOT NULL,
+                        predict_count INTEGER NOT NULL DEFAULT 0,
+                        draft_save_count INTEGER NOT NULL DEFAULT 0,
+                        last_seen_at INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY (user_id, usage_date)
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_user_usage_daily_date
+                        ON user_usage_daily(usage_date);
+
+                    CREATE TABLE IF NOT EXISTS site_events_daily (
+                        event_date TEXT NOT NULL,
+                        metric_key TEXT NOT NULL,
+                        count INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY (event_date, metric_key)
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_site_events_daily_key
+                        ON site_events_daily(metric_key, event_date);
+
+                    CREATE TABLE IF NOT EXISTS page_visits_daily (
+                        client_id TEXT NOT NULL,
+                        visit_date TEXT NOT NULL,
+                        page TEXT NOT NULL,
+                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        user_key INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY (client_id, visit_date, page, user_key)
+                    );
+
+                    CREATE INDEX IF NOT EXISTS idx_page_visits_daily_date
+                        ON page_visits_daily(visit_date, page);
+
+                    CREATE TABLE IF NOT EXISTS team_memberships (
+                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),
+                        CHECK(user_id <> owner_id)
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_team_members_owner ON team_memberships(owner_id, tier);
+                    CREATE TABLE IF NOT EXISTS team_invites (
+                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),
+                        expires_at INTEGER NOT NULL,
+                        PRIMARY KEY(owner_id, user_id),
+                        CHECK(user_id <> owner_id)
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_team_invites_user ON team_invites(user_id);
+                    CREATE TABLE IF NOT EXISTS team_history (
+                        id INTEGER PRIMARY KEY,
+                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),
+                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        source_id TEXT NOT NULL,
+                        game_json TEXT NOT NULL,
+                        UNIQUE(owner_id, tier, author_id, source_id)
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_team_history_owner ON team_history(owner_id, tier, id DESC);
+                    CREATE TABLE IF NOT EXISTS hero_pools (
+                        id INTEGER PRIMARY KEY,
+                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),
+                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),
+                        team_name TEXT NOT NULL,
+                        normalized_name TEXT NOT NULL,
+                        lanes_json TEXT NOT NULL,
+                        updated_at INTEGER NOT NULL,
+                        UNIQUE(owner_id, scope, tier, normalized_name)
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_hero_pools_owner_sort ON hero_pools(owner_id, scope, tier, updated_at DESC, id DESC);
+                    "#;
+
+const HISTORY_LOG_SCHEMA: [&str; 6] = [
+    r#"
+            CREATE TABLE IF NOT EXISTS history_events (
+                id INTEGER PRIMARY KEY,
+                created_at INTEGER NOT NULL,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),
+                action TEXT NOT NULL,
+                cause TEXT NOT NULL,
+                game_count INTEGER NOT NULL,
+                games_before INTEGER,
+                games_after INTEGER,
+                games_json TEXT NOT NULL,
+                client_build TEXT,
+                device TEXT
+            )
+            "#,
+    r#"CREATE INDEX IF NOT EXISTS idx_history_events_user ON history_events(user_id, id DESC)"#,
+    r#"CREATE INDEX IF NOT EXISTS idx_history_events_created ON history_events(created_at)"#,
+    r#"
+            CREATE TABLE IF NOT EXISTS deleted_games (
+                id INTEGER PRIMARY KEY,
+                deleted_at INTEGER NOT NULL,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),
+                tier TEXT,
+                author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                source_id TEXT NOT NULL,
+                cause TEXT NOT NULL,
+                game_json TEXT NOT NULL,
+                restored_at INTEGER
+            )
+            "#,
+    r#"CREATE INDEX IF NOT EXISTS idx_deleted_games_user ON deleted_games(user_id, id DESC)"#,
+    r#"CREATE INDEX IF NOT EXISTS idx_deleted_games_deleted ON deleted_games(deleted_at)"#,
+];
+
+/// (table, column definitions) of the billing tables, rebuilt when an old CHECK constraint lacks a tier or length.
+pub(crate) const BILLING_TABLES: [(&str, &str); 2] = [
+    (
+        "billing_passes",
+        r#"
+        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),
+        expires_at INTEGER NOT NULL
+    "#,
+    ),
+    (
+        "billing_orders",
+        r#"
+        id TEXT PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),
+        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),
+        amount INTEGER NOT NULL CHECK(amount > 0),
+        return_origin TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),
+        stripe_session_id TEXT UNIQUE,
+        stripe_payment_id TEXT UNIQUE,
+        paid_at INTEGER
+    "#,
+    ),
+];
+
+fn columns(conn: &Connection, table: &str) -> DbResult<HashSet<String>> {
+    let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})"))?;
+    let names = stmt.query_map([], |r| r.get::<_, String>("name"))?.collect::<Result<HashSet<_>, _>>()?;
+    Ok(names)
+}
+
+/// `ensure_schema` body: WAL, the CREATE script, then the migrations in one IMMEDIATE transaction.
+pub(crate) fn create_and_migrate(conn: &Connection) -> DbResult<()> {
+    conn.query_row("PRAGMA journal_mode=WAL", [], |_| Ok(()))?;
+    conn.execute_batch(CREATE_SCRIPT)?;
+    conn.execute_batch("BEGIN IMMEDIATE")?;
+    match migrate(conn) {
+        Ok(()) => {
+            conn.execute_batch("COMMIT")?;
+            Ok(())
+        }
+        Err(e) => {
+            let _ = conn.execute_batch("ROLLBACK");
+            Err(e)
+        }
+    }
+}
+
+fn migrate(conn: &Connection) -> DbResult<()> {
+    ensure_billing_schema(conn)?;
+    for statement in HISTORY_LOG_SCHEMA {
+        conn.execute(statement, [])?;
+    }
+    let inbox_cols = columns(conn, "inbox_messages")?;
+    for column in ["title_th", "body_th", "dedupe_key"] {
+        if !inbox_cols.contains(column) {
+            conn.execute(&format!("ALTER TABLE inbox_messages ADD COLUMN {column} TEXT"), [])?;
+        }
+    }
+    conn.execute(
+        "\n                    CREATE UNIQUE INDEX IF NOT EXISTS idx_inbox_dedupe\n                    \
+         ON inbox_messages(target_user_id, dedupe_key) WHERE dedupe_key IS NOT NULL\n                    ",
+        [],
+    )?;
+    conn.execute("DROP INDEX IF EXISTS idx_hero_pools_owner", [])?;
+    let cols = columns(conn, "users")?;
+    if !cols.contains("google_sub") {
+        conn.execute("ALTER TABLE users ADD COLUMN google_sub TEXT", [])?;
+    }
+    if !cols.contains("email") {
+        conn.execute("ALTER TABLE users ADD COLUMN email TEXT", [])?;
+    }
+    for column in ["display_name_is_custom", "display_name_change_count", "display_name_changed_at"] {
+        if !cols.contains(column) {
+            conn.execute(&format!("ALTER TABLE users ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0"), [])?;
+        }
+    }
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL",
+        [],
+    )?;
+    let idx_sql: Option<Option<String>> = conn
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'idx_auth_sessions_user_created'",
+            [],
+            |r| r.get(0),
+        )
+        .map(Some)
+        .or_else(|e| if e == rusqlite::Error::QueryReturnedNoRows { Ok(None) } else { Err(e) })?;
+    if let Some(Some(sql)) = idx_sql
+        && sql.to_uppercase().contains("DESC")
+    {
+        conn.execute("DROP INDEX idx_auth_sessions_user_created", [])?;
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_created ON auth_sessions(user_id, created_at)",
+            [],
+        )?;
+    }
+    let visit_cols = columns(conn, "daily_visits")?;
+    if !visit_cols.contains("predict_count") {
+        conn.execute("ALTER TABLE daily_visits ADD COLUMN predict_count INTEGER NOT NULL DEFAULT 0", [])?;
+    }
+    if !visit_cols.contains("device_type") {
+        conn.execute("ALTER TABLE daily_visits ADD COLUMN device_type TEXT", [])?;
+    }
+    let usage_cols = columns(conn, "user_usage_daily")?;
+    for column in ["practice_complete_count", "rank_game_count", "practice_quota_count"] {
+        if !usage_cols.contains(column) {
+            conn.execute(&format!("ALTER TABLE user_usage_daily ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0"), [])?;
+        }
+    }
+    if !columns(conn, "page_visits_daily")?.contains("user_key") {
+        // One row per account (0 = guest) so two members sharing a browser on one day both count. The rebuild
+        // runs inside one savepoint: a failure at any step restores the original table.
+        conn.execute_batch("SAVEPOINT migrate_page_visits")?;
+        if let Err(e) = rebuild_page_visits_with_user_key(conn) {
+            conn.execute_batch("ROLLBACK TO migrate_page_visits; RELEASE migrate_page_visits")?;
+            return Err(e);
+        }
+        conn.execute_batch("RELEASE migrate_page_visits")?;
+    }
+    for sql in [
+        "CREATE INDEX IF NOT EXISTS idx_page_visits_daily_date ON page_visits_daily(visit_date, page)",
+        "CREATE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL",
+        "CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at)",
+        "CREATE INDEX IF NOT EXISTS idx_daily_visits_user_date ON daily_visits(user_id, visit_date)",
+        "CREATE INDEX IF NOT EXISTS idx_pricing_survey_updated ON pricing_survey_responses(updated_at DESC, id DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_team_invites_owner_tier_exp ON team_invites(owner_id, tier, expires_at)",
+        "\n                    INSERT OR IGNORE INTO user_oauth_accounts (user_id, provider, provider_user_id, email, created_at)\n                    SELECT id, 'google', google_sub, email, created_at\n                    FROM users\n                    WHERE google_sub IS NOT NULL\n                    ",
+    ] {
+        conn.execute(sql, [])?;
+    }
+    Ok(())
+}
+
+fn rebuild_page_visits_with_user_key(conn: &Connection) -> DbResult<()> {
+    conn.execute_batch(
+        "ALTER TABLE page_visits_daily RENAME TO page_visits_daily_previous;
+        DROP INDEX IF EXISTS idx_page_visits_daily_date;",
+    )?;
+    conn.execute(
+        "\n            CREATE TABLE page_visits_daily (\n                client_id TEXT NOT NULL,\n                \
+         visit_date TEXT NOT NULL,\n                page TEXT NOT NULL,\n                \
+         user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                \
+         user_key INTEGER NOT NULL DEFAULT 0,\n                \
+         PRIMARY KEY (client_id, visit_date, page, user_key)\n            )\n            ",
+        [],
+    )?;
+    conn.execute(
+        "INSERT INTO page_visits_daily (client_id, visit_date, page, user_id, user_key) \
+         SELECT client_id, visit_date, page, user_id, COALESCE(user_id, 0) FROM page_visits_daily_previous",
+        [],
+    )?;
+    conn.execute("DROP TABLE page_visits_daily_previous", [])?;
+    Ok(())
+}
+
+fn ensure_billing_schema(conn: &Connection) -> DbResult<()> {
+    for (table, definition) in BILLING_TABLES {
+        let source: Option<String> = conn
+            .query_row("SELECT sql FROM sqlite_master WHERE name = ?", [table], |r| r.get(0))
+            .map(Some)
+            .or_else(|e| if e == rusqlite::Error::QueryReturnedNoRows { Ok(None) } else { Err(e) })?;
+        match source {
+            None => {
+                conn.execute(&format!("CREATE TABLE {table} ({definition})"), [])?;
+            }
+            Some(sql) if !sql.contains("'duo'") || (table == "billing_orders" && !sql.contains("7, 30, 90")) => {
+                conn.execute(&format!("ALTER TABLE {table} RENAME TO {table}_previous"), [])?;
+                conn.execute(&format!("CREATE TABLE {table} ({definition})"), [])?;
+                let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})"))?;
+                let cols: Vec<String> = stmt.query_map([], |r| r.get("name"))?.collect::<Result<_, _>>()?;
+                let cols = cols.join(", ");
+                conn.execute(&format!("INSERT INTO {table} ({cols}) SELECT {cols} FROM {table}_previous"), [])?;
+                conn.execute(&format!("DROP TABLE {table}_previous"), [])?;
+            }
+            Some(_) => {}
+        }
+    }
+    conn.execute_batch(
+        "CREATE INDEX IF NOT EXISTS idx_billing_orders_user_created ON billing_orders(user_id, created_at DESC, id DESC);
+        CREATE INDEX IF NOT EXISTS idx_billing_orders_user_status ON billing_orders(user_id, status);
+        CREATE INDEX IF NOT EXISTS idx_billing_orders_created ON billing_orders(created_at DESC, id DESC);
+        CREATE INDEX IF NOT EXISTS idx_billing_passes_expires_at ON billing_passes(expires_at);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_billing_orders_pending ON billing_orders(user_id) WHERE status = 'pending';",
+    )?;
+    conn.execute(
+        "\n            CREATE TABLE IF NOT EXISTS promo_claims (\n                \
+         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                \
+         promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                \
+         PRIMARY KEY (user_id, promo_key)\n            )\n            ",
+        [],
+    )?;
+    if !columns(conn, "billing_passes")?.contains("paid_until") {
+        add_paid_until(conn)?;
+    }
+    Ok(())
+}
+
+/// Add `billing_passes.paid_until` and fill it by replaying each user's promo claims and paid orders.
+fn add_paid_until(conn: &Connection) -> DbResult<()> {
+    conn.execute("ALTER TABLE billing_passes ADD COLUMN paid_until INTEGER", [])?;
+    let mut stmt = conn.prepare(
+        "SELECT user_id, paid_at AS at, tier, days, NULL AS promo_key
+        FROM billing_orders WHERE status = 'paid' AND paid_at IS NOT NULL
+        UNION ALL
+        SELECT user_id, claimed_at, 'pro', 0, promo_key FROM promo_claims WHERE promo_key LIKE 'free_pro_%'
+        ORDER BY at",
+    )?;
+    let events: Vec<(i64, i64, String, i64, Option<String>)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?
+        .collect::<Result<_, _>>()?;
+    let mut passes: indexmap::IndexMap<i64, (Option<String>, i64, i64)> = indexmap::IndexMap::new();
+    for (user_id, at, tier, days, promo_key) in events {
+        let (cur_tier, end, paid_until) = passes.get(&user_id).cloned().unwrap_or((None, 0, 0));
+        let next = match promo_key {
+            None => {
+                let (t, e, paid) = crate::billing::extended_pass(cur_tier.as_deref(), end, &tier, days, at);
+                (Some(t), e, paid_until.max(paid))
+            }
+            Some(key) => {
+                let promo_end = key.strip_prefix("free_pro_").unwrap_or(&key);
+                if !promo_end.is_empty() && promo_end.chars().all(|c| c.is_ascii_digit()) {
+                    (Some("pro".to_string()), promo_end.parse().unwrap_or(0), paid_until)
+                } else {
+                    (cur_tier, end, paid_until)
+                }
+            }
+        };
+        passes.insert(user_id, next);
+    }
+    for (user_id, (_, _, paid_until)) in passes {
+        if paid_until != 0 {
+            conn.execute("UPDATE billing_passes SET paid_until = ? WHERE user_id = ?", params![paid_until, user_id])?;
+        }
+    }
+    Ok(())
+}

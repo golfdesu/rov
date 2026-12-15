@@ -1,0 +1,2014 @@
+{
+ "t0": 1765000000.25,
+ "scenarios": [
+  {
+   "name": "accounts",
+   "steps": [
+    {
+     "call": "register_user",
+     "args": {
+      "username": "Alice_1",
+      "password": "secret1",
+      "display_name": " Alice "
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "bob.b",
+      "password": "secret22"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "alice_1",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "no",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "carol",
+      "password": "short"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "carol",
+      "password": "secret1",
+      "display_name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    },
+    {
+     "call": "authenticate_user",
+     "args": {
+      "username": "ALICE_1",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "authenticate_user",
+     "args": {
+      "username": "alice_1",
+      "password": "wrong-pass"
+     }
+    },
+    {
+     "call": "authenticate_user",
+     "args": {
+      "username": "nobody",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "authenticate_user",
+     "args": {
+      "username": "!",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     },
+     "save": "tok0"
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     },
+     "save": "tok1"
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     },
+     "save": "tok2"
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     },
+     "save": "tok3"
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     },
+     "save": "tok4"
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     },
+     "save": "tok5"
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     },
+     "save": "tok6"
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     },
+     "save": "tok7"
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     },
+     "save": "tok8"
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     },
+     "save": "tok9"
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     },
+     "save": "tok10"
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 1
+     },
+     "save": "tok11"
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 2,
+      "ttl_seconds": 60
+     },
+     "save": "short"
+    },
+    {
+     "call": "get_user_by_token",
+     "args": {
+      "token": {
+       "$var": "tok11"
+      }
+     }
+    },
+    {
+     "call": "get_user_by_token",
+     "args": {
+      "token": {
+       "$var": "tok0"
+      }
+     }
+    },
+    {
+     "call": "get_user_by_token",
+     "args": {
+      "token": ""
+     }
+    },
+    {
+     "clock": 1765000061.25
+    },
+    {
+     "call": "get_user_by_token",
+     "args": {
+      "token": {
+       "$var": "short"
+      }
+     }
+    },
+    {
+     "call": "delete_session",
+     "args": {
+      "token": {
+       "$var": "tok11"
+      }
+     }
+    },
+    {
+     "call": "get_user_by_token",
+     "args": {
+      "token": {
+       "$var": "tok11"
+      }
+     }
+    },
+    {
+     "call": "update_display_name",
+     "args": {
+      "user": {
+       "$user": 1
+      },
+      "display_name": "Alice"
+     }
+    },
+    {
+     "call": "update_display_name",
+     "args": {
+      "user": {
+       "$user": 1
+      },
+      "display_name": "A2"
+     }
+    },
+    {
+     "call": "update_display_name",
+     "args": {
+      "user": {
+       "$user": 1
+      },
+      "display_name": "A3"
+     }
+    },
+    {
+     "call": "update_display_name",
+     "args": {
+      "user": {
+       "$user": 1
+      },
+      "display_name": "A4"
+     }
+    },
+    {
+     "call": "update_display_name",
+     "args": {
+      "user": {
+       "$user": 1
+      },
+      "display_name": "A5"
+     }
+    },
+    {
+     "clock": 1766296000.25
+    },
+    {
+     "call": "update_display_name",
+     "args": {
+      "user": {
+       "$user": 1
+      },
+      "display_name": "A5"
+     }
+    },
+    {
+     "call": "upsert_oauth_user",
+     "args": {
+      "provider": " Google ",
+      "provider_user_id": "g-1",
+      "email": "Dana@Example.com",
+      "display_name": "Dana Doe",
+      "email_verified": true
+     }
+    },
+    {
+     "call": "upsert_oauth_user",
+     "args": {
+      "provider": "google",
+      "provider_user_id": "g-1",
+      "email": "dana2@example.com",
+      "email_verified": true
+     }
+    },
+    {
+     "call": "upsert_oauth_user",
+     "args": {
+      "provider": "discord",
+      "provider_user_id": "d-1",
+      "email": "dana2@example.com",
+      "email_verified": true
+     }
+    },
+    {
+     "call": "upsert_oauth_user",
+     "args": {
+      "provider": "discord",
+      "provider_user_id": "d-2",
+      "email": "eve@example.com",
+      "preferred_username": "Bob.B",
+      "email_verified": false
+     }
+    },
+    {
+     "call": "upsert_oauth_user",
+     "args": {
+      "provider": "discord",
+      "provider_user_id": "d-3",
+      "preferred_username": "é"
+     }
+    },
+    {
+     "call": "upsert_oauth_user",
+     "args": {
+      "provider": "github",
+      "provider_user_id": "x"
+     }
+    },
+    {
+     "call": "upsert_oauth_user",
+     "args": {
+      "provider": "google",
+      "provider_user_id": "  "
+     }
+    },
+    {
+     "call": "upsert_google_user",
+     "args": {
+      "google_sub": "g-2",
+      "email": "fay@example.com",
+      "display_name": "Fay"
+     }
+    },
+    {
+     "call": "authenticate_user",
+     "args": {
+      "username": "dana",
+      "password": "!oauth"
+     }
+    }
+   ],
+   "results": [
+    {
+     "id": 1,
+     "username": "alice_1",
+     "display_name": "Alice",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@alice_1",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 2,
+     "username": "bob.b",
+     "display_name": "bob.b",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@bob.b",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "error": "ValueError",
+     "msg": "Username is already taken"
+    },
+    {
+     "error": "ValueError",
+     "msg": "Username must be 3-32 characters using only letters, numbers, '_', '-', or '.'"
+    },
+    {
+     "error": "ValueError",
+     "msg": "Password must be between 6 and 128 characters"
+    },
+    {
+     "error": "ValueError",
+     "msg": "Display name must be at most 40 characters"
+    },
+    {
+     "id": 1,
+     "username": "alice_1",
+     "display_name": "Alice",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@alice_1",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    null,
+    null,
+    null,
+    "BAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiM",
+    "BQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQ",
+    "BgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCU",
+    "BwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSY",
+    "CAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJic",
+    "CQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJyg",
+    "CgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCk",
+    "CwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSo",
+    "DA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKis",
+    "DQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKyw",
+    "Dg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0",
+    "DxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4",
+    "EBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8",
+    {
+     "id": 1,
+     "username": "alice_1",
+     "display_name": "Alice",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@alice_1",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    {
+     "id": 1,
+     "username": "alice_1",
+     "display_name": "Alice",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": true,
+     "display_name_change_count": 1,
+     "display_name_changed_at": 1765000061,
+     "display_label": "Alice",
+     "changes_remaining": 2,
+     "next_change_at": null
+    },
+    {
+     "id": 1,
+     "username": "alice_1",
+     "display_name": "A2",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": true,
+     "display_name_change_count": 2,
+     "display_name_changed_at": 1765000061,
+     "display_label": "A2",
+     "changes_remaining": 1,
+     "next_change_at": null
+    },
+    {
+     "id": 1,
+     "username": "alice_1",
+     "display_name": "A3",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": true,
+     "display_name_change_count": 3,
+     "display_name_changed_at": 1765000061,
+     "display_label": "A3",
+     "changes_remaining": 0,
+     "next_change_at": 1766209661
+    },
+    {
+     "error": "DisplayNameCooldownError",
+     "msg": "Display name is on cooldown",
+     "available_at": 1766209661,
+     "retry_after": 1209600
+    },
+    {
+     "error": "DisplayNameCooldownError",
+     "msg": "Display name is on cooldown",
+     "available_at": 1766209661,
+     "retry_after": 1209600
+    },
+    {
+     "id": 1,
+     "username": "alice_1",
+     "display_name": "A5",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": true,
+     "display_name_change_count": 4,
+     "display_name_changed_at": 1766296000,
+     "display_label": "A5",
+     "changes_remaining": 0,
+     "next_change_at": 1767505600
+    },
+    {
+     "id": 3,
+     "username": "dana",
+     "display_name": "Dana Doe",
+     "created_at": 1766296000,
+     "email": "dana@example.com",
+     "auth_provider": "google",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "Dana",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 3,
+     "username": "dana",
+     "display_name": "Dana Doe",
+     "created_at": 1766296000,
+     "email": "dana2@example.com",
+     "auth_provider": "google",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "Dana",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 3,
+     "username": "dana",
+     "display_name": "Dana Doe",
+     "created_at": 1766296000,
+     "email": "dana2@example.com",
+     "auth_provider": "discord",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@dana",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 4,
+     "username": "bob.b_1112",
+     "display_name": "bob.b",
+     "created_at": 1766296000,
+     "email": null,
+     "auth_provider": "discord",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@bob.b_1112",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 5,
+     "username": "discord_",
+     "display_name": "discord_",
+     "created_at": 1766296000,
+     "email": null,
+     "auth_provider": "discord",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@discord_",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "error": "ValueError",
+     "msg": "Unsupported OAuth provider: github"
+    },
+    {
+     "error": "ValueError",
+     "msg": "Invalid OAuth provider user id"
+    },
+    {
+     "id": 6,
+     "username": "fay",
+     "display_name": "Fay",
+     "created_at": 1766296000,
+     "email": "fay@example.com",
+     "auth_provider": "google",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "Fay",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    null
+   ],
+   "dump": {
+    "master": [
+     {
+      "type": "index",
+      "name": "idx_auth_sessions_expires",
+      "tbl_name": "auth_sessions",
+      "sql": "CREATE INDEX idx_auth_sessions_expires\n                        ON auth_sessions(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_auth_sessions_user_created",
+      "tbl_name": "auth_sessions",
+      "sql": "CREATE INDEX idx_auth_sessions_user_created\n                        ON auth_sessions(user_id, created_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_created",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE INDEX idx_billing_orders_created ON billing_orders(created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_pending",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE UNIQUE INDEX idx_billing_orders_pending ON billing_orders(user_id) WHERE status = 'pending'"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_user_created",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE INDEX idx_billing_orders_user_created ON billing_orders(user_id, created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_user_status",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE INDEX idx_billing_orders_user_status ON billing_orders(user_id, status)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_passes_expires_at",
+      "tbl_name": "billing_passes",
+      "sql": "CREATE INDEX idx_billing_passes_expires_at ON billing_passes(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_coach_brief_cache_reserved_at",
+      "tbl_name": "coach_brief_cache",
+      "sql": "CREATE INDEX idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_daily_visits_date",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE INDEX idx_daily_visits_date\n                        ON daily_visits(visit_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_daily_visits_first_seen",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE INDEX idx_daily_visits_first_seen\n                        ON daily_visits(first_seen_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_daily_visits_user_date",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE INDEX idx_daily_visits_user_date ON daily_visits(user_id, visit_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_deleted_games_deleted",
+      "tbl_name": "deleted_games",
+      "sql": "CREATE INDEX idx_deleted_games_deleted ON deleted_games(deleted_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_deleted_games_user",
+      "tbl_name": "deleted_games",
+      "sql": "CREATE INDEX idx_deleted_games_user ON deleted_games(user_id, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_hero_pools_owner_sort",
+      "tbl_name": "hero_pools",
+      "sql": "CREATE INDEX idx_hero_pools_owner_sort ON hero_pools(owner_id, scope, tier, updated_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_history_events_created",
+      "tbl_name": "history_events",
+      "sql": "CREATE INDEX idx_history_events_created ON history_events(created_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_history_events_user",
+      "tbl_name": "history_events",
+      "sql": "CREATE INDEX idx_history_events_user ON history_events(user_id, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_dedupe",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE UNIQUE INDEX idx_inbox_dedupe\n                    ON inbox_messages(target_user_id, dedupe_key) WHERE dedupe_key IS NOT NULL\n                    "
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_feedback_reply",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE INDEX idx_inbox_feedback_reply\n                        ON inbox_messages(reply_to_feedback_id, created_at DESC)\n                        WHERE reply_to_feedback_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_reads_message",
+      "tbl_name": "inbox_reads",
+      "sql": "CREATE INDEX idx_inbox_reads_message ON inbox_reads(message_id)"
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_target_created",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE INDEX idx_inbox_target_created\n                        ON inbox_messages(target_user_id, created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_page_visits_daily_date",
+      "tbl_name": "page_visits_daily",
+      "sql": "CREATE INDEX idx_page_visits_daily_date\n                        ON page_visits_daily(visit_date, page)"
+     },
+     {
+      "type": "index",
+      "name": "idx_pricing_survey_client",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE UNIQUE INDEX idx_pricing_survey_client\n                        ON pricing_survey_responses(client_id) WHERE client_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_pricing_survey_updated",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE INDEX idx_pricing_survey_updated ON pricing_survey_responses(updated_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_pricing_survey_user",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE UNIQUE INDEX idx_pricing_survey_user\n                        ON pricing_survey_responses(user_id) WHERE user_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_site_events_daily_key",
+      "tbl_name": "site_events_daily",
+      "sql": "CREATE INDEX idx_site_events_daily_key\n                        ON site_events_daily(metric_key, event_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_history_owner",
+      "tbl_name": "team_history",
+      "sql": "CREATE INDEX idx_team_history_owner ON team_history(owner_id, tier, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_invites_owner_tier_exp",
+      "tbl_name": "team_invites",
+      "sql": "CREATE INDEX idx_team_invites_owner_tier_exp ON team_invites(owner_id, tier, expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_invites_user",
+      "tbl_name": "team_invites",
+      "sql": "CREATE INDEX idx_team_invites_user ON team_invites(user_id)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_members_owner",
+      "tbl_name": "team_memberships",
+      "sql": "CREATE INDEX idx_team_members_owner ON team_memberships(owner_id, tier)"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_feedback_created",
+      "tbl_name": "user_feedback",
+      "sql": "CREATE INDEX idx_user_feedback_created\n                        ON user_feedback(created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_feedback_user",
+      "tbl_name": "user_feedback",
+      "sql": "CREATE INDEX idx_user_feedback_user\n                        ON user_feedback(user_id, created_at DESC) WHERE user_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_oauth_user",
+      "tbl_name": "user_oauth_accounts",
+      "sql": "CREATE INDEX idx_user_oauth_user\n                        ON user_oauth_accounts(user_id, created_at DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_usage_daily_date",
+      "tbl_name": "user_usage_daily",
+      "sql": "CREATE INDEX idx_user_usage_daily_date\n                        ON user_usage_daily(usage_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_users_created_at",
+      "tbl_name": "users",
+      "sql": "CREATE INDEX idx_users_created_at ON users(created_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_users_email",
+      "tbl_name": "users",
+      "sql": "CREATE INDEX idx_users_email ON users(email) WHERE email IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_users_google_sub",
+      "tbl_name": "users",
+      "sql": "CREATE UNIQUE INDEX idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_auth_sessions_1",
+      "tbl_name": "auth_sessions",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_billing_orders_1",
+      "tbl_name": "billing_orders",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_billing_orders_2",
+      "tbl_name": "billing_orders",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_billing_orders_3",
+      "tbl_name": "billing_orders",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_coach_brief_cache_1",
+      "tbl_name": "coach_brief_cache",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_coach_brief_global_daily_1",
+      "tbl_name": "coach_brief_global_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_coach_brief_usage_daily_1",
+      "tbl_name": "coach_brief_usage_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_daily_visits_1",
+      "tbl_name": "daily_visits",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_hero_pools_1",
+      "tbl_name": "hero_pools",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_inbox_reads_1",
+      "tbl_name": "inbox_reads",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_page_visits_daily_1",
+      "tbl_name": "page_visits_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_promo_claims_1",
+      "tbl_name": "promo_claims",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_site_events_daily_1",
+      "tbl_name": "site_events_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_team_history_1",
+      "tbl_name": "team_history",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_team_invites_1",
+      "tbl_name": "team_invites",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_user_oauth_accounts_1",
+      "tbl_name": "user_oauth_accounts",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_user_usage_daily_1",
+      "tbl_name": "user_usage_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_users_1",
+      "tbl_name": "users",
+      "sql": null
+     },
+     {
+      "type": "table",
+      "name": "auth_sessions",
+      "tbl_name": "auth_sessions",
+      "sql": "CREATE TABLE auth_sessions (\n                        token_hash TEXT PRIMARY KEY,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        created_at INTEGER NOT NULL,\n                        expires_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "billing_orders",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+     },
+     {
+      "type": "table",
+      "name": "billing_passes",
+      "tbl_name": "billing_passes",
+      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+     },
+     {
+      "type": "table",
+      "name": "coach_brief_cache",
+      "tbl_name": "coach_brief_cache",
+      "sql": "CREATE TABLE coach_brief_cache (\n                        cache_key TEXT PRIMARY KEY,\n                        brief_json TEXT,\n                        reserved_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "coach_brief_global_daily",
+      "tbl_name": "coach_brief_global_daily",
+      "sql": "CREATE TABLE coach_brief_global_daily (\n                        day_utc TEXT PRIMARY KEY,\n                        calls INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "coach_brief_usage_daily",
+      "tbl_name": "coach_brief_usage_daily",
+      "sql": "CREATE TABLE coach_brief_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        day_utc TEXT NOT NULL,\n                        calls INTEGER NOT NULL,\n                        last_requested_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, day_utc)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "daily_visits",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE TABLE daily_visits (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        first_seen_date TEXT NOT NULL,\n                        created_at INTEGER NOT NULL, predict_count INTEGER NOT NULL DEFAULT 0, device_type TEXT,\n                        PRIMARY KEY (client_id, visit_date)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "deleted_games",
+      "tbl_name": "deleted_games",
+      "sql": "CREATE TABLE deleted_games (\n                id INTEGER PRIMARY KEY,\n                deleted_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                tier TEXT,\n                author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                source_id TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_json TEXT NOT NULL,\n                restored_at INTEGER\n            )"
+     },
+     {
+      "type": "table",
+      "name": "hero_pools",
+      "tbl_name": "hero_pools",
+      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "history_events",
+      "tbl_name": "history_events",
+      "sql": "CREATE TABLE history_events (\n                id INTEGER PRIMARY KEY,\n                created_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                action TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_count INTEGER NOT NULL,\n                games_before INTEGER,\n                games_after INTEGER,\n                games_json TEXT NOT NULL,\n                client_build TEXT,\n                device TEXT\n            )"
+     },
+     {
+      "type": "table",
+      "name": "inbox_messages",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE TABLE inbox_messages (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        target_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,\n                        reply_to_feedback_id INTEGER REFERENCES user_feedback(id) ON DELETE SET NULL,\n                        category TEXT NOT NULL DEFAULT 'update'\n                            CHECK (category IN ('update', 'direct', 'billing', 'promo')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        title_th TEXT,\n                        body_th TEXT,\n                        dedupe_key TEXT,\n                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        created_at TEXT NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "inbox_reads",
+      "tbl_name": "inbox_reads",
+      "sql": "CREATE TABLE inbox_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, message_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "page_visits_daily",
+      "tbl_name": "page_visits_daily",
+      "sql": "CREATE TABLE page_visits_daily (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        page TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        user_key INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (client_id, visit_date, page, user_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "pricing_survey_responses",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "promo_claims",
+      "tbl_name": "promo_claims",
+      "sql": "CREATE TABLE promo_claims (\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                PRIMARY KEY (user_id, promo_key)\n            )"
+     },
+     {
+      "type": "table",
+      "name": "site_events_daily",
+      "tbl_name": "site_events_daily",
+      "sql": "CREATE TABLE site_events_daily (\n                        event_date TEXT NOT NULL,\n                        metric_key TEXT NOT NULL,\n                        count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (event_date, metric_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "sqlite_sequence",
+      "tbl_name": "sqlite_sequence",
+      "sql": "CREATE TABLE sqlite_sequence(name,seq)"
+     },
+     {
+      "type": "table",
+      "name": "team_history",
+      "tbl_name": "team_history",
+      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "team_invites",
+      "tbl_name": "team_invites",
+      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "team_memberships",
+      "tbl_name": "team_memberships",
+      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        CHECK(user_id <> owner_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_combat_builds",
+      "tbl_name": "user_combat_builds",
+      "sql": "CREATE TABLE user_combat_builds (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_draft_states",
+      "tbl_name": "user_draft_states",
+      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_feedback",
+      "tbl_name": "user_feedback",
+      "sql": "CREATE TABLE user_feedback (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        message TEXT NOT NULL,\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        page_context TEXT,\n                        created_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_oauth_accounts",
+      "tbl_name": "user_oauth_accounts",
+      "sql": "CREATE TABLE user_oauth_accounts (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        provider TEXT NOT NULL,\n                        provider_user_id TEXT NOT NULL,\n                        email TEXT,\n                        created_at INTEGER NOT NULL,\n                        UNIQUE(provider, provider_user_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_practice_histories",
+      "tbl_name": "user_practice_histories",
+      "sql": "CREATE TABLE user_practice_histories (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_ranked_pools",
+      "tbl_name": "user_ranked_pools",
+      "sql": "CREATE TABLE user_ranked_pools (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        position TEXT NOT NULL DEFAULT 'DS_Lane',\n                        mode TEXT NOT NULL DEFAULT 'boost',\n                        lanes_json TEXT NOT NULL DEFAULT '{}',\n                        updated_at INTEGER NOT NULL DEFAULT 0\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_tier_lists",
+      "tbl_name": "user_tier_lists",
+      "sql": "CREATE TABLE user_tier_lists (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_usage_daily",
+      "tbl_name": "user_usage_daily",
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "users",
+      "tbl_name": "users",
+      "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0\n                    )"
+     }
+    ],
+    "tables": {
+     "auth_sessions": [
+      {
+       "token_hash": "0979c62cb5d7ad7253863028f233bc7f2ec3d3d3c5d6cd398a1355a96458f466",
+       "user_id": 1,
+       "created_at": 1765000000,
+       "expires_at": 1767592000
+      },
+      {
+       "token_hash": "4a3823dd1b2833570546fcd346525b01409e90b4d56d4dd58b444e5e5333e321",
+       "user_id": 1,
+       "created_at": 1765000000,
+       "expires_at": 1767592000
+      },
+      {
+       "token_hash": "cdc70b1db2b0b1b983705de0030a928a1c1e5cf15845da378dc6aad7040eb4a7",
+       "user_id": 1,
+       "created_at": 1765000000,
+       "expires_at": 1767592000
+      },
+      {
+       "token_hash": "d9c3050f5f4334b9656b8d398bd833a32880b2e1be562f7e461a7314264f76a0",
+       "user_id": 1,
+       "created_at": 1765000000,
+       "expires_at": 1767592000
+      },
+      {
+       "token_hash": "a59da832c92d3d928a9daf21e7f552fc6ea0cb76fe425f24d4f63d3766f84015",
+       "user_id": 1,
+       "created_at": 1765000000,
+       "expires_at": 1767592000
+      },
+      {
+       "token_hash": "97f627f858a5fc2ac293060526df64afa464d0c42d5fe4433248303b986bdc7d",
+       "user_id": 1,
+       "created_at": 1765000000,
+       "expires_at": 1767592000
+      },
+      {
+       "token_hash": "0313f5655853585901c1bc0d3eeb914f118f0c204a07c4fe313db41c3e0345a4",
+       "user_id": 1,
+       "created_at": 1765000000,
+       "expires_at": 1767592000
+      },
+      {
+       "token_hash": "1cfad91b72b83ab2ee8a193a9195bb560b5eb88e05c5cc299e1682c6c53b2bc1",
+       "user_id": 1,
+       "created_at": 1765000000,
+       "expires_at": 1767592000
+      },
+      {
+       "token_hash": "18fac76705197ac88df796ebe55bc5e610072dac6a657ddb5f14148b9b8ce7d0",
+       "user_id": 1,
+       "created_at": 1765000000,
+       "expires_at": 1767592000
+      }
+     ],
+     "billing_orders": [],
+     "billing_passes": [],
+     "coach_brief_cache": [],
+     "coach_brief_global_daily": [],
+     "coach_brief_usage_daily": [],
+     "daily_visits": [],
+     "deleted_games": [],
+     "hero_pools": [],
+     "history_events": [],
+     "inbox_messages": [],
+     "inbox_reads": [],
+     "page_visits_daily": [],
+     "pricing_survey_responses": [],
+     "promo_claims": [],
+     "site_events_daily": [],
+     "team_history": [],
+     "team_invites": [],
+     "team_memberships": [],
+     "user_combat_builds": [],
+     "user_draft_states": [],
+     "user_feedback": [],
+     "user_oauth_accounts": [
+      {
+       "id": 1,
+       "user_id": 3,
+       "provider": "google",
+       "provider_user_id": "g-1",
+       "email": "dana2@example.com",
+       "created_at": 1766296000
+      },
+      {
+       "id": 2,
+       "user_id": 3,
+       "provider": "discord",
+       "provider_user_id": "d-1",
+       "email": "dana2@example.com",
+       "created_at": 1766296000
+      },
+      {
+       "id": 3,
+       "user_id": 4,
+       "provider": "discord",
+       "provider_user_id": "d-2",
+       "email": null,
+       "created_at": 1766296000
+      },
+      {
+       "id": 4,
+       "user_id": 5,
+       "provider": "discord",
+       "provider_user_id": "d-3",
+       "email": null,
+       "created_at": 1766296000
+      },
+      {
+       "id": 5,
+       "user_id": 6,
+       "provider": "google",
+       "provider_user_id": "g-2",
+       "email": "fay@example.com",
+       "created_at": 1766296000
+      }
+     ],
+     "user_practice_histories": [],
+     "user_ranked_pools": [],
+     "user_tier_lists": [],
+     "user_usage_daily": [],
+     "users": [
+      {
+       "id": 1,
+       "username": "alice_1",
+       "display_name": "A5",
+       "password_hash": "scrypt$16384$8$1$0102030405060708090a0b0c0d0e0f10$8ba112c4f828fefd563d35003b127baca63c60777b0300a3ebfcd3e679273e0a",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 1,
+       "display_name_change_count": 4,
+       "display_name_changed_at": 1766296000
+      },
+      {
+       "id": 2,
+       "username": "bob.b",
+       "display_name": "bob.b",
+       "password_hash": "scrypt$16384$8$1$02030405060708090a0b0c0d0e0f1011$820240da34419ca0a24b4cd41c682e8bcd74fe9f37c8224665bf5a971fb8bfeb",
+       "created_at": 1765000000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 3,
+       "username": "dana",
+       "display_name": "Dana Doe",
+       "password_hash": "!oauth",
+       "created_at": 1766296000,
+       "google_sub": "g-1",
+       "email": "dana2@example.com",
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 4,
+       "username": "bob.b_1112",
+       "display_name": "bob.b",
+       "password_hash": "!oauth",
+       "created_at": 1766296000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 5,
+       "username": "discord_",
+       "display_name": "discord_",
+       "password_hash": "!oauth",
+       "created_at": 1766296000,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 6,
+       "username": "fay",
+       "display_name": "Fay",
+       "password_hash": "!oauth",
+       "created_at": 1766296000,
+       "google_sub": "g-2",
+       "email": "fay@example.com",
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "user_cap",
+   "max_users": 3,
+   "steps": [
+    {
+     "call": "register_user",
+     "args": {
+      "username": "u_one",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "u_two",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "create_session",
+     "args": {
+      "user_id": 2
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "u_three",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "u_four",
+      "password": "secret1"
+     }
+    },
+    {
+     "clock": 1767678400.25
+    },
+    {
+     "call": "register_user",
+     "args": {
+      "username": "u_four",
+      "password": "secret1"
+     }
+    },
+    {
+     "call": "upsert_oauth_user",
+     "args": {
+      "provider": "google",
+      "provider_user_id": "g-9",
+      "email": "z@z.io",
+      "email_verified": true
+     }
+    }
+   ],
+   "results": [
+    {
+     "id": 1,
+     "username": "u_one",
+     "display_name": "u_one",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@u_one",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 2,
+     "username": "u_two",
+     "display_name": "u_two",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@u_two",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    "AwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISI",
+    {
+     "id": 3,
+     "username": "u_three",
+     "display_name": "u_three",
+     "created_at": 1765000000,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@u_three",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "error": "RuntimeError",
+     "msg": "User registration limit reached on this server"
+    },
+    {
+     "id": 4,
+     "username": "u_four",
+     "display_name": "u_four",
+     "created_at": 1767678400,
+     "email": null,
+     "auth_provider": "password",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "@u_four",
+     "changes_remaining": 3,
+     "next_change_at": null
+    },
+    {
+     "id": 5,
+     "username": "google_z",
+     "display_name": "google_z",
+     "created_at": 1767678400,
+     "email": "z@z.io",
+     "auth_provider": "google",
+     "display_name_is_custom": false,
+     "display_name_change_count": 0,
+     "display_name_changed_at": 0,
+     "display_label": "google_z",
+     "changes_remaining": 3,
+     "next_change_at": null
+    }
+   ],
+   "dump": {
+    "master": [
+     {
+      "type": "index",
+      "name": "idx_auth_sessions_expires",
+      "tbl_name": "auth_sessions",
+      "sql": "CREATE INDEX idx_auth_sessions_expires\n                        ON auth_sessions(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_auth_sessions_user_created",
+      "tbl_name": "auth_sessions",
+      "sql": "CREATE INDEX idx_auth_sessions_user_created\n                        ON auth_sessions(user_id, created_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_created",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE INDEX idx_billing_orders_created ON billing_orders(created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_pending",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE UNIQUE INDEX idx_billing_orders_pending ON billing_orders(user_id) WHERE status = 'pending'"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_user_created",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE INDEX idx_billing_orders_user_created ON billing_orders(user_id, created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_orders_user_status",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE INDEX idx_billing_orders_user_status ON billing_orders(user_id, status)"
+     },
+     {
+      "type": "index",
+      "name": "idx_billing_passes_expires_at",
+      "tbl_name": "billing_passes",
+      "sql": "CREATE INDEX idx_billing_passes_expires_at ON billing_passes(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_coach_brief_cache_reserved_at",
+      "tbl_name": "coach_brief_cache",
+      "sql": "CREATE INDEX idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_daily_visits_date",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE INDEX idx_daily_visits_date\n                        ON daily_visits(visit_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_daily_visits_first_seen",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE INDEX idx_daily_visits_first_seen\n                        ON daily_visits(first_seen_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_daily_visits_user_date",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE INDEX idx_daily_visits_user_date ON daily_visits(user_id, visit_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_deleted_games_deleted",
+      "tbl_name": "deleted_games",
+      "sql": "CREATE INDEX idx_deleted_games_deleted ON deleted_games(deleted_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_deleted_games_user",
+      "tbl_name": "deleted_games",
+      "sql": "CREATE INDEX idx_deleted_games_user ON deleted_games(user_id, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_hero_pools_owner_sort",
+      "tbl_name": "hero_pools",
+      "sql": "CREATE INDEX idx_hero_pools_owner_sort ON hero_pools(owner_id, scope, tier, updated_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_history_events_created",
+      "tbl_name": "history_events",
+      "sql": "CREATE INDEX idx_history_events_created ON history_events(created_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_history_events_user",
+      "tbl_name": "history_events",
+      "sql": "CREATE INDEX idx_history_events_user ON history_events(user_id, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_dedupe",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE UNIQUE INDEX idx_inbox_dedupe\n                    ON inbox_messages(target_user_id, dedupe_key) WHERE dedupe_key IS NOT NULL\n                    "
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_feedback_reply",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE INDEX idx_inbox_feedback_reply\n                        ON inbox_messages(reply_to_feedback_id, created_at DESC)\n                        WHERE reply_to_feedback_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_reads_message",
+      "tbl_name": "inbox_reads",
+      "sql": "CREATE INDEX idx_inbox_reads_message ON inbox_reads(message_id)"
+     },
+     {
+      "type": "index",
+      "name": "idx_inbox_target_created",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE INDEX idx_inbox_target_created\n                        ON inbox_messages(target_user_id, created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_page_visits_daily_date",
+      "tbl_name": "page_visits_daily",
+      "sql": "CREATE INDEX idx_page_visits_daily_date\n                        ON page_visits_daily(visit_date, page)"
+     },
+     {
+      "type": "index",
+      "name": "idx_pricing_survey_client",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE UNIQUE INDEX idx_pricing_survey_client\n                        ON pricing_survey_responses(client_id) WHERE client_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_pricing_survey_updated",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE INDEX idx_pricing_survey_updated ON pricing_survey_responses(updated_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_pricing_survey_user",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE UNIQUE INDEX idx_pricing_survey_user\n                        ON pricing_survey_responses(user_id) WHERE user_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_site_events_daily_key",
+      "tbl_name": "site_events_daily",
+      "sql": "CREATE INDEX idx_site_events_daily_key\n                        ON site_events_daily(metric_key, event_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_history_owner",
+      "tbl_name": "team_history",
+      "sql": "CREATE INDEX idx_team_history_owner ON team_history(owner_id, tier, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_invites_owner_tier_exp",
+      "tbl_name": "team_invites",
+      "sql": "CREATE INDEX idx_team_invites_owner_tier_exp ON team_invites(owner_id, tier, expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_invites_user",
+      "tbl_name": "team_invites",
+      "sql": "CREATE INDEX idx_team_invites_user ON team_invites(user_id)"
+     },
+     {
+      "type": "index",
+      "name": "idx_team_members_owner",
+      "tbl_name": "team_memberships",
+      "sql": "CREATE INDEX idx_team_members_owner ON team_memberships(owner_id, tier)"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_feedback_created",
+      "tbl_name": "user_feedback",
+      "sql": "CREATE INDEX idx_user_feedback_created\n                        ON user_feedback(created_at DESC, id DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_feedback_user",
+      "tbl_name": "user_feedback",
+      "sql": "CREATE INDEX idx_user_feedback_user\n                        ON user_feedback(user_id, created_at DESC) WHERE user_id IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_oauth_user",
+      "tbl_name": "user_oauth_accounts",
+      "sql": "CREATE INDEX idx_user_oauth_user\n                        ON user_oauth_accounts(user_id, created_at DESC)"
+     },
+     {
+      "type": "index",
+      "name": "idx_user_usage_daily_date",
+      "tbl_name": "user_usage_daily",
+      "sql": "CREATE INDEX idx_user_usage_daily_date\n                        ON user_usage_daily(usage_date)"
+     },
+     {
+      "type": "index",
+      "name": "idx_users_created_at",
+      "tbl_name": "users",
+      "sql": "CREATE INDEX idx_users_created_at ON users(created_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_users_email",
+      "tbl_name": "users",
+      "sql": "CREATE INDEX idx_users_email ON users(email) WHERE email IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "idx_users_google_sub",
+      "tbl_name": "users",
+      "sql": "CREATE UNIQUE INDEX idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL"
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_auth_sessions_1",
+      "tbl_name": "auth_sessions",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_billing_orders_1",
+      "tbl_name": "billing_orders",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_billing_orders_2",
+      "tbl_name": "billing_orders",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_billing_orders_3",
+      "tbl_name": "billing_orders",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_coach_brief_cache_1",
+      "tbl_name": "coach_brief_cache",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_coach_brief_global_daily_1",
+      "tbl_name": "coach_brief_global_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_coach_brief_usage_daily_1",
+      "tbl_name": "coach_brief_usage_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_daily_visits_1",
+      "tbl_name": "daily_visits",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_hero_pools_1",
+      "tbl_name": "hero_pools",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_inbox_reads_1",
+      "tbl_name": "inbox_reads",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_page_visits_daily_1",
+      "tbl_name": "page_visits_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_promo_claims_1",
+      "tbl_name": "promo_claims",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_site_events_daily_1",
+      "tbl_name": "site_events_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_team_history_1",
+      "tbl_name": "team_history",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_team_invites_1",
+      "tbl_name": "team_invites",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_user_oauth_accounts_1",
+      "tbl_name": "user_oauth_accounts",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_user_usage_daily_1",
+      "tbl_name": "user_usage_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
+      "name": "sqlite_autoindex_users_1",
+      "tbl_name": "users",
+      "sql": null
+     },
+     {
+      "type": "table",
+      "name": "auth_sessions",
+      "tbl_name": "auth_sessions",
+      "sql": "CREATE TABLE auth_sessions (\n                        token_hash TEXT PRIMARY KEY,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        created_at INTEGER NOT NULL,\n                        expires_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "billing_orders",
+      "tbl_name": "billing_orders",
+      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+     },
+     {
+      "type": "table",
+      "name": "billing_passes",
+      "tbl_name": "billing_passes",
+      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+     },
+     {
+      "type": "table",
+      "name": "coach_brief_cache",
+      "tbl_name": "coach_brief_cache",
+      "sql": "CREATE TABLE coach_brief_cache (\n                        cache_key TEXT PRIMARY KEY,\n                        brief_json TEXT,\n                        reserved_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "coach_brief_global_daily",
+      "tbl_name": "coach_brief_global_daily",
+      "sql": "CREATE TABLE coach_brief_global_daily (\n                        day_utc TEXT PRIMARY KEY,\n                        calls INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "coach_brief_usage_daily",
+      "tbl_name": "coach_brief_usage_daily",
+      "sql": "CREATE TABLE coach_brief_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        day_utc TEXT NOT NULL,\n                        calls INTEGER NOT NULL,\n                        last_requested_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, day_utc)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "daily_visits",
+      "tbl_name": "daily_visits",
+      "sql": "CREATE TABLE daily_visits (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        first_seen_date TEXT NOT NULL,\n                        created_at INTEGER NOT NULL, predict_count INTEGER NOT NULL DEFAULT 0, device_type TEXT,\n                        PRIMARY KEY (client_id, visit_date)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "deleted_games",
+      "tbl_name": "deleted_games",
+      "sql": "CREATE TABLE deleted_games (\n                id INTEGER PRIMARY KEY,\n                deleted_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                tier TEXT,\n                author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                source_id TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_json TEXT NOT NULL,\n                restored_at INTEGER\n            )"
+     },
+     {
+      "type": "table",
+      "name": "hero_pools",
+      "tbl_name": "hero_pools",
+      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "history_events",
+      "tbl_name": "history_events",
+      "sql": "CREATE TABLE history_events (\n                id INTEGER PRIMARY KEY,\n                created_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                action TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_count INTEGER NOT NULL,\n                games_before INTEGER,\n                games_after INTEGER,\n                games_json TEXT NOT NULL,\n                client_build TEXT,\n                device TEXT\n            )"
+     },
+     {
+      "type": "table",
+      "name": "inbox_messages",
+      "tbl_name": "inbox_messages",
+      "sql": "CREATE TABLE inbox_messages (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        target_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,\n                        reply_to_feedback_id INTEGER REFERENCES user_feedback(id) ON DELETE SET NULL,\n                        category TEXT NOT NULL DEFAULT 'update'\n                            CHECK (category IN ('update', 'direct', 'billing', 'promo')),\n                        title TEXT NOT NULL,\n                        body TEXT NOT NULL,\n                        title_th TEXT,\n                        body_th TEXT,\n                        dedupe_key TEXT,\n                        created_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        created_at TEXT NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "inbox_reads",
+      "tbl_name": "inbox_reads",
+      "sql": "CREATE TABLE inbox_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, message_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "page_visits_daily",
+      "tbl_name": "page_visits_daily",
+      "sql": "CREATE TABLE page_visits_daily (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        page TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        user_key INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (client_id, visit_date, page, user_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "pricing_survey_responses",
+      "tbl_name": "pricing_survey_responses",
+      "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "promo_claims",
+      "tbl_name": "promo_claims",
+      "sql": "CREATE TABLE promo_claims (\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                PRIMARY KEY (user_id, promo_key)\n            )"
+     },
+     {
+      "type": "table",
+      "name": "site_events_daily",
+      "tbl_name": "site_events_daily",
+      "sql": "CREATE TABLE site_events_daily (\n                        event_date TEXT NOT NULL,\n                        metric_key TEXT NOT NULL,\n                        count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (event_date, metric_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "sqlite_sequence",
+      "tbl_name": "sqlite_sequence",
+      "sql": "CREATE TABLE sqlite_sequence(name,seq)"
+     },
+     {
+      "type": "table",
+      "name": "team_history",
+      "tbl_name": "team_history",
+      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "team_invites",
+      "tbl_name": "team_invites",
+      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "team_memberships",
+      "tbl_name": "team_memberships",
+      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        CHECK(user_id <> owner_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_combat_builds",
+      "tbl_name": "user_combat_builds",
+      "sql": "CREATE TABLE user_combat_builds (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_draft_states",
+      "tbl_name": "user_draft_states",
+      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_feedback",
+      "tbl_name": "user_feedback",
+      "sql": "CREATE TABLE user_feedback (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        message TEXT NOT NULL,\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        page_context TEXT,\n                        created_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_oauth_accounts",
+      "tbl_name": "user_oauth_accounts",
+      "sql": "CREATE TABLE user_oauth_accounts (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        provider TEXT NOT NULL,\n                        provider_user_id TEXT NOT NULL,\n                        email TEXT,\n                        created_at INTEGER NOT NULL,\n                        UNIQUE(provider, provider_user_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_practice_histories",
+      "tbl_name": "user_practice_histories",
+      "sql": "CREATE TABLE user_practice_histories (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_ranked_pools",
+      "tbl_name": "user_ranked_pools",
+      "sql": "CREATE TABLE user_ranked_pools (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        position TEXT NOT NULL DEFAULT 'DS_Lane',\n                        mode TEXT NOT NULL DEFAULT 'boost',\n                        lanes_json TEXT NOT NULL DEFAULT '{}',\n                        updated_at INTEGER NOT NULL DEFAULT 0\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_tier_lists",
+      "tbl_name": "user_tier_lists",
+      "sql": "CREATE TABLE user_tier_lists (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "user_usage_daily",
+      "tbl_name": "user_usage_daily",
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "users",
+      "tbl_name": "users",
+      "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0\n                    )"
+     }
+    ],
+    "tables": {
+     "auth_sessions": [],
+     "billing_orders": [],
+     "billing_passes": [],
+     "coach_brief_cache": [],
+     "coach_brief_global_daily": [],
+     "coach_brief_usage_daily": [],
+     "daily_visits": [],
+     "deleted_games": [],
+     "hero_pools": [],
+     "history_events": [],
+     "inbox_messages": [],
+     "inbox_reads": [],
+     "page_visits_daily": [],
+     "pricing_survey_responses": [],
+     "promo_claims": [],
+     "site_events_daily": [],
+     "team_history": [],
+     "team_invites": [],
+     "team_memberships": [],
+     "user_combat_builds": [],
+     "user_draft_states": [],
+     "user_feedback": [],
+     "user_oauth_accounts": [
+      {
+       "id": 1,
+       "user_id": 5,
+       "provider": "google",
+       "provider_user_id": "g-9",
+       "email": "z@z.io",
+       "created_at": 1767678400
+      }
+     ],
+     "user_practice_histories": [],
+     "user_ranked_pools": [],
+     "user_tier_lists": [],
+     "user_usage_daily": [],
+     "users": [
+      {
+       "id": 4,
+       "username": "u_four",
+       "display_name": "u_four",
+       "password_hash": "scrypt$16384$8$1$060708090a0b0c0d0e0f101112131415$7d98bb43f20526b7055eb550cddcba76c798611a8be0af1faba57e05ed356158",
+       "created_at": 1767678400,
+       "google_sub": null,
+       "email": null,
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      },
+      {
+       "id": 5,
+       "username": "google_z",
+       "display_name": "google_z",
+       "password_hash": "!oauth",
+       "created_at": 1767678400,
+       "google_sub": "g-9",
+       "email": "z@z.io",
+       "display_name_is_custom": 0,
+       "display_name_change_count": 0,
+       "display_name_changed_at": 0
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
