@@ -273,7 +273,20 @@ ROV/
 │   │   ├── data/skill_mechanics.json # Curated skill tables exported from skill_mechanics.py (export_constants.py)
 │   │   ├── data/game_plan_facts.json # Macro overrides and hero sets exported from game_plan_facts.py
 │   │   ├── data/game_plan_text.json # Game plan copy ([Thai, English] pairs) exported from game_plan*.py
+│   │   ├── data/combat_data.json    # Combat aliases, stack passives, skill effects, enchantment effects (combat_data.py)
 │   │   ├── src/combat/skill_mechanics.rs # Per-(hero, slot) shields, heals, buffs from hero_skills_full.json + curated rules
+│   │   ├── src/combat/mod.rs        # Combat module index (CombatEngine, Build)
+│   │   ├── src/combat/data.rs       # Combat constants, tables, mitigation, pierce parsing, kite parameters
+│   │   ├── src/combat/build.rs      # Build input and build_stats result types
+│   │   ├── src/combat/engine.rs     # CombatEngine: data loading, catalog, validation, build_stats
+│   │   ├── src/combat/skill_damage.rs # Skill rows, basic attack, procs, burst
+│   │   ├── src/combat/side.rs       # Duel side state, live damage, heals, shields, attack timing
+│   │   ├── src/combat/sim_damage.rs # Damage dealt/taken, reactive items, effect heals and shields
+│   │   ├── src/combat/sim_effects.rs # Hero skill effects, post-hit effects, Yan recast, Skud S2
+│   │   ├── src/combat/sim.rs        # 50 ms duel loop with timers and terrain
+│   │   ├── src/combat/terrain.rs    # Walls, dashes across walls, detour steps
+│   │   ├── src/combat/duel.rs       # duel(): simulation plus per-side summaries
+│   │   ├── src/combat/runes.rs      # Arcana recommendation for a lane matchup
 │   │   ├── src/dates.rs             # Match date parser and hero rework cut-offs
 │   │   ├── src/game_plan/facts.rs   # Macro knowledge, lane matchup lookup, hero macro scores and kit traits
 │   │   ├── src/game_plan/plan.rs    # build_game_plan: tempo, archetypes, combos, lanes, alerts
@@ -289,7 +302,7 @@ ROV/
 │   │   ├── src/league.rs            # League id and 4-dim regional vector
 │   │   ├── src/model.rs             # ONNX Runtime session, numpy-order masked softmax and sigmoid
 │   │   ├── src/npz.rs               # Reader for models/*.meta.npz (f4 and unicode arrays)
-│   │   ├── src/pyfloat.rs           # Python round(), numpy argsort/argmax order
+│   │   ├── src/pyfloat.rs           # Python round(), sum(), float repr, numpy argsort/argmax order
 │   │   ├── src/predictor/mod.rs     # Predictor: load, model input, recommendation cards, pick triggers
 │   │   ├── src/predictor/predict.rs # predict() for /predict (port of _predict_uncached)
 │   │   ├── src/predictor/forecast.rs # Next pick/ban forecasts, settling, ban-unlocked heroes
@@ -298,6 +311,7 @@ ROV/
 │   │   ├── src/predictor/tables.rs  # Hero CSV tables, lane constants, alias lookup
 │   │   ├── src/predictor/types.rs   # DraftStateRequest / DraftPredictionResponse
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
+│   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)
 │   │   ├── tests/common/mod.rs      # Shared JSON diff (one 0.01 rounding step allowed) and repo path
 │   │   ├── tests/facts_parity.rs    # Skill mechanics and hero facts parity
 │   │   ├── tests/game_plan_parity.rs # Game plan (260 drafts) and saved-game lanes (80) parity
@@ -318,6 +332,7 @@ ROV/
 │   ├── rust_parity/dump_facts.py    # Writes tests/fixtures/rust_parity/facts.json (skill mechanics + hero facts)
 │   ├── rust_parity/dump_game_plan.py # Writes tests/fixtures/rust_parity/game_plan_cases.json (game plans + /draft/lanes)
 │   ├── rust_parity/dump_ranked.py   # Writes tests/fixtures/rust_parity/ranked_cases.json (240 Ranked boards + responses)
+│   ├── rust_parity/dump_combat.py   # Writes tests/fixtures/rust_parity/combat_cases.json (builds, duels, terrain, runes)
 │   ├── rust_parity/export_constants.py # Exports Python constant tables to server/rov-core/data/*.json
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts

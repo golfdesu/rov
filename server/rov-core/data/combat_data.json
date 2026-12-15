@@ -1,0 +1,967 @@
+{
+ "hero_aliases": {
+  "Arthur": "Mortos",
+  "Brunhilda": "Celica",
+  "Richter": "Riktor",
+  "Batman": "Kaine",
+  "Joker": "Stuart",
+  "The Joker": "Stuart",
+  "Payna": "Helen",
+  "Peura": "Helen",
+  "Diaochan": "Diao Chan",
+  "Kil'Grooth": "Kil'Groth",
+  "Flowborn": "Flowborn (Marksman)"
+ },
+ "default_item_aliases": {
+  "Troy's Medallion": "Medallion of Troy",
+  "Hyoga's Edge": "Frost Hammer",
+  "Hyoga": "Frost Hammer",
+  "Fafnir": "Fafnir's Talon",
+  "Gaia": "Gaia's Standard",
+  "Longinus": "Spear of Longinus",
+  "Claves": "Claves Sancti",
+  "Fenrir": "Fenrir's Tooth",
+  "Hecate": "Hecate's Diadem",
+  "Berith": "Berith's Agony",
+  "Amulet": "Amulet of Longevity",
+  "SoL": "Shield of the Lost",
+  "MoP": "Mail of Pain"
+ },
+ "active_slots": [
+  "Skill 1",
+  "Skill 2",
+  "Ultimate",
+  "Skill 3",
+  "Skill 4",
+  "Skill 5",
+  "Skill 1 (Berserker Mode)",
+  "Skill 2 (Berserker Mode)",
+  "Ultimate (Berserker Mode)",
+  "Skill 4 (Berserker Mode)"
+ ],
+ "arcana_key_map": {
+  "attack_speed_pct": "attack_speed",
+  "critical_chance_pct": "critical_chance",
+  "critical_damage_pct": "critical_damage",
+  "cooldown_reduction_pct": "cooldown_reduction",
+  "life_steal_pct": "life_steal",
+  "magic_life_steal_pct": "magic_life_steal",
+  "armor_pierce": "armor_pierce_flat",
+  "magic_pierce": "magic_pierce_flat"
+ },
+ "arcana_aliases": {
+  "Excalibur": "Sword",
+  "Violate": "Desolate",
+  "Atrocity": "Rage",
+  "Indomitable": "Golden Body",
+  "Obliterate": "Onslaught",
+  "Guerrilla": "Spirit",
+  "Prowl": "Assassinate",
+  "Devour": "Pray",
+  "Sap": "Pray",
+  "Bloodlust (Magic)": "Pray",
+  "Benevolence": "Protect",
+  "Greed": "Essence Reaver",
+  "Reave": "Essence Reaver",
+  "Undying": "Immortal",
+  "Prosperity": "Feast",
+  "Blood Fiend": "Blood Magic",
+  "Skewer": "Dragon's Claw",
+  "Furious": "Stain",
+  "Flurry": "Stain",
+  "Valiance": "Prowess",
+  "Hex": "Purity",
+  "Bastion": "Great Wall",
+  "Hercules": "Herculean Power",
+  "Diamond": "Herculean Power",
+  "Mythril": "Authority",
+  "Focus": "Secret Incantation",
+  "Crusader": "Holy Light"
+ },
+ "stat_keys": [
+  "max_hp",
+  "max_mana",
+  "attack_damage",
+  "ability_power",
+  "armor",
+  "magic_defense",
+  "attack_speed",
+  "critical_chance",
+  "critical_damage",
+  "cooldown_reduction",
+  "movement_speed",
+  "life_steal",
+  "magic_life_steal",
+  "hp_regen_5s",
+  "mana_regen_5s",
+  "armor_pierce_flat",
+  "armor_pierce_pct",
+  "magic_pierce_flat",
+  "magic_pierce_pct",
+  "damage_dealt_pct",
+  "damage_taken_pct",
+  "physical_damage_taken_pct",
+  "resistance",
+  "ultimate_cdr_bonus"
+ ],
+ "enchantment_aliases": {
+  "Turf Dominance": "Street Serpent",
+  "Enhanced Restore": "Recovery+",
+  "River Trader": "River Treader",
+  "Desperate duel": "Desperate Duel"
+ },
+ "faction_aliases": {
+  "League of Humans": "Origin Alliance"
+ },
+ "hero_stack_passives": {
+  "Yena": {
+   "slot": "Passive",
+   "hits_needed": 5,
+   "cooldown": 0.0,
+   "trigger": "any"
+  },
+  "Airi": {
+   "slot": "Passive",
+   "hits_needed": 4,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Hayate": {
+   "slot": "Passive",
+   "hits_needed": 6,
+   "cooldown": 0.0,
+   "trigger": "any"
+  },
+  "Lauriel": {
+   "slot": "Passive",
+   "hits_needed": 4,
+   "cooldown": 0.0,
+   "trigger": "skill"
+  },
+  "Aleister": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "skill"
+  },
+  "Tulen": {
+   "slot": "Passive",
+   "hits_needed": 5,
+   "cooldown": 0.0,
+   "procs_per_trigger": 5,
+   "trigger": "skill"
+  },
+  "Bijan": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 6.0,
+   "trigger": "attack",
+   "heal_base": 55.0,
+   "heal_ad": 0.3,
+   "heal_lost_hp_pct": 3.0
+  },
+  "Volkath": {
+   "slot": "Passive",
+   "hits_needed": 4,
+   "cooldown": 0.0,
+   "trigger": "any",
+   "shield_own_hp_pct": 15.0
+  },
+  "Eland'orr": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Nakroth": {
+   "slot": "Passive",
+   "hits_needed": 4,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Slimz": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Zill": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "skill"
+  },
+  "Azzen'Ka": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "skill"
+  },
+  "Gildur": {
+   "slot": "Passive",
+   "hits_needed": 4,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Jinnar": {
+   "slot": "Passive",
+   "hits_needed": 4,
+   "cooldown": 0.0,
+   "trigger": "any"
+  },
+  "Veres": {
+   "slot": "Passive",
+   "hits_needed": 4,
+   "cooldown": 0.0,
+   "trigger": "any",
+   "heal_lost_hp_pct": 12.0
+  },
+  "Charlotte": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "skill",
+   "procs_per_trigger": 7
+  },
+  "Kriknak": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Wukong": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 2.5,
+   "trigger": "attack"
+  },
+  "Paine": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Tamyn": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "attack",
+   "heal_bonus_hp_pct": 2.0
+  },
+  "Aoi": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Arum": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 1.5,
+   "trigger": "any",
+   "heal_base": 25.0,
+   "heal_ap": 0.5,
+   "heal_max_hp_pct": 3.0
+  },
+  "Ata": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "attack",
+   "heal_max_hp_pct": 1.0
+  },
+  "Biron": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack",
+   "heal_base": 70.0
+  },
+  "Dyadia": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 6.0,
+   "trigger": "attack"
+  },
+  "Erin": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Evita": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "skill"
+  },
+  "Florentino": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 5.0,
+   "trigger": "attack",
+   "heal_max_hp_pct": 2.0
+  },
+  "Goverra": {
+   "slot": "Passive",
+   "hits_needed": 4,
+   "cooldown": 0.0,
+   "trigger": "skill"
+  },
+  "Grakk": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 2.0,
+   "trigger": "damage_taken"
+  },
+  "Heino": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "attack",
+   "heal_lost_hp_pct": 4.0
+  },
+  "Helen": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 10.0,
+   "trigger": "damage_taken",
+   "heal_base": 200.0,
+   "heal_ap": 0.5
+  },
+  "Ishar": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 1.5,
+   "trigger": "any"
+  },
+  "Kahlii": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Krizzix": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 6.0,
+   "trigger": "attack"
+  },
+  "Lindis": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 4.0,
+   "trigger": "attack"
+  },
+  "Lorion": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "skill",
+   "heal_ap": 0.1,
+   "heal_base": 60.0
+  },
+  "Mganga": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 1.0,
+   "trigger": "any"
+  },
+  "Ming": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 5.0,
+   "trigger": "attack",
+   "heal_bonus_hp_pct": 4.0
+  },
+  "Moren": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Natalya": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 0.0,
+   "trigger": "skill"
+  },
+  "Omega": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 6.0,
+   "trigger": "attack"
+  },
+  "Ormarr": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 4.0,
+   "trigger": "any"
+  },
+  "Preyta": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "skill"
+  },
+  "Raz": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Ryoma": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 5.0,
+   "trigger": "attack"
+  },
+  "Sephera": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 0.0,
+   "trigger": "skill",
+   "heal_base": 50.0,
+   "heal_ap": 0.1,
+   "heal_bonus_hp_pct": 4.0
+  },
+  "Skud": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "The Flash": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 4.0,
+   "trigger": "any"
+  },
+  "Wonder Woman": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack",
+   "heal_ad": 0.25
+  },
+  "Wisp": {
+   "slot": "Passive",
+   "hits_needed": 1,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Xeniel": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Yan": {
+   "slot": "Passive",
+   "hits_needed": 2,
+   "cooldown": 0.0,
+   "trigger": "skill",
+   "heal_max_hp_pct": 6.0
+  },
+  "Yorn": {
+   "slot": "Passive",
+   "hits_needed": 5,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  },
+  "Zata": {
+   "slot": "Passive",
+   "hits_needed": 3,
+   "cooldown": 0.0,
+   "trigger": "attack"
+  }
+ },
+ "stateful_passive_heroes": [
+  "Allain",
+  "Amily",
+  "Arduin",
+  "Baldum",
+  "Bolt Baron",
+  "Bright",
+  "Celica",
+  "Dextra",
+  "Diao Chan",
+  "Dirak",
+  "Elsu",
+  "Enzo",
+  "Errol",
+  "Flowborn (Mage)",
+  "Flowborn (Marksman)",
+  "Ignis",
+  "Ilumia",
+  "Keera",
+  "Kil'Groth",
+  "Laville",
+  "Lu Bu",
+  "Maloch",
+  "Marja",
+  "Max",
+  "Mina",
+  "Omen",
+  "Qi",
+  "Rourke",
+  "Sinestrea",
+  "Stuart",
+  "Taara",
+  "Tachi",
+  "Thane",
+  "Thorne",
+  "Yue",
+  "Zanis",
+  "Zephys"
+ ],
+ "hero_skill_effects": {
+  "Omen|Skill 2": {
+   "dr_pct": [
+    40.0,
+    44.0,
+    48.0,
+    52.0,
+    56.0,
+    60.0
+   ],
+   "duration": 2.0,
+   "reflect_ba": true
+  },
+  "Omen|Ultimate": {
+   "opp_dmg_dealt_pct": -20.0,
+   "duration": 5.0
+  },
+  "Stuart|Skill 2": {
+   "phys_immune_duration": 2.0
+  },
+  "Taara|Ultimate": {
+   "hot_max_hp_pct_sec": 6.0,
+   "hot_lost_hp_pct_sec": 6.0,
+   "duration": [
+    5.0,
+    6.0,
+    7.0
+   ]
+  },
+  "Quillen|Skill 2": {
+   "opp_dmg_dealt_pct": -30.0,
+   "duration": 3.0
+  },
+  "Quillen|Ultimate": {
+   "hot_base_sec": [
+    360.0,
+    540.0,
+    720.0
+   ],
+   "hot_bonus_ad_sec": 0.6,
+   "bonus_ad": [
+    120.0,
+    140.0,
+    160.0
+   ],
+   "duration": 3.0
+  },
+  "Kil'Groth|Skill 2": {
+   "kilgroth_enrage": true,
+   "on_hit_magic": [
+    75.0,
+    110.0,
+    145.0,
+    180.0,
+    215.0,
+    250.0
+   ],
+   "on_hit_heal": [
+    70.0,
+    84.0,
+    98.0,
+    112.0,
+    126.0,
+    140.0
+   ],
+   "duration": 4.0
+  },
+  "Kil'Groth|Ultimate": {
+   "as_pct": [
+    40.0,
+    55.0,
+    70.0
+   ],
+   "fanatic_max": true,
+   "duration": 6.0
+  },
+  "Florentino|Ultimate": {
+   "dmg_dealt_pct": 10.0,
+   "dr_pct": [
+    10.0,
+    15.0,
+    20.0
+   ],
+   "lunge_heal": true,
+   "duration": 5.0
+  },
+  "Wukong|Skill 1": {
+   "invuln_duration": 0.4
+  },
+  "Wukong|Skill 2": {
+   "bonus_def": [
+    100.0,
+    120.0,
+    140.0,
+    160.0,
+    180.0,
+    200.0
+   ],
+   "duration": 3.0
+  },
+  "Biron|Skill 1": {
+   "sim_mult": 2.0,
+   "heal_base": 120.0,
+   "heal_bonus_ad": 0.64,
+   "heal_lost_hp_pct": 8.0
+  },
+  "Biron|Ultimate": {
+   "shield_base": 1200.0,
+   "duration": 6.0
+  },
+  "Arum|Ultimate": {
+   "snare_duration": 2.5
+  },
+  "Dextra|Ultimate": {
+   "invuln_duration": 2.5
+  },
+  "Errol|Skill 1": {
+   "heal_lost_hp_pct": 4.0,
+   "heal_bonus_ad": 0.4
+  },
+  "Errol|Skill 2": {
+   "heal_lost_hp_pct": 8.0,
+   "heal_bonus_ad": 0.8
+  },
+  "Errol|Ultimate": {
+   "invuln_duration": 1.5,
+   "heal_lost_hp_pct": 12.0
+  },
+  "Max|Skill 2": {
+   "dr_pct": [
+    15.0,
+    16.0,
+    17.0,
+    18.0,
+    19.0,
+    20.0
+   ],
+   "duration": 3.0
+  },
+  "Allain|Ultimate": {
+   "invuln_duration": 1.5,
+   "shield_own_hp_pct": 15.0,
+   "duration": 3.0
+  },
+  "Lu Bu|Skill 2": {
+   "heal_base": 120.0,
+   "heal_ad": 0.3
+  },
+  "Lu Bu|Ultimate": {
+   "heal_lost_hp_pct": 20.0,
+   "bonus_ad": 80.0,
+   "lubu_on_hit_heal": true,
+   "duration": 8.0
+  },
+  "Keera|Ultimate": {
+   "reset_s1_s2": true
+  },
+  "Heino|Skill 2": {
+   "heal_lost_hp_pct": 10.0
+  },
+  "Riktor|Skill 2": {
+   "invuln_duration": 0.75
+  },
+  "Murad|Skill 2": {
+   "invuln_duration": 0.5
+  },
+  "Marja|Ultimate": {
+   "invuln_duration": 2.0,
+   "sim_mult": 2.0,
+   "marja_summon": 2
+  },
+  "Lauriel|Skill 2": {
+   "invuln_duration": 0.3,
+   "sim_mult": 3.0,
+   "sim_hit_marks": 3,
+   "cd_refund_sec": 4.0
+  },
+  "Zanis|Skill 2": {
+   "as_pct": 50.0,
+   "duration": 3.0
+  },
+  "Bright|Skill 2": {
+   "as_pct": 75.0,
+   "hot_base_sec": 125.0,
+   "duration": 3.0
+  },
+  "Bright|Ultimate": {
+   "dr_pct": 15.0,
+   "duration": 6.0
+  },
+  "Charlotte|Skill 2": {
+   "heal_base": 420.0,
+   "heal_bonus_hp_pct": 6.0
+  },
+  "Mina|Skill 1": {
+   "heal_max_hp_pct": 4.0
+  },
+  "Kriknak|Skill 2": {
+   "heal_base": [
+    250.0,
+    300.0,
+    350.0,
+    400.0,
+    450.0,
+    500.0
+   ],
+   "heal_bonus_ad": 1.0
+  },
+  "Slimz|Skill 2": {
+   "bonus_ad": [
+    50.0,
+    60.0,
+    70.0,
+    80.0,
+    90.0,
+    100.0
+   ],
+   "duration": 5.0
+  },
+  "Arduin|Skill 2": {
+   "shield_own_hp_pct": 15.0,
+   "duration": 5.0
+  },
+  "Zill|Skill 2": {
+   "shield_base": [
+    350.0,
+    410.0,
+    470.0,
+    530.0,
+    590.0,
+    650.0
+   ],
+   "shield_ap": 0.6,
+   "duration": 4.0
+  },
+  "Veres|Passive": {
+   "heal_lost_hp_pct": 12.0
+  },
+  "Hayate|Skill 2": {
+   "dmg_dealt_pct": [
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0
+   ],
+   "duration": 6.0
+  }
+ },
+ "enchantment_effects": {
+  "Axe of Sacrifice": {
+   "stats": {
+    "damage_dealt_pct": 3
+   },
+   "melee_stats": {
+    "damage_taken_pct": 1
+   },
+   "ranged_stats": {
+    "damage_taken_pct": 2
+   },
+   "note": "ดาเมจเพิ่ม 3% โดนแรงขึ้น 2% (ฮีโร่ระยะใกล้ 1%)"
+  },
+  "Mana Refill": {
+   "note": "ฟื้นฟู 8% ของมานาสูงสุด เมื่อใช้สกิล/โจมตีปกติ (CD: 5 วิ)"
+  },
+  "Sacred Bead": {
+   "stats": {
+    "ultimate_cdr_bonus": 10
+   },
+   "note": "ลดคูลดาวน์อัลติเมต 10% (ไม่เกินขีดจำกัด CDR 40%)"
+  },
+  "Blessing": {
+   "item_multipliers": {
+    "critical_chance": 1.12,
+    "ability_power": 1.08
+   },
+   "note": "คริติคอลจากไอเทม +12%, พลังเวทจากไอเทม +8%"
+  },
+  "Holy Verdict": {
+   "stats": {
+    "armor_pierce_flat": [
+     18,
+     60
+    ],
+    "magic_pierce_flat": [
+     18,
+     60
+    ]
+   },
+   "note": "เจาะเกราะ/เจาะเวท 18-60 ตามเลเวล"
+  },
+  "Holy Summoner": {
+   "proc": {
+    "base": 0,
+    "target_hp_pct": 2.0,
+    "type": "true",
+    "cooldown": 10,
+    "hits_needed": 3
+   },
+   "note": "โจมตีครบ 3 ครั้ง แฟรี่ช่วยตี 5 วิ (ทุก 1 วิ) ดาเมจจริง 2% Max HP เป้าหมาย (CD: 10 วิ)"
+  },
+  "Holy Thunder": {
+   "proc": {
+    "base": [
+     80,
+     192
+    ],
+    "ap": 0.3,
+    "type": "magic",
+    "cooldown": 12,
+    "hits_needed": 1
+   },
+   "note": "สายฟ้าเวท 80-192 (+0.3 AP) ลด CD 1 วิ/การโจมตีหรือสกิล (CD: 12 วิ)"
+  },
+  "Sacred Protection": {
+   "duel_effect": true,
+   "note": "โดนดาเมจเกิน 30% HP ใน 3 วิ ได้รับเกราะ 400-820 และเวทแวมไพร์ 20% นาน 6 วิ (CD: 30 วิ)"
+  },
+  "Devourer": {
+   "note": "ฟื้นฟู 9% HP และ 15% MP หลัง Kill หรือ Assist"
+  },
+  "Shadow Blade": {
+   "duel_effect": true,
+   "note": "ใช้สกิลเคลื่อนที่ โจมตีถัดไปทำโบนัสกายภาพ 30-100 ต่อสแต็ก (สูงสุด 3 สแต็ก)"
+  },
+  "Raging Inferno": {
+   "proc": {
+    "base": [
+     50,
+     120
+    ],
+    "ap": 0.15,
+    "type": "magic",
+    "cooldown": 8,
+    "hits_needed": 1
+   },
+   "note": "ความเสียหายเวท 50-120 (+0.15 AP) (CD: 8 วิ)"
+  },
+  "Deadly Claw": {
+   "stats": {
+    "attack_damage": [
+     10,
+     38
+    ],
+    "ability_power": [
+     15,
+     57
+    ]
+   },
+   "note": "พลังโจมตี 10-38 และพลังเวท 15-57 ตามเลเวล"
+  },
+  "Bone Cutter": {
+   "stats": {
+    "resistance": 12.5
+   },
+   "note": "ต้านทานสถานะ +12.5%"
+  },
+  "Street Serpent": {
+   "note": "ความเร็วเคลื่อนที่ 3% และความเสียหายแรงขึ้น 3% ในพื้นที่ฝ่ายตัวเอง"
+  },
+  "Desperate Duel": {
+   "duel_effect": true,
+   "note": "สะสมครบ 10 ครั้ง (ใกล้ +2/ไกล +1) ฟื้น 10% HP ที่เสียไป และเจาะเกราะ/เจาะเวท +15%"
+  },
+  "Curse of Death": {
+   "proc": {
+    "base": [
+     40,
+     96
+    ],
+    "bonus_ad": 0.25,
+    "ap": 0.15,
+    "type": "magic",
+    "cooldown": 15,
+    "hits_needed": 3
+   },
+   "note": "ระเบิดเวท 40-96 (+0.25 Bonus AD) (+0.15 AP) และ 1 วิถัดมา +6% (+Bonus AD/100 + AP/200)% HP ที่เสียไป (CD: 15 วิ)"
+  },
+  "Devil's Awakening": {
+   "duel_effect": true,
+   "note": "ใช้อัลติ ลดคูลดาวน์สกิลธรรมดา 30% และเร่งนับ CD 20% (CD: 30 วิ, ไม่มีลดดาเมจ 10% ในแพตช์นี้)"
+  },
+  "River Treader": {
+   "note": "ความเร็วเคลื่อนที่ +10 ในแม่น้ำ และฟื้นฟู 20 HP / 10 MP ทุก 5 วิ"
+  },
+  "Backstabbing": {
+   "note": "ออกจากพุ่มไม้ โจมตีถัดไปทำดาเมจจริง 4% ของ HP ที่เหลืออยู่ (CD: 20 วิ)"
+  },
+  "Tower Blessing": {
+   "note": "ในระยะป้อม ต้านสถานะ +15% และลดดาเมจที่ได้รับ 10%"
+  },
+  "Regrowth": {
+   "duel_effect": true,
+   "note": "ฟื้นฟูและโล่เพิ่ม 10% (HP น้อยกว่า 50% เพิ่มอีก 10%)"
+  },
+  "Nature's Gift": {
+   "stats": {
+    "max_hp": 800
+   },
+   "note": "คิดเต็ม 100 สแต็ก (+800 Max HP)"
+  },
+  "Vital Aid": {
+   "duel_effect": true,
+   "note": "แพ็คฮีลฟื้นฟู 225-435 HP ทุก 15 วิ (210 + Lv*15)"
+  },
+  "Nature's Rage": {
+   "duel_effect": true,
+   "note": "สกิล CC เผาเวท 2% Max HP ทุก 0.5 วิ นาน 3 วิ และลดเกราะเวท 30-72 (CD: 20 วิ)"
+  },
+  "Explosive Shield": {
+   "proc": {
+    "base": 0,
+    "own_hp_pct": 2.0,
+    "type": "magic",
+    "cooldown": 10,
+    "hits_needed": 4
+   },
+   "note": "รับดาเมจครบ 4 ครั้ง (ทุก 1 วิ) สายฟ้าเวท 2% Max HP ตัวเอง และฟื้นฟู 5% HP (+2%/ฮีโร่ที่โดน) (CD: 10 วิ)"
+  },
+  "Forest Wanderer": {
+   "note": "โจมตีเปิดนอกต่อสู้ ระเบิดเวท 8% Max HP เป้าหมาย"
+  },
+  "Mark of Frost": {
+   "note": "ได้รับไอเทมกดใช้ Freeze อมตะชั่วคราว (ใช้ได้ครั้งเดียว)"
+  },
+  "Recovery+": {
+   "note": "เปลี่ยน Recovery เป็นฟื้นฟู 660 HP และ 210 MP ทันที"
+  },
+  "Arcane Whisper": {
+   "note": "ลดคูลดาวน์สกิล Challenger 15%"
+  },
+  "Minion Kill": {
+   "note": "สังหารครีปทันทีทุก 25 วิ สะสมครบ 10 ครั้งได้ 200 โกลด์"
+  },
+  "Gunslinger": {
+   "stats": {
+    "attack_damage": 8,
+    "ability_power": 12
+   },
+   "note": "คิด 1 สแต็ก (ตอนเกิด) พลังโจมตี +8 พลังเวท +12"
+  },
+  "Endless Cycle": {
+   "note": "เกิดที่บ่อน้ำพุได้ทันทีหลังตาย (สูงสุด 2 ครั้ง)"
+  },
+  "Alchemy": {
+   "note": "โจมตีโดนป้อม/ฮีโร่ ได้รับโกลด์ 16 ต่อสแต็ก (สูงสุด 800 โกลด์)"
+  }
+ }
+}

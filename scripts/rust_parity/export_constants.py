@@ -38,6 +38,27 @@ def write(name: str, tables: dict) -> None:
 
 
 def main() -> None:
+    # Before anything builds a CombatEngine: its constructor merges auto-extracted mechanics into
+    # HERO_SKILL_EFFECTS, and the Rust engine repeats that merge itself.
+    from src.backend import combat_data as cd
+
+    write(
+        "combat_data",
+        {
+            "hero_aliases": cd.HERO_ALIASES,
+            "default_item_aliases": cd.DEFAULT_ITEM_ALIASES,
+            "active_slots": cd.ACTIVE_SLOTS,
+            "arcana_key_map": cd.ARCANA_KEY_MAP,
+            "arcana_aliases": cd.ARCANA_ALIASES,
+            "stat_keys": cd.STAT_KEYS,
+            "enchantment_aliases": cd.ENCHANTMENT_ALIASES,
+            "faction_aliases": cd.FACTION_ALIASES,
+            "hero_stack_passives": cd.HERO_STACK_PASSIVES,
+            "stateful_passive_heroes": cd.STATEFUL_PASSIVE_HEROES,
+            "hero_skill_effects": cd.HERO_SKILL_EFFECTS,
+            "enchantment_effects": cd.ENCHANTMENT_EFFECTS,
+        },
+    )
     from src.backend import game_plan as gp
     from src.backend import game_plan_facts as gpf
     from src.backend import game_plan_macro as gpm

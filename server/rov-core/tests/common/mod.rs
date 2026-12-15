@@ -35,6 +35,9 @@ pub fn diff(e: &Value, a: &Value, path: &str, out: &mut Vec<String>, float_steps
             if p != q {
                 if (p - q).abs() <= 0.0100001 {
                     *float_steps += 1;
+                    if std::env::var_os("PARITY_STEPS").is_some() {
+                        eprintln!("step {path}: {p} vs {q}");
+                    }
                 } else {
                     out.push(format!("{path}: {p} != {q}"));
                 }

@@ -61,3 +61,6 @@ data/admin_actions.jsonl
 
 # Rust build output
 server/target/
+
+# Rust port working state (SKILL.state protocol)
+server/.port_state.json

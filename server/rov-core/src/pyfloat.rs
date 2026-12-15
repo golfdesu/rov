@@ -98,6 +98,27 @@ pub fn max_f32(v: &[f32]) -> f32 {
     v.iter().copied().fold(f32::NEG_INFINITY, f32::max)
 }
 
+/// Python `repr(float)` for values in the plain (non-exponent) range Python prints without `e`.
+pub fn py_repr(x: f64) -> String {
+    let s = format!("{x:?}");
+    if s.contains('e') || s.contains('.') || !x.is_finite() { s } else { format!("{s}.0") }
+}
+
+/// Python 3.12+ built-in `sum()` over floats (Neumaier compensated summation, starting from 0).
+pub fn py_sum<I: IntoIterator<Item = f64>>(items: I) -> f64 {
+    let (mut total, mut c) = (0.0f64, 0.0f64);
+    for x in items {
+        let t = total + x;
+        if total.abs() >= x.abs() {
+            c += (total - t) + x;
+        } else {
+            c += (x - t) + total;
+        }
+        total = t;
+    }
+    if c != 0.0 && c.is_finite() { total + c } else { total }
+}
+
 #[cfg(test)]
 mod tests {
     use super::py_round;
