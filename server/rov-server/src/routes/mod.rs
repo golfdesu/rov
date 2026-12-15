@@ -2,3 +2,4 @@
 
 pub mod auth;
 pub mod basic;
+pub mod sync;

@@ -42,6 +42,8 @@ pub struct Config {
     pub cf_account_id: String,
     pub cf_zone_id: String,
     pub frontend_dist_override: Option<PathBuf>,
+    /// Guest draft session file used in development (`data/draft_session_state.json`).
+    pub draft_session_path: PathBuf,
 }
 
 impl Config {
@@ -107,6 +109,7 @@ impl Config {
             cf_account_id: env("ROV_CF_ACCOUNT_ID"),
             cf_zone_id: env("ROV_CF_ZONE_ID"),
             frontend_dist_override: (!dist.is_empty()).then(|| PathBuf::from(dist)),
+            draft_session_path: base_dir.join("data").join("draft_session_state.json"),
         }
     }
 

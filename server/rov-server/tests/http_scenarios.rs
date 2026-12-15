@@ -26,6 +26,7 @@ fn config(env: &Value, name: &str, db_path: &Path) -> Config {
     let s = |k: &str| env[k].as_str().unwrap_or("").to_string();
     c.env = name.to_string();
     c.app_db_path = db_path.to_path_buf();
+    c.draft_session_path = db_path.with_file_name("draft_session_state.json");
     c.request_log_dir = None;
     c.frontend_dist_override = Some(PathBuf::from(s("ROV_FRONTEND_DIST")));
     c.admin_usernames = s("ROV_ADMIN_USERNAMES").split(',').filter(|x| !x.is_empty()).map(String::from).collect();

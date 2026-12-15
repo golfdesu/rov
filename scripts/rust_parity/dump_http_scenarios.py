@@ -107,6 +107,7 @@ def run(scenario: dict) -> dict:
     results = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         config.paths.app_db_path = Path(tmp) / "app.db"
+        config.paths.draft_session_path = Path(tmp) / "draft_session_state.json"
         api._user_db = None
         client = TestClient(api.app, raise_server_exceptions=False)
         jar: dict[str, str] = {}
@@ -250,6 +251,134 @@ def _auth_steps() -> list[dict]:
 
 
 SCENARIOS.append({"name": "auth_accounts", "steps": _auth_steps()})
+
+
+def _game(gid: str, n: int, **extra) -> dict:
+    heroes = ["Valhein", "Krixi", "Zuka", "Butterfly", "Lauriel", "Nakroth", "Murad", "Raz", "Violet", "Yorn"]
+    return {
+        "id": gid,
+        "gameNumber": n,
+        "timestamp": "2025-12-06T05:00:00Z",
+        "seriesName": "AAA vs BBB",
+        "blueTeamName": "AAA",
+        "redTeamName": "BBB",
+        "bluePicks": heroes[:5],
+        "redPicks": heroes[5:],
+        "blueWinRate": 55,
+        **extra,
+    }
+
+
+def _sync_steps() -> list[dict]:
+    login = [req("POST", "/auth/register", json_body={"username": "syncer", "password": "secret1"})]
+    s1 = {
+        "seriesGames": [_game("g1", 1), _game("g2", 2, winner="A", pickLanes={"Valhein": "Mid"})],
+        "updatedAt": 1765000000000,
+    }
+    entry = {
+        "id": "e1",
+        "signature": "sig",
+        "recordedAt": "2025-12-06T05:00:00Z",
+        "bluePicks": ["Valhein", "Krixi", "Zuka", "Butterfly", "Lauriel"],
+        "redPicks": ["Nakroth", "Murad", "Raz", "Violet", "Yorn"],
+        "previousEstimates": {"1": 40, "2": None},
+        "playerEstimate": 61.5,
+    }
+    tier = {
+        "lists": [{"id": "t1", "rows": [{"id": "S", "label": "S", "heroes": ["Valhein"]}]}],
+        "activeId": "t1",
+        "updatedAt": 5,
+    }
+    return [
+        req("GET", "/draft/session"),
+        req("PUT", "/draft/session", json_body={"stepIndex": 2, "updatedAt": 10, "engine": "x"}),
+        req("GET", "/draft/session"),
+        req("DELETE", "/draft/session"),
+        req("GET", "/draft/practice-history"),
+        *login,
+        req("GET", "/draft/session"),
+        req(
+            "PUT",
+            "/draft/session",
+            json_body=s1,
+            headers={"x-client-build": "abc123", "user-agent": "Mozilla/5.0 (iPhone)"},
+        ),
+        req("GET", "/draft/session"),
+        req("PUT", "/draft/session", json_body={**s1, "updatedAt": 1765000000500, "baseUpdatedAt": 1}),
+        req(
+            "PUT",
+            "/draft/session",
+            json_body={
+                "seriesGames": [_game("g1", 1)],
+                "updatedAt": 1765000001000,
+                "baseUpdatedAt": 1765000000000,
+                "removedGames": {"g2": "game", "zz": "bad", "q": 1},
+            },
+        ),
+        req(
+            "PUT",
+            "/draft/session",
+            json_body={
+                "seriesGames": [_game("g9", 1, bluePicks=["A", "a"], winner="C")],
+                "blueWinRate": 101,
+                "pickLanes": {" ": "Mid"},
+            },
+        ),
+        req(
+            "PUT",
+            "/draft/session",
+            json_body={
+                "history": [{"stepIndex": 30}],
+                "winHistory": [1, None, "x"],
+                "league": "XYZ",
+                "globalBans": {"tournament": {"id": "bad id", "name": " "}},
+            },
+        ),
+        req("GET", "/draft/session/trash"),
+        req("GET", "/draft/session/trash?scope=team"),
+        req("GET", "/draft/session/trash?scope=bogus"),
+        req("PUT", "/draft/session/trash", json_body={"scope": "personal", "ids": [1, 1, 99]}),
+        req("PUT", "/draft/session/trash", json_body={"scope": "x", "ids": []}),
+        req("GET", "/draft/session", headers={"x-expected-user": "other"}),
+        req("DELETE", "/draft/session"),
+        req("GET", "/draft/session"),
+        req("PUT", "/draft/practice-history", json_body={"entries": [entry], "updatedAt": 7}),
+        req("GET", "/draft/practice-history"),
+        req(
+            "PUT",
+            "/draft/practice-history",
+            json_body={"entries": [{**entry, "bluePicks": [], "gameCount": 2, "previousEstimates": {"9": 1, "x": 2}}]},
+        ),
+        req("DELETE", "/draft/practice-history"),
+        req("GET", "/draft/ranked-pool"),
+        req(
+            "PUT",
+            "/draft/ranked-pool",
+            json_body={"position": "Mid", "mode": "only", "lanes": {"Mid": ["Tulen", "Krixi"]}},
+        ),
+        req(
+            "PUT",
+            "/draft/ranked-pool",
+            json_body={"position": "Mid", "lanes": {"Mid": ["Tulen"]}, "base_updated_at": 1},
+        ),
+        req(
+            "PUT",
+            "/draft/ranked-pool",
+            json_body={"position": "Top", "mode": "x", "lanes": {"Top": []}, "updated_at": "5"},
+        ),
+        req("GET", "/draft/ranked-pool"),
+        req("GET", "/tier-lists"),
+        req("PUT", "/tier-lists", json_body=tier),
+        req("PUT", "/tier-lists", json_body={**tier, "baseUpdatedAt": 1, "updatedAt": 9}),
+        req("PUT", "/tier-lists", json_body={"lists": [{"id": "", "rows": []}], "updatedAt": 1.0}),
+        req("GET", "/tier-lists"),
+        req("POST", "/auth/logout"),
+        req("GET", "/tier-lists"),
+        req("PUT", "/draft/ranked-pool", json_body={}),
+    ]
+
+
+SCENARIOS.append({"name": "sync_routes", "steps": _sync_steps()})
 
 
 def main() -> None:

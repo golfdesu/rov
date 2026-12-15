@@ -87,7 +87,16 @@ impl AppState {
         Ok(Arc::new(predictor))
     }
 
-    pub fn with_predictor(config: Config, db: UserDatabase, predictor: Arc<Predictor>) -> anyhow_like::Result<Self> {
+    pub fn with_predictor(
+        config: Config,
+        mut db: UserDatabase,
+        predictor: Arc<Predictor>,
+    ) -> anyhow_like::Result<Self> {
+        // Team copies of saved games go through RecordedDraftGameSchema, as in the Python backend.
+        db.game_normalizer = Some(Arc::new(|game: &Value| {
+            crate::model::check(&crate::schemas::history::RECORDED_GAME, game)
+                .map_err(|errors| rov_core::pyjson::dumps(&Value::Array(errors)))
+        }));
         let base = config.base_dir.clone();
         let val_loss = predictor.model.meta.val_loss;
         let details = rov_core::catalog::build_hero_details(&base, &predictor.hero_names);

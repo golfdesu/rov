@@ -366,8 +366,13 @@ ROV/
 │   │   ├── src/static_files.rs      # Built UI and media folders as Starlette StaticFiles serves them
 │   │   ├── src/validate.rs          # FastAPI 422 bodies: pydantic v2 errors, json.loads error messages
 │   │   ├── src/schema.rs            # Response-model field picking with defaults
+│   │   ├── src/model.rs             # Declarative pydantic stand-in: lax validation, v2 error formats, model_dump
+│   │   ├── src/schemas/common.rs    # Shared field types (HeroStr, LaneKey, FinitePct, PickLaneAssignments, hero alias keys)
+│   │   ├── src/schemas/history.rs   # Draft session, saved game, trash and Draft vs AI history models (schemas_history.py)
+│   │   ├── src/schemas/sync.rs      # Ranked pool and custom tier list models
 │   │   ├── src/routes/basic.rs      # /health, /heroes, /draft/steps, /privacy, /robots.txt
 │   │   ├── src/routes/auth.rs       # /auth/me, profile, register, login, logout, /inbox, /inbox/read
+│   │   ├── src/routes/sync.rs       # /draft/session (+ trash), /draft/practice-history, /draft/ranked-pool, /tier-lists
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
 │   └── rov-cli/                     # Offline commands for scripts and tests (placeholder)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv

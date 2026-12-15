@@ -4,10 +4,12 @@ pub mod auth;
 pub mod config;
 pub mod ctx;
 pub mod error;
+pub mod model;
 pub mod ratelimit;
 pub mod request_log;
 pub mod routes;
 pub mod schema;
+pub mod schemas;
 pub mod security;
 pub mod state;
 pub mod static_files;
@@ -19,6 +21,8 @@ use axum::Router;
 use axum::http::{HeaderName, HeaderValue, Method};
 use axum::middleware::from_fn_with_state;
 use axum::routing::{get, post, put};
+
+use crate::routes::sync;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::routes::{auth as account, basic};
@@ -50,7 +54,18 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/auth/login", post(account::login))
         .route("/auth/logout", post(account::logout))
         .route("/inbox", get(account::inbox))
-        .route("/inbox/read", post(account::inbox_read));
+        .route("/inbox/read", post(account::inbox_read))
+        .route(
+            "/draft/session",
+            get(sync::get_draft_session).put(sync::save_draft_session).delete(sync::clear_draft_session),
+        )
+        .route("/draft/session/trash", get(sync::list_trash).put(sync::restore_trash))
+        .route(
+            "/draft/practice-history",
+            get(sync::get_practice_history).put(sync::save_practice_history).delete(sync::clear_practice_history),
+        )
+        .route("/draft/ranked-pool", get(sync::get_ranked_pool).put(sync::save_ranked_pool))
+        .route("/tier-lists", get(sync::get_tier_lists).put(sync::save_tier_lists));
     if st.config.frontend_dist().join("index.html").is_file() {
         for path in static_files::SPA_PAGE_PATHS {
             api = api.route(path, get(static_files::spa_index));

@@ -876,7 +876,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:41:31 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:52:11 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -1275,7 +1275,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:41:31 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:52:11 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -1324,13 +1324,727 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:41:31 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:52:11 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
      },
      "body_sha256": "d435f14c55996abf6a2d9dbbfa77bec1ed8740469dca9dcf633bbaed5c194b93",
      "body": "{\"authenticated\":false,\"user\":null,\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    }
+   ]
+  },
+  {
+   "name": "sync_routes",
+   "env": "development",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/draft/session",
+     "headers": {}
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/session",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"stepIndex\": 2, \"updatedAt\": 10, \"engine\": \"x\"}"
+    },
+    {
+     "method": "GET",
+     "path": "/draft/session",
+     "headers": {}
+    },
+    {
+     "method": "DELETE",
+     "path": "/draft/session",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/draft/practice-history",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/auth/register",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"username\": \"syncer\", \"password\": \"secret1\"}"
+    },
+    {
+     "method": "GET",
+     "path": "/draft/session",
+     "headers": {}
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/session",
+     "headers": {
+      "x-client-build": "abc123",
+      "user-agent": "Mozilla/5.0 (iPhone)",
+      "content-type": "application/json"
+     },
+     "body": "{\"seriesGames\": [{\"id\": \"g1\", \"gameNumber\": 1, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"bluePicks\": [\"Valhein\", \"Krixi\", \"Zuka\", \"Butterfly\", \"Lauriel\"], \"redPicks\": [\"Nakroth\", \"Murad\", \"Raz\", \"Violet\", \"Yorn\"], \"blueWinRate\": 55}, {\"id\": \"g2\", \"gameNumber\": 2, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"bluePicks\": [\"Valhein\", \"Krixi\", \"Zuka\", \"Butterfly\", \"Lauriel\"], \"redPicks\": [\"Nakroth\", \"Murad\", \"Raz\", \"Violet\", \"Yorn\"], \"blueWinRate\": 55, \"winner\": \"A\", \"pickLanes\": {\"Valhein\": \"Mid\"}}], \"updatedAt\": 1765000000000}"
+    },
+    {
+     "method": "GET",
+     "path": "/draft/session",
+     "headers": {}
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/session",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"seriesGames\": [{\"id\": \"g1\", \"gameNumber\": 1, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"bluePicks\": [\"Valhein\", \"Krixi\", \"Zuka\", \"Butterfly\", \"Lauriel\"], \"redPicks\": [\"Nakroth\", \"Murad\", \"Raz\", \"Violet\", \"Yorn\"], \"blueWinRate\": 55}, {\"id\": \"g2\", \"gameNumber\": 2, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"bluePicks\": [\"Valhein\", \"Krixi\", \"Zuka\", \"Butterfly\", \"Lauriel\"], \"redPicks\": [\"Nakroth\", \"Murad\", \"Raz\", \"Violet\", \"Yorn\"], \"blueWinRate\": 55, \"winner\": \"A\", \"pickLanes\": {\"Valhein\": \"Mid\"}}], \"updatedAt\": 1765000000500, \"baseUpdatedAt\": 1}"
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/session",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"seriesGames\": [{\"id\": \"g1\", \"gameNumber\": 1, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"bluePicks\": [\"Valhein\", \"Krixi\", \"Zuka\", \"Butterfly\", \"Lauriel\"], \"redPicks\": [\"Nakroth\", \"Murad\", \"Raz\", \"Violet\", \"Yorn\"], \"blueWinRate\": 55}], \"updatedAt\": 1765000001000, \"baseUpdatedAt\": 1765000000000, \"removedGames\": {\"g2\": \"game\", \"zz\": \"bad\", \"q\": 1}}"
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/session",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"seriesGames\": [{\"id\": \"g9\", \"gameNumber\": 1, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"bluePicks\": [\"A\", \"a\"], \"redPicks\": [\"Nakroth\", \"Murad\", \"Raz\", \"Violet\", \"Yorn\"], \"blueWinRate\": 55, \"winner\": \"C\"}], \"blueWinRate\": 101, \"pickLanes\": {\" \": \"Mid\"}}"
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/session",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"history\": [{\"stepIndex\": 30}], \"winHistory\": [1, null, \"x\"], \"league\": \"XYZ\", \"globalBans\": {\"tournament\": {\"id\": \"bad id\", \"name\": \" \"}}}"
+    },
+    {
+     "method": "GET",
+     "path": "/draft/session/trash",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/draft/session/trash?scope=team",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/draft/session/trash?scope=bogus",
+     "headers": {}
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/session/trash",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"scope\": \"personal\", \"ids\": [1, 1, 99]}"
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/session/trash",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"scope\": \"x\", \"ids\": []}"
+    },
+    {
+     "method": "GET",
+     "path": "/draft/session",
+     "headers": {
+      "x-expected-user": "other"
+     }
+    },
+    {
+     "method": "DELETE",
+     "path": "/draft/session",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/draft/session",
+     "headers": {}
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/practice-history",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"entries\": [{\"id\": \"e1\", \"signature\": \"sig\", \"recordedAt\": \"2025-12-06T05:00:00Z\", \"bluePicks\": [\"Valhein\", \"Krixi\", \"Zuka\", \"Butterfly\", \"Lauriel\"], \"redPicks\": [\"Nakroth\", \"Murad\", \"Raz\", \"Violet\", \"Yorn\"], \"previousEstimates\": {\"1\": 40, \"2\": null}, \"playerEstimate\": 61.5}], \"updatedAt\": 7}"
+    },
+    {
+     "method": "GET",
+     "path": "/draft/practice-history",
+     "headers": {}
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/practice-history",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"entries\": [{\"id\": \"e1\", \"signature\": \"sig\", \"recordedAt\": \"2025-12-06T05:00:00Z\", \"bluePicks\": [], \"redPicks\": [\"Nakroth\", \"Murad\", \"Raz\", \"Violet\", \"Yorn\"], \"previousEstimates\": {\"9\": 1, \"x\": 2}, \"playerEstimate\": 61.5, \"gameCount\": 2}]}"
+    },
+    {
+     "method": "DELETE",
+     "path": "/draft/practice-history",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/draft/ranked-pool",
+     "headers": {}
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/ranked-pool",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"position\": \"Mid\", \"mode\": \"only\", \"lanes\": {\"Mid\": [\"Tulen\", \"Krixi\"]}}"
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/ranked-pool",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"position\": \"Mid\", \"lanes\": {\"Mid\": [\"Tulen\"]}, \"base_updated_at\": 1}"
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/ranked-pool",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"position\": \"Top\", \"mode\": \"x\", \"lanes\": {\"Top\": []}, \"updated_at\": \"5\"}"
+    },
+    {
+     "method": "GET",
+     "path": "/draft/ranked-pool",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/tier-lists",
+     "headers": {}
+    },
+    {
+     "method": "PUT",
+     "path": "/tier-lists",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"lists\": [{\"id\": \"t1\", \"rows\": [{\"id\": \"S\", \"label\": \"S\", \"heroes\": [\"Valhein\"]}]}], \"activeId\": \"t1\", \"updatedAt\": 5}"
+    },
+    {
+     "method": "PUT",
+     "path": "/tier-lists",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"lists\": [{\"id\": \"t1\", \"rows\": [{\"id\": \"S\", \"label\": \"S\", \"heroes\": [\"Valhein\"]}]}], \"activeId\": \"t1\", \"updatedAt\": 9, \"baseUpdatedAt\": 1}"
+    },
+    {
+     "method": "PUT",
+     "path": "/tier-lists",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"lists\": [{\"id\": \"\", \"rows\": []}], \"updatedAt\": 1.0}"
+    },
+    {
+     "method": "GET",
+     "path": "/tier-lists",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/auth/logout",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/tier-lists",
+     "headers": {}
+    },
+    {
+     "method": "PUT",
+     "path": "/draft/ranked-pool",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{}"
+    }
+   ],
+   "results": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "600dc86608747d79601f6275b8735b25079f639dfdda59d434cb852fe7e5bbd9",
+     "body": "{\"stepIndex\":0,\"bluePicks\":[],\"redPicks\":[],\"blueBans\":[],\"redBans\":[],\"pickLanes\":{},\"history\":[],\"winHistory\":[],\"blueWinRate\":50.0,\"engine\":\"sota\",\"league\":\"GLOBAL\",\"globalBans\":{\"teamAUsed\":[],\"teamBUsed\":[],\"universalBans\":[],\"seriesName\":\"\",\"seriesId\":null,\"seriesTitle\":null,\"tournament\":null,\"teamAName\":\"TEAM A\",\"teamBName\":\"TEAM B\",\"blueSideTeam\":\"A\",\"gameNumber\":1},\"fromTeamHistory\":false,\"shownLanes\":null,\"seriesGames\":[],\"updatedAt\":0}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "4d4d48a7b05640486df8d7896c862a65f9a2ac54f3c697baa7c9bea99913fab3",
+     "body": "{\"stepIndex\":2,\"bluePicks\":[],\"redPicks\":[],\"blueBans\":[],\"redBans\":[],\"pickLanes\":{},\"history\":[],\"winHistory\":[],\"blueWinRate\":50.0,\"engine\":\"sota\",\"league\":\"GLOBAL\",\"globalBans\":{\"teamAUsed\":[],\"teamBUsed\":[],\"universalBans\":[],\"seriesName\":\"\",\"seriesId\":null,\"seriesTitle\":null,\"tournament\":null,\"teamAName\":\"TEAM A\",\"teamBName\":\"TEAM B\",\"blueSideTeam\":\"A\",\"gameNumber\":1},\"fromTeamHistory\":false,\"shownLanes\":null,\"seriesGames\":[],\"updatedAt\":10}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "4d4d48a7b05640486df8d7896c862a65f9a2ac54f3c697baa7c9bea99913fab3",
+     "body": "{\"stepIndex\":2,\"bluePicks\":[],\"redPicks\":[],\"blueBans\":[],\"redBans\":[],\"pickLanes\":{},\"history\":[],\"winHistory\":[],\"blueWinRate\":50.0,\"engine\":\"sota\",\"league\":\"GLOBAL\",\"globalBans\":{\"teamAUsed\":[],\"teamBUsed\":[],\"universalBans\":[],\"seriesName\":\"\",\"seriesId\":null,\"seriesTitle\":null,\"tournament\":null,\"teamAName\":\"TEAM A\",\"teamBName\":\"TEAM B\",\"blueSideTeam\":\"A\",\"gameNumber\":1},\"fromTeamHistory\":false,\"shownLanes\":null,\"seriesGames\":[],\"updatedAt\":10}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "600dc86608747d79601f6275b8735b25079f639dfdda59d434cb852fe7e5bbd9",
+     "body": "{\"stepIndex\":0,\"bluePicks\":[],\"redPicks\":[],\"blueBans\":[],\"redBans\":[],\"pickLanes\":{},\"history\":[],\"winHistory\":[],\"blueWinRate\":50.0,\"engine\":\"sota\",\"league\":\"GLOBAL\",\"globalBans\":{\"teamAUsed\":[],\"teamBUsed\":[],\"universalBans\":[],\"seriesName\":\"\",\"seriesId\":null,\"seriesTitle\":null,\"tournament\":null,\"teamAName\":\"TEAM A\",\"teamBName\":\"TEAM B\",\"blueSideTeam\":\"A\",\"gameNumber\":1},\"fromTeamHistory\":false,\"shownLanes\":null,\"seriesGames\":[],\"updatedAt\":0}"
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "9a15b0a3fe33ddcd5af28fef761c068e8d2c5a3d736275728f3fbeef79f0cbc9",
+     "body": "{\"detail\":\"Authentication required\"}"
+    },
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": "rov_session=AgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICE; HttpOnly; Max-Age=2592000; Path=/; SameSite=lax",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "7bc597fa9c9c25afb101d32f0b985ad35c948906c3b19d04456775f1a264fa39",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"syncer\",\"display_name\":\"syncer\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":false,\"display_label\":\"@syncer\",\"display_name_changes_remaining\":3,\"display_name_next_change_at\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"is_paid\":false,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "600dc86608747d79601f6275b8735b25079f639dfdda59d434cb852fe7e5bbd9",
+     "body": "{\"stepIndex\":0,\"bluePicks\":[],\"redPicks\":[],\"blueBans\":[],\"redBans\":[],\"pickLanes\":{},\"history\":[],\"winHistory\":[],\"blueWinRate\":50.0,\"engine\":\"sota\",\"league\":\"GLOBAL\",\"globalBans\":{\"teamAUsed\":[],\"teamBUsed\":[],\"universalBans\":[],\"seriesName\":\"\",\"seriesId\":null,\"seriesTitle\":null,\"tournament\":null,\"teamAName\":\"TEAM A\",\"teamBName\":\"TEAM B\",\"blueSideTeam\":\"A\",\"gameNumber\":1},\"fromTeamHistory\":false,\"shownLanes\":null,\"seriesGames\":[],\"updatedAt\":0}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "3e74bad2d789e9a7a5c9b33a16372a70d2b0482854fcfdaf09ebe28ebdc78a5f",
+     "body": "{\"stepIndex\":0,\"bluePicks\":[],\"redPicks\":[],\"blueBans\":[],\"redBans\":[],\"pickLanes\":{},\"history\":[],\"winHistory\":[],\"blueWinRate\":50.0,\"engine\":\"sota\",\"league\":\"GLOBAL\",\"globalBans\":{\"teamAUsed\":[],\"teamBUsed\":[],\"universalBans\":[],\"seriesName\":\"\",\"seriesId\":null,\"seriesTitle\":null,\"tournament\":null,\"teamAName\":\"TEAM A\",\"teamBName\":\"TEAM B\",\"blueSideTeam\":\"A\",\"gameNumber\":1},\"fromTeamHistory\":false,\"shownLanes\":null,\"seriesGames\":[{\"id\":\"g1\",\"gameNumber\":1,\"timestamp\":\"2025-12-06T05:00:00Z\",\"seriesName\":\"AAA vs BBB\",\"seriesId\":null,\"seriesTitle\":null,\"gameName\":null,\"gameNameShared\":false,\"teamNamesShared\":false,\"tournament\":null,\"blueTeamName\":\"AAA\",\"redTeamName\":\"BBB\",\"blueSideTeam\":\"A\",\"blueBans\":[],\"redBans\":[],\"bluePicks\":[\"Valhein\",\"Krixi\",\"Zuka\",\"Butterfly\",\"Lauriel\"],\"redPicks\":[\"Nakroth\",\"Murad\",\"Raz\",\"Violet\",\"Yorn\"],\"pickLanes\":{},\"shownLanes\":null,\"globalBans\":null,\"blueWinRate\":55.0,\"winner\":null,\"locked\":false},{\"id\":\"g2\",\"gameNumber\":2,\"timestamp\":\"2025-12-06T05:00:00Z\",\"seriesName\":\"AAA vs BBB\",\"seriesId\":null,\"seriesTitle\":null,\"gameName\":null,\"gameNameShared\":false,\"teamNamesShared\":false,\"tournament\":null,\"blueTeamName\":\"AAA\",\"redTeamName\":\"BBB\",\"blueSideTeam\":\"A\",\"blueBans\":[],\"redBans\":[],\"bluePicks\":[\"Valhein\",\"Krixi\",\"Zuka\",\"Butterfly\",\"Lauriel\"],\"redPicks\":[\"Nakroth\",\"Murad\",\"Raz\",\"Violet\",\"Yorn\"],\"pickLanes\":{\"Valhein\":\"Mid\"},\"shownLanes\":null,\"globalBans\":null,\"blueWinRate\":55.0,\"winner\":\"A\",\"locked\":false}],\"updatedAt\":1765000000000}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "3e74bad2d789e9a7a5c9b33a16372a70d2b0482854fcfdaf09ebe28ebdc78a5f",
+     "body": "{\"stepIndex\":0,\"bluePicks\":[],\"redPicks\":[],\"blueBans\":[],\"redBans\":[],\"pickLanes\":{},\"history\":[],\"winHistory\":[],\"blueWinRate\":50.0,\"engine\":\"sota\",\"league\":\"GLOBAL\",\"globalBans\":{\"teamAUsed\":[],\"teamBUsed\":[],\"universalBans\":[],\"seriesName\":\"\",\"seriesId\":null,\"seriesTitle\":null,\"tournament\":null,\"teamAName\":\"TEAM A\",\"teamBName\":\"TEAM B\",\"blueSideTeam\":\"A\",\"gameNumber\":1},\"fromTeamHistory\":false,\"shownLanes\":null,\"seriesGames\":[{\"id\":\"g1\",\"gameNumber\":1,\"timestamp\":\"2025-12-06T05:00:00Z\",\"seriesName\":\"AAA vs BBB\",\"seriesId\":null,\"seriesTitle\":null,\"gameName\":null,\"gameNameShared\":false,\"teamNamesShared\":false,\"tournament\":null,\"blueTeamName\":\"AAA\",\"redTeamName\":\"BBB\",\"blueSideTeam\":\"A\",\"blueBans\":[],\"redBans\":[],\"bluePicks\":[\"Valhein\",\"Krixi\",\"Zuka\",\"Butterfly\",\"Lauriel\"],\"redPicks\":[\"Nakroth\",\"Murad\",\"Raz\",\"Violet\",\"Yorn\"],\"pickLanes\":{},\"shownLanes\":null,\"globalBans\":null,\"blueWinRate\":55.0,\"winner\":null,\"locked\":false},{\"id\":\"g2\",\"gameNumber\":2,\"timestamp\":\"2025-12-06T05:00:00Z\",\"seriesName\":\"AAA vs BBB\",\"seriesId\":null,\"seriesTitle\":null,\"gameName\":null,\"gameNameShared\":false,\"teamNamesShared\":false,\"tournament\":null,\"blueTeamName\":\"AAA\",\"redTeamName\":\"BBB\",\"blueSideTeam\":\"A\",\"blueBans\":[],\"redBans\":[],\"bluePicks\":[\"Valhein\",\"Krixi\",\"Zuka\",\"Butterfly\",\"Lauriel\"],\"redPicks\":[\"Nakroth\",\"Murad\",\"Raz\",\"Violet\",\"Yorn\"],\"pickLanes\":{\"Valhein\":\"Mid\"},\"shownLanes\":null,\"globalBans\":null,\"blueWinRate\":55.0,\"winner\":\"A\",\"locked\":false}],\"updatedAt\":1765000000000}"
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "0cda9177f77c668ab01b6526f3b8274a7aea11bb77573e7a8419c0781a0be438",
+     "body": "{\"detail\":{\"code\":\"stale_draft_session\",\"current\":{\"stepIndex\":0,\"bluePicks\":[],\"redPicks\":[],\"blueBans\":[],\"redBans\":[],\"pickLanes\":{},\"history\":[],\"winHistory\":[],\"blueWinRate\":50.0,\"engine\":\"sota\",\"league\":\"GLOBAL\",\"globalBans\":{\"teamAUsed\":[],\"teamBUsed\":[],\"universalBans\":[],\"seriesName\":\"\",\"seriesId\":null,\"seriesTitle\":null,\"tournament\":null,\"teamAName\":\"TEAM A\",\"teamBName\":\"TEAM B\",\"blueSideTeam\":\"A\",\"gameNumber\":1},\"fromTeamHistory\":false,\"shownLanes\":null,\"seriesGames\":[{\"id\":\"g1\",\"gameNumber\":1,\"timestamp\":\"2025-12-06T05:00:00Z\",\"seriesName\":\"AAA vs BBB\",\"seriesId\":null,\"seriesTitle\":null,\"gameName\":null,\"gameNameShared\":false,\"teamNamesShared\":false,\"tournament\":null,\"blueTeamName\":\"AAA\",\"redTeamName\":\"BBB\",\"blueSideTeam\":\"A\",\"blueBans\":[],\"redBans\":[],\"bluePicks\":[\"Valhein\",\"Krixi\",\"Zuka\",\"Butterfly\",\"Lauriel\"],\"redPicks\":[\"Nakroth\",\"Murad\",\"Raz\",\"Violet\",\"Yorn\"],\"pickLanes\":{},\"shownLanes\":null,\"globalBans\":null,\"blueWinRate\":55.0,\"winner\":null,\"locked\":false},{\"id\":\"g2\",\"gameNumber\":2,\"timestamp\":\"2025-12-06T05:00:00Z\",\"seriesName\":\"AAA vs BBB\",\"seriesId\":null,\"seriesTitle\":null,\"gameName\":null,\"gameNameShared\":false,\"teamNamesShared\":false,\"tournament\":null,\"blueTeamName\":\"AAA\",\"redTeamName\":\"BBB\",\"blueSideTeam\":\"A\",\"blueBans\":[],\"redBans\":[],\"bluePicks\":[\"Valhein\",\"Krixi\",\"Zuka\",\"Butterfly\",\"Lauriel\"],\"redPicks\":[\"Nakroth\",\"Murad\",\"Raz\",\"Violet\",\"Yorn\"],\"pickLanes\":{\"Valhein\":\"Mid\"},\"shownLanes\":null,\"globalBans\":null,\"blueWinRate\":55.0,\"winner\":\"A\",\"locked\":false}],\"updatedAt\":1765000000000}}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e07202a33559f5ac817fc9c469e1563c4acbae78c6c3c7e0543181c699f84ba6",
+     "body": "{\"stepIndex\":0,\"bluePicks\":[],\"redPicks\":[],\"blueBans\":[],\"redBans\":[],\"pickLanes\":{},\"history\":[],\"winHistory\":[],\"blueWinRate\":50.0,\"engine\":\"sota\",\"league\":\"GLOBAL\",\"globalBans\":{\"teamAUsed\":[],\"teamBUsed\":[],\"universalBans\":[],\"seriesName\":\"\",\"seriesId\":null,\"seriesTitle\":null,\"tournament\":null,\"teamAName\":\"TEAM A\",\"teamBName\":\"TEAM B\",\"blueSideTeam\":\"A\",\"gameNumber\":1},\"fromTeamHistory\":false,\"shownLanes\":null,\"seriesGames\":[{\"id\":\"g1\",\"gameNumber\":1,\"timestamp\":\"2025-12-06T05:00:00Z\",\"seriesName\":\"AAA vs BBB\",\"seriesId\":null,\"seriesTitle\":null,\"gameName\":null,\"gameNameShared\":false,\"teamNamesShared\":false,\"tournament\":null,\"blueTeamName\":\"AAA\",\"redTeamName\":\"BBB\",\"blueSideTeam\":\"A\",\"blueBans\":[],\"redBans\":[],\"bluePicks\":[\"Valhein\",\"Krixi\",\"Zuka\",\"Butterfly\",\"Lauriel\"],\"redPicks\":[\"Nakroth\",\"Murad\",\"Raz\",\"Violet\",\"Yorn\"],\"pickLanes\":{},\"shownLanes\":null,\"globalBans\":null,\"blueWinRate\":55.0,\"winner\":null,\"locked\":false}],\"updatedAt\":1765000001000}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "62c929805f5d8606ced71b238763d302c1cbe83fed27aa79e7577aec5e72eac4",
+     "body": "{\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\",\"pickLanes\"],\"msg\":\"Value error, Empty hero name in pickLanes\",\"input\":{\" \":\"Mid\"},\"ctx\":{\"error\":{}}},{\"type\":\"less_than_equal\",\"loc\":[\"body\",\"blueWinRate\"],\"msg\":\"Input should be less than or equal to 100\",\"input\":101,\"ctx\":{\"le\":100.0}},{\"type\":\"literal_error\",\"loc\":[\"body\",\"seriesGames\",0,\"winner\"],\"msg\":\"Input should be 'A' or 'B'\",\"input\":\"C\",\"ctx\":{\"expected\":\"'A' or 'B'\"}}]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "3f87e961e0405b86841ea1214b5f750b34f50a400273e9cc4abb78f63961d2ab",
+     "body": "{\"detail\":[{\"type\":\"less_than_equal\",\"loc\":[\"body\",\"history\",0,\"stepIndex\"],\"msg\":\"Input should be less than or equal to 20\",\"input\":30,\"ctx\":{\"le\":20}},{\"type\":\"float_parsing\",\"loc\":[\"body\",\"winHistory\",2],\"msg\":\"Input should be a valid number, unable to parse string as a number\",\"input\":\"x\"},{\"type\":\"literal_error\",\"loc\":[\"body\",\"league\"],\"msg\":\"Input should be 'RPL', 'AOG', 'GCS', 'INTL', 'APL', 'AIC' or 'GLOBAL'\",\"input\":\"XYZ\",\"ctx\":{\"expected\":\"'RPL', 'AOG', 'GCS', 'INTL', 'APL', 'AIC' or 'GLOBAL'\"}},{\"type\":\"string_pattern_mismatch\",\"loc\":[\"body\",\"globalBans\",\"tournament\",\"id\"],\"msg\":\"String should match pattern '^[a-zA-Z0-9_-]+$'\",\"input\":\"bad id\",\"ctx\":{\"pattern\":\"^[a-zA-Z0-9_-]+$\"}},{\"type\":\"value_error\",\"loc\":[\"body\",\"globalBans\",\"tournament\",\"name\"],\"msg\":\"Value error, Tournament name is required\",\"input\":\" \",\"ctx\":{\"error\":{}}}]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "d3a05dc6485a7294efbf9886fb3c92219e9ccea5f1cead42807199d4672cfac4",
+     "body": "[{\"id\":1,\"deleted_at\":1765000000250,\"expires_at\":1767592000250,\"lost\":false,\"status\":\"ready\",\"series\":\"AAA vs BBB\",\"game_number\":2,\"blue_team\":\"AAA\",\"red_team\":\"BBB\",\"blue_picks\":[\"Valhein\",\"Krixi\",\"Zuka\",\"Butterfly\",\"Lauriel\"],\"red_picks\":[\"Nakroth\",\"Murad\",\"Raz\",\"Violet\",\"Yorn\"]}]"
+    },
+    {
+     "status": 403,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "32a7bd6572401125ef71207eea131cdbe533ed31419ddea873811ef09f836cfe",
+     "body": "{\"detail\":\"membership_required\"}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "838df897cf9f8e9ea93afbfaeb2c47a93e6a05618cb5cca97e1c41a644a7ac57",
+     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"query\",\"scope\"],\"msg\":\"Input should be 'personal' or 'team'\",\"input\":\"bogus\",\"ctx\":{\"expected\":\"'personal' or 'team'\"}}]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "86f69f7bf422429dfd74bab752d6371df7c7a376c617d0090da5c762514a488a",
+     "body": "{\"restored\":[\"g2\"],\"skipped\":1,\"session\":{\"stepIndex\":0,\"bluePicks\":[],\"redPicks\":[],\"blueBans\":[],\"redBans\":[],\"pickLanes\":{},\"history\":[],\"winHistory\":[],\"blueWinRate\":50.0,\"engine\":\"sota\",\"league\":\"GLOBAL\",\"globalBans\":{\"teamAUsed\":[],\"teamBUsed\":[],\"universalBans\":[],\"seriesName\":\"\",\"seriesId\":null,\"seriesTitle\":null,\"tournament\":null,\"teamAName\":\"TEAM A\",\"teamBName\":\"TEAM B\",\"blueSideTeam\":\"A\",\"gameNumber\":1},\"fromTeamHistory\":false,\"shownLanes\":null,\"seriesGames\":[{\"id\":\"g2\",\"gameNumber\":2,\"timestamp\":\"2025-12-06T05:00:00Z\",\"seriesName\":\"AAA vs BBB\",\"seriesId\":null,\"seriesTitle\":null,\"gameName\":null,\"gameNameShared\":false,\"teamNamesShared\":false,\"tournament\":null,\"blueTeamName\":\"AAA\",\"redTeamName\":\"BBB\",\"blueSideTeam\":\"A\",\"blueBans\":[],\"redBans\":[],\"bluePicks\":[\"Valhein\",\"Krixi\",\"Zuka\",\"Butterfly\",\"Lauriel\"],\"redPicks\":[\"Nakroth\",\"Murad\",\"Raz\",\"Violet\",\"Yorn\"],\"pickLanes\":{\"Valhein\":\"Mid\"},\"shownLanes\":null,\"globalBans\":null,\"blueWinRate\":55.0,\"winner\":\"A\",\"locked\":false},{\"id\":\"g1\",\"gameNumber\":1,\"timestamp\":\"2025-12-06T05:00:00Z\",\"seriesName\":\"AAA vs BBB\",\"seriesId\":null,\"seriesTitle\":null,\"gameName\":null,\"gameNameShared\":false,\"teamNamesShared\":false,\"tournament\":null,\"blueTeamName\":\"AAA\",\"redTeamName\":\"BBB\",\"blueSideTeam\":\"A\",\"blueBans\":[],\"redBans\":[],\"bluePicks\":[\"Valhein\",\"Krixi\",\"Zuka\",\"Butterfly\",\"Lauriel\"],\"redPicks\":[\"Nakroth\",\"Murad\",\"Raz\",\"Violet\",\"Yorn\"],\"pickLanes\":{},\"shownLanes\":null,\"globalBans\":null,\"blueWinRate\":55.0,\"winner\":null,\"locked\":false}],\"updatedAt\":1765000001001}}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e5edc060cd2a64430dc34696ee1041a0f403f535185844e01aaa96cf2399cacf",
+     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"scope\"],\"msg\":\"Input should be 'personal' or 'team'\",\"input\":\"x\",\"ctx\":{\"expected\":\"'personal' or 'team'\"}},{\"type\":\"too_short\",\"loc\":[\"body\",\"ids\"],\"msg\":\"List should have at least 1 item after validation, not 0\",\"input\":[],\"ctx\":{\"field_type\":\"List\",\"min_length\":1,\"actual_length\":0}}]}"
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "488b3254f38d6b229e7e3e5eb07316f9e5ac7942597f1965470c4ab4d742808a",
+     "body": "{\"detail\":\"Active account changed in another session\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "96b9316c9696f9f9b33f0c2eac693471a702f5d6455598a3358ac2055aa66a16",
+     "body": "{\"stepIndex\":0,\"bluePicks\":[],\"redPicks\":[],\"blueBans\":[],\"redBans\":[],\"pickLanes\":{},\"history\":[],\"winHistory\":[],\"blueWinRate\":50.0,\"engine\":\"sota\",\"league\":\"GLOBAL\",\"globalBans\":{\"teamAUsed\":[],\"teamBUsed\":[],\"universalBans\":[],\"seriesName\":\"\",\"seriesId\":null,\"seriesTitle\":null,\"tournament\":null,\"teamAName\":\"TEAM A\",\"teamBName\":\"TEAM B\",\"blueSideTeam\":\"A\",\"gameNumber\":1},\"fromTeamHistory\":false,\"shownLanes\":null,\"seriesGames\":[],\"updatedAt\":1765000001002}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "96b9316c9696f9f9b33f0c2eac693471a702f5d6455598a3358ac2055aa66a16",
+     "body": "{\"stepIndex\":0,\"bluePicks\":[],\"redPicks\":[],\"blueBans\":[],\"redBans\":[],\"pickLanes\":{},\"history\":[],\"winHistory\":[],\"blueWinRate\":50.0,\"engine\":\"sota\",\"league\":\"GLOBAL\",\"globalBans\":{\"teamAUsed\":[],\"teamBUsed\":[],\"universalBans\":[],\"seriesName\":\"\",\"seriesId\":null,\"seriesTitle\":null,\"tournament\":null,\"teamAName\":\"TEAM A\",\"teamBName\":\"TEAM B\",\"blueSideTeam\":\"A\",\"gameNumber\":1},\"fromTeamHistory\":false,\"shownLanes\":null,\"seriesGames\":[],\"updatedAt\":1765000001002}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "9f0c389d9f72fe4fed690554d3a917f3292e45f9225b2cd8a542e5e35cbd03e4",
+     "body": "{\"entries\":[{\"id\":\"e1\",\"signature\":\"sig\",\"recordedAt\":\"2025-12-06T05:00:00Z\",\"gameNumber\":1,\"gameCount\":1,\"startingSide\":\"blue\",\"playerSide\":\"blue\",\"bluePicks\":[\"Valhein\",\"Krixi\",\"Zuka\",\"Butterfly\",\"Lauriel\"],\"redPicks\":[\"Nakroth\",\"Murad\",\"Raz\",\"Violet\",\"Yorn\"],\"blueBans\":[],\"redBans\":[],\"playerEstimate\":61.5,\"previousEstimates\":{\"1\":40.0,\"2\":null},\"globalBans\":null,\"seriesGames\":null}],\"updatedAt\":7,\"deletedIds\":[],\"clearedAt\":0}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "9f0c389d9f72fe4fed690554d3a917f3292e45f9225b2cd8a542e5e35cbd03e4",
+     "body": "{\"entries\":[{\"id\":\"e1\",\"signature\":\"sig\",\"recordedAt\":\"2025-12-06T05:00:00Z\",\"gameNumber\":1,\"gameCount\":1,\"startingSide\":\"blue\",\"playerSide\":\"blue\",\"bluePicks\":[\"Valhein\",\"Krixi\",\"Zuka\",\"Butterfly\",\"Lauriel\"],\"redPicks\":[\"Nakroth\",\"Murad\",\"Raz\",\"Violet\",\"Yorn\"],\"blueBans\":[],\"redBans\":[],\"playerEstimate\":61.5,\"previousEstimates\":{\"1\":40.0,\"2\":null},\"globalBans\":null,\"seriesGames\":null}],\"updatedAt\":7,\"deletedIds\":[],\"clearedAt\":0}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "8a6827225855ca305583af7ca10a2eaeecf9dba60d22908c109f046b50e201fc",
+     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"entries\",0,\"gameCount\"],\"msg\":\"Input should be 1, 3, 5 or 7\",\"input\":2,\"ctx\":{\"expected\":\"1, 3, 5 or 7\"}},{\"type\":\"too_short\",\"loc\":[\"body\",\"entries\",0,\"bluePicks\"],\"msg\":\"List should have at least 5 items after validation, not 0\",\"input\":[],\"ctx\":{\"field_type\":\"List\",\"min_length\":5,\"actual_length\":0}},{\"type\":\"int_parsing\",\"loc\":[\"body\",\"entries\",0,\"previousEstimates\",\"x\",\"[key]\"],\"msg\":\"Input should be a valid integer, unable to parse string as an integer\",\"input\":\"x\"}]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "b2cbf9b0ffcecfefc229bc35dcc4dbd8ea500c1934b8223a24be26277efd2073",
+     "body": "{\"entries\":[],\"updatedAt\":1765000000250,\"deletedIds\":[],\"clearedAt\":1765000000250}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "c847e316e62cf920f744037927041ca192ef0fe18aed3b6d974b7a53537bc1a8",
+     "body": "{\"position\":\"DS_Lane\",\"mode\":\"boost\",\"lanes\":{},\"updated_at\":0,\"base_updated_at\":null}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "ad73135912e19286d9fa73d6e955eb3c016739d3280b6497e4612e89999e9dd4",
+     "body": "{\"position\":\"Mid\",\"mode\":\"only\",\"lanes\":{\"DS_Lane\":[],\"Jungle\":[],\"Mid\":[\"Tulen\",\"Krixi\"],\"Dragon_Lane\":[],\"Roam\":[]},\"updated_at\":1765000000250,\"base_updated_at\":null}"
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "a093921c3a1d0f1997758a9a5fffb7918f8441db6df32c02a2a492b266bbf7de",
+     "body": "{\"detail\":{\"code\":\"stale_ranked_pool\",\"current\":{\"position\":\"Mid\",\"mode\":\"only\",\"lanes\":{\"DS_Lane\":[],\"Jungle\":[],\"Mid\":[\"Tulen\",\"Krixi\"],\"Dragon_Lane\":[],\"Roam\":[]},\"updated_at\":1765000000250,\"base_updated_at\":null}}}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "60bd195d8c7975e7811cbc448f6c19c8cef9ed49518b4b45280617b944b3c9da",
+     "body": "{\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"position\"],\"msg\":\"Input should be 'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane' or 'Roam'\",\"input\":\"Top\",\"ctx\":{\"expected\":\"'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane' or 'Roam'\"}},{\"type\":\"literal_error\",\"loc\":[\"body\",\"mode\"],\"msg\":\"Input should be 'off', 'boost' or 'only'\",\"input\":\"x\",\"ctx\":{\"expected\":\"'off', 'boost' or 'only'\"}},{\"type\":\"literal_error\",\"loc\":[\"body\",\"lanes\",\"Top\",\"[key]\"],\"msg\":\"Input should be 'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane' or 'Roam'\",\"input\":\"Top\",\"ctx\":{\"expected\":\"'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane' or 'Roam'\"}},{\"type\":\"int_type\",\"loc\":[\"body\",\"updated_at\"],\"msg\":\"Input should be a valid integer\",\"input\":\"5\"}]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "ad73135912e19286d9fa73d6e955eb3c016739d3280b6497e4612e89999e9dd4",
+     "body": "{\"position\":\"Mid\",\"mode\":\"only\",\"lanes\":{\"DS_Lane\":[],\"Jungle\":[],\"Mid\":[\"Tulen\",\"Krixi\"],\"Dragon_Lane\":[],\"Roam\":[]},\"updated_at\":1765000000250,\"base_updated_at\":null}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "8950e1b1c5aed464afbd707f94607c7047c624a71422e2c8d1724bc8a2a2081e",
+     "body": "{\"lists\":[],\"activeId\":\"\",\"updatedAt\":0}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "f30859a0af941ad67a78add210609bdab74dc5992f7cb240c2f76314b01ab963",
+     "body": "{\"lists\":[{\"id\":\"t1\",\"title\":\"RoV Tier List\",\"subtitle\":\"\",\"rows\":[{\"id\":\"S\",\"label\":\"S\",\"color\":\"slate\",\"heroes\":[\"Valhein\"]}],\"updatedAt\":0}],\"activeId\":\"t1\",\"updatedAt\":5}"
+    },
+    {
+     "status": 409,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e43795e6b1dca7377e2e71e7b56a7e7ba7f9dba0d7e8472dbbb3b5b250402242",
+     "body": "{\"detail\":{\"code\":\"stale_tier_lists\",\"current\":{\"lists\":[{\"id\":\"t1\",\"title\":\"RoV Tier List\",\"subtitle\":\"\",\"rows\":[{\"id\":\"S\",\"label\":\"S\",\"color\":\"slate\",\"heroes\":[\"Valhein\"]}],\"updatedAt\":0}],\"activeId\":\"t1\",\"updatedAt\":5}}}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "0f997f5123f45bfe645c67288df81b15dc20838ddc0a029a2b022c5f64288545",
+     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"lists\",0,\"id\"],\"msg\":\"String should have at least 1 character\",\"input\":\"\",\"ctx\":{\"min_length\":1}},{\"type\":\"too_short\",\"loc\":[\"body\",\"lists\",0,\"rows\"],\"msg\":\"List should have at least 1 item after validation, not 0\",\"input\":[],\"ctx\":{\"field_type\":\"List\",\"min_length\":1,\"actual_length\":0}},{\"type\":\"int_type\",\"loc\":[\"body\",\"updatedAt\"],\"msg\":\"Input should be a valid integer\",\"input\":1.0}]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "f30859a0af941ad67a78add210609bdab74dc5992f7cb240c2f76314b01ab963",
+     "body": "{\"lists\":[{\"id\":\"t1\",\"title\":\"RoV Tier List\",\"subtitle\":\"\",\"rows\":[{\"id\":\"S\",\"label\":\"S\",\"color\":\"slate\",\"heroes\":[\"Valhein\"]}],\"updatedAt\":0}],\"activeId\":\"t1\",\"updatedAt\":5}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:52:12 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "d435f14c55996abf6a2d9dbbfa77bec1ed8740469dca9dcf633bbaed5c194b93",
+     "body": "{\"authenticated\":false,\"user\":null,\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "9a15b0a3fe33ddcd5af28fef761c068e8d2c5a3d736275728f3fbeef79f0cbc9",
+     "body": "{\"detail\":\"Authentication required\"}"
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "9a15b0a3fe33ddcd5af28fef761c068e8d2c5a3d736275728f3fbeef79f0cbc9",
+     "body": "{\"detail\":\"Authentication required\"}"
     }
    ]
   }
