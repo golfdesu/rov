@@ -44,7 +44,6 @@ Then open `http://localhost:8000` with uvicorn running (`ROV_ENV=production` ser
 | `src/types/combat.ts` | Combat engine schemas, items, arcana, and enchantment types |
 | `src/components/DraftBoardView.tsx` | Main draft board tab view |
 | `src/components/ScoreBar.tsx` | Sticky win-probability bar, turn indicator, undo / reset |
-| `src/components/DraftTimeline.tsx` | 18-step ban/pick timeline |
 | `src/components/TeamColumn.tsx` | Blue / red pick slots and ban strip |
 | `src/components/AiPanel.tsx` | Top-5 recommendations, missing lanes, win trend, draft summary |
 | `src/components/HeroGrid.tsx` | Searchable, role/lane-filtered hero grid |

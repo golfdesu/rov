@@ -63,42 +63,6 @@ export type {
 
 export { localCalendarDate };
 
-export function computeTournamentOverview(games: readonly RecordedDraftGame[]) {
-  const series = new Set<string>();
-  const picks = new Map<string, number>();
-  const bans = new Map<string, number>();
-  let blueWins = 0;
-  let redWins = 0;
-
-  for (const game of games) {
-    series.add(getGameSeriesKey(game));
-    if (game.winner === "A" || game.winner === "B") {
-      if (game.winner === game.blueSideTeam) blueWins += 1;
-      else redWins += 1;
-    }
-    for (const name of new Set([...game.bluePicks, ...game.redPicks])) {
-      picks.set(name, (picks.get(name) ?? 0) + 1);
-    }
-    for (const name of new Set([...game.blueBans, ...game.redBans])) {
-      bans.set(name, (bans.get(name) ?? 0) + 1);
-    }
-  }
-
-  const topHeroes = (counts: ReadonlyMap<string, number>) =>
-    [...counts].sort(([a, aCount], [b, bCount]) => bCount - aCount || a.localeCompare(b)).slice(0, 6);
-
-  return {
-    total: games.length,
-    seriesCount: series.size,
-    decided: blueWins + redWins,
-    blueWins,
-    redWins,
-    uniqueHeroCount: picks.size,
-    topPicks: topHeroes(picks),
-    topBans: topHeroes(bans),
-  };
-}
-
 export function computeScrimAnalytics(
   games: RecordedDraftGame[],
   focusTeam: string,

@@ -119,7 +119,3 @@ export function captureAnalyticsEvent(
   }
 }
 
-export function isFeatureFlagEnabled(flagKey: string, defaultValue = false): boolean {
-  if (!isAnalyticsEnabled() || !initialized || !posthogInstance || !flagKey) return defaultValue;
-  return posthogInstance.isFeatureEnabled(flagKey) ?? defaultValue;
-}

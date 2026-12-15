@@ -18,7 +18,6 @@ export function captureAnalyticsEvent(name, properties) {
 }
 export const initAnalytics = () => {};
 export const isAnalyticsEnabled = () => true;
-export const isFeatureFlagEnabled = (_key, fallback = false) => fallback;
 export const identifyAnalyticsUser = () => {};
 export const resetAnalyticsUser = () => {};
 """

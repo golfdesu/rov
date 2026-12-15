@@ -137,10 +137,6 @@ def _segment_wall_t_range(
     return max(0.0, t_min), min(1.0, t_max)
 
 
-def segment_intersects_wall(p1: tuple[float, float], p2: tuple[float, float], wall: WallSegment) -> bool:
-    return _segment_wall_t_range(p1, p2, wall) is not None
-
-
 def has_wall_between(
     p1: tuple[float, float],
     p2: tuple[float, float],

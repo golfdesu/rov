@@ -47,8 +47,8 @@ The local `tools/aic_runes/` utility samples Garena RoV Thailand broadcasts. Its
    - **Policy & Anti-Symmetric Detached Value Heads**: Bounded neural temperature dot-product policy logits (`max_neural_temp = 3.0`, partner-guided label smoothing on `SIMULTANEOUS_PARTNER_STEP`) paired with a ~34K-param zero-sum anti-symmetric value MLP (`use_anti_sym_value=True`, detached backbone gradients), Rolling Elo/side deconfounding, and post-hoc `calibrate_value_head_temperature` (`win_logit_scale`).
 2. **Inference (`src/backend/predictor.py` with `predictor_common.py`, `predictor_lanes.py`, `predictor_forecast.py` and `predictor_matrix.py`, `src/backend/search/draft_mcts.py`, `scripts/export_onnx.py`)**:
    - `RoVDraftPredictor` and `OnnxDraftModel` forward both `ally_global_bans` and `enemy_global_bans` (14-input ONNX graph when `use_dual_global_ban` is enabled), handle canonical Thai server hero name normalization, phase masking, Global Ban filtering, and synergy/counter/mechanical-matchup explanations.
-3. **Data Builders, Scrapers & Baselines (`src/ml/build_training_dataset.py`, `src/ml/build_draft_stats.py`, `src/ml/scrape_matches.py`, `src/ml/scrape_heroes.py`, `src/ml/train_draft_model.py`)**:
-   - Construct the 2025–2026 training set, compute pairwise synergy/counter/lane matrices, normalize Liquipedia/AoV hero data, and benchmark against the legacy baseline model.
+3. **Data Builders & Scrapers (`src/ml/build_training_dataset.py`, `src/ml/build_draft_stats.py`, `src/ml/scrape_matches.py`, `src/ml/scrape_heroes.py`)**:
+   - Construct the 2025–2026 training set, compute pairwise synergy/counter/lane matrices, and normalize Liquipedia/AoV hero data. The legacy Deep Sets baseline trainer is archived in `archive/legacy-deepsets-baseline-2026-12-15/`.
 
 ---
 

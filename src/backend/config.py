@@ -47,7 +47,6 @@ class PathConfig:
 
         self.sota_model_path: Path = self.models_dir / "sota_draft_gnn_transformer.pt"
         self.heuristic_model_path: Path = self.models_dir / "sota_draft_gnn_transformer_heuristic.pt"
-        self.baseline_model_path: Path = self.models_dir / "draft_predictor.pt"
         self.production_params_path: Path = self.configs_dir / "selected_production_params.json"
         self.top5_trials_path: Path = self.best_params_dir / "sota_rov_top5_trials.json"
 

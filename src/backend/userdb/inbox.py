@@ -48,9 +48,6 @@ class InboxMixin:
         choice = str(row["choice"])
         return choice if choice in {"willing", "not_willing"} else None
 
-    def has_answered_pricing_survey(self, user_id: int) -> bool:
-        return self.get_pricing_survey_choice(user_id) is not None
-
     def record_pricing_survey(self, user_id: int | None, client_id: str | None, choice: str) -> None:
         if choice not in {"willing", "not_willing"}:
             raise ValueError("Invalid survey choice")

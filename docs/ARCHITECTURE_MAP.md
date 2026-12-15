@@ -184,8 +184,7 @@ ROV/
 │   ├── sota_draft_gnn_transformer.meta.npz # Served metadata companion for the ONNX graph
 │   ├── sota_draft_gnn_transformer.pt # Production SOTA RoVDraftGNNTransformer PyTorch checkpoint (export source)
 │   ├── sota_draft_gnn_transformer_heuristic.pt # 0% true pick order experiment checkpoint
-│   ├── archive/                     # Previous production checkpoints
-│   └── draft_predictor.pt           # Baseline Deep Sets + MLP checkpoint (not committed; created by src/ml/train_draft_model.py)
+│   └── archive/                     # Previous production checkpoints
 ├── src/
 │   ├── __init__.py
 │   ├── backend/                     # SERVED code only (the prod image copies just this); must not import src/ml (tests/test_architecture_boundaries.py; ruff TID251 via src/backend/ruff.toml)
@@ -265,8 +264,7 @@ ROV/
 │       ├── build_draft_stats.py     # Lane distribution & synergy/counter matrix builder
 │       ├── hero_releases.py         # Hero release dates for release-date masking
 │       ├── scrape_heroes.py         # Liquipedia 130-hero & skill scraper
-│       ├── scrape_matches.py        # Liquipedia pro tournament match scraper
-│       └── train_draft_model.py     # Baseline Deep Sets + MLP trainer
+│       └── scrape_matches.py        # Liquipedia pro tournament match scraper
 ├── tools/aic_runes/                 # Local AIC broadcast capture, board selection, portrait checks and archive join
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/

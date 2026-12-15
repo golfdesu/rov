@@ -21,7 +21,6 @@ if TYPE_CHECKING:
     from src.backend.predictor import RoVDraftPredictor
 
 
-
 @dataclasses.dataclass(frozen=True)
 class DraftSearchState:
     """Immutable state representation of an in-progress draft."""

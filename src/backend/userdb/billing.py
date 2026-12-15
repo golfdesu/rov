@@ -37,20 +37,6 @@ def _practice_weekly_window(now: int) -> tuple[str, int]:
 class BillingMixin:
     """Free Pro promo, PromptPay orders, pass status and history/practice limits. Mixed into ``UserDatabase``; relies on its ``_connect`` and helpers."""
 
-    def can_claim_free_pro_promo(self, user_id: int, expires_at: int | None) -> bool:
-        now = int(db.time.time())
-        if expires_at is None or now >= expires_at:
-            return False
-        promo_key = f"free_pro_{expires_at}"
-        self.ensure_schema()
-        with self._connect() as conn:
-            if self._is_paid_user(conn, user_id, now):
-                return False
-            claimed = conn.execute(
-                "SELECT 1 FROM promo_claims WHERE user_id = ? AND promo_key = ?", (user_id, promo_key)
-            ).fetchone()
-            return claimed is None
-
     def claim_free_pro_promo(self, user_id: int, expires_at: int | None) -> dict:
         now = int(db.time.time())
         if expires_at is None or now >= expires_at:
@@ -489,19 +475,9 @@ class BillingMixin:
         ).fetchone()
         return bool(own_pass or cls._active_team(conn, user_id, now))
 
-    def is_paid_user(self, user_id: int) -> bool:
-        self.ensure_schema()
-        with self._connect() as conn:
-            return self._is_paid_user(conn, user_id, int(db.time.time()))
-
     @classmethod
     def _personal_history_limit(cls, conn: sqlite3.Connection, user_id: int) -> int:
         return PAID_HISTORY_LIMIT if cls._is_paid_user(conn, user_id, int(db.time.time())) else db.FREE_HISTORY_LIMIT
-
-    def personal_history_limit(self, user_id: int) -> int:
-        self.ensure_schema()
-        with self._connect() as conn:
-            return self._personal_history_limit(conn, user_id)
 
     @staticmethod
     def _own_pass_status(conn: sqlite3.Connection, user_id: int, own: sqlite3.Row) -> tuple[str, str, int]:

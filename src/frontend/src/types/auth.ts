@@ -36,17 +36,6 @@ export interface AuthStatusResponse {
 
 export type PricingSurveyChoice = "willing" | "not_willing";
 
-export interface PricingSurveyResponse {
-  recorded: boolean;
-  choice: PricingSurveyChoice;
-}
-
-export interface FeedbackSubmitRequest {
-  message: string;
-  client_id?: string | null;
-  page_context?: string | null;
-}
-
 export interface FeedbackSubmitResponse {
   recorded: boolean;
   id: number;
