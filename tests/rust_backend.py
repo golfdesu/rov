@@ -62,6 +62,9 @@ CONFIG_ENV: dict[str, tuple[str, Any]] = {
     "cf_zone_id": ("ROV_CF_ZONE_ID", str),
     "cf_account_id": ("ROV_CF_ACCOUNT_ID", str),
     "heroes_dir": ("ROV_HEROES_DIR", str),
+    "google_token_url": ("ROV_GOOGLE_TOKEN_URL", str),
+    "google_certs_url": ("ROV_GOOGLE_CERTS_URL", str),
+    "discord_api_base": ("ROV_DISCORD_API_BASE", str),
     "items_dir": ("ROV_ITEMS_DIR", str),
 }
 

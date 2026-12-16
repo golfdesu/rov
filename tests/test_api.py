@@ -2,6 +2,7 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import pandas as pd
 import pytest
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from src.backend.api import app
 from src.backend.config import config
+from tests.oauth_stand_in import OAuthStandIn
 
 client = TestClient(app)  # Python backend, for the tests below that have not moved yet
 
@@ -19,6 +21,16 @@ ROOT = Path(__file__).resolve().parents[1]
 def _rust_client(shared_backend):
     """The Rust server shared by this module's moved tests."""
     return shared_backend[0]
+
+
+GOOGLE_CLIENT_ID = "test-client-id.apps.googleusercontent.com"
+
+
+@pytest.fixture
+def oauth():
+    stand_in = OAuthStandIn(GOOGLE_CLIENT_ID)
+    yield stand_in
+    stand_in.close()
 
 
 def _raw_get(client, path: str):
@@ -1534,17 +1546,8 @@ def test_display_name_quota_and_cooldown_are_shared_across_sessions(rust_backend
     assert change(second, "Too early").status_code == 429
 
 
-def test_privacy_policy_and_google_oauth_flow(tmp_path, monkeypatch):
-    from urllib.parse import parse_qs, urlparse
-
-    import src.backend.api as api_mod
-
-    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "google_auth.db")
-    monkeypatch.setattr(api_mod, "_user_db", None)
-    monkeypatch.setattr(config, "google_client_id", "")
-    monkeypatch.setattr(config, "google_client_secret", "")
-
-    client = TestClient(app)
+def test_privacy_policy_and_google_oauth_flow(rust_backend, oauth):
+    client, _db = rust_backend("google_off.db")
 
     # 1. Privacy policy page is publicly accessible
     priv = client.get("/privacy")
@@ -1555,10 +1558,14 @@ def test_privacy_policy_and_google_oauth_flow(tmp_path, monkeypatch):
     assert client.get("/auth/me").json()["google_login_enabled"] is False
     assert client.get("/auth/google/login", follow_redirects=False).status_code == 503
 
-    # 3. Configure Google OAuth + mock token exchange and id_token verification
-    monkeypatch.setattr(config, "google_client_id", "test-client-id.apps.googleusercontent.com")
-    monkeypatch.setattr(config, "google_client_secret", "test-client-secret-value")
-    monkeypatch.setattr(config, "google_redirect_uri", "http://testserver/auth/google/callback")
+    # 3. Configure Google OAuth against the local stand-in (real RS256 ID tokens)
+    client, _db = rust_backend(
+        "google_auth.db",
+        google_client_id=GOOGLE_CLIENT_ID,
+        google_client_secret="test-client-secret-value",
+        google_redirect_uri="http://testserver/auth/google/callback",
+        **oauth.config,
+    )
     assert client.get("/auth/me").json()["google_login_enabled"] is True
 
     login_res = client.get("/auth/google/login", follow_redirects=False)
@@ -1566,7 +1573,7 @@ def test_privacy_policy_and_google_oauth_flow(tmp_path, monkeypatch):
     loc = urlparse(login_res.headers["location"])
     assert loc.netloc == "accounts.google.com"
     qs = parse_qs(loc.query)
-    assert qs["client_id"] == ["test-client-id.apps.googleusercontent.com"]
+    assert qs["client_id"] == [GOOGLE_CLIENT_ID]
     assert qs["code_challenge_method"] == ["S256"]
     oauth_state = qs["state"][0]
     assert len(oauth_state) >= 16
@@ -1579,33 +1586,12 @@ def test_privacy_policy_and_google_oauth_flow(tmp_path, monkeypatch):
     assert bad_cb.status_code == 302
     assert "auth_error=invalid_state" in bad_cb.headers["location"]
 
-    class _FakeTokenResp:
-        status_code = 200
-
-        def json(self):
-            return {"id_token": "fake.jwt.token"}
-
-    captured_token_post: dict = {}
-
-    def _fake_httpx_post(url, data=None, timeout=None):
-        captured_token_post["url"] = url
-        captured_token_post["data"] = data
-        return _FakeTokenResp()
-
-    monkeypatch.setattr(api_mod.httpx, "post", _fake_httpx_post)
-    monkeypatch.setattr(
-        api_mod.google_id_token,
-        "verify_oauth2_token",
-        lambda token, req, aud, clock_skew_in_seconds=0: {
-            "iss": "https://accounts.google.com",
-            "aud": aud,
-            "sub": "google-sub-12345",
-            "email": "Coach.Alpha@gmail.com",
-            "email_verified": True,
-            "name": "Coach Alpha",
-            "_skew": clock_skew_in_seconds,
-        },
-    )
+    oauth.google_claims = {
+        "sub": "google-sub-12345",
+        "email": "Coach.Alpha@gmail.com",
+        "email_verified": True,
+        "name": "Coach Alpha",
+    }
 
     # Re-issue login to refresh state cookie after invalid_state cleared it
     login_res2 = client.get("/auth/google/login", follow_redirects=False)
@@ -1617,8 +1603,8 @@ def test_privacy_policy_and_google_oauth_flow(tmp_path, monkeypatch):
     )
     assert cb_res.status_code == 302
     assert cb_res.headers["location"] == "/"
-    assert captured_token_post["data"]["code"] == "auth-code-xyz"
-    assert len(captured_token_post["data"]["code_verifier"]) > 20
+    assert oauth.token_posts[-1]["code"] == "auth-code-xyz"
+    assert len(oauth.token_posts[-1]["code_verifier"]) > 20
 
     me = client.get("/auth/me").json()
     assert me["authenticated"] is True
@@ -1651,18 +1637,8 @@ def test_privacy_policy_and_google_oauth_flow(tmp_path, monkeypatch):
     }
 
     # Unverified email must be rejected
-    monkeypatch.setattr(
-        api_mod.google_id_token,
-        "verify_oauth2_token",
-        lambda token, req, aud, clock_skew_in_seconds=0: {
-            "iss": "https://accounts.google.com",
-            "aud": aud,
-            "sub": "google-sub-999",
-            "email": "unverified@gmail.com",
-            "email_verified": False,
-        },
-    )
-    unauth_client = TestClient(app)
+    oauth.google_claims = {"sub": "google-sub-999", "email": "unverified@gmail.com", "email_verified": False}
+    unauth_client = rust_backend.client()
     r3 = unauth_client.get("/auth/google/login", follow_redirects=False)
     s3 = parse_qs(urlparse(r3.headers["location"]).query)["state"][0]
     cb_unverified = unauth_client.get(f"/auth/google/callback?code=c&state={s3}", follow_redirects=False)
@@ -1671,30 +1647,24 @@ def test_privacy_policy_and_google_oauth_flow(tmp_path, monkeypatch):
     assert unauth_client.get("/auth/me").json()["authenticated"] is False
 
 
-def test_discord_oauth_flow(tmp_path, monkeypatch):
-    from urllib.parse import parse_qs, urlparse
-
-    import src.backend.api as api_mod
-
-    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "discord_auth.db")
-    monkeypatch.setattr(api_mod, "_user_db", None)
-    monkeypatch.setattr(config, "discord_client_id", "")
-    monkeypatch.setattr(config, "discord_client_secret", "")
-
-    client = TestClient(app)
+def test_discord_oauth_flow(rust_backend, oauth):
+    client, _db = rust_backend("discord_off.db")
 
     # 1. Unconfigured Discord reports disabled and returns 503 on login
     assert client.get("/auth/me").json()["discord_login_enabled"] is False
     assert client.get("/auth/discord/login", follow_redirects=False).status_code == 503
 
-    # 2. Seed an existing Google user to verify verified vs unverified email linking rules
-    db = api_mod.get_user_db()
+    # 2. Configure Discord OAuth against the stand-in, with an existing Google user to check email linking
+    client, db = rust_backend(
+        "discord_auth.db",
+        discord_client_id="123456789012345678",
+        discord_client_secret="discord-test-secret-xyz",
+        discord_redirect_uri="http://testserver/auth/discord/callback",
+        **oauth.config,
+    )
     google_user = db.upsert_google_user("google-sub-seed", "shared.player@gmail.com", "Shared Player")
 
-    # 3. Configure Discord OAuth and verify authorize redirect + PKCE
-    monkeypatch.setattr(config, "discord_client_id", "123456789012345678")
-    monkeypatch.setattr(config, "discord_client_secret", "discord-test-secret-xyz")
-    monkeypatch.setattr(config, "discord_redirect_uri", "http://testserver/auth/discord/callback")
+    # 3. Verify authorize redirect + PKCE
     assert client.get("/auth/me").json()["discord_login_enabled"] is True
 
     login_res = client.get("/auth/discord/login", follow_redirects=False)
@@ -1712,34 +1682,14 @@ def test_discord_oauth_flow(tmp_path, monkeypatch):
     assert bad_cb.status_code == 302
     assert "auth_error=discord_invalid_state" in bad_cb.headers["location"]
 
-    class _FakeResp:
-        def __init__(self, status_code: int, payload: dict):
-            self.status_code = status_code
-            self._payload = payload
-
-        def json(self):
-            return self._payload
-
     # Unverified email on Discord must NOT hijack existing Google account
-    monkeypatch.setattr(
-        api_mod.httpx,
-        "post",
-        lambda url, data=None, headers=None, timeout=None: _FakeResp(200, {"access_token": "disc-tok-1"}),
-    )
-    monkeypatch.setattr(
-        api_mod.httpx,
-        "get",
-        lambda url, headers=None, timeout=None: _FakeResp(
-            200,
-            {
-                "id": "discord-uid-unverified",
-                "username": "RoV.ScrimLead",
-                "global_name": "Scrim Lead",
-                "email": "shared.player@gmail.com",
-                "verified": False,
-            },
-        ),
-    )
+    oauth.discord_profile = {
+        "id": "discord-uid-unverified",
+        "username": "RoV.ScrimLead",
+        "global_name": "Scrim Lead",
+        "email": "shared.player@gmail.com",
+        "verified": False,
+    }
 
     login_res2 = client.get("/auth/discord/login", follow_redirects=False)
     state_2 = parse_qs(urlparse(login_res2.headers["location"]).query)["state"][0]
@@ -1756,21 +1706,14 @@ def test_discord_oauth_flow(tmp_path, monkeypatch):
     assert me["user"]["auth_provider"] == "discord"
 
     # Verified matching email on Discord links cleanly to existing Google user
-    client2 = TestClient(app)
-    monkeypatch.setattr(
-        api_mod.httpx,
-        "get",
-        lambda url, headers=None, timeout=None: _FakeResp(
-            200,
-            {
-                "id": "discord-uid-verified",
-                "username": "shared_disc",
-                "global_name": "Shared Player",
-                "email": "shared.player@gmail.com",
-                "verified": True,
-            },
-        ),
-    )
+    client2 = rust_backend.client()
+    oauth.discord_profile = {
+        "id": "discord-uid-verified",
+        "username": "shared_disc",
+        "global_name": "Shared Player",
+        "email": "shared.player@gmail.com",
+        "verified": True,
+    }
     login_res3 = client2.get("/auth/discord/login", follow_redirects=False)
     state_3 = parse_qs(urlparse(login_res3.headers["location"]).query)["state"][0]
     cb_linked = client2.get(f"/auth/discord/callback?code=disc-code-2&state={state_3}", follow_redirects=False)
