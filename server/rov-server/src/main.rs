@@ -34,7 +34,10 @@ async fn main() {
         return;
     }
     let base = std::env::var("ROV_BASE_DIR").map(PathBuf::from).unwrap_or_else(|_| std::env::current_dir().unwrap());
-    load_dotenv(&base);
+    // Tests start the server with ROV_DOTENV_DISABLED so the developer's .env secrets never apply.
+    if std::env::var_os("ROV_DOTENV_DISABLED").is_none() {
+        load_dotenv(&base);
+    }
     let config = Config::from_env(&base);
     let db = rov_db::UserDatabase::new(&config.app_db_path);
     let state = match AppState::load(config, db) {

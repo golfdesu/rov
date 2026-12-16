@@ -409,6 +409,7 @@ ROV/
 │   ├── rust_parity/dump_seo.py      # Writes tests/fixtures/rust_parity/seo.json (SEO facts, pages, payloads)
 │   ├── rust_parity/dump_sample_analytics.py # Writes tests/fixtures/rust_parity/sample_analytics_cases.json (hashes; --full for debug)
 │   ├── rust_parity/dump_db_scenarios.py # Writes tests/fixtures/rust_parity/db_scenarios.json (UserDatabase steps + table dumps)
+│   ├── rust_parity/dump_db_signatures.py # Writes db_signatures.json (UserDatabase positional parameter names for RustDb)
 │   ├── rust_parity/dump_openapi.py  # Writes tests/fixtures/rust_parity/openapi.json (FastAPI app.openapi())
 │   ├── rust_parity/oauth_stand_in.py # Google/Discord stand-in for dump_http_scenarios.py (records token and profile calls)
 │   ├── rust_parity/stripe_stand_in.py # Stripe stand-in for dump_http_scenarios.py (records the Python client's Checkout calls)
@@ -462,6 +463,8 @@ ROV/
     ├── test_combat_rework_mechanics.py # Build presets, wall traversal, Yan Ult recast, Skud S2 movement
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
     ├── test_predictor_golden.py     # Pins predict() output on 36 replayed pro-game states (fixtures/predict_golden.json)
+    ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides
+    ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
     ├── golden_scenarios.py          # The 4 pro games x 9 steps replayed by the golden test and regression-guard
     ├── test_scrim_parity.py         # Python sample_analytics vs the TS snapshot (fixtures/scrim_parity_*.json); full lists kept
     ├── test_deploy_prod.py          # scripts/deploy_prod.py: path filter, dry run, sparse check, SSH key, backup
@@ -469,7 +472,7 @@ ROV/
     ├── test_hard_constraints.py     # AGENTS.md hard constraints: locked capacity, augment_factor <= 2, CLI --mode flag
     ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
     ├── test_seo_pages.py            # /tier and /counter pages: tags, aliases, 404, sitemap, counts vs match file, escaping
-    ├── test_tier_lists_sync.py      # Subscriber-gated GET/PUT /tier-lists cross-device sync, 403/409/422 guards
+    ├── test_tier_lists_sync.py      # Subscriber-gated GET/PUT /tier-lists cross-device sync, 403/409/422 guards (Rust server)
     ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit)
     ├── test_docs_drift.py           # Living docs match the repo (docs-sync: paths, links, counts, skill registry)
     ├── test_helper_scripts.py       # outline, gen_changelog, gen_i18n and sync_skills

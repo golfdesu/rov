@@ -1,10 +1,8 @@
 """Cross-device Tier Lists sync endpoint tests (subscriber-gated)."""
 
 import pytest
-from fastapi.testclient import TestClient
 
-from src.backend import api
-from src.backend.db import SESSION_COOKIE_NAME
+SESSION_COOKIE_NAME = "rov_session"
 
 ORIGIN = {"Origin": "http://localhost:3000"}
 
@@ -32,14 +30,13 @@ def _sample_payload(updated_at: int = 1000, title: str = "Jungle Meta", base_upd
 
 
 @pytest.fixture
-def tier_sync_env(tmp_path, monkeypatch):
-    monkeypatch.setattr(api.config, "env", "development")
-    monkeypatch.setattr(api.config, "stripe_secret_key", "sk_test_tier_sync")
-    monkeypatch.setattr(api.config, "stripe_webhook_secret", "whsec_tier_sync")
-    monkeypatch.setattr(api.config.paths, "app_db_path", tmp_path / "tier_sync.db")
-    db = api.get_user_db()
-    with TestClient(api.app, base_url="http://localhost:8000") as client:
-        yield client, db
+def tier_sync_env(rust_backend):
+    return rust_backend(
+        "tier_sync.db",
+        env="development",
+        stripe_secret_key="sk_test_tier_sync",
+        stripe_webhook_secret="whsec_tier_sync",
+    )
 
 
 def test_tier_lists_sync_requires_auth_and_active_subscription(tier_sync_env):

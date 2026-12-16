@@ -104,12 +104,12 @@ impl Config {
             ),
             free_promo_until: env_or("ROV_FREE_PROMO_UNTIL", "2026-12-07T00:00:00+07:00"),
             gemini_api_key: env("ROV_GEMINI_API_KEY"),
-            gemini_base_url: "https://generativelanguage.googleapis.com".into(),
+            gemini_base_url: env_or("ROV_GEMINI_BASE_URL", "https://generativelanguage.googleapis.com"),
             fixed_predict_elapsed_ms: None,
-            stripe_api_base: "https://api.stripe.com".into(),
-            google_token_url: "https://oauth2.googleapis.com/token".into(),
-            google_certs_url: "https://www.googleapis.com/oauth2/v3/certs".into(),
-            discord_api_base: "https://discord.com/api".into(),
+            stripe_api_base: env_or("ROV_STRIPE_API_BASE", "https://api.stripe.com"),
+            google_token_url: env_or("ROV_GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token"),
+            google_certs_url: env_or("ROV_GOOGLE_CERTS_URL", "https://www.googleapis.com/oauth2/v3/certs"),
+            discord_api_base: env_or("ROV_DISCORD_API_BASE", "https://discord.com/api"),
             gemini_model: if gemini_model.is_empty() { "gemini-3.5-flash-lite".into() } else { gemini_model },
             coach_brief_global_daily_cap: env_or("ROV_COACH_BRIEF_GLOBAL_DAILY_CAP", "500")
                 .parse::<i64>()

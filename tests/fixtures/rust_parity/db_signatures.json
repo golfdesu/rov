@@ -1,0 +1,332 @@
+{
+ "assign_team_series_tournaments": [
+  "user_id",
+  "game_ids",
+  "tournament"
+ ],
+ "attach_billing_session": [
+  "order_id",
+  "session_id"
+ ],
+ "authenticate_user": [
+  "username",
+  "password"
+ ],
+ "billing_summary": [
+  "user_id"
+ ],
+ "claim_free_pro_promo": [
+  "user_id",
+  "expires_at"
+ ],
+ "clear_user_combat_builds": [
+  "user_id"
+ ],
+ "clear_user_draft_state": [
+  "user_id",
+  "origin"
+ ],
+ "clear_user_practice_history": [
+  "user_id"
+ ],
+ "client_used_by_admin": [
+  "client_id",
+  "admin_usernames"
+ ],
+ "close": [],
+ "close_uncreated_billing_order": [
+  "order_id"
+ ],
+ "consume_practice_weekly_quota": [
+  "user_id"
+ ],
+ "create_inbox_message": [],
+ "create_session": [
+  "user_id",
+  "ttl_seconds"
+ ],
+ "delete_hero_pool": [
+  "user_id",
+  "pool_id"
+ ],
+ "delete_inbox_message": [
+  "message_id"
+ ],
+ "delete_session": [
+  "token"
+ ],
+ "delete_team_game": [
+  "user_id",
+  "game_id",
+  "origin"
+ ],
+ "edit_team_history_series": [
+  "user_id",
+  "game_id",
+  "edit"
+ ],
+ "ensure_schema": [],
+ "find_billing_account": [
+  "username"
+ ],
+ "finish_coach_brief": [
+  "cache_key",
+  "reserved_at",
+  "brief_json"
+ ],
+ "get_admin_feedback": [
+  "limit",
+  "admin_usernames"
+ ],
+ "get_admin_growth_report": [
+  "admin_usernames",
+  "days"
+ ],
+ "get_admin_inbox_messages": [
+  "limit"
+ ],
+ "get_admin_statistical_analytics": [
+  "admin_usernames"
+ ],
+ "get_admin_stats": [
+  "admin_usernames",
+  "test_usernames"
+ ],
+ "get_admin_users_report": [],
+ "get_auth_user_context": [
+  "user_id",
+  "promo_until",
+  "billing_enabled"
+ ],
+ "get_billing_order": [
+  "user_id",
+  "order_id"
+ ],
+ "get_billing_snapshot": [
+  "user_id",
+  "promo_until"
+ ],
+ "get_coach_brief_quota": [
+  "user_id",
+  "daily_limit",
+  "now"
+ ],
+ "get_history_events": [
+  "username"
+ ],
+ "get_inbox_messages": [
+  "user_id",
+  "limit"
+ ],
+ "get_pricing_survey_choice": [
+  "user_id"
+ ],
+ "get_user_by_token": [
+  "token"
+ ],
+ "get_user_combat_builds": [
+  "user_id"
+ ],
+ "get_user_draft_state": [
+  "user_id"
+ ],
+ "get_user_practice_history": [
+  "user_id"
+ ],
+ "get_user_ranked_pool": [
+  "user_id"
+ ],
+ "get_user_tier_lists": [
+  "user_id"
+ ],
+ "grant_pass": [
+  "user_id",
+  "tier",
+  "days"
+ ],
+ "invite_team_member": [
+  "owner_id",
+  "username"
+ ],
+ "leave_team": [
+  "user_id",
+  "owner_id"
+ ],
+ "list_billing_orders": [],
+ "list_deleted_games": [
+  "username"
+ ],
+ "list_hero_pools": [
+  "user_id"
+ ],
+ "list_trash": [
+  "user_id",
+  "scope"
+ ],
+ "manage_team_member": [
+  "owner_id",
+  "member_id"
+ ],
+ "mark_inbox_read": [
+  "user_id",
+  "message_ids"
+ ],
+ "practice_history_limit": [
+  "user_id"
+ ],
+ "record_daily_visit": [],
+ "record_page_visit": [],
+ "record_predict_telemetry": [],
+ "record_pricing_survey": [
+  "user_id",
+  "client_id",
+  "choice"
+ ],
+ "record_rejected_save": [
+  "user_id",
+  "cause",
+  "stored",
+  "sent",
+  "origin"
+ ],
+ "record_site_events": [
+  "events"
+ ],
+ "record_user_feedback": [
+  "user_id",
+  "client_id",
+  "message",
+  "page_context"
+ ],
+ "record_user_usage": [
+  "user_id"
+ ],
+ "refund_coach_brief": [
+  "user_id",
+  "day_utc"
+ ],
+ "register_user": [
+  "username",
+  "password",
+  "display_name"
+ ],
+ "rename_team_history_item": [
+  "user_id",
+  "game_id",
+  "target",
+  "name"
+ ],
+ "reserve_billing_order": [
+  "user_id",
+  "tier",
+  "days",
+  "amount",
+  "origin"
+ ],
+ "reserve_coach_brief": [
+  "user_id",
+  "cache_key",
+  "daily_limit",
+  "global_limit",
+  "now"
+ ],
+ "respond_to_team_invite": [
+  "user_id",
+  "owner_id",
+  "accept"
+ ],
+ "restore_deleted_games": [
+  "username",
+  "row_ids"
+ ],
+ "restore_from_trash": [
+  "user_id",
+  "scope",
+  "row_ids"
+ ],
+ "revoke_pass": [
+  "user_id"
+ ],
+ "save_team_game": [
+  "user_id",
+  "owner_id",
+  "tier",
+  "game_id",
+  "game"
+ ],
+ "save_team_games": [
+  "user_id",
+  "owner_id",
+  "tier",
+  "game_ids",
+  "games"
+ ],
+ "save_user_combat_builds": [
+  "user_id",
+  "payload",
+  "updated_at"
+ ],
+ "save_user_draft_state": [
+  "user_id",
+  "payload",
+  "updated_at"
+ ],
+ "save_user_practice_history": [
+  "user_id",
+  "payload",
+  "updated_at"
+ ],
+ "save_user_ranked_pool": [
+  "user_id",
+  "position",
+  "mode",
+  "lanes",
+  "base_updated_at"
+ ],
+ "save_user_tier_lists": [
+  "user_id",
+  "payload",
+  "updated_at"
+ ],
+ "settle_billing_order": [
+  "order_id",
+  "session_id",
+  "amount",
+  "payment_id"
+ ],
+ "team_history": [
+  "user_id"
+ ],
+ "team_overview": [
+  "user_id"
+ ],
+ "update_display_name": [
+  "user",
+  "display_name"
+ ],
+ "upsert_google_user": [
+  "google_sub",
+  "email",
+  "display_name"
+ ],
+ "upsert_hero_pool": [
+  "user_id",
+  "scope",
+  "team_name",
+  "lanes",
+  "create_only",
+  "pool_id",
+  "base_updated_at"
+ ],
+ "upsert_oauth_user": [
+  "provider",
+  "provider_user_id",
+  "email",
+  "preferred_username",
+  "display_name",
+  "email_verified"
+ ],
+ "user_pass_status": [
+  "user_id"
+ ]
+}
