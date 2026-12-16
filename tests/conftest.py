@@ -21,9 +21,9 @@ def rust_backend(tmp_path):
         started.append((server, db, client))
         return client, db
 
-    def new_client(host: str = "localhost:8000"):
-        """Another client (its own cookies) for the server started last."""
-        client = started[-1][0].client(host=host)
+    def new_client(host: str = "localhost:8000", **kwargs):
+        """Another client (its own cookies) for the server started last; kwargs go to httpx.Client."""
+        client = started[-1][0].client(host=host, **kwargs)
         extra.append(client)
         return client
 

@@ -334,6 +334,7 @@ ROV/
 │   │   ├── tests/common/mod.rs      # Shared JSON diff (one 0.01 rounding step allowed) and repo path
 │   │   ├── tests/facts_parity.rs    # Skill mechanics and hero facts parity
 │   │   ├── tests/game_plan_parity.rs # Game plan (260 drafts) and saved-game lanes (80) parity
+│   │   ├── tests/game_plan_rules.rs # Early macro scoring and the macro knowledge file
 │   │   ├── tests/predict_parity.rs  # Full /predict parity on 276 golden-board variants
 │   │   ├── tests/ranked_parity.rs   # Ranked Assistant parity on 240 random boards
 │   │   └── tests/ranked_rules.rs    # Ranked Assistant rules: safe picks, lane marginals, pools, insight floors, rework cut-offs
@@ -395,6 +396,7 @@ ROV/
 │   │   ├── src/routes/billing_team.rs # /billing/team/*, team history and /billing/hero-pools
 │   │   ├── src/routes/admin.rs      # /telemetry/*, /survey/pricing, /feedback, /admin/* (owner only), Cloudflare stats
 │   │   ├── src/routes/coach.rs      # /draft/coach-brief: fact bundle and cache key, quota admission, Gemini call, trimming
+│   │   ├── tests/coach.rs           # Coach brief route: access, provider request, cache, cooldown, caps, timeout, midnight refund
 │   │   ├── tests/openapi.rs         # The spec equals FastAPI's recorded openapi.json (so gen:api is unchanged)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
 │   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `restore-games list|restore`, `subscription` (support tool for passes and orders, subscription.rs)
@@ -461,7 +463,7 @@ ROV/
     ├── test_billing.py              # Passes, Duo/Business groups, shared history, quotas
     ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug
     ├── test_perf_optimizations.py   # /predict repeats, /heroes ETag, SQLite indexes and query plans, SPA routes (Rust server)
-    ├── test_inbox_game_plan.py      # Inbox, Game Plan & Coach Brief
+    ├── test_inbox_game_plan.py      # Inbox, pass reminders, Game Plan and coach quotas (Rust server)
     ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log (Rust server)
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked request checks and pool sync (Rust server) & telemetry
     ├── test_combat_calculator.py    # Mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel

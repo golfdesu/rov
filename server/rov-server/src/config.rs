@@ -35,6 +35,8 @@ pub struct Config {
     pub gemini_api_key: String,
     /// Gemini API origin; tests point it at a local stand-in (not an environment variable).
     pub gemini_base_url: String,
+    /// How long a coach brief may wait for the provider (12 s; tests shorten it).
+    pub coach_provider_timeout: std::time::Duration,
     /// Stripe API address (tests point it at a local stand-in; not an environment variable).
     pub stripe_api_base: String,
     /// OAuth provider endpoints (tests point them at a local stand-in; not environment variables).
@@ -105,6 +107,7 @@ impl Config {
             free_promo_until: env_or("ROV_FREE_PROMO_UNTIL", "2026-12-07T00:00:00+07:00"),
             gemini_api_key: env("ROV_GEMINI_API_KEY"),
             gemini_base_url: env_or("ROV_GEMINI_BASE_URL", "https://generativelanguage.googleapis.com"),
+            coach_provider_timeout: std::time::Duration::from_secs(12),
             fixed_predict_elapsed_ms: None,
             stripe_api_base: env_or("ROV_STRIPE_API_BASE", "https://api.stripe.com"),
             google_token_url: env_or("ROV_GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token"),

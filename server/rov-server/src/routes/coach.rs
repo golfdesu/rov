@@ -1,7 +1,6 @@
 //! `/draft/coach-brief` (`routes/predict.py`), its fact bundle and the Gemini provider (`game_plan.py`).
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use axum::body::Bytes;
 use axum::extract::State;
@@ -23,7 +22,6 @@ use crate::state::{AppState, blocking};
 use crate::validate::read_body;
 
 const COACH_PROMPT_VERSION: i64 = 4;
-const COACH_PROVIDER_TIMEOUT: Duration = Duration::from_secs(12);
 const HEADLINE_MAX: usize = 160;
 const FIELD_MAX: usize = 500;
 const BRIEF_FIELDS: [&str; 6] =
@@ -161,7 +159,7 @@ async fn generate_coach_brief(st: &AppState, facts: &Value, lang: &str) -> Resul
     let url = format!("{}/v1beta/models/{model}:generateContent", cfg.gemini_base_url.trim_end_matches('/'));
     let call = async {
         let client = reqwest::Client::builder()
-            .timeout(COACH_PROVIDER_TIMEOUT)
+            .timeout(cfg.coach_provider_timeout)
             .redirect(reqwest::redirect::Policy::none())
             .build()
             .map_err(|_| "provider_unavailable")?;
@@ -194,7 +192,7 @@ async fn generate_coach_brief(st: &AppState, facts: &Value, lang: &str) -> Resul
         }
         parse_brief(&content).ok_or("provider_unavailable")
     };
-    tokio::time::timeout(COACH_PROVIDER_TIMEOUT, call).await.unwrap_or(Err("provider_timeout"))
+    tokio::time::timeout(cfg.coach_provider_timeout, call).await.unwrap_or(Err("provider_timeout"))
 }
 
 fn truthy(v: &Value) -> bool {
