@@ -4,6 +4,7 @@ pub mod build;
 pub mod data;
 pub mod duel;
 pub mod engine;
+pub mod presets;
 pub mod runes;
 pub mod side;
 pub mod sim;

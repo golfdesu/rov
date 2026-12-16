@@ -279,6 +279,7 @@ ROV/
 │   │   ├── src/combat/data.rs       # Combat constants, tables, mitigation, pierce parsing, kite parameters
 │   │   ├── src/combat/build.rs      # Build input and build_stats result types
 │   │   ├── src/combat/engine.rs     # CombatEngine: data loading, catalog, validation, build_stats
+│   │   ├── src/combat/presets.rs    # Build presets: lane selection, composed runes + items, stage-budget items (offline tools)
 │   │   ├── src/combat/skill_damage.rs # Skill rows, basic attack, procs, burst
 │   │   ├── src/combat/side.rs       # Duel side state, live damage, heals, shields, attack timing
 │   │   ├── src/combat/sim_damage.rs # Damage dealt/taken, reactive items, effect heals and shields
@@ -325,6 +326,7 @@ ROV/
 │   │   ├── tests/lanes.rs           # Pick lane assignment and saved-game lanes (from test_predictor_golden.py)
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
 │   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)
+│   │   ├── tests/combat_rules.rs    # Combat rules: presets, stage budgets, walls, Yan recast ranks, Skud S2
 │   │   ├── tests/catalog_parity.rs  # Hero catalog and tier thresholds parity
 │   │   ├── tests/seo_parity.rs      # SEO facts, HTML pages and payloads parity (130 heroes)
 │   │   ├── tests/seo_rules.rs       # SEO page rules on hand-made games: thresholds, ranking, rework cut-offs, escaping
@@ -464,7 +466,7 @@ ROV/
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked request checks and pool sync (Rust server) & telemetry
     ├── test_combat_calculator.py    # Mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel
     ├── test_combat_december_patch.py # December patch skill scaling and hero effects in the duel sim
-    ├── test_combat_rework_mechanics.py # Build presets, wall traversal, Yan Ult recast, Skud S2 movement
+    ├── test_combat_rework_mechanics.py # /combat/duel with a wall scenario on the Rust server
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
     ├── test_predictor_golden.py     # Pins predict() output on 36 replayed pro-game states (fixtures/predict_golden.json) (Rust server)
     ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides

@@ -1,0 +1,359 @@
+//! Combat rules on hand-made fixtures (moved from tests/test_combat_rework_mechanics.py): build presets and
+//! stage budgets, wall traversal, Yan Ultimate recast ranks, and Skud S2 speed, refunds and misses.
+//! combat_parity.rs checks whole duels against the Python engine.
+
+use std::sync::LazyLock;
+
+use rov_core::combat::duel::sim_skills_for;
+use rov_core::combat::presets::{
+    STAGE_GOLD_BUDGETS, derive_stage_items, load_hero_meta_builds, preset_to_build, select_hero_preset,
+};
+use rov_core::combat::side::{Side, SimMeta, calc_live_damage, current_ba_raw, init_sim_side, live_move_speed};
+use rov_core::combat::sim_effects::{
+    apply_hero_skill_effect, apply_yan_enhanced_attack, resolve_skud_s2_basic_attack, try_cast_yan_recast,
+};
+use rov_core::combat::terrain::{
+    WallSegment, coerce_scenario, resolve_skill_wall_interaction, step_toward_target_with_detour,
+};
+use rov_core::combat::{Build, CombatEngine};
+use serde_json::{Map, Value, json};
+
+fn repo() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+static ENG: LazyLock<CombatEngine> = LazyLock::new(|| CombatEngine::load(&repo()).unwrap());
+
+fn strs(v: &[&str]) -> Vec<String> {
+    v.iter().map(|s| s.to_string()).collect()
+}
+
+fn close(a: f64, b: f64) -> bool {
+    (a - b).abs() <= 1e-6 * b.abs().max(1e-12)
+}
+
+fn budget(stage: &str) -> i64 {
+    STAGE_GOLD_BUDGETS.iter().find(|(s, _)| *s == stage).unwrap().1
+}
+
+/// One hero against a bare Toro, with the given combo slots in the simulator.
+fn sides(hero: &str, level: i64, items: &[&str], combo: &[&str]) -> (Side, Side) {
+    let mut own = Build::new(hero, level);
+    own.items = strs(items);
+    let mut enemy = Build::new("Toro", level);
+    let own_st = ENG.build_stats(&mut own).unwrap();
+    let en_st = ENG.build_stats(&mut enemy).unwrap();
+    let rows = ENG.skill_damage(&own_st, &en_st, &own, 1.0);
+    let mut combo_build = own.clone();
+    combo_build.active_combo_slots = Some(strs(combo));
+    let meta = |hero: &str, items: &[String]| SimMeta {
+        hero: hero.into(),
+        level,
+        items: items.to_vec(),
+        enable_actives: true,
+        ..Default::default()
+    };
+    let own_side = init_sim_side(
+        &ENG,
+        &own_st,
+        &sim_skills_for(&rows, &combo_build),
+        &CombatEngine::basic_attack(&own_st, &en_st),
+        &[],
+        (0.0, 1.0),
+        &meta(hero, &own.items),
+    );
+    let en_side = init_sim_side(
+        &ENG,
+        &en_st,
+        &[],
+        &CombatEngine::basic_attack(&en_st, &own_st),
+        &[],
+        (0.0, 1.0),
+        &meta("Toro", &[]),
+    );
+    (own_side, en_side)
+}
+
+fn slot(side: &Side, name: &str) -> usize {
+    side.skills.iter().position(|s| s.row.slot == name).unwrap()
+}
+
+fn duel(a: Build, b: Build, scenario: Option<Value>) -> Value {
+    let (mut a, mut b) = (a, b);
+    ENG.duel(&mut a, &mut b, false, scenario.as_ref()).unwrap()["simulation"].clone()
+}
+
+#[test]
+fn preset_selection_complete_vs_composed() {
+    let catalog = json!({"schema_version": 1, "heroes": {"Airi": {"sets": [
+        {
+            "id": "set_jgl", "name": "Jungle Full", "lane": "Jungle", "is_default": true,
+            "items": ["Flashy Boots", "Fenrir's Tooth", "Omni Arms", "The Diminisher", "Curse of Death", "Blade of Eternity"],
+            "arcana": {"Sword": 10}, "primary_faction": "Lokheim",
+            "primary_enchantments": ["Shadow Blade", "Deadly Claw", "Curse of Death"],
+            "secondary_enchantments": ["Recovery+", "Minion Kill"],
+        },
+        {
+            "id": "aic_ds", "name": "AIC 2026 #1 · DS Lane", "lane": "DS Lane", "is_default": false, "items": [],
+            "arcana": {"Assassinate": 10, "Purity": 10}, "primary_faction": "Lokheim",
+            "primary_enchantments": ["Shadow Blade", "Bone Cutter", "Devil's Awakening"],
+            "secondary_enchantments": ["Recovery+", "Minion Kill"],
+        },
+    ]}}});
+    let dir = std::env::temp_dir().join(format!("rov-presets-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("meta.json");
+    std::fs::write(&path, catalog.to_string()).unwrap();
+    let loaded = load_hero_meta_builds(&path);
+    let _ = std::fs::remove_dir_all(&dir);
+
+    let jgl = select_hero_preset("Airi", "Jungle", &loaded).unwrap();
+    assert_eq!((jgl["build_source"].as_str(), jgl["item_source_id"].as_str()), (Some("complete"), Some("set_jgl")));
+    assert_eq!(jgl["rune_source_id"], "set_jgl");
+
+    // AIC DS Lane runes + the Jungle 6-item build.
+    let ds = select_hero_preset("Airi", "DS_Lane", &loaded).unwrap();
+    assert_eq!(ds["build_source"], "composed");
+    assert_eq!((ds["rune_source_id"].as_str(), ds["item_source_id"].as_str()), (Some("aic_ds"), Some("set_jgl")));
+    assert_eq!(ds["arcana"], json!({"Assassinate": 10, "Purity": 10}));
+    assert_eq!(ds["items"].as_array().unwrap().len(), 6);
+}
+
+#[test]
+fn stage_items_observed_vs_estimated_budget() {
+    let preset: Map<String, Value> = serde_json::from_value(json!({
+        "build_source": "complete",
+        "items": ["War Boots", "Fafnir's Talon", "Blitz Blade", "Claves Sancti", "Muramasa", "Blade of Eternity"],
+    }))
+    .unwrap();
+    let (lv4, src4, cost4) = derive_stage_items(&preset, "lv4", &ENG.items);
+    assert_eq!(src4, "estimated_budget");
+    assert!(cost4 <= budget("lv4") && lv4.contains(&"War Boots".to_string()));
+    let (lv10, src10, cost10) = derive_stage_items(&preset, "lv10", &ENG.items);
+    assert_eq!(src10, "estimated_budget");
+    assert!(cost10 <= budget("lv10") && lv10.contains(&"War Boots".to_string()) && lv10.len() >= 2);
+    let (lv15, src15, _) = derive_stage_items(&preset, "lv15", &ENG.items);
+    assert_eq!((src15.as_str(), lv15), ("full_preset", serde_json::from_value(preset["items"].clone()).unwrap()));
+
+    // An observed list wins over the budget estimate.
+    let mut observed = preset.clone();
+    observed.insert("items_lv4".into(), json!(["Sonic Boots", "Short Sword"]));
+    let (items, src, _) = derive_stage_items(&observed, "lv4", &ENG.items);
+    assert_eq!((src.as_str(), items), ("observed", strs(&["Sonic Boots", "Short Sword"])));
+}
+
+#[test]
+fn real_build_changes_duel_outcome_and_custom_items_keep_runes() {
+    let mut tank = Build::new("Toro", 15);
+    tank.items = strs(&["Sonic Boots", "Shield of the Lost", "Mail of Pain", "Medallion of Troy"]);
+    let bare = duel(Build::new("Airi", 15), tank.clone(), None);
+
+    let mut real = Build::new("Airi", 15);
+    real.items =
+        strs(&["Flashy Boots", "Fenrir's Tooth", "Omni Arms", "The Diminisher", "Curse of Death", "Blade of Eternity"]);
+    real.arcana =
+        [("Sword", 10), ("Spirit", 10), ("Dragon's Claw", 10)].iter().map(|(k, v)| (k.to_string(), *v)).collect();
+    real.primary_faction = Some("Lokheim".into());
+    real.primary_enchantments = strs(&["Shadow Blade", "Deadly Claw", "Curse of Death"]);
+    let with_build = duel(real.clone(), tank, None);
+    let f = |sim: &Value, k: &str| sim["a"][k].as_f64().unwrap();
+    assert!(f(&with_build, "damage_dealt") > f(&bare, "damage_dealt"));
+    assert!(f(&with_build, "remaining_hp_pct") > f(&bare, "remaining_hp_pct"));
+
+    let preset: Map<String, Value> = serde_json::from_value(json!({
+        "build_source": "complete", "items": real.items, "arcana": real.arcana, "primary_faction": "Lokheim",
+        "primary_enchantments": real.primary_enchantments, "lane": "DS_Lane",
+    }))
+    .unwrap();
+    let mut custom = real.items[..5].to_vec();
+    custom.push("Medallion of Troy".into());
+    let (build, provenance) = preset_to_build("Airi", &preset, "lv15", &ENG.items, Some(&custom));
+    assert_eq!(build.items.last().unwrap(), "Medallion of Troy");
+    assert_eq!(build.arcana, real.arcana);
+    assert_eq!(provenance["stage_items_source"], "custom_override");
+}
+
+#[test]
+fn wall_traversal_crossing_blocked_detour_and_baldum_hit_across() {
+    let wall =
+        |x_max: f64, label: &str| json!({"x_min": 3.0, "y_min": -5.0, "x_max": x_max, "y_max": 5.0, "label": label});
+    let scenario = |walls: Value| {
+        coerce_scenario(Some(&json!({
+            "terrain_type": "wall_test", "label": "fixture", "pos_a": [2.0, 0.0], "pos_b": [7.5, 0.0], "walls": walls,
+        })))
+        .unwrap()
+    };
+    let thick = scenario(json!([wall(6.2, "abstract_thick_wall_3.2")]));
+    // A normal dash (limit 2.0) is blocked by a 3.2-unit wall; Yan S2 (thick-wall limit 3.5) crosses it.
+    let blocked = resolve_skill_wall_interaction("Nakroth", "Skill 1", (2.0, 0.0), (7.5, 0.0), &thick, None);
+    assert!(!blocked.crossed_wall && blocked.outcome == "blocked_landing");
+    let crossed = resolve_skill_wall_interaction("Yan", "Skill 2", (2.0, 0.0), (7.5, 0.0), &thick, None);
+    assert!(crossed.crossed_wall && crossed.outcome == "crossed_wall" && crossed.new_pos.0 > 6.2);
+
+    // Yan's Ultimate recast cannot cross a wall thicker than its limit.
+    let too_thick = scenario(json!([wall(8.0, "too_thick_wall_5.0")]));
+    let recast = resolve_skill_wall_interaction("Yan", "Ultimate Recast", (2.0, 0.0), (9.5, 0.0), &too_thick, None);
+    assert!(!recast.crossed_wall && recast.outcome == "blocked_landing");
+
+    // Baldum S1 hits across a thin wall without crossing it.
+    let thin = scenario(json!([wall(4.0, "abstract_thin_wall_1.0")]));
+    let baldum = resolve_skill_wall_interaction("Baldum", "Skill 1", (2.0, 0.0), (4.8, 0.0), &thin, None);
+    assert!(baldum.hit_target && baldum.hit_across_wall && !baldum.crossed_wall);
+    assert_eq!(baldum.outcome, "hit_across_wall_no_crossing");
+    assert!(baldum.new_pos.0 < 3.0);
+
+    // Movement routes around a blocking wall.
+    let walls = [WallSegment::new(3.0, -5.0, 6.2, 5.0, "thick".into())];
+    let (next, detour) = step_toward_target_with_detour((2.0, 0.0), (7.5, 0.0), 4.0, 0.05, &walls, &[]);
+    assert!(detour && next != (2.0, 0.0));
+}
+
+#[test]
+fn open_terrain_default_unchanged() {
+    let mut a = Build::new("Florentino", 15);
+    a.items = strs(&["Broken Spears", "Omni Arms"]);
+    let mut b = Build::new("Omen", 15);
+    b.items = strs(&["Shield of the Lost", "Mail of Pain"]);
+    let default = duel(a.clone(), b.clone(), None);
+    let open = duel(a, b, Some(json!({"terrain_type": "open"})));
+    assert_eq!((&default["winner"], &default["time_to_kill"]), (&open["winner"], &open["time_to_kill"]));
+}
+
+#[test]
+fn yan_rank_rules_speed_decay_extension_and_fixed_8s_recast_cd() {
+    let combo = ["Skill 1", "Skill 2", "Ultimate"];
+    // Rank 1 (Lv.4): +100 MS fading over 1s, 1 energy back, 1 recast, no knock-up, no extension.
+    let (mut yan, mut opp) = sides("Yan", 4, &[], &combo);
+    let ult = slot(&yan, "Ultimate");
+    apply_hero_skill_effect(&ENG, &mut yan, &mut opp, ult, 0.0, true);
+    let base = yan.rs("movement_speed");
+    assert!(close(live_move_speed(&yan, 0.0), base + 100.0));
+    assert!(close(live_move_speed(&yan, 0.5), base + 50.0));
+    assert!(close(live_move_speed(&yan, 1.0), base));
+    yan.yan_enhanced_attack = Some(slot(&yan, "Skill 1"));
+    apply_yan_enhanced_attack(&mut yan, &mut opp, 1.0, "hero");
+    assert_eq!(yan.n("yan_energy"), 1.0);
+    assert!(close(yan.n("yan_empowered_until"), 8.0)); // no extension at Rank 1
+    let ev = try_cast_yan_recast(&mut yan, &mut opp, 1.5, None, None, None).unwrap();
+    assert!(!ev.knocked_up && ev.damage == 0.0);
+    assert!(try_cast_yan_recast(&mut yan, &mut opp, 9.5, None, None, None).is_none()); // once per window
+
+    // Rank 2 (Lv.8, ~40% CDR): +150 MS, +2.5s vs hero / +1.0s vs monster, a fixed 8.0s recast cooldown.
+    let items = ["Flashy Boots", "Spear of Longinus", "Omni Arms", "Frost Cape"];
+    let (mut yan, mut opp) = sides("Yan", 8, &items, &combo);
+    assert!(yan.rs("cooldown_reduction") >= 35.0);
+    let ult = slot(&yan, "Ultimate");
+    apply_hero_skill_effect(&ENG, &mut yan, &mut opp, ult, 0.0, true);
+    assert!(close(live_move_speed(&yan, 0.0), yan.rs("movement_speed") + 150.0));
+    let first = try_cast_yan_recast(&mut yan, &mut opp, 0.5, None, None, None).unwrap();
+    assert!(!first.knocked_up && first.event["grouped"] == false);
+    let s1 = slot(&yan, "Skill 1");
+    yan.yan_enhanced_attack = Some(s1);
+    apply_yan_enhanced_attack(&mut yan, &mut opp, 1.0, "hero");
+    assert!(close(yan.n("yan_empowered_until"), 10.5));
+    yan.yan_enhanced_attack = Some(s1);
+    apply_yan_enhanced_attack(&mut yan, &mut opp, 2.0, "monster");
+    assert!(close(yan.n("yan_empowered_until"), 11.5));
+    assert!(try_cast_yan_recast(&mut yan, &mut opp, 7.5, None, None, None).is_none());
+    assert!(try_cast_yan_recast(&mut yan, &mut opp, 8.5, None, None, None).is_some());
+    assert_eq!(yan.yan_recast_events.len(), 2);
+
+    // Rank 3 (Lv.15): +200 MS, knock-up and grouping on recast, with a synthetic damage fixture.
+    let (mut yan, mut opp) = sides("Yan", 15, &[], &combo);
+    yan.yan_recast_config =
+        serde_json::from_value(json!({"damage": 350.0, "source": "synthetic_test_fixture"})).unwrap();
+    let ult = slot(&yan, "Ultimate");
+    apply_hero_skill_effect(&ENG, &mut yan, &mut opp, ult, 0.0, true);
+    assert!(close(live_move_speed(&yan, 0.0), yan.rs("movement_speed") + 200.0));
+    let ev = try_cast_yan_recast(&mut yan, &mut opp, 0.5, None, None, None).unwrap();
+    assert!(ev.knocked_up && ev.event["grouped"] == true);
+    assert_eq!(ev.event["damage_source"], "synthetic_test_fixture");
+    let expected = calc_live_damage(&yan, &opp, 350.0, "physical", 0.5);
+    assert!(close(yan.breakdown["Crushing Mountain (Recast)"], expected));
+}
+
+#[test]
+fn skud_s2_speed_curve_closing_and_no_crit_empowered_hit() {
+    // Rank 1 (+20%) vs rank 6 (+40%): flat for 0..3s, linear decay 3..5s, none after 5s.
+    let (mut skud, mut opp) = sides("Skud", 2, &[], &["Skill 1", "Skill 2", "Ultimate"]);
+    let s2 = slot(&skud, "Skill 2");
+    apply_hero_skill_effect(&ENG, &mut skud, &mut opp, s2, 0.0, true);
+    let base = skud.rs("movement_speed");
+    for (t, mult) in [(0.0, 1.20), (3.0, 1.20), (4.0, 1.10), (5.0, 1.0)] {
+        assert!(close(live_move_speed(&skud, t), base * mult), "t={t}");
+    }
+    let (mut skud15, mut opp15) =
+        sides("Skud", 15, &["Claves Sancti", "Slikk's Sting"], &["Skill 1", "Skill 2", "Ultimate"]);
+    let s2 = slot(&skud15, "Skill 2");
+    apply_hero_skill_effect(&ENG, &mut skud15, &mut opp15, s2, 0.0, true);
+    assert!(close(live_move_speed(&skud15, 2.0), skud15.rs("movement_speed") * 1.40));
+
+    // A duel with S2 only: the magic damage shows once, as the empowered hit, with the rank-6 60% refund.
+    let mut s2_only = Build::new("Skud", 15);
+    s2_only.items = strs(&["Claves Sancti", "Slikk's Sting", "Slikk's Sting"]);
+    s2_only.active_combo_slots = Some(strs(&["Skill 2"]));
+    let stats = ENG.build_stats(&mut s2_only.clone()).unwrap();
+    assert!(stats.s("critical_chance") >= 60.0);
+    let sim = duel(s2_only, Build::new("Toro", 15), None);
+    let breakdown = sim["a"]["damage_breakdown"].as_object().unwrap();
+    assert!(!breakdown.contains_key("Boiling Blood") && breakdown.contains_key("Boiling Blood (Empowered Hit)"));
+    assert!(sim["a"]["skud_s2_stats"]["hits"].as_i64().unwrap() >= 1);
+    assert!(close(sim["a"]["skud_s2_stats"]["refunds"][0]["refund_pct"].as_f64().unwrap(), 0.60));
+
+    // The empowered basic attack never crits.
+    let crit = current_ba_raw(&skud15, 0.5, true);
+    let no_crit = current_ba_raw(&skud15, 0.5, false);
+    assert!(close(no_crit, skud15.rs("attack_damage")) && no_crit < crit * 0.7);
+
+    // S2 reaches a distant enemy sooner than basic attacks alone.
+    let gap =
+        json!({"terrain_type": "open_gap", "label": "abstract_gap_closing", "pos_a": [0.0, 0.0], "pos_b": [12.0, 0.0]});
+    let with_combo = |slots: &[&str]| {
+        let mut b = Build::new("Skud", 15);
+        b.active_combo_slots = Some(strs(slots));
+        duel(b, Build::new("Toro", 15), Some(gap.clone()))["terrain"]["first_contact_t"]["a"].as_f64().unwrap()
+    };
+    assert!(with_combo(&["Skill 2"]) < with_combo(&[]));
+}
+
+#[test]
+fn skud_s2_expiration_and_miss_do_not_refund_or_deal_damage() {
+    // The enemy starts out of reach (600 units): S2 expires without a hit.
+    let mut skud = Build::new("Skud", 15);
+    skud.active_combo_slots = Some(strs(&["Skill 2"]));
+    let far = json!({"terrain_type": "open_gap", "label": "abstract_out_of_range", "pos_a": [0.0, 0.0], "pos_b": [600.0, 0.0]});
+    let sim = duel(skud, Build::new("Toro", 15), Some(far));
+    let s2 = &sim["a"]["skud_s2_stats"];
+    assert!(s2["expirations"].as_i64().unwrap() >= 1 && s2["hits"] == 0 && s2["refunds"] == json!([]));
+    assert!(!sim["a"]["damage_breakdown"].as_object().unwrap().contains_key("Boiling Blood (Empowered Hit)"));
+
+    // A miss (an invulnerable target): no bonus damage and no cooldown refund.
+    let (mut side, mut target) = sides("Skud", 15, &[], &["Skill 2"]);
+    side.set("skud_s2_empowered_until", 5.0);
+    side.set("skud_s2_bonus_raw", 800.0);
+    side.set("skud_s2_skill_level", 6.0);
+    side.skud_s2_skill_ref = Some(0);
+    side.skills[0].ready = 10.0;
+    resolve_skud_s2_basic_attack(&mut side, &mut target, 1.0, false);
+    assert_eq!(side.n("skud_s2_misses"), 1.0);
+    assert!(close(side.skills[0].ready, 10.0));
+    assert!(!side.breakdown.contains_key("Boiling Blood (Empowered Hit)"));
+}
+
+#[test]
+fn real_meta_builds_catalog_loads_if_present() {
+    let path = repo().join("data/hero_meta_builds.json");
+    if !path.is_file() {
+        return; // optional, gitignored
+    }
+    let catalog = load_hero_meta_builds(&path);
+    assert_eq!(catalog.len(), 130);
+    let mut heroes: Vec<&String> = ENG.hero_meta.keys().collect();
+    heroes.sort();
+    for hero in heroes {
+        let lane = if catalog.contains_key(hero) { "DS_Lane" } else { "Mid" };
+        let preset = select_hero_preset(hero, lane, &catalog).unwrap_or_else(|| panic!("{hero}"));
+        let (mut build, _) = preset_to_build(hero, &preset, "lv15", &ENG.items, None);
+        ENG.validate(&mut build).unwrap();
+    }
+}

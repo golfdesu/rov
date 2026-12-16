@@ -14,7 +14,8 @@ use anyhow::Result;
 use indexmap::IndexMap;
 use serde_json::{Map, Value, json};
 
-fn sim_skills_for(rows: &[SkillRow], build: &Build) -> Vec<SkillRow> {
+/// The skill rows the duel simulator casts: the build's combo slots, without stack passives.
+pub fn sim_skills_for(rows: &[SkillRow], build: &Build) -> Vec<SkillRow> {
     let proc_slot = TABLES.hero_stack_passives.get(&build.hero).and_then(|p| p.get("slot")).and_then(Value::as_str);
     let stateful = TABLES.stateful_passive_heroes.contains(&build.hero);
     rows.iter()
