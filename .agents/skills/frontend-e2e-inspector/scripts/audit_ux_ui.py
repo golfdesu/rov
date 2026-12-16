@@ -16,42 +16,35 @@ from __future__ import annotations
 import json
 import os
 import re
-import socket
 import sys
 import tempfile
-import threading
 import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
-import uvicorn
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tests.rust_backend import RustDb, RustServer
+
+SESSION_COOKIE_NAME = "rov_session"
+# The owner account of the history-log check; the server starts with it as an admin.
+HISTORY_LOG_OWNER = "history_log_owner"
+# The audit server's database through `rov-cli db`; set in main().
+DB: RustDb | None = None
+
+
+def get_user_db() -> RustDb:
+    return DB
+
+
 # The board's reset button, named in Thai or English depending on the UI language.
 RESET_DRAFT_NAME = re.compile(r"^(รีเซ็ตเกมนี้|Reset this game)$")
-
-
-def _free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
-
-
-def _wait_for_health(base_url: str, timeout: float = 20.0) -> None:
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        try:
-            with urllib.request.urlopen(f"{base_url}/health", timeout=2) as resp:
-                if resp.status == 200:
-                    return
-        except Exception:  # noqa: BLE001
-            time.sleep(0.25)
-    raise RuntimeError(f"Timed out waiting for {base_url}/health")
 
 
 def _audit_viewport_metrics(page) -> tuple[bool, list[dict]]:
@@ -270,13 +263,11 @@ def _audit_tournament_assignment(page: Page, draft: dict) -> None:
 
 
 def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
-    from src.backend.api import get_user_db
-    from src.backend.db import SESSION_COOKIE_NAME
 
     db = get_user_db()
     owner = db.register_user("series_card_owner", "audit-password")
     member = db.register_user("series_card_member", "audit-password")
-    with db._connect() as conn:
+    with db.connect() as conn:
         conn.execute(
             "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'team_pro', ?)",
             (owner.id, int(time.time()) + 86400),
@@ -445,13 +436,11 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
 
 
 def _audit_draft_promo(browser: Browser, base_url: str, draft: dict) -> None:
-    from src.backend.api import get_user_db
-    from src.backend.db import SESSION_COOKIE_NAME
 
     db = get_user_db()
     free_user = db.register_user("draft_promo_free", "audit-password")
     paid_user = db.register_user("draft_promo_paid", "audit-password")
-    with db._connect() as conn:
+    with db.connect() as conn:
         conn.execute(
             "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'duo', ?)",
             (paid_user.id, int(time.time()) + 86400),
@@ -1060,10 +1049,9 @@ def _audit_sync_recovery(browser, base_url: str) -> None:
 
     # 4. Events queued just before leaving the page are still sent. Playwright does not report requests made
     # while a page unloads, so count what the server stored. No other check in this file opens /practice first.
-    from src.backend.api import get_user_db
 
     def practice_visits() -> int:
-        with get_user_db()._connect() as conn:
+        with get_user_db().connect() as conn:
             row = conn.execute("SELECT SUM(count) FROM site_events_daily WHERE metric_key = 'tab_practice'").fetchone()
         return row[0] or 0
 
@@ -1146,14 +1134,12 @@ def _audit_pick_lanes(browser, base_url: str) -> None:
 def _audit_lane_sync(browser, base_url: str) -> None:
     """One saved game names the same lanes on every device, for teammates, in analytics and on share images."""
     print("[Lanes] Auditing that a saved game shows the same lanes everywhere...")
-    from src.backend.api import get_user_db
-    from src.backend.db import SESSION_COOKIE_NAME
 
     short = {"DSL": "DS_Lane", "JGL": "Jungle", "MID": "Mid", "ADL": "Dragon_Lane", "SUP": "Roam"}
     db = get_user_db()
     owner = db.register_user("lane_sync_owner", "audit-password")
     member = db.register_user("lane_sync_member", "audit-password")
-    with db._connect() as conn:
+    with db.connect() as conn:
         conn.execute(
             "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'team_pro', ?)",
             (owner.id, int(time.time()) + 86400),
@@ -1283,95 +1269,85 @@ def _audit_lane_sync(browser, base_url: str) -> None:
 def _audit_history_log(browser, base_url: str) -> None:
     """Each delete button is logged under its own cause, and a game lost without one stands out for the owner."""
     print("[History log] Auditing delete buttons, a lost game and the owner's view...")
-    from src.backend.api import get_user_db
-    from src.backend.config import config
-    from src.backend.db import SESSION_COOKIE_NAME
 
     db = get_user_db()
-    user = db.register_user("history_log_owner", "audit-password")
-    previous_admins = config.admin_usernames
-    config.admin_usernames = (user.username,)
-    try:
-        with browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block") as context:
-            context.add_init_script("localStorage.setItem('minidraft_language', 'en');")
-            context.add_cookies([{"name": SESSION_COOKIE_NAME, "value": db.create_session(user.id), "url": base_url}])
-            session_url = f"{base_url}/draft/session"
-            session = context.request.get(session_url).json()
-            games = [
-                {
-                    "id": f"log-{series}-{number}",
-                    "gameNumber": number,
-                    "timestamp": "2026-12-12 13:00:00",
-                    "seriesName": series,
-                    "seriesId": f"{series}-id",
-                    "blueTeamName": "A",
-                    "redTeamName": "B",
-                    "bluePicks": ["Murad"],
-                    "redPicks": ["Violet"],
-                }
-                for series, number in (("ONE", 1), ("ONE", 2), ("TWO", 1), ("TWO", 2), ("SIX", 1), ("SIX", 2))
-            ]
-            session.update(seriesGames=games, updatedAt=int(time.time() * 1000))
-            assert context.request.put(session_url, data=session, headers={"Origin": base_url}).ok
-            page = context.new_page()
-            page.route(f"{base_url}/inbox*", lambda route: route.abort())
-            page.goto(base_url, wait_until="domcontentloaded")
-            page.get_by_role("button", name="Match History", exact=True).first.click()
+    user = db.register_user(HISTORY_LOG_OWNER, "audit-password")
+    with browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block") as context:
+        context.add_init_script("localStorage.setItem('minidraft_language', 'en');")
+        context.add_cookies([{"name": SESSION_COOKIE_NAME, "value": db.create_session(user.id), "url": base_url}])
+        session_url = f"{base_url}/draft/session"
+        session = context.request.get(session_url).json()
+        games = [
+            {
+                "id": f"log-{series}-{number}",
+                "gameNumber": number,
+                "timestamp": "2026-12-12 13:00:00",
+                "seriesName": series,
+                "seriesId": f"{series}-id",
+                "blueTeamName": "A",
+                "redTeamName": "B",
+                "bluePicks": ["Murad"],
+                "redPicks": ["Violet"],
+            }
+            for series, number in (("ONE", 1), ("ONE", 2), ("TWO", 1), ("TWO", 2), ("SIX", 1), ("SIX", 2))
+        ]
+        session.update(seriesGames=games, updatedAt=int(time.time() * 1000))
+        assert context.request.put(session_url, data=session, headers={"Origin": base_url}).ok
+        page = context.new_page()
+        page.route(f"{base_url}/inbox*", lambda route: route.abort())
+        page.goto(base_url, wait_until="domcontentloaded")
+        page.get_by_role("button", name="Match History", exact=True).first.click()
 
-            def press(button, confirm: str) -> None:
-                button.click()
-                with page.expect_response(lambda r: r.url == session_url and r.request.method in ("PUT", "DELETE")):
-                    page.get_by_role("button", name=confirm, exact=True).last.click()
-                page.wait_for_timeout(300)
+        def press(button, confirm: str) -> None:
+            button.click()
+            with page.expect_response(lambda r: r.url == session_url and r.request.method in ("PUT", "DELETE")):
+                page.get_by_role("button", name=confirm, exact=True).last.click()
+            page.wait_for_timeout(300)
 
-            def lose_one_game(route) -> None:
-                body = route.request.post_data_json
-                if route.request.method == "PUT":
-                    route.continue_(post_data=json.dumps({**body, "seriesGames": body["seriesGames"][1:]}))
-                else:
-                    route.continue_()
+        def lose_one_game(route) -> None:
+            body = route.request.post_data_json
+            if route.request.method == "PUT":
+                route.continue_(post_data=json.dumps({**body, "seriesGames": body["seriesGames"][1:]}))
+            else:
+                route.continue_()
 
-            match = page.locator("button[aria-label$='match history']")
-            press(match.first, "Delete This Match")
-            game = page.get_by_title("Delete This Game", exact=True)
-            if not game.count():
-                page.get_by_role("dialog").locator("button[aria-expanded='false']").last.click()
-            press(game.first, "Delete This Game")
-            # A fault that drops a game without any button.
-            page.route(session_url, lose_one_game)
-            lock = page.locator("button[aria-label*='ock game ']").first
-            for _ in range(2):
-                with page.expect_response(lambda r: r.url == session_url and r.request.method == "PUT"):
-                    lock.click()
-                page.unroute(session_url)
-            page.get_by_role("button", name="Manage", exact=True).click()
-            press(page.get_by_role("menuitem", name="Clear All"), "Clear All")
+        match = page.locator("button[aria-label$='match history']")
+        press(match.first, "Delete This Match")
+        game = page.get_by_title("Delete This Game", exact=True)
+        if not game.count():
+            page.get_by_role("dialog").locator("button[aria-expanded='false']").last.click()
+        press(game.first, "Delete This Game")
+        # A fault that drops a game without any button.
+        page.route(session_url, lose_one_game)
+        lock = page.locator("button[aria-label*='ock game ']").first
+        for _ in range(2):
+            with page.expect_response(lambda r: r.url == session_url and r.request.method == "PUT"):
+                lock.click()
+            page.unroute(session_url)
+        page.get_by_role("button", name="Manage", exact=True).click()
+        press(page.get_by_role("menuitem", name="Clear All"), "Clear All")
 
-            report = reversed(db.get_history_events(user.username)["items"])
-            seen = [(e["action"], e["cause"], e["game_count"]) for e in report if e["action"] == "removed"]
-            assert seen == [
-                ("removed", "delete_series", 2),
-                ("removed", "delete_game", 1),
-                ("removed", "unknown", 1),
-                ("removed", "clear_all", 3),
-            ], seen
-            page.goto(f"{base_url}/admin", wait_until="domcontentloaded")
-            log = page.locator("section", has=page.get_by_role("heading", name="Saved Game Changes"))
-            expect(log.get_by_text("Lost with unknown cause in 7 days: 1")).to_be_visible()
-            log.get_by_label("Username").fill(user.username)
-            log.get_by_label("Only unknown causes").check()
-            expect(log.locator("tbody tr")).to_have_count(1)
-            expect(log.locator("tbody tr")).to_contain_text("Lost, cause unknown")
-            assert not _audit_viewport_metrics(page)[0], "Owner history log has horizontal overflow"
-    finally:
-        config.admin_usernames = previous_admins
+        report = reversed(db.get_history_events(user.username)["items"])
+        seen = [(e["action"], e["cause"], e["game_count"]) for e in report if e["action"] == "removed"]
+        assert seen == [
+            ("removed", "delete_series", 2),
+            ("removed", "delete_game", 1),
+            ("removed", "unknown", 1),
+            ("removed", "clear_all", 3),
+        ], seen
+        page.goto(f"{base_url}/admin", wait_until="domcontentloaded")
+        log = page.locator("section", has=page.get_by_role("heading", name="Saved Game Changes"))
+        expect(log.get_by_text("Lost with unknown cause in 7 days: 1")).to_be_visible()
+        log.get_by_label("Username").fill(user.username)
+        log.get_by_label("Only unknown causes").check()
+        expect(log.locator("tbody tr")).to_have_count(1)
+        expect(log.locator("tbody tr")).to_contain_text("Lost, cause unknown")
+        assert not _audit_viewport_metrics(page)[0], "Owner history log has horizontal overflow"
 
 
 def _audit_history_trash(browser, base_url: str) -> None:
     """Deleted games come back from the trash with a pass; without one, only a game lost by a fault does."""
     print("[Trash] Auditing restoring deleted games with and without a pass...")
-    from src.backend.api import get_user_db
-    from src.backend.db import SESSION_COOKIE_NAME
 
     db = get_user_db()
     user = db.register_user("trash_user", "audit-password")
@@ -1379,7 +1355,7 @@ def _audit_history_trash(browser, base_url: str) -> None:
     trash_url = f"{session_url}/trash"
 
     def set_pass(active: bool) -> None:
-        with db._connect() as conn:
+        with db.connect() as conn:
             conn.execute("DELETE FROM billing_passes WHERE user_id = ?", (user.id,))
             if active:
                 conn.execute(
@@ -1522,12 +1498,10 @@ def _audit_history_trash(browser, base_url: str) -> None:
 def _audit_team_errors(browser, base_url: str) -> None:
     """A failed team action reloads the team right after; its error message must stay on screen."""
     print("[Team] Auditing that errors of failed team actions stay visible...")
-    from src.backend.api import get_user_db
-    from src.backend.db import SESSION_COOKIE_NAME
 
     db = get_user_db()
     user = db.register_user("team_error_user", "audit-password")
-    with db._connect() as conn:
+    with db.connect() as conn:
         conn.execute(
             "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'team_pro', ?)",
             (user.id, int(time.time()) + 86400),
@@ -1604,8 +1578,6 @@ def _audit_team_errors(browser, base_url: str) -> None:
 def _audit_business_guide(browser, base_url: str) -> None:
     """Only the owner of a Business team gets the setup steps; they follow server data and can be hidden."""
     print("[Business] Auditing the Business setup steps...")
-    from src.backend.api import get_user_db
-    from src.backend.db import SESSION_COOKIE_NAME
 
     db = get_user_db()
     origin = {"Origin": "http://localhost:8000"}
@@ -1714,8 +1686,6 @@ def _audit_business_guide(browser, base_url: str) -> None:
 def _audit_dialog_loading(browser, base_url: str) -> None:
     """The board's dialogs load after the board: a click before that still works, and a failed preload is harmless."""
     print("[Dialogs] Auditing dialogs on a slow and a failing connection...")
-    from src.backend.api import get_user_db
-    from src.backend.db import SESSION_COOKIE_NAME
 
     db = get_user_db()
     user = db.register_user("dialog_user", "audit-password")
@@ -1832,13 +1802,32 @@ def _clock_seconds(text: str) -> int:
     return int(minutes) * 60 + int(seconds)
 
 
+TIER_LANES = ("DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam")
+TIERS = ("S+", "S", "A", "B", "C")
+
+
+def _hero_facts(base_url: str) -> list[SimpleNamespace]:
+    """The tier facts the /tier page shows, from the catalog the server serves (rov-core seo::build_seo_data)."""
+    with urllib.request.urlopen(f"{base_url}/heroes", timeout=30) as resp:
+        details = json.loads(resp.read())["hero_details"]
+    facts = []
+    for hero in details:
+        lanes = [lane.strip() for lane in str(hero.get("lane") or "").split(",") if lane.strip() in TIER_LANES]
+        main = hero.get("main_pro_lane")
+        if main in TIER_LANES:
+            lanes = [main] + [lane for lane in lanes if lane != main]
+        lanes = lanes or ["DS_Lane"]
+        tier = hero.get("tier") if hero.get("tier") in TIERS else "C"
+        lane_tiers = {lane: (hero.get("lane_tiers") or {}).get(lane, tier) for lane in lanes}
+        slug = re.sub("[^a-z0-9]+", "-", hero["name"].lower().replace("'", "")).strip("-")
+        facts.append(SimpleNamespace(name=hero["name"], slug=slug, lanes=lanes, tier=tier, lane_tiers=lane_tiers))
+    return facts
+
+
 def _audit_tier_list(browser, base_url: str) -> None:
     """Tier List tab and hero pages: same facts as the server, real addresses, and guests can reach the plans."""
     print("[Tier List] Auditing the Tier List tab, the draft clock and the plans button...")
-    from src.backend.api import get_user_db
-    from src.backend.routes.seo import _data
-
-    facts = _data().heroes.values()
+    facts = _hero_facts(base_url)
     get_user_db().register_user("links_user", "audit-password")
     for w, h in [(375, 667), (1024, 768), (1280, 800)]:
         for language, plans, board in (("th", "ดูแพ็กเกจ", "กระดานดราฟต์"), ("en", "See plans", "Draft Board")):
@@ -2053,22 +2042,20 @@ def main() -> None:
     print("RoV Frontend UX/UI & Playwright E2E Auditor")
     print("=" * 72)
 
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
-        os.environ["ROV_DB_PATH"] = str(Path(tmpdir) / "ux_audit.db")
-        os.environ["ROV_COOKIE_SECURE"] = "false"
-        os.environ["ROV_ENV"] = "development"
-        os.environ["STRIPE_SECRET_KEY"] = "sk_test_fixture"
-        os.environ["STRIPE_WEBHOOK_SECRET"] = "whsec_fixture"
-        os.environ["ROV_FREE_PROMO_UNTIL"] = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
-
-        from src.backend.api import app
-
-        port = _free_port()
-        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
-        thread = threading.Thread(target=server.run, daemon=True)
-        thread.start()
-        base_url = f"http://127.0.0.1:{port}"
-        _wait_for_health(base_url)
+    global DB
+    with (
+        tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir,
+        RustServer(
+            Path(tmpdir) / "ux_audit.db",
+            env="development",
+            stripe_secret_key="sk_test_fixture",
+            stripe_webhook_secret="whsec_fixture",
+            free_promo_until=(datetime.now(timezone.utc) + timedelta(days=1)).isoformat(),
+            admin_usernames=[HISTORY_LOG_OWNER],
+        ) as server,
+    ):
+        base_url = server.base_url
+        DB = RustDb(Path(tmpdir) / "ux_audit.db")
 
         try:
             with sync_playwright() as p:
@@ -2283,8 +2270,7 @@ def main() -> None:
                 assert not errors, f"Console/page errors detected: {errors}"
                 browser.close()
         finally:
-            server.should_exit = True
-            thread.join(timeout=5)
+            DB.close()
 
     print("=" * 72)
     print("[PASS] UX/UI accessibility, mobile layout, portal dialogs, and side-lock verified.")
