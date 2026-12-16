@@ -1,4 +1,4 @@
-//! Checkout retries after a lost Stripe reply (moved from tests/test_bugfix_regressions.py). Needs a settable clock,
+//! Checkout retries after a lost Stripe reply (moved from the old tests/test_bugfix_regressions.py). Needs a settable clock,
 //! so the app runs in process against a local Stripe stand-in.
 
 use std::collections::HashMap;

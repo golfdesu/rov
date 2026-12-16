@@ -7,6 +7,7 @@ import time
 
 import pytest
 
+from tests.golden_scenarios import golden_payloads
 from tests.rust_backend import CLI_BIN
 
 SESSION_COOKIE_NAME = "rov_session"
@@ -84,3 +85,17 @@ def test_restore_puts_back_the_same_games_and_nothing_else(site):
     database.register_user("someone_else", "test-password")
     assert _restore_games(database, "restore", "someone_else", ids[0])[0] == 1
     assert _restore_games(database, "restore", "nobody", ids[0])[0] == 1
+
+
+def test_sample_analytics_and_candidate_order_do_not_change_between_server_starts(rust_backend):
+    """Two separate server processes (new hash seeds) answer byte for byte the same."""
+    board = {**dict(golden_payloads())["g1000_s9"], "top_k": 50}
+    seen = set()
+    for n in range(2):
+        client, _db = rust_backend(f"start{n}.db")
+        sample = client.get("/analytics/sample")
+        team = sample.json()["teamNames"][0]
+        by_team = client.get("/analytics/sample", params={"team": team})
+        picks = [r["hero_name"] for r in client.post("/predict", json=board).json()["recommendations"]]
+        seen.add((sample.content, by_team.content, tuple(picks)))
+    assert len(seen) == 1

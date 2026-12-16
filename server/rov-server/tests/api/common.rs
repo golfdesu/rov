@@ -252,7 +252,8 @@ impl Client<'_> {
         }
         let mut rb = Request::builder().method(method).uri(path);
         for (k, v) in &merged {
-            rb = rb.header(k.as_str(), v.as_str());
+            // Raw bytes, so a test can send non-ASCII header text as a client would (UTF-8 on the wire).
+            rb = rb.header(k.as_str(), axum::http::HeaderValue::from_bytes(v.as_bytes()).unwrap());
         }
         if !self.cookies.is_empty() && !merged.iter().any(|(k, _)| k.eq_ignore_ascii_case("cookie")) {
             let jar: Vec<String> = self.cookies.iter().map(|(k, v)| format!("{k}={v}")).collect();

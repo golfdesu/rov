@@ -346,6 +346,8 @@ ROV/
 │   │   ├── tests/api/common.rs      # TestApp (temp DB, config overrides, shared model and runtime), Client with cookie jar, fresh_ip, golden_payloads
 │   │   ├── tests/api/predictor_golden.rs # /predict pinned on 36 replayed states (fixtures/predict_golden.json; UPDATE_SNAPSHOTS=1 rewrites), answer cache, forecasts, pick lanes
 │   │   ├── tests/api/history_log.rs # Saved-game change log, deleted-game copies, trash and restore, request log
+│   │   ├── tests/api/bugfix_http.rs # Regressions over HTTP: validation bounds, stale writes, ranked gating, telemetry, OAuth state
+│   │   ├── tests/api/bugfix_db.rs   # Database regressions: pass precedence, orders, promos, saved state, usage caps, visits, admin reports
 │   │   ├── tests/api/inbox_game_plan.rs # Inbox broadcasts/replies/read state, pass and invite notices, game plan, coach quota and cache
 │   │   ├── tests/api/security.rs    # Path traversal, media containment, combat input bounds, body cap, CSRF, CSP, multi-IP lockout, CORS, updatedAt bounds
 │   │   ├── tests/api/stripe.rs      # Local Stripe stand-in (checkout sessions), shared with rov-cli tests
@@ -400,10 +402,9 @@ ROV/
     ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files
     ├── test_api.py                  # rov-server endpoints over HTTP (predict, auth, OAuth, sync, admin, production lockdown) and the served frontend build
     ├── test_billing.py              # Passes, Duo/Business groups, shared history, quotas (Rust server + Stripe stand-in)
-    ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug (Rust server)
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked request checks and pool sync (Rust server) & telemetry
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
-    ├── test_server_smoke.py         # Drives the real binaries: rov-cli restore-games against a running rov-server
+    ├── test_server_smoke.py         # Drives the real binaries: rov-cli restore-games against a running rov-server; identical answers across two server starts
     ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides; marks tests ml/server/frontend/scripts for `verify.py changed`
     ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
     ├── rust_combat.py               # RustCombat: the combat engine through `rov-cli combat` for Python scripts and the regression guard (Build, build_stats, skill_damage, duel, catalog, presets, fast_duel)
