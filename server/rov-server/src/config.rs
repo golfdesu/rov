@@ -234,3 +234,35 @@ pub fn load_dotenv(base: &std::path::Path) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cfg(env: &str, key: &str, live_switch: bool) -> Config {
+        let mut c = Config::from_env(Path::new("."));
+        c.env = env.into();
+        c.stripe_secret_key = key.into();
+        c.stripe_webhook_secret = "whsec_fixture".into();
+        c.stripe_live_enabled = live_switch;
+        c
+    }
+
+    /// Live billing needs production, a live key and the switch; a test key in production or a live key in
+    /// development never turns billing on.
+    #[test]
+    fn live_billing_needs_production_a_live_key_and_the_switch() {
+        assert!(!cfg("production", "", true).billing_enabled());
+        let live = cfg("production", "rk_live_fixture", true);
+        assert!(live.stripe_livemode() && live.billing_enabled());
+        for (env, key, switch) in [
+            ("production", "sk_test_fixture", true),
+            ("development", "rk_live_fixture", true),
+            ("production", "rk_live_fixture", false),
+        ] {
+            let c = cfg(env, key, switch);
+            assert!(!c.billing_enabled() && !c.stripe_livemode(), "{env} {key} {switch}");
+        }
+        assert!(cfg("development", "sk_test_fixture", false).billing_enabled());
+    }
+}

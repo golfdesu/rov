@@ -1070,230 +1070,130 @@ def test_team_history_batch_series_copy_idempotent_and_atomic(sandbox):
     )
 
 
-def test_live_billing_mode_uses_https_production_origins_and_rejects_test_events(tmp_path, monkeypatch):
-    from src.backend.billing import apply_checkout_result, hosted_checkout_url
-    from src.backend.config import Config
+LIVE = {
+    "env": "production",
+    "stripe_secret_key": "rk_live_fixture",
+    "stripe_webhook_secret": WEBHOOK_SECRET,
+    "stripe_live_enabled": True,
+}
 
-    live_cfg = Config(env="production")
-    assert not live_cfg.billing_enabled
-    monkeypatch.setattr(live_cfg, "stripe_secret_key", "rk_live_fixture")
-    monkeypatch.setattr(live_cfg, "stripe_webhook_secret", WEBHOOK_SECRET)
-    assert live_cfg.stripe_livemode and live_cfg.billing_enabled
 
-    # Test key in production or live key in development must never enable billing
-    prod_with_test = Config(env="production")
-    monkeypatch.setattr(prod_with_test, "stripe_secret_key", "sk_test_fixture")
-    monkeypatch.setattr(prod_with_test, "stripe_webhook_secret", WEBHOOK_SECRET)
-    assert not prod_with_test.billing_enabled and not prod_with_test.stripe_livemode
-
-    dev_with_live = Config(env="development")
-    monkeypatch.setattr(dev_with_live, "stripe_secret_key", "rk_live_fixture")
-    monkeypatch.setattr(dev_with_live, "stripe_webhook_secret", WEBHOOK_SECRET)
-    assert not dev_with_live.billing_enabled and not dev_with_live.stripe_livemode
-
-    # Kill-switch disables live mode even when live keys exist
-    monkeypatch.setattr(live_cfg, "stripe_live_enabled", False)
-    assert not live_cfg.billing_enabled and not live_cfg.stripe_livemode
-    monkeypatch.setattr(live_cfg, "stripe_live_enabled", True)
-
-    # Full production API flow over https://minidraft.app
-    monkeypatch.setattr(api.config, "env", "production")
-    monkeypatch.setattr(api.config, "cors_origins", ["https://minidraft.app", "https://www.minidraft.app"])
-    monkeypatch.setattr(api.config, "stripe_secret_key", "rk_live_fixture")
-    monkeypatch.setattr(api.config, "stripe_webhook_secret", WEBHOOK_SECRET)
-    monkeypatch.setattr(api.config, "stripe_live_enabled", True)
-    monkeypatch.setattr(api.config.paths, "app_db_path", tmp_path / "live_billing.db")
-    monkeypatch.setattr(api, "_billing_rate_limiter", RateLimiter(max_attempts=12))
-    monkeypatch.setattr(api, "_team_rate_limiter", RateLimiter(max_attempts=40, window_seconds=60))
-
-    class LiveFakeCheckout(FakeCheckout):
-        def create(self, params, options):
-            self.last_params = params
-            key = options["idempotency_key"]
-            assert key.startswith("minidraft-live-")
-            if key not in self.by_key:
-                session_id = f"cs_live_example{len(self.by_key)}"
-                data = make_session(
-                    params["client_reference_id"],
-                    session_id,
-                    params["line_items"][0]["price_data"]["unit_amount"],
-                    livemode=True,
-                )
-                self.by_key[key] = session_id
-                self.by_id[session_id] = data
-            return self.retrieve(self.by_key[key])
-
-    fake = LiveFakeCheckout()
-    monkeypatch.setattr(
-        api,
-        "make_stripe_client",
-        lambda _key: SimpleNamespace(v1=SimpleNamespace(checkout=SimpleNamespace(sessions=fake))),
-    )
-    db = api.get_user_db()
-    user = db.register_user(USERNAME, "test-password", display_name="Live Tester")
-    prod_origin = {"Origin": "https://minidraft.app"}
-
-    with TestClient(api.app, base_url="https://minidraft.app") as client:
-        client.cookies.set(SESSION_COOKIE_NAME, db.create_session(user.id))
+def test_live_billing_mode_uses_https_production_origins_and_rejects_test_events(rust_backend):
+    """Which settings turn live billing on is a unit test in rov-server/src/config.rs."""
+    stand_in = StripeStandIn()
+    stand_in.live = True
+    try:
+        client, db = rust_backend(
+            "live_billing.db",
+            host="minidraft.app",
+            cors_origins=["https://minidraft.app", "https://www.minidraft.app"],
+            stripe_api_base=stand_in.url,
+            **LIVE,
+        )
+        user = db.register_user(USERNAME, "test-password", display_name="Live Tester")
+        client.cookies.set("rov_session", db.create_session(user.id))
         me = client.get("/auth/me").json()
         assert me["stripe_sandbox_enabled"] is True
         assert me["stripe_livemode"] is True
         assert me["user"]["stripe_livemode"] is True
 
-        # Loopback origin must be rejected in production
-        bad_origin = client.post(
-            "/billing/checkout",
-            headers=ORIGIN,
-            json={"tier": "pro", "days": 30, "expected_username": USERNAME},
-        )
-        assert bad_origin.status_code == 403
-
-        ok = client.post(
-            "/billing/checkout",
-            headers=prod_origin,
-            json={"tier": "pro", "days": 30, "expected_username": USERNAME},
-        )
+        # A loopback origin is refused in production.
+        body = {"tier": "pro", "days": 30, "expected_username": USERNAME}
+        assert client.post("/billing/checkout", headers=ORIGIN, json=body).status_code == 403
+        ok = client.post("/billing/checkout", headers={"Origin": "https://minidraft.app"}, json=body)
         assert ok.status_code == 200
         assert ok.json()["url"] == "https://checkout.stripe.com/c/pay/example"
+        assert stand_in.last_key.startswith("minidraft-live-")
 
-        live_session = fake.by_id["cs_live_example0"]
-        # Test session / non-live event must be rejected in live mode
-        test_event = {
-            **live_session,
-            "id": "cs_test_spoofed",
-            "livemode": False,
-            "status": "complete",
-            "payment_status": "paid",
-            "payment_intent": "pi_spoof",
-        }
-        assert event(client, test_event).status_code == 400
-        with pytest.raises(ValueError, match="checkout_unavailable"):
-            hosted_checkout_url(stripe.checkout.Session.construct_from(test_event, None), expected_livemode=True)
-        with pytest.raises(ValueError, match="checkout_session_mismatch"):
-            apply_checkout_result(
-                db,
-                stripe.checkout.Session.construct_from(test_event, None),
-                "checkout.session.completed",
-                expected_livemode=True,
-            )
-
-        complete = {
-            **live_session,
-            "status": "complete",
-            "payment_status": "paid",
-            "payment_intent": "pi_live_0",
-        }
+        live_session = stand_in.by_id["cs_live_example0"]
+        # A test-mode session is refused in live mode.
+        spoofed = {**live_session, "id": "cs_test_spoofed", "livemode": False, "status": "complete"}
+        assert event(client, {**spoofed, "payment_status": "paid", "payment_intent": "pi_spoof"}).status_code == 400
+        assert client.get("/billing").json()["active_pass"] is None
+        complete = {**live_session, "status": "complete", "payment_status": "paid", "payment_intent": "pi_live_0"}
         assert event(client, complete).status_code == 204
         assert client.get("/billing").json()["active_pass"]["tier"] == "pro"
+    finally:
+        stand_in.close()
 
 
-def test_cancel_uncreated_order_and_normalized_cors_origin(tmp_path, monkeypatch):
-    monkeypatch.setattr(api.config, "env", "production")
-    monkeypatch.setattr(api.config, "cors_origins", ["https://MINIDRAFT.APP/"])
-    monkeypatch.setattr(api.config, "stripe_secret_key", "rk_live_fixture")
-    monkeypatch.setattr(api.config, "stripe_webhook_secret", WEBHOOK_SECRET)
-    monkeypatch.setattr(api.config, "stripe_live_enabled", True)
-    monkeypatch.setattr(api.config.paths, "app_db_path", tmp_path / "cancel_uncreated.db")
-    monkeypatch.setattr(api, "_billing_rate_limiter", RateLimiter(max_attempts=12))
-
-    class FailingCheckout(FakeCheckout):
-        def create(self, params, options):
-            raise stripe.APIConnectionError("network down")
-
-    fake = FailingCheckout()
-    monkeypatch.setattr(
-        api,
-        "make_stripe_client",
-        lambda _key: SimpleNamespace(v1=SimpleNamespace(checkout=SimpleNamespace(sessions=fake))),
+def test_cancel_uncreated_order_and_normalized_cors_origin(rust_backend):
+    client, db = rust_backend(
+        "cancel_uncreated.db",
+        host="minidraft.app",
+        cors_origins=["https://MINIDRAFT.APP/"],
+        stripe_api_base="http://127.0.0.1:9",  # nothing listens: Stripe is unreachable
+        **LIVE,
     )
-    db = api.get_user_db()
     user = db.register_user(USERNAME, "test-password", display_name="Cancel Tester")
-
-    with TestClient(api.app, base_url="https://minidraft.app") as client:
-        client.cookies.set(SESSION_COOKIE_NAME, db.create_session(user.id))
-        # Trailing-slash / case-insensitive CORS origin must be accepted
-        headers = {"Origin": "https://minidraft.app"}
-        err = client.post(
-            "/billing/checkout",
-            headers=headers,
-            json={"tier": "pro", "days": 30, "expected_username": USERNAME},
-        )
-        assert err.status_code == 502
-
-        summary = client.get("/billing").json()
-        assert len(summary["orders"]) == 1
-        pending = summary["orders"][0]
-        assert pending["status"] == "pending"
-
-        # Cancelling an uncreated order (stripe_session_id is None) must succeed cleanly via DB without calling Stripe
-        cancel_res = client.post(
-            f"/billing/orders/{pending['id']}/cancel",
-            headers=headers,
-            json={"expected_username": USERNAME},
-        )
-        assert cancel_res.status_code == 204
-        after = client.get("/billing").json()
-        assert after["orders"][0]["status"] == "closed"
+    client.cookies.set("rov_session", db.create_session(user.id))
+    # A trailing-slash, upper-case configured origin still matches.
+    headers = {"Origin": "https://minidraft.app"}
+    err = client.post(
+        "/billing/checkout", headers=headers, json={"tier": "pro", "days": 30, "expected_username": USERNAME}
+    )
+    assert err.status_code == 502
+    summary = client.get("/billing").json()
+    assert len(summary["orders"]) == 1
+    pending = summary["orders"][0]
+    assert pending["status"] == "pending"
+    # An order Stripe never created closes in the database without calling Stripe.
+    cancel = client.post(
+        f"/billing/orders/{pending['id']}/cancel", headers=headers, json={"expected_username": USERNAME}
+    )
+    assert cancel.status_code == 204
+    assert client.get("/billing").json()["orders"][0]["status"] == "closed"
 
 
-def test_free_pro_promo_claim_and_expiry(py_sandbox, monkeypatch):
-    client, _, db, user = py_sandbox
+def test_free_pro_promo_claim_and_expiry(rust_backend):
+    sandbox_billing = {"stripe_secret_key": "sk_test_fixture", "stripe_webhook_secret": WEBHOOK_SECRET}
     future_ts = int(time.time()) + 5 * 86400
-    monkeypatch.setattr(api.config, "free_promo_until", str(future_ts))
+    client, db = rust_backend("promo.db", free_promo_until=str(future_ts), **sandbox_billing)
+    user = db.register_user(USERNAME, "test-password", display_name="Billing Tester")
+    session = db.create_session(user.id)
+    client.cookies.set("rov_session", session)
 
     me = client.get("/auth/me").json()
     assert me["free_promo_until"] == future_ts
-    assert me["user"]["is_paid"] is False
-    assert me["user"]["draft_history_limit"] == 7
-
+    assert (me["user"]["is_paid"], me["user"]["draft_history_limit"]) == (False, 7)
     summary = client.get("/billing").json()
-    assert summary["promo_claimable"] is True
-    assert summary["promo_expires_at"] == future_ts
+    assert (summary["promo_claimable"], summary["promo_expires_at"]) == (True, future_ts)
 
     claimed = client.post("/billing/promo/claim", headers=ORIGIN, json={"expected_username": USERNAME})
     assert claimed.status_code == 200
-    assert claimed.json()["tier"] == "pro"
-    assert claimed.json()["expires_at"] == future_ts
-
-    after_me_status = client.get("/auth/me").json()
-    assert after_me_status["free_promo_until"] is None
-    after_me = after_me_status["user"]
-    assert after_me["is_paid"] is True
-    assert after_me["draft_history_limit"] == 500
+    assert (claimed.json()["tier"], claimed.json()["expires_at"]) == ("pro", future_ts)
+    after = client.get("/auth/me").json()
+    assert after["free_promo_until"] is None
+    assert (after["user"]["is_paid"], after["user"]["draft_history_limit"]) == (True, 500)
     assert client.get("/billing").json()["promo_claimable"] is False
 
-    # Cannot claim twice
     dup = client.post("/billing/promo/claim", headers=ORIGIN, json={"expected_username": USERNAME})
     assert dup.status_code == 409 and dup.json()["detail"] == "promo_already_claimed"
 
-    # Paid user cannot claim over existing active pass
+    # A paid account cannot claim over its active pass.
     paid_user = db.register_user("already_paid", "test-password", display_name="Paid")
     order = db.reserve_billing_order(paid_user.id, "pro", 30, 5900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_paid_promo", 5900, "pi_paid_promo")
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(paid_user.id))
-    assert client.get("/billing").json()["promo_claimable"] is False
-    over = client.post("/billing/promo/claim", headers=ORIGIN, json={"expected_username": "already_paid"})
+    paid = rust_backend.client(cookies={"rov_session": db.create_session(paid_user.id)})
+    assert paid.get("/billing").json()["promo_claimable"] is False
+    over = paid.post("/billing/promo/claim", headers=ORIGIN, json={"expected_username": "already_paid"})
     assert over.status_code == 409 and over.json()["detail"] == "pass_active"
 
-    # Save above both Free limits on the promo account, then expire promo and verify the data stays intact.
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(user.id))
+    # Save above both Free limits on the promo account, then end the promo and check the data stays.
     games = [draft_game(f"promo-g-{i}") for i in range(16)]
     assert client.put("/draft/session", json={"seriesGames": games, "updatedAt": 1}).status_code == 200
     for idx in range(3):
         db.upsert_hero_pool(user.id, "personal", f"Team-{idx}", {"DS_Lane": ["Florentino"]})
-
-    monkeypatch.setattr(api.config, "free_promo_until", str(int(time.time()) - 10))
-    with db._connect() as conn:
+    with db.connect() as conn:
         conn.execute("UPDATE billing_passes SET expires_at = ? WHERE user_id = ?", (int(time.time()) - 10, user.id))
-
-    expired_me = client.get("/auth/me").json()
+    ended_client, _ = rust_backend("promo.db", free_promo_until=str(int(time.time()) - 10), **sandbox_billing)
+    ended_client.cookies.set("rov_session", session)
+    expired_me = ended_client.get("/auth/me").json()
     assert expired_me["free_promo_until"] is None
-    assert expired_me["user"]["is_paid"] is False
-    assert expired_me["user"]["draft_history_limit"] == 7
-    assert len(client.get("/draft/session").json()["seriesGames"]) == 16
+    assert (expired_me["user"]["is_paid"], expired_me["user"]["draft_history_limit"]) == (False, 7)
+    assert len(ended_client.get("/draft/session").json()["seriesGames"]) == 16
     assert len(db.list_hero_pools(user.id)["personal"]) == 3
-
-    ended = client.post("/billing/promo/claim", headers=ORIGIN, json={"expected_username": USERNAME})
+    ended = ended_client.post("/billing/promo/claim", headers=ORIGIN, json={"expected_username": USERNAME})
     assert ended.status_code == 410 and ended.json()["detail"] == "promo_ended"
 
 

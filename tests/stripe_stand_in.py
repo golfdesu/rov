@@ -73,6 +73,8 @@ class StripeStandIn:
         self.by_key: dict[str, str] = {}
         self.last_params: dict | None = None
         self.fail_auth = False
+        self.live = False  # live-mode sessions (cs_live_...)
+        self.last_key: str | None = None
         self.after_create: Callable[[dict], None] | None = None
         stand_in = self
 
@@ -124,12 +126,13 @@ class StripeStandIn:
         self.url = f"http://127.0.0.1:{self.server.server_port}"
 
     def _create(self, params: dict, key: str | None) -> dict:
-        self.last_params = params
+        self.last_params, self.last_key = params, key
         key = key or f"auto-{len(self.by_key)}"
         if key not in self.by_key:
-            session_id = f"cs_test_example{len(self.by_key)}"
+            session_id = f"cs_{'live' if self.live else 'test'}_example{len(self.by_key)}"
             amount = params["line_items"][0]["price_data"]["unit_amount"]
-            self.by_id[session_id] = make_session(params["client_reference_id"], session_id, amount)
+            session = make_session(params["client_reference_id"], session_id, amount, livemode=self.live)
+            self.by_id[session_id] = session
             self.by_key[key] = session_id
         session = self.by_id[self.by_key[key]]
         if self.after_create:
