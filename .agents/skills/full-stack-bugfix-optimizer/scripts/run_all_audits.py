@@ -141,6 +141,10 @@ def main() -> int:
 
     npm = _resolve_npm()
     cargo = _resolve_cargo()
+    # npm run gen:api starts `cargo` by name, so cargo's folder must be on PATH even when only the fallback found it.
+    cargo_dir = str(Path(cargo).parent)
+    if Path(cargo).is_absolute() and cargo_dir not in os.environ.get("PATH", "").split(os.pathsep):
+        os.environ["PATH"] = cargo_dir + os.pathsep + os.environ.get("PATH", "")
     py = sys.executable
 
     checks: list[tuple[str, list[str], Path]] = [
@@ -157,7 +161,6 @@ def main() -> int:
         checks += [
             ("cargo build --release", [cargo, "build", "-q", "--release"], SERVER_DIR),
             ("cargo clippy", [cargo, "clippy", "-q", "--all-targets", "--", "-D", "warnings"], SERVER_DIR),
-            ("cargo test (Rust snapshots and rules)", [cargo, "test", "-q", "--release"], SERVER_DIR),
         ]
 
     tail_checks: list[tuple[str, list[str], Path]] = [
@@ -204,6 +207,11 @@ def main() -> int:
             say(f"[{'PASS' if b_ok else 'FAIL'}] entry bundle budget — {b_msg}")
 
     if not args.fast:
+        # After vite build, which empties dist/ while it runs: the API tests serve the built UI from it.
+        name = "cargo test (Rust snapshots, rules and API)"
+        ok, elapsed, out = _run_step(name, [cargo, "test", "-q", "--release"], SERVER_DIR)
+        results.append((name, ok, elapsed, out))
+        say(f"[{'PASS' if ok else 'FAIL'}] {name} ({elapsed:.1f}s)")
         # Runs alone: it rewrites generated.ts for a moment, which the build and the tests read.
         ok, elapsed, out = _check_generated_api_types(npm)
         results.append(("OpenAPI types drift", ok, elapsed, out))
