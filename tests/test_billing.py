@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import json
+import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
@@ -14,12 +15,13 @@ from fastapi.testclient import TestClient
 from src.backend import api
 from src.backend import db as database_module
 from src.backend.db import SESSION_COOKIE_NAME, RateLimiter, UserDatabase
-from tests.rust_backend import RustDb
+from tests.rust_backend import DbError, RustDb
 from tests.stripe_stand_in import StripeStandIn, make_session
 
 ORIGIN = {"Origin": "http://localhost:3000"}
 WEBHOOK_SECRET = "whsec_local_test_fixture"
 USERNAME = "billing_tester"
+TEAM_HISTORY_LIMIT = 500
 
 
 class FakeCheckout:
@@ -222,7 +224,8 @@ def test_order_ownership_origin_and_production_gate(sandbox, rust_backend):
     )
     user = prod_db.register_user(USERNAME, "test-password")
     prod.cookies.set("rov_session", prod_db.create_session(user.id))
-    assert prod.get("/billing").status_code == 404
+    for path in ("/billing", "/billing/team", "/billing/hero-pools"):
+        assert prod.get(path).status_code == 404
     assert create_checkout(prod).status_code == 404
     assert len(stripe.by_id) == 1
 
@@ -272,17 +275,17 @@ def draft_game(source_id: str) -> dict:
     }
 
 
-def test_duo_checkout_invitation_and_shared_history(py_sandbox):
-    client, fake, db, owner = py_sandbox
+def test_duo_checkout_invitation_and_shared_history(sandbox):
+    client, stripe, db, owner = sandbox
     member = db.register_user("duo_friend", "test-password", display_name="Friend")
     outsider = db.register_user("duo_other", "test-password", display_name="Other")
     assert create_checkout(client, "duo", 30).status_code == 200
-    assert fake.last_params["line_items"][0]["price_data"]["unit_amount"] == 10900
+    assert stripe.last_params["line_items"][0]["price_data"]["unit_amount"] == 10900
     assert (
         event(
             client,
             {
-                **fake.by_id["cs_test_example0"],
+                **stripe.by_id["cs_test_example0"],
                 "status": "complete",
                 "payment_status": "paid",
                 "payment_intent": "pi_duo",
@@ -300,7 +303,7 @@ def test_duo_checkout_invitation_and_shared_history(py_sandbox):
     )
 
     def sign_in(account):
-        client.cookies.set(SESSION_COOKIE_NAME, db.create_session(account.id))
+        client.cookies.set("rov_session", db.create_session(account.id))
 
     sign_in(outsider)
     assert client.get("/billing/team").json() == {"team": None, "received": []}
@@ -366,61 +369,70 @@ def test_duo_checkout_invitation_and_shared_history(py_sandbox):
     assert client.get("/auth/me").json()["user"]["draft_history_limit"] == 7
 
 
-def test_team_pro_seats_capacity_and_expiry(py_sandbox, monkeypatch):
-    client, _, db, owner = py_sandbox
+def test_team_pro_seats_capacity_and_expiry(sandbox):
+    client, _, db, owner = sandbox
     order = db.reserve_billing_order(owner.id, "team_pro", 90, 56900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_team", 56900, "pi_team")
     members = [db.register_user(f"team_member_{number}", "test-password", display_name="Member") for number in range(5)]
     for member in members[:4]:
         db.invite_team_member(owner.id, member.username)
-    with pytest.raises(ValueError, match="team_full"):
+    with pytest.raises(DbError, match="team_full"):
         db.invite_team_member(owner.id, members[4].username)
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(lambda member: db.respond_to_team_invite(member.id, owner.id, True), members[:4]))
+    workers = [RustDb(db.path) for _ in range(4)]
+    try:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(lambda w, m: w.respond_to_team_invite(m.id, owner.id, True), workers, members[:4]))
+    finally:
+        for worker in workers:
+            worker.close()
     assert len(client.get("/billing/team").json()["team"]["members"]) == 5
-    assert api.config.stripe_sandbox_enabled
 
-    monkeypatch.setattr(database_module, "TEAM_HISTORY_LIMIT", 1)
+    # Fill the shared history to one below its limit, so the next new game is the last one that fits.
+    filler = [draft_game(f"filler-{n}") for n in range(TEAM_HISTORY_LIMIT - 1)]
+    db.save_team_games(owner.id, owner.id, "team_pro", [g["id"] for g in filler], filler)
     first = draft_game("team-game-1")
     second = draft_game("team-game-2")
     game_id = db.save_team_game(owner.id, owner.id, "team_pro", first["id"], first)
     assert db.save_team_game(owner.id, owner.id, "team_pro", first["id"], first) == game_id
-    with pytest.raises(ValueError, match="history_full"):
+    with pytest.raises(DbError, match="history_full"):
         db.save_team_game(owner.id, owner.id, "team_pro", second["id"], second)
     db.delete_team_game(owner.id, game_id)
     db.save_team_game(owner.id, owner.id, "team_pro", second["id"], second)
-    with db._connect() as conn:
+    with db.connect() as conn:
         conn.execute("UPDATE billing_passes SET expires_at = ? WHERE user_id = ?", (int(time.time()), owner.id))
     assert db.team_overview(members[0].id)["team"] is None
     assert client.get("/billing/team/history").status_code == 403
-    monkeypatch.setattr(api.config, "env", "production")
-    assert client.get("/billing/team").status_code == 404
 
 
-def test_duo_schema_migrates_existing_billing_rows(tmp_path, monkeypatch):
+def test_duo_schema_migrates_existing_billing_rows(tmp_path):
     path = tmp_path / "legacy-billing.db"
-    with monkeypatch.context() as context:
-        context.setattr(
-            database_module,
-            "BILLING_TABLES",
-            {
-                table: definition.replace("'pro', 'duo', 'team_pro'", "'pro', 'team_pro'")
-                for table, definition in database_module.BILLING_TABLES.items()
-            },
+    legacy = RustDb(path)
+    user = legacy.register_user("team_owner", "test-password", display_name="Owner")
+    order = legacy.reserve_billing_order(user.id, "team_pro", 30, 23900, ORIGIN["Origin"])
+    legacy.settle_billing_order(order["id"], "cs_test_legacy", 23900, "pi_legacy")
+    legacy.close()
+    # Put the billing tables back to their shape from before Duo existed.
+    with sqlite3.connect(path) as conn:
+        conn.execute("PRAGMA writable_schema = ON")
+        conn.execute(
+            "UPDATE sqlite_master SET sql = replace(sql, ?, ?) WHERE type = 'table'",
+            ("'pro', 'duo', 'team_pro'", "'pro', 'team_pro'"),
         )
-        legacy = UserDatabase(path)
-        user = legacy.register_user("team_owner", "test-password", display_name="Owner")
-        order = legacy.reserve_billing_order(user.id, "team_pro", 30, 23900, ORIGIN["Origin"])
-        legacy.settle_billing_order(order["id"], "cs_test_legacy", 23900, "pi_legacy")
-    db = UserDatabase(path)
-    assert db.team_overview(user.id)["team"]["capacity"] == 5
-    assert db.get_billing_order(user.id, order["id"])["stripe_payment_id"] == "pi_legacy"
-    another = db.register_user("duo_owner", "test-password", display_name="Duo Owner")
-    assert db.reserve_billing_order(another.id, "duo", 90, 25900, ORIGIN["Origin"])["tier"] == "duo"
+        conn.execute("PRAGMA writable_schema = OFF")
+    with sqlite3.connect(path) as conn:
+        assert "'duo'" not in conn.execute("SELECT sql FROM sqlite_master WHERE name = 'billing_passes'").fetchone()[0]
+    db = RustDb(path)
+    try:
+        assert db.team_overview(user.id)["team"]["capacity"] == 5
+        assert db.get_billing_order(user.id, order["id"])["stripe_payment_id"] == "pi_legacy"
+        another = db.register_user("duo_owner", "test-password", display_name="Duo Owner")
+        assert db.reserve_billing_order(another.id, "duo", 90, 25900, ORIGIN["Origin"])["tier"] == "duo"
+    finally:
+        db.close()
 
 
-def test_sandbox_personal_history_preserves_existing_games_at_capacity(py_sandbox):
-    client, _, db, user = py_sandbox
+def test_sandbox_personal_history_preserves_existing_games_at_capacity(sandbox):
+    client, _, db, user = sandbox
     games = [draft_game(str(number)) for number in range(8)]
     assert client.put("/draft/session", json={"seriesGames": games[:7], "updatedAt": 1}).status_code == 200
     full = client.put("/draft/session", json={"seriesGames": games, "updatedAt": 2})
@@ -429,7 +441,7 @@ def test_sandbox_personal_history_preserves_existing_games_at_capacity(py_sandbo
     order = db.reserve_billing_order(user.id, "pro", 30, 5900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_pro", 5900, "pi_pro")
     assert client.put("/draft/session", json={"seriesGames": games, "updatedAt": 3}).status_code == 200
-    with db._connect() as conn:
+    with db.connect() as conn:
         conn.execute("UPDATE billing_passes SET expires_at = ? WHERE user_id = ?", (int(time.time()), user.id))
     updated = client.put("/draft/session", json={"seriesGames": games, "updatedAt": 4, "stepIndex": 1})
     assert updated.status_code == 200 and len(updated.json()["seriesGames"]) == 8
@@ -438,12 +450,15 @@ def test_sandbox_personal_history_preserves_existing_games_at_capacity(py_sandbo
     assert client.put("/draft/session", json={"seriesGames": games[1:], "updatedAt": 6}).status_code == 200
 
 
-def test_free_history_limit_change_preserves_games_saved_under_old_limit(py_sandbox, monkeypatch):
-    client, _, _, _ = py_sandbox
+def test_free_history_limit_change_preserves_games_saved_under_old_limit(sandbox):
+    client, _, db, user = sandbox
     legacy_games = [draft_game(f"legacy-{number}") for number in range(14)]
-    with monkeypatch.context() as old_config:
-        old_config.setattr(database_module, "FREE_HISTORY_LIMIT", 14)
-        assert client.put("/draft/session", json={"seriesGames": legacy_games, "updatedAt": 1}).status_code == 200
+    # Saved when the free limit was 14.
+    with db.connect() as conn:
+        conn.execute(
+            "INSERT INTO user_draft_states (user_id, payload_json, updated_at) VALUES (?, ?, 1)",
+            (user.id, json.dumps({"seriesGames": legacy_games, "updatedAt": 1})),
+        )
 
     def saved_ids():
         return [game["id"] for game in client.get("/draft/session").json()["seriesGames"]]
@@ -468,8 +483,8 @@ def test_free_history_limit_change_preserves_games_saved_under_old_limit(py_sand
     assert saved_ids() == [game["id"] for game in edited[:6]] + ["new-game"]
 
 
-def test_hero_pools_limits_and_team_sharing(py_sandbox, monkeypatch):
-    client, _, db, owner = py_sandbox
+def test_hero_pools_limits_and_team_sharing(sandbox):
+    client, _, db, owner = sandbox
     member = db.register_user("pool_member", "test-password", display_name="Pool Member")
     free_res = client.put(
         "/billing/hero-pools",
@@ -533,7 +548,7 @@ def test_hero_pools_limits_and_team_sharing(py_sandbox, monkeypatch):
         ).status_code
         == 403
     )
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(member.id))
+    client.cookies.set("rov_session", db.create_session(member.id))
     assert client.get("/billing/hero-pools").json()["personal_limit"] == 50
     assert client.get("/billing/hero-pools").json()["team_limit"] == 0
     assert (
@@ -553,7 +568,7 @@ def test_hero_pools_limits_and_team_sharing(py_sandbox, monkeypatch):
     db.invite_team_member(team_owner.id, team_member.username)
     db.respond_to_team_invite(team_member.id, team_owner.id, True)
 
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(team_owner.id))
+    client.cookies.set("rov_session", db.create_session(team_owner.id))
     assert (
         client.put(
             "/billing/hero-pools",
@@ -623,7 +638,7 @@ def test_hero_pools_limits_and_team_sharing(py_sandbox, monkeypatch):
     assert rename_conflict.status_code == 409 and rename_conflict.json()["detail"] == "duplicate_team_name"
 
     # Member can read & update shared team pool, and loses access when removed
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(team_member.id))
+    client.cookies.set("rov_session", db.create_session(team_member.id))
     assert client.get("/billing/hero-pools").json()["team"][0]["team_name"] == "Team A"
     assert (
         client.put(
@@ -636,9 +651,6 @@ def test_hero_pools_limits_and_team_sharing(py_sandbox, monkeypatch):
     db.manage_team_member(team_owner.id, team_member.id, revoke_invite=False)
     assert client.get("/billing/hero-pools").json()["team"] == []
     assert client.delete(f"/billing/hero-pools/{pool_id}", headers=ORIGIN).status_code == 403
-
-    monkeypatch.setattr(api.config, "env", "production")
-    assert client.get("/billing/hero-pools").status_code == 404
 
 
 def test_tournament_assignment_preserves_series_identity_and_team_permissions(py_sandbox):
