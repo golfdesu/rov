@@ -54,8 +54,18 @@ pub struct Config {
     pub cf_account_id: String,
     pub cf_zone_id: String,
     pub frontend_dist_override: Option<PathBuf>,
-    /// Guest draft session file used in development (`data/draft_session_state.json`).
+    /// Guest draft session file used in development (`data/draft_session_state.json`; `ROV_DRAFT_SESSION_PATH`).
     pub draft_session_path: PathBuf,
+    /// Owner-captured hero screenshots (`heroes/`; `ROV_HEROES_DIR`).
+    pub heroes_dir: PathBuf,
+    /// Owner-captured item card screenshots (`item/`; `ROV_ITEMS_DIR`).
+    pub items_dir: PathBuf,
+}
+
+/// A path from the environment, or the default when the variable is empty.
+fn path_or(var: &str, default: PathBuf) -> PathBuf {
+    let value = env(var);
+    if value.is_empty() { default } else { PathBuf::from(value) }
 }
 
 impl Config {
@@ -128,7 +138,12 @@ impl Config {
             cf_account_id: env("ROV_CF_ACCOUNT_ID"),
             cf_zone_id: env("ROV_CF_ZONE_ID"),
             frontend_dist_override: (!dist.is_empty()).then(|| PathBuf::from(dist)),
-            draft_session_path: base_dir.join("data").join("draft_session_state.json"),
+            draft_session_path: path_or(
+                "ROV_DRAFT_SESSION_PATH",
+                base_dir.join("data").join("draft_session_state.json"),
+            ),
+            heroes_dir: path_or("ROV_HEROES_DIR", base_dir.join("heroes")),
+            items_dir: path_or("ROV_ITEMS_DIR", base_dir.join("item")),
         }
     }
 

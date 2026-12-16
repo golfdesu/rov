@@ -200,11 +200,21 @@ fn unsafe_name(name: &str) -> bool {
     trimmed.is_empty() || trimmed == "." || ["..", "/", "\\", ":"].iter().any(|t| name.contains(t))
 }
 
+/// `Path.resolve()`: the canonical path, resolving the nearest existing parent when the path itself is missing
+/// (canonicalizing only the existing side would compare `\\?\C:\...` with `C:\...` on Windows).
+fn resolve(p: &Path) -> PathBuf {
+    if let Ok(c) = std::fs::canonicalize(p) {
+        return c;
+    }
+    match (p.parent(), p.file_name()) {
+        (Some(parent), Some(name)) if !parent.as_os_str().is_empty() => resolve(parent).join(name),
+        _ => p.to_path_buf(),
+    }
+}
+
 /// `base / name` stays a direct child of `base` once resolved.
 fn contained(base: &Path, target: &Path) -> bool {
-    let base = std::fs::canonicalize(base).unwrap_or_else(|_| base.to_path_buf());
-    let target = std::fs::canonicalize(target).unwrap_or_else(|_| target.to_path_buf());
-    target.parent() == Some(base.as_path())
+    resolve(target).parent() == Some(resolve(base).as_path())
 }
 
 const HERO_FOLDER_ALIASES: [(&str, &str); 3] = [("Mortos", "Arthur"), ("Celica", "Brunhilda"), ("Riktor", "Richter")];
@@ -216,7 +226,7 @@ pub async fn hero_screenshots(State(st): State<Arc<AppState>>, UrlPath(hero): Ur
         if unsafe_name(&hero) {
             return Err(invalid());
         }
-        let heroes = st.repo().join("heroes");
+        let heroes = st.config.heroes_dir.clone();
         let mut folder =
             HERO_FOLDER_ALIASES.iter().find(|(k, _)| *k == hero).map_or(hero.as_str(), |(_, v)| v).to_string();
         let mut dir: PathBuf = heroes.join(&folder);
@@ -259,7 +269,7 @@ pub async fn item_screenshots(State(st): State<Arc<AppState>>, UrlPath(item): Ur
             .or_else(|| aliases.iter().rev().find(|(k, _)| k.to_lowercase() == lower).map(|(_, v)| v))
             .cloned()
             .unwrap_or_else(|| item.clone());
-        let items_dir = st.repo().join("item");
+        let items_dir = st.config.items_dir.clone();
         let dir = items_dir.join(&resolved);
         if !contained(&items_dir, &dir) {
             return Err(invalid());

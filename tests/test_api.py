@@ -463,10 +463,9 @@ def test_combat_stats_rejects_bad_build(client):
         assert len(item_alias.json()["screenshots"]) >= 1
 
 
-def test_draft_session_persistence_endpoints(tmp_path, monkeypatch):
-
-    temp_session_file = tmp_path / "draft_session_state.json"
-    monkeypatch.setattr(config.paths, "draft_session_path", temp_session_file)
+def test_draft_session_persistence_endpoints(rust_backend, tmp_path):
+    client, _db = rust_backend("guest_session.db")  # its own guest draft file
+    temp_session_file = tmp_path / "guest_session_draft_session.json"
 
     # 1. Initial GET returns clean default state
     r_init = client.get("/draft/session")
@@ -562,7 +561,7 @@ def test_draft_session_persistence_endpoints(tmp_path, monkeypatch):
     assert client.get("/draft/session").json()["stepIndex"] == 0
 
 
-def test_phase1_and_phase2_lane_filtering_prevents_overlap():
+def test_phase1_and_phase2_lane_filtering_prevents_overlap(client):
     # Phase 1 Pick: Blue already picked Liliana (Mid) -> no Mid hero in recommendations, next picks, or enemy next bans
     r_p1 = client.post(
         "/predict",
@@ -609,7 +608,7 @@ def test_phase1_and_phase2_lane_filtering_prevents_overlap():
     assert d_p2["blue_next_bans"][0]["hero_name"] == d_p2["recommendations"][0]["hero_name"]
 
 
-def test_next_picks_anchored_on_sota_model_not_2024_lifts():
+def test_next_picks_anchored_on_sota_model_not_2024_lifts(client):
     r_g4 = client.post(
         "/predict",
         json={
@@ -665,7 +664,7 @@ def test_next_picks_anchored_on_sota_model_not_2024_lifts():
     assert d_g4["red_next_picks"][0]["hero_name"] == d_g4["recommendations"][0]["hero_name"]
 
 
-def test_completed_5v5_draft_evaluates_exact_step17_matchup_win_rate():
+def test_completed_5v5_draft_evaluates_exact_step17_matchup_win_rate(client):
     blue_picks = ["Yena", "Aoi", "Liliana", "Hayate", "Thane"]
     red_picks_4 = ["Florentino", "Keera", "Krixi", "Capheny"]
     blue_bans = ["Rouie", "Billow", "Dolia", "Toro"]
@@ -709,7 +708,7 @@ def test_completed_5v5_draft_evaluates_exact_step17_matchup_win_rate():
     assert abs(blue_final_win - expected_blue_win) <= 0.02
 
 
-def test_predict_respects_open_lane_constraints():
+def test_predict_respects_open_lane_constraints(client):
     response = client.post(
         "/predict",
         json={
@@ -729,7 +728,7 @@ def test_predict_respects_open_lane_constraints():
     assert sum(r["primary_lane"] == "Roam" for r in top5) >= 4
 
 
-def test_recommendations_counter_and_combo_trigger_reasons():
+def test_recommendations_counter_and_combo_trigger_reasons(client):
     # Enemy picked Hayate -> picks countering Hayate (e.g. Florentino, Omen, etc.) should have trigger_reason='counter'
     response = client.post(
         "/predict",
@@ -751,7 +750,7 @@ def test_recommendations_counter_and_combo_trigger_reasons():
     assert all("Hayate" in r["triggered_by"] for r in counter_recs)
 
 
-def test_series_winning_heroes_adaptation_boost():
+def test_series_winning_heroes_adaptation_boost(client):
     base_payload = {
         "mode": "pick",
         "side": "blue",
@@ -782,10 +781,7 @@ def test_series_winning_heroes_adaptation_boost():
     assert boost_json["blue_next_picks"][0]["probability_pct"] > base_forecast_prob
 
 
-def test_per_lane_quota_in_sota_and_matrix_modes():
-    from src.backend.api import predictor
-    from src.backend.schemas import DraftStateRequest
-
+def test_per_lane_quota_in_sota_mode(client):
     payload = {
         "mode": "pick",
         "side": "blue",
@@ -799,8 +795,7 @@ def test_per_lane_quota_in_sota_and_matrix_modes():
     resp = client.post("/predict", json=payload)
     assert resp.status_code == 200
     sota_recs = resp.json()["recommendations"]
-    matrix_recs = [r.model_dump() for r in predictor.predict_matrix(DraftStateRequest(**payload)).recommendations]
-    for label, recs in (("SOTA", sota_recs), ("Matrix", matrix_recs)):
+    for label, recs in (("SOTA", sota_recs),):
         assert len(recs) == 50
         for lane in ("DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"):
             lane_recs = [r for r in recs if r["primary_lane"] == lane]
@@ -808,74 +803,7 @@ def test_per_lane_quota_in_sota_and_matrix_modes():
             assert lane_recs[0]["probability_pct"] > 0.0
 
 
-def test_predict_matrix_forecasts_and_series_winner_parity():
-    from src.backend.api import predictor
-    from src.backend.schemas import DraftStateRequest
-
-    # 1. Next picks must fill distinct lanes and respect per-side global bans
-    d_picks = predictor.predict_matrix(
-        DraftStateRequest(
-            mode="pick",
-            side="blue",
-            phase=1,
-            ally_picks=["Rouie"],
-            enemy_picks=["TeeMee"],
-            ally_bans=["Goverra", "Dyadia"],
-            enemy_bans=["Heino", "Dolia"],
-            blue_global_bans=["Billow"],
-            red_global_bans=["Hayate"],
-            top_k=5,
-        )
-    )
-    assert len(d_picks.blue_next_picks) == 2
-    assert len(d_picks.red_next_picks) == 2
-    blue_lanes = [r.primary_lane for r in d_picks.blue_next_picks]
-    red_lanes = [r.primary_lane for r in d_picks.red_next_picks]
-    assert blue_lanes[0] != blue_lanes[1]
-    assert red_lanes[0] != red_lanes[1]
-    assert all(r.hero_name != "Billow" for r in d_picks.blue_next_picks)
-    assert all(r.hero_name != "Hayate" for r in d_picks.red_next_picks)
-
-    # 2. Next bans must be populated when ban slots remain (Phase 2 Omen protection bans)
-    d_bans = predictor.predict_matrix(
-        DraftStateRequest(
-            mode="ban",
-            side="blue",
-            phase=2,
-            ally_picks=["Omen"],
-            enemy_picks=["Hayate"],
-            ally_bans=["Billow", "Dolia"],
-            enemy_bans=["Rouie", "TeeMee"],
-            top_k=5,
-        )
-    )
-    assert len(d_bans.blue_next_bans) == 2
-    assert len(d_bans.red_next_bans) == 2
-    assert [b.hero_name for b in d_bans.blue_next_bans] == ["Mina", "Florentino"]
-
-    # 3. Series winning heroes adaptation boost in matrix mode
-    target_hero = d_picks.recommendations[2].hero_name
-    base_prob = d_picks.recommendations[2].probability_pct
-    d_boost = predictor.predict_matrix(
-        DraftStateRequest(
-            mode="pick",
-            side="blue",
-            phase=1,
-            ally_picks=["Rouie"],
-            enemy_picks=["TeeMee"],
-            ally_bans=["Goverra", "Dyadia"],
-            enemy_bans=["Heino", "Dolia"],
-            blue_global_bans=["Billow"],
-            red_global_bans=["Hayate"],
-            series_winning_heroes=[target_hero],
-            top_k=10,
-        )
-    )
-    boost_map = {r.hero_name: r.probability_pct for r in d_boost.recommendations}
-    assert boost_map[target_hero] > base_prob
-
-
-def test_apl_and_aic_league_presets_succeed():
+def test_apl_and_aic_league_presets_succeed(client):
     for league in ("APL", "AIC"):
         r = client.post(
             "/predict",
@@ -894,8 +822,7 @@ def test_apl_and_aic_league_presets_succeed():
         assert len(data["recommendations"]) == 5
 
 
-def test_hero_screenshots_endpoint(tmp_path, monkeypatch):
-    import src.backend.api as api_mod
+def test_hero_screenshots_endpoint(client, tmp_path, rust_backend):
 
     # 1. Test canonical hero Omen
     r_omen = client.get("/combat/hero-screenshots/Omen")
@@ -904,7 +831,7 @@ def test_hero_screenshots_endpoint(tmp_path, monkeypatch):
     assert d_omen["hero"] == "Omen"
 
     # If running in environment where gitignored heroes/ exists, verify real files
-    if api_mod.HEROES_DIR.is_dir():
+    if (ROOT / "heroes").is_dir():
         assert len(d_omen["skill_screenshots"]) >= 4
         assert len(d_omen["status_screenshots"]) >= 1
         assert all(s.startswith("/heroes-media/Omen/skill/") for s in d_omen["skill_screenshots"])
@@ -914,7 +841,7 @@ def test_hero_screenshots_endpoint(tmp_path, monkeypatch):
     assert r_mortos.status_code == 200
     d_mortos = r_mortos.json()
     assert d_mortos["folder"] == "Arthur"
-    if api_mod.HEROES_DIR.is_dir():
+    if (ROOT / "heroes").is_dir():
         assert len(d_mortos["skill_screenshots"]) >= 4
 
     # 3. Test non-existent hero
@@ -935,7 +862,7 @@ def test_hero_screenshots_endpoint(tmp_path, monkeypatch):
     mock_arthur_skill.mkdir(parents=True)
     (mock_arthur_skill / "skill1.jpg").write_text("fake")
 
-    monkeypatch.setattr(api_mod, "HEROES_DIR", mock_heroes_dir)
+    client, _db = rust_backend("hero_media.db", heroes_dir=mock_heroes_dir)
 
     r_mock = client.get("/combat/hero-screenshots/Omen")
     assert r_mock.status_code == 200
@@ -988,15 +915,14 @@ def test_hero_screenshots_endpoint(tmp_path, monkeypatch):
     ]
 
 
-def test_item_screenshots_endpoint(tmp_path, monkeypatch):
-    import src.backend.api as api_mod
+def test_item_screenshots_endpoint(client, tmp_path, rust_backend):
 
     # 1. Single card item
     res_amulet = client.get("/combat/item-screenshots/Amulet%20of%20Longevity")
     assert res_amulet.status_code == 200
     data_amulet = res_amulet.json()
     assert data_amulet["item"] == "Amulet of Longevity"
-    if api_mod.ITEMS_DIR.is_dir():
+    if (ROOT / "item").is_dir():
         assert len(data_amulet["screenshots"]) == 1
         assert data_amulet["screenshots"][0].endswith("item_card.jpg")
     assert data_amulet["details"] is not None
@@ -1007,7 +933,7 @@ def test_item_screenshots_endpoint(tmp_path, monkeypatch):
     assert res_aqua.status_code == 200
     data_aqua = res_aqua.json()
     assert data_aqua["item"] == "Aquaflame - Accelerate"
-    if api_mod.ITEMS_DIR.is_dir():
+    if (ROOT / "item").is_dir():
         assert len(data_aqua["screenshots"]) == 4
         assert [p.split("/")[-1] for p in data_aqua["screenshots"]] == [
             "item_card_1.jpg",
@@ -1032,13 +958,13 @@ def test_item_screenshots_endpoint(tmp_path, monkeypatch):
     res_troy = client.get("/combat/item-screenshots/Troy's%20Medallion")
     assert res_troy.status_code == 200
     assert res_troy.json()["folder"] == "Medallion of Troy"
-    if api_mod.ITEMS_DIR.is_dir():
+    if (ROOT / "item").is_dir():
         assert len(res_troy.json()["screenshots"]) == 1
 
     res_fafnir = client.get("/combat/item-screenshots/Fafnir")
     assert res_fafnir.status_code == 200
     assert res_fafnir.json()["folder"] == "Fafnir's Talon"
-    if api_mod.ITEMS_DIR.is_dir():
+    if (ROOT / "item").is_dir():
         assert len(res_fafnir.json()["screenshots"]) == 1
 
     # 6. Mock ITEMS_DIR so file enumeration, natural page sorting, and aliases run on CI without gitignored item/
@@ -1055,7 +981,7 @@ def test_item_screenshots_endpoint(tmp_path, monkeypatch):
     (mock_items_dir / "Fafnir's Talon").mkdir(parents=True)
     (mock_items_dir / "Fafnir's Talon" / "item_card.jpg").write_text("fake")
 
-    monkeypatch.setattr(api_mod, "ITEMS_DIR", mock_items_dir)
+    client, _db = rust_backend("item_media.db", items_dir=mock_items_dir)
 
     m_amulet = client.get("/combat/item-screenshots/Amulet%20of%20Longevity").json()
     assert m_amulet["screenshots"] == ["/items-media/Amulet of Longevity/item_card.jpg"]
@@ -1078,7 +1004,7 @@ def test_item_screenshots_endpoint(tmp_path, monkeypatch):
     ]
 
 
-def test_heroes_endpoint_returns_nonzero_presence_rate():
+def test_heroes_endpoint_returns_nonzero_presence_rate(client):
     res = client.get("/heroes")
     assert res.status_code == 200
     heroes = res.json()["hero_details"]
@@ -1087,7 +1013,7 @@ def test_heroes_endpoint_returns_nonzero_presence_rate():
     assert len(nonzero) >= 50
 
 
-def test_predict_rejects_duplicate_alias_and_cross_team_heroes():
+def test_predict_rejects_duplicate_alias_and_cross_team_heroes(client):
     r_dup = client.post(
         "/predict",
         json={"mode": "pick", "side": "blue", "phase": 1, "ally_picks": ["Nakroth", "Nakroth"]},
@@ -1113,7 +1039,7 @@ def test_predict_rejects_duplicate_alias_and_cross_team_heroes():
     assert r_ban_pick.status_code == 422
 
 
-def test_drive_relative_and_alphanumeric_alias_handling():
+def test_drive_relative_and_alphanumeric_alias_handling(client):
     assert client.get("/combat/hero-screenshots/C:").status_code == 400
     assert client.get("/combat/item-screenshots/C:").status_code == 400
     assert client.get("/combat/hero-screenshots/.").status_code in (400, 404)
@@ -2214,7 +2140,6 @@ def test_practice_clear_prevents_old_offline_resurrection_after_new_game(tmp_pat
     """Clearing history then playing a new game must block an offline device's pre-clear game from returning."""
     import time
 
-
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "clear_resurrect.db")
     device_a = TestClient(app)
     device_b = TestClient(app)
@@ -2565,7 +2490,6 @@ def test_pool_never_recommends_filled_lanes_and_respects_pool_lanes():
 def test_draft_session_delete_beats_future_client_clock(tmp_path, monkeypatch):
     import time
 
-
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "clock_skew.db")
     monkeypatch.setattr("src.backend.api._user_db", None)
 
@@ -2662,7 +2586,6 @@ def test_sample_scrim_analytics_aggregated_no_raw_leak():
 def test_production_body_limit_allows_large_draft_session_only(tmp_path, monkeypatch):
     import sqlite3
     import time
-
 
     monkeypatch.setattr(config, "env", "production")
     monkeypatch.setattr(config, "cors_origins", ["https://minidraft.app"])

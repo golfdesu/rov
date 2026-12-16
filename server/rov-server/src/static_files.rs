@@ -163,8 +163,7 @@ pub async fn fallback(State(st): State<Arc<AppState>>, req: Request) -> Response
     let path = req.uri().path().to_string();
     let head = req.method() == Method::HEAD;
     let get_or_head = head || req.method() == Method::GET;
-    for (prefix, folder) in [("/heroes-media", "heroes"), ("/items-media", "item")] {
-        let dir = st.config.base_dir.join(folder);
+    for (prefix, dir) in [("/heroes-media", &st.config.heroes_dir), ("/items-media", &st.config.items_dir)] {
         if dir.is_dir() && (path == prefix || path.starts_with(&format!("{prefix}/"))) {
             if !get_or_head {
                 return ApiError::new(405, "Method Not Allowed").into_response();

@@ -61,6 +61,8 @@ CONFIG_ENV: dict[str, tuple[str, Any]] = {
     "cf_api_token": ("ROV_CF_API_TOKEN", str),
     "cf_zone_id": ("ROV_CF_ZONE_ID", str),
     "cf_account_id": ("ROV_CF_ACCOUNT_ID", str),
+    "heroes_dir": ("ROV_HEROES_DIR", str),
+    "items_dir": ("ROV_ITEMS_DIR", str),
 }
 
 
@@ -93,6 +95,8 @@ class RustServer:
             ROV_BASE_DIR=str(ROOT),
             ROV_DB_PATH=str(db_path),
             ROV_LOG_DIR=str(Path(db_path).parent / "logs"),
+            # The guest draft file sits next to the test database, never in the repo's data/.
+            ROV_DRAFT_SESSION_PATH=str(Path(db_path).with_name(Path(db_path).stem + "_draft_session.json")),
             ROV_HOST="127.0.0.1",
             ROV_PORT=str(self.port),
             ROV_ENV="development",
