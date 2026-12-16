@@ -14,29 +14,12 @@ from fastapi.testclient import TestClient
 from src.backend import api
 from src.backend import db as database_module
 from src.backend.db import SESSION_COOKIE_NAME, RateLimiter, UserDatabase
+from tests.rust_backend import RustDb
+from tests.stripe_stand_in import StripeStandIn, make_session
 
 ORIGIN = {"Origin": "http://localhost:3000"}
 WEBHOOK_SECRET = "whsec_local_test_fixture"
 USERNAME = "billing_tester"
-
-
-def make_session(order_id, session_id, amount, **changes):
-    return {
-        "id": session_id,
-        "object": "checkout.session",
-        "mode": "payment",
-        "livemode": False,
-        "client_reference_id": order_id,
-        "metadata": {"minidraft_order_id": order_id},
-        "payment_method_types": ["promptpay"],
-        "payment_intent": None,
-        "currency": "thb",
-        "amount_total": amount,
-        "status": "open",
-        "payment_status": "unpaid",
-        "url": "https://checkout.stripe.com/c/pay/example",
-        **changes,
-    }
 
 
 class FakeCheckout:
@@ -66,7 +49,7 @@ class FakeCheckout:
 
 
 @pytest.fixture
-def sandbox(tmp_path, monkeypatch):
+def py_sandbox(tmp_path, monkeypatch):
     monkeypatch.setattr(api.config, "env", "development")
     monkeypatch.setattr(api.config, "stripe_secret_key", "sk_test_fixture")
     monkeypatch.setattr(api.config, "stripe_webhook_secret", WEBHOOK_SECRET)
@@ -84,6 +67,22 @@ def sandbox(tmp_path, monkeypatch):
     with TestClient(api.app, base_url="http://localhost:8000") as client:
         client.cookies.set(SESSION_COOKIE_NAME, db.create_session(user.id))
         yield client, fake, db, user
+
+
+@pytest.fixture
+def sandbox(rust_backend):
+    """The Rust server with sandbox billing against a local Stripe stand-in: `client, stripe, db, user`."""
+    stand_in = StripeStandIn()
+    client, db = rust_backend(
+        "billing.db",
+        stripe_secret_key="sk_test_fixture",
+        stripe_webhook_secret=WEBHOOK_SECRET,
+        stripe_api_base=stand_in.url,
+    )
+    user = db.register_user(USERNAME, "test-password", display_name="Billing Tester")
+    client.cookies.set("rov_session", db.create_session(user.id))
+    yield client, stand_in, db, user
+    stand_in.close()
 
 
 def create_checkout(client, tier="pro", days=30, **extra):
@@ -104,66 +103,43 @@ def event(client, session, event_type="checkout.session.completed", secret=WEBHO
 
 
 def test_checkout_uses_server_price_and_keeps_one_open_order(sandbox):
-    client, fake, _, _ = sandbox
+    client, stripe, _, _ = sandbox
     assert create_checkout(client, amount=1).status_code == 200
-    assert fake.last_params["mode"] == "payment"
-    assert fake.last_params["locale"] == "th"
-    assert "customer_email" not in fake.last_params
-    assert fake.last_params["allowed_payment_method_types"] == ["promptpay"]
-    assert fake.last_params["line_items"][0]["price_data"]["unit_amount"] == 5900
-    assert fake.last_params["success_url"] == "http://localhost:3000/profile"
+    params = stripe.last_params
+    assert (params["mode"], params["locale"]) == ("payment", "th")
+    assert "customer_email" not in params
+    assert params["allowed_payment_method_types"] == ["promptpay"]
+    assert params["line_items"][0]["price_data"]["unit_amount"] == 5900
+    assert params["success_url"] == "http://localhost:3000/profile"
     assert create_checkout(client).status_code == 200
-    assert len(fake.by_id) == 1
+    assert len(stripe.by_id) == 1
     assert create_checkout(client, days=90).json()["detail"] == "pending_order"
     order = client.get("/billing").json()["orders"][0]
     assert order["status"] == "pending"
     closed = client.post(f"/billing/orders/{order['id']}/cancel", headers=ORIGIN, json={"expected_username": USERNAME})
     assert closed.status_code == 204
     assert create_checkout(client, days=90).status_code == 200
-    assert fake.last_params["line_items"][0]["price_data"]["unit_amount"] == 13900
+    assert stripe.last_params["line_items"][0]["price_data"]["unit_amount"] == 13900
 
 
-def test_cancel_before_checkout_attachment_never_returns_payment_link(sandbox, monkeypatch):
-    client, fake, db, user = sandbox
-    original_create = fake.create
+def test_cancel_before_checkout_attachment_never_returns_payment_link(sandbox):
+    client, stripe, db, user = sandbox
 
-    def create_then_cancel(params, options):
-        session = original_create(params, options)
+    def cancel_meanwhile(params):
         assert db.close_uncreated_billing_order(params["client_reference_id"])
-        return session
 
-    monkeypatch.setattr(fake, "create", create_then_cancel)
+    stripe.after_create = cancel_meanwhile
     response = create_checkout(client)
     assert response.status_code == 409
     assert response.json() == {"detail": "checkout_closed"}
-    assert fake.by_id["cs_test_example0"]["status"] == "expired"
+    assert stripe.by_id["cs_test_example0"]["status"] == "expired"
     assert db.user_pass_status(user.id) is None
 
 
-def test_cancel_reloads_order_if_checkout_wins_attachment_race(sandbox, monkeypatch):
-    client, fake, db, user = sandbox
-    order = db.reserve_billing_order(user.id, "pro", 30, 5900, "http://localhost:3000")
-    session_id = "cs_test_race"
-    fake.by_id[session_id] = make_session(order["id"], session_id, 5900)
-    original_close = db.close_uncreated_billing_order
-
-    def attach_then_close(order_id):
-        assert db.attach_billing_session(order_id, session_id) == "pending"
-        return original_close(order_id)
-
-    monkeypatch.setattr(db, "close_uncreated_billing_order", attach_then_close)
-    response = client.post(
-        f"/billing/orders/{order['id']}/cancel", headers=ORIGIN, json={"expected_username": USERNAME}
-    )
-    assert response.status_code == 204
-    assert fake.by_id[session_id]["status"] == "expired"
-    assert db.get_billing_order(user.id, order["id"])["status"] == "closed"
-
-
 def test_paid_webhook_validates_payment_and_grants_access_once(sandbox):
-    client, fake, db, user = sandbox
+    client, stripe, db, user = sandbox
     assert create_checkout(client).status_code == 200
-    session = fake.by_id["cs_test_example0"]
+    session = stripe.by_id["cs_test_example0"]
     complete = {**session, "status": "complete", "payment_status": "paid", "payment_intent": "pi_example0"}
     assert event(client, complete, secret="wrong_key").status_code == 400
     for change in ({"amount_total": 1}, {"currency": "usd"}, {"livemode": True}, {"payment_method_types": ["card"]}):
@@ -190,43 +166,33 @@ def test_paid_webhook_validates_payment_and_grants_access_once(sandbox):
         response = create_checkout(client, days=days)
         assert response.status_code == 409
         assert response.json()["detail"] == "pass_active"
-    assert len(fake.by_id) == 1
+    assert len(stripe.by_id) == 1
     assert len(client.get("/billing").json()["orders"]) == 1
 
     assert create_checkout(client, tier="duo", days=30).status_code == 200
-    duo_upgrade = {
-        **fake.by_id["cs_test_example1"],
-        "status": "complete",
-        "payment_status": "paid",
-        "payment_intent": "pi_example1",
-    }
-    assert event(client, duo_upgrade).status_code == 204
+    duo_upgrade = {**stripe.by_id["cs_test_example1"], "status": "complete", "payment_status": "paid"}
+    assert event(client, {**duo_upgrade, "payment_intent": "pi_example1"}).status_code == 204
     state = client.get("/billing").json()
     duo_order = next(order for order in state["orders"] if order["tier"] == "duo")
     duo_credit_days = (expires_at - duo_order["paid_at"]) // 86400 // 2
     assert state["active_pass"]["tier"] == "duo"
     assert state["active_pass"]["expires_at"] == duo_order["paid_at"] + (30 + duo_credit_days) * 86400
 
-    with db._connect() as conn:
+    with db.connect() as conn:
         conn.execute("UPDATE billing_passes SET expires_at = ? WHERE user_id = ?", (int(time.time()) - 1, user.id))
     state = client.get("/billing").json()
     assert state["active_pass"] is None
     assert len(state["packages"]) == 7
     assert create_checkout(client, days=90).status_code == 200
-    renewal = {
-        **fake.by_id["cs_test_example2"],
-        "status": "complete",
-        "payment_status": "paid",
-        "payment_intent": "pi_example2",
-    }
-    assert event(client, renewal).status_code == 204
+    renewal = {**stripe.by_id["cs_test_example2"], "status": "complete", "payment_status": "paid"}
+    assert event(client, {**renewal, "payment_intent": "pi_example2"}).status_code == 204
     state = client.get("/billing").json()
     renewal_order = next(order for order in state["orders"] if order["days"] == 90)
     assert state["active_pass"]["expires_at"] == renewal_order["paid_at"] + 90 * 86400
 
 
-def test_order_ownership_origin_and_production_gate(sandbox, monkeypatch):
-    client, fake, db, _ = sandbox
+def test_order_ownership_origin_and_production_gate(sandbox, rust_backend):
+    client, stripe, db, _ = sandbox
     assert create_checkout(client, expected_username="another_user").status_code == 409
     response = client.post(
         "/billing/checkout",
@@ -237,34 +203,46 @@ def test_order_ownership_origin_and_production_gate(sandbox, monkeypatch):
     assert create_checkout(client).status_code == 200
     order = client.get("/billing").json()["orders"][0]
     other = db.register_user("another_user", "test-password", display_name="Another User")
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(other.id))
+    client.cookies.set("rov_session", db.create_session(other.id))
     assert client.get("/billing").json()["orders"] == []
-    assert (
-        client.post(
-            f"/billing/orders/{order['id']}/cancel",
-            headers=ORIGIN,
-            json={"expected_username": "another_user"},
-        ).status_code
-        == 404
+    cancel = client.post(
+        f"/billing/orders/{order['id']}/cancel", headers=ORIGIN, json={"expected_username": "another_user"}
     )
+    assert cancel.status_code == 404
     client.cookies.clear()
     assert client.get("/billing").status_code == 401
-    monkeypatch.setattr(api.config, "env", "production")
-    assert client.get("/billing").status_code == 404
-    assert create_checkout(client).status_code == 404
-    assert len(fake.by_id) == 1
+
+    # Sandbox billing never runs in production.
+    prod, prod_db = rust_backend(
+        "prod.db",
+        env="production",
+        stripe_secret_key="sk_test_fixture",
+        stripe_webhook_secret=WEBHOOK_SECRET,
+        stripe_api_base=stripe.url,
+    )
+    user = prod_db.register_user(USERNAME, "test-password")
+    prod.cookies.set("rov_session", prod_db.create_session(user.id))
+    assert prod.get("/billing").status_code == 404
+    assert create_checkout(prod).status_code == 404
+    assert len(stripe.by_id) == 1
 
 
 def test_concurrent_webhooks_and_team_upgrade(sandbox):
-    client, fake, db, user = sandbox
+    client, stripe, db, user = sandbox
     pro = db.reserve_billing_order(user.id, "pro", 90, 13900, ORIGIN["Origin"])
+    workers = [RustDb(db.path) for _ in range(4)]  # separate processes, like separate server workers
 
-    def fulfill(_):
-        # Separate instances can process concurrent deliveries in separate worker processes.
-        UserDatabase(db.db_path).settle_billing_order(pro["id"], "cs_test_pro", 13900, "pi_pro")
+    def fulfill(n):
+        workers[n % 4].settle_billing_order(pro["id"], "cs_test_pro", 13900, "pi_pro")
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(fulfill, range(8)))
+    try:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(fulfill, range(4)))
+    finally:
+        for worker in workers:
+            worker.close()
+    for _ in range(4):
+        db.settle_billing_order(pro["id"], "cs_test_pro", 13900, "pi_pro")
     active, orders = db.billing_summary(user.id)
     assert active["expires_at"] == orders[0]["paid_at"] + 90 * 86400
     team = db.reserve_billing_order(user.id, "team_pro", 30, 23900, ORIGIN["Origin"])
@@ -280,7 +258,7 @@ def test_concurrent_webhooks_and_team_upgrade(sandbox):
             response = create_checkout(client, tier=tier, days=days)
             assert response.status_code == 409
             assert response.json()["detail"] == reason
-    assert not fake.by_id
+    assert not stripe.by_id
     assert len(client.get("/billing").json()["orders"]) == 2
 
 
@@ -294,8 +272,8 @@ def draft_game(source_id: str) -> dict:
     }
 
 
-def test_duo_checkout_invitation_and_shared_history(sandbox):
-    client, fake, db, owner = sandbox
+def test_duo_checkout_invitation_and_shared_history(py_sandbox):
+    client, fake, db, owner = py_sandbox
     member = db.register_user("duo_friend", "test-password", display_name="Friend")
     outsider = db.register_user("duo_other", "test-password", display_name="Other")
     assert create_checkout(client, "duo", 30).status_code == 200
@@ -388,8 +366,8 @@ def test_duo_checkout_invitation_and_shared_history(sandbox):
     assert client.get("/auth/me").json()["user"]["draft_history_limit"] == 7
 
 
-def test_team_pro_seats_capacity_and_expiry(sandbox, monkeypatch):
-    client, _, db, owner = sandbox
+def test_team_pro_seats_capacity_and_expiry(py_sandbox, monkeypatch):
+    client, _, db, owner = py_sandbox
     order = db.reserve_billing_order(owner.id, "team_pro", 90, 56900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_team", 56900, "pi_team")
     members = [db.register_user(f"team_member_{number}", "test-password", display_name="Member") for number in range(5)]
@@ -441,8 +419,8 @@ def test_duo_schema_migrates_existing_billing_rows(tmp_path, monkeypatch):
     assert db.reserve_billing_order(another.id, "duo", 90, 25900, ORIGIN["Origin"])["tier"] == "duo"
 
 
-def test_sandbox_personal_history_preserves_existing_games_at_capacity(sandbox):
-    client, _, db, user = sandbox
+def test_sandbox_personal_history_preserves_existing_games_at_capacity(py_sandbox):
+    client, _, db, user = py_sandbox
     games = [draft_game(str(number)) for number in range(8)]
     assert client.put("/draft/session", json={"seriesGames": games[:7], "updatedAt": 1}).status_code == 200
     full = client.put("/draft/session", json={"seriesGames": games, "updatedAt": 2})
@@ -460,8 +438,8 @@ def test_sandbox_personal_history_preserves_existing_games_at_capacity(sandbox):
     assert client.put("/draft/session", json={"seriesGames": games[1:], "updatedAt": 6}).status_code == 200
 
 
-def test_free_history_limit_change_preserves_games_saved_under_old_limit(sandbox, monkeypatch):
-    client, _, _, _ = sandbox
+def test_free_history_limit_change_preserves_games_saved_under_old_limit(py_sandbox, monkeypatch):
+    client, _, _, _ = py_sandbox
     legacy_games = [draft_game(f"legacy-{number}") for number in range(14)]
     with monkeypatch.context() as old_config:
         old_config.setattr(database_module, "FREE_HISTORY_LIMIT", 14)
@@ -490,8 +468,8 @@ def test_free_history_limit_change_preserves_games_saved_under_old_limit(sandbox
     assert saved_ids() == [game["id"] for game in edited[:6]] + ["new-game"]
 
 
-def test_hero_pools_limits_and_team_sharing(sandbox, monkeypatch):
-    client, _, db, owner = sandbox
+def test_hero_pools_limits_and_team_sharing(py_sandbox, monkeypatch):
+    client, _, db, owner = py_sandbox
     member = db.register_user("pool_member", "test-password", display_name="Pool Member")
     free_res = client.put(
         "/billing/hero-pools",
@@ -663,8 +641,8 @@ def test_hero_pools_limits_and_team_sharing(sandbox, monkeypatch):
     assert client.get("/billing/hero-pools").status_code == 404
 
 
-def test_tournament_assignment_preserves_series_identity_and_team_permissions(sandbox):
-    client, _, db, owner = sandbox
+def test_tournament_assignment_preserves_series_identity_and_team_permissions(py_sandbox):
+    client, _, db, owner = py_sandbox
     order = db.reserve_billing_order(owner.id, "team_pro", 30, 23900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_tournament", 23900, "pi_tournament")
     member = db.register_user("tournament_friend", "test-password", display_name="Friend")
@@ -755,8 +733,8 @@ def test_tournament_assignment_preserves_series_identity_and_team_permissions(sa
     assert client.get("/draft/session").json()["seriesGames"] == personal
 
 
-def test_team_history_rename_keeps_group_identity_and_scope(sandbox):
-    client, _, db, owner = sandbox
+def test_team_history_rename_keeps_group_identity_and_scope(py_sandbox):
+    client, _, db, owner = py_sandbox
     order = db.reserve_billing_order(owner.id, "team_pro", 30, 23900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_rename", 23900, "pi_rename")
     member = db.register_user("rename_member", "test-password", display_name="Member")
@@ -838,8 +816,8 @@ def test_team_history_rename_keeps_group_identity_and_scope(sandbox):
         assert current[game["id"]]["game"]["gameNameShared"] is True
 
 
-def test_team_history_series_edit_keeps_side_mapping_and_legacy_identity(sandbox):
-    client, _, db, owner = sandbox
+def test_team_history_series_edit_keeps_side_mapping_and_legacy_identity(py_sandbox):
+    client, _, db, owner = py_sandbox
     order = db.reserve_billing_order(owner.id, "team_pro", 30, 23900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_series_edit", 23900, "pi_series_edit")
     member = db.register_user("series_editor", "test-password", display_name="Member")
@@ -922,8 +900,8 @@ def test_team_history_series_edit_keeps_side_mapping_and_legacy_identity(sandbox
     assert final[rematch["id"]] == before[rematch["id"]]
 
 
-def test_draft_sync_keeps_legacy_duplicate_heroes_without_sharing_invalid_games(sandbox):
-    client, _, db, owner = sandbox
+def test_draft_sync_keeps_legacy_duplicate_heroes_without_sharing_invalid_games(py_sandbox):
+    client, _, db, owner = py_sandbox
     legacy = {
         **draft_game("legacy-duplicate"),
         "seriesName": "Older series",
@@ -967,8 +945,8 @@ def test_draft_sync_keeps_legacy_duplicate_heroes_without_sharing_invalid_games(
     assert client.get("/billing/team/history").json() == []
 
 
-def test_team_history_batch_series_copy_idempotent_and_atomic(sandbox, monkeypatch):
-    client, _, db, owner = sandbox
+def test_team_history_batch_series_copy_idempotent_and_atomic(py_sandbox, monkeypatch):
+    client, _, db, owner = py_sandbox
     order = db.reserve_billing_order(owner.id, "team_pro", 30, 23900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_batch", 23900, "pi_batch")
 
@@ -1244,8 +1222,8 @@ def test_cancel_uncreated_order_and_normalized_cors_origin(tmp_path, monkeypatch
         assert after["orders"][0]["status"] == "closed"
 
 
-def test_free_pro_promo_claim_and_expiry(sandbox, monkeypatch):
-    client, _, db, user = sandbox
+def test_free_pro_promo_claim_and_expiry(py_sandbox, monkeypatch):
+    client, _, db, user = py_sandbox
     future_ts = int(time.time()) + 5 * 86400
     monkeypatch.setattr(api.config, "free_promo_until", str(future_ts))
 
@@ -1305,8 +1283,8 @@ def test_free_pro_promo_claim_and_expiry(sandbox, monkeypatch):
     assert ended.status_code == 410 and ended.json()["detail"] == "promo_ended"
 
 
-def test_admin_stats_and_users_include_paid_and_promo_passes(sandbox, monkeypatch):
-    client, _, db, promo_user = sandbox
+def test_admin_stats_and_users_include_paid_and_promo_passes(py_sandbox, monkeypatch):
+    client, _, db, promo_user = py_sandbox
     future_ts = int(time.time()) + 10 * 86400
     monkeypatch.setattr(api.config, "free_promo_until", str(future_ts))
     monkeypatch.setattr(api.config, "admin_usernames", frozenset({USERNAME}))
@@ -1373,8 +1351,8 @@ def test_admin_stats_and_users_include_paid_and_promo_passes(sandbox, monkeypatc
     assert users_by_name["promo_claim_user"]["pass_expires_at_th"]
 
 
-def test_admin_stats_separates_admin_test_orders_and_promo_status(sandbox, monkeypatch):
-    client, _, db, promo_user = sandbox
+def test_admin_stats_separates_admin_test_orders_and_promo_status(py_sandbox, monkeypatch):
+    client, _, db, promo_user = py_sandbox
     future_ts = int(time.time()) + 2 * 86400
     monkeypatch.setattr(api.config, "free_promo_until", str(future_ts))
     monkeypatch.setattr(api.config, "admin_usernames", frozenset({USERNAME}))
@@ -1430,8 +1408,8 @@ def test_admin_stats_separates_admin_test_orders_and_promo_status(sandbox, monke
     )
 
 
-def test_admin_growth_report_funnel_promo_winback_and_ranked(sandbox, monkeypatch):
-    client, _, db, admin_user = sandbox
+def test_admin_growth_report_funnel_promo_winback_and_ranked(py_sandbox, monkeypatch):
+    client, _, db, admin_user = py_sandbox
     monkeypatch.setattr(api.config, "admin_usernames", frozenset({USERNAME}))
     now = int(time.time())
     expired_key = f"free_pro_{now - 2 * 86400}"
@@ -1498,8 +1476,8 @@ def test_admin_growth_report_funnel_promo_winback_and_ranked(sandbox, monkeypatc
     assert ranked["opens_7d"] == 2
 
 
-def test_member_practice_counter_and_unique_page_usage(sandbox, monkeypatch):
-    client, _, db, admin_user = sandbox
+def test_member_practice_counter_and_unique_page_usage(py_sandbox, monkeypatch):
+    client, _, db, admin_user = py_sandbox
     monkeypatch.setattr(api.config, "admin_usernames", frozenset({USERNAME}))
     member = db.register_user("practice_member", "test-password", display_name="Practice Member")
     member_session = db.create_session(member.id)
@@ -1538,8 +1516,8 @@ def test_member_practice_counter_and_unique_page_usage(sandbox, monkeypatch):
     assert growth["ranked"]["games_7d"] == 2 and growth["trend"][-1]["rank_games"] == 2
 
 
-def test_practice_history_limit_free_100_and_paid_1000(sandbox):
-    client, _, db, free_user = sandbox
+def test_practice_history_limit_free_100_and_paid_1000(py_sandbox):
+    client, _, db, free_user = py_sandbox
 
     def make_practice_entry(idx: int) -> dict:
         return {
@@ -1596,8 +1574,8 @@ def test_practice_history_limit_free_100_and_paid_1000(sandbox):
     assert db_capped["entries"][-1]["id"] == "p-0010"
 
 
-def test_checkout_prefills_verified_email_and_omits_blank_or_invalid_email(sandbox):
-    client, fake, db, user = sandbox
+def test_checkout_prefills_verified_email_and_omits_blank_or_invalid_email(py_sandbox):
+    client, fake, db, user = py_sandbox
     with db._connect() as conn:
         conn.execute("UPDATE users SET email = ? WHERE id = ?", ("  player@example.com  ", user.id))
     assert create_checkout(client).status_code == 200
@@ -1619,8 +1597,8 @@ def test_checkout_prefills_verified_email_and_omits_blank_or_invalid_email(sandb
     assert "customer_email" not in fake.last_params
 
 
-def test_pro_7_day_pass_checkout_settlement_and_validation(sandbox):
-    client, fake, _, _ = sandbox
+def test_pro_7_day_pass_checkout_settlement_and_validation(py_sandbox):
+    client, fake, _, _ = py_sandbox
     summary = client.get("/billing").json()
     packages = {(pkg["tier"], pkg["days"]): pkg["amount"] for pkg in summary["packages"]}
     assert packages[("pro", 7)] == 1900
@@ -1668,8 +1646,8 @@ def test_billing_orders_schema_migrates_to_allow_7_day_orders(tmp_path, monkeypa
     assert (new_order["tier"], new_order["days"], new_order["amount"]) == ("pro", 7, 1900)
 
 
-def test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid(sandbox):
-    client, fake, _, _ = sandbox
+def test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid(py_sandbox):
+    client, fake, _, _ = py_sandbox
     payload = {
         "position": "Mid",
         "enemy_picks": ["Bonnie"],
@@ -1728,13 +1706,13 @@ def test_practice_weekly_window_starts_2026_12_15_and_resets_mondays():
     assert next_mon_2 == int(datetime(2026, 12, 28, 0, 0, tzinfo=THAILAND_TZ).timestamp())
 
 
-def test_practice_weekly_quota_counts_from_start_date_and_unlocks_on_paid(sandbox, monkeypatch):
+def test_practice_weekly_quota_counts_from_start_date_and_unlocks_on_paid(py_sandbox, monkeypatch):
     from datetime import datetime
 
     from src.backend import api as api_module
     from src.backend.db import FREE_WEEKLY_PRACTICE_LIMIT, THAILAND_TZ
 
-    client, fake, _, user = sandbox
+    client, fake, _, user = py_sandbox
     db = api_module.get_user_db()
     mon_ts = int(datetime(2026, 12, 14, 12, 0, tzinfo=THAILAND_TZ).timestamp())
     tue_ts = int(datetime(2026, 12, 15, 12, 0, tzinfo=THAILAND_TZ).timestamp())

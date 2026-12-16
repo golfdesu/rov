@@ -474,6 +474,7 @@ ROV/
     ├── test_predictor_golden.py     # Pins predict() output on 36 replayed pro-game states (fixtures/predict_golden.json) (Rust server)
     ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides
     ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
+    ├── stripe_stand_in.py           # Local Stripe Checkout Sessions stand-in (create, retrieve, expire, list) for billing tests
     ├── golden_scenarios.py          # The 4 pro games x 9 steps replayed by the golden test and regression-guard
     ├── test_scrim_parity.py         # Python sample_analytics vs the TS snapshot (fixtures/scrim_parity_*.json); full lists kept
     ├── test_deploy_prod.py          # scripts/deploy_prod.py: path filter, dry run, sparse check, SSH key, backup

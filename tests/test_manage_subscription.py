@@ -3,51 +3,17 @@
 import json
 import os
 import subprocess
-import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
-from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 from tests.rust_backend import CLI_BIN, ROOT, RustDb
+from tests.stripe_stand_in import StripeStandIn
 
 DAY = 86_400
 SECRET = "sk_test_never_print_me"
 ACTION_LOG_NAME = "admin_actions.jsonl"
-
-
-class StripeStandIn:
-    """Answers `GET /v1/checkout/sessions?payment_intent=...` with the sessions a test sets, or an auth error."""
-
-    def __init__(self) -> None:
-        self.sessions: list[dict] = []
-        self.fail_auth = False
-        stand_in = self
-
-        class Handler(BaseHTTPRequestHandler):
-            def do_GET(self):
-                url = urlsplit(self.path)
-                if stand_in.fail_auth:
-                    status, body = 401, {"error": {"type": "invalid_request_error", "message": f"Invalid key {SECRET}"}}
-                else:
-                    wanted = parse_qs(url.query).get("payment_intent", [""])[0]
-                    rows = [s for s in stand_in.sessions if s["payment_intent"] == wanted]
-                    status, body = 200, {"object": "list", "data": rows, "has_more": False}
-                raw = json.dumps(body).encode()
-                self.send_response(status)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(raw)))
-                self.end_headers()
-                self.wfile.write(raw)
-
-            def log_message(self, *args):
-                pass
-
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        self.url = f"http://127.0.0.1:{self.server.server_port}"
 
 
 def _cli(*args, env):
@@ -57,7 +23,7 @@ def _cli(*args, env):
 
 @pytest.fixture
 def support(tmp_path):
-    stand_in = StripeStandIn()
+    stand_in = StripeStandIn(SECRET)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("ROV_", "STRIPE_"))}
     env |= {
         "ROV_DOTENV_DISABLED": "1",
@@ -86,12 +52,12 @@ def support(tmp_path):
         stripe=stand_in,
         log=lambda: [json.loads(line) for line in log.read_text("utf-8").splitlines()] if log.exists() else [],
     )
-    stand_in.server.shutdown()
+    stand_in.close()
     database.close()
 
 
 def _fake_stripe(support, *sessions):
-    support.stripe.sessions = list(sessions)
+    support.stripe.by_id = {s["id"]: s for s in sessions}
 
 
 def _session(order_id, **changes):
