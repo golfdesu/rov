@@ -168,7 +168,7 @@ pub async fn fallback(State(st): State<Arc<AppState>>, req: Request) -> Response
             if !get_or_head {
                 return ApiError::new(405, "Method Not Allowed").into_response();
             }
-            return serve_dir(&dir, &path[prefix.len()..], req.headers(), head, false);
+            return serve_dir(dir, &path[prefix.len()..], req.headers(), head, false);
         }
     }
     let dist = st.config.frontend_dist();
