@@ -1,5 +1,5 @@
-//! Replays `tests/fixtures/rust_parity/http_scenarios.json` (recorded from the FastAPI app by
-//! `scripts/rust_parity/dump_http_scenarios.py`) through the axum app and compares status, headers and body bytes.
+//! Replays `tests/fixtures/rust_parity/http_scenarios.json` (first recorded from the FastAPI app) through the axum
+//! app and compares status, headers and body bytes. `UPDATE_SNAPSHOTS=1` re-records changed statuses and bodies.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -195,13 +195,14 @@ async fn coach_cache_keys_match_python() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn http_scenarios_match_python() {
-    let fixture: Value = serde_json::from_str(
-        &std::fs::read_to_string(repo().join("tests/fixtures/rust_parity/http_scenarios.json")).unwrap(),
-    )
-    .unwrap();
+async fn http_scenarios_match_snapshot() {
+    let fixture_path = repo().join("tests/fixtures/rust_parity/http_scenarios.json");
+    let fixture: Value = serde_json::from_str(&std::fs::read_to_string(&fixture_path).unwrap()).unwrap();
     let t0 = fixture["t0"].as_f64().unwrap();
     let mut mismatches = 0;
+    // UPDATE_SNAPSHOTS=1: a step whose only difference is its status or body is re-recorded; headers must still match.
+    let updating = std::env::var_os("UPDATE_SNAPSHOTS").is_some();
+    let mut updates: Vec<(usize, usize, u16, String, String)> = Vec::new();
     // A cleared cookie's `expires` is the real time of the response.
     let expires = regex::Regex::new(r"expires=[^;]*").unwrap();
     let predictor = AppState::load_predictor(&repo()).unwrap();
@@ -252,7 +253,7 @@ async fn http_scenarios_match_python() {
         let st = Arc::new(AppState::with_predictor(cfg, db, predictor.clone()).unwrap());
         let app = rov_server::build_app(st.clone());
         let mut jar: Option<String> = None;
-        let mut results = sc["results"].as_array().unwrap().iter();
+        let mut results = sc["results"].as_array().unwrap().iter().enumerate();
         for (i, step) in sc["steps"].as_array().unwrap().iter().enumerate() {
             if let Some(t) = step.get("clock") {
                 clock.set(t.as_f64().unwrap());
@@ -262,7 +263,7 @@ async fn http_scenarios_match_python() {
             if step.get("stripe_fault").is_some() || step.get("stripe_set").is_some() {
                 continue;
             }
-            let want = results.next().unwrap();
+            let (ri, want) = results.next().unwrap();
             let hdrs = step["headers"].as_object().unwrap();
             let mut rb =
                 Request::builder().method(step["method"].as_str().unwrap()).uri(step["path"].as_str().unwrap());
@@ -296,8 +297,10 @@ async fn http_scenarios_match_python() {
             let sha = hex::encode(Sha256::digest(&bytes));
             let label = format!("{name}#{i} {} {}", step["method"], step["path"]);
             let mut bad = Vec::new();
+            let mut body_or_status = false;
             if want["status"].as_u64() != Some(status as u64) {
                 bad.push(format!("status {status} != {}", want["status"]));
+                body_or_status = true;
             }
             let ignore: Vec<&str> = step
                 .get("ignore")
@@ -328,6 +331,7 @@ async fn http_scenarios_match_python() {
                 }
             }
             if want["body_sha256"].as_str() != Some(sha.as_str()) {
+                body_or_status = true;
                 let text = String::from_utf8_lossy(&bytes);
                 // Full bodies for diffing: server/target/parity/http_<scenario>_<step>.{got,want}.json
                 let out = repo().join("server/target/parity");
@@ -340,6 +344,10 @@ async fn http_scenarios_match_python() {
                     text.chars().take(400).collect::<String>(),
                     want["body"].as_str().unwrap_or("<large>").chars().take(400).collect::<String>()
                 ));
+            }
+            if updating && body_or_status && bad.iter().all(|b| !b.starts_with("header ")) {
+                updates.push((si, ri, status, sha, String::from_utf8_lossy(&bytes).into_owned()));
+                continue;
             }
             if !bad.is_empty() {
                 mismatches += 1;
@@ -355,6 +363,22 @@ async fn http_scenarios_match_python() {
                 compare_calls(name, "oauth", &seen, &sc["oauth"], &["method", "path", "body", "authorization"]);
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+    if updating && !updates.is_empty() {
+        let mut fixture = fixture;
+        for (si, ri, status, sha, text) in updates {
+            let r = &mut fixture["scenarios"][si]["results"][ri];
+            r["status"] = status.into();
+            r["body_sha256"] = sha.into();
+            if r.get("body").is_some_and(Value::is_string) {
+                r["body"] = text.into();
+            }
+        }
+        let mut buf = Vec::new();
+        let fmt = serde_json::ser::PrettyFormatter::with_indent(b" ");
+        serde::Serialize::serialize(&fixture, &mut serde_json::Serializer::with_formatter(&mut buf, fmt)).unwrap();
+        buf.push(b'\n');
+        std::fs::write(&fixture_path, buf).unwrap();
     }
     println!("mismatches={mismatches}");
     assert_eq!(mismatches, 0);

@@ -1,10 +1,49 @@
-//! Shared helpers for the parity tests.
+//! Shared helpers for the snapshot tests in `tests/fixtures/rust_parity/`.
+//!
+//! The fixtures were first recorded from the Python backend and proved the port. They are now Rust snapshots:
+//! after a deliberate change (a retrained model, new pro games, a rule change) run
+//! `UPDATE_SNAPSHOTS=1 cargo test --release` and review the fixture diff before committing it.
+#![allow(dead_code)]
 
+use serde::Serialize;
 use serde_json::Value;
 use std::path::PathBuf;
 
 pub fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// `UPDATE_SNAPSHOTS` is set: write what the code returns now instead of comparing.
+pub fn updating() -> bool {
+    std::env::var_os("UPDATE_SNAPSHOTS").is_some()
+}
+
+fn fixture_path(name: &str) -> PathBuf {
+    repo().join("tests/fixtures/rust_parity").join(name)
+}
+
+pub fn read_fixture(name: &str) -> Value {
+    serde_json::from_str(&std::fs::read_to_string(fixture_path(name)).unwrap()).unwrap()
+}
+
+/// Rewrite a fixture in its current layout: indented by one space if it was indented, else compact.
+pub fn write_fixture(name: &str, v: &Value) {
+    let path = fixture_path(name);
+    let old = std::fs::read_to_string(&path).unwrap_or_default();
+    let indented = old.starts_with("{\n") || old.starts_with("[\n");
+    let mut buf = Vec::new();
+    if indented {
+        let mut ser =
+            serde_json::Serializer::with_formatter(&mut buf, serde_json::ser::PrettyFormatter::with_indent(b" "));
+        v.serialize(&mut ser).unwrap();
+    } else {
+        serde_json::to_writer(&mut buf, v).unwrap();
+    }
+    if old.ends_with('\n') {
+        buf.push(b'\n');
+    }
+    std::fs::write(&path, buf).unwrap();
+    eprintln!("updated {}", path.display());
 }
 
 /// Compare JSON: floats may differ by one rounding step (0.01) from float32 kernel order; all else exact.

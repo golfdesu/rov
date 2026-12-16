@@ -272,7 +272,7 @@ ROV/
 │   │   ├── tests/seo_rules.rs       # SEO page rules on hand-made games: thresholds, ranking, rework cut-offs, escaping
 │   │   ├── tests/sample_analytics_parity.rs # Scrim Analytics sample parity (241 cases, SHA-256 of canonical JSON)
 │   │   ├── tests/scrim_parity.rs            # Scrim analytics vs the TS snapshot (tests/fixtures/scrim_parity_*.json); full lists kept, period-diff ties by name
-│   │   ├── tests/common/mod.rs      # Shared JSON diff (one 0.01 rounding step allowed) and repo path
+│   │   ├── tests/common/mod.rs      # Shared JSON diff (one 0.01 rounding step allowed), repo path, and UPDATE_SNAPSHOTS fixture rewriting
 │   │   ├── tests/facts_parity.rs    # Skill mechanics and hero facts parity
 │   │   ├── tests/game_plan_parity.rs # Game plan (260 drafts) and saved-game lanes (80) parity
 │   │   ├── tests/game_plan_rules.rs # Early macro scoring and the macro knowledge file
@@ -342,7 +342,7 @@ ROV/
 │   │   ├── src/routes/coach.rs      # /draft/coach-brief: fact bundle and cache key, quota admission, Gemini call, trimming
 │   │   ├── tests/checkout.rs        # Checkout retry after a lost Stripe reply closes the stuck order (settable clock)
 │   │   ├── tests/coach.rs           # Coach brief route: access, provider request, cache, cooldown, caps, timeout, midnight refund, dropped request
-│   │   ├── tests/openapi.rs         # The spec equals FastAPI's recorded openapi.json (so gen:api is unchanged)
+│   │   ├── tests/openapi.rs         # The spec equals its openapi.json snapshot (first recorded from FastAPI)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
 │   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `backup <db> <dir>` (checked online copy for releases), `combat` (combat engine as JSON lines, combat.rs), `restore-games list|restore`, `subscription` (support tool for passes and orders, subscription.rs)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv

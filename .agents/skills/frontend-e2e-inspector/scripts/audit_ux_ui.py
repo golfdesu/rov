@@ -26,6 +26,10 @@ from types import SimpleNamespace
 
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
+# The gate runs this audit next to pytest, which keeps the CPU busy; drawing a share card from many hero images
+# can then take longer than Playwright's 5 s default. A passing expect returns at once, so this costs nothing.
+expect.set_options(timeout=15_000)
+
 REPO_ROOT = Path(__file__).resolve().parents[4]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))

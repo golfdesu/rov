@@ -5,7 +5,6 @@ use rov_core::draft_steps::DRAFT_STEPS;
 use rov_core::predictor::types::{DraftPredictionResponse, DraftStateRequest};
 use rov_core::predictor::{Paths, Predictor};
 
-#[allow(dead_code)]
 mod common;
 use common::repo;
 

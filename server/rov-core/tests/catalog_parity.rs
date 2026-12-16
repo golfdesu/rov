@@ -1,19 +1,27 @@
-//! Hero catalog against the Python backend (fixture written by `scripts/rust_parity/dump_catalog.py`).
+//! Hero catalog snapshot. Snapshot first recorded from the Python backend; `UPDATE_SNAPSHOTS=1` rewrites it (see `common/mod.rs`).
 
 use rov_core::catalog::{build_hero_details, tier_for};
-use serde_json::{Value, json};
+use serde_json::json;
 
 mod common;
-use common::{diff, repo};
+use common::{diff, read_fixture, repo, updating, write_fixture};
 
 #[test]
-fn catalog_matches_python() {
-    let raw = std::fs::read_to_string(repo().join("tests/fixtures/rust_parity/catalog.json")).unwrap();
-    let fx: Value = serde_json::from_str(&raw).unwrap();
+fn catalog_matches_snapshot() {
+    let mut fx = read_fixture("catalog.json");
     let names: Vec<String> = serde_json::from_value(fx["hero_names"].clone()).unwrap();
     let mut failures = Vec::new();
     let mut steps = 0;
-    diff(&fx["details"], &json!(build_hero_details(&repo(), &names)), "details", &mut failures, &mut steps);
+    let details = json!(build_hero_details(&repo(), &names));
+    if updating() {
+        fx["details"] = details;
+        for t in fx["tiers"].as_array_mut().unwrap() {
+            t[1] = json!(tier_for(t[0].as_f64().unwrap()));
+        }
+        write_fixture("catalog.json", &fx);
+        return;
+    }
+    diff(&fx["details"], &details, "details", &mut failures, &mut steps);
     for t in fx["tiers"].as_array().unwrap() {
         let got = tier_for(t[0].as_f64().unwrap());
         if got != t[1].as_str().unwrap() {

@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 FRONTEND_DIR = ROOT / "src" / "frontend"
+SERVER_DIR = ROOT / "server"
 DIST_ASSETS_DIR = FRONTEND_DIR / "dist" / "assets"
 GENERATED_API_TS = FRONTEND_DIR / "src" / "api" / "generated.ts"
 # Advisory only: tests/test_repo_guardrails.py enforces the hard 1,500-line cap.
@@ -39,6 +40,10 @@ def _resolve_npm() -> str:
         if resolved:
             return resolved
     return "npm"
+
+
+def _resolve_cargo() -> str:
+    return shutil.which("cargo") or str(Path.home() / ".cargo" / "bin" / "cargo")
 
 
 def _run_step(name: str, cmd: list[str], cwd: Path = ROOT) -> tuple[bool, float, str]:
@@ -135,6 +140,7 @@ def main() -> int:
     started = time.perf_counter()
 
     npm = _resolve_npm()
+    cargo = _resolve_cargo()
     py = sys.executable
 
     checks: list[tuple[str, list[str], Path]] = [
@@ -143,7 +149,16 @@ def main() -> int:
         ("oxlint (frontend)", [npm, "run", "lint"], FRONTEND_DIR),
         ("vitest + parity snapshot (frontend)", [npm, "test"], FRONTEND_DIR),
         ("vite build (frontend)", [npm, "run", "build"], FRONTEND_DIR),
+        ("cargo fmt --check", [cargo, "fmt", "--check"], SERVER_DIR),
     ]
+    if not args.fast:
+        # Cargo serialises these on its build lock. The release build must finish before pytest and the browser
+        # audits, which drive the release binaries.
+        checks += [
+            ("cargo build --release", [cargo, "build", "-q", "--release"], SERVER_DIR),
+            ("cargo clippy", [cargo, "clippy", "-q", "--all-targets", "--", "-D", "warnings"], SERVER_DIR),
+            ("cargo test (Rust snapshots and rules)", [cargo, "test", "-q", "--release"], SERVER_DIR),
+        ]
 
     tail_checks: list[tuple[str, list[str], Path]] = [
         ("copy & i18n audit", [py, ".agents/skills/frontend-e2e-inspector/scripts/audit_copy_i18n.py"], ROOT),
@@ -206,8 +221,10 @@ def main() -> int:
         print(f"[FAIL] {len(failed)}/{len(results)} checks failed:")
         for name, _ok, _elapsed, out in failed:
             print(f"\n--- {name} ---")
-            tail_lines = out.splitlines()[-25:]
-            print("\n".join(tail_lines))
+            lines = out.splitlines()
+            # The error is often near the top and a page dump at the bottom: show both ends.
+            shown = lines if len(lines) <= 40 else [*lines[:15], f"... {len(lines) - 30} lines ...", *lines[-15:]]
+            print("\n".join(shown))
         return 1
 
     total_time = time.perf_counter() - started

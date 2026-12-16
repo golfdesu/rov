@@ -2,8 +2,11 @@
 
 The Python backend (FastAPI, `src/backend`) was replaced by this workspace. <!-- docs-sync: ignore -->
 Each module was ported with a parity test against fixtures recorded from the Python backend
-(`tests/fixtures/rust_parity/`). The recorders were deleted with the Python code, so these fixtures are now
-frozen: a deliberate behaviour change updates the fixture in the same commit, with the reason in the message.
+(`tests/fixtures/rust_parity/`). The recorders were deleted with the Python code, and the fixtures are now Rust
+snapshots: after a deliberate change (a retrained model, new pro games, a rule change) run
+`UPDATE_SNAPSHOTS=1 cargo test --release` in `server/`, review the fixture diff, and commit it with the reason.
+`db_scenarios.json` is the exception: its table dumps still come from the Python recording and are edited by hand.
+`http_scenarios.json` re-records statuses and bodies only; header changes must be fixed by hand.
 The tables below record where each former Python module went.
 
 ## Ported (rov-core)

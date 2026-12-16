@@ -1,5 +1,5 @@
-//! The OpenAPI spec equals the one FastAPI built (`tests/fixtures/rust_parity/openapi.json`), so
-//! `npm run gen:api` gives the same `generated.ts`. Numbers compare by value (pydantic writes some bounds as
+//! The OpenAPI spec equals its snapshot (`tests/fixtures/rust_parity/openapi.json`, first built by FastAPI), so
+//! an API change shows up as a reviewed fixture diff. `UPDATE_SNAPSHOTS=1 cargo test --release` rewrites it. Numbers compare by value (pydantic writes some bounds as
 //! floats), objects regardless of key order, arrays in order.
 
 use serde_json::Value;
@@ -31,10 +31,20 @@ fn diff(path: &str, got: &Value, want: &Value, out: &mut Vec<String>) {
 }
 
 #[test]
-fn spec_matches_fastapi() {
+fn spec_matches_snapshot() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/rust_parity/openapi.json");
-    let want: Value = serde_json::from_str(&std::fs::read_to_string(root).unwrap()).unwrap();
+    let want: Value = serde_json::from_str(&std::fs::read_to_string(&root).unwrap()).unwrap();
     let got = rov_server::openapi::spec();
+    if std::env::var_os("UPDATE_SNAPSHOTS").is_some() {
+        use serde::Serialize;
+        let mut buf = Vec::new();
+        let mut ser =
+            serde_json::Serializer::with_formatter(&mut buf, serde_json::ser::PrettyFormatter::with_indent(b" "));
+        got.serialize(&mut ser).unwrap();
+        buf.push(b'\n');
+        std::fs::write(&root, buf).unwrap();
+        return;
+    }
     let mut out = Vec::new();
     diff("", &got, &want, &mut out);
     for line in out.iter().take(60) {

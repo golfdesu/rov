@@ -1,13 +1,13 @@
-//! Scrim Analytics sample datasets against the Python backend (fixture written by
-//! `scripts/rust_parity/dump_sample_analytics.py`). Each case stores a SHA-256 of a canonical text form; when
-//! `server/target/parity/sample_analytics_full.json` exists (`--full`), mismatching cases are diffed path by path.
+//! Scrim Analytics sample datasets snapshot. Each case stores a SHA-256 of a canonical text form; when
+//! `server/target/parity/sample_analytics_full.json` exists, mismatching cases are diffed path by path.
+//! Snapshot first recorded from the Python backend; `UPDATE_SNAPSHOTS=1` rewrites it (see `common/mod.rs`).
 
 use rov_core::analytics::sample::SampleAnalytics;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 mod common;
-use common::{diff, repo};
+use common::{diff, read_fixture, repo, updating, write_fixture};
 
 /// Python `format(x, ".9e")`.
 fn py_e9(x: f64) -> String {
@@ -57,9 +57,8 @@ fn sha(v: &Value) -> String {
 }
 
 #[test]
-fn sample_analytics_matches_python() {
-    let raw = std::fs::read_to_string(repo().join("tests/fixtures/rust_parity/sample_analytics_cases.json")).unwrap();
-    let fx: Value = serde_json::from_str(&raw).unwrap();
+fn sample_analytics_matches_snapshot() {
+    let mut fx = read_fixture("sample_analytics_cases.json");
     let full: Option<Vec<Value>> =
         std::fs::read_to_string(repo().join("server/target/parity/sample_analytics_full.json"))
             .ok()
@@ -67,6 +66,21 @@ fn sample_analytics_matches_python() {
     let sa = SampleAnalytics::load(&repo()).unwrap();
     let mut failures = Vec::new();
     let mut steps = 0;
+    if updating() {
+        for c in fx["cases"].as_array_mut().unwrap() {
+            let s = |k: &str| c[k].as_str().unwrap().to_string();
+            let got = sa.get(&s("team"), &s("opponent"), &s("preset"), &s("mode"), &s("ds"));
+            let o = c.as_object_mut().unwrap();
+            o.shift_remove("error");
+            o.shift_remove("sha256");
+            match got {
+                Ok(v) => o.insert("sha256".into(), sha(&v).into()),
+                Err(e) => o.insert("error".into(), e.to_string().into()),
+            };
+        }
+        write_fixture("sample_analytics_cases.json", &fx);
+        return;
+    }
     let cases = fx["cases"].as_array().unwrap();
     for (i, c) in cases.iter().enumerate() {
         let s = |k: &str| c[k].as_str().unwrap();

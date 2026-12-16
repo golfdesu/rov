@@ -20,6 +20,7 @@ python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py --fa
 
 What this checks automatically:
 - **Python Quality & Tests:** `ruff check .`, `ruff format --check .`, `pytest -q --tb=short`
+- **Rust Quality & Tests:** `cargo fmt --check`; in full mode also `cargo build --release` (pytest and the browser audits drive the release binaries), `cargo clippy -D warnings` and `cargo test --release` (snapshot tests in `tests/fixtures/rust_parity/`; refresh them on purpose with `UPDATE_SNAPSHOTS=1 cargo test --release`)
 - **Frontend Quality & Entry Budget:** `oxlint`, `npm test` (vitest + fast-check property tests and the TS side of the scrim parity snapshot `tests/fixtures/scrim_parity_expected.json`; a mismatch fails, refresh intentionally with `npm run gen:scrim-parity`), `vite build`, entry chunk `src/frontend/dist/assets/index-*.js <= 260 kB` (catches accidental bundling of heavy libs like `posthog-js` or `onnxruntime` into the initial page load)
 - **API Contract (full mode):** regenerates `src/frontend/src/api/generated.ts` via `npm run gen:api` and fails if it differs from the working tree (the file is restored afterwards), mirroring the CI drift check.
 - **Domain Audits:** `audit_copy_i18n.py`, `audit_security.py`, `audit_arch_perf.py`, `audit_regression_guard.py`, `audit_rov_data.py`, `inspect_frontend_e2e.py`, `audit_ux_ui.py` (including `375x667` mobile overflow & TH/EN `/analytics` clipping), `.wikiskill/skills/scripts/preflight_check.py`, and the `docs-sync` drift audit (`audit_docs_drift.py`).

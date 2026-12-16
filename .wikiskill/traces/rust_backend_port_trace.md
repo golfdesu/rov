@@ -9,7 +9,7 @@ Distilled lessons from the Rust port on branch `rust-backend` (2026-12-15 to 202
 - **Record, then compare strictly**: each Python module was ported against fixtures recorded from the Python code (`tests/fixtures/rust_parity/`). Comparisons kept int vs float (`85` is not `85.0`), dict order and exact JSON text, because the frontend and the generated API types read them.
 - **Python numerics leak into outputs**: `round()` is banker's rounding, `sum()` over floats is compensated in Python 3.12+, `json.dumps` has its own float repr and separators, and set iteration order is hash order. `rov-core/src/pyfloat.rs` and `pyjson.rs` reproduce what the outputs depend on.
 - **Whole-table database checks**: `rov-db` replayed scripted `UserDatabase` scenarios on a fake clock and compared every result and every table row; the schema and migrations stay byte-for-byte, so the production database opens unchanged.
-- **Last differential run**: before `src/backend` was deleted, every recorder was re-run at HEAD; only wall-clock cookie expiry and freshly signed test tokens changed, and `cargo test --release` passed on the new recordings. The fixtures are frozen from then on.
+- **Last differential run**: before `src/backend` was deleted, every recorder was re-run at HEAD; only wall-clock cookie expiry and freshly signed test tokens changed, and `cargo test --release` passed on the new recordings. The fixtures were frozen from then on; on 2026-12-16 they became Rust snapshots that `UPDATE_SNAPSHOTS=1 cargo test --release` rewrites after a deliberate change (see `server/PORTING.md`).
 
 ---
 

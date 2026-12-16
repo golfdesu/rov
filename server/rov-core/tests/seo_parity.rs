@@ -1,6 +1,6 @@
-//! SEO pages against the Python backend (fixture written by `scripts/rust_parity/dump_seo.py`): per-hero facts,
-//! slugs, rendered HTML (tier list, counter pages, 404, sitemap) and the /heroes/{hero}/counters and /tier/stats
-//! payloads.
+//! SEO snapshot: per-hero facts, slugs, rendered HTML (tier list, counter pages, 404, sitemap) and the
+//! /heroes/{hero}/counters and /tier/stats payloads.
+//! Snapshot first recorded from the Python backend; `UPDATE_SNAPSHOTS=1` rewrites it (see `common/mod.rs`).
 
 use rov_core::catalog::build_hero_details;
 use rov_core::seo::pages::{render_counter, render_not_found, render_sitemap, render_tier_list};
@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 mod common;
-use common::{diff, repo};
+use common::{diff, read_fixture, repo, updating, write_fixture};
 
 const BARE_SHELL: &str = "<!doctype html>\n<html lang=\"th\">\n  <head>\n    <meta charset=\"UTF-8\" />\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n";
 
@@ -45,10 +45,50 @@ fn text_eq(name: &str, want: &str, got: &[u8], failures: &mut Vec<String>) {
     }
 }
 
+/// Rewrite every output in `seo.json` from `data`; the inputs (hero names, shell, CSS, dates) stay.
+fn update_snapshot(fx: &mut Value, data: &rov_core::seo::SeoData) {
+    let (shell, css, startup) = (
+        fx["shell"].as_str().unwrap().to_string(),
+        fx["css"].as_str().unwrap().to_string(),
+        fx["startup"].as_str().unwrap().to_string(),
+    );
+    let text = |b: Vec<u8>| Value::String(String::from_utf8(b).unwrap());
+    fx["games"] = json!(data.games);
+    fx["years"] = json!([data.years.0, data.years.1]);
+    fx["last_game"] = json!(data.last_game.map(|d| d.to_string()));
+    fx["updated"] = json!(data.updated.map(|d| d.to_string()));
+    let by_slug: std::collections::BTreeMap<&String, &String> = data.by_slug.iter().collect();
+    fx["by_slug"] = json!(by_slug);
+    fx["facts"] = json!(data.heroes.values().map(facts_json).collect::<Vec<_>>());
+    let mut names: Vec<String> = fx["slugs"].as_object().unwrap().keys().cloned().collect();
+    names.extend(data.heroes.keys().filter(|n| fx["slugs"].get(n.as_str()).is_none()).cloned());
+    fx["slugs"] = json!(names.iter().map(|n| (n.clone(), json!(hero_slug(n)))).collect::<serde_json::Map<_, _>>());
+    fx["tier_page"] = text(render_tier_list(&shell, data, &css, &startup));
+    fx["not_found"] = text(render_not_found(&shell, &css));
+    fx["bare_not_found"] = text(render_not_found(BARE_SHELL, &css));
+    fx["sitemap"] = text(render_sitemap(data));
+    let names: Vec<String> = fx["counter_pages"].as_object().unwrap().keys().cloned().collect();
+    for name in names {
+        let Some(hero) = data.heroes.get(&name) else { continue };
+        let html = render_counter(&shell, data, hero, &css);
+        let page = &mut fx["counter_pages"][&name];
+        if page.get("html").is_some() {
+            page["html"] = text(html);
+        } else {
+            page["sha256"] = json!(Sha256::digest(&html).iter().map(|b| format!("{b:02x}")).collect::<String>());
+        }
+    }
+    let names: Vec<String> = fx["hero_counters"].as_object().unwrap().keys().cloned().collect();
+    for name in names {
+        fx["hero_counters"][&name] = payloads::hero_counters(data, &name).unwrap_or(Value::Null);
+    }
+    fx["tier_stats"] = payloads::tier_stats(data, &repo().join("data")).unwrap();
+    write_fixture("seo.json", fx);
+}
+
 #[test]
-fn seo_matches_python() {
-    let raw = std::fs::read_to_string(repo().join("tests/fixtures/rust_parity/seo.json")).unwrap();
-    let fx: Value = serde_json::from_str(&raw).unwrap();
+fn seo_matches_snapshot() {
+    let mut fx = read_fixture("seo.json");
     let names: Vec<String> = serde_json::from_value(fx["hero_names"].clone()).unwrap();
     let details = build_hero_details(&repo(), &names);
     let cards: serde_json::Map<String, Value> =
@@ -56,6 +96,10 @@ fn seo_matches_python() {
             .unwrap();
     let data = load_seo_data(&repo(), &details, &cards, fx["updated_at"].as_str()).unwrap();
 
+    if updating() {
+        update_snapshot(&mut fx, &data);
+        return;
+    }
     let mut failures = Vec::new();
     let mut steps = 0;
     let summary = json!({

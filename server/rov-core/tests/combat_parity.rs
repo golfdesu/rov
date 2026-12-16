@@ -1,11 +1,11 @@
-//! Combat engine (stats, skill damage, duels, terrain, rune recommendations) against the Python backend
-//! (fixture written by `scripts/rust_parity/dump_combat.py`).
+//! Combat engine (stats, skill damage, duels, terrain, rune recommendations) snapshot.
+//! Snapshot first recorded from the Python backend; `UPDATE_SNAPSHOTS=1` rewrites it (see `common/mod.rs`).
 
 use rov_core::combat::{Build, CombatEngine};
 use serde_json::{Value, json};
 
 mod common;
-use common::{diff, repo};
+use common::{diff, read_fixture, repo, updating, write_fixture};
 
 const PASSTHROUGH: [&str; 7] =
     ["description", "desc_th", "icon_url", "base_damage", "scaling", "max_damage", "max_scaling"];
@@ -59,13 +59,12 @@ fn duel_case(eng: &CombatEngine, c: &Value) -> anyhow::Result<Value> {
 }
 
 #[test]
-fn combat_matches_python() {
-    let raw = std::fs::read_to_string(repo().join("tests/fixtures/rust_parity/combat_cases.json")).unwrap();
-    let fx: Value = serde_json::from_str(&raw).unwrap();
+fn combat_matches_snapshot() {
+    let mut fx = read_fixture("combat_cases.json");
     let eng = CombatEngine::load(&repo()).unwrap();
     let mut failures = Vec::new();
     let mut steps = 0;
-    for (i, c) in fx["cases"].as_array().unwrap().iter().enumerate() {
+    for (i, c) in fx["cases"].as_array_mut().unwrap().iter_mut().enumerate() {
         let kind = c["kind"].as_str().unwrap();
         let got = match kind {
             "stats" => stats_case(&eng, c),
@@ -78,7 +77,15 @@ fn combat_matches_python() {
             ),
         }
         .unwrap_or_else(err);
+        if updating() {
+            c["out"] = got;
+            continue;
+        }
         diff(&c["out"], &got, &format!("{kind}{i}"), &mut failures, &mut steps);
+    }
+    if updating() {
+        write_fixture("combat_cases.json", &fx);
+        return;
     }
     eprintln!("mismatches={} float steps={steps}", failures.len());
     for f in failures.iter().take(40) {
