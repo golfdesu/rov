@@ -80,6 +80,8 @@ pub struct AppState {
     pub admin_clients: std::sync::Mutex<indexmap::IndexMap<String, (std::time::Instant, bool)>>,
     /// Cloudflare traffic numbers for `/admin/stats`.
     pub cf_stats: Arc<std::sync::Mutex<CfStats>>,
+    /// SEO data and rendered pages.
+    pub seo: crate::routes::seo::SeoState,
 }
 
 #[derive(Default)]
@@ -165,6 +167,7 @@ impl AppState {
             plan_tables: std::sync::OnceLock::new(),
             admin_clients: std::sync::Mutex::new(indexmap::IndexMap::new()),
             cf_stats: Arc::new(std::sync::Mutex::new(CfStats::default())),
+            seo: Default::default(),
         })
     }
 

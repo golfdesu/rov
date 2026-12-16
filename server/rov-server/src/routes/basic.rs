@@ -64,7 +64,7 @@ pub async fn draft_steps() -> PyJson {
 }
 
 /// A public text file from the built UI, falling back to `src/frontend/public`.
-fn public_text(st: &AppState, name: &str) -> Option<String> {
+pub(crate) fn public_text(st: &AppState, name: &str) -> Option<String> {
     [st.config.frontend_dist().join(name), st.config.frontend_dir().join("public").join(name)]
         .iter()
         .find(|p| p.is_file())

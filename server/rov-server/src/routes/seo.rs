@@ -1,0 +1,205 @@
+//! Pages that search engines read too: `/tier`, `/counter/{slug}` and `/sitemap.xml`, plus the JSON the app
+//! reads for them (`routes/seo.py`). Pages are the same for every visitor and the files behind them only change
+//! with a deploy, so each page is rendered once per version of `index.html`.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock};
+
+use axum::extract::{Path as UrlPath, State};
+use axum::http::{HeaderValue, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use indexmap::IndexMap;
+use rov_core::pyjson::dumps_compact;
+use rov_core::seo::{SeoData, hero_slug, load_seo_data, pages, payloads};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+
+use crate::ctx::Ctx;
+use crate::error::{ApiError, ApiResult};
+use crate::routes::basic::{public_text, revalidated_json};
+use crate::state::{AppState, blocking};
+
+/// Used when the frontend is not built (tests, API-only runs).
+const BARE_SHELL: &str = "<!doctype html>\n<html lang=\"th\">\n  <head>\n    <meta charset=\"UTF-8\" />\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n";
+const HTML: &str = "text/html; charset=utf-8";
+/// Like every page of the app: the HTML names the hashed bundles.
+const PAGE_CACHE: &str = "no-cache";
+const CACHE: &str = "public, max-age=3600";
+const COUNTER_PAGES_MAX: usize = 256;
+
+/// A JSON body and its weak ETag.
+type Payload = (Vec<u8>, String);
+
+/// The SEO data and every rendered page or payload, built on first use.
+#[derive(Default)]
+pub struct SeoState {
+    data: OnceLock<Result<SeoData, String>>,
+    asset_hrefs: Mutex<HashMap<String, String>>,
+    /// Keyed by the shell's hash (at most 2, like the Python cache).
+    tier_pages: Mutex<IndexMap<String, Vec<u8>>>,
+    counter_pages: Mutex<IndexMap<(String, String), Vec<u8>>>,
+    counters: Mutex<IndexMap<String, Option<Payload>>>,
+    tier_stats: OnceLock<Result<Payload, String>>,
+}
+
+fn data(st: &AppState) -> ApiResult<&SeoData> {
+    let built = st.seo.data.get_or_init(|| {
+        let details: Vec<Value> = serde_json::from_slice::<Value>(&st.heroes_json_dev)
+            .ok()
+            .and_then(|v| v.get("hero_details").and_then(Value::as_array).cloned())
+            .unwrap_or_default();
+        let cards = public_text(st, "hero_cards.json")
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .and_then(|v| v.as_object().cloned())
+            .unwrap_or_default();
+        let meta = st.dataset_metadata();
+        let updated_at = meta.as_ref().and_then(|m| m.get("updated_at")).and_then(Value::as_str);
+        load_seo_data(&st.config.base_dir, &details, &cards, updated_at).map_err(|e| e.to_string())
+    });
+    built.as_ref().map_err(|e| {
+        eprintln!("SEO data failed to load: {e}");
+        ApiError::new(500, "Internal Server Error")
+    })
+}
+
+/// A public asset's URL with an 8-character content hash, fixed at its first use.
+fn asset_href(st: &AppState, name: &str) -> String {
+    let mut hrefs = st.seo.asset_hrefs.lock().unwrap_or_else(|p| p.into_inner());
+    hrefs
+        .entry(name.to_string())
+        .or_insert_with(|| {
+            let content = public_text(st, name).unwrap_or_default();
+            format!("/{name}?v={}", &hex::encode(Sha256::digest(content.as_bytes()))[..8])
+        })
+        .clone()
+}
+
+fn shell(st: &AppState) -> String {
+    public_text(st, "index.html").unwrap_or_else(|| BARE_SHELL.to_string())
+}
+
+fn shell_key(shell: &str) -> String {
+    hex::encode(Sha256::digest(shell.as_bytes()))
+}
+
+fn with_headers(status: StatusCode, body: Vec<u8>, content_type: &'static str, cache: &'static str) -> Response {
+    let mut r = (status, body).into_response();
+    let h = r.headers_mut();
+    h.insert(header::CONTENT_TYPE, HeaderValue::from_static(content_type));
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
+    r
+}
+
+fn redirect(location: &str) -> Response {
+    let mut r = StatusCode::MOVED_PERMANENTLY.into_response();
+    let h = r.headers_mut();
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static(CACHE));
+    h.insert(header::LOCATION, HeaderValue::from_str(location).unwrap_or(HeaderValue::from_static("/tier")));
+    r
+}
+
+fn remember<K: std::hash::Hash + Eq, V: Clone>(
+    map: &Mutex<IndexMap<K, V>>,
+    key: K,
+    max: usize,
+    make: impl FnOnce() -> V,
+) -> V {
+    let mut m = map.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some(v) = m.get(&key) {
+        return v.clone();
+    }
+    let v = make();
+    if m.len() >= max {
+        m.shift_remove_index(0);
+    }
+    m.insert(key, v.clone());
+    v
+}
+
+pub async fn tier_page(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
+    blocking(&st, move |st| {
+        let data = data(st)?;
+        let shell = shell(st);
+        let page = remember(&st.seo.tier_pages, shell_key(&shell), 2, || {
+            pages::render_tier_list(&shell, data, &asset_href(st, "seo.css"), &asset_href(st, "seo-tier-startup.js"))
+        });
+        Ok(with_headers(StatusCode::OK, page, HTML, PAGE_CACHE))
+    })
+    .await
+}
+
+pub async fn tier_redirect() -> Response {
+    redirect("/tier")
+}
+
+pub async fn counter_page(State(st): State<Arc<AppState>>, UrlPath(slug): UrlPath<String>) -> ApiResult<Response> {
+    blocking(&st, move |st| {
+        let data = data(st)?;
+        if let Some(hero) = data.by_slug(&slug) {
+            let shell = shell(st);
+            let page = remember(&st.seo.counter_pages, (shell_key(&shell), slug.clone()), COUNTER_PAGES_MAX, || {
+                pages::render_counter(&shell, data, hero, &asset_href(st, "seo.css"))
+            });
+            return Ok(with_headers(StatusCode::OK, page, HTML, PAGE_CACHE));
+        }
+        // Old names, capitals, spaces and a trailing slash move to the one canonical URL.
+        let names = if slug.trim_end_matches('/').contains('/') {
+            vec![]
+        } else {
+            st.predictor.resolve_heroes(std::slice::from_ref(&slug)).unwrap_or_default()
+        };
+        match names.first().and_then(|n| data.by_slug(&hero_slug(n))) {
+            Some(hero) => Ok(redirect(&pages::counter_path(hero))),
+            None => {
+                let page = pages::render_not_found(&shell(st), &asset_href(st, "seo.css"));
+                Ok(with_headers(StatusCode::NOT_FOUND, page, HTML, PAGE_CACHE))
+            }
+        }
+    })
+    .await
+}
+
+fn payload_and_etag(v: &Value) -> Payload {
+    let body = dumps_compact(v).into_bytes();
+    let etag = format!("W/\"{}\"", &hex::encode(Sha256::digest(&body))[..20]);
+    (body, etag)
+}
+
+pub async fn hero_counters(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    UrlPath(hero): UrlPath<String>,
+) -> ApiResult<Response> {
+    blocking(&st, move |st| {
+        let data = data(st)?;
+        let cached = remember(&st.seo.counters, hero.clone(), COUNTER_PAGES_MAX, || {
+            payloads::hero_counters(data, &hero).map(|v| payload_and_etag(&v))
+        });
+        let Some((body, etag)) = cached else { return Err(ApiError::new(404, "unknown_hero")) };
+        Ok(revalidated_json(&ctx, body, Some(etag)))
+    })
+    .await
+}
+
+pub async fn tier_stats(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<Response> {
+    blocking(&st, move |st| {
+        let data = data(st)?;
+        let built = st.seo.tier_stats.get_or_init(|| {
+            payloads::tier_stats(data, &st.config.data_dir()).map(|v| payload_and_etag(&v)).map_err(|e| e.to_string())
+        });
+        let (body, etag) = built.as_ref().map_err(|e| {
+            eprintln!("Tier stats failed: {e}");
+            ApiError::new(500, "Internal Server Error")
+        })?;
+        Ok(revalidated_json(&ctx, body.clone(), Some(etag.clone())))
+    })
+    .await
+}
+
+pub async fn sitemap(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
+    blocking(&st, move |st| {
+        let body = pages::render_sitemap(data(st)?);
+        Ok(with_headers(StatusCode::OK, body, "application/xml; charset=utf-8", CACHE))
+    })
+    .await
+}

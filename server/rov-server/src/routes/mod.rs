@@ -8,4 +8,5 @@ pub mod billing_team;
 pub mod coach;
 pub mod combat;
 pub mod predict;
+pub mod seo;
 pub mod sync;

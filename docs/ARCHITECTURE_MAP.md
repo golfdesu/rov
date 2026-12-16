@@ -380,6 +380,7 @@ ROV/
 │   │   ├── src/routes/sync.rs       # /draft/session (+ trash), /draft/practice-history, /draft/ranked-pool, /tier-lists
 │   │   ├── src/routes/combat.rs     # Combat lab (dev only), /combat/builds, hero/item screenshots, /analytics/sample
 │   │   ├── src/routes/predict.rs    # /predict, /predict/ranked (free-tier locking), /draft/game-plan, /draft/lanes
+│   │   ├── src/routes/seo.rs        # /tier, /counter/{slug}, /sitemap.xml pages and /heroes/{hero}/counters, /tier/stats JSON
 │   │   ├── src/routes/billing.rs    # /billing, promo claim, checkout, cancel, Stripe webhook, /practice/start
 │   │   ├── src/routes/billing_team.rs # /billing/team/*, team history and /billing/hero-pools
 │   │   ├── src/routes/admin.rs      # /telemetry/*, /survey/pricing, /feedback, /admin/* (owner only), Cloudflare stats

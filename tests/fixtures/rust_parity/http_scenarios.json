@@ -879,7 +879,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:45:12 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:53:52 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -1278,7 +1278,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:45:13 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:53:52 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -1327,7 +1327,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:45:13 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:53:52 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -2018,7 +2018,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:45:13 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:53:53 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -3332,7 +3332,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:45:14 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:53:54 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -3944,7 +3944,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:45:14 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:53:54 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -6167,7 +6167,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:45:16 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 02:53:57 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -6303,6 +6303,341 @@
      },
      "body_sha256": "abe90822d456f8bfe228acd5ba955e0d50297e560d9d08327177cdef6c0a6c2a",
      "body": "{\"detail\":[{\"type\":\"json_invalid\",\"loc\":[\"body\",1],\"msg\":\"JSON decode error\",\"input\":{},\"ctx\":{\"error\":\"Expecting property name enclosed in double quotes\"}}]}"
+    }
+   ]
+  },
+  {
+   "name": "seo_pages",
+   "env": "development",
+   "config": {},
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/tier",
+     "headers": {}
+    },
+    {
+     "method": "HEAD",
+     "path": "/tier",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/tier/",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/meta",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/counter",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/counter/",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/counter/krixi",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/counter/krixi",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/counter/Arthur",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/counter/KRIXI/",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/counter/a/b",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/counter/nobody-at-all",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/counter/%E0%B8%81",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/heroes/Krixi/counters",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/heroes/Krixi/counters",
+     "headers": {
+      "if-none-match": "\"x\", W/\"aeea5abc11281b3bb518\""
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/heroes/Nobody/counters",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/tier/stats",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/sitemap.xml",
+     "headers": {}
+    },
+    {
+     "method": "HEAD",
+     "path": "/sitemap.xml",
+     "headers": {}
+    }
+   ],
+   "results": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "2ccf510c639377f4e4dea0e8614eb811e857c8c359351024bdc3e0d1ff831f57",
+     "body": null
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "body": ""
+    },
+    {
+     "status": 301,
+     "headers": {
+      "cache-control": "public, max-age=3600",
+      "location": "/tier",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "body": ""
+    },
+    {
+     "status": 301,
+     "headers": {
+      "cache-control": "public, max-age=3600",
+      "location": "/tier",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "body": ""
+    },
+    {
+     "status": 301,
+     "headers": {
+      "cache-control": "public, max-age=3600",
+      "location": "/tier",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "body": ""
+    },
+    {
+     "status": 301,
+     "headers": {
+      "cache-control": "public, max-age=3600",
+      "location": "/tier",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "body": ""
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "325c0f362ec6cdeb9ad0b431753225f7f631afb6e7e93dd962ebab9d9cb121a2",
+     "body": "<!doctype html><html><head>  <title>Krixi แพ้ทางใคร? ตัวแก้ทาง RoV จากเกมโปรลีก | MiniDraft</title>\n    <meta name=\"description\" content=\"Krixi ใน RoV: ตำแหน่ง เลนกลาง ผลดวลจำลองกับคู่เลนเดียวกันและสถิติจากเกมโปรลีก 2025–2026\">\n    <meta name=\"robots\" content=\"noindex, follow\">\n    <link rel=\"canonical\" href=\"https://minidraft.app/counter/krixi\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"MiniDraft\">\n    <meta property=\"og:locale\" content=\"th_TH\">\n    <meta property=\"og:url\" content=\"https://minidraft.app/counter/krixi\">\n    <meta property=\"og:title\" content=\"Krixi แพ้ทางใคร? ตัวแก้ทาง RoV จากเกมโปรลีก | MiniDraft\">\n    <meta property=\"og:description\" content=\"Krixi ใน RoV: ตำแหน่ง เลนกลาง ผลดวลจำลองกับคู่เลนเดียวกันและสถิติจากเกมโปรลีก 2025–2026\">\n    <meta property=\"og:image\" content=\"https://minidraft.app/cards/Krixi.jpg\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <link rel=\"stylesheet\" href=\"/seo.css?v=fe94b8f1\">\n    <script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@graph\": [{\"@type\": \"WebPage\", \"name\": \"Krixi แพ้ทางใคร? ตัวแก้ทาง RoV จากเกมโปรลีก | MiniDraft\", \"description\": \"Krixi ใน RoV: ตำแหน่ง เลนกลาง ผลดวลจำลองกับคู่เลนเดียวกันและสถิติจากเกมโปรลีก 2025–2026\", \"url\": \"https://minidraft.app/counter/krixi\", \"inLanguage\": \"th\", \"dateModified\": \"2026-12-14\"}, {\"@type\": \"BreadcrumbList\", \"itemListElement\": [{\"@type\": \"ListItem\", \"position\": 1, \"name\": \"MiniDraft\", \"item\": \"https://minidraft.app/\"}, {\"@type\": \"ListItem\", \"position\": 2, \"name\": \"Tier List\", \"item\": \"https://minidraft.app/tier\"}, {\"@type\": \"ListItem\", \"position\": 3, \"name\": \"Krixi\", \"item\": \"https://minidraft.app/counter/krixi\"}]}]}</script>\n  </head><body><div id=\"prerender\"><header class=\"top\"><div class=\"wrap\"><a class=\"brand\" href=\"/\"><img src=\"/favicon.svg?v=5\" alt=\"\" width=\"28\" height=\"28\">MINI<b>DRAFT</b></a><nav><a href=\"/\">กระดานดราฟต์</a><a href=\"/rank\">ตัวช่วยลงแร้งก์</a><a href=\"/tier\">Tier List</a></nav></div></header>\n<main class=\"wrap\">\n<p class=\"crumbs\"><a href=\"/tier\">← กลับ Tier List</a> / Krixi</p>\n<section class=\"hero\"><img src=\"/avatars/Krixi.jpg\" alt=\"Krixi\" width=\"96\" height=\"96\"><div><h1>Krixi แพ้ทางใคร</h1>\n<p>เลนกลาง Tier C</p></div></section>\n<dl class=\"stats\"><div><dt>Win Rate</dt><dd>–</dd></div><div><dt>Pick</dt><dd>0.3%</dd></div><div><dt>Ban</dt><dd>0.0%</dd></div><div><dt>เกมที่หยิบ</dt><dd>7</dd></div></dl>\n<p class=\"note\">นับจากเกมโปรลีก 2,739 เกม ปี 2025–2026 ถึง 13 ธ.ค. 2026</p>\n<div class=\"cols\">\n<section><h2>ตัวแก้ทาง Krixi</h2><p>ผลของทีมที่มีฮีโร่เหล่านี้ ในเกมที่เจอ Krixi</p><p class=\"empty\">ยังไม่มีตัวที่ชนะเกินครึ่งและมีข้อมูลครบ 10 เกม</p></section>\n<section><h2>Krixi ชนะทางใคร</h2><p>ผลของทีมที่มี Krixi ในเกมที่เจอฮีโร่เหล่านี้</p><p class=\"empty\">ยังไม่มีตัวที่ชนะเกินครึ่งและมีข้อมูลครบ 10 เกม</p></section>\n<section><h2>คู่หูของ Krixi</h2><p>ผลของทีมที่มี Krixi คู่กับฮีโร่เหล่านี้</p><p class=\"empty\">ยังไม่มีตัวที่ชนะเกินครึ่งและมีข้อมูลครบ 10 เกม</p></section>\n</div>\n<section><h2>Krixi ดวล 1v1 กับคู่เลนเดียวกัน</h2><p>ผลจำลองจากสเตตัสและสกิล ไม่ใช่สถิติจากเกมจริง เกมจริงยังขึ้นกับฝีมือ ไอเทม และเพื่อนร่วมทีม</p><table><thead><tr><th scope=\"col\">Krixi เจอ</th><th scope=\"col\">Lv.4</th><th scope=\"col\">Lv.10</th><th scope=\"col\">Lv.15</th></tr></thead><tbody><tr><th scope=\"row\"><a href=\"/counter/iggy\">Iggy</a></th><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td><td class=\"good\">ได้เปรียบ</td></tr><tr><th scope=\"row\"><a href=\"/counter/lorion\">Lorion</a></th><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td></tr><tr><th scope=\"row\"><a href=\"/counter/liliana\">Liliana</a></th><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td></tr><tr><th scope=\"row\"><a href=\"/counter/ignis\">Ignis</a></th><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td></tr><tr><th scope=\"row\"><a href=\"/counter/mganga\">Mganga</a></th><td>สูสี</td><td class=\"good\">ได้เปรียบ</td><td class=\"good\">ได้เปรียบ</td></tr><tr><th scope=\"row\"><a href=\"/counter/evita\">Evita</a></th><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td></tr></tbody></table></section>\n<section><h2>ไอเทมแก้ทาง</h2><p>ไอเทมที่พลิกผลดวลจำลองที่ Lv.15 จากแพ้เป็นชนะ</p><h3>ไอเทมที่ใช้แก้ Krixi</h3><ul class=\"items\"><li><b>Medallion of Troy</b><span>โล่กันเวท + ต้านเวท 360 แก้ทางเมจเบิร์ส</span><small>เหมาะกับ <a href=\"/counter/darcy\">D&#x27;Arcy</a>, <a href=\"/counter/preyta\">Preyta</a>, <a href=\"/counter/bonnie\">Bonnie</a>, <a href=\"/counter/tulen\">Tulen</a></small></li></ul><h3>ไอเทมที่ Krixi ใช้แก้คู่ที่เสียเปรียบ</h3><ul class=\"items\"><li><b>Medallion of Troy</b><span>โล่กันเวท + ต้านเวท 360 แก้ทางเมจเบิร์ส</span><small>ใช้ตอนเจอ <a href=\"/counter/aleister\">Aleister</a>, <a href=\"/counter/liliana\">Liliana</a>, <a href=\"/counter/goverra\">Goverra</a>, <a href=\"/counter/sephera\">Sephera</a></small></li></ul></section>\n</main></div>\n<div id=\"root\"></div></body></html>\n"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "325c0f362ec6cdeb9ad0b431753225f7f631afb6e7e93dd962ebab9d9cb121a2",
+     "body": "<!doctype html><html><head>  <title>Krixi แพ้ทางใคร? ตัวแก้ทาง RoV จากเกมโปรลีก | MiniDraft</title>\n    <meta name=\"description\" content=\"Krixi ใน RoV: ตำแหน่ง เลนกลาง ผลดวลจำลองกับคู่เลนเดียวกันและสถิติจากเกมโปรลีก 2025–2026\">\n    <meta name=\"robots\" content=\"noindex, follow\">\n    <link rel=\"canonical\" href=\"https://minidraft.app/counter/krixi\">\n    <meta property=\"og:type\" content=\"website\">\n    <meta property=\"og:site_name\" content=\"MiniDraft\">\n    <meta property=\"og:locale\" content=\"th_TH\">\n    <meta property=\"og:url\" content=\"https://minidraft.app/counter/krixi\">\n    <meta property=\"og:title\" content=\"Krixi แพ้ทางใคร? ตัวแก้ทาง RoV จากเกมโปรลีก | MiniDraft\">\n    <meta property=\"og:description\" content=\"Krixi ใน RoV: ตำแหน่ง เลนกลาง ผลดวลจำลองกับคู่เลนเดียวกันและสถิติจากเกมโปรลีก 2025–2026\">\n    <meta property=\"og:image\" content=\"https://minidraft.app/cards/Krixi.jpg\">\n    <meta name=\"twitter:card\" content=\"summary\">\n    <link rel=\"stylesheet\" href=\"/seo.css?v=fe94b8f1\">\n    <script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@graph\": [{\"@type\": \"WebPage\", \"name\": \"Krixi แพ้ทางใคร? ตัวแก้ทาง RoV จากเกมโปรลีก | MiniDraft\", \"description\": \"Krixi ใน RoV: ตำแหน่ง เลนกลาง ผลดวลจำลองกับคู่เลนเดียวกันและสถิติจากเกมโปรลีก 2025–2026\", \"url\": \"https://minidraft.app/counter/krixi\", \"inLanguage\": \"th\", \"dateModified\": \"2026-12-14\"}, {\"@type\": \"BreadcrumbList\", \"itemListElement\": [{\"@type\": \"ListItem\", \"position\": 1, \"name\": \"MiniDraft\", \"item\": \"https://minidraft.app/\"}, {\"@type\": \"ListItem\", \"position\": 2, \"name\": \"Tier List\", \"item\": \"https://minidraft.app/tier\"}, {\"@type\": \"ListItem\", \"position\": 3, \"name\": \"Krixi\", \"item\": \"https://minidraft.app/counter/krixi\"}]}]}</script>\n  </head><body><div id=\"prerender\"><header class=\"top\"><div class=\"wrap\"><a class=\"brand\" href=\"/\"><img src=\"/favicon.svg?v=5\" alt=\"\" width=\"28\" height=\"28\">MINI<b>DRAFT</b></a><nav><a href=\"/\">กระดานดราฟต์</a><a href=\"/rank\">ตัวช่วยลงแร้งก์</a><a href=\"/tier\">Tier List</a></nav></div></header>\n<main class=\"wrap\">\n<p class=\"crumbs\"><a href=\"/tier\">← กลับ Tier List</a> / Krixi</p>\n<section class=\"hero\"><img src=\"/avatars/Krixi.jpg\" alt=\"Krixi\" width=\"96\" height=\"96\"><div><h1>Krixi แพ้ทางใคร</h1>\n<p>เลนกลาง Tier C</p></div></section>\n<dl class=\"stats\"><div><dt>Win Rate</dt><dd>–</dd></div><div><dt>Pick</dt><dd>0.3%</dd></div><div><dt>Ban</dt><dd>0.0%</dd></div><div><dt>เกมที่หยิบ</dt><dd>7</dd></div></dl>\n<p class=\"note\">นับจากเกมโปรลีก 2,739 เกม ปี 2025–2026 ถึง 13 ธ.ค. 2026</p>\n<div class=\"cols\">\n<section><h2>ตัวแก้ทาง Krixi</h2><p>ผลของทีมที่มีฮีโร่เหล่านี้ ในเกมที่เจอ Krixi</p><p class=\"empty\">ยังไม่มีตัวที่ชนะเกินครึ่งและมีข้อมูลครบ 10 เกม</p></section>\n<section><h2>Krixi ชนะทางใคร</h2><p>ผลของทีมที่มี Krixi ในเกมที่เจอฮีโร่เหล่านี้</p><p class=\"empty\">ยังไม่มีตัวที่ชนะเกินครึ่งและมีข้อมูลครบ 10 เกม</p></section>\n<section><h2>คู่หูของ Krixi</h2><p>ผลของทีมที่มี Krixi คู่กับฮีโร่เหล่านี้</p><p class=\"empty\">ยังไม่มีตัวที่ชนะเกินครึ่งและมีข้อมูลครบ 10 เกม</p></section>\n</div>\n<section><h2>Krixi ดวล 1v1 กับคู่เลนเดียวกัน</h2><p>ผลจำลองจากสเตตัสและสกิล ไม่ใช่สถิติจากเกมจริง เกมจริงยังขึ้นกับฝีมือ ไอเทม และเพื่อนร่วมทีม</p><table><thead><tr><th scope=\"col\">Krixi เจอ</th><th scope=\"col\">Lv.4</th><th scope=\"col\">Lv.10</th><th scope=\"col\">Lv.15</th></tr></thead><tbody><tr><th scope=\"row\"><a href=\"/counter/iggy\">Iggy</a></th><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td><td class=\"good\">ได้เปรียบ</td></tr><tr><th scope=\"row\"><a href=\"/counter/lorion\">Lorion</a></th><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td></tr><tr><th scope=\"row\"><a href=\"/counter/liliana\">Liliana</a></th><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td></tr><tr><th scope=\"row\"><a href=\"/counter/ignis\">Ignis</a></th><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td></tr><tr><th scope=\"row\"><a href=\"/counter/mganga\">Mganga</a></th><td>สูสี</td><td class=\"good\">ได้เปรียบ</td><td class=\"good\">ได้เปรียบ</td></tr><tr><th scope=\"row\"><a href=\"/counter/evita\">Evita</a></th><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td><td class=\"bad\">เสียเปรียบ</td></tr></tbody></table></section>\n<section><h2>ไอเทมแก้ทาง</h2><p>ไอเทมที่พลิกผลดวลจำลองที่ Lv.15 จากแพ้เป็นชนะ</p><h3>ไอเทมที่ใช้แก้ Krixi</h3><ul class=\"items\"><li><b>Medallion of Troy</b><span>โล่กันเวท + ต้านเวท 360 แก้ทางเมจเบิร์ส</span><small>เหมาะกับ <a href=\"/counter/darcy\">D&#x27;Arcy</a>, <a href=\"/counter/preyta\">Preyta</a>, <a href=\"/counter/bonnie\">Bonnie</a>, <a href=\"/counter/tulen\">Tulen</a></small></li></ul><h3>ไอเทมที่ Krixi ใช้แก้คู่ที่เสียเปรียบ</h3><ul class=\"items\"><li><b>Medallion of Troy</b><span>โล่กันเวท + ต้านเวท 360 แก้ทางเมจเบิร์ส</span><small>ใช้ตอนเจอ <a href=\"/counter/aleister\">Aleister</a>, <a href=\"/counter/liliana\">Liliana</a>, <a href=\"/counter/goverra\">Goverra</a>, <a href=\"/counter/sephera\">Sephera</a></small></li></ul></section>\n</main></div>\n<div id=\"root\"></div></body></html>\n"
+    },
+    {
+     "status": 301,
+     "headers": {
+      "cache-control": "public, max-age=3600",
+      "location": "/counter/mortos",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "body": ""
+    },
+    {
+     "status": 301,
+     "headers": {
+      "cache-control": "public, max-age=3600",
+      "location": "/counter/krixi",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "body": ""
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "686f7ab4bc06109a885c6e28693ebc63e2702328f46068daa6166f7b259e222e",
+     "body": "<!doctype html><html><head>  <title>ไม่พบฮีโร่นี้ | MiniDraft</title>\n    <meta name=\"description\" content=\"ไม่พบหน้าฮีโร่นี้\">\n    <meta name=\"robots\" content=\"noindex, follow\">\n    <link rel=\"stylesheet\" href=\"/seo.css?v=fe94b8f1\">\n  </head><body><div id=\"prerender\"><header class=\"top\"><div class=\"wrap\"><a class=\"brand\" href=\"/\"><img src=\"/favicon.svg?v=5\" alt=\"\" width=\"28\" height=\"28\">MINI<b>DRAFT</b></a><nav><a href=\"/\">กระดานดราฟต์</a><a href=\"/rank\">ตัวช่วยลงแร้งก์</a><a href=\"/tier\">Tier List</a></nav></div></header>\n<main class=\"wrap\">\n<h1>ไม่พบฮีโร่นี้</h1><p>ลองเลือกฮีโร่จาก Tier List</p><p><a href=\"/tier\">ดูฮีโร่ทั้งหมด</a></p>\n</main></div>\n<div id=\"root\"></div></body></html>\n"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "686f7ab4bc06109a885c6e28693ebc63e2702328f46068daa6166f7b259e222e",
+     "body": "<!doctype html><html><head>  <title>ไม่พบฮีโร่นี้ | MiniDraft</title>\n    <meta name=\"description\" content=\"ไม่พบหน้าฮีโร่นี้\">\n    <meta name=\"robots\" content=\"noindex, follow\">\n    <link rel=\"stylesheet\" href=\"/seo.css?v=fe94b8f1\">\n  </head><body><div id=\"prerender\"><header class=\"top\"><div class=\"wrap\"><a class=\"brand\" href=\"/\"><img src=\"/favicon.svg?v=5\" alt=\"\" width=\"28\" height=\"28\">MINI<b>DRAFT</b></a><nav><a href=\"/\">กระดานดราฟต์</a><a href=\"/rank\">ตัวช่วยลงแร้งก์</a><a href=\"/tier\">Tier List</a></nav></div></header>\n<main class=\"wrap\">\n<h1>ไม่พบฮีโร่นี้</h1><p>ลองเลือกฮีโร่จาก Tier List</p><p><a href=\"/tier\">ดูฮีโร่ทั้งหมด</a></p>\n</main></div>\n<div id=\"root\"></div></body></html>\n"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "686f7ab4bc06109a885c6e28693ebc63e2702328f46068daa6166f7b259e222e",
+     "body": "<!doctype html><html><head>  <title>ไม่พบฮีโร่นี้ | MiniDraft</title>\n    <meta name=\"description\" content=\"ไม่พบหน้าฮีโร่นี้\">\n    <meta name=\"robots\" content=\"noindex, follow\">\n    <link rel=\"stylesheet\" href=\"/seo.css?v=fe94b8f1\">\n  </head><body><div id=\"prerender\"><header class=\"top\"><div class=\"wrap\"><a class=\"brand\" href=\"/\"><img src=\"/favicon.svg?v=5\" alt=\"\" width=\"28\" height=\"28\">MINI<b>DRAFT</b></a><nav><a href=\"/\">กระดานดราฟต์</a><a href=\"/rank\">ตัวช่วยลงแร้งก์</a><a href=\"/tier\">Tier List</a></nav></div></header>\n<main class=\"wrap\">\n<h1>ไม่พบฮีโร่นี้</h1><p>ลองเลือกฮีโร่จาก Tier List</p><p><a href=\"/tier\">ดูฮีโร่ทั้งหมด</a></p>\n</main></div>\n<div id=\"root\"></div></body></html>\n"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "public, no-cache",
+      "etag": "W/\"aeea5abc11281b3bb518\"",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "aeea5abc11281b3bb518112da6be5d586c5397037372a0664bce5bc7d3c59b2a",
+     "body": "{\"hero\":\"Krixi\",\"tier\":\"C\",\"lanes\":[\"Mid\"],\"lane_tiers\":{\"Mid\":\"C\"},\"win_pct\":null,\"pick_pct\":0.25556772544724354,\"ban_pct\":0.03650967506389193,\"picks\":7,\"games\":2739,\"first_year\":\"2025\",\"last_year\":\"2026\",\"last_game\":\"2026-12-13\",\"counters\":[],\"strong_against\":[],\"allies\":[],\"duels\":[{\"opponent\":\"Iggy\",\"verdicts\":[\"behind\",\"behind\",\"ahead\"]},{\"opponent\":\"Lorion\",\"verdicts\":[\"behind\",\"behind\",\"behind\"]},{\"opponent\":\"Liliana\",\"verdicts\":[\"behind\",\"behind\",\"behind\"]},{\"opponent\":\"Ignis\",\"verdicts\":[\"behind\",\"behind\",\"behind\"]},{\"opponent\":\"Mganga\",\"verdicts\":[\"even\",\"ahead\",\"ahead\"]},{\"opponent\":\"Evita\",\"verdicts\":[\"behind\",\"behind\",\"behind\"]}],\"items_against\":[{\"item\":\"Medallion of Troy\",\"reason\":\"โล่กันเวท + ต้านเวท 360 แก้ทางเมจเบิร์ส\",\"heroes\":[\"D'Arcy\",\"Preyta\",\"Bonnie\",\"Tulen\"]}],\"items_for\":[{\"item\":\"Medallion of Troy\",\"reason\":\"โล่กันเวท + ต้านเวท 360 แก้ทางเมจเบิร์ส\",\"heroes\":[\"Aleister\",\"Liliana\",\"Goverra\",\"Sephera\"]}]}"
+    },
+    {
+     "status": 304,
+     "headers": {
+      "cache-control": "public, no-cache",
+      "etag": "W/\"aeea5abc11281b3bb518\"",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "body": ""
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "0f3dacab0182a7764e8cba10622120d46d6f8ba06ae4f002ad483a8aa5fd9b4a",
+     "body": "{\"detail\":\"unknown_hero\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "public, no-cache",
+      "etag": "W/\"c347daff875234d260a7\"",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "c347daff875234d260a7ea749fdace85a97ced7f14482a85d5d027f114ef0f53",
+     "body": "{\"games\":2739,\"first_year\":\"2025\",\"last_year\":\"2026\",\"last_game\":\"2026-12-13\",\"heroes\":{\"Airi\":{\"win_pct\":55.7,\"pick_pct\":24.9,\"ban_pct\":13.5,\"presence_pct\":38.4,\"picks\":497},\"Aleister\":{\"win_pct\":null,\"pick_pct\":0.2,\"ban_pct\":0.1,\"presence_pct\":0.3,\"picks\":8},\"Alice\":{\"win_pct\":59.1,\"pick_pct\":13.8,\"ban_pct\":9.4,\"presence_pct\":23.3,\"picks\":171},\"Allain\":{\"win_pct\":null,\"pick_pct\":0.3,\"ban_pct\":0.0,\"presence_pct\":0.3,\"picks\":2},\"Amily\":{\"win_pct\":null,\"pick_pct\":0.2,\"ban_pct\":0.5,\"presence_pct\":0.8,\"picks\":6},\"Annette\":{\"win_pct\":53.9,\"pick_pct\":21.2,\"ban_pct\":9.2,\"presence_pct\":30.4,\"picks\":468},\"Aoi\":{\"win_pct\":50.0,\"pick_pct\":5.1,\"ban_pct\":1.9,\"presence_pct\":7.0,\"picks\":128},\"Arduin\":{\"win_pct\":42.0,\"pick_pct\":0.9,\"ban_pct\":0.3,\"presence_pct\":1.2,\"picks\":100},\"Arum\":{\"win_pct\":null,\"pick_pct\":0.2,\"ban_pct\":0.0,\"presence_pct\":0.2,\"picks\":5},\"Astrid\":{\"win_pct\":49.5,\"pick_pct\":22.8,\"ban_pct\":22.9,\"presence_pct\":46.6,\"picks\":271},\"Ata\":{\"win_pct\":47.4,\"pick_pct\":2.3,\"ban_pct\":0.1,\"presence_pct\":2.4,\"picks\":76},\"Aya\":{\"win_pct\":43.5,\"pick_pct\":0.6,\"ban_pct\":0.8,\"presence_pct\":1.4,\"picks\":92},\"Azzen'Ka\":{\"win_pct\":46.3,\"pick_pct\":0.5,\"ban_pct\":0.1,\"presence_pct\":0.6,\"picks\":41},\"Baldum\":{\"win_pct\":50.0,\"pick_pct\":11.3,\"ban_pct\":7.4,\"presence_pct\":18.8,\"picks\":160},\"Bijan\":{\"win_pct\":null,\"pick_pct\":0.3,\"ban_pct\":0.0,\"presence_pct\":0.3,\"picks\":4},\"Billow\":{\"win_pct\":49.6,\"pick_pct\":28.9,\"ban_pct\":24.2,\"presence_pct\":53.1,\"picks\":768},\"Biron\":{\"win_pct\":46.4,\"pick_pct\":18.2,\"ban_pct\":3.2,\"presence_pct\":21.4,\"picks\":470},\"Bolt Baron\":{\"win_pct\":53.6,\"pick_pct\":3.2,\"ban_pct\":0.1,\"presence_pct\":3.3,\"picks\":140},\"Bonnie\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":1},\"Bright\":{\"win_pct\":null,\"pick_pct\":0.2,\"ban_pct\":0.0,\"presence_pct\":0.2,\"picks\":5},\"Butterfly\":{\"win_pct\":54.5,\"pick_pct\":6.3,\"ban_pct\":4.3,\"presence_pct\":10.6,\"picks\":99},\"Capheny\":{\"win_pct\":45.9,\"pick_pct\":18.2,\"ban_pct\":3.3,\"presence_pct\":21.5,\"picks\":701},\"Celica\":{\"win_pct\":null,\"pick_pct\":0.1,\"ban_pct\":0.0,\"presence_pct\":0.1,\"picks\":2},\"Charlotte\":{\"win_pct\":52.6,\"pick_pct\":0.1,\"ban_pct\":0.0,\"presence_pct\":0.1,\"picks\":19},\"Chaugnar\":{\"win_pct\":54.9,\"pick_pct\":3.5,\"ban_pct\":2.6,\"presence_pct\":6.1,\"picks\":71},\"Cresht\":{\"win_pct\":49.3,\"pick_pct\":11.4,\"ban_pct\":2.9,\"presence_pct\":14.3,\"picks\":229},\"D'Arcy\":{\"win_pct\":44.7,\"pick_pct\":3.3,\"ban_pct\":1.9,\"presence_pct\":5.3,\"picks\":38},\"Dextra\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":2},\"Diao Chan\":{\"win_pct\":null,\"pick_pct\":0.3,\"ban_pct\":0.0,\"presence_pct\":0.3,\"picks\":8},\"Dirak\":{\"win_pct\":null,\"pick_pct\":0.5,\"ban_pct\":0.0,\"presence_pct\":0.5,\"picks\":4},\"Dolia\":{\"win_pct\":47.6,\"pick_pct\":19.8,\"ban_pct\":34.8,\"presence_pct\":54.7,\"picks\":435},\"Dyadia\":{\"win_pct\":46.4,\"pick_pct\":3.1,\"ban_pct\":1.7,\"presence_pct\":4.9,\"picks\":69},\"Edras\":{\"win_pct\":51.1,\"pick_pct\":17.8,\"ban_pct\":14.4,\"presence_pct\":32.2,\"picks\":272},\"Eland'orr\":{\"win_pct\":50.7,\"pick_pct\":36.0,\"ban_pct\":31.6,\"presence_pct\":67.5,\"picks\":758},\"Elsu\":{\"win_pct\":51.2,\"pick_pct\":3.6,\"ban_pct\":0.9,\"presence_pct\":4.5,\"picks\":295},\"Enzo\":{\"win_pct\":48.0,\"pick_pct\":8.1,\"ban_pct\":4.5,\"presence_pct\":12.6,\"picks\":515},\"Erin\":{\"win_pct\":41.2,\"pick_pct\":0.4,\"ban_pct\":0.0,\"presence_pct\":0.4,\"picks\":17},\"Errol\":{\"win_pct\":41.7,\"pick_pct\":0.2,\"ban_pct\":0.0,\"presence_pct\":0.2,\"picks\":24},\"Evita\":{\"win_pct\":50.0,\"pick_pct\":12.8,\"ban_pct\":6.7,\"presence_pct\":50.8,\"picks\":62},\"Fennik\":{\"win_pct\":42.9,\"pick_pct\":8.8,\"ban_pct\":1.4,\"presence_pct\":10.2,\"picks\":361},\"Florentino\":{\"win_pct\":45.9,\"pick_pct\":9.6,\"ban_pct\":31.6,\"presence_pct\":41.2,\"picks\":316},\"Flowborn (Mage)\":{\"win_pct\":null,\"pick_pct\":0.2,\"ban_pct\":0.0,\"presence_pct\":0.2,\"picks\":9},\"Flowborn (Marksman)\":{\"win_pct\":45.6,\"pick_pct\":24.9,\"ban_pct\":10.2,\"presence_pct\":36.1,\"picks\":342},\"Gildur\":{\"win_pct\":50.9,\"pick_pct\":2.2,\"ban_pct\":0.9,\"presence_pct\":3.1,\"picks\":108},\"Goverra\":{\"win_pct\":46.5,\"pick_pct\":1.6,\"ban_pct\":0.4,\"presence_pct\":2.0,\"picks\":170},\"Grakk\":{\"win_pct\":41.5,\"pick_pct\":0.1,\"ban_pct\":0.1,\"presence_pct\":0.1,\"picks\":41},\"Hayate\":{\"win_pct\":51.4,\"pick_pct\":17.2,\"ban_pct\":7.6,\"presence_pct\":24.8,\"picks\":704},\"Heino\":{\"win_pct\":48.9,\"pick_pct\":1.0,\"ban_pct\":0.6,\"presence_pct\":1.6,\"picks\":137},\"Helen\":{\"win_pct\":69.2,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":13},\"Iggy\":{\"win_pct\":51.2,\"pick_pct\":16.2,\"ban_pct\":4.8,\"presence_pct\":21.0,\"picks\":459},\"Ignis\":{\"win_pct\":46.6,\"pick_pct\":11.7,\"ban_pct\":4.9,\"presence_pct\":16.5,\"picks\":440},\"Ilumia\":{\"win_pct\":null,\"pick_pct\":0.1,\"ban_pct\":0.0,\"presence_pct\":0.1,\"picks\":5},\"Ishar\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":2},\"Jinnar\":{\"win_pct\":41.7,\"pick_pct\":0.3,\"ban_pct\":0.1,\"presence_pct\":0.4,\"picks\":12},\"Kahlii\":{\"win_pct\":44.8,\"pick_pct\":0.6,\"ban_pct\":0.0,\"presence_pct\":0.6,\"picks\":29},\"Kaine\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":7},\"Keera\":{\"win_pct\":44.7,\"pick_pct\":7.0,\"ban_pct\":3.0,\"presence_pct\":10.1,\"picks\":503},\"Kil'Groth\":{\"win_pct\":47.1,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":17},\"Kriknak\":{\"win_pct\":51.4,\"pick_pct\":0.3,\"ban_pct\":0.0,\"presence_pct\":0.3,\"picks\":35},\"Krixi\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":7},\"Krizzix\":{\"win_pct\":53.2,\"pick_pct\":3.2,\"ban_pct\":3.8,\"presence_pct\":7.0,\"picks\":126},\"Lauriel\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":4},\"Laville\":{\"win_pct\":50.0,\"pick_pct\":0.1,\"ban_pct\":0.0,\"presence_pct\":0.1,\"picks\":22},\"Liliana\":{\"win_pct\":46.2,\"pick_pct\":23.1,\"ban_pct\":5.9,\"presence_pct\":29.0,\"picks\":509},\"Lindis\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":0},\"Lorion\":{\"win_pct\":53.5,\"pick_pct\":28.3,\"ban_pct\":17.1,\"presence_pct\":45.4,\"picks\":794},\"Lu Bu\":{\"win_pct\":null,\"pick_pct\":0.1,\"ban_pct\":0.0,\"presence_pct\":0.1,\"picks\":7},\"Lumburr\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":0},\"Maloch\":{\"win_pct\":47.2,\"pick_pct\":14.9,\"ban_pct\":16.5,\"presence_pct\":31.4,\"picks\":388},\"Marja\":{\"win_pct\":51.0,\"pick_pct\":27.7,\"ban_pct\":43.9,\"presence_pct\":71.7,\"picks\":834},\"Max\":{\"win_pct\":50.0,\"pick_pct\":0.6,\"ban_pct\":0.1,\"presence_pct\":0.7,\"picks\":14},\"Mganga\":{\"win_pct\":52.6,\"pick_pct\":9.4,\"ban_pct\":9.3,\"presence_pct\":18.7,\"picks\":447},\"Mina\":{\"win_pct\":54.5,\"pick_pct\":12.9,\"ban_pct\":19.9,\"presence_pct\":32.8,\"picks\":299},\"Ming\":{\"win_pct\":46.3,\"pick_pct\":0.3,\"ban_pct\":0.0,\"presence_pct\":0.3,\"picks\":54},\"Moren\":{\"win_pct\":49.5,\"pick_pct\":0.6,\"ban_pct\":0.2,\"presence_pct\":0.7,\"picks\":99},\"Mortos\":{\"win_pct\":30.0,\"pick_pct\":0.2,\"ban_pct\":0.0,\"presence_pct\":0.2,\"picks\":10},\"Murad\":{\"win_pct\":44.8,\"pick_pct\":7.3,\"ban_pct\":8.9,\"presence_pct\":16.3,\"picks\":259},\"Nakroth\":{\"win_pct\":44.8,\"pick_pct\":19.4,\"ban_pct\":9.2,\"presence_pct\":28.6,\"picks\":335},\"Natalya\":{\"win_pct\":36.0,\"pick_pct\":0.7,\"ban_pct\":0.1,\"presence_pct\":0.8,\"picks\":100},\"Omega\":{\"win_pct\":32.1,\"pick_pct\":0.6,\"ban_pct\":0.0,\"presence_pct\":0.6,\"picks\":28},\"Omen\":{\"win_pct\":47.9,\"pick_pct\":4.1,\"ban_pct\":21.2,\"presence_pct\":25.3,\"picks\":140},\"Ormarr\":{\"win_pct\":null,\"pick_pct\":0.5,\"ban_pct\":0.0,\"presence_pct\":0.5,\"picks\":9},\"Paine\":{\"win_pct\":null,\"pick_pct\":0.1,\"ban_pct\":0.0,\"presence_pct\":0.1,\"picks\":4},\"Preyta\":{\"win_pct\":55.6,\"pick_pct\":1.9,\"ban_pct\":0.7,\"presence_pct\":3.7,\"picks\":18},\"Qi\":{\"win_pct\":50.9,\"pick_pct\":16.2,\"ban_pct\":6.0,\"presence_pct\":22.2,\"picks\":597},\"Quillen\":{\"win_pct\":null,\"pick_pct\":0.1,\"ban_pct\":0.0,\"presence_pct\":0.1,\"picks\":1},\"Raz\":{\"win_pct\":46.1,\"pick_pct\":0.7,\"ban_pct\":0.4,\"presence_pct\":1.1,\"picks\":141},\"Riktor\":{\"win_pct\":48.5,\"pick_pct\":12.9,\"ban_pct\":2.3,\"presence_pct\":15.3,\"picks\":369},\"Rouie\":{\"win_pct\":55.6,\"pick_pct\":15.4,\"ban_pct\":77.4,\"presence_pct\":92.8,\"picks\":561},\"Rourke\":{\"win_pct\":57.1,\"pick_pct\":1.4,\"ban_pct\":1.7,\"presence_pct\":3.1,\"picks\":21},\"Roxie\":{\"win_pct\":44.1,\"pick_pct\":1.2,\"ban_pct\":0.0,\"presence_pct\":1.2,\"picks\":34},\"Ryoma\":{\"win_pct\":53.1,\"pick_pct\":21.7,\"ban_pct\":10.4,\"presence_pct\":32.1,\"picks\":527},\"Sephera\":{\"win_pct\":53.9,\"pick_pct\":0.2,\"ban_pct\":0.0,\"presence_pct\":0.2,\"picks\":13},\"Sinestrea\":{\"win_pct\":57.5,\"pick_pct\":23.1,\"ban_pct\":46.1,\"presence_pct\":69.2,\"picks\":510},\"Skud\":{\"win_pct\":48.6,\"pick_pct\":15.9,\"ban_pct\":5.4,\"presence_pct\":21.3,\"picks\":558},\"Slimz\":{\"win_pct\":55.3,\"pick_pct\":0.2,\"ban_pct\":0.0,\"presence_pct\":0.2,\"picks\":38},\"Stuart\":{\"win_pct\":50.0,\"pick_pct\":17.8,\"ban_pct\":8.7,\"presence_pct\":26.6,\"picks\":574},\"Superman\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":2},\"Taara\":{\"win_pct\":44.1,\"pick_pct\":12.8,\"ban_pct\":10.3,\"presence_pct\":23.0,\"picks\":329},\"Tachi\":{\"win_pct\":51.7,\"pick_pct\":16.6,\"ban_pct\":10.2,\"presence_pct\":26.9,\"picks\":638},\"Tamyn\":{\"win_pct\":61.5,\"pick_pct\":11.2,\"ban_pct\":78.2,\"presence_pct\":96.0,\"picks\":130},\"TeeMee\":{\"win_pct\":50.8,\"pick_pct\":22.1,\"ban_pct\":8.8,\"presence_pct\":30.9,\"picks\":668},\"Teeri\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":2},\"Tel'Annas\":{\"win_pct\":48.6,\"pick_pct\":0.5,\"ban_pct\":0.1,\"presence_pct\":0.6,\"picks\":35},\"Thane\":{\"win_pct\":52.3,\"pick_pct\":25.9,\"ban_pct\":9.1,\"presence_pct\":35.0,\"picks\":568},\"The Flash\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":0},\"Thorne\":{\"win_pct\":50.0,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":20},\"Toro\":{\"win_pct\":47.7,\"pick_pct\":20.5,\"ban_pct\":3.8,\"presence_pct\":24.2,\"picks\":860},\"Tulen\":{\"win_pct\":46.0,\"pick_pct\":0.5,\"ban_pct\":0.0,\"presence_pct\":0.5,\"picks\":37},\"Valhein\":{\"win_pct\":53.1,\"pick_pct\":20.8,\"ban_pct\":13.9,\"presence_pct\":34.7,\"picks\":561},\"Veera\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":0},\"Veres\":{\"win_pct\":75.0,\"pick_pct\":2.1,\"ban_pct\":0.0,\"presence_pct\":2.1,\"picks\":16},\"Violet\":{\"win_pct\":51.5,\"pick_pct\":30.2,\"ban_pct\":5.8,\"presence_pct\":36.0,\"picks\":518},\"Volkath\":{\"win_pct\":53.9,\"pick_pct\":0.9,\"ban_pct\":1.2,\"presence_pct\":2.1,\"picks\":104},\"Wiro\":{\"win_pct\":47.4,\"pick_pct\":22.1,\"ban_pct\":3.7,\"presence_pct\":25.8,\"picks\":289},\"Wisp\":{\"win_pct\":52.0,\"pick_pct\":13.0,\"ban_pct\":1.4,\"presence_pct\":14.4,\"picks\":587},\"Wonder Woman\":{\"win_pct\":55.6,\"pick_pct\":0.8,\"ban_pct\":0.0,\"presence_pct\":0.8,\"picks\":27},\"Wukong\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":2},\"Xeniel\":{\"win_pct\":48.3,\"pick_pct\":0.9,\"ban_pct\":0.0,\"presence_pct\":0.9,\"picks\":29},\"Y'bneth\":{\"win_pct\":57.7,\"pick_pct\":34.5,\"ban_pct\":32.3,\"presence_pct\":66.7,\"picks\":723},\"Yan\":{\"win_pct\":50.0,\"pick_pct\":1.4,\"ban_pct\":0.2,\"presence_pct\":1.6,\"picks\":80},\"Yena\":{\"win_pct\":48.6,\"pick_pct\":12.9,\"ban_pct\":1.9,\"presence_pct\":14.8,\"picks\":432},\"Yorn\":{\"win_pct\":null,\"pick_pct\":0.2,\"ban_pct\":0.0,\"presence_pct\":0.2,\"picks\":2},\"Yue\":{\"win_pct\":42.7,\"pick_pct\":13.0,\"ban_pct\":6.0,\"presence_pct\":19.0,\"picks\":241},\"Zanis\":{\"win_pct\":46.1,\"pick_pct\":8.0,\"ban_pct\":3.9,\"presence_pct\":31.0,\"picks\":39},\"Zata\":{\"win_pct\":50.5,\"pick_pct\":20.2,\"ban_pct\":18.7,\"presence_pct\":38.9,\"picks\":438},\"Zephys\":{\"win_pct\":46.3,\"pick_pct\":18.0,\"ban_pct\":5.4,\"presence_pct\":23.4,\"picks\":615},\"Zill\":{\"win_pct\":null,\"pick_pct\":0.0,\"ban_pct\":0.0,\"presence_pct\":0.0,\"picks\":2},\"Zip\":{\"win_pct\":46.1,\"pick_pct\":0.6,\"ban_pct\":0.2,\"presence_pct\":0.8,\"picks\":39},\"Zuka\":{\"win_pct\":51.3,\"pick_pct\":4.8,\"ban_pct\":0.1,\"presence_pct\":4.8,\"picks\":150}}}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/xml; charset=utf-8",
+      "cache-control": "public, max-age=3600",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "43d3f0c4fca27473f9c5e936263008603f250b3dba7117c13bcc326b148bbe7e",
+     "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n<url><loc>https://minidraft.app/</loc></url>\n<url><loc>https://minidraft.app/privacy</loc></url>\n<url><loc>https://minidraft.app/tier</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/airi</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/alice</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/annette</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/aoi</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/arduin</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/astrid</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/ata</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/aya</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/baldum</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/billow</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/biron</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/bolt-baron</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/butterfly</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/capheny</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/chaugnar</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/cresht</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/dolia</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/dyadia</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/edras</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/elandorr</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/elsu</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/enzo</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/evita</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/fennik</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/florentino</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/flowborn-marksman</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/gildur</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/goverra</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/hayate</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/heino</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/iggy</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/ignis</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/keera</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/krizzix</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/liliana</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/lorion</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/maloch</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/marja</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/mganga</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/mina</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/ming</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/moren</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/murad</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/nakroth</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/natalya</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/omen</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/qi</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/raz</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/riktor</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/rouie</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/ryoma</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/sinestrea</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/skud</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/stuart</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/taara</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/tachi</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/tamyn</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/teemee</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/thane</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/toro</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/valhein</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/violet</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/volkath</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/wiro</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/wisp</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/ybneth</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/yan</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/yena</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/yue</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/zata</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/zephys</loc><lastmod>2026-12-14</lastmod></url>\n<url><loc>https://minidraft.app/counter/zuka</loc><lastmod>2026-12-14</lastmod></url>\n</urlset>\n"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/xml; charset=utf-8",
+      "cache-control": "public, max-age=3600",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "body": ""
     }
    ]
   }

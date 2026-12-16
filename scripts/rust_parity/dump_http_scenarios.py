@@ -854,6 +854,36 @@ SCENARIOS.append({"name": "billing_team", "config": BILLING_ON, "steps": _team_s
 SCENARIOS.append({"name": "billing_off", "steps": _billing_off_steps()})
 
 
+def _seo_steps() -> list[dict]:
+    from src.backend.seo_data import hero_slug
+
+    krixi = hero_slug("Krixi")
+    return [
+        req("GET", "/tier"),
+        req("HEAD", "/tier"),
+        req("GET", "/tier/"),
+        req("GET", "/meta"),
+        req("GET", "/counter"),
+        req("GET", "/counter/"),
+        req("GET", f"/counter/{krixi}"),
+        req("GET", f"/counter/{krixi}"),
+        req("GET", "/counter/Arthur"),
+        req("GET", "/counter/KRIXI/"),
+        req("GET", "/counter/a/b"),
+        req("GET", "/counter/nobody-at-all"),
+        req("GET", "/counter/%E0%B8%81"),
+        req("GET", "/heroes/Krixi/counters"),
+        req("GET", "/heroes/Krixi/counters", headers={"if-none-match": '"x", W/"aeea5abc11281b3bb518"'}),
+        req("GET", "/heroes/Nobody/counters"),
+        req("GET", "/tier/stats"),
+        req("GET", "/sitemap.xml"),
+        req("HEAD", "/sitemap.xml"),
+    ]
+
+
+SCENARIOS.append({"name": "seo_pages", "steps": _seo_steps()})
+
+
 def coach_keys() -> list[dict]:
     """Coach brief cache keys: stored rows stay valid only if Rust hashes the same facts."""
     from src.backend.schemas import GamePlanRequest

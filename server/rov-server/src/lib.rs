@@ -23,7 +23,7 @@ use axum::http::{HeaderName, HeaderValue, Method};
 use axum::middleware::from_fn_with_state;
 use axum::routing::{delete, get, post, put};
 
-use crate::routes::{admin, billing, billing_team as team, coach, combat, predict, sync};
+use crate::routes::{admin, billing, billing_team as team, coach, combat, predict, seo, sync};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::routes::{auth as account, basic};
@@ -49,6 +49,15 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/draft/steps", get(basic::draft_steps))
         .route("/privacy", get(basic::privacy))
         .route("/robots.txt", get(basic::robots))
+        .route("/tier", get(seo::tier_page))
+        .route("/tier/", get(seo::tier_redirect))
+        .route("/meta", get(seo::tier_redirect))
+        .route("/counter", get(seo::tier_redirect))
+        .route("/counter/", get(seo::tier_redirect))
+        .route("/counter/{*slug}", get(seo::counter_page))
+        .route("/heroes/{hero}/counters", get(seo::hero_counters))
+        .route("/tier/stats", get(seo::tier_stats))
+        .route("/sitemap.xml", get(seo::sitemap))
         .route("/billing", get(billing::billing_summary))
         .route("/billing/promo/claim", post(billing::claim_promo))
         .route("/billing/checkout", post(billing::start_checkout))
