@@ -94,7 +94,7 @@ ROV/
 │   ├── package.json                 # Scripts: dev, build, lint (oxlint), test (vitest), gen:api, gen:scrim-parity
 │   ├── .oxlintrc.json               # oxlint rules: rules-of-hooks, exhaustive-deps, no direct localStorage
 │   ├── vite.config.ts               # Dev proxy & VITE_DRAFT_ONLY production asset pruning
-│   ├── scripts/gen-api.mjs          # Dumps FastAPI OpenAPI -> src/api/generated.ts (openapi-typescript; CI drift check)
+│   ├── scripts/gen-api.mjs          # `rov-server --openapi` (via cargo) -> src/api/generated.ts (openapi-typescript; CI drift check)
 │   ├── src/
 │   │   ├── App.tsx                  # Auth portal, session refresh, inbox/announcements & app-level modals
 │   │   ├── Workspace.tsx            # Top navigation, promo badges & lazy tab routing (draft/practice/rank/analytics/profile/plans/admin)
