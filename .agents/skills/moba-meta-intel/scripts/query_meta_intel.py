@@ -28,9 +28,9 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO_ROOT))
 
-from src.backend.hero_catalog import tier_for
 from src.ml.build_draft_stats import _load_half_life_days, get_recency_weight
 from src.ml.hero_releases import game_ordinal
+from src.shared.tiers import tier_for
 
 DATA_PATH = REPO_ROOT / "data" / "matches_draft_full.json"
 STATS_PATH = REPO_ROOT / "data" / "hero_draft_stats.csv"

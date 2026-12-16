@@ -12,20 +12,26 @@ Usage:
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from fastapi.testclient import TestClient
+from tests.rust_backend import RustServer
 
-from src.backend.api import app
-from src.backend.combat_calculator import DUEL_MAX_SECONDS
-
-client = TestClient(app)
+# The Rust server (release build) on a temporary database; set in main().
+client = None
+# The duel time cap, read from the engine source (rov-core also asserts it at compile time).
+_DUEL_CAP = re.search(
+    r"pub const DUEL_MAX_SECONDS: f64 = ([\d.]+);",
+    (REPO_ROOT / "server" / "rov-core" / "src" / "combat" / "data.rs").read_text(encoding="utf-8"),
+)
+DUEL_MAX_SECONDS = float(_DUEL_CAP.group(1)) if _DUEL_CAP else 0.0
 
 
 def audit_path_traversal() -> None:
@@ -143,6 +149,16 @@ def audit_secret_leakage() -> None:
 
 
 def main() -> None:
+    global client
+    with tempfile.TemporaryDirectory() as tmp, RustServer(Path(tmp) / "app.db") as server:
+        client = server.client()
+        try:
+            _run()
+        finally:
+            client.close()
+
+
+def _run() -> None:
     print("=" * 72)
     print("RoV Security Audit Framework (Cloudflare Methodology)")
     print("=" * 72)

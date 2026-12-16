@@ -29,22 +29,23 @@ FLOAT_TOL = 0.05
 
 
 def audit_predictions(verbose: bool = False) -> tuple[int, int, list[str]]:
-    """Audits RoVDraftPredictor against tests/fixtures/predict_golden.json."""
-    from src.backend.config import config
-    from src.backend.predictor import RoVDraftPredictor
-    from tests.golden_scenarios import golden_requests
+    """Audits the Rust server's /predict against tests/fixtures/predict_golden.json."""
+    import tempfile
 
-    archive_path = config.paths.models_dir / "archive" / "sota_draft_gnn_transformer.pt"
-    if not (config.paths.sota_model_path.exists() or archive_path.exists()):
-        print(f"[ERROR] SOTA checkpoint not found at {config.paths.sota_model_path}")
-        return 0, 1, ["Checkpoint missing"]
+    from tests.golden_scenarios import golden_payloads
+    from tests.rust_backend import RustServer, fresh_ip
+
+    model_path = REPO_ROOT / "models" / "sota_draft_gnn_transformer.onnx"
+    if not model_path.exists():
+        print(f"[ERROR] Served ONNX model not found at {model_path}")
+        return 0, 1, ["Model missing"]
 
     if not GOLDEN_PATH.exists():
         print(f"[ERROR] Golden fixtures not found at {GOLDEN_PATH}")
         return 0, 1, ["Golden fixtures missing"]
 
     golden_data = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
-    scenarios = golden_requests()
+    scenarios = golden_payloads()
 
     print("=" * 72)
     print("Regression Guard: Draft Predictor Golden Snapshot Audit")
@@ -52,9 +53,19 @@ def audit_predictions(verbose: bool = False) -> tuple[int, int, list[str]]:
     print("=" * 72)
 
     t0 = time.time()
-    predictor = RoVDraftPredictor()
-    load_time = time.time() - t0
-    print(f"[INFO] RoVDraftPredictor initialized in {load_time:.2f}s")
+    tmp = tempfile.TemporaryDirectory()
+    server = RustServer(Path(tmp.name) / "app.db")
+    client = server.client()
+    print(f"[INFO] rov-server started in {time.time() - t0:.2f}s")
+    try:
+        return _check_predictions(golden_data, scenarios, client, fresh_ip, t0, verbose)
+    finally:
+        client.close()
+        server.close()
+        tmp.cleanup()
+
+
+def _check_predictions(golden_data, scenarios, client, fresh_ip, t0, verbose: bool) -> tuple[int, int, list[str]]:
 
     passed = 0
     failed = 0
@@ -70,8 +81,9 @@ def audit_predictions(verbose: bool = False) -> tuple[int, int, list[str]]:
             continue
 
         golden_item = golden_data[name]
-        pred_res = predictor.predict(req)
-        actual_dump = pred_res.model_dump()
+        reply = client.post("/predict", json=req, headers=fresh_ip())
+        reply.raise_for_status()
+        actual_dump = reply.json()
 
         expected_recs = golden_item.get("recommendations", [])
         actual_recs = actual_dump.get("recommendations", [])
@@ -152,8 +164,10 @@ def audit_predictions(verbose: bool = False) -> tuple[int, int, list[str]]:
 
         passed += 1
         if verbose:
-            act_top = pred_res.recommendations[0]
-            print(f"  [PASS] {name:<18} -> #{act_top.rank} {act_top.hero_name:<14} ({act_top.probability_pct:.2f}%)")
+            act_top = actual_dump["recommendations"][0]
+            print(
+                f"  [PASS] {name:<18} -> #{act_top['rank']} {act_top['hero_name']:<14} ({act_top['probability_pct']:.2f}%)"
+            )
 
     total_time = time.time() - t0
     print("-" * 72)
@@ -169,14 +183,14 @@ def audit_predictions(verbose: bool = False) -> tuple[int, int, list[str]]:
 
 
 def audit_combat_engine(verbose: bool = False) -> tuple[int, int, list[str]]:
-    """Audits CombatEngine 1v1 duel benchmarks to verify damage formulas and TTK stability."""
-    from src.backend.combat_calculator import Build, get_engine
+    """Audits the Rust combat engine's 1v1 duel benchmarks to verify damage formulas and TTK stability."""
+    from tests.rust_combat import Build, RustCombat
 
     print("=" * 72)
     print("Regression Guard: Combat Engine Duel Benchmark Audit")
     print("=" * 72)
 
-    engine = get_engine()
+    engine = RustCombat()
 
     benchmarks = [
         {
@@ -244,6 +258,7 @@ def audit_combat_engine(verbose: bool = False) -> tuple[int, int, list[str]]:
             print(f"         Side A remaining HP: {sim.get('a', {}).get('remaining_hp', 0):.1f}")
             print(f"         Side B remaining HP: {sim.get('b', {}).get('remaining_hp', 0):.1f}")
 
+    engine.close()
     print("-" * 72)
     print(f"Combat Audit Summary: {passed}/{len(benchmarks)} Passed ({passed / len(benchmarks) * 100:.1f}%)")
     if failed == 0:

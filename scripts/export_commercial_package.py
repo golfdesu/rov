@@ -28,7 +28,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from src.backend.hero_catalog import tier_for
+from src.shared.tiers import tier_for
 
 DATA_DIR = BASE_DIR / "data"
 EXPORT_ROOT = BASE_DIR / "exports"

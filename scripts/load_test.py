@@ -1,10 +1,10 @@
 """Measure how many requests the real server handles, and what the telemetry writes cost it.
 
 python scripts/load_test.py                      # /predict alone at 1-32 clients, then mixed traffic
-python scripts/load_test.py --compare            # the same with and without telemetry writes
 python scripts/load_test.py --base-url http://127.0.0.1:8000 --json
 
-By default it starts its own uvicorn with a temporary database, limited to 2 CPU cores like the production VM.
+By default it starts its own rov-server (release build: `cargo build --release` in server/) with a temporary
+database, limited to 2 CPU cores like the production VM.
 Another host than this computer is refused without --allow-remote: a load test of the live site is an outage.
 Latency of paced traffic counts from the moment a request was due, so a stalled server cannot hide its queue.
 """
@@ -15,9 +15,7 @@ import itertools
 import json
 import os
 import random
-import socket
 import statistics
-import subprocess
 import sys
 import tempfile
 import threading
@@ -38,6 +36,7 @@ MIXED_CLIENTS = 32
 SAVED_GAMES = 30
 LOCK_ERROR = "database is locked"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+SESSION_COOKIE_NAME = "rov_session"
 
 
 @dataclass(frozen=True)
@@ -94,9 +93,9 @@ class Workload:
     """Requests built from the replayed pro games of tests/golden_scenarios.py."""
 
     def __init__(self, sessions: list[str]):
-        from tests.golden_scenarios import golden_requests
+        from tests.golden_scenarios import golden_payloads
 
-        boards = [request.model_dump(mode="json") for _name, request in golden_requests()]
+        boards = [payload for _name, payload in golden_payloads()]
         self.boards = [board for board in boards if board["ally_bans"] or board["enemy_bans"]]
         heroes = json.loads((ROOT / "data" / "heroes_130_full.json").read_text(encoding="utf-8"))
         names = sorted(row["name"] for row in (heroes.values() if isinstance(heroes, dict) else heroes))
@@ -208,81 +207,37 @@ def drive(base_url: str, make: Callable[[int], Call], clients: int, seconds: flo
     return summarize([sample for group in samples for sample in group], elapsed)
 
 
-def serve(port: int, cores: int, telemetry: bool) -> None:
-    """The server process: the real app, pinned to a few cores."""
-    if cores:
-        try:
-            import psutil
-        except ImportError:
-            print("psutil is not installed: the server uses every core", file=sys.stderr)
-        else:
-            psutil.Process().cpu_affinity(list(range(cores)))
-    import uvicorn
-
-    from src.backend.api import app
-    from src.backend.db import UserDatabase
-
-    if not telemetry:
-        # The most that batching could ever save: the same request without its telemetry transaction.
-        UserDatabase.record_predict_telemetry = lambda self, **_: None
-    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
-
-
 @contextmanager
-def local_server(cores: int, telemetry: bool = True) -> Iterator[tuple[str, list[str], Path]]:
-    """Start the server on a temporary database; yield its URL, session cookies and log file."""
-    from src.backend.db import SESSION_COOKIE_NAME, UserDatabase
+def local_server(cores: int) -> Iterator[tuple[str, list[str], Path]]:
+    """Start rov-server on a temporary database; yield its URL, session cookies and log file."""
+    from tests.rust_backend import RustDb, RustServer
 
     with tempfile.TemporaryDirectory(prefix="minidraft-load-", ignore_cleanup_errors=True) as folder:
-        database = UserDatabase(Path(folder) / "load.db")
+        database = RustDb(Path(folder) / "load.db")
         cookies = []
         for n in range(MIXED_CLIENTS):
             user = database.register_user(f"load_user_{n}", "load-test-password")
             cookies.append(f"{SESSION_COOKIE_NAME}={database.create_session(user.id)}")
         database.close()
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-            port = probe.getsockname()[1]
-        env = os.environ | {
-            "ROV_DB_PATH": str(Path(folder) / "load.db"),
-            "ROV_ENV": "development",
-            "ROV_LOG_DIR": "",
-            "ROV_INFERENCE_BACKEND": "onnx",
-            # Empty values also stop .env from supplying the real ones.
-            "STRIPE_SECRET_KEY": "",
-            "STRIPE_WEBHOOK_SECRET": "",
-            "ROV_GEMINI_API_KEY": "",
-            "OMP_NUM_THREADS": "1",
-            "MKL_NUM_THREADS": "1",
-            "ROV_TORCH_NUM_THREADS": "1",
-        }
-        command = [sys.executable, str(Path(__file__).resolve()), "--serve", str(port), "--cores", str(cores)]
-        log_path = Path(folder) / "server.log"
-        with log_path.open("w", encoding="utf-8") as log:
-            extra = [] if telemetry else ["--no-telemetry"]
-            server = subprocess.Popen([*command, *extra], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
-            try:
-                _wait_until_ready(port, server, log_path)
-                yield f"http://127.0.0.1:{port}", cookies, log_path
-            finally:
-                server.terminate()
-                server.wait(timeout=30)
-
-
-def _wait_until_ready(port: int, server: subprocess.Popen, log_path: Path) -> None:
-    for _ in range(240):
-        if server.poll() is not None:
-            break
+        if cores:
+            os.environ["TOKIO_WORKER_THREADS"] = str(cores)
+        server = RustServer(Path(folder) / "load.db", log_dir="")
         try:
-            connection = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
-            connection.request("GET", "/heroes")
-            if connection.getresponse().status == 200:
-                return
-        except OSError:
-            time.sleep(0.25)
+            if cores:
+                _pin(server.proc.pid, cores)
+            yield server.base_url, cookies, Path(server.log.name)
         finally:
-            connection.close()
-    raise SystemExit("The server did not start:\n" + log_path.read_text(encoding="utf-8")[-2000:])
+            server.close()
+            os.environ.pop("TOKIO_WORKER_THREADS", None)
+
+
+def _pin(pid: int, cores: int) -> None:
+    try:
+        import psutil
+    except ImportError:
+        print("psutil is not installed: the server uses every core", file=sys.stderr)
+    else:
+        psutil.Process(pid).cpu_affinity(list(range(cores)))
 
 
 def run(base_url: str, sessions: list[str], args: argparse.Namespace) -> dict[str, dict]:
@@ -336,37 +291,26 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base-url", help="test a server that is already running (without signed-in saves)")
     parser.add_argument("--allow-remote", action="store_true")
-    parser.add_argument("--compare", action="store_true", help="also run without telemetry writes")
     parser.add_argument("--mixed-only", action="store_true")
     parser.add_argument("--seconds", type=float, default=10.0, help="length of each scenario")
     parser.add_argument("--rates", type=float, nargs="*", default=[14.0, 70.0, 140.0], help="mixed requests per second")
     parser.add_argument("--rounds", type=int, default=1, help="repeat and report the median")
     parser.add_argument("--cores", type=int, default=2, help="CPU cores for the server, 0 for all")
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--serve", type=int, help=argparse.SUPPRESS)
-    parser.add_argument("--no-telemetry", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    if args.serve:
-        serve(args.serve, args.cores, not args.no_telemetry)
-        return 0
     if args.seconds <= 0 or args.rounds < 1 or any(rate <= 0 for rate in args.rates):
         parser.error("--seconds, --rounds and --rates must be positive")
     if args.base_url:
         check_target(args.base_url, args.allow_remote)
-        if args.compare:
-            parser.error("--compare needs the server that this script starts")
         rounds = {"server": [run(args.base_url, [], args) for _ in range(args.rounds)]}
         locks: dict[str, int | None] = {"server": None}
     else:
-        modes = {"with telemetry writes": True} | ({"without telemetry writes": False} if args.compare else {})
-        rounds = {mode: [] for mode in modes}
-        locks = dict.fromkeys(modes, 0)
-        for number in range(args.rounds):
-            # Alternate the order, so that a slowly warming computer does not favour one side.
-            for mode in list(modes)[:: -1 if number % 2 else 1]:
-                with local_server(args.cores, modes[mode]) as (url, cookies, log_path):
-                    rounds[mode].append(run(url, cookies, args))
-                    locks[mode] += log_path.read_text(encoding="utf-8", errors="replace").count(LOCK_ERROR)
+        rounds = {"server": []}
+        locks = {"server": 0}
+        for _ in range(args.rounds):
+            with local_server(args.cores) as (url, cookies, log_path):
+                rounds["server"].append(run(url, cookies, args))
+                locks["server"] += log_path.read_text(encoding="utf-8", errors="replace").count(LOCK_ERROR)
     results = {mode: median_of(runs) for mode, runs in rounds.items()}
     if args.json:
         print(json.dumps({"lock_errors": locks, "results": results}, indent=2))
