@@ -333,7 +333,8 @@ ROV/
 │   │   ├── tests/facts_parity.rs    # Skill mechanics and hero facts parity
 │   │   ├── tests/game_plan_parity.rs # Game plan (260 drafts) and saved-game lanes (80) parity
 │   │   ├── tests/predict_parity.rs  # Full /predict parity on 276 golden-board variants
-│   │   └── tests/ranked_parity.rs   # Ranked Assistant parity on 240 random boards
+│   │   ├── tests/ranked_parity.rs   # Ranked Assistant parity on 240 random boards
+│   │   └── tests/ranked_rules.rs    # Ranked Assistant rules: safe picks, lane marginals, pools, insight floors, rework cut-offs
 │   ├── rov-db/                      # SQLite accounts, sessions and per-user state (port of db.py + userdb/)
 │   │   ├── src/lib.rs               # Constants, username/password/session helpers, AuthUser, DbError
 │   │   ├── src/clock.rs             # Injectable Clock and TokenSource (system and deterministic test versions)
@@ -460,7 +461,7 @@ ROV/
     ├── test_perf_optimizations.py   # /predict repeats, /heroes ETag, SQLite indexes and query plans, SPA routes (Rust server)
     ├── test_inbox_game_plan.py      # Inbox, Game Plan & Coach Brief
     ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log (Rust server)
-    ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked Pick Assistant scoring & telemetry
+    ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked request checks and pool sync (Rust server) & telemetry
     ├── test_combat_calculator.py    # Mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel
     ├── test_combat_december_patch.py # December patch skill scaling and hero effects in the duel sim
     ├── test_combat_rework_mechanics.py # Build presets, wall traversal, Yan Ult recast, Skud S2 movement

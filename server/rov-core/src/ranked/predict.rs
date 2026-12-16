@@ -171,7 +171,8 @@ impl RankedScorer {
         valid
     }
 
-    fn live_model_score(
+    /// Model pick scores for the board, averaged over both sides; Rouie and Zip are lowered for solo queue.
+    pub fn live_model_score(
         &self,
         p: &Predictor,
         ally: &[String],
