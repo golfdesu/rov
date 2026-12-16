@@ -326,7 +326,7 @@ ROV/
 │   │   ├── tests/lanes.rs           # Pick lane assignment and saved-game lanes (from test_predictor_golden.py)
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
 │   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)
-│   │   ├── tests/combat_rules.rs    # Combat rules: presets, stage budgets, walls, Yan recast ranks, Skud S2, December patch numbers and effects
+│   │   ├── tests/combat_rules.rs    # Combat rules: presets, stage budgets, walls, Yan recast ranks, Skud S2, December patch, item survival effects, hero passives, effect table
 │   │   ├── tests/catalog_parity.rs  # Hero catalog and tier thresholds parity
 │   │   ├── tests/seo_parity.rs      # SEO facts, HTML pages and payloads parity (130 heroes)
 │   │   ├── tests/seo_rules.rs       # SEO page rules on hand-made games: thresholds, ranking, rework cut-offs, escaping
@@ -402,7 +402,7 @@ ROV/
 │   │   ├── tests/coach.rs           # Coach brief route: access, provider request, cache, cooldown, caps, timeout, midnight refund, dropped request
 │   │   ├── tests/openapi.rs         # The spec equals FastAPI's recorded openapi.json (so gen:api is unchanged)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
-│   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `restore-games list|restore`, `subscription` (support tool for passes and orders, subscription.rs)
+│   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `combat` (combat engine as JSON lines, combat.rs), `restore-games list|restore`, `subscription` (support tool for passes and orders, subscription.rs)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/
 │   ├── verify.py                    # Quiet verification: fast (lint, format, oxlint, tsc), test (pytest, vitest; or only the given files), all (+ vite build, docs drift)
@@ -469,12 +469,13 @@ ROV/
     ├── test_inbox_game_plan.py      # Inbox, pass reminders, Game Plan and coach quotas (Rust server)
     ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log (Rust server)
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked request checks and pool sync (Rust server) & telemetry
-    ├── test_combat_calculator.py    # Mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel
+    ├── test_combat_calculator.py    # Combat engine via `rov-cli combat`: mitigation, stat stacking, CDR cap, arcana/enchantment rules, duels
     ├── test_combat_rework_mechanics.py # /combat/duel with a wall scenario on the Rust server
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
     ├── test_predictor_golden.py     # Pins predict() output on 36 replayed pro-game states (fixtures/predict_golden.json) (Rust server)
     ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides
     ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
+    ├── rust_combat.py               # RustCombat: the combat engine through `rov-cli combat` (Build, build_stats, skill_damage, duel)
     ├── stripe_stand_in.py           # Local Stripe Checkout Sessions stand-in (create, retrieve, expire, list) for billing tests
     ├── oauth_stand_in.py            # Local Google (real RS256 ID tokens + JWKS) and Discord sign-in stand-in
     ├── golden_scenarios.py          # The 4 pro games x 9 steps replayed by the golden test and regression-guard

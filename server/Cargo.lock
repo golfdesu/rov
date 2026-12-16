@@ -1715,7 +1715,9 @@ dependencies = [
 name = "rov-cli"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "chrono",
+ "rov-core",
  "rov-db",
  "rov-server",
  "rusqlite",

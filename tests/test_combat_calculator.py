@@ -1,21 +1,21 @@
+"""The combat engine (rov-core, through `rov-cli combat`). Rules that call simulator internals directly
+(side setup, damage taking, Death Sickle / Arctic Orb / Blade of Eternity, hero passives) are Rust tests in
+server/rov-core/tests/combat_rules.rs."""
+
 import pytest
 
-from src.backend.combat_calculator import (
-    CDR_CAP,
-    Build,
-    auto_skill_levels,
-    get_engine,
-    mitigation_multiplier,
-    normalize_ratio,
-)
+from tests.rust_combat import Build, RustCombat
 
 
 @pytest.fixture(scope="module")
 def engine():
-    return get_engine()
+    engine = RustCombat()
+    yield engine
+    engine.close()
 
 
-def test_mitigation_formula():
+def test_mitigation_formula(engine):
+    mitigation_multiplier = engine.mitigation_multiplier
     assert mitigation_multiplier(0, 0, 0) == 1.0
     assert mitigation_multiplier(600, 0, 0) == pytest.approx(0.5)
     # Flat pierce first, then percent: (400 - 100) * (1 - 0.5) = 150 -> 600 / 750
@@ -24,12 +24,14 @@ def test_mitigation_formula():
     assert mitigation_multiplier(100, 500, 0) == 1.0
 
 
-def test_normalize_ratio():
+def test_normalize_ratio(engine):
+    normalize_ratio = engine.normalize_ratio
     assert normalize_ratio(1.45) == pytest.approx(145.0)
     assert normalize_ratio(80.0) == 80.0
 
 
-def test_auto_skill_levels():
+def test_auto_skill_levels(engine):
+    auto_skill_levels = engine.auto_skill_levels
     assert auto_skill_levels(1) == {**auto_skill_levels(1), "Skill 1": 1, "Skill 2": 0, "Ultimate": 0}
     lv15 = auto_skill_levels(15)
     assert lv15["Skill 1"] == 6 and lv15["Skill 2"] == 6 and lv15["Ultimate"] == 3
@@ -137,8 +139,8 @@ def test_active_combo_slots_filters_burst_and_duel(engine):
 def test_cdr_cap(engine):
     cdr_items = [n for n, i in engine.items.items() if i["stats"].get("cooldown_reduction", 0) >= 10][:6]
     res = engine.build_stats(Build(hero="Valhein", level=15, items=cdr_items, arcana={"Hex": 10}))
-    assert res["stats"]["cooldown_reduction"] <= CDR_CAP
-    assert res["stats"]["cooldown_reduction_uncapped"] > CDR_CAP
+    assert res["stats"]["cooldown_reduction"] <= engine.CDR_CAP
+    assert res["stats"]["cooldown_reduction_uncapped"] > engine.CDR_CAP
 
 
 def test_arcana_tier3_and_slot_limit(engine):
@@ -259,7 +261,7 @@ def test_enchantment_procs(engine):
     b_def = Build(hero="Toro", level=15)
     s_atk = engine.build_stats(b_atk)
     s_def = engine.build_stats(b_def)
-    procs = engine._procs(s_atk, b_atk, s_def)
+    procs = engine.procs(s_atk, b_atk, s_def)
     assert len(procs) == 1
     assert procs[0]["name"] == "Holy Thunder"
     assert procs[0]["damage"] > 0
@@ -293,7 +295,7 @@ def test_hero_stack_passive_proc(engine):
     s_toro = engine.build_stats(b_toro)
     skills_yena = engine.skill_damage(s_yena, s_toro, b_yena)
 
-    procs = engine._procs(s_yena, b_yena, s_toro, skills_yena)
+    procs = engine.procs(s_yena, b_yena, s_toro, skills_yena)
     passive_proc = next((p for p in procs if "Lunar Phase" in p["name"]), None)
     assert passive_proc is not None
     assert passive_proc["hits_needed"] == 5
@@ -368,8 +370,8 @@ def test_procs_include_defender_damage_taken_pct(engine):
     b_def_normal = Build(hero="Toro", level=15)
     b_def_axe = Build(hero="Toro", level=15, primary_faction="Veda", primary_enchantments=["Axe of Sacrifice"])
     s_atk = engine.build_stats(b_atk)
-    p_norm = engine._procs(s_atk, b_atk, engine.build_stats(b_def_normal))[0]["damage"]
-    p_axe = engine._procs(s_atk, b_atk, engine.build_stats(b_def_axe))[0]["damage"]
+    p_norm = engine.procs(s_atk, b_atk, engine.build_stats(b_def_normal))[0]["damage"]
+    p_axe = engine.procs(s_atk, b_atk, engine.build_stats(b_def_axe))[0]["damage"]
     assert p_axe == pytest.approx(p_norm * 1.01, rel=1e-4)
 
 
@@ -722,65 +724,6 @@ def test_unlearned_skill_zeroes_hp_pct_scaling(engine):
     assert bf_skills["Ultimate"]["target_lost_hp_pct"] == 0.0
 
 
-def test_stasis_invuln_revive_pending_and_death_sickle_duel(engine):
-    from src.backend.combat_calculator import _emit_damage, _init_sim_side
-
-    def _side(build: Build, opp_build: Build) -> dict:
-        st = engine.build_stats(build)
-        opp_st = engine.build_stats(opp_build)
-        return _init_sim_side(
-            st,
-            [],
-            engine.basic_attack(st, opp_st),
-            [],
-            (0.0, 1.0),
-            {"items": list(build.items), "level": build.level, "enable_actives": True},
-        )
-
-    t = 1.0
-    target_b = Build(hero="Toro", level=15, items=[])
-
-    # 1. Death Sickle sets invuln_until without stasis_until -> holder can still normal-attack
-    ds_b = Build(hero="Hayate", level=15, items=["Death Sickle"])
-    ds_holder = _side(ds_b, target_b)
-    target = _side(target_b, ds_b)
-    ds_holder["opp_items"] = target["items"]
-    target["opp_items"] = ds_holder["items"]
-    target["hp"] = 5000.0
-    ds_holder["hp"] = 100.0
-    assert _emit_damage(target, ds_holder, "Skill 1", 5000.0, "physical", t, is_skill=True) is True
-    assert ds_holder["hp"] == pytest.approx(1.0)
-    assert ds_holder["invuln_until"] > t
-    assert ds_holder["stasis_until"] <= t
-    assert _emit_damage(ds_holder, target, "Basic Attack", 300.0, "physical", t + 0.2, is_attack=True) is True
-
-    # 2. Arctic Orb triggers stasis_until + invuln_until -> blocks both incoming & outgoing active hits
-    ao_b = Build(hero="Tulen", level=15, items=["Arctic Orb"])
-    ao_holder = _side(ao_b, target_b)
-    ao_target = _side(target_b, ao_b)
-    ao_holder["opp_items"] = ao_target["items"]
-    ao_target["opp_items"] = ao_holder["items"]
-    ao_holder["hp"] = ao_holder["max_hp"] * 0.20
-    assert _emit_damage(ao_target, ao_holder, "Basic Attack", 50.0, "physical", t, is_attack=True) is True
-    assert ao_holder["stasis_until"] > t
-    assert _emit_damage(ao_holder, ao_target, "Skill 1", 500.0, "magic", t + 0.5, is_skill=True) is False
-    dealt_before = ao_target["dealt"]
-    assert _emit_damage(ao_target, ao_holder, "Basic Attack", 500.0, "physical", t + 0.5, is_attack=True) is False
-    assert ao_target["dealt"] == dealt_before
-
-    # 3. Blade of Eternity pending corpse blocks dealing/recording damage in both directions
-    boe_b = Build(hero="Valhein", level=15, items=["Blade of Eternity"])
-    boe_holder = _side(boe_b, target_b)
-    boe_target = _side(target_b, boe_b)
-    boe_holder["opp_items"] = boe_target["items"]
-    boe_target["opp_items"] = boe_holder["items"]
-    boe_holder["hp"] = 50.0
-    assert _emit_damage(boe_target, boe_holder, "Basic Attack", 5000.0, "physical", t, is_attack=True) is True
-    assert boe_holder["revive_pending_until"] is not None
-    assert _emit_damage(boe_holder, boe_target, "Basic Attack", 500.0, "physical", t + 0.5, is_attack=True) is False
-    assert _emit_damage(boe_target, boe_holder, "Skill 1", 500.0, "magic", t + 0.5, is_skill=True) is False
-
-
 def test_charlotte_passive_final_hit_lost_hp_not_multiplied_by_7(engine):
     b_att = Build(hero="Charlotte", level=15)
     b_def = Build(hero="Thane", level=15)
@@ -837,79 +780,22 @@ def test_hero_passives_and_zero_dmg_skill_mechanics(engine):
 
 
 def test_full_130_hero_skill_mechanics_coverage(engine):
-    from src.backend.combat_calculator import (
-        ACTIVE_SLOTS,
-        HERO_SKILL_EFFECTS,
-        _calc_live_damage,
-        _init_sim_side,
-        _take_damage,
-    )
-
-    def _make_side(build, opp_build):
-        st = engine.build_stats(build)
-        opp_st = engine.build_stats(opp_build)
-        sks = engine._sim_skills_for(engine.skill_damage(st, opp_st, build), set(ACTIVE_SLOTS), build.hero)
-        return _init_sim_side(
-            st,
-            sks,
-            engine.basic_attack(st, opp_st),
-            [],
-            (0.0, 1.0),
-            {"items": list(build.items), "level": build.level, "enable_actives": True},
-        )
-
-    # 1. Auto-extracted + curated effects cover all shields/heals/buffs/resets across 130 heroes
-    assert len(HERO_SKILL_EFFECTS) >= 120
+    # Thane Royal Power, Zephys missing-HP reduction, Dirak Arcane Body, the hero effect table and Thorne's S1
+    # are Rust tests (combat_rules.rs); the duels, hero tags and rune presets are checked here.
     assert len(engine.skills) == 130
 
-    # 2. Yue > Ilumia: Borrowed Might + 2x sweet spot + poke-mage spacing beats immobile Ilumia
+    # Yue > Ilumia: Borrowed Might + 2x sweet spot + poke-mage spacing beats immobile Ilumia
     res_yi = engine.duel(Build(hero="Yue", level=15), Build(hero="Ilumia", level=15))
     sim_yi = res_yi["simulation"]
     assert sim_yi["winner"] == "a"
     assert sim_yi["b"]["kiting"]["initial_delay"] > sim_yi["a"]["kiting"]["initial_delay"]
 
-    # 3. Thane Royal Power triggers < 30% HP (40% DR + 24% Max HP HoT, 75s CD)
-    thane_b = Build(hero="Thane", level=15)
-    mal_b = Build(hero="Maloch", level=15)
-    t_side = _make_side(thane_b, mal_b)
-    m_side = _make_side(mal_b, thane_b)
-    t_side["hp"] = 0.25 * t_side["max_hp"]
-    _take_damage(t_side, m_side, 100.0, "physical", 1.0)
-    assert t_side["hero_dr_pct"] == pytest.approx(40.0)
-    assert t_side["hero_dr_until"] == pytest.approx(5.0)
-    assert len(t_side["hots"]) >= 1
-
-    # 4. Zephys missing-HP Damage Reduction scales down incoming damage when wounded
-    zeph_b = Build(hero="Zephys", level=15)
-    z_side = _make_side(zeph_b, mal_b)
-    dmg_full = _calc_live_damage(m_side, z_side, 1000.0, "physical", 1.0)
-    z_side["hp"] = 0.10 * z_side["max_hp"]
-    dmg_low = _calc_live_damage(m_side, z_side, 1000.0, "physical", 1.0)
-    assert dmg_low < dmg_full * 0.72
-
-    # 5. Dirak Arcane Body spends Mana (1.5 dmg per 1 Mana) to survive lethal overflow
-    dirak_b = Build(hero="Dirak", level=15)
-    d_side = _make_side(dirak_b, mal_b)
-    start_mana = d_side["dirak_mana"]
-    assert start_mana > 500.0
-    d_side["hp"] = 100.0
-    _take_damage(d_side, m_side, 400.0, "true", 1.0)  # 300 overflow consumes 200 mana
-    assert d_side["hp"] == pytest.approx(1.0)
-    assert d_side["dirak_mana"] == pytest.approx(start_mana - 200.0)
-
-    # 6. Maloch Plunder true-damage Cleave deals true damage in simulation
+    # Maloch Plunder true-damage Cleave deals true damage in simulation
     res_tm = engine.duel(Build(hero="Maloch", level=15), Build(hero="Thane", level=15))
     assert res_tm["simulation"]["winner"] == "a"
     assert res_tm["simulation"]["a"]["damage_breakdown"].get("Cleave", 0.0) > 2000.0
 
-    # 7. Audited fixes: no Ult double-mult on Murad/Natalya, Thorne S1 excluded as active nuke, Alice S2 shield, AP assassin/Tank rune presets
-    assert "sim_mult" not in HERO_SKILL_EFFECTS[("Murad", "Ultimate")]
-    assert "sim_mult" not in HERO_SKILL_EFFECTS[("Natalya", "Ultimate")]
-    assert HERO_SKILL_EFFECTS[("Alice", "Skill 2")]["shield_ap"] == pytest.approx(0.95)
-    assert "heal_max_hp_per_100_bad" in HERO_SKILL_EFFECTS[("Amily", "Skill 1")]
-    th_side = _make_side(Build(hero="Thorne", level=15), mal_b)
-    assert all(sk["slot"] != "Skill 1" for sk in th_side["skills"])
-    assert th_side["thorne_s1_level"] == 6
+    # AP assassin and tank rune presets
     assert engine.hero_meta["Paine"]["damage_type"] == "Magic"
     assert engine.hero_meta["Keera"]["damage_type"] == "Magic"
     paine_runes = engine.recommend_matchup_runes("Paine", "Valhein", "Jungle")
@@ -953,30 +839,4 @@ def test_combat_duel_fixes_marja_lauriel_flash_bolt_baron_mina_elsu(engine):
         Build(hero="Thane", level=15, items=["Sonic Boots", "Shield of the Lost"]),
     )
     assert "Thunder Conductor (Passive)" in res_bb["simulation"]["a"]["damage_breakdown"]
-
-    # 5. Mina passive does NOT stack off item/enchantment DoT procs, and Elsu S2 uses ammo charges
-    from src.backend.combat_calculator import _init_sim_side, _take_damage
-
-    mina_st = engine.build_stats(Build(hero="Mina", level=15))
-    opp_st = engine.build_stats(Build(hero="Maloch", level=15))
-    m_side = _init_sim_side(
-        mina_st, [], engine.basic_attack(mina_st, opp_st), [], (0.0, 1.0), {"hero": "Mina", "level": 15}
-    )
-    o_side = _init_sim_side(
-        opp_st, [], engine.basic_attack(opp_st, mina_st), [], (0.0, 1.0), {"hero": "Maloch", "level": 15}
-    )
-    _take_damage(m_side, o_side, 50.0, "magic", 1.0, is_proc=True)
-    assert m_side["mina_stacks"] == 0
-    _take_damage(m_side, o_side, 50.0, "physical", 1.1, is_proc=False)
-    assert m_side["mina_stacks"] == 1
-
-    elsu_b = Build(hero="Elsu", level=15, items=["War Boots", "Claves Sancti"])
-    elsu_st = engine.build_stats(elsu_b)
-    elsu_sks = engine._sim_skills_for(
-        engine.skill_damage(elsu_st, opp_st, elsu_b), {"Skill 1", "Skill 2", "Ultimate"}, "Elsu"
-    )
-    e_side = _init_sim_side(
-        elsu_st, elsu_sks, engine.basic_attack(elsu_st, opp_st), [], (0.0, 1.0), {"hero": "Elsu", "level": 15}
-    )
-    snipe = next(sk for sk in e_side["skills"] if sk["slot"] == "Skill 2")
-    assert snipe["max_charges"] == 3 and snipe["charges"] == 2
+    # Mina passive stacks and Elsu S2 ammo charges are Rust tests (combat_rules.rs).

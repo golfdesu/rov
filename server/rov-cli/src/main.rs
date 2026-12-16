@@ -12,6 +12,7 @@
 //! message). Method names and keyword arguments are the Python `UserDatabase` ones; a user argument is
 //! `{"$user": <id>}`. The Python test harness keeps one such process per test database.
 
+mod combat;
 mod subscription;
 
 use std::collections::HashMap;
@@ -148,6 +149,7 @@ fn restore_games(action: &str, username: &str, ids: &[String]) -> i32 {
 }
 
 const USAGE: &str = "usage: rov-cli db <db_path>   (JSON lines on stdin)
+       rov-cli combat   (combat engine, JSON lines on stdin; data from ROV_BASE_DIR or the current folder)
        rov-cli restore-games list <username>
        rov-cli restore-games restore <username> <row id> [<row id> ...]
        rov-cli subscription inspect|orders|grant|revoke|reconcile-order ...   (see `rov-cli subscription`)";
@@ -161,6 +163,7 @@ fn main() {
         }
         ["restore-games", action @ ("list" | "restore"), username, ..] => restore_games(action, username, &args[3..]),
         ["subscription", ..] => subscription::main(&args[1..]),
+        ["combat"] => combat::main(),
         _ => {
             eprintln!("{USAGE}");
             2

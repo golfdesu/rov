@@ -1,5 +1,7 @@
 //! Combat rules on hand-made fixtures (moved from tests/test_combat_rework_mechanics.py): build presets and
 //! stage budgets, wall traversal, Yan Ultimate recast ranks, and Skud S2 speed, refunds and misses.
+//! Simulator internals moved from tests/test_combat_calculator.py (item survival effects, hero passives, the effect
+//! table) follow the December patch tests.
 //! The December patch numbers and effects (moved from tests/test_combat_december_patch.py) are at the end.
 //! combat_parity.rs checks whole duels against the Python engine.
 
@@ -10,6 +12,7 @@ use rov_core::combat::presets::{
     STAGE_GOLD_BUDGETS, derive_stage_items, load_hero_meta_builds, preset_to_build, select_hero_preset,
 };
 use rov_core::combat::side::{Side, SimMeta, calc_live_damage, current_ba_raw, init_sim_side, live_move_speed};
+use rov_core::combat::sim_damage::{Hit, emit_damage, take_damage};
 use rov_core::combat::sim_effects::{
     apply_hero_skill_effect, apply_yan_enhanced_attack, handle_post_hit_effects, resolve_skud_s2_basic_attack,
     try_cast_yan_recast,
@@ -41,9 +44,14 @@ fn budget(stage: &str) -> i64 {
 
 /// One hero against a bare Toro, with the given combo slots in the simulator.
 fn sides(hero: &str, level: i64, items: &[&str], combo: &[&str]) -> (Side, Side) {
+    sides_vs(hero, "Toro", level, items, combo)
+}
+
+/// One hero against a bare `opponent` (which has no simulator skills).
+fn sides_vs(hero: &str, opponent: &str, level: i64, items: &[&str], combo: &[&str]) -> (Side, Side) {
     let mut own = Build::new(hero, level);
     own.items = strs(items);
-    let mut enemy = Build::new("Toro", level);
+    let mut enemy = Build::new(opponent, level);
     let own_st = ENG.build_stats(&mut own).unwrap();
     let en_st = ENG.build_stats(&mut enemy).unwrap();
     let rows = ENG.skill_damage(&own_st, &en_st, &own, 1.0);
@@ -72,7 +80,7 @@ fn sides(hero: &str, level: i64, items: &[&str], combo: &[&str]) -> (Side, Side)
         &CombatEngine::basic_attack(&en_st, &own_st),
         &[],
         (0.0, 1.0),
-        &meta("Toro", &[]),
+        &meta(opponent, &[]),
     );
     (own_side, en_side)
 }
@@ -503,4 +511,116 @@ fn yan_armor_pierce_unlocks_at_ultimate_rank_three() {
         apply_hero_skill_effect(&ENG, &mut yan, &mut enemy, ult, 0.0, true);
         assert_eq!(yan.n("yan_armor_pierce_pct"), pierce, "level {level}");
     }
+}
+
+// ---- Simulator internals (from tests/test_combat_calculator.py) ----
+
+/// Python's `ACTIVE_SLOTS`.
+const ACTIVE_SLOTS: [&str; 10] = [
+    "Skill 1",
+    "Skill 2",
+    "Ultimate",
+    "Skill 3",
+    "Skill 4",
+    "Skill 5",
+    "Skill 1 (Berserker Mode)",
+    "Skill 2 (Berserker Mode)",
+    "Ultimate (Berserker Mode)",
+    "Skill 4 (Berserker Mode)",
+];
+
+/// An item holder against a bare Toro, each knowing the other's items.
+fn holder(hero: &str, item: &str) -> (Side, Side) {
+    let (mut own, mut toro) = sides(hero, 15, &[item], &[]);
+    own.opp_items = toro.items.clone();
+    toro.opp_items = own.items.clone();
+    (own, toro)
+}
+
+#[test]
+fn death_sickle_arctic_orb_and_blade_of_eternity() {
+    let t = 1.0;
+    // Death Sickle: invulnerable without stasis, so the holder can still attack.
+    let (mut ds, mut target) = holder("Hayate", "Death Sickle");
+    target.hp = 5000.0;
+    ds.hp = 100.0;
+    assert!(emit_damage(&mut target, &mut ds, "Skill 1", 5000.0, "physical", t, Hit::SKILL));
+    assert!(close(ds.hp, 1.0), "{}", ds.hp);
+    assert!(ds.n("invuln_until") > t);
+    assert!(ds.n("stasis_until") <= t);
+    assert!(emit_damage(&mut ds, &mut target, "Basic Attack", 300.0, "physical", t + 0.2, Hit::ATTACK));
+
+    // Arctic Orb: stasis blocks hits both ways.
+    let (mut ao, mut ao_target) = holder("Tulen", "Arctic Orb");
+    ao.hp = ao.max_hp * 0.20;
+    assert!(emit_damage(&mut ao_target, &mut ao, "Basic Attack", 50.0, "physical", t, Hit::ATTACK));
+    assert!(ao.n("stasis_until") > t);
+    assert!(!emit_damage(&mut ao, &mut ao_target, "Skill 1", 500.0, "magic", t + 0.5, Hit::SKILL));
+    let dealt_before = ao_target.dealt;
+    assert!(!emit_damage(&mut ao_target, &mut ao, "Basic Attack", 500.0, "physical", t + 0.5, Hit::ATTACK));
+    assert_eq!(ao_target.dealt, dealt_before);
+
+    // Blade of Eternity: a pending revive blocks damage both ways.
+    let (mut boe, mut boe_target) = holder("Valhein", "Blade of Eternity");
+    boe.hp = 50.0;
+    assert!(emit_damage(&mut boe_target, &mut boe, "Basic Attack", 5000.0, "physical", t, Hit::ATTACK));
+    assert!(boe.o("revive_pending_until").is_some());
+    assert!(!emit_damage(&mut boe, &mut boe_target, "Basic Attack", 500.0, "physical", t + 0.5, Hit::ATTACK));
+    assert!(!emit_damage(&mut boe_target, &mut boe, "Skill 1", 500.0, "magic", t + 0.5, Hit::SKILL));
+}
+
+#[test]
+fn hero_passives_in_the_simulator() {
+    // Thane Royal Power below 30% HP: 40% damage reduction for 4 s and a heal over time.
+    let (mut thane, mut maloch) = sides_vs("Thane", "Maloch", 15, &[], &ACTIVE_SLOTS);
+    thane.hp = 0.25 * thane.max_hp;
+    take_damage(&mut thane, &mut maloch, 100.0, "physical", 1.0, false, false);
+    assert!(close(thane.n("hero_dr_pct"), 40.0));
+    assert!(close(thane.n("hero_dr_until"), 5.0));
+    assert!(!thane.hots.is_empty());
+
+    // Zephys takes less damage when wounded.
+    let (mut zephys, maloch) = sides_vs("Zephys", "Maloch", 15, &[], &ACTIVE_SLOTS);
+    let full = calc_live_damage(&maloch, &zephys, 1000.0, "physical", 1.0);
+    zephys.hp = 0.10 * zephys.max_hp;
+    let low = calc_live_damage(&maloch, &zephys, 1000.0, "physical", 1.0);
+    assert!(low < full * 0.72, "{low} vs {full}");
+
+    // Dirak Arcane Body spends mana (1.5 damage per mana) to survive lethal overflow.
+    let (mut dirak, mut maloch) = sides_vs("Dirak", "Maloch", 15, &[], &ACTIVE_SLOTS);
+    let start_mana = dirak.n("dirak_mana");
+    assert!(start_mana > 500.0);
+    dirak.hp = 100.0;
+    take_damage(&mut dirak, &mut maloch, 400.0, "true", 1.0, false, false);
+    assert!(close(dirak.hp, 1.0), "{}", dirak.hp);
+    assert!(close(dirak.n("dirak_mana"), start_mana - 200.0));
+
+    // Thorne's Skill 1 is not an active nuke in the simulator.
+    let (thorne, _) = sides_vs("Thorne", "Maloch", 15, &[], &ACTIVE_SLOTS);
+    assert!(thorne.skills.iter().all(|s| s.row.slot != "Skill 1"));
+    assert_eq!(thorne.n("thorne_s1_level"), 6.0);
+
+    // Mina's passive stacks on hits, not on item or enchantment procs.
+    let (mut mina, mut maloch) = sides_vs("Mina", "Maloch", 15, &[], &[]);
+    take_damage(&mut mina, &mut maloch, 50.0, "magic", 1.0, false, true);
+    assert_eq!(mina.n("mina_stacks"), 0.0);
+    take_damage(&mut mina, &mut maloch, 50.0, "physical", 1.1, false, false);
+    assert_eq!(mina.n("mina_stacks"), 1.0);
+
+    // Elsu's Skill 2 uses ammo: 3 charges, starting with 2.
+    let (elsu, _) =
+        sides_vs("Elsu", "Maloch", 15, &["War Boots", "Claves Sancti"], &["Skill 1", "Skill 2", "Ultimate"]);
+    let snipe = &elsu.skills[slot(&elsu, "Skill 2")];
+    assert_eq!((snipe.max_charges, snipe.charges), (3, Some(2)));
+}
+
+#[test]
+fn hero_skill_effect_table() {
+    assert!(ENG.skill_effects.len() >= 120);
+    let effect = |hero: &str, slot: &str| ENG.skill_effect(hero, slot).unwrap();
+    // No double ultimate multiplier on Murad or Natalya.
+    assert!(!effect("Murad", "Ultimate").contains_key("sim_mult"));
+    assert!(!effect("Natalya", "Ultimate").contains_key("sim_mult"));
+    assert!(close(effect("Alice", "Skill 2")["shield_ap"].as_f64().unwrap(), 0.95));
+    assert!(effect("Amily", "Skill 1").contains_key("heal_max_hp_per_100_bad"));
 }
