@@ -116,13 +116,14 @@ impl UserDatabase {
         self.tx_once(begin, f)
     }
 
-    /// [`Self::tx`] with `Begin::Deferred`. A deferred transaction that read first cannot take the write lock
-    /// once another connection has committed: WAL answers `SQLITE_BUSY_SNAPSHOT` at once, without the busy
-    /// timeout. Python never hit this, because its reads ran outside the transaction. The work was rolled
-    /// back, so it runs once more under `BEGIN IMMEDIATE`.
+    /// [`Self::tx`] with `Begin::Deferred`. A deferred transaction that read first cannot wait for the write
+    /// lock: SQLite skips the busy timeout once a read is open, and answers `SQLITE_BUSY` at once while another
+    /// connection writes, or `SQLITE_BUSY_SNAPSHOT` once it has committed. Python never hit this, because its
+    /// reads ran outside the transaction. The work was rolled back, so it runs once more under `BEGIN IMMEDIATE`,
+    /// which does wait.
     pub(crate) fn deferred_tx<T>(&self, f: impl Fn(&Connection) -> DbResult<T>) -> DbResult<T> {
         match self.tx_once(Begin::Deferred, &f) {
-            Err(DbError::Sqlite(e)) if is_busy_snapshot(&e) => self.tx_once(Begin::Immediate, &f),
+            Err(DbError::Sqlite(e)) if is_busy(&e) => self.tx_once(Begin::Immediate, &f),
             other => other,
         }
     }
@@ -190,8 +191,9 @@ impl UserDatabase {
     }
 }
 
-fn is_busy_snapshot(e: &rusqlite::Error) -> bool {
-    matches!(e, rusqlite::Error::SqliteFailure(f, _) if f.extended_code.get() == rusqlite::ffi::SQLITE_BUSY_SNAPSHOT)
+/// `SQLITE_BUSY` and its extended codes (`SQLITE_BUSY_SNAPSHOT` among them).
+fn is_busy(e: &rusqlite::Error) -> bool {
+    matches!(e, rusqlite::Error::SqliteFailure(f, _) if f.code == rusqlite::ErrorCode::DatabaseBusy)
 }
 
 #[cfg(test)]
@@ -222,6 +224,46 @@ mod tests {
         assert_eq!(tries.get(), 2);
         assert_eq!(result.unwrap(), 1);
         drop(other);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Another connection is writing when this transaction, having read, wants to write: the first try ends
+    /// in `SQLITE_BUSY` at once, and the second, under `BEGIN IMMEDIATE`, waits for the writer and succeeds.
+    /// Concurrent sign-ups failed with "database is locked" before.
+    #[test]
+    fn a_deferred_read_then_write_waits_for_a_concurrent_writer() {
+        let dir = std::env::temp_dir().join(format!("rov_db_busy_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let db = UserDatabase::new(dir.join("app.db"));
+        db.ensure_schema().unwrap();
+        db.tx(Begin::Immediate, |c| Ok(c.execute_batch("CREATE TABLE busy (x INTEGER)")?)).unwrap();
+        let other = Connection::open(dir.join("app.db")).unwrap();
+        let (started, release) = (std::sync::mpsc::channel(), std::sync::mpsc::channel::<()>());
+        let tries = Cell::new(0);
+        let writer = std::thread::scope(|s| {
+            let handle = s.spawn(move || {
+                let (started_tx, release_rx) = (started.0, release.1);
+                release_rx.recv().unwrap();
+                other.execute_batch("BEGIN IMMEDIATE; INSERT INTO busy VALUES (100);").unwrap();
+                started_tx.send(()).unwrap();
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                other.execute_batch("COMMIT").unwrap();
+            });
+            let result = db.deferred_tx(|c| {
+                tries.set(tries.get() + 1);
+                let n: i64 = c.query_row("SELECT COUNT(*) FROM busy", [], |r| r.get(0))?;
+                if tries.get() == 1 {
+                    release.0.send(()).unwrap();
+                    started.1.recv().unwrap();
+                }
+                c.execute("INSERT INTO busy VALUES (?)", [n])?;
+                Ok(n)
+            });
+            handle.join().unwrap();
+            result
+        });
+        assert_eq!(tries.get(), 2);
+        assert_eq!(writer.unwrap(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
