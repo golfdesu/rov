@@ -18,14 +18,18 @@ ENV VITE_POSTHOG_HOST=$VITE_POSTHOG_HOST
 RUN npm run build
 
 # Stage 2: build the Rust server (ONNX Runtime is linked into the binary by the ort crate)
-FROM rust:1-slim-bookworm AS server
+FROM rust:1-slim-trixie AS server
+
+# ort's build script downloads ONNX Runtime over TLS (needs OpenSSL headers), and the static library links libstdc++ (g++) and needs glibc 2.38+, hence trixie.
+RUN apt-get update && apt-get install -y --no-install-recommends pkg-config libssl-dev g++ \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /server
 COPY server/ ./
 RUN cargo build --release --locked -p rov-server -p rov-cli
 
 # Stage 3: serving image
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
