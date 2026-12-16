@@ -1783,6 +1783,7 @@ dependencies = [
  "reqwest",
  "rov-core",
  "rov-db",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2",

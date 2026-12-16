@@ -11,7 +11,7 @@
 //! ```
 #![allow(dead_code)]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -121,6 +121,48 @@ impl TestApp {
 
     pub fn db(&self) -> &UserDatabase {
         &self.st.db
+    }
+
+    /// A database method by name with JSON arguments, as `rov-cli db` and the Python `RustDb` call it: the result
+    /// is the JSON the Python tests read (`{"$user": id}` passes an account). Panics on a database error.
+    pub fn call(&self, method: &str, args: Value) -> Value {
+        self.try_call(method, args).unwrap_or_else(|e| panic!("{method}: {e}"))
+    }
+
+    /// `call`, with the database error as `{"error": kind, "msg": text}`.
+    pub fn try_call(&self, method: &str, args: Value) -> Result<Value, Value> {
+        fn user_ids(v: &Value, out: &mut Vec<i64>) {
+            match v {
+                Value::Object(m) => {
+                    if let Some(id) = m.get("$user").and_then(Value::as_i64) {
+                        out.push(id);
+                    }
+                    m.values().for_each(|x| user_ids(x, out));
+                }
+                Value::Array(a) => a.iter().for_each(|x| user_ids(x, out)),
+                _ => {}
+            }
+        }
+        let args = args.as_object().cloned().unwrap_or_default();
+        let mut ids = Vec::new();
+        user_ids(&Value::Object(args.clone()), &mut ids);
+        let mut users = HashMap::new();
+        for id in ids {
+            users.insert(id, self.db().get_user_by_id(id).unwrap().expect("no such user"));
+        }
+        rov_db::dispatch::call(self.db(), method, &args, &users, &HashMap::new())
+            .map(|(v, _)| v)
+            .map_err(|e| rov_db::dispatch::error_json(&e))
+    }
+
+    /// A new account (`{"id", "username", ..}`).
+    pub fn register(&self, username: &str) -> Value {
+        self.call("register_user", serde_json::json!({"username": username, "password": "test-password"}))
+    }
+
+    /// The SQLite database itself, for setting up rows the API cannot make.
+    pub fn sql(&self) -> rusqlite::Connection {
+        rusqlite::Connection::open(self.dir.join("app.db")).unwrap()
     }
 
     pub fn client(&self) -> Client<'_> {
