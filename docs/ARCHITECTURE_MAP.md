@@ -327,6 +327,7 @@ ROV/
 │   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)
 │   │   ├── tests/catalog_parity.rs  # Hero catalog and tier thresholds parity
 │   │   ├── tests/seo_parity.rs      # SEO facts, HTML pages and payloads parity (130 heroes)
+│   │   ├── tests/seo_rules.rs       # SEO page rules on hand-made games: thresholds, ranking, rework cut-offs, escaping
 │   │   ├── tests/sample_analytics_parity.rs # Scrim Analytics sample parity (241 cases, SHA-256 of canonical JSON)
 │   │   ├── tests/common/mod.rs      # Shared JSON diff (one 0.01 rounding step allowed) and repo path
 │   │   ├── tests/facts_parity.rs    # Skill mechanics and hero facts parity
@@ -473,7 +474,7 @@ ROV/
     ├── test_architecture_boundaries.py # backend never imports ml; prod image ships backend only
     ├── test_hard_constraints.py     # AGENTS.md hard constraints: locked capacity, augment_factor <= 2, CLI --mode flag
     ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
-    ├── test_seo_pages.py            # /tier and /counter pages: tags, aliases, 404, sitemap, counts vs match file, escaping
+    ├── test_seo_pages.py            # /tier and /counter pages on the Rust server: tags, aliases, 404, sitemap, counts vs match file
     ├── test_tier_lists_sync.py      # Subscriber-gated GET/PUT /tier-lists cross-device sync, 403/409/422 guards (Rust server)
     ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit) (Rust server)
     ├── test_docs_drift.py           # Living docs match the repo (docs-sync: paths, links, counts, skill registry)
