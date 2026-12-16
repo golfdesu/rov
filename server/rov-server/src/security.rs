@@ -266,6 +266,9 @@ pub async fn security_and_lockdown(State(st): State<Arc<AppState>>, req: Request
     resp
 }
 
+/// How much of a refused body is read before answering 413.
+const REFUSED_BODY_DRAIN_BYTES: usize = 1 << 20;
+
 /// Caps production request bodies (by `Content-Length` and by the bytes actually received).
 pub async fn max_body_size(State(st): State<Arc<AppState>>, req: Request, next: Next) -> Response {
     if !st.config.is_production() || !matches!(*req.method(), Method::POST | Method::PUT | Method::PATCH) {
@@ -280,7 +283,12 @@ pub async fn max_body_size(State(st): State<Arc<AppState>>, req: Request, next: 
     if let Some(raw) = req.headers().get(header::CONTENT_LENGTH) {
         match raw.to_str().ok().and_then(|s| s.trim().parse::<i64>().ok()) {
             Some(n) if n < 0 => return deny(400, "Invalid Content-Length"),
-            Some(n) if n as u64 > limit as u64 => return deny(413, "Payload Too Large"),
+            Some(n) if n as u64 > limit as u64 => {
+                // Read (and drop) up to 1 MiB first: closing with the body unread resets the connection, and the
+                // client never sees the 413.
+                let _ = http_body_util::Limited::new(req.into_body(), REFUSED_BODY_DRAIN_BYTES).collect().await;
+                return deny(413, "Payload Too Large");
+            }
             Some(_) => {}
             None => return deny(400, "Invalid Content-Length"),
         }

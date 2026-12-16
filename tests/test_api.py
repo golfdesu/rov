@@ -1,4 +1,6 @@
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
@@ -17,6 +19,11 @@ ROOT = Path(__file__).resolve().parents[1]
 def _rust_client(shared_backend):
     """The Rust server shared by this module's moved tests."""
     return shared_backend[0]
+
+
+def _raw_get(client, path: str):
+    """GET this exact path (httpx would otherwise merge `//x` and drop dot segments)."""
+    return client.send(client.build_request("GET", client.base_url.copy_with(raw_path=path.encode())))
 
 
 def _tier_for(presence_pct: float) -> str:
@@ -1055,13 +1062,9 @@ def test_drive_relative_and_alphanumeric_alias_handling(client):
     assert "Flowborn (Marksman)" not in rec_names
 
 
-def test_multi_user_auth_and_database_isolation(tmp_path, monkeypatch):
-
-    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "rov_test.db")
-    monkeypatch.setattr(config, "stripe_secret_key", "")
-
-    client_a = TestClient(app)
-    client_b = TestClient(app)
+def test_multi_user_auth_and_database_isolation(rust_backend):
+    client_a, _db = rust_backend("rov_test.db")
+    client_b = rust_backend.client()
 
     # Unauthenticated combat builds sync requires login
     assert client_a.get("/auth/me").json()["authenticated"] is False
@@ -1266,11 +1269,9 @@ def test_multi_user_auth_and_database_isolation(tmp_path, monkeypatch):
     assert client_a.get("/draft/practice-history").json()["updatedAt"] > 0
 
 
-def test_sota_only_locked_endpoints_and_engine_normalization(tmp_path, monkeypatch):
-
-    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "sota_only.db")
-    guest_client = TestClient(app)
-    reg_client = TestClient(app)
+def test_sota_only_locked_endpoints_and_engine_normalization(rust_backend):
+    guest_client, _db = rust_backend("sota_only.db")
+    reg_client = rust_backend.client()
 
     sample = {"mode": "pick", "side": "blue", "phase": 1, "top_k": 3}
 
@@ -1292,13 +1293,9 @@ def test_sota_only_locked_endpoints_and_engine_normalization(tmp_path, monkeypat
     assert reg_client.get("/draft/session").json()["engine"] == "sota"
 
 
-def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
-
-    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "prod_lockdown.db")
-    guest_client = TestClient(app)
-    session_file = tmp_path / "draft_session_state.json"
-    monkeypatch.setattr(config.paths, "draft_session_path", session_file)
-    monkeypatch.setattr(config, "env", "production")
+def test_production_mode_lockdown_and_anti_scraping(rust_backend, tmp_path):
+    guest_client, _db = rust_backend("prod_lockdown.db", env="production")
+    session_file = tmp_path / "prod_lockdown_draft_session.json"
 
     # 1. Docs, OpenAPI schema, metadata, alt model routes, and hidden media/asset paths return 404 in production
     for blocked_path in (
@@ -1309,10 +1306,10 @@ def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
         "/openapi.json",
         "/openapi.json/",
         "/dataset_metadata.json",
-        "http://testserver//dataset_metadata.json",
-        "http://testserver/./dataset_metadata.json",
-        "http://testserver/%2e/dataset_metadata.json",
-        "http://testserver/foo/../dataset_metadata.json",
+        "//dataset_metadata.json",
+        "/./dataset_metadata.json",
+        "/%2e/dataset_metadata.json",
+        "/foo/../dataset_metadata.json",
         "/Dataset_Metadata.json",
         "/items",
         "/items/blade.png",
@@ -1324,7 +1321,7 @@ def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
         "/HEROES-MEDIA/Liliana/skill/s1.jpg",
         "/items-media/Attack/blade.jpg",
     ):
-        assert guest_client.get(blocked_path).status_code == 404, f"Expected 404 for {blocked_path}"
+        assert _raw_get(guest_client, blocked_path).status_code == 404, f"Expected 404 for {blocked_path}"
     assert guest_client.post("/predict/matrix", json={"mode": "pick"}).status_code == 404
     assert guest_client.post("/predict/heuristic", json={"mode": "pick"}).status_code == 404
 
@@ -1334,7 +1331,7 @@ def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
     assert guest_client.put("/combat/builds", json={"updatedAt": 123}).status_code == 404
     assert guest_client.delete("/combat/builds").status_code == 404
 
-    reg_client = TestClient(app)
+    reg_client = rust_backend.client()
     assert (
         reg_client.post("/auth/register", json={"username": "prod_reg_user", "password": "user-pass-999"}).status_code
         == 201
@@ -1448,12 +1445,7 @@ def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
     )
 
     # 7. Path normalizer & isolated dist-prod bundle sanity checks
-    from src.backend.api import _normalize_request_path
-
-    assert _normalize_request_path("//dataset_metadata.json") == "/dataset_metadata.json"
-    assert _normalize_request_path("/foo/../Items\\blade.png") == "/items/blade.png"
-
-    dist_prod = config.paths.frontend_dist_prod_dir
+    dist_prod = ROOT / "src" / "frontend" / "dist-prod"
     if dist_prod.is_dir():
         import re
 
@@ -1469,10 +1461,9 @@ def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
         )
 
 
-def test_update_profile_only_changes_display_name(tmp_path, monkeypatch):
-
-    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "profile.db")
-    owner, other, fresh = TestClient(app), TestClient(app), TestClient(app)
+def test_update_profile_only_changes_display_name(rust_backend):
+    owner, _db = rust_backend("profile.db")
+    other, fresh = rust_backend.client(), rust_backend.client()
     username = "profile_owner"
     password = "test-profile-password"
     credentials = {"username": username, "password": password}
@@ -1504,18 +1495,11 @@ def test_update_profile_only_changes_display_name(tmp_path, monkeypatch):
     assert owner.put("/auth/username", json={"username": "new_username"}).status_code in {404, 405}
 
 
-def test_display_name_quota_and_cooldown_are_shared_across_sessions(tmp_path, monkeypatch):
-    import time
-    from concurrent.futures import ThreadPoolExecutor
-    from types import SimpleNamespace
-
-    from src.backend import db as db_mod
-
-    clock = int(time.time())
+def test_display_name_quota_and_cooldown_are_shared_across_sessions(rust_backend):
+    """The 14-day wait itself (a set clock) is tested in server/rov-db/tests/accounts.rs."""
     cooldown = 14 * 24 * 60 * 60
-    monkeypatch.setattr(db_mod, "time", SimpleNamespace(time=lambda: clock, monotonic=time.monotonic))
-    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "profile_cooldown.db")
-    first, second = TestClient(app), TestClient(app)
+    first, _db = rust_backend("profile_cooldown.db")
+    second = rust_backend.client()
     credentials = {"username": "profile_cooldown", "password": "cooldown-test-password"}
     account = first.post("/auth/register", json=credentials).json()["user"]
     assert account["display_name_changes_remaining"] == 3
@@ -1540,24 +1524,14 @@ def test_display_name_quota_and_cooldown_are_shared_across_sessions(tmp_path, mo
     assert sorted(response.status_code for response in responses) == [200, 429]
     changed = next(response.json()["user"] for response in responses if response.status_code == 200)
     blocked = next(response for response in responses if response.status_code == 429)
-    first_unlock = clock + cooldown
+    first_unlock = changed["display_name_next_change_at"]
     assert changed["display_name_changes_remaining"] == 0
-    assert changed["display_name_next_change_at"] == first_unlock
+    assert abs(first_unlock - cooldown - time.time()) < 5
     assert blocked.json()["detail"] == {"code": "display_name_cooldown", "available_at": first_unlock}
-    assert blocked.headers["Retry-After"] == str(cooldown)
+    assert cooldown - 5 < int(blocked.headers["Retry-After"]) <= cooldown
     assert second.get("/auth/me").json()["user"] == changed
     assert change(first, changed["display_name"]).json()["user"] == changed
-
-    clock = first_unlock - 1
-    remaining = change(second, "Too early")
-    assert remaining.status_code == 429
-    assert remaining.headers["Retry-After"] == "1"
-
-    clock = first_unlock
-    afterward = change(second, "New name after two weeks")
-    assert afterward.status_code == 200
-    assert afterward.json()["user"]["display_name_next_change_at"] == clock + cooldown
-    assert change(first, "Another immediate change").status_code == 429
+    assert change(second, "Too early").status_code == 429
 
 
 def test_privacy_policy_and_google_oauth_flow(tmp_path, monkeypatch):
