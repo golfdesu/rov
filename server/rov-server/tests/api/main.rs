@@ -3,4 +3,6 @@
 //! New backend tests go here, in the module of their area.
 
 mod common;
+mod perf;
 mod predictor_golden;
+mod tier_lists;

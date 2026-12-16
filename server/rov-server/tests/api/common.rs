@@ -254,6 +254,20 @@ impl Client<'_> {
     }
 }
 
+/// `path?k=v&..` with the values URL-encoded (httpx `params=`).
+pub fn with_query(path: &str, params: &[(&str, &str)]) -> String {
+    let enc = |s: &str| -> String {
+        s.bytes()
+            .map(|b| match b {
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+                _ => format!("%{b:02X}"),
+            })
+            .collect()
+    };
+    let q: Vec<String> = params.iter().map(|(k, v)| format!("{}={}", enc(k), enc(v))).collect();
+    format!("{path}?{}", q.join("&"))
+}
+
 /// The draft states of tests/golden_scenarios.py: a few real pro games replayed to several draft steps.
 pub fn golden_payloads() -> Vec<(String, Value)> {
     const STEPS: [(i64, &str, &str); 18] = [

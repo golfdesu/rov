@@ -1,4 +1,4 @@
-//! Combat rules on hand-made fixtures (moved from tests/test_combat_rework_mechanics.py): build presets and
+//! Combat rules on hand-made fixtures (moved from the old tests/test_combat_rework_mechanics.py): build presets and
 //! stage budgets, wall traversal, Yan Ultimate recast ranks, and Skud S2 speed, refunds and misses.
 //! Simulator internals moved from the old tests/test_combat_calculator.py (item survival effects, hero passives, the effect
 //! table) follow the December patch tests.
