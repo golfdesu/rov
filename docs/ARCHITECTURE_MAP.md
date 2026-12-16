@@ -16,9 +16,9 @@ ROV/
 ├── CHANGELOG.md                     # Index of recent and previous changelog periods
 ├── CLAUDE.md                        # Pointer to @AGENTS.md
 ├── DESIGN.md                        # Draft UI design system (tokens, typography, layout)
-├── Dockerfile                       # Multi-stage: builds src/frontend/, then FastAPI serving image
+├── Dockerfile                       # Multi-stage: builds src/frontend/ and the Rust server (rov-server + rov-cli), then a Debian slim serving image
 ├── pyproject.toml                   # Ruff & Pytest configuration
-├── requirements.txt                 # Locked Python dependencies
+├── requirements.txt                 # Locked Python dependencies (training, scripts, tests; the server is Rust)
 ├── run_hpo_rov_h100.sbatch          # SLURM job: Optuna HPO (100 trials), multi-seed comparison with production, refit; writes cand_* files only
 ├── run_cand_w2025_h100.sbatch       # SLURM job: Test Trial #62 with --train-from 2025-08-01 across 45/60/90d x 3 seeds + refit; writes cand_w2025_*
 ├── run_sota_rov_h100.sbatch         # SLURM job: Direct SOTA training on ERAWAN H100
@@ -28,7 +28,7 @@ ROV/
 │       ├── rov-data-guardian/       # Data integrity: 130 heroes, 4,448 matches, true_pick_order.json & tier overrides audit
 │       ├── hpo-parsimony-selector/  # Top-5 HPO parsimony selector + served-checkpoint vs config check
 │       ├── erawan-hpc-ops/          # ERAWAN HPC H100 SLURM, MLflow & Git sync runbook
-│       ├── rov-draft-serving/       # CLI, FastAPI + web UI, golden test & pytest runbook
+│       ├── rov-draft-serving/       # CLI, rov-server + web UI, golden test & pytest runbook
 │       ├── draft-screenshot-reader/ # Read true pick order from broadcast screenshots
 │       ├── security-audit/          # Cloudflare-based 5-phase security auditing & threat verification
 │       ├── frontend-e2e-inspector/  # UI & asset verification: React 19 draft board, combat modals & hero media
@@ -101,7 +101,7 @@ ROV/
 │   │   ├── appTabs.ts               # Tab/DraftToolModal types, visible tab list and initial tab from the URL
 │   │   ├── api/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
-│   │   │   ├── generated.ts         # GENERATED from src/backend/schemas.py via `npm run gen:api` (do not edit)
+│   │   │   ├── generated.ts         # GENERATED from `rov-server --openapi` via `npm run gen:api` (do not edit)
 │   │   │   └── billing.ts, team.ts, ranked.ts, tierLists.ts, heroCounters.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
 │   │   ├── hooks/                   # useDraft (board state, /predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useTierListSync (subscriber-only custom Tier List multi-board sync), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics)
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
@@ -119,10 +119,10 @@ ROV/
 │   │   │   ├── scrimStatsTypes.ts   # Result types of the scrim analytics
 │   │   │   ├── scrimStatsMath.ts    # Intervals, tests, Bradley-Terry and the per-hero accumulators
 │   │   │   ├── scrimAllTeamsStats.ts # Scrim analytics over every team
-│   │   │   ├── scrimAdvancedStats.ts # Lane pools, draft slots, flex, comps (mirrored by src/backend/sample_analytics_advanced.py); re-exports the four modules below
+│   │   │   ├── scrimAdvancedStats.ts # Lane pools, draft slots, flex, comps (mirrored by server/rov-core/src/analytics/sample/); re-exports the four modules below
 │   │   │   ├── scrimAdvancedTypes.ts # Result types of the advanced scrim analytics
 │   │   │   ├── scrimPerspectives.ts # One team's side of each game: lanes, draft slots, comp archetype
-│   │   │   ├── scrimPeriodDiff.ts   # Period-over-period diff (mirrored by src/backend/sample_analytics_period.py)
+│   │   │   ├── scrimPeriodDiff.ts   # Period-over-period diff (mirrored by server/rov-core/src/analytics/sample/)
 │   │   │   ├── scrimScoutingReport.ts # Markdown scouting report and comp archetype labels
 │   │   │   ├── scrimInsights.ts     # Rule-based strength/weakness cards for /analytics
 │   │   │   ├── customTierList.ts    # Custom Tier List builder state, Pro Meta prefill, row mutations & browserStorage persistence
@@ -176,7 +176,7 @@ ROV/
 │       ├── seo.css                  # Styles of #prerender, the server copy of /tier and /counter pages before the app loads
 │       ├── seo-tier-startup.js      # Shows the loading state before first paint when /tier resumes the Custom builder
 │       ├── privacy.html             # Public Privacy Policy page (also served at GET /privacy)
-│       └── hero_images.json         # Hero name -> /avatars/<file> (also read by src/backend/api.py)
+│       └── hero_images.json         # Hero name -> /avatars/<file> (also read by rov-server)
 ├── heroes/                          # Local, gitignored: in-game skill/status screenshots per hero (served at /heroes-media)
 ├── item/                            # Local, gitignored: in-game item card screenshots (served at /items-media)
 ├── models/
@@ -192,69 +192,6 @@ ROV/
 │   │   ├── league_utils.py          # League code helpers (encode_league_id, get_league_vector, weights)
 │   │   ├── draft_mcts.py            # DRAFT_STEPS, ModelInput/encode_batch/run_model, find_matching_step
 │   │   └── tiers.py                 # tier_for: hero tier from pro presence (S+ 45, S 25, A 12, B 4), as the server shows it
-│   ├── backend/                     # SERVED code only (the prod image copies just this); must not import src/ml (tests/test_architecture_boundaries.py; ruff TID251 via src/backend/ruff.toml)
-│   │   ├── api.py                   # FastAPI app: middleware, CSP/cache headers, shared state, rate limiters & auth helpers; includes routes/ in order, then serves src/frontend/dist[-prod]
-│   │   ├── routes/                  # APIRouter modules, included by api.py in the original route order
-│   │   │   ├── auth.py                  # Health, heroes, draft steps, privacy/robots, password/Google/Discord auth, inbox
-│   │   │   ├── seo.py                   # /tier and /counter/{slug} (app HTML with the page content; aliases and /meta 301, unknown 404), /sitemap.xml, GET /heroes/{hero}/counters
-│   │   │   ├── billing.py               # Billing, PromptPay checkout, promo, team membership, team history, hero pools
-│   │   │   ├── sync.py                  # Draft session, practice history, ranked pool, subscriber tier lists, and combat build sync
-│   │   │   ├── admin.py                 # Telemetry, pricing survey, feedback, owner-only admin dashboard
-│   │   │   ├── predict.py               # Game plan, saved-game lanes (/draft/lanes), coach brief, /predict/ranked and /predict
-│   │   │   └── combat.py                # Dev-only combat lab and /analytics/sample
-│   │   ├── config.py                # Centralized configuration (paths, model, HPO, auto-.env load, OAuth env)
-│   │   ├── request_log.py           # Daily request log on the DB volume (ROV_LOG_DIR): time, account id, build, status; no IP or query
-│   │   ├── restore_games.py         # Support CLI: list/restore an account's deleted games (runs inside the app container)
-│   │   ├── manage_subscription.py   # Support CLI: inspect accounts and orders, grant/revoke passes, reconcile an order with Stripe
-│   │   ├── db.py                    # SQLite UserDatabase: schema & migrations, connection, AuthUser, RateLimiter, limits/constants; composes the userdb/ mixins
-│   │   ├── userdb/                  # UserDatabase mixins by domain (SQL lives here; deploy_prod.py asks for a DB backup)
-│   │   │   ├── billing.py               # Free Pro promo, PromptPay orders, pass status, history/practice limits
-│   │   │   ├── teams.py                 # Duo/Business teams, team history, hero pools, ranked comfort pool
-│   │   │   ├── accounts.py              # Registration, display names, OAuth users, password login, sessions
-│   │   │   ├── user_state.py            # Per-user draft session, combat builds, practice history
-│   │   │   ├── history_log.py           # Saved-game change log (90 days), copies of deleted games (30 days), restore
-│   │   │   ├── inbox.py                 # Pricing survey, feedback, inbox, pass reminders, coach brief quota
-│   │   │   ├── telemetry.py             # Admin feedback list, visits, site events, predict telemetry
-│   │   │   ├── admin_stats.py           # Owner dashboard statistics and analytics
-│   │   │   └── admin_reports.py         # Growth report, per-user usage, users report
-│   │   ├── api_security.py          # Client address, HTTPS and origin checks, body size limit, security headers middleware (re-exported by api.py)
-│   │   ├── hero_catalog.py          # build_hero_details: hero roles, lanes, tiers and pro rates served by /heroes
-│   │   ├── seo_data.py              # Facts for the public pages: pro matchups, rates, 1v1 duels, counter items, slugs, index threshold
-│   │   ├── seo_pages.py             # Writes the tags, JSON-LD and #prerender content of those pages into index.html; sitemap XML
-│   │   ├── schemas.py               # Pydantic V2 schemas: draft, ranked, auth; re-exports the schemas_*.py modules (source of src/frontend/src/api/generated.ts)
-│   │   ├── schemas_common.py        # Shared field types: hero names, bounded numbers, lane assignments
-│   │   ├── schemas_combat.py        # Combat lab and synced build models
-│   │   ├── schemas_history.py       # Draft session, saved games, restore and practice history models
-│   │   ├── schemas_admin.py         # Owner dashboard, telemetry, survey, feedback and inbox models
-│   │   ├── schemas_game_plan.py     # Game plan, game lanes and coach brief models
-│   │   ├── billing.py               # PromptPay pass prices (Pro/Duo/Business), checkout & order confirmation
-│   │   ├── analytics.py             # Owner analytics report (build_statistical_analytics) and owner exclusion
-│   │   ├── analytics_stats.py       # Its statistical methods (BG/NBD, Markov, Kaplan-Meier, Wilson/Katz)
-│   │   ├── sample_analytics.py      # Server-side /analytics sample-mode entry (get_sample_analytics; Python twin of scrimStats/scrimAdvancedStats; server/rov-core/tests/scrim_parity.rs)
-│   │   ├── sample_analytics_core.py # Sample datasets, loaders, stat helpers, core and all-teams scrim stats (twin of scrimStats.ts)
-│   │   ├── sample_analytics_advanced.py # Comp archetypes, perspectives, advanced stats (twin of scrimAdvancedStats.ts)
-│   │   ├── sample_analytics_period.py # Period-over-period diff (twin of the period diff in scrimAdvancedStats.ts)
-│   │   ├── predictor.py             # Production inference engine (RoVDraftPredictor; ONNX in prod, lazy PyTorch fallback), predict & ranked
-│   │   ├── predictor_common.py      # Lane labels, flex-lane thresholds, TeamDraft
-│   │   ├── predictor_lanes.py       # Predictor mixin: next pick/ban inputs, lane resolution, flex-lane assignment, lane shown per pick, lane quotas
-│   │   ├── predictor_forecast.py    # Predictor mixin: ban forecasts, forecast evaluation, ban-unlock heroes, predict cache key
-│   │   ├── predictor_matrix.py      # Predictor mixin: full pick/ban recommendation matrix (predict_matrix)
-│   │   ├── ranked_assistant.py      # Ranked Pick Assistant scoring
-│   │   ├── game_plan.py             # Post-draft Game Plan & Coach Brief (build_game_plan, generate_coach_brief)
-│   │   ├── game_plan_facts.py       # Hero facts: macro knowledge tables, macro scores, catalog traits
-│   │   ├── game_plan_macro.py       # Early, mid and late game macro calls
-│   │   ├── combat_calculator.py     # CombatEngine: stat builder (level+items+T3 arcana+enchantments) and duel; composes the two mixins and re-exports the modules below
-│   │   ├── combat_build.py          # Build dataclass
-│   │   ├── combat_skill_damage.py   # CombatEngine mixin: skill, basic attack, proc and burst damage
-│   │   ├── combat_runes.py          # CombatEngine mixin: arcana advice for a lane matchup
-│   │   ├── combat_data.py           # Combat constants, stat/arcana/enchantment tables, mitigation/pierce/kite helpers
-│   │   ├── combat_sim_setup.py      # Duel sim setup: keywords, live damage, heal/shield, side state, attack timing
-│   │   ├── combat_sim.py            # Duel sim loop: per-tick timers, simulate_duel
-│   │   ├── combat_sim_damage.py     # Duel sim: damage dealt and taken, effect heals and shields
-│   │   ├── combat_sim_effects.py    # Duel sim: hero skill effects and on-hit effects
-│   │   ├── combat_presets.py        # Hero build presets: lane choice, composition, stage budgets
-│   │   ├── combat_terrain.py        # 2D terrain: walls, hits across walls, detour routing
-│   │   └── skill_mechanics.py       # 130-hero/534-skill mechanics extractor, curated skill effects & passives
 │   └── ml/                          # OFFLINE only (never on the VM or in the image)
 │       ├── train_sota_model.py      # SOTA training entry point (CLI args, main); re-exports the public names of the three modules below
 │       ├── sota_common.py           # MLflow probe, repo paths, global seed, DRAFT_STEPS, league helpers
@@ -269,11 +206,11 @@ ROV/
 │       ├── scrape_heroes.py         # Liquipedia 130-hero & skill scraper
 │       └── scrape_matches.py        # Liquipedia pro tournament match scraper
 ├── tools/aic_runes/                 # Local AIC broadcast capture, board selection, portrait checks and archive join
-├── server/                          # Rust backend port (branch rust-backend; replaces src/backend/ at cutover)
+├── server/                          # The served backend in Rust (replaced the Python FastAPI backend)
 │   ├── Cargo.toml                   # Workspace: rov-core, rov-db, rov-server, rov-cli; rustfmt.toml sets width 120
-│   ├── PORTING.md                   # Port status per Python module and what is deliberately not ported
+│   ├── PORTING.md                   # Where each former Python module went and what was deliberately not ported
 │   ├── rov-core/                    # Library with no HTTP or DB code
-│   │   ├── data/skill_mechanics.json # Curated skill tables exported from skill_mechanics.py (export_constants.py)
+│   │   ├── data/skill_mechanics.json # Curated skill tables (compiled in; originally exported from skill_mechanics.py)
 │   │   ├── data/game_plan_facts.json # Macro overrides and hero sets exported from game_plan_facts.py
 │   │   ├── data/game_plan_text.json # Game plan copy ([Thai, English] pairs) exported from game_plan*.py
 │   │   ├── data/combat_data.json    # Combat aliases, stack passives, skill effects, enchantment effects (combat_data.py)
@@ -364,7 +301,7 @@ ROV/
 │   │   ├── tests/accounts.rs        # Stale account pruned at the user cap (from test_security.py)
 │   │   ├── tests/billing_rules.rs   # paid_until backfill, win-back list, prune, practice week and quota (settable clock)
 │   │   └── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
-│   ├── rov-server/                  # axum HTTP server (port of api.py and routes/; in progress)
+│   ├── rov-server/                  # axum HTTP server: routes, auth, billing, static UI and SEO pages
 │   │   ├── src/main.rs              # Binary: .env, config, state, listener (ROV_BASE_DIR, ROV_HOST, ROV_PORT)
 │   │   ├── src/lib.rs               # build_app: routes and middleware in api.py order
 │   │   ├── src/config.rs            # Settings from the environment (config.py)
@@ -405,30 +342,14 @@ ROV/
 │   │   ├── tests/coach.rs           # Coach brief route: access, provider request, cache, cooldown, caps, timeout, midnight refund, dropped request
 │   │   ├── tests/openapi.rs         # The spec equals FastAPI's recorded openapi.json (so gen:api is unchanged)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
-│   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `combat` (combat engine as JSON lines, combat.rs), `restore-games list|restore`, `subscription` (support tool for passes and orders, subscription.rs)
+│   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `backup <db> <dir>` (checked online copy for releases), `combat` (combat engine as JSON lines, combat.rs), `restore-games list|restore`, `subscription` (support tool for passes and orders, subscription.rs)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/
-│   ├── verify.py                    # Quiet verification: fast (lint, format, oxlint, tsc), test (pytest, vitest; or only the given files), all (+ vite build, docs drift)
+│   ├── verify.py                    # Quiet verification: fast (ruff, cargo fmt, oxlint, tsc), test (cargo clippy + test, release build, pytest, vitest; or only the given files), all (+ vite build, docs drift)
 │   ├── load_test.py                 # Requests per second and latency of rov-server (release build) on a temporary database, pinned to 2 cores
 │   ├── outline.py                   # Symbols of a .py/.ts/.tsx/.md file with line ranges; -s NAME prints one symbol
 │   ├── gen_changelog.py             # `latest` prints the 3 newest entries; `add` writes one in the right period & date group
 │   ├── gen_i18n.py                  # add/find English UI copy in englishMessages.ts without opening it
-│   ├── rust_parity/dump_model_io.py # Writes tests/fixtures/rust_parity/model_io.json from the Python predictor for the Rust parity tests
-│   ├── rust_parity/dump_predict.py  # Writes tests/fixtures/rust_parity/predict_cases.json (requests + Python /predict responses)
-│   ├── rust_parity/dump_facts.py    # Writes tests/fixtures/rust_parity/facts.json (skill mechanics + hero facts)
-│   ├── rust_parity/dump_game_plan.py # Writes tests/fixtures/rust_parity/game_plan_cases.json (game plans + /draft/lanes)
-│   ├── rust_parity/dump_ranked.py   # Writes tests/fixtures/rust_parity/ranked_cases.json (240 Ranked boards + responses)
-│   ├── rust_parity/dump_combat.py   # Writes tests/fixtures/rust_parity/combat_cases.json (builds, duels, terrain, runes)
-│   ├── rust_parity/dump_catalog.py  # Writes tests/fixtures/rust_parity/catalog.json (hero catalog, tier_for)
-│   ├── rust_parity/dump_seo.py      # Writes tests/fixtures/rust_parity/seo.json (SEO facts, pages, payloads)
-│   ├── rust_parity/dump_sample_analytics.py # Writes tests/fixtures/rust_parity/sample_analytics_cases.json (hashes; --full for debug)
-│   ├── rust_parity/dump_db_scenarios.py # Writes tests/fixtures/rust_parity/db_scenarios.json (UserDatabase steps + table dumps)
-│   ├── rust_parity/dump_db_signatures.py # Writes db_signatures.json (UserDatabase positional parameter names for RustDb)
-│   ├── rust_parity/dump_openapi.py  # Writes tests/fixtures/rust_parity/openapi.json (FastAPI app.openapi())
-│   ├── rust_parity/oauth_stand_in.py # Google/Discord stand-in for dump_http_scenarios.py (records token and profile calls)
-│   ├── rust_parity/stripe_stand_in.py # Stripe stand-in for dump_http_scenarios.py (records the Python client's Checkout calls)
-│   ├── rust_parity/dump_http_scenarios.py # Writes tests/fixtures/rust_parity/http_scenarios.json (TestClient requests; UI build in http_dist/)
-│   ├── rust_parity/export_constants.py # Exports Python constant tables to server/rov-core/data/*.json
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts
 │   ├── export_onnx.py               # Exports the served PyTorch checkpoint to models/*.onnx + meta.npz
@@ -446,7 +367,7 @@ ROV/
 │   ├── normalize_team_names.py      # Team abbreviation normalization across datasets
 │   ├── export_commercial_package.py # 2026 analytics bundle export
 │   ├── sync_metadata.py             # SSOT dataset metadata generator & automatic documentation synchronizer
-│   ├── start_public_15d.ps1         # Launches production uvicorn + Cloudflare Tunnel (minidraft.app) with auto-restart
+│   ├── start_public_15d.ps1         # Launches the release rov-server + Cloudflare Tunnel (minidraft.app) with auto-restart
 │   ├── build_broadcast_templates.py # Hero card templates from verified pro draft screenshots
 │   ├── build_macro_knowledge.py     # configs/macro_knowledge.json from match durations, map rules & macro profiles
 │   ├── export_sample_package.py     # 2026 pro draft commercial sample package export
@@ -478,12 +399,12 @@ ROV/
     ├── test_predictor_golden.py     # Pins /predict output on 36 replayed pro-game states (fixtures/predict_golden.json; regenerate() runs the Rust server)
     ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides
     ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
-    ├── rust_combat.py               # RustCombat: the combat engine through `rov-cli combat` (Build, build_stats, skill_damage, duel)
+    ├── rust_combat.py               # RustCombat: the combat engine through `rov-cli combat` (Build, build_stats, skill_damage, duel, catalog, presets, fast_duel)
     ├── stripe_stand_in.py           # Local Stripe Checkout Sessions stand-in (create, retrieve, expire, list) for billing tests
     ├── oauth_stand_in.py            # Local Google (real RS256 ID tokens + JWKS) and Discord sign-in stand-in
     ├── golden_scenarios.py          # The 4 pro games x 9 steps replayed by the golden test and regression-guard
     ├── test_deploy_prod.py          # scripts/deploy_prod.py: path filter, dry run, sparse check, SSH key, backup
-    ├── test_architecture_boundaries.py # backend never imports ml; prod image ships backend only
+    ├── test_architecture_boundaries.py # rov-core has no HTTP crates; src/shared never imports src/ml; the prod image ships the Rust server and no Python
     ├── test_hard_constraints.py     # AGENTS.md hard constraints: locked capacity, augment_factor <= 2, CLI --mode flag
     ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
     ├── test_seo_pages.py            # /tier and /counter pages on the Rust server: tags, aliases, 404, sitemap, counts vs match file

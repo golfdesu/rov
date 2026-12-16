@@ -6,7 +6,7 @@ description: >-
 
 # RoV Security Audit Skill
 
-This skill adapts the **Cloudflare Multi-Phase Security Audit Framework** (`cloudflare/security-audit-skill`) to the RoV Pro Draft Intelligence codebase (FastAPI + PyTorch SOTA GNN-Transformer + React Vite + Local Media Storage).
+This skill adapts the **Cloudflare Multi-Phase Security Audit Framework** (`cloudflare/security-audit-skill`) to the RoV Pro Draft Intelligence codebase (Rust axum server + ONNX SOTA GNN-Transformer + React Vite + Local Media Storage).
 
 ---
 
@@ -32,7 +32,7 @@ When conducting deep code reviews or adding new external endpoints, follow this 
 
 ### Phase 1: Reconnaissance (Attack Surface Mapping)
 - Map all external entry points:
-  - Public FastAPI routes in `src/backend/api.py` (`/predict`, `/combat/*`, `/heroes/*`, `/draft/*`).
+  - Public routes registered in `server/rov-server/src/lib.rs` (`/predict`, `/combat/*`, `/heroes/*`, `/draft/*`).
   - Static file mounts (`/`, `/heroes-media`, `/items-media`).
   - CLI entry points with user input arguments (`src/ml/predict_draft_cli.py`).
 - Trace data flows from user input directly to filesystem calls, model forwards, and math loops.
@@ -48,15 +48,15 @@ Deploy targeted inspection across the project's critical vulnerability categorie
    - Ensure checkpoint provenance is validated, and avoid unpickling arbitrary user-supplied `.pt` files.
 3. **Pydantic Validation & Resource Exhaustion (DoS)**:
    - Numerical parameters (`level`, `skill_level`, `skill_hits`) must have explicit Pydantic bounds (`ge=1, le=15`, etc.).
-   - Simulation loops (e.g. `DUEL_MAX_SECONDS = 60.0` in `src/backend/combat_calculator.py`) must have strict hard timeout caps to avoid CPU hanging.
+   - Simulation loops (e.g. `DUEL_MAX_SECONDS = 60.0` in `server/rov-core/src/combat/`) must have strict hard timeout caps to avoid CPU hanging.
 4. **Cross-Origin & Header Policy**:
-   - Review CORS policy in `src/backend/api.py`.
+   - Review the CORS policy (`server/rov-server/src/lib.rs`, origins from `ROV_CORS_ORIGINS` in `config.rs`) and request guards in `security.rs`.
    - In production builds, verify static file headers prevent MIME-sniffing (`X-Content-Type-Options: nosniff`).
 
 ### Phase 3: Candidate Validation (False Positive Filtering)
 - For every potential lead identified during hunting:
   - Formulate the threat hypothesis: *What attacker capability is enabled?*
-  - Identify existing mitigations: *Does Pydantic, FastAPI, or Pathlib already block this?*
+  - Identify existing mitigations: *Does request validation (`validate.rs`, `model.rs`), axum, or path containment already block this?*
   - Discard purely theoretical issues that violate no real trust boundary.
 
 ### Phase 4: Independent Record Verification (Proof-of-Concept)
@@ -74,13 +74,13 @@ Deploy targeted inspection across the project's critical vulnerability categorie
 
 1. **Path Traversal Shield**: Never construct a `Path` from user input without asserting `.resolve().is_relative_to(BASE_DIR)`.
 2. **Pickle Boundary**: Never call `torch.load()` on unverified remote files. All production checkpoints in `models/` must be audited for safe globals.
-3. **Infinite Loop Floor**: Every simulation loop in `src/backend/combat_calculator.py` or search algorithms in `src/backend/search/` MUST possess an explicit step/time bound (`DUEL_MAX_SECONDS`, `max_steps`, `depth`).
+3. **Infinite Loop Floor**: Every simulation loop in `server/rov-core/src/combat/` or search loops in `server/rov-core/src/predictor/` MUST possess an explicit step/time bound (`DUEL_MAX_SECONDS`, `max_steps`, `depth`).
 
 ---
 
 ## 4. Related Skills
 
-- [`rov-draft-serving`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/rov-draft-serving/SKILL.md): Implements FastAPI endpoints, static asset routing, and inference pipeline.
+- [`rov-draft-serving`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/rov-draft-serving/SKILL.md): Implements the Rust server endpoints, static asset routing, and inference pipeline.
 - [`frontend-e2e-inspector`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/frontend-e2e-inspector/SKILL.md): Audits production frontend bundles, media assets, and endpoint health.
 - [`regression-guard`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/regression-guard/SKILL.md): Protects against algorithmic regression and bounds simulation runtime.
 - [`arch-perf-auditor`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/arch-perf-auditor/SKILL.md): Audits fail-closed config defaults, sync revisions, SQLite plans, and leakage hygiene.

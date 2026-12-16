@@ -48,3 +48,5 @@ exports/
 .agents/
 .claude/
 .github/
+
+server/target

@@ -94,7 +94,7 @@ def test_source_file_line_budgets():
     existing_limits = {}
     exempt = {"src/frontend/src/api/generated.ts", "src/frontend/src/i18n/englishMessages.ts"}
     result = subprocess.run(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "src/"],
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "src/", "server/"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -105,7 +105,7 @@ def test_source_file_line_budgets():
     for rel in sorted(set(result.stdout.split("\0"))):
         path = ROOT / rel
         if (
-            path.suffix not in {".py", ".ts", ".tsx", ".css", ".js", ".jsx", ".mjs"}
+            path.suffix not in {".py", ".rs", ".ts", ".tsx", ".css", ".js", ".jsx", ".mjs"}
             or rel.startswith("src/frontend/public/")
             or rel in exempt
             or not path.is_file()

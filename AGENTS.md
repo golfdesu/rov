@@ -25,11 +25,11 @@ Items marked (enforced) fail `verify` automatically.
 4. **ERAWAN H100 (`compute4`)**: `#SBATCH --partition=gpu-h100` and `--gres=gpu:1`; never `torch.compile()` (no `Python.h`; enforced by ruff TID251); use `GPUTensorBatcher` and vectorized `evaluate_sota_model()` (no `.item()` loops).
 5. **CLI flag**: `predict_draft_cli.py --mode pick|ban`. (enforced)
 6. **Lint, size and frontend**:
-   - Every `src/` file stays under 1,500 lines (`test_source_file_line_budgets`; `generated.ts` and `englishMessages.ts` exempt). Never compress code to fit; split it. Guide: React components 600–800 lines, pure logic up to 1,500. When you edit a file over 800 lines (advisory in `run_all_audits.py`), split out the part you change: move code verbatim, keep import paths stable with re-exports, update `docs/ARCHITECTURE_MAP.md`.
-   - After Python edits run `ruff check --fix .` and `ruff format .`. `src/backend` must not import `src/ml` (ruff TID251 via `src/backend/ruff.toml` + `tests/test_architecture_boundaries.py`).
-   - Frontend: follow `src/frontend/AGENTS.md`. After `src/backend/schemas.py` changes run `npm run gen:api`; after scrim-stat changes keep `server/rov-core/tests/scrim_parity.rs` green (`cargo test -p rov-core --test scrim_parity`).
-7. **Thai canonical hero names** across `data/`, `models/`, `src/`: `Mortos`, `Celica`, `Riktor`, `Kaine`, `Stuart`, `Helen`. Aliases (`Arthur->Mortos`, `Brunhilda->Celica`, `Richter->Riktor`) normalize in `src/ml/scrape_matches.py` and `src/backend/predictor.py`. Regenerate icons only via `python scripts/fetch_hero_icons.py`.
-8. **Combat calculator** (`src/backend/combat_calculator.py`; tables in `combat_data.py`, duel sim in `combat_sim_setup.py` + `combat_sim.py`): mitigation `600 / (600 + max(0, (def - flat_pierce) * (1 - pct_pierce)))`; only `ENCHANTMENT_EFFECTS` entries change stats (never invent values); `BASE_ATTACKS_PER_SEC = 1.0`.
+   - Every `src/` and `server/` file stays under 1,500 lines (`test_source_file_line_budgets`; `generated.ts` and `englishMessages.ts` exempt). Never compress code to fit; split it. Guide: React components 600–800 lines, pure logic up to 1,500. When you edit a file over 800 lines (advisory in `run_all_audits.py`), split out the part you change: move code verbatim, keep import paths stable with re-exports, update `docs/ARCHITECTURE_MAP.md`.
+   - After Python edits run `ruff check --fix .` and `ruff format .`. After Rust edits (`server/`) run `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `cargo test --release` in `server/`; the Python tests drive the release binaries, so `cargo build --release` first. `rov-core` stays free of HTTP crates and `src/shared` must not import `src/ml` (`tests/test_architecture_boundaries.py`).
+   - Frontend: follow `src/frontend/AGENTS.md`. After API schema changes (`server/rov-server/src/schemas/`, `openapi.rs`) run `npm run gen:api`; after scrim-stat changes keep `server/rov-core/tests/scrim_parity.rs` green (`cargo test -p rov-core --test scrim_parity`).
+7. **Thai canonical hero names** across `data/`, `models/`, `src/`: `Mortos`, `Celica`, `Riktor`, `Kaine`, `Stuart`, `Helen`. Aliases (`Arthur->Mortos`, `Brunhilda->Celica`, `Richter->Riktor`) normalize in `src/ml/scrape_matches.py` and `server/rov-core/src/catalog.rs`. Regenerate icons only via `python scripts/fetch_hero_icons.py`.
+8. **Combat calculator** (`server/rov-core/src/combat/`: tables in `data.rs` + `rov-core/data/combat_data.json`, duel sim in `side.rs` + `sim.rs`; scripts call it through `rov-cli combat`): mitigation `600 / (600 + max(0, (def - flat_pierce) * (1 - pct_pierce)))`; only `ENCHANTMENT_EFFECTS` entries change stats (never invent values); `BASE_ATTACKS_PER_SEC = 1.0`.
 9. **Changelog, releases, wiki, English**:
    - Read at least the three latest entries before starting (`python scripts/gen_changelog.py latest`; index in [`CHANGELOG.md`](CHANGELOG.md)). Before finishing, add an English entry with `gen_changelog.py add`, which picks the Bangkok date group and 14-day period file.
    - Before touching or deploying to `20.2.210.230` / `minidraft.app`, read `.wikiskill/wiki/production_deployment_and_ui.md` Section 6 and the newest entry in `docs/releases/` (via `docs/PRODUCTION_RELEASES.md`; newest entry = live state). On release or hotfix prepend an entry (deployed commit, served bundle, backup, verification, rollback). Never `git pull` on the VM for docs/wiki/tests/scripts-only commits.
@@ -47,8 +47,8 @@ Items marked (enforced) fail `verify` automatically.
 15. **Billing, owner, secrets, VM**:
     - Live PromptPay tiers `Pro` / `Duo` / `Business`: always say `Business`, never `Team Pro` (`team_pro` stays only as the legacy DB/API enum). Free Pro promo `free_pro_1796576400` (Dec 7, 2026).
     - Owner accounts `@chayanin5392` (admin) and `@golfdesu` (test): their orders and feedback are not customers.
-    - Auth/state: SQLite via `src/backend/db.py` (`data/rov_app.db`, prod `/app/db/rov_app.db`); secrets stay in gitignored `.env` / `.secrets/` (`test_no_secrets_in_tracked_files`).
-    - VM `~/rov` on `20.2.210.230` uses `git sparse-checkout --no-cone` (`26` paths, listed in `scripts/deploy_prod.py`; `src/ml/` never ships). Never disable it, copy non-prod files there, or `git pull` for non-prod commits.
+    - Auth/state: SQLite via `server/rov-db` (`data/rov_app.db`, prod `/app/db/rov_app.db`); secrets stay in gitignored `.env` / `.secrets/` (`test_no_secrets_in_tracked_files`).
+    - VM `~/rov` on `20.2.210.230` uses `git sparse-checkout --no-cone` (`23` paths, listed in `scripts/deploy_prod.py`; `src/ml/` never ships). Never disable it, copy non-prod files there, or `git pull` for non-prod commits.
 
 ---
 
@@ -56,7 +56,7 @@ Items marked (enforced) fail `verify` automatically.
 
 | Path | Purpose |
 | :--- | :--- |
-| `src/backend/` | Served code only: FastAPI (`api.py` + `routes/`), `db.py` + `userdb/` mixins, `schemas.py`, predictor, combat engine, sample analytics |
+| `server/` | The served backend in Rust: `rov-server` (axum HTTP, routes, auth, billing), `rov-core` (predictor, combat engine, analytics, SEO), `rov-db` (SQLite), `rov-cli` (offline commands: `db`, `combat`, `backup`, `subscription`, `restore-games`) |
 | `src/shared/` | League conditioning and draft encoding shared by `src/ml`, scripts and the ONNX export |
 | `src/ml/` | Offline only: `train_sota_model.py` (+ `sota_common/data/model.py`), `hpo_sota_optuna.py`, dataset builders, scrapers, `predict_draft_cli.py` |
 | `src/frontend/` | React 19 + TS + Vite + Tailwind 4 (scoped rules in `src/frontend/AGENTS.md`) |
@@ -76,8 +76,8 @@ python scripts/sync_skills.py                                                 # 
 python .agents/skills/regression-guard/scripts/audit_regression_guard.py      # predictor/combat numbers
 python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py             # data integrity
 python scripts/deploy_prod.py --live <live commit>                            # release preflight dry run (no network)
-cd src/frontend && npm run gen:api && cd ../..                                # after schemas.py changes
-uvicorn src.backend.api:app --reload --port 8000                              # backend + built UI
+cd src/frontend && npm run gen:api && cd ../..                                # after API schema changes
+cd server && cargo run --release -p rov-server                                # backend + built UI on :8000
 cd src/frontend && npm run dev                                                # UI hot reload on :3000
 python src/ml/predict_draft_cli.py --demo
 python src/ml/train_sota_model.py --preset h100 --use-safest                  # ERAWAN only

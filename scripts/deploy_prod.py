@@ -17,12 +17,9 @@ SITE = "https://minidraft.app"
 SPARSE_PATHS = (
     "/Dockerfile",
     "/.dockerignore",
-    "/requirements.txt",
-    "/requirements-prod.txt",
     "/deploy/**",
     "/configs/**",
-    "/src/__init__.py",
-    "/src/backend/**",
+    "/server/**",
     "/src/frontend/**",
     "/models/sota_draft_gnn_transformer.onnx",
     "/models/sota_draft_gnn_transformer.meta.npz",
@@ -43,28 +40,12 @@ SPARSE_PATHS = (
     "/data/pro_synergy_combos.csv",
 )
 SPARSE_COMMAND = "cd ~/rov && " + shlex.join(["git", "sparse-checkout", "set", "--no-cone", *SPARSE_PATHS])
-BACKUP_CODE = """
-import os, sqlite3, tempfile
-from contextlib import closing
-
-fd, backup = tempfile.mkstemp(prefix='rov_app.db.bak-', dir='/app/db')
-os.close(fd)
-try:
-    with closing(sqlite3.connect('file:/app/db/rov_app.db?mode=ro', uri=True)) as source:
-        with closing(sqlite3.connect(backup)) as target:
-            source.backup(target)
-            if target.execute('PRAGMA integrity_check').fetchone() != ('ok',):
-                raise RuntimeError('Backup integrity check failed')
-except BaseException:
-    os.unlink(backup)
-    raise
-print(backup)
-""".strip()
-# A release that touches these needs the online SQLite backup first (schema, migrations and SQL live here).
-DB_PATHS = ("src/backend/db.py", "src/db.py")
-DB_PACKAGE = "src/backend/userdb/"
+# A release that touches these needs the online SQLite backup first (schema, migrations and SQL live in rov-db).
+DB_PATHS: tuple[str, ...] = ()
+DB_PACKAGE = "server/rov-db/"
+# `rov-cli backup`: a checked online copy (VACUUM INTO + integrity_check) next to the live database.
 BACKUP_COMMAND = "cd ~/rov/deploy && " + shlex.join(
-    ["sudo", "docker", "compose", "exec", "-T", "app", "python", "-c", BACKUP_CODE]
+    ["sudo", "docker", "compose", "exec", "-T", "app", "rov-cli", "backup", "/app/db/rov_app.db", "/app/db"]
 )
 BUNDLE = re.compile(r"/assets/(index-[A-Za-z0-9_-]+\.js)\b")
 
@@ -98,7 +79,7 @@ def check_sparse_checkout(listing: str) -> bool:
     actual = {line.strip() for line in listing.splitlines() if line.strip()}
     desired = set(SPARSE_PATHS)
     if actual == desired:
-        print("Sparse checkout: all 23 production patterns match.")
+        print(f"Sparse checkout: all {len(desired)} production patterns match.")
         return True
     for label, difference in (("Missing", desired - actual), ("Unexpected", actual - desired)):
         if difference:

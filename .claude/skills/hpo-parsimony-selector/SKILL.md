@@ -61,4 +61,4 @@ After a new checkpoint is promoted:
 
 - [`erawan-hpc-ops`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/erawan-hpc-ops/SKILL.md): SLURM job execution and Optuna HPO training on ERAWAN HPC H100 GPU nodes.
 - [`regression-guard`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/regression-guard/SKILL.md): Verify that newly promoted checkpoints preserve 36 golden draft states without regression.
-- [`rov-draft-serving`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/rov-draft-serving/SKILL.md): Run predictions and serve the production checkpoint via CLI, FastAPI, and web UI.
+- [`rov-draft-serving`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/rov-draft-serving/SKILL.md): Run predictions and serve the production checkpoint via CLI, rov-server, and web UI.

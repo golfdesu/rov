@@ -1,12 +1,12 @@
 ---
 name: rov-draft-serving
 description: >-
-  How to run and test the draft predictor, CLI, FastAPI server and React UI. Use when launching the app, testing draft scenarios, or changing predictor or search code.
+  How to run and test the draft predictor, CLI, Rust server (rov-server) and React UI. Use when launching the app, testing draft scenarios, or changing predictor or search code.
 ---
 
 # RoV Draft Serving, Simulation & Verification Skill
 
-Use this skill to run draft predictions, serve the FastAPI application and web UI, or execute the automated verification suite.
+Use this skill to run draft predictions, serve the Rust server (`rov-server`) and web UI, or execute the automated verification suite.
 
 ---
 
@@ -20,7 +20,7 @@ pytest -v
 ruff check --fix . && ruff format .
 # Frontend changes only:
 cd src/frontend && npm run lint && npm test && npm run build && cd ../..
-cd src/frontend && npm run gen:api && cd ../..   # after src/backend/schemas.py changes (CI drift check)
+cd src/frontend && npm run gen:api && cd ../..   # after server/rov-server/src/schemas/ changes (CI drift check)
 python .agents/skills/frontend-e2e-inspector/scripts/inspect_frontend_e2e.py
 ```
 
@@ -32,7 +32,7 @@ python .agents/skills/frontend-e2e-inspector/scripts/inspect_frontend_e2e.py
 
 `tests/fixtures/predict_golden.json` pins the full `predict()` output for 36 draft states replayed from real pro games (`tests/golden_scenarios.py`: 4 games x 9 steps).
 
-- A **refactor or optimisation** of `src/backend/predictor.py` or `src/shared/draft_mcts.py` must pass it unchanged. A failure means behaviour changed: fix the code, never the fixture.
+- A **refactor or optimisation** of `server/rov-core/src/predictor/` or `src/shared/draft_mcts.py` must pass it unchanged. A failure means behaviour changed: fix the code, never the fixture.
 - Regenerate **only** for an intended behaviour change (new checkpoint, data refresh, new scoring rule), and say so in `CHANGELOG.md`:
   ```bash
   python -c "from tests.test_predictor_golden import regenerate; regenerate()"
@@ -68,11 +68,11 @@ python src/ml/predict_draft_cli.py \
 
 ---
 
-## 4. FastAPI Serving + Web UI (`src/backend/api.py`, `src/frontend/`)
+## 4. Rust Server + Web UI (`server/rov-server/`, `src/frontend/`)
 
 ```bash
 cd src/frontend && npm install && npm run build && cd ../..   # once, or after frontend changes
-uvicorn src.backend.api:app --reload --port 8000
+cd server && cargo run --release -p rov-server   # :8000 (ROV_PORT); rebuild after Rust edits
 ```
 
 | Route | Purpose |
@@ -83,7 +83,7 @@ uvicorn src.backend.api:app --reload --port 8000
 | `GET /privacy` | Public Privacy Policy HTML page (`src/frontend/public/privacy.html`) |
 | `GET, POST /auth/*` | Multi-user auth (`me`, `register`, `login`, `logout`, `google/login`, `google/callback`, `discord/login`, `discord/callback`) |
 | `GET /draft/steps` | Canonical 18-step draft order |
-| `GET, PUT, DELETE /draft/session` | Per-user SQLite (`src/backend/db.py`) or local dev file multi-game series persistence |
+| `GET, PUT, DELETE /draft/session` | Per-user SQLite (`server/rov-db/`) or local dev file multi-game series persistence |
 | `POST /predict` | SOTA GNN-Transformer next pick/ban recommendations + forecasts |
 | `GET /combat/catalog` | Heroes, items, arcana, enchantments for the lab (dev-only: 404 in production) |
 | `POST /combat/stats` | Build stats for one hero build (dev-only) |
@@ -106,7 +106,7 @@ When adding a new top-level API route, also add it to the proxy regex in `src/fr
 - Thai display names are display-only (`utils/heroNames.ts`); API calls use canonical names.
 
 ### Checking the UI in a real browser
-Playwright (Python) and Chromium are installed. Build the frontend, start uvicorn on a spare port, then drive the page headless: lock all 18 steps with `Enter`, `Ctrl+Z` to undo, open `#lab`, open both modals and check `Escape` / focus. Fail on any `pageerror` or console error. Stop the server and delete scratch scripts afterwards.
+Playwright (Python) and Chromium are installed. Build the frontend, start `rov-server` on a spare port (`ROV_PORT`), then drive the page headless: lock all 18 steps with `Enter`, `Ctrl+Z` to undo, open `#lab`, open both modals and check `Escape` / focus. Fail on any `pageerror` or console error. Stop the server and delete scratch scripts afterwards.
 
 ---
 

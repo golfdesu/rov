@@ -1,12 +1,12 @@
 # RoV Draft UI
 
-React 19 + Vite + Tailwind CSS 4 draft board for the RoV draft model. The FastAPI app (`src/backend/api.py`) serves the production build from `src/frontend/dist`.
+React 19 + Vite + Tailwind CSS 4 draft board for the RoV draft model. The Rust server (`server/rov-server`) serves the production build from `src/frontend/dist`.
 
 ## Development
 
 ```bash
-# Terminal 1: API on :8000
-uvicorn src.backend.api:app --reload --port 8000
+# Terminal 1: API on :8000 (from the repo root)
+cd server && cargo run --release -p rov-server
 
 # Terminal 2: Vite dev server on :3000 (proxies /auth, /heroes, /predict, /draft, /health, /combat, /items-media, /privacy to :8000)
 cd src/frontend
@@ -22,17 +22,17 @@ npm run build   # tsc + vite build -> src/frontend/dist (all tabs)
 VITE_DRAFT_ONLY=true VITE_OUT_DIR=dist-prod npm run build:prod  # isolated Draft-only prod bundle
 npm run lint    # oxlint
 npm test        # vitest + fast-check property tests + TS scrim parity snapshot
-npm run gen:api # regenerate src/api/generated.ts from the FastAPI OpenAPI schema
+npm run gen:api # regenerate src/api/generated.ts from `rov-server --openapi` (needs cargo)
 ```
 
-Then open `http://localhost:8000` with uvicorn running (`ROV_ENV=production` serves `src/frontend/dist-prod/`). The Docker image builds `dist-prod` in its own stage.
+Then open `http://localhost:8000` with `rov-server` running (`ROV_ENV=production` serves `src/frontend/dist-prod/`). The Docker image builds `dist-prod` in its own stage.
 
 ## Layout
 
 | Path | Purpose |
 | :--- | :--- |
 | `src/App.tsx` | Main application frame, Auth portal gating (`AuthLanding` / `AuthModal` / Guest), tab router (`Draft Board`, `#lab`, `#metalab`, `#tierlist`), and global keyboard shortcuts (`/` search, `Enter` lock #1, `Ctrl+Z` undo) |
-| `src/backend/api/client.ts` | Typed `getJson` / `postJson` / `putJson` / `deleteJson` with shared error handling (`ApiError`) and `AbortSignal` support |
+| `src/api/client.ts` | Typed `getJson` / `postJson` / `putJson` / `deleteJson` with shared error handling (`ApiError`) and `AbortSignal` support |
 | `src/types/auth.ts` | Multi-user auth & OAuth status types (`AuthUser`, `AuthStatusResponse`) |
 | `src/components/AuthModal.tsx` | Broadcast landing portal (`AuthLanding`) and modal (`AuthModal`) supporting Guest, Username/Password, Google & Discord OAuth 2.0, and `/privacy` link |
 | `src/components/MiniDraftLogo.tsx` | Inline SVG MiniDraft emblem |

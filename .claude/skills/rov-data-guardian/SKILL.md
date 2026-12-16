@@ -75,7 +75,7 @@ Changing match data or stats changes predictor output, so `tests/test_predictor_
 
 ## 5. Hero Tiers (`data/hero_draft_stats.csv`)
 
-- `src/backend/hero_catalog.py` works out every tier at startup from `eligible_presence_pct` and `TIER_THRESHOLDS`; another lane uses its share of the hero's picks. Run `python src/ml/build_draft_stats.py` after adding matches and the tiers follow.
+- `server/rov-core/src/catalog.rs` works out every tier at startup from `eligible_presence_pct` and `TIER_THRESHOLDS`; another lane uses its share of the hero's picks. Run `python src/ml/build_draft_stats.py` after adding matches and the tiers follow.
 - The weighting is the model's: 45-day half-life, and new or reworked heroes count from that date (`src/ml/hero_releases.py`). Add a rework there, never a tier by hand.
 - `meta_tier_2026` in `data/heroes_130_summary.csv` is a copy for other readers, written by `scripts/export_commercial_package.py`. The site does not read it.
 

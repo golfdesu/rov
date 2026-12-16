@@ -1,7 +1,7 @@
 """List the symbols of a source file with line ranges, or print one symbol, so nobody has to read the whole file.
 
-    python scripts/outline.py src/backend/billing.py                        # names and line ranges
-    python scripts/outline.py src/backend/billing.py -s checkout_session    # source of that symbol
+    python scripts/outline.py src/ml/train_sota_model.py                    # names and line ranges
+    python scripts/outline.py src/ml/train_sota_model.py -s main           # source of that symbol
     python scripts/outline.py src/frontend/src/hooks/useDraft.ts -s undo
 
 Python files use the real syntax tree. TypeScript uses indentation (top level plus one level inside hooks and

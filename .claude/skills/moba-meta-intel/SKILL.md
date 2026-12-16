@@ -41,7 +41,7 @@ python .agents/skills/moba-meta-intel/scripts/query_meta_intel.py --tier-list --
 ## 2. Analytical Capabilities & Use Cases
 
 1. **Patch-Aware & Recency-Weighted Meta Tiers**:
-   - Shows the same tiers as `/tier`: `eligible_presence_pct` in `data/hero_draft_stats.csv` (45-day half-life as in the model's training; new and reworked heroes count from that date) against `TIER_THRESHOLDS` in `src/backend/hero_catalog.py`. With `--league`, `--all-time` or a later `--min-year` the same thresholds apply to the filtered games.
+   - Shows the same tiers as `/tier`: `eligible_presence_pct` in `data/hero_draft_stats.csv` (45-day half-life as in the model's training; new and reworked heroes count from that date) against `TIER_THRESHOLDS` in `server/rov-core/src/catalog.rs`. With `--league`, `--all-time` or a later `--min-year` the same thresholds apply to the filtered games.
    - Displays patch alignment badges directly from `data/hero_patch_history.json` (e.g. `[BUFF 10/26]`, `[NEW 2026]`, `[NERF 10/26]`).
    - Uses Laplace Bayesian smoothed win rates `(wins + 3.0) / (picks + 6.0) * 100` to prevent low-sample win rate distortions.
 2. **Emerging Meta Surge (`--emerging`)**:

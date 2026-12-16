@@ -7,7 +7,7 @@
 
 - [x] **Sections 1–3, 5:** Tier Packaging (Pro / Duo / Business), Prepaid Passes, Group Invites & Shared Team History, Live Stripe PromptPay Checkout & Webhooks
 - [ ] **Section 4:** Simultaneous Pro Use (2 active paid-drafting slots per account with 5-minute inactivity timeout)
-- [x] **Section 5.3:** Support CLI `src/backend/manage_subscription.py` for passes and orders
+- [x] **Section 5.3:** Support CLI `server/rov-cli/src/subscription.rs` for passes and orders
 - [x] **Section 7:** Draft History JSON Export & Import (`DraftHistoryModal.tsx`)
 - [x] **Section 8:** Draft Board Assistant (Assistant active across all tiers)
 - [x] **Section 9:** Interactive Draft Comparison (side-by-side 2-candidate branching)
@@ -90,13 +90,13 @@ During Sandbox testing, accounts can buy Duo after their current paid pass expir
 
 1. **One-Time Checkout:** A signed-in user selects an eligible tier and a 30- or 90-day prepaid term. MiniDraft creates an order tied to the account and the server-side package price in THB. Hosted Stripe Checkout displays the order's PromptPay QR. [Stripe PromptPay](https://docs.stripe.com/payments/promptpay)
 2. **Automatic Activation:** MiniDraft verifies the Stripe webhook signature and confirms the payment status, amount, currency, and order before granting access. Record the Stripe payment ID and extend access in the same database transaction. A unique payment ID prevents duplicate extensions when confirmation is delivered again. Activation works even if the customer closes Checkout after paying. [Stripe Checkout fulfillment](https://docs.stripe.com/checkout/fulfillment)
-3. **Payment Status & Support:** Show order status and the new expiration date in MiniDraft. Handle exceptions in admin support. The `src/backend/manage_subscription.py` CLI inspects orders, grants or revokes passes, and settles an order that Stripe reports as paid. It runs inside the app container.
+3. **Payment Status & Support:** Show order status and the new expiration date in MiniDraft. Handle exceptions in admin support. The `server/rov-cli/src/subscription.rs` CLI inspects orders, grants or revokes passes, and settles an order that Stripe reports as paid. It runs inside the app container.
 
 ### Local Stripe Sandbox
 
 The profile page shows test Checkout in development when `STRIPE_SECRET_KEY` contains a Stripe Sandbox key and `STRIPE_WEBHOOK_SECRET` contains the local Stripe CLI signing secret. Keep both values in the ignored server-side `.env`. Production continues to offer open access.
 
-With the local API running on port 8000, forward Sandbox events to it with the Stripe CLI. Use the same sandbox as the API key and restart FastAPI after setting the signing secret.
+With the local API running on port 8000, forward Sandbox events to it with the Stripe CLI. Use the same sandbox as the API key and restart `rov-server` after setting the signing secret.
 
 ```powershell
 stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired --forward-to http://127.0.0.1:8000/billing/webhook
@@ -110,16 +110,16 @@ The Sandbox stores orders in `billing_orders` and test entitlements in `billing_
 
 ## 6. Planned Implementation Touchpoints
 
-1. **`src/backend/config.py`** will expose `ROV_MAX_USERS` for the account limit and reuse the existing Stripe environment settings for Sandbox testing.
-2. **`src/backend/db.py`**:
+1. **`server/rov-server/src/config.rs`** will expose `ROV_MAX_USERS` for the account limit and reuse the existing Stripe environment settings for Sandbox testing.
+2. **`server/rov-db/`**:
    - Build feature entitlements on the existing `billing_passes` and `billing_orders` records.
    - Preserve the existing exclusion for users with billing history during stale-account pruning.
    - Reuse the Sandbox `team_invites`, `team_memberships`, and `team_history` tables. Enforce the two-account Duo and five-account Business limits when invitations are accepted.
    - Keep the Free sign-in session limit. Track active Pro usage separately from sign-in sessions and acquire usage slots atomically per account.
    - Enforce history capacity and purchase updates atomically.
    - Store per-account and shared-group Hero Pools keyed by normalized team name and the 5 RoV lanes.
-3. **`src/backend/billing.py`**: Confirm Duo prices and any early plan transition rules before live rollout.
-4. **`src/backend/schemas.py` & `src/backend/api.py`**:
+3. **`server/rov-server/src/routes/billing.rs`**: Confirm Duo prices and any early plan transition rules before live rollout.
+4. **`server/rov-server/src/schemas/` & `server/rov-server/src/lib.rs`**:
    - Extend `AuthUserSchema` with plan and expiry fields.
    - Keep `/draft/session` available to every signed-in tier and enforce per-tier personal history limits on synced saves (7 games for Free, 500 games for paid plans).
    - Check plan access for paid features such as team membership, Team History, and planned draft comparison. Require current membership for every Team History request and enforce shared capacity on saves and copies.
@@ -257,12 +257,12 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 ## 14. Vietnam (AOG / Liên Quân Mobile) & Taiwan (GCS / 傳說對決) Expansion [ ]
 
 1. **Strategic Rationale:** MiniDraft's pro match archive and GNN-Transformer model already cover **AOG (Vietnam)** and **GCS (Taiwan)** drafts, allowing international expansion within the same core domain without learning or rebuilding pipelines for a separate MOBA title.
-2. **Payment Phase 1 — International Stripe Checkout (`src/backend/billing.py`, `src/frontend/`):**
+2. **Payment Phase 1 — International Stripe Checkout (`server/rov-server/src/routes/billing.rs`, `src/frontend/`):**
    - Enable `card` (Visa, Mastercard, JCB) and express wallets (Apple Pay / Google Pay) alongside `promptpay` in `checkout_session()`.
    - Support international pricing/currencies (e.g., `usd` / `twd` or Stripe Adaptive Pricing alongside `thb`) and relax the strict `currency == "thb"` and `payment_method_types == ["promptpay"]` assertions in `apply_checkout_result()`.
    - **Target Fit:** Covers **Taiwan (GCS)** B2C and team purchases immediately (high card and Apple/Google Pay adoption) as well as **Vietnam (AOG)** coaches/managers with international cards.
 3. **Payment Phase 2 — Vietnam Local-Payment Bridge & Cross-Border Tax:**
-   - Because general Vietnamese players rely heavily on local bank transfers and wallets (VietQR / Napas, MoMo, ZaloPay) rather than international cards, introduce redeemable **Pass Codes / Reseller Keys** (reusing `BillingPass.source = "manual"` in `src/backend/billing.py`) as a low-friction bridge before committing to a cross-border payment aggregator (e.g., 2C2P or Xendit).
+   - Because general Vietnamese players rely heavily on local bank transfers and wallets (VietQR / Napas, MoMo, ZaloPay) rather than international cards, introduce redeemable **Pass Codes / Reseller Keys** (reusing `BillingPass.source = "manual"` in `server/rov-server/src/routes/billing.rs`) as a low-friction bridge before committing to a cross-border payment aggregator (e.g., 2C2P or Xendit).
    - Evaluate a **Merchant of Record (MoR)** such as Paddle or Lemon Squeezy if cross-border digital VAT/GST compliance (e.g., Taiwan e-service VAT thresholds) grows beyond direct Stripe Checkout management.
 4. **Localization & Server Display Aliases (`src/frontend/src/i18n/language.ts`, display mapping):**
    - Extend `Language` in `src/frontend/src/i18n/language.ts` from `"th" | "en"` to support `"vi"` (Vietnamese) and `"zh-TW"` (Traditional Chinese).
@@ -326,7 +326,7 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 2. **Design (pending approval):**
    - `src/ml/hero_releases.py`: add `HERO_REWORKS` — auto from `hero_patch_history.json` entries whose field starts with `Hero Rework`, plus owner-confirmed manual entries (`name -> YYYY-MM-DD`). Never infer a rework from the dormancy pattern alone; use it only as a warning report.
    - `src/ml/train_sota_model.py`: mask a reworked hero in games before its rework date (same as unreleased heroes); compute its pick/ban/presence/win-rate features from post-rework games only (numerator and denominator), with the existing `NEW_HERO_MIN_ELIGIBLE_SHARE` floor.
-   - `src/ml/build_draft_stats.py` / `src/backend/ranked_assistant.py`: `eligible_presence_pct` for reworked heroes counts post-rework games only and shrinks toward the hero's lane average presence, not its old-kit archive presence.
+   - `src/ml/build_draft_stats.py` / `server/rov-core/src/ranked/`: `eligible_presence_pct` for reworked heroes counts post-rework games only and shrinks toward the hero's lane average presence, not its old-kit archive presence.
    - Skills and mechanical matchups need no change: `data/hero_skills_full.json` already reflects the current kit from owner in-game screenshots.
    - Ordinary buffs/nerfs stay on the recency half-life; only kit-changing reworks belong in `HERO_REWORKS`.
 3. **Open Questions for the Owner:**
@@ -343,7 +343,7 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 1. **Baseline (2026-12-12, owner's PC, ONNX on one thread, median of 36 new boards, 50 candidates):**
    - The user waits about 12 ms for `/predict`: 3.3 ms in ONNX Runtime (already C++), 3.6 ms in Python ranking code and about 5 ms in the web layer, including test client overhead.
    - Rust could bring this to about 5 ms. That is an estimate, not a measurement, and network time is not included.
-   - Size: about 20,500 lines in `src/backend/` and 11,200 lines of Python tests.
+   - Size: about 20,500 lines in `server/` and 11,200 lines of Python tests.
 2. **Suggested order:**
    - **Step 1, combat duel simulator:** port `combat_sim_setup.py` and `combat_sim.py` as a module that Python calls (for example PyO3). It is pure computation, does not touch billing or user data, and can be checked against the `regression-guard` duel benchmarks.
    - **Step 2, predictor ranking:** only if step 1 goes well; `tests/fixtures/predict_golden.json` must still match.

@@ -11,7 +11,7 @@ For file locations use the [architecture map](../../docs/ARCHITECTURE_MAP.md); f
 
 | Article | Topic | Purpose |
 | :--- | :--- | :--- |
-| [`system_architecture_and_data.md`](system_architecture_and_data.md) | **System Architecture & SSOT Data** | End-to-end map of the 130-hero dataset, screenshot provenance, `RoVDraftGNNTransformer`, FastAPI + SQLite/OAuth backend, and React 19 UI |
+| [`system_architecture_and_data.md`](system_architecture_and_data.md) | **System Architecture & SSOT Data** | End-to-end map of the 130-hero dataset, screenshot provenance, `RoVDraftGNNTransformer`, Rust (axum) + SQLite/OAuth backend, and React 19 UI |
 | [`sota_v2_architecture_and_principles.md`](sota_v2_architecture_and_principles.md) | **SOTA v2 Architecture & Principles** | Parsimonious SOTA v2 upgrades, research foundations (R-GCN, AlphaZero/JueWuDraft, Temperature Scaling, Label Smoothing), Dual Global Ban, and anti-symmetric value head |
 | [`draft_invariants_and_pitfalls.md`](draft_invariants_and_pitfalls.md) | **Draft Invariants & Pitfalls** | Ranked matchup evidence, tournament Flex lanes, chronological picks, and dataset guardrails |
 | [`production_hyperparameters_and_hpo.md`](production_hyperparameters_and_hpo.md) | **Production Hyperparameters & HPO** | Served SOTA v2 Trial #62 (45d Winter-2025-cutoff full refit), verified selector metrics, and model capacity locks |
@@ -27,6 +27,7 @@ For file locations use the [architecture map](../../docs/ARCHITECTURE_MAP.md); f
 | :--- | :--- |
 | [`h100_hpo_and_training_trace.md`](../traces/h100_hpo_and_training_trace.md) | Historical H100 HPO and True Pick Order experiments |
 | [`production_cutover_and_ux_trace.md`](../traces/production_cutover_and_ux_trace.md) | Distilled engineering lessons from `CHANGELOG.md` and `docs/PRODUCTION_RELEASES.md` (`981b773` -> `5d6d320`, including stochastic telemetry, `/#admin` UX, and the 2026-12-09 admin growth counters) |
+| [`rust_backend_port_trace.md`](../traces/rust_backend_port_trace.md) | Lessons from replacing the Python backend with the Rust workspace in `server/`: strict parity fixtures, Python numeric quirks, bugs found, tooling on `rov-cli`, and the cutover checklist |
 | [`ranked_and_adl_flex_trace.md`](../traces/ranked_and_adl_flex_trace.md) | Regression cases for Ranked matchup labels, Ranked telemetry, and Game 1 Dragon Lane Flex |
 
 ---

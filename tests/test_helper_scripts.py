@@ -60,11 +60,11 @@ def test_outline_markdown_ignores_headings_in_code_fences() -> None:
 
 
 def test_outline_show_prints_only_the_symbol(capsys) -> None:
-    path = str(ROOT / "src" / "backend" / "billing.py")
-    assert outline.main([path, "-s", "checkout_session"]) == 0
+    path = str(ROOT / "src" / "shared" / "draft_mcts.py")
+    assert outline.main([path, "-s", "sequence_events"]) == 0
     shown = capsys.readouterr().out
-    assert "def checkout_session(" in shown
-    assert "def apply_checkout_result(" not in shown
+    assert "def sequence_events(" in shown
+    assert "def encode_batch(" not in shown
     assert outline.main([path, "-s", "no_such_symbol"]) == 1
 
 
@@ -160,9 +160,10 @@ def test_sync_skills_copies_changes_and_removes_orphans(tmp_path: Path) -> None:
 def test_verify_routes_test_files_to_the_right_runner() -> None:
     python, frontend = "tests/test_billing.py::test_x", "src/frontend/src/utils/draftSession.test.ts"
     checks = verify.targeted([python, frontend], "checkout")
-    assert [name for name, _cmd, _cwd in checks] == ["pytest", "vitest"]
-    assert checks[0][1][-3:] == [python, "-k", "checkout"]
-    assert checks[1][1][-3:] == ["src/utils/draftSession.test.ts", "-t", "checkout"]
+    # Python tests drive the release binaries, so the Rust build runs first.
+    assert [name for name, _cmd, _cwd in checks] == ["cargo build", "pytest", "vitest"]
+    assert checks[1][1][-3:] == [python, "-k", "checkout"]
+    assert checks[2][1][-3:] == ["src/utils/draftSession.test.ts", "-t", "checkout"]
     assert [name for name, _cmd, _cwd in verify.targeted([frontend], None)] == ["vitest"]
     with pytest.raises(ValueError, match="no such file"):
         verify.targeted(["tests/nope.py"], None)

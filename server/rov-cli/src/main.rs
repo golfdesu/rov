@@ -7,6 +7,10 @@
 //! restore the games an account lost in the last 30 days (`restore_games.py`). The username is the account whose
 //! history it is; for team history, the team owner. The database is ROV_DB_PATH (default `data/rov_app.db`).
 //!
+//! `rov-cli backup <db_path> <dir>`: an online, consistent copy of the database (`VACUUM INTO` from a read-only
+//! connection) written next to it as `<dir>/rov_app.db.bak-<time>-<pid>`, checked with `PRAGMA integrity_check`;
+//! prints the copy's path. A failed copy is removed. The release backup step runs it inside the app container.
+//!
 //! `rov-cli db <db_path>` reads JSON lines `{"method": "<UserDatabase method>", "args": {...}}` on stdin and
 //! writes one JSON line per call: `{"ok": <result>}` or `{"error": {...}}` (the Python exception's name and
 //! message). Method names and keyword arguments are the Python `UserDatabase` ones; a user argument is
@@ -20,6 +24,32 @@ use std::io::{BufRead, Write};
 
 use rov_db::{UserDatabase, dispatch};
 use serde_json::{Map, Value, json};
+
+fn backup(db_path: &str, dir: &str) -> i32 {
+    let stamp = chrono::Utc::now().format("%Y%m%d%H%M%S");
+    let target = std::path::Path::new(dir).join(format!("rov_app.db.bak-{stamp}-{}", std::process::id()));
+    let copy = || -> rusqlite::Result<String> {
+        let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_URI;
+        let source = rusqlite::Connection::open_with_flags(db_path, flags)?;
+        source.busy_timeout(std::time::Duration::from_secs(30))?;
+        source.execute("VACUUM INTO ?1", [target.to_string_lossy()])?;
+        rusqlite::Connection::open(&target)?.query_row("PRAGMA integrity_check", [], |r| r.get(0))
+    };
+    match copy() {
+        Ok(check) if check == "ok" => {
+            println!("{}", target.display());
+            0
+        }
+        outcome => {
+            let _ = std::fs::remove_file(&target);
+            match outcome {
+                Ok(check) => eprintln!("Backup integrity check failed: {check}"),
+                Err(e) => eprintln!("Backup failed: {e}"),
+            }
+            1
+        }
+    }
+}
 
 fn user_ids(v: &Value, out: &mut Vec<i64>) {
     match v {
@@ -149,6 +179,7 @@ fn restore_games(action: &str, username: &str, ids: &[String]) -> i32 {
 }
 
 const USAGE: &str = "usage: rov-cli db <db_path>   (JSON lines on stdin)
+       rov-cli backup <db_path> <dir>   (checked online copy; prints its path)
        rov-cli combat   (combat engine, JSON lines on stdin; data from ROV_BASE_DIR or the current folder)
        rov-cli restore-games list <username>
        rov-cli restore-games restore <username> <row id> [<row id> ...]
@@ -161,6 +192,7 @@ fn main() {
             db_loop(path);
             0
         }
+        ["backup", db_path, dir] => backup(db_path, dir),
         ["restore-games", action @ ("list" | "restore"), username, ..] => restore_games(action, username, &args[3..]),
         ["subscription", ..] => subscription::main(&args[1..]),
         ["combat"] => combat::main(),

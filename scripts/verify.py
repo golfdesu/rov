@@ -1,7 +1,7 @@
 """Quiet verification commands: silent on success, failing output only.
 
-    python scripts/verify.py fast   # ruff lint + format check, oxlint, TypeScript typecheck
-    python scripts/verify.py test   # pytest + vitest
+    python scripts/verify.py fast   # ruff lint + format check, cargo fmt check, oxlint, TypeScript typecheck
+    python scripts/verify.py test   # cargo clippy + test, release build, pytest, vitest
     python scripts/verify.py test tests/test_billing.py src/frontend/src/utils/draftSession.test.ts   # only these files
     python scripts/verify.py test tests/test_billing.py -k checkout                            # filter by test name
     python scripts/verify.py all    # fast + test + vite build + docs drift (no Playwright; use run_all_audits.py)
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -22,6 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "src" / "frontend"
+SERVER = ROOT / "server"
 TAIL_LINES = 30
 
 
@@ -32,19 +34,28 @@ def _bin(name: str) -> str:
 
 
 PY = sys.executable
+CARGO = shutil.which("cargo") or str(Path.home() / ".cargo" / "bin" / "cargo")
+# The Python tests drive the release binaries (tests/rust_backend.py), so they are rebuilt first.
+CARGO_BUILD = ("cargo build", [CARGO, "build", "-q", "--release"], SERVER)
 FAST = [
     ("ruff check", [PY, "-m", "ruff", "check", ".", "--quiet", "--output-format=concise"], ROOT),
     ("ruff format", [PY, "-m", "ruff", "format", "--check", ".", "--quiet"], ROOT),
+    ("cargo fmt", [CARGO, "fmt", "--check"], SERVER),
     ("oxlint", [_bin("oxlint"), "--quiet"], FRONTEND),
     ("tsc", [_bin("tsc"), "-b"], FRONTEND),
 ]
+PYTEST = (
+    "pytest",
+    [PY, "-m", "pytest", "-q", "-x", "--tb=short", "-p", "no:cacheprovider", "--no-header", "--disable-warnings"],
+    ROOT,
+)
+VITEST = ("vitest", [_bin("vitest"), "run", "--reporter=dot", "--silent=true"], FRONTEND)
 TEST = [
-    (
-        "pytest",
-        [PY, "-m", "pytest", "-q", "-x", "--tb=short", "-p", "no:cacheprovider", "--no-header", "--disable-warnings"],
-        ROOT,
-    ),
-    ("vitest", [_bin("vitest"), "run", "--reporter=dot", "--silent=true"], FRONTEND),
+    ("cargo clippy", [CARGO, "clippy", "-q", "--all-targets", "--", "-D", "warnings"], SERVER),
+    ("cargo test", [CARGO, "test", "-q", "--release"], SERVER),
+    CARGO_BUILD,
+    PYTEST,
+    VITEST,
 ]
 EXTRA = [
     ("vite build", [_bin("vite"), "build", "--logLevel", "error"], FRONTEND),
@@ -54,7 +65,8 @@ SUITES = {"fast": FAST, "test": TEST, "all": FAST + TEST + EXTRA}
 
 
 def targeted(paths: list[str], keyword: str | None) -> list[tuple[str, list[str], Path]]:
-    """The test commands for the given files: Python goes to pytest, anything under src/frontend to vitest."""
+    """The test commands for the given files: Python goes to pytest (after the release build), anything under
+    src/frontend to vitest."""
     frontend, python = [], []
     for raw in paths:
         name, *node = raw.replace("\\", "/").split("::", 1)
@@ -65,8 +77,8 @@ def targeted(paths: list[str], keyword: str | None) -> list[tuple[str, list[str]
             frontend.append(path.relative_to(FRONTEND).as_posix())
         else:
             python.append("::".join([path.relative_to(ROOT).as_posix(), *node]))
-    checks = []
-    for (name, cmd, cwd), selected, flag in ((TEST[0], python, "-k"), (TEST[1], frontend, "-t")):
+    checks = [CARGO_BUILD] if python else []
+    for (name, cmd, cwd), selected, flag in ((PYTEST, python, "-k"), (VITEST, frontend, "-t")):
         if selected:
             checks.append((name, [*cmd, *selected, *([flag, keyword] if keyword else [])], cwd))
     return checks
@@ -95,7 +107,9 @@ def main() -> int:
                 cmd, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace"
             )
         except FileNotFoundError:
-            print(f"verify {args.suite}: FAIL {name} (missing {cmd[0]}; run npm install in src/frontend)")
+            print(
+                f"verify {args.suite}: FAIL {name} (missing {cmd[0]}; install Rust (rustup) or run npm install in src/frontend)"
+            )
             return 1
         if result.returncode != 0:
             lines = (result.stdout + result.stderr).strip().splitlines()

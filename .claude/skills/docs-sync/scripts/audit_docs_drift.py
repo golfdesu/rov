@@ -1,4 +1,5 @@
-"""Find stale agent docs, skills and wiki pages: dead paths and links, old pre-restructure paths,
+"""Find stale agent docs, skills and wiki pages: dead paths and links, old pre-restructure paths, mentions of the
+removed Python backend (src/backend, now the Rust workspace in server/),
 dataset counts that disagree with data/dataset_metadata.json, skills missing from the registries,
 and npm scripts that do not exist.
 
@@ -41,7 +42,8 @@ SKILL_REGISTRIES = ("AGENTS.md", "README.md", ARCH_MAP)
 # Folders whose tracked files should appear in the architecture map.
 # `:(glob)` makes `*` stop at `/`, so scripts/archive/ (summarized as one entry) is not expanded.
 MAPPED_GLOBS = tuple(
-    f":(glob){p}" for p in ("src/backend/**/*.py", "src/ml/*.py", "tests/*.py", "scripts/*.py", "models/*")
+    f":(glob){p}"
+    for p in ("server/**/*.rs", "src/ml/*.py", "src/shared/*.py", "tests/*.py", "scripts/*.py", "models/*")
 )
 
 
@@ -60,7 +62,6 @@ class Finding:
 @dataclass(frozen=True)
 class Context:
     root: Path
-    backend_modules: frozenset[str]
     ml_modules: frozenset[str]
     npm_scripts: frozenset[str]
     total_matches: int
@@ -94,11 +95,9 @@ def _sparse_count(root: Path) -> int:
 def build_context(root: Path = ROOT) -> Context:
     meta = json.loads((root / "data" / "dataset_metadata.json").read_text(encoding="utf-8"))
     pkg = json.loads((root / "src" / "frontend" / "package.json").read_text(encoding="utf-8"))
-    backend = {Path(p).stem for p in _git_files(root, "src/backend/*.py")} | {"search"}
     ml = {Path(p).stem for p in _git_files(root, "src/ml/*.py")}
     return Context(
         root=root,
-        backend_modules=frozenset(backend - {"__init__"}),
         ml_modules=frozenset(ml - {"__init__"}),
         npm_scripts=frozenset(pkg.get("scripts", {})),
         total_matches=int(meta["total_matches"]),
@@ -124,13 +123,15 @@ _SPARSE_COUNT = re.compile(r"`?\b(\d{2})`?(?:-path|\s+(?:sparse-checkout\s+)?pat
 _NPM_RUN = re.compile(r"npm\s+(?:--prefix\s+\S+\s+)?run\s+([\w:.-]+)")
 _PREFIX_FRONTEND = re.compile(r"--prefix\s+frontend\b")
 _OLD_FRONTEND = re.compile(r"(?<![\w/.-])frontend/(src|dist|public|scripts|package\.json)\b")
+# The Python backend (FastAPI) was replaced by the Rust workspace in server/.
+_REMOVED_BACKEND = re.compile(r"(?<![\w/.-])src[/.]backend\b|\buvicorn\b|\brequirements-prod\.txt\b")
 _MD_LINK = re.compile(r"\]\(([^)\s]+)\)")
 
 
 def _old_module_pattern(ctx: Context) -> re.Pattern[str]:
-    names = "|".join(sorted(map(re.escape, ctx.backend_modules | ctx.ml_modules)))
-    # `src/api.py`, `src/search/` or the module form `src.api`; never the frontend folder `src/api/`.
-    return re.compile(rf"(?<![\w/.-])(?:src/({names})\.py\b|src/(search)/|src\.({names})\b)")
+    names = "|".join(sorted(map(re.escape, ctx.ml_modules)))
+    # `src/train_sota_model.py` or the module form `src.train_sota_model`.
+    return re.compile(rf"(?<![\w/.-])(?:src/({names})\.py\b|src\.({names})\b)")
 
 
 def check_text(rel: str, text: str, ctx: Context) -> list[Finding]:
@@ -148,8 +149,18 @@ def check_text(rel: str, text: str, ctx: Context) -> list[Finding]:
         m = old_module.search(line)
         if m:
             name = next(g for g in m.groups() if g)
-            where = "src/backend/" if name in ctx.backend_modules else "src/ml/"
-            findings.append(Finding("error", rel, no, f"pre-restructure path `{m.group(0)}`: use {where}{name}"))
+            findings.append(Finding("error", rel, no, f"pre-restructure path `{m.group(0)}`: use src/ml/{name}"))
+        m = _REMOVED_BACKEND.search(line)
+        if m:
+            findings.append(
+                Finding(
+                    "error",
+                    rel,
+                    no,
+                    f"`{m.group(0)}` belongs to the removed Python backend: the server is the Rust workspace in "
+                    "server/ (rov-server, rov-core, rov-db, rov-cli; see docs/ARCHITECTURE_MAP.md)",
+                )
+            )
         if _PREFIX_FRONTEND.search(line):
             findings.append(
                 Finding("error", rel, no, "`--prefix frontend` no longer exists: use `--prefix src/frontend`")
@@ -158,7 +169,7 @@ def check_text(rel: str, text: str, ctx: Context) -> list[Finding]:
         if m and not rel.startswith("src/frontend/"):
             findings.append(Finding("error", rel, no, f"old path `{m.group(0)}`: prefix it with src/"))
 
-        # `cd src/frontend ... cd ..` leaves the shell in src/, where `uvicorn src.backend.api` cannot import.
+        # `cd src/frontend ... cd ..` leaves the shell in src/, not the repository root the next command expects.
         if re.search(r"\bcd src/frontend\b", line):
             cd_frontend_line = no
             if re.search(r"&&\s*cd \.\.(?!/)\s*(?:&&|#|$)", line):
@@ -228,7 +239,7 @@ def check_links(rel: str, text: str, root: Path) -> list[Finding]:
 
 # Docs that list code locations as bare backticked repo-root paths instead of links.
 PATH_FIRST_DOCS = ("docs/FEATURE_MAP.md",)
-_CODE_PATH = re.compile(r"`((?:src|tests|scripts|docs|data|configs|models|deploy|\.agents)/[^`\s*]+)`")
+_CODE_PATH = re.compile(r"`((?:src|server|tests|scripts|docs|data|configs|models|deploy|\.agents)/[^`\s*]+)`")
 
 
 def check_code_paths(rel: str, text: str, root: Path) -> list[Finding]:

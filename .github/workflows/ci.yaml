@@ -30,6 +30,24 @@ jobs:
           ruff check .
           ruff format --check .
 
+      - name: Set up Rust (stable, rustfmt, clippy)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server
+
+      - name: Lint, test and build the Rust server
+        working-directory: server
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --release --locked
+          cargo build --release --locked
+
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:

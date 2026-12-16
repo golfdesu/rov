@@ -65,6 +65,12 @@ class RustCombat:
             raise ValueError(reply["error"]["msg"])
         return reply["ok"]
 
+    def __enter__(self) -> RustCombat:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
     def close(self) -> None:
         if self.proc.poll() is None:
             self.proc.stdin.close()

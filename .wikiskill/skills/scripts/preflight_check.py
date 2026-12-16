@@ -20,7 +20,7 @@ def _scan_python_files() -> tuple[list[str], list[str], int]:
     warnings: list[str] = []
     files: list[Path] = []
 
-    for rel_dir in ("src/backend", "src/backend/search", "src/ml", "scripts"):
+    for rel_dir in ("src/shared", "src/ml", "scripts"):
         target = REPO_ROOT / rel_dir
         if target.exists():
             files.extend(sorted(target.glob("*.py")))
@@ -112,20 +112,20 @@ def _check_wikiskill_coverage() -> list[str]:
 
     wiki_corpus = "\n".join(p.read_text(encoding="utf-8") for p in sorted(wiki_dir.glob("*.md")))
 
-    for layer in ("backend", "ml"):
+    for layer in ("shared", "ml"):
         for fpath in sorted((REPO_ROOT / "src" / layer).glob("*.py")):
             if fpath.name != "__init__.py" and fpath.name not in wiki_corpus:
                 errors.append(
                     f"[WikiSkill Coverage] New module 'src/{layer}/{fpath.name}' is not documented in .wikiskill/wiki/*.md."
                 )
 
-    db_path = REPO_ROOT / "src" / "backend" / "db.py"
+    db_path = REPO_ROOT / "server" / "rov-db" / "src" / "schema.rs"
     if db_path.exists():
         db_text = db_path.read_text(encoding="utf-8")
         for tbl in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", db_text):
             if tbl not in wiki_corpus:
                 errors.append(
-                    f"[WikiSkill Coverage] SQLite table '{tbl}' in src/backend/db.py is not documented in .wikiskill/wiki/*.md."
+                    f"[WikiSkill Coverage] SQLite table '{tbl}' in server/rov-db/src/schema.rs is not documented in .wikiskill/wiki/*.md."
                 )
 
     frontend_src = REPO_ROOT / "src" / "frontend" / "src"

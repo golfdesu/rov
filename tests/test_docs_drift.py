@@ -25,23 +25,29 @@ def test_living_docs_have_no_drift():
     assert not errors, "Docs drift (run the docs-sync skill):\n" + "\n".join(errors)
 
 
-def test_flags_pre_restructure_paths():
-    assert any("src/backend/api" in m for m in _messages("See `src/api.py` for routes."))
+def test_flags_pre_restructure_and_removed_backend_paths():
     assert any("src/ml/train_sota_model" in m for m in _messages("python src/train_sota_model.py"))
-    assert any("src/backend/search" in m for m in _messages("`src/search/draft_mcts.py`"))
+    for removed in (
+        "See `src/backend/api.py`.",
+        "from src.backend.db import x",
+        "uvicorn app",
+        "requirements-prod.txt",
+    ):
+        assert any("server/" in m for m in _messages(removed)), removed
+    assert _messages("removed src/backend <!-- docs-sync: ignore -->") == []
     assert _messages("npm --prefix frontend run build")
     assert _messages("Open frontend/src/App.tsx")
 
 
 def test_allows_current_paths_and_frontend_api_folder():
-    ok = "`src/backend/api.py`, `src/ml/hero_releases.py`, `src/frontend/src/api/client.ts`, `src/api/generated.ts`"
+    ok = "`server/rov-server/src/lib.rs`, `src/ml/hero_releases.py`, `src/frontend/src/api/client.ts`, `src/api/generated.ts`"
     assert _messages(ok) == []
     assert _messages("Edit `src/api/generated.ts`.", rel="src/frontend/AGENTS.md") == []
 
 
 def test_flags_cd_that_leaves_the_shell_in_src():
     assert _messages("cd src/frontend && npm run build && cd ..")
-    assert _messages("```bash\ncd src/frontend\nnpm run build\ncd ..\nuvicorn src.backend.api:app\n```")
+    assert _messages("```bash\ncd src/frontend\nnpm run build\ncd ..\ncargo run -p rov-server\n```")
     assert _messages("cd src/frontend && npm run build && cd ../..") == []
 
 

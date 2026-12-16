@@ -17,16 +17,22 @@ ENV VITE_POSTHOG_KEY=$VITE_POSTHOG_KEY
 ENV VITE_POSTHOG_HOST=$VITE_POSTHOG_HOST
 RUN npm run build
 
-# Stage 2: FastAPI serving image (Pure ONNX Runtime, no PyTorch)
-FROM python:3.12-slim
+# Stage 2: build the Rust server (ONNX Runtime is linked into the binary by the ort crate)
+FROM rust:1-slim-bookworm AS server
+
+WORKDIR /server
+COPY server/ ./
+RUN cargo build --release --locked -p rov-server -p rov-cli
+
+# Stage 3: serving image
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-COPY requirements-prod.txt .
-RUN pip install --no-cache-dir -r requirements-prod.txt
-
-COPY src/__init__.py ./src/__init__.py
-COPY src/backend/ ./src/backend/
+COPY --from=server /server/target/release/rov-server /server/target/release/rov-cli /usr/local/bin/
 COPY \
     data/heroes_130_summary.csv \
     data/hero_draft_stats.csv \
@@ -50,7 +56,7 @@ COPY src/frontend/public/hero_images.json ./src/frontend/public/hero_images.json
 ARG VITE_OUT_DIR=dist-prod
 ENV ROV_ENV=production
 ENV ROV_DB_PATH=/app/db/rov_app.db
-ENV ROV_INFERENCE_BACKEND=onnx
+ENV ROV_BASE_DIR=/app
 COPY --from=frontend /frontend/${VITE_OUT_DIR}/ ./src/frontend/${VITE_OUT_DIR}/
 
 RUN mkdir -p /app/db && useradd -m appuser && chown -R appuser:appuser /app
@@ -58,4 +64,4 @@ USER appuser
 
 EXPOSE 8000
 
-CMD ["uvicorn", "src.backend.api:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]
+CMD ["rov-server"]

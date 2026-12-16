@@ -6,7 +6,7 @@ description: >-
 
 # RoV Frontend E2E, UX/UI & Visual Inspector Skill
 
-Use this skill to autonomously test, verify, and audit the React 19 + Tailwind CSS 4 web interface served by FastAPI from `src/frontend/dist/` (or `src/frontend/dist-prod/` when `ROV_ENV=production`), enforcing all rules in [`DESIGN.md`](file:///C:/Users/chaya/Documents/Program/Project/ROV/DESIGN.md).
+Use this skill to autonomously test, verify, and audit the React 19 + Tailwind CSS 4 web interface served by the Rust server (`rov-server`) from `src/frontend/dist/` (or `src/frontend/dist-prod/` when `ROV_ENV=production`), enforcing all rules in [`DESIGN.md`](file:///C:/Users/chaya/Documents/Program/Project/ROV/DESIGN.md).
 
 ---
 
@@ -32,7 +32,7 @@ What each script verifies:
   - **Anti-Slop & Path Leak Check**: Flags banned statistical jargon (`Wilson (1927)`, `Empirical Bayes`, `Bradley-Terry`, `Linear Interpolation`), hype filler (`100% In-Game`, `(Excel Style)`), leaked asset paths (`heroes/`), and split `<StableButtonLabel>` fragments ending in `(` or `:`.
   - **Inherited Nowrap Menu Guard**: Verifies `role="menu"` and `top-full` popovers inside `whitespace-nowrap` containers reset `whitespace-normal`.
 - `inspect_frontend_e2e.py`:
-  - **Bundle Integrity**: Confirms `index.html` and compiled CSS/JS chunks exist and serve via FastAPI.
+  - **Bundle Integrity**: Confirms `index.html` and compiled CSS/JS chunks exist and serve via `rov-server`.
   - **Avatar Catalog**: Verifies all 130 hero square icons in `src/frontend/public/avatars/`.
   - **In-Game Media (dev mode)**: Validates hero skill/status and 114 item card screenshot endpoints.
 - `audit_ux_ui.py`:
@@ -49,7 +49,7 @@ What each script verifies:
 When conducting live UI walkthroughs or checking layout regressions, use the **Playwright MCP tools**:
 
 1. **Launch Server**:
-   Ensure FastAPI is running on `http://127.0.0.1:8000`.
+   Ensure `rov-server` is running on `http://127.0.0.1:8000` (`cd server && cargo run --release -p rov-server`).
 2. **Navigate & Snapshot**:
    Call `playwright_navigate("http://127.0.0.1:8000")`.
    Take a screenshot with `playwright_screenshot()`.
@@ -88,7 +88,7 @@ When conducting live UI walkthroughs or checking layout regressions, use the **P
 
 ## 4. Related Skills
 
-- [`rov-draft-serving`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/rov-draft-serving/SKILL.md): Serve FastAPI backend and web UI, execute builds, and run CLI scenarios.
+- [`rov-draft-serving`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/rov-draft-serving/SKILL.md): Serve the Rust backend and web UI, execute builds, and run CLI scenarios.
 - [`regression-guard`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/regression-guard/SKILL.md): Regression testing for 36 golden draft states and 3 combat duel simulations backing the UI.
 - [`security-audit`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/security-audit/SKILL.md): Verifies static media containment, path traversal immunity, and input bounds.
 - [`full-stack-bugfix-optimizer`](file:///C:/Users/chaya/Documents/Program/Project/ROV/.agents/skills/full-stack-bugfix-optimizer/SKILL.md): End-to-end bug-hunting, fixing, and entry-bundle/API optimization workflow.

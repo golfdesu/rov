@@ -52,9 +52,13 @@ $apiProc = $null
 $tunnelProc = $null
 
 function Start-ApiProcess {
-    Write-Host "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] Starting uvicorn on ${BindHost}:${Port}..." -ForegroundColor Green
-    return Start-Process -FilePath "uvicorn" `
-        -ArgumentList @("src.api:app", "--host", $BindHost, "--port", "$Port", "--no-server-header") `
+    # The Rust server (build it once with `cargo build --release` in server/).
+    $ServerBin = Join-Path $RepoRoot "server\target\release\rov-server.exe"
+    Write-Host "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] Starting rov-server on ${BindHost}:${Port}..." -ForegroundColor Green
+    $env:ROV_HOST = $BindHost
+    $env:ROV_PORT = "$Port"
+    $env:ROV_BASE_DIR = $RepoRoot
+    return Start-Process -FilePath $ServerBin `
         -WorkingDirectory $RepoRoot `
         -RedirectStandardOutput $ApiOutLog `
         -RedirectStandardError $ApiErrLog `
@@ -95,7 +99,7 @@ try {
         Start-Sleep -Seconds 5
 
         if ($apiProc.HasExited) {
-            Write-Warning "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] uvicorn exited (code $($apiProc.ExitCode)). Restarting in 3s..."
+            Write-Warning "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] rov-server exited (code $($apiProc.ExitCode)). Restarting in 3s..."
             Start-Sleep -Seconds 3
             $apiProc = Start-ApiProcess
         }

@@ -1,6 +1,6 @@
 """Deterministic guards for the AGENTS.md hard constraints that lint rules cannot express.
 
-torch.compile and src/backend -> src/ml imports are banned by ruff TID251 (pyproject.toml, src/backend/ruff.toml).
+torch.compile is banned by ruff TID251 (pyproject.toml).
 """
 
 import json

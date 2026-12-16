@@ -1,8 +1,10 @@
-# Rust port status
+# Rust port record
 
-Branch `rust-backend` ports `src/backend/` to the Rust workspace in `server/`. Each ported module has a parity
-test against fixtures recorded from the Python backend (`scripts/rust_parity/`). Python stays the source of truth
-until the cutover.
+The Python backend (FastAPI, `src/backend`) was replaced by this workspace. <!-- docs-sync: ignore -->
+Each module was ported with a parity test against fixtures recorded from the Python backend
+(`tests/fixtures/rust_parity/`). The recorders were deleted with the Python code, so these fixtures are now
+frozen: a deliberate behaviour change updates the fixture in the same commit, with the reason in the message.
+The tables below record where each former Python module went.
 
 ## Ported (rov-core)
 
@@ -41,8 +43,8 @@ Two Python behaviours are injected rather than ported into rov-db:
   `UserDatabase::game_normalizer`; rov-server installs the schema. The test uses a field-order normalizer.
 - `_restore_team_games` iterates a Python set of tiers (hash order); Rust restores tiers in first-seen order.
 
-Constant tables are exported mechanically with `python scripts/rust_parity/export_constants.py` into
-`server/rov-core/data/` and embedded at compile time. Re-run it whenever a listed Python table changes.
+Constant tables were exported mechanically from the Python modules into `server/rov-core/data/` and are embedded
+at compile time. Those JSON files are now the source: edit them directly (and keep screenshot evidence for numbers).
 
 Python 3.12+ `sum()` over floats uses compensated summation: use `pyfloat::py_sum` where the Python code calls
 `sum()`. Fixtures are read with serde_json `float_roundtrip`, so expected floats parse exactly.
@@ -88,4 +90,6 @@ test loads the predictor once (`AppState::load_predictor`) and shares it.
 
 ## Remaining
 
-`combat_presets.py` (offline scripts only; with `rov-cli`), test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).
+Nothing: the Python backend is deleted. Offline scripts use `rov-cli combat` / `rov-cli db`, tests drive the release
+binaries (`tests/rust_backend.py`, `tests/rust_combat.py`), and `src/shared/` keeps the Python twins training needs.
+Deploying the cutover is a separate release (see `docs/releases/`).

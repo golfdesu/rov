@@ -30,7 +30,7 @@ What this checks automatically:
 
 Spawn 2–3 read-only `Explore` subagents in parallel to inspect ONLY concrete runtime bugs and measurable optimization wins (ignore cosmetic style nitpicks):
 
-1. **Backend / DB / Auth / Billing / Inference (`src/backend/api.py`, `src/backend/db.py`, `src/backend/schemas.py`, `src/backend/billing.py`, `src/backend/predictor.py`, `src/shared/draft_mcts.py`):**
+1. **Backend / DB / Auth / Billing / Inference (`server/rov-server/src/lib.rs`, `server/rov-db/`, `server/rov-server/src/schemas/`, `server/rov-server/src/routes/billing.rs`, `server/rov-core/src/predictor/`, `src/shared/draft_mcts.py`):**
    - Check Pydantic bounds (`MAX_EPOCH_MS`, lengths, `allow_nan=False`), SQLite transaction atomicity (`BEGIN IMMEDIATE`, monotonic tombstones), OAuth/pass precedence edge cases, telemetry race conditions, pre-serialized static JSON endpoints (`GET /heroes`), and HTTP `Cache-Control` / CSP headers.
 2. **Frontend Core / PWA / CSP / Analytics (`src/frontend/src/App.tsx`, `src/frontend/public/sw.js`, `src/frontend/src/utils/analytics.ts`, `src/frontend/src/utils/pwa.ts`, `LanguageProvider.tsx`, `BillingSandbox.tsx`, `ProfileView.tsx`, `DraftBoardView.tsx`, `PracticeDraftView.tsx`, `ScrimDashboardView.tsx` and `src/frontend/src/components/scrim/`):**
    - Check CSP script violations from third-party SDKs, Service Worker `navigate` vs `/auth/*` & `/privacy` cache poisoning, `bfcache` (`pageshow`) stuck states, `AbortError`/timer leaks, deleted/cleared state resurrection races, `375px` mobile horizontal overflow, and heavy dependencies accidentally imported eagerly into the entry bundle.
@@ -52,7 +52,7 @@ Spawn 2–3 read-only `Explore` subagents in parallel to inspect ONLY concrete r
    - Pre-serialize static startup JSON endpoints (`_public_heroes_json_bytes`) and set `Cache-Control: public, max-age=86400` on static icons/media and `immutable` on hashed assets.
    - Maintain single-query consolidated DB reads (`get_auth_user_context`, `get_billing_snapshot`) and memoized React callbacks/props in large grids and modals.
 3. **Add Regression Tests:** Add focused tests to `tests/test_bugfix_regressions.py` for every backend/DB/schema bug fixed.
-4. **Local-Only Discipline:** Do **NOT** `git commit`, `git push`, or deploy to the Azure VM (`20.2.210.230`) unless the user explicitly asks. If the user asks to deploy ONLY bug fixes while uncommitted dev features remain in the working tree, isolate production bug-fix hunks cleanly so dev-only features do not leak into `origin/main` or the 26-path VM sparse-checkout.
+4. **Local-Only Discipline:** Do **NOT** `git commit`, `git push`, or deploy to the Azure VM (`20.2.210.230`) unless the user explicitly asks. If the user asks to deploy ONLY bug fixes while uncommitted dev features remain in the working tree, isolate production bug-fix hunks cleanly so dev-only features do not leak into `origin/main` or the 23-path VM sparse-checkout.
 5. **Deploy Preflight:** Before any owner-approved release, run `python scripts/deploy_prod.py --live <live commit>` (dry run, no network) to confirm production paths changed and get the DB-backup, sparse-checkout and release-log drafts. `--ssh` / `--post-deploy` are read-only checks that still need the owner's explicit go-ahead.
 
 ---
@@ -66,7 +66,7 @@ ruff check --fix . && ruff format .
 python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py
 ```
 
-Backend changes to `src/backend/sample_analytics.py` (and its `sample_analytics_core.py`, `sample_analytics_advanced.py` and `sample_analytics_period.py` modules) must keep `server/rov-core/tests/scrim_parity.rs` green (Rust vs the TS snapshot).
+Backend changes to `server/rov-core/src/analytics/sample/` must keep `server/rov-core/tests/scrim_parity.rs` green (Rust vs the TS snapshot).
 
 Require **100% PASS** across every check before reporting completion, and summarize fixed bugs, optimizations (with exact measured before/after metrics), and verified checks with clickable file links.
 

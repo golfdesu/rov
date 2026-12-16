@@ -42,10 +42,3 @@ def golden_payloads() -> list[tuple[str, dict]]:
             }
             out.append((f"g{g}_s{step}", req))
     return out
-
-
-def golden_requests() -> list:
-    """The same states as Python `DraftStateRequest` objects (for the Python predictor and its dump scripts)."""
-    from src.backend.schemas import DraftStateRequest
-
-    return [(name, DraftStateRequest(**payload)) for name, payload in golden_payloads()]

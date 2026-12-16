@@ -96,6 +96,7 @@ fn run(engine: &CombatEngine, method: &str, args: &Map<String, Value>) -> Result
             let summary = args.get("include_summary").and_then(Value::as_bool).unwrap_or(true);
             engine.duel(&mut a, &mut b, summary, args.get("scenario").filter(|v| !v.is_null()))?
         }
+        "catalog" => engine.catalog(),
         "fast_duel" => fast_duel(engine, build_arg(args, "a")?, build_arg(args, "b")?)?,
         "select_hero_preset" => {
             static PRESETS: OnceLock<Mutex<HashMap<String, PresetsByHero>>> = OnceLock::new();
