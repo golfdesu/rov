@@ -2,6 +2,7 @@
 
 pub mod auth;
 pub mod basic;
+pub mod coach;
 pub mod combat;
 pub mod predict;
 pub mod sync;

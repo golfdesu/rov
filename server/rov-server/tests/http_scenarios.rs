@@ -57,6 +57,47 @@ fn config(env: &Value, name: &str, db_path: &Path) -> Config {
     c
 }
 
+/// A local Gemini stand-in answering each call with the next recorded reply (status and JSON body).
+async fn gemini_stand_in(replies: Vec<Value>) -> String {
+    use axum::response::IntoResponse;
+    let queue = Arc::new(std::sync::Mutex::new(std::collections::VecDeque::from(replies)));
+    let app = axum::Router::new().fallback(move || {
+        let queue = queue.clone();
+        async move {
+            let reply = queue.lock().unwrap().pop_front().expect("unexpected Gemini call");
+            let status = axum::http::StatusCode::from_u16(reply["status"].as_u64().unwrap() as u16).unwrap();
+            (status, [("content-type", "application/json")], reply["body"].to_string()).into_response()
+        }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    format!("http://{addr}")
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn coach_cache_keys_match_python() {
+    let fixture: Value = serde_json::from_str(
+        &std::fs::read_to_string(repo().join("tests/fixtures/rust_parity/http_scenarios.json")).unwrap(),
+    )
+    .unwrap();
+    let dir = std::env::temp_dir().join(format!("rov_http_keys_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let db_path = dir.join("app.db");
+    let db = UserDatabase::with_sources(
+        &db_path,
+        rov_db::MAX_USERS_DEFAULT,
+        Arc::new(TestClock::new(0.0)),
+        Arc::new(FixedTokens::default()),
+    );
+    let cfg = config(&fixture["env"], "development", &db_path);
+    let st = AppState::with_predictor(cfg, db, AppState::load_predictor(&repo()).unwrap()).unwrap();
+    for case in fixture["coach_keys"].as_array().unwrap() {
+        let (key, _) = rov_server::routes::coach::coach_brief_facts(&st, &case["request"]).unwrap();
+        assert_eq!(Some(key.as_str()), case["key"].as_str(), "{}", case["request"]);
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn http_scenarios_match_python() {
     let fixture: Value = serde_json::from_str(
@@ -90,6 +131,9 @@ async fn http_scenarios_match_python() {
                 "gemini_api_key" => cfg.gemini_api_key = v,
                 other => panic!("unsupported config override {other}"),
             }
+        }
+        if let Some(replies) = sc.get("gemini").and_then(Value::as_array) {
+            cfg.gemini_base_url = gemini_stand_in(replies.clone()).await;
         }
         let st = Arc::new(AppState::with_predictor(cfg, db, predictor.clone()).unwrap());
         let app = rov_server::build_app(st.clone());

@@ -19,6 +19,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -49,12 +50,14 @@ os.environ.update(ENV)
 import secrets
 import time as real_time
 
+import httpx
 from dump_db_scenarios import T0, FakeTime, FixedTokens
 from fastapi.testclient import TestClient
 
 from src.backend import api
 from src.backend import config as config_module
 from src.backend import db as dbmod
+from src.backend import game_plan as game_plan_module
 from src.backend.config import config
 from src.backend.db import SESSION_COOKIE_NAME, RateLimiter
 from src.backend.routes import admin, auth, billing, combat, predict, seo, sync
@@ -118,6 +121,20 @@ def run(scenario: dict) -> dict:
     saved = {k: getattr(config, k) for k in scenario.get("config", {})}
     for k, v in scenario.get("config", {}).items():
         setattr(config, k, v)
+    replies = list(scenario.get("gemini", []))
+
+    def gemini(request: httpx.Request) -> httpx.Response:
+        reply = replies.pop(0)
+        return httpx.Response(reply["status"], json=reply["body"])
+
+    real_client = httpx.AsyncClient
+
+    def client_factory(*args, **kwargs):
+        return real_client(*args, transport=httpx.MockTransport(gemini), **kwargs)
+
+    game_plan_module.httpx = SimpleNamespace(
+        AsyncClient=client_factory, TimeoutException=httpx.TimeoutException, HTTPError=httpx.HTTPError
+    )
     results = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         config.paths.app_db_path = Path(tmp) / "app.db"
@@ -171,6 +188,7 @@ def run(scenario: dict) -> dict:
         "name": scenario["name"],
         "env": scenario.get("env", "development"),
         "config": scenario.get("config", {}),
+        **({"gemini": scenario["gemini"]} if "gemini" in scenario else {}),
         "steps": scenario["steps"],
         "results": results,
     }
@@ -519,8 +537,103 @@ SCENARIOS.append(
 )
 
 
+def _gemini_reply(brief: dict, finish: str = "STOP", status: int = 200) -> dict:
+    parts = [{"text": "hidden reasoning", "thought": True}, {"text": json.dumps(brief, ensure_ascii=False)}]
+    return {"status": status, "body": {"candidates": [{"finishReason": finish, "content": {"parts": parts}}]}}
+
+
+def _coach_steps() -> list[dict]:
+    plan = {
+        "blue_picks": ["Valhein", "Krixi", "Zuka", "Butterfly", "Lauriel"],
+        "red_picks": ["Nakroth", "Murad", "Raz", "Violet", "Yorn"],
+    }
+    return [
+        req("POST", "/draft/coach-brief", json_body=plan),
+        req("POST", "/auth/register", json_body={"username": "member1", "password": "secret1"}),
+        req("POST", "/draft/coach-brief", json_body=plan),
+        req("POST", "/auth/logout"),
+        req("POST", "/auth/register", json_body={"username": "owner_admin", "password": "secret1"}),
+        req("POST", "/draft/coach-brief", json_body={"blue_picks": []}),
+        req(
+            "POST", "/draft/coach-brief", json_body={**plan, "red_picks": ["Nobody", "Murad", "Raz", "Violet", "Yorn"]}
+        ),
+        req("POST", "/draft/coach-brief", json_body=plan),
+        req("POST", "/draft/coach-brief", json_body=list(reversed([plan]))[0]),
+        req("POST", "/draft/coach-brief", json_body={**plan, "lang": "en"}),
+        {"clock": T0 + 60},
+        req("POST", "/draft/coach-brief", json_body={**plan, "lang": "en"}),
+        {"clock": T0 + 120},
+        req("POST", "/draft/coach-brief", json_body={**plan, "perspective": "red"}),
+        {"clock": T0 + 180},
+        req("POST", "/draft/coach-brief", json_body={**plan, "perspective": "red", "lang": "en"}),
+        req("POST", "/draft/coach-brief", json_body={**plan, "perspective": "red", "lang": "en"}),
+    ]
+
+
+_LONG = "เล่นรอบป่าก่อนแล้วค่อยบุก" * 30
+SCENARIOS.append(
+    {
+        "name": "coach_brief",
+        "config": {"gemini_api_key": "k"},
+        "gemini": [
+            _gemini_reply(
+                {
+                    "headline": "  " + _LONG,
+                    "win_condition": "Win the dragon fights. " + "Hold the river. " * 40,
+                    "early_game": "Secure the first buff.",
+                    "mid_late_game": "Group mid " + "and siege " * 60,
+                    "teamfight_plan": "Front line first.",
+                    "counter_items": "Buy anti-heal.",
+                }
+            ),
+            _gemini_reply({"headline": "x"}, finish="SAFETY"),
+            _gemini_reply({}, status=500),
+            _gemini_reply(
+                {
+                    "headline": "a",
+                    "win_condition": "b",
+                    "early_game": "c",
+                    "mid_late_game": "d",
+                    "teamfight_plan": "e",
+                    "counter_items": "f",
+                    "extra": "g",
+                }
+            ),
+        ],
+        "steps": _coach_steps(),
+    }
+)
+SCENARIOS.append(
+    {
+        "name": "coach_disabled",
+        "steps": [
+            req("POST", "/auth/register", json_body={"username": "owner_admin", "password": "secret1"}),
+            req("POST", "/draft/coach-brief", json_body={"blue_picks": ["Valhein"] * 5, "red_picks": ["Krixi"] * 5}),
+        ],
+    }
+)
+
+
+def coach_keys() -> list[dict]:
+    """Coach brief cache keys: stored rows stay valid only if Rust hashes the same facts."""
+    from src.backend.schemas import GamePlanRequest
+
+    plan = {
+        "blue_picks": ["Valhein", "Krixi", "Zuka", "Butterfly", "Lauriel"],
+        "red_picks": ["Nakroth", "Murad", "Raz", "Violet", "Yorn"],
+    }
+    out = []
+    for extra in ({}, {"lang": "en"}, {"perspective": "red", "pick_lanes": {"Krixi": "Mid"}}):
+        body = GamePlanRequest.model_validate({**plan, **extra})
+        key, _ = game_plan_module.coach_brief_facts(
+            body, api.predictor, config.paths.heroes_json_path, config.paths.hero_skills_json_path, config.gemini_model
+        )
+        out.append({"request": body.model_dump(), "key": key})
+    return out
+
+
 def main() -> None:
-    out = {"t0": T0, "env": ENV, "scenarios": [run(s) for s in SCENARIOS]}
+    out = {"t0": T0, "env": ENV, "scenarios": [run(s) for s in SCENARIOS], "coach_keys": coach_keys()}
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"wrote {len(SCENARIOS)} scenarios to {OUT.relative_to(ROOT)}")
 
