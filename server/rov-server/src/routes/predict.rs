@@ -146,9 +146,11 @@ pub async fn predict_ranked(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byt
         }
         let scorer = st.ranked_scorer()?;
         let run = |req: &Value| -> ApiResult<Value> {
-            let parsed = from_value(req)?;
-            let result = scorer.predict(&st.predictor, &parsed).map_err(|e| ApiError::new(422, e.to_string()))?;
-            to_value(&result)
+            st.ranked_cache.get_or_compute(req, || {
+                let parsed = from_value(req)?;
+                let result = scorer.predict(&st.predictor, &parsed).map_err(|e| ApiError::new(422, e.to_string()))?;
+                to_value(&result)
+            })
         };
         let mut result = run(&payload)?;
         if paid {
@@ -205,15 +207,15 @@ pub async fn predict(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> 
             }
         }
         let started = std::time::Instant::now();
-        let parsed = from_value(&req)?;
-        let mut result = match st.predictor.predict(&parsed) {
-            Ok(r) => to_value(&r)?,
-            Err(e) => {
+        let mut result = st.predict_cache.get_or_compute(&req, || {
+            let parsed = from_value(&req)?;
+            let answer = st.predictor.predict(&parsed).map_err(|e| {
                 let detail =
                     if prod { "Invalid draft request or unknown hero name".to_string() } else { e.to_string() };
-                return Err(ApiError::new(422, detail));
-            }
-        };
+                ApiError::new(422, detail)
+            })?;
+            to_value(&answer)
+        })?;
         let elapsed_ms = st.config.fixed_predict_elapsed_ms.unwrap_or(started.elapsed().as_millis() as i64);
         let active = [
             "ally_bans",

@@ -76,6 +76,9 @@ pub struct AppState {
     /// Ranked Helper scorer and game plan tables, loaded on first use.
     pub ranked: std::sync::OnceLock<Result<rov_core::ranked::scorer::RankedScorer, String>>,
     pub plan_tables: std::sync::OnceLock<Result<PlanTables, String>>,
+    /// Recent `/predict` and `/predict/ranked` answers by request.
+    pub predict_cache: crate::answer_cache::AnswerCache,
+    pub ranked_cache: crate::answer_cache::AnswerCache,
     /// Browsers the owner accounts signed in on: client id -> (checked at, used by an owner).
     pub admin_clients: std::sync::Mutex<indexmap::IndexMap<String, (std::time::Instant, bool)>>,
     /// Cloudflare traffic numbers for `/admin/stats`.
@@ -165,6 +168,8 @@ impl AppState {
             item_manifest,
             ranked: std::sync::OnceLock::new(),
             plan_tables: std::sync::OnceLock::new(),
+            predict_cache: crate::answer_cache::AnswerCache::new(crate::answer_cache::PREDICT_CAPACITY),
+            ranked_cache: crate::answer_cache::AnswerCache::new(crate::answer_cache::RANKED_CAPACITY),
             admin_clients: std::sync::Mutex::new(indexmap::IndexMap::new()),
             cf_stats: Arc::new(std::sync::Mutex::new(CfStats::default())),
             seo: Default::default(),

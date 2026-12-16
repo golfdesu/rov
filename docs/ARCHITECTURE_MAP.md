@@ -309,6 +309,7 @@ ROV/
 │   │   ├── src/stripe.rs            # Stripe Checkout calls (form encoding, one retry, error classes) and webhook signatures
 │   │   ├── src/security.rs          # Lockdown, origin checks, security headers, body size limit, client IP (api_security.py)
 │   │   ├── src/ratelimit.rs         # Sliding-window RateLimiter (db.RateLimiter)
+│   │   ├── src/answer_cache.rs      # LRU of /predict (512) and /predict/ranked (256) answers keyed by the validated request
 │   │   ├── src/request_log.rs       # Daily request log without IPs, cookies or bodies (request_log.py)
 │   │   ├── src/ctx.rs               # Ctx extractor: headers, peer address, log slot
 │   │   ├── src/auth.rs              # Session cookie, current-user helpers, AuthUserSchema

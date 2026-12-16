@@ -77,6 +77,14 @@ def test_predict_matches_golden(predict):
         _assert_same(gold[name], predict(payload), name)
 
 
+def test_a_repeated_board_gets_the_cached_answer_unchanged(predict):
+    # rov-server keeps recent answers (server/rov-server/src/answer_cache.rs); field order must not matter.
+    for _name, payload in golden_payloads()[:8]:
+        first = predict(payload)
+        assert predict(dict(reversed(list(payload.items())))) == first
+        assert predict(payload) == first
+
+
 def test_next_pick_forecasts_agree_with_the_recommendations_and_each_other(predict):
     for name, request in golden_payloads():
         result = predict(request)

@@ -1,5 +1,6 @@
 //! MiniDraft HTTP server (port of the FastAPI app in `src/backend/api.py`).
 
+pub mod answer_cache;
 pub mod auth;
 pub mod config;
 pub mod ctx;
