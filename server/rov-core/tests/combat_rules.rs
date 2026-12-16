@@ -1,6 +1,6 @@
 //! Combat rules on hand-made fixtures (moved from tests/test_combat_rework_mechanics.py): build presets and
 //! stage budgets, wall traversal, Yan Ultimate recast ranks, and Skud S2 speed, refunds and misses.
-//! Simulator internals moved from tests/test_combat_calculator.py (item survival effects, hero passives, the effect
+//! Simulator internals moved from the old tests/test_combat_calculator.py (item survival effects, hero passives, the effect
 //! table) follow the December patch tests.
 //! The December patch numbers and effects (moved from tests/test_combat_december_patch.py) are at the end.
 //! combat_parity.rs checks whole duels against the Python engine.
@@ -513,7 +513,7 @@ fn yan_armor_pierce_unlocks_at_ultimate_rank_three() {
     }
 }
 
-// ---- Simulator internals (from tests/test_combat_calculator.py) ----
+// ---- Simulator internals (from the old tests/test_combat_calculator.py) ----
 
 /// Python's `ACTIVE_SLOTS`.
 const ACTIVE_SLOTS: [&str; 10] = [

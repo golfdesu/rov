@@ -265,6 +265,7 @@ ROV/
 │   │   ├── src/predictor/types.rs   # DraftStateRequest / DraftPredictionResponse
 │   │   ├── tests/lanes.rs           # Pick lane assignment, saved-game lanes, hero aliases and one-hero-per-lane manual locks
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
+│   │   ├── tests/combat_calculator.rs # Combat engine calls: mitigation, stat stacking, pierce, CDR cap, arcana/enchantment rules, skill damage, procs, burst, duels, rune presets
 │   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)
 │   │   ├── tests/combat_rules.rs    # Combat rules: presets, stage budgets, walls, Yan recast ranks, Skud S2, December patch, item survival effects, hero passives, effect table
 │   │   ├── tests/catalog_parity.rs  # Hero catalog and tier thresholds parity
@@ -395,13 +396,12 @@ ROV/
     ├── test_inbox_game_plan.py      # Inbox, pass reminders, Game Plan and coach quotas (Rust server)
     ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log (Rust server)
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked request checks and pool sync (Rust server) & telemetry
-    ├── test_combat_calculator.py    # Combat engine via `rov-cli combat`: mitigation, stat stacking, CDR cap, arcana/enchantment rules, duels
     ├── test_combat_rework_mechanics.py # /combat/duel with a wall scenario on the Rust server
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
     ├── test_predictor_golden.py     # Pins /predict output on 36 replayed pro-game states (fixtures/predict_golden.json; regenerate() runs the Rust server)
     ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides; marks tests ml/server/frontend/scripts for `verify.py changed`
     ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
-    ├── rust_combat.py               # RustCombat: the combat engine through `rov-cli combat` (Build, build_stats, skill_damage, duel, catalog, presets, fast_duel)
+    ├── rust_combat.py               # RustCombat: the combat engine through `rov-cli combat` for Python scripts and the regression guard (Build, build_stats, skill_damage, duel, catalog, presets, fast_duel)
     ├── stripe_stand_in.py           # Local Stripe Checkout Sessions stand-in (create, retrieve, expire, list) for billing tests
     ├── oauth_stand_in.py            # Local Google (real RS256 ID tokens + JWKS) and Discord sign-in stand-in
     ├── golden_scenarios.py          # The 4 pro games x 9 steps replayed by the golden test and regression-guard

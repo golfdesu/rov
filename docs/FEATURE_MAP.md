@@ -40,7 +40,7 @@ Paths are from the repo root. API routes live in `server/rov-server/src/routes/`
 | Thai/English, mobile navigation, onboarding and install/update prompts | `src/frontend/src/i18n/LanguageProvider.tsx`, `src/frontend/src/i18n/englishMessages.ts`, `src/frontend/src/components/MobileNavDrawer.tsx`, `src/frontend/src/components/UserGuideModal.tsx`, `src/frontend/src/utils/pwa.ts`, `src/frontend/public/sw.js` | Browser settings and navigation. FastAPI serves the SPA shell and static assets. | `.agents/skills/frontend-e2e-inspector/scripts/audit_copy_i18n.py`, `.agents/skills/frontend-e2e-inspector/scripts/audit_ux_ui.py`. Install/update prompts can be checked in an installable Chromium session. |
 | Donation QR display and download | `src/frontend/src/components/DonateModal.tsx` | The server serves the static image at `/donate-qr.jpg`. | Check the image and download in the local UI. |
 
-Development-only combat and screenshot APIs are registered under `/combat/*`. `tests/test_combat_calculator.py` and the `.agents/skills/frontend-e2e-inspector/scripts/inspect_frontend_e2e.py` cover mechanics and media delivery. They have no standalone route in the current React navigation.
+Development-only combat and screenshot APIs are registered under `/combat/*`. `server/rov-core/tests/combat_calculator.rs` and the `.agents/skills/frontend-e2e-inspector/scripts/inspect_frontend_e2e.py` cover mechanics and media delivery. They have no standalone route in the current React navigation.
 
 ## Backend and ML internals
 
@@ -55,7 +55,7 @@ Development-only combat and screenshot APIs are registered under `/combat/*`. `t
 | Sync (session, practice, ranked pool, builds) | `server/rov-server/src/routes/sync.rs` | `server/rov-db/src/user_state.rs`, `server/rov-db/src/teams.rs` | `tests/test_api.py`, `tests/test_bugfix_regressions.py` |
 | Telemetry, survey, feedback, admin | `server/rov-server/src/routes/admin.rs` | `server/rov-db/src/telemetry.rs`, `inbox.rs`, `admin_stats.rs`, `admin_reports.rs`, `server/rov-db/src/analytics.rs`, `analytics_stats.rs` | `tests/test_api.py`, `tests/test_billing.py` |
 | Sample scrim analytics | `server/rov-server/src/routes/combat.rs` | `server/rov-core/src/analytics/sample/` | `server/rov-core/tests/scrim_parity.rs`, `tests/test_perf_optimizations.py` |
-| Combat lab (dev only) | `server/rov-server/src/routes/combat.rs` | `server/rov-core/src/combat/`, `build.rs`, `skill_damage.rs`, `runes.rs`, `data.rs`, `side.rs`, `sim.rs`, `sim_damage.rs`, `sim_effects.rs`, `server/rov-core/src/combat/skill_mechanics.rs` | `tests/test_combat_calculator.py` |
+| Combat lab (dev only) | `server/rov-server/src/routes/combat.rs` | `server/rov-core/src/combat/`, `build.rs`, `skill_damage.rs`, `runes.rs`, `data.rs`, `side.rs`, `sim.rs`, `sim_damage.rs`, `sim_effects.rs`, `server/rov-core/src/combat/skill_mechanics.rs` | `server/rov-core/tests/combat_calculator.rs`, `combat_rules.rs` |
 | Training and HPO (offline) | `src/ml/train_sota_model.py`, `src/ml/hpo_sota_optuna.py`, `src/ml/compare_candidates.py` | `src/ml/sota_common.py`, `src/ml/sota_data.py`, `src/ml/sota_model.py` | `tests/test_model_pipeline.py`, `tests/test_hard_constraints.py` |
 | Training dataset and true pick order | `src/ml/build_training_dataset.py` | `data/matches_training.json`, `data/true_pick_order.json` | `.agents/skills/rov-data-guardian/scripts/audit_rov_data.py` |
 | ONNX export and serving model | `scripts/export_onnx.py` | `models/sota_draft_gnn_transformer.onnx` | `tests/test_onnx_inference.py` |
