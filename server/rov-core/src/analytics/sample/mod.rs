@@ -7,6 +7,11 @@ mod period;
 pub mod stats;
 mod team;
 
+pub use advanced::compute_advanced_stats;
+pub use league::compute_all_teams_analytics;
+pub use period::compute_period_diff;
+pub use team::compute_scrim_analytics;
+
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::LazyLock;

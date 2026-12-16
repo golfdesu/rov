@@ -1,15 +1,35 @@
 import json
+from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 
-from src.backend.config import config
+ROOT = Path(__file__).resolve().parents[1]
+# The data files these checks read (the paths the server uses).
+PATHS = SimpleNamespace(
+    base_dir=ROOT,
+    arcana_json_path=ROOT / "data/arcana.json",
+    data_dir=ROOT / "data",
+    enchantments_json_path=ROOT / "data/enchantments.json",
+    hero_level_stats_csv_path=ROOT / "data/hero_level_stats.csv",
+    hero_level_stats_json_path=ROOT / "data/hero_level_stats.json",
+    hero_patch_history_path=ROOT / "data/hero_patch_history.json",
+    hero_skills_json_path=ROOT / "data/hero_skills_full.json",
+    hero_stats_csv_path=ROOT / "data/hero_draft_stats.csv",
+    heroes_csv_path=ROOT / "data/heroes_130_summary.csv",
+    heroes_json_path=ROOT / "data/heroes_130_full.json",
+    items_json_path=ROOT / "data/items.json",
+    matches_json_path=ROOT / "data/matches_draft_full.json",
+    matches_training_path=ROOT / "data/matches_training.json",
+    true_pick_order_path=ROOT / "data/true_pick_order.json",
+)
 
 
 def test_heroes_130_completeness():
-    assert config.paths.heroes_json_path.exists()
-    assert config.paths.heroes_csv_path.exists()
+    assert PATHS.heroes_json_path.exists()
+    assert PATHS.heroes_csv_path.exists()
 
-    with open(config.paths.heroes_json_path, "r", encoding="utf-8") as f:
+    with open(PATHS.heroes_json_path, "r", encoding="utf-8") as f:
         heroes = json.load(f)
 
     assert len(heroes) == 130
@@ -33,12 +53,12 @@ def test_heroes_130_completeness():
 def test_matches_draft_integrity():
     import re
 
-    assert config.paths.matches_json_path.exists()
-    with open(config.paths.matches_json_path, "r", encoding="utf-8") as f:
+    assert PATHS.matches_json_path.exists()
+    with open(PATHS.matches_json_path, "r", encoding="utf-8") as f:
         matches = json.load(f)
 
     assert len(matches) >= 4000
-    heroes_df = pd.read_csv(config.paths.heroes_csv_path)
+    heroes_df = pd.read_csv(PATHS.heroes_csv_path)
     valid_names = set(heroes_df["name"].tolist())
     duration_re = re.compile(r"^(\d{1,2}):(\d{2})$")
 
@@ -61,8 +81,8 @@ def test_matches_draft_integrity():
 
 
 def test_items_catalog():
-    assert config.paths.items_json_path.exists()
-    with open(config.paths.items_json_path, "r", encoding="utf-8") as f:
+    assert PATHS.items_json_path.exists()
+    with open(PATHS.items_json_path, "r", encoding="utf-8") as f:
         catalog = json.load(f)
 
     items = catalog["items"]
@@ -88,18 +108,18 @@ def test_items_catalog():
     assert carano["stats"] == {"ability_power": 180, "magic_life_steal": 12, "movement_speed_pct": 5}
 
     # Verify all item icons are bundled locally in src/frontend/public/items/
-    items_dir = config.paths.base_dir / "src" / "frontend" / "public" / "items"
+    items_dir = PATHS.base_dir / "src" / "frontend" / "public" / "items"
     assert items_dir.is_dir(), "src/frontend/public/items directory is missing"
     for i in items:
         icon_url = i.get("icon_url")
         assert icon_url and icon_url.startswith("/items/"), f"{i['name']}: invalid icon_url {icon_url}"
-        icon_file = config.paths.base_dir / "src" / "frontend" / "public" / icon_url.lstrip("/")
+        icon_file = PATHS.base_dir / "src" / "frontend" / "public" / icon_url.lstrip("/")
         assert icon_file.exists(), f"{i['name']}: missing local item icon file {icon_file}"
 
 
 def test_hero_patch_history():
-    assert config.paths.hero_patch_history_path.exists()
-    with open(config.paths.hero_patch_history_path, "r", encoding="utf-8") as f:
+    assert PATHS.hero_patch_history_path.exists()
+    with open(PATHS.hero_patch_history_path, "r", encoding="utf-8") as f:
         history = json.load(f)
 
     changes = history.get("changes", [])
@@ -116,17 +136,17 @@ def test_hero_patch_history():
 
 
 def test_hero_level_stats():
-    assert config.paths.hero_level_stats_json_path.exists()
-    assert config.paths.hero_level_stats_csv_path.exists()
+    assert PATHS.hero_level_stats_json_path.exists()
+    assert PATHS.hero_level_stats_csv_path.exists()
 
-    with open(config.paths.hero_level_stats_json_path, "r", encoding="utf-8") as f:
+    with open(PATHS.hero_level_stats_json_path, "r", encoding="utf-8") as f:
         stats_data = json.load(f)
 
     heroes_dict = stats_data.get("heroes", {})
     assert len(heroes_dict) == 130, f"Expected 130 heroes, got {len(heroes_dict)}"
     assert stats_data.get("levels_count") == 15
 
-    df = pd.read_csv(config.paths.hero_level_stats_csv_path)
+    df = pd.read_csv(PATHS.hero_level_stats_csv_path)
     assert len(df) == 130 * 15 == 1950
 
     measured_count = sum(1 for d in heroes_dict.values() if d.get("growth_source") == "measured_lv15")
@@ -149,10 +169,10 @@ def test_hero_level_stats():
 
 
 def test_hero_base_stats_match_ingame_status():
-    root = config.paths.heroes_json_path.parent
+    root = PATHS.heroes_json_path.parent
     status = json.loads((root / "hero_status_lv1.json").read_text(encoding="utf-8"))["heroes"]
-    heroes = json.loads(config.paths.heroes_json_path.read_text(encoding="utf-8"))
-    levels = json.loads(config.paths.hero_level_stats_json_path.read_text(encoding="utf-8"))["heroes"]
+    heroes = json.loads(PATHS.heroes_json_path.read_text(encoding="utf-8"))
+    levels = json.loads(PATHS.hero_level_stats_json_path.read_text(encoding="utf-8"))["heroes"]
     assert len(status) == 130
 
     for h in heroes:
@@ -176,8 +196,8 @@ def test_hero_base_stats_match_ingame_status():
 
 
 def test_arcana_catalog():
-    assert config.paths.arcana_json_path.exists()
-    with open(config.paths.arcana_json_path, "r", encoding="utf-8") as f:
+    assert PATHS.arcana_json_path.exists()
+    with open(PATHS.arcana_json_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
     arcana = data.get("arcana", [])
@@ -195,8 +215,8 @@ def test_arcana_catalog():
 
 
 def test_enchantments_catalog():
-    assert config.paths.enchantments_json_path.exists()
-    with open(config.paths.enchantments_json_path, "r", encoding="utf-8") as f:
+    assert PATHS.enchantments_json_path.exists()
+    with open(PATHS.enchantments_json_path, "r", encoding="utf-8") as f:
         data = json.load(f)
 
     enchantments = data.get("enchantments", [])
@@ -213,8 +233,8 @@ def test_enchantments_catalog():
 
 
 def test_hero_skills_catalog():
-    assert config.paths.hero_skills_json_path.exists()
-    with open(config.paths.hero_skills_json_path, "r", encoding="utf-8") as f:
+    assert PATHS.hero_skills_json_path.exists()
+    with open(PATHS.hero_skills_json_path, "r", encoding="utf-8") as f:
         catalog = json.load(f)
 
     assert catalog.get("hero_count") == 130
@@ -240,13 +260,13 @@ def test_hero_skills_catalog():
             assert isinstance(s["scaling"], dict), f"{name} {s['name']}: scaling must be a dict"
             icon_url = s.get("icon_url")
             assert icon_url and icon_url.startswith("/skills/"), f"{name} {s['name']}: invalid icon_url {icon_url}"
-            icon_file = config.paths.base_dir / "src" / "frontend" / "public" / icon_url.lstrip("/")
+            icon_file = PATHS.base_dir / "src" / "frontend" / "public" / icon_url.lstrip("/")
             assert icon_file.exists(), f"{name} {s['name']}: missing icon file {icon_file}"
 
 
 def test_latest_patch_alignments():
     """Verify hero skills and enchantments match latest Beta 55 & 10.15 Hotfix."""
-    with open(config.paths.hero_skills_json_path, "r", encoding="utf-8") as f:
+    with open(PATHS.hero_skills_json_path, "r", encoding="utf-8") as f:
         catalog = json.load(f)
     heroes = catalog["heroes"]
 
@@ -314,7 +334,7 @@ def test_latest_patch_alignments():
     assert keera_s2["scaling"]["ap_pct"] == 80.0
 
     # Enchantments Beta 55
-    with open(config.paths.enchantments_json_path, "r", encoding="utf-8") as f:
+    with open(PATHS.enchantments_json_path, "r", encoding="utf-8") as f:
         ench_data = json.load(f)
     ench_names = {e["name"] for e in ench_data["enchantments"]} | {
         e.get("alias") for e in ench_data["enchantments"] if "alias" in e
@@ -325,11 +345,11 @@ def test_latest_patch_alignments():
 
 
 def test_true_pick_order_matches_liquipedia():
-    path = config.paths.data_dir / "true_pick_order.json"
+    path = PATHS.data_dir / "true_pick_order.json"
     assert path.exists()
     with open(path, "r", encoding="utf-8") as f:
         true_games = json.load(f)["games"]
-    with open(config.paths.matches_json_path, "r", encoding="utf-8") as f:
+    with open(PATHS.matches_json_path, "r", encoding="utf-8") as f:
         matches = {(g["series_id"], g["game_number"]): g for g in json.load(f)}
 
     assert len(true_games) >= 1810
@@ -348,13 +368,13 @@ def test_true_pick_order_matches_liquipedia():
         if t["source"] == "screenshot":
             shot_rel = str(t.get("screenshot") or "").strip()
             assert shot_rel, f"Empty screenshot path for {key}"
-            assert (config.paths.data_dir / "draft_screenshots" / shot_rel).is_file() or not (
-                config.paths.data_dir / "draft_screenshots"
+            assert (PATHS.data_dir / "draft_screenshots" / shot_rel).is_file() or not (
+                PATHS.data_dir / "draft_screenshots"
             ).exists(), f"Missing screenshot for {key}"
 
 
 def test_screenshots_manifest_integrity():
-    manifest_path = config.paths.data_dir / "screenshots_manifest.json"
+    manifest_path = PATHS.data_dir / "screenshots_manifest.json"
     assert manifest_path.exists(), "Missing data/screenshots_manifest.json"
 
     with open(manifest_path, "r", encoding="utf-8") as f:
@@ -430,11 +450,11 @@ def test_dataset_metadata_freshness():
 
 
 def test_training_datasets_and_draft_stats_parity():
-    with open(config.paths.matches_json_path, "r", encoding="utf-8") as f:
+    with open(PATHS.matches_json_path, "r", encoding="utf-8") as f:
         json.load(f)
-    with open(config.paths.matches_training_path, "r", encoding="utf-8") as f:
+    with open(PATHS.matches_training_path, "r", encoding="utf-8") as f:
         train = json.load(f)
-    with open(config.paths.true_pick_order_path, "r", encoding="utf-8") as f:
+    with open(PATHS.true_pick_order_path, "r", encoding="utf-8") as f:
         tpo_keys = {(g["series_id"], g["game_number"]) for g in json.load(f)["games"]}
 
     from datetime import date
@@ -453,7 +473,7 @@ def test_training_datasets_and_draft_stats_parity():
             assert g.get("is_true_order") is True, f"2026 game missing true order: {g.get('series_id')}"
             assert (g["series_id"], g["game_number"]) in tpo_keys
 
-    heur_path = config.paths.data_dir / "matches_training_heuristic.json"
+    heur_path = PATHS.data_dir / "matches_training_heuristic.json"
     if heur_path.exists():
         with open(heur_path, "r", encoding="utf-8") as f:
             heur = json.load(f)
@@ -462,7 +482,7 @@ def test_training_datasets_and_draft_stats_parity():
             assert g.get("blue_win") in (0, 1)
             assert not g.get("is_true_order")
 
-    stats_df = pd.read_csv(config.paths.hero_stats_csv_path)
+    stats_df = pd.read_csv(PATHS.hero_stats_csv_path)
     assert len(stats_df) == 130
     rework_ords = load_hero_rework_ordinals()
     pre_rework_picks = sum(

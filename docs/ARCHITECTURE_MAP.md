@@ -225,7 +225,7 @@ ROV/
 │   │   ├── billing.py               # PromptPay pass prices (Pro/Duo/Business), checkout & order confirmation
 │   │   ├── analytics.py             # Owner analytics report (build_statistical_analytics) and owner exclusion
 │   │   ├── analytics_stats.py       # Its statistical methods (BG/NBD, Markov, Kaplan-Meier, Wilson/Katz)
-│   │   ├── sample_analytics.py      # Server-side /analytics sample-mode entry (get_sample_analytics; Python twin of scrimStats/scrimAdvancedStats; tests/test_scrim_parity.py)
+│   │   ├── sample_analytics.py      # Server-side /analytics sample-mode entry (get_sample_analytics; Python twin of scrimStats/scrimAdvancedStats; server/rov-core/tests/scrim_parity.rs)
 │   │   ├── sample_analytics_core.py # Sample datasets, loaders, stat helpers, core and all-teams scrim stats (twin of scrimStats.ts)
 │   │   ├── sample_analytics_advanced.py # Comp archetypes, perspectives, advanced stats (twin of scrimAdvancedStats.ts)
 │   │   ├── sample_analytics_period.py # Period-over-period diff (twin of the period diff in scrimAdvancedStats.ts)
@@ -326,11 +326,12 @@ ROV/
 │   │   ├── tests/lanes.rs           # Pick lane assignment and saved-game lanes (from test_predictor_golden.py)
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
 │   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)
-│   │   ├── tests/combat_rules.rs    # Combat rules: presets, stage budgets, walls, Yan recast ranks, Skud S2
+│   │   ├── tests/combat_rules.rs    # Combat rules: presets, stage budgets, walls, Yan recast ranks, Skud S2, December patch numbers and effects
 │   │   ├── tests/catalog_parity.rs  # Hero catalog and tier thresholds parity
 │   │   ├── tests/seo_parity.rs      # SEO facts, HTML pages and payloads parity (130 heroes)
 │   │   ├── tests/seo_rules.rs       # SEO page rules on hand-made games: thresholds, ranking, rework cut-offs, escaping
 │   │   ├── tests/sample_analytics_parity.rs # Scrim Analytics sample parity (241 cases, SHA-256 of canonical JSON)
+│   │   ├── tests/scrim_parity.rs            # Scrim analytics vs the TS snapshot (tests/fixtures/scrim_parity_*.json); full lists kept, period-diff ties by name
 │   │   ├── tests/common/mod.rs      # Shared JSON diff (one 0.01 rounding step allowed) and repo path
 │   │   ├── tests/facts_parity.rs    # Skill mechanics and hero facts parity
 │   │   ├── tests/game_plan_parity.rs # Game plan (260 drafts) and saved-game lanes (80) parity
@@ -469,7 +470,6 @@ ROV/
     ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log (Rust server)
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked request checks and pool sync (Rust server) & telemetry
     ├── test_combat_calculator.py    # Mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel
-    ├── test_combat_december_patch.py # December patch skill scaling and hero effects in the duel sim
     ├── test_combat_rework_mechanics.py # /combat/duel with a wall scenario on the Rust server
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
     ├── test_predictor_golden.py     # Pins predict() output on 36 replayed pro-game states (fixtures/predict_golden.json) (Rust server)
@@ -478,7 +478,6 @@ ROV/
     ├── stripe_stand_in.py           # Local Stripe Checkout Sessions stand-in (create, retrieve, expire, list) for billing tests
     ├── oauth_stand_in.py            # Local Google (real RS256 ID tokens + JWKS) and Discord sign-in stand-in
     ├── golden_scenarios.py          # The 4 pro games x 9 steps replayed by the golden test and regression-guard
-    ├── test_scrim_parity.py         # Python sample_analytics vs the TS snapshot (fixtures/scrim_parity_*.json); full lists kept
     ├── test_deploy_prod.py          # scripts/deploy_prod.py: path filter, dry run, sparse check, SSH key, backup
     ├── test_architecture_boundaries.py # backend never imports ml; prod image ships backend only
     ├── test_hard_constraints.py     # AGENTS.md hard constraints: locked capacity, augment_factor <= 2, CLI --mode flag

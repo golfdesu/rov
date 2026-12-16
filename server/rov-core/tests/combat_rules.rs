@@ -1,5 +1,6 @@
 //! Combat rules on hand-made fixtures (moved from tests/test_combat_rework_mechanics.py): build presets and
 //! stage budgets, wall traversal, Yan Ultimate recast ranks, and Skud S2 speed, refunds and misses.
+//! The December patch numbers and effects (moved from tests/test_combat_december_patch.py) are at the end.
 //! combat_parity.rs checks whole duels against the Python engine.
 
 use std::sync::LazyLock;
@@ -10,7 +11,8 @@ use rov_core::combat::presets::{
 };
 use rov_core::combat::side::{Side, SimMeta, calc_live_damage, current_ba_raw, init_sim_side, live_move_speed};
 use rov_core::combat::sim_effects::{
-    apply_hero_skill_effect, apply_yan_enhanced_attack, resolve_skud_s2_basic_attack, try_cast_yan_recast,
+    apply_hero_skill_effect, apply_yan_enhanced_attack, handle_post_hit_effects, resolve_skud_s2_basic_attack,
+    try_cast_yan_recast,
 };
 use rov_core::combat::terrain::{
     WallSegment, coerce_scenario, resolve_dash_across_walls, resolve_skill_wall_interaction,
@@ -405,4 +407,100 @@ fn reversed_wall_and_edge_dash_resolve() {
     assert!(wall.x_min <= wall.x_max);
     let out = resolve_dash_across_walls((0.0, 0.0), (5.0, 0.0), 3.00001, 2.0, &[wall], false);
     assert!(["blocked_landing", "crossed_wall", "open_move"].contains(&out.outcome));
+}
+
+// ---- December patch (from tests/test_combat_december_patch.py) ----
+
+const ALL_SLOTS: [&str; 4] = ["Passive", "Skill 1", "Skill 2", "Ultimate"];
+
+/// The hero's skill rows against a bare Toro, by slot.
+fn skill_rows(hero: &str, level: i64) -> std::collections::HashMap<String, rov_core::combat::skill_damage::SkillRow> {
+    let mut own = Build::new(hero, level);
+    let mut enemy = Build::new("Toro", level);
+    let own_st = ENG.build_stats(&mut own).unwrap();
+    let en_st = ENG.build_stats(&mut enemy).unwrap();
+    ENG.skill_damage(&own_st, &en_st, &own, 1.0).into_iter().map(|r| (r.slot.clone(), r)).collect()
+}
+
+/// A JSON number or list of numbers as f64 (Python compares 85 and 85.0 as equal).
+fn nums(v: &Value) -> Vec<f64> {
+    match v {
+        Value::Array(items) => items.iter().map(|x| x.as_f64().unwrap()).collect(),
+        other => vec![other.as_f64().unwrap()],
+    }
+}
+
+/// One basic attack's post-hit effects at time `t`.
+fn attack(me: &mut Side, opp: &mut Side, t: f64) {
+    handle_post_hit_effects(me, opp, t, false, true, None, 1, None);
+}
+
+#[test]
+fn december_patch_skill_scaling() {
+    let nakroth = skill_rows("Nakroth", 15);
+    assert_eq!(nums(&nakroth["Ultimate"].base_damage), [200.0, 250.0, 300.0]);
+    assert_eq!(nums(&nakroth["Ultimate"].scaling["bonus_ad_pct"]), [85.0]);
+    let skud = skill_rows("Skud", 15);
+    assert_eq!(nums(&skud["Skill 2"].base_damage), [210.0, 252.0, 294.0, 336.0, 378.0, 420.0]);
+    assert_eq!(nums(&skud["Skill 2"].scaling["own_hp_pct"]), [7.5]);
+    let baldum = skill_rows("Baldum", 15);
+    assert_eq!(baldum["Skill 2"].hits, 6);
+    assert_eq!(nums(&baldum["Skill 2"].base_damage).last(), Some(&120.0));
+    assert_eq!(nums(&baldum["Skill 2"].scaling["bonus_armor_pct"]), [15.0]);
+    let mganga = skill_rows("Mganga", 15);
+    assert_eq!(mganga["Passive"].components["base"], 56.0);
+    assert_eq!(nums(&mganga["Passive"].scaling["ap_pct"]), [5.0]);
+}
+
+#[test]
+fn zanis_ultimate_bonus_is_applied_to_attacks() {
+    assert!(!skill_rows("Zanis", 15)["Ultimate"].components.contains_key("target_hp"));
+    let (mut zanis, mut enemy) = sides("Zanis", 15, &[], &ALL_SLOTS);
+    let ult = slot(&zanis, "Ultimate");
+    apply_hero_skill_effect(&ENG, &mut zanis, &mut enemy, ult, 0.0, true);
+    attack(&mut zanis, &mut enemy, 1.0);
+    let bonus = zanis.breakdown["Dragon's Wrath (On Hit)"];
+    assert!(close(bonus, enemy.max_hp * 0.025), "{bonus}");
+    attack(&mut zanis, &mut enemy, 5.0);
+    assert_eq!(zanis.breakdown["Dragon's Wrath (On Hit)"], bonus, "the bonus lasts only its window");
+}
+
+#[test]
+fn lu_bu_heal_scales_with_ultimate_rank() {
+    let rows = skill_rows("Lu Bu", 15);
+    assert_eq!((rows["Skill 1"].base_cooldown, rows["Ultimate"].base_cooldown), (8.0, 30.0));
+    let (mut lu_bu, mut enemy) = sides("Lu Bu", 15, &[], &ALL_SLOTS);
+    let ult = slot(&lu_bu, "Ultimate");
+    apply_hero_skill_effect(&ENG, &mut lu_bu, &mut enemy, ult, 0.0, true);
+    lu_bu.hp = 0.5 * lu_bu.max_hp;
+    let before = lu_bu.hp;
+    let ad = lu_bu.raw["attack_damage"] + lu_bu.n("hero_temp_ad");
+    attack(&mut lu_bu, &mut enemy, 1.0);
+    assert!(close(lu_bu.hp - before, 300.0 + 0.45 * ad), "{}", lu_bu.hp - before);
+}
+
+#[test]
+fn butterfly_skill_two_empowers_three_attacks() {
+    assert_eq!(nums(&skill_rows("Butterfly", 15)["Ultimate"].base_damage), [320.0, 480.0, 640.0]);
+    let (mut butterfly, mut enemy) = sides("Butterfly", 15, &[], &ALL_SLOTS);
+    let s2 = slot(&butterfly, "Skill 2");
+    apply_hero_skill_effect(&ENG, &mut butterfly, &mut enemy, s2, 0.0, true);
+    for t in [1.0, 2.0, 3.0, 4.0] {
+        attack(&mut butterfly, &mut enemy, t);
+    }
+    let raw = (30.0 + 0.15 * butterfly.raw["attack_damage"]) * butterfly.raw["critical_damage"] / 100.0;
+    let expected = 3.0 * calc_live_damage(&butterfly, &enemy, raw, "magic", 4.0);
+    let got = butterfly.breakdown["Sword Propel (Enhanced Attack)"];
+    assert!(close(got, expected), "{got} != {expected}");
+}
+
+#[test]
+fn yan_armor_pierce_unlocks_at_ultimate_rank_three() {
+    for (level, pierce) in [(4, 0.0), (8, 0.0), (15, 30.0)] {
+        assert_eq!(nums(&skill_rows("Yan", level)["Skill 1"].base_damage)[0], 275.0);
+        let (mut yan, mut enemy) = sides("Yan", level, &[], &ALL_SLOTS);
+        let ult = slot(&yan, "Ultimate");
+        apply_hero_skill_effect(&ENG, &mut yan, &mut enemy, ult, 0.0, true);
+        assert_eq!(yan.n("yan_armor_pierce_pct"), pierce, "level {level}");
+    }
 }
