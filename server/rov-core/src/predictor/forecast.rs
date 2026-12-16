@@ -92,15 +92,18 @@ impl Predictor {
     }
 
     /// Main position plus every team's pick/ban forecasts, in as few batched passes as possible.
+    /// `board_input`, when given, rides in the first model pass; its row comes back second.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn evaluate_with_forecasts(
         &self,
         main_input: ModelInput,
+        board_input: Option<ModelInput>,
         teams: &[TeamDraft; 2],
         gb_by_side: &HashMap<&'static str, Vec<String>>,
         league: &str,
         series_winning: &[String],
         pick_lanes_by_side: &HashMap<&'static str, IndexMap<String, String>>,
-    ) -> Result<(Row, Forecasts, PickRows)> {
+    ) -> Result<(Row, Option<Row>, Forecasts, PickRows)> {
         let max_slots = 2;
         let mut forecasts = Forecasts::default();
         let mut pick_rows = PickRows::new();
@@ -111,7 +114,10 @@ impl Predictor {
         let win_ids: Vec<usize> = series_winning.iter().filter_map(|h| self.hero_to_id.get(h).copied()).collect();
         let no_lanes = IndexMap::new();
 
+        let has_board = board_input.is_some();
         let mut inputs = vec![main_input];
+        inputs.extend(board_input);
+        let mut board: Option<Row> = None;
         let mut jobs: Vec<(&str, &TeamDraft)> = Vec::new();
         for t in teams {
             if next_ban_slots(t, max_slots) > 0 {
@@ -135,6 +141,10 @@ impl Predictor {
             if main.is_none() {
                 main = Some(rows[0].clone());
                 offset = 1;
+                if has_board {
+                    board = Some(rows[1].clone());
+                    offset = 2;
+                }
             }
             for (k, (kind, t)) in jobs.iter().enumerate() {
                 let mut r = rows[k + offset].clone();
@@ -179,7 +189,7 @@ impl Predictor {
             jobs.clear();
         }
         let main = main.ok_or_else(|| anyhow::anyhow!("no model pass ran"))?;
-        Ok((main, forecasts, pick_rows))
+        Ok((main, board, forecasts, pick_rows))
     }
 
     /// Make forecast picks agree with the recommendations and with each other.

@@ -8,8 +8,9 @@ use super::tables::{
 };
 use super::types::{DraftPredictionResponse, DraftStateRequest, HeroRecommendation};
 use super::{Predictor, TeamDraft, unique};
-use crate::draft_steps::find_matching_step;
+use crate::draft_steps::{find_matching_step, last_action};
 use crate::model::np_sum;
+use crate::pyfloat::py_round;
 use anyhow::Result;
 use indexmap::IndexMap;
 use std::collections::HashMap;
@@ -91,8 +92,42 @@ impl Predictor {
         );
         let gb_by_side: HashMap<&'static str, Vec<String>> =
             [("blue", blue_eff.clone()), ("red", red_eff.clone())].into_iter().collect();
-        let (main, mut forecasts, pick_rows) = self.evaluate_with_forecasts(
+        let full_board = blue_picks.len() == 5 && red_picks.len() == 5;
+        // The bar shows the board as it stands: the last action's value, read from the position before it.
+        let last = if full_board {
+            None
+        } else {
+            last_action(blue_picks.len(), red_picks.len(), blue_bans.len(), red_bans.len())
+        };
+        let mut board_hero: Option<(String, bool)> = None;
+        let board_input = last.map(|st| {
+            let mut lists = [blue_picks.clone(), red_picks.clone(), blue_bans.clone(), red_bans.clone()];
+            let hero = lists[st.list_slot()].pop().unwrap_or_default();
+            let [bp, rp, bb, rb] = lists;
+            let (by_blue, by_pick) = (st.side == 0, st.action == 1);
+            board_hero = Some((hero, by_blue));
+            let step = find_matching_step(st.side, st.action, st.phase, bp.len(), rp.len(), bb.len(), rb.len());
+            let acting = if by_pick == by_blue { &blue_eff } else { &red_eff };
+            let (own_gb, opp_gb) = if by_blue { (&blue_eff, &red_eff) } else { (&red_eff, &blue_eff) };
+            let (ap, ep, ab, eb) = if by_blue { (&bp, &rp, &bb, &rb) } else { (&rp, &bp, &rb, &bb) };
+            self.model_input(
+                ap,
+                ep,
+                ab,
+                eb,
+                acting,
+                by_pick,
+                !by_blue,
+                st.phase,
+                &req.league,
+                Some(step),
+                Some(own_gb),
+                Some(opp_gb),
+            )
+        });
+        let (main, board_row, mut forecasts, pick_rows) = self.evaluate_with_forecasts(
             main_input,
+            board_input,
             &teams,
             &gb_by_side,
             &req.league,
@@ -103,8 +138,17 @@ impl Predictor {
         let mut probs = main.probs.clone();
         let mut win = main.win.clone();
 
+        let blue_pct = |acting_win: f32, by_blue: bool| {
+            let blue = if by_blue { acting_win } else { 1.0f32 - acting_win };
+            py_round(f64::from(blue * 100.0f32), 2)
+        };
+        let mut board_win_rate_pct = match (&board_row, &board_hero) {
+            (Some(row), Some((hero, by_blue))) => blue_pct(row.win[self.id(hero)], *by_blue),
+            _ => 50.0,
+        };
+
         // A complete 5v5 board: the exact win rate at Red Pick 5, so the 10th hero is never cut off.
-        if blue_picks.len() == 5 && red_picks.len() == 5 {
+        if full_board {
             let inp = self.model_input(
                 &red_picks[..4],
                 blue_picks,
@@ -121,6 +165,7 @@ impl Predictor {
             );
             let rows = self.run_rows(std::slice::from_ref(&inp))?;
             let red_final = f64::from(rows[0].win[self.id(&red_picks[4])]);
+            board_win_rate_pct = blue_pct(red_final as f32, false);
             let acting = if is_blue { 1.0 - red_final } else { red_final };
             win = vec![acting as f32; self.n()];
         }
@@ -311,6 +356,7 @@ impl Predictor {
             phase: req.phase,
             missing_ally_lanes: missing,
             recommendations: recs,
+            board_win_rate_pct,
             blue_pick_lanes,
             red_pick_lanes,
             blue_next_picks,

@@ -14,6 +14,7 @@ import {
   activeGlobalBansForStep,
   buildPoolHeroLaneMap,
   buildPredictPayload,
+  DEFAULT_WIN_RATE,
   type DraftSlot,
   type DraftState,
   draftReducer,
@@ -273,9 +274,14 @@ export function useDraft(options: UseDraftOptions = {}) {
       const autoLanes = { ...data.blue_pick_lanes, ...data.red_pick_lanes };
       if (!step) {
         // Draft is complete: only the final matchup win rate matters
-        const finalWin = data.recommendations[0]?.predicted_win_rate_pct ?? null;
-        if (finalWin === null) setPredictError("ยังประเมินดราฟต์ไม่ได้");
-        dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: finalWin, autoLanes, autoLanesBoard: lanesBoard });
+        dispatch({
+          type: "predicted",
+          stepIndex,
+          prediction: EMPTY_PREDICTION,
+          blueWinRate: data.board_win_rate_pct,
+          autoLanes,
+          autoLanesBoard: lanesBoard,
+        });
         return;
       }
 
@@ -292,13 +298,8 @@ export function useDraft(options: UseDraftOptions = {}) {
         missingAllyLanes: missing,
       };
 
-      // Win estimate uses the model's own top choice, not the lane-adjusted one
-      const top = data.recommendations[0];
-      let blueWin: number | null = null;
-      if (top) {
-        const recWin = top.predicted_win_rate_pct;
-        blueWin = Number((step.side === "blue" ? recWin : 100.0 - recWin).toFixed(1));
-      }
+      // The bar shows the board as it stands (even on an empty board), not a guess at the next action
+      const blueWin = stepIndex === 0 ? DEFAULT_WIN_RATE : Number(data.board_win_rate_pct.toFixed(1));
       dispatch({ type: "predicted", stepIndex, prediction, blueWinRate: blueWin, autoLanes, autoLanesBoard: lanesBoard });
     }
 

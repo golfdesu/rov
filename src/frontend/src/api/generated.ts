@@ -2263,6 +2263,11 @@ export interface components {
             blue_pick_lanes?: {
                 [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
             };
+            /**
+             * Board Win Rate Pct
+             * @description Blue's win chance for the board as it stands: 50 on an empty board, then the value of the last action
+             */
+            board_win_rate_pct: number;
             /** Missing Ally Lanes */
             missing_ally_lanes: string[];
             /**

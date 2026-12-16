@@ -1,6 +1,15 @@
 import { expect, test } from "vitest";
 import type { LaneKey } from "../types/draft";
-import { buildPredictPayload, type DraftMachineState, draftReducer, EMPTY_GLOBAL_BANS, INITIAL_DRAFT_STATE, laneBoardKey } from "./draft";
+import {
+  buildPredictPayload,
+  DEFAULT_WIN_RATE,
+  type DraftMachineState,
+  draftReducer,
+  EMPTY_GLOBAL_BANS,
+  INITIAL_DRAFT_STATE,
+  laneBoardKey,
+} from "./draft";
+import { initMachineState, normalizeSessionPayload } from "./draftSession";
 
 const lastRedPick: DraftMachineState = {
   ...INITIAL_DRAFT_STATE,
@@ -58,4 +67,34 @@ test("an opened game keeps its saved lanes until a pick or a manual lane changes
   expect(laneBoardKey({ ...payload, pickLanes: {} })).not.toBe(opened.loadedLanes!.board);
   expect(laneBoardKey({ ...payload, redPicks: [...redPicks, "Murad"] })).not.toBe(opened.loadedLanes!.board);
   expect(draftReducer(opened, { type: "hydrate", payload }).loadedLanes).toBeNull();
+});
+
+test("the win bar starts even and then follows the board one action at a time", () => {
+  const predicted = (state: DraftMachineState, blueWinRate: number) =>
+    draftReducer(state, { type: "predicted", stepIndex: state.stepIndex, prediction: state.prediction, blueWinRate });
+  const empty = predicted(INITIAL_DRAFT_STATE, 47.0);
+  expect(empty.blueWinRate).toBe(DEFAULT_WIN_RATE);
+  expect(empty.winHistory).toEqual([DEFAULT_WIN_RATE]);
+
+  const afterBan = predicted(draftReducer(empty, { type: "lock", hero: "Murad" }), 51.3);
+  expect(afterBan.blueWinRate).toBe(51.3);
+  const afterSecondBan = predicted(draftReducer(afterBan, { type: "lock", hero: "Toro" }), 49.8);
+  expect(afterSecondBan.winHistory).toEqual([DEFAULT_WIN_RATE, 51.3, 49.8]);
+
+  const undoOnce = draftReducer(afterSecondBan, { type: "undo" });
+  expect(undoOnce.blueWinRate).toBe(51.3);
+  expect(draftReducer(undoOnce, { type: "undo" }).blueWinRate).toBe(DEFAULT_WIN_RATE);
+  expect(draftReducer(afterSecondBan, { type: "reset" }).blueWinRate).toBe(DEFAULT_WIN_RATE);
+});
+
+test("a saved empty board opens at 50/50 even if it stored an older first guess", () => {
+  const { stepIndex, bluePicks, redPicks, blueBans, redBans, pickLanes, history } = INITIAL_DRAFT_STATE;
+  const payload = { stepIndex, bluePicks, redPicks, blueBans, redBans, pickLanes, history, blueWinRate: 47.0, winHistory: [47.0] };
+  const opened = draftReducer(INITIAL_DRAFT_STATE, { type: "hydrate", payload });
+  expect(opened.blueWinRate).toBe(DEFAULT_WIN_RATE);
+  expect(opened.winHistory).toEqual([DEFAULT_WIN_RATE]);
+  const restored = initMachineState(normalizeSessionPayload({ blueWinRate: 47.0, winHistory: [47.0] }));
+  expect(restored.stepIndex).toBe(0);
+  expect(restored.blueWinRate).toBe(DEFAULT_WIN_RATE);
+  expect(restored.winHistory).toEqual([DEFAULT_WIN_RATE]);
 });

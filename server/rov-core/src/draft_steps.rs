@@ -36,6 +36,18 @@ pub const DRAFT_STEPS: [DraftStep; 18] = [
 
 pub const MAX_HISTORY_LEN: usize = 17;
 
+impl DraftStep {
+    /// Which board list this step adds to, in `(blue picks, red picks, blue bans, red bans)` order.
+    pub const fn list_slot(&self) -> usize {
+        match (self.side, self.action) {
+            (0, 1) => 0,
+            (1, 1) => 1,
+            (0, _) => 2,
+            _ => 3,
+        }
+    }
+}
+
 /// Per step: the counts done before it, `(blue picks, red picks, blue bans, red bans)`.
 fn step_counts() -> [(DraftStep, [usize; 4]); 18] {
     let mut done = [[0usize; 2]; 2]; // [side][action]
@@ -81,6 +93,24 @@ pub fn find_matching_step(
     cands.into_iter().min_by_key(|r| dist(r)).map(|(st, _)| st.idx).unwrap_or(0)
 }
 
+/// The step that put the last hero on a board with these counts; `None` for an empty board.
+/// A board in tournament order gets its exact step. On other boards (bans left out, replaced slots) the
+/// step whose before-counts are nearest wins, among the lists that hold a hero; ties go to the later step.
+pub fn last_action(b_picks: usize, r_picks: usize, b_bans: usize, r_bans: usize) -> Option<DraftStep> {
+    let counts = [b_picks, r_picks, b_bans, r_bans];
+    step_counts()
+        .into_iter()
+        .filter(|(st, _)| counts[st.list_slot()] > 0)
+        .min_by_key(|(st, c)| {
+            let mut before = counts;
+            before[st.list_slot()] -= 1;
+            let pick_diff = c[0].abs_diff(before[0]) + c[1].abs_diff(before[1]);
+            let ban_diff = c[2].abs_diff(before[2]) + c[3].abs_diff(before[3]);
+            (pick_diff + ban_diff, pick_diff, std::cmp::Reverse(st.idx))
+        })
+        .map(|(st, _)| st)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -96,5 +126,25 @@ mod tests {
     fn partial_ban_pick_query_never_lands_on_a_ban_step() {
         // Blue Pick 1 with no bans entered (mirrors test_partial_ban_find_matching_step).
         assert_eq!(find_matching_step(0, 1, 1, 0, 0, 0, 0), 4);
+    }
+
+    #[test]
+    fn last_action_replays_every_tournament_step() {
+        assert_eq!(last_action(0, 0, 0, 0), None);
+        for (st, c) in step_counts() {
+            let mut after = c;
+            after[st.list_slot()] += 1;
+            assert_eq!(last_action(after[0], after[1], after[2], after[3]), Some(st));
+        }
+    }
+
+    #[test]
+    fn last_action_without_bans_follows_the_pick_order() {
+        let idx = |b, r| last_action(b, r, 0, 0).map(|st| st.idx);
+        assert_eq!(idx(1, 0), Some(4)); // Blue Pick 1
+        assert_eq!(idx(1, 1), Some(5)); // Red Pick 1
+        assert_eq!(idx(1, 2), Some(6)); // Red Pick 2
+        assert_eq!(idx(2, 2), Some(7)); // Blue Pick 2
+        assert_eq!(idx(5, 5), Some(17)); // Red Pick 5
     }
 }

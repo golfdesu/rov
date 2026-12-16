@@ -55,6 +55,8 @@ export interface DraftPredictionResponse {
   blue_pick_lanes?: Record<string, LaneKey>;
   red_pick_lanes?: Record<string, LaneKey>;
   recommendations: HeroRecommendation[];
+  /** Blue's win chance for the board as it stands: 50 on an empty board, then the value of the last action */
+  board_win_rate_pct: number;
   blue_next_picks?: HeroRecommendation[];
   red_next_picks?: HeroRecommendation[];
   blue_next_bans?: HeroRecommendation[];

@@ -7336,6 +7336,11 @@
       "type": "array",
       "title": "Recommendations"
      },
+     "board_win_rate_pct": {
+      "type": "number",
+      "title": "Board Win Rate Pct",
+      "description": "Blue's win chance for the board as it stands: 50 on an empty board, then the value of the last action"
+     },
      "blue_pick_lanes": {
       "additionalProperties": {
        "type": "string",
@@ -7414,7 +7419,8 @@
      "side",
      "phase",
      "missing_ally_lanes",
-     "recommendations"
+     "recommendations",
+     "board_win_rate_pct"
     ],
     "title": "DraftPredictionResponse"
    },

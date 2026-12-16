@@ -705,7 +705,10 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
       };
     }
     case "hydrate": {
-      const { shownLanes, ...payload } = action.payload;
+      const { shownLanes, ...saved } = action.payload;
+      // Sessions saved before the bar started even show their old step-0 guess; an empty board is 50/50.
+      const payload =
+        saved.stepIndex === 0 ? { ...saved, blueWinRate: DEFAULT_WIN_RATE, winHistory: [DEFAULT_WIN_RATE] } : saved;
       return {
         ...state,
         ...payload,
@@ -723,9 +726,11 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
       if (action.stepIndex !== state.stepIndex) return state;
       const lanes = action.autoLanes ? { autoLanes: action.autoLanes, autoLanesBoard: action.autoLanesBoard ?? "" } : {};
       if (action.blueWinRate === null) return { ...state, ...lanes, prediction: action.prediction };
+      // An empty board is always even.
+      const blueWinRate = action.stepIndex === 0 ? DEFAULT_WIN_RATE : action.blueWinRate;
       const winHistory = state.winHistory.slice(0, action.stepIndex);
-      winHistory[action.stepIndex] = action.blueWinRate;
-      return { ...state, ...lanes, prediction: action.prediction, blueWinRate: action.blueWinRate, winHistory };
+      winHistory[action.stepIndex] = blueWinRate;
+      return { ...state, ...lanes, prediction: action.prediction, blueWinRate, winHistory };
     }
   }
 }

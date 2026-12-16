@@ -167,7 +167,7 @@ export function ScoreBar({
   const blue = Math.min(Math.max(safeBlue, 0), 100);
   const red = 100 - blue;
   const blueAhead = blue >= 50;
-  // Before the first ban or pick the number is only the side's starting edge, so show it neutral.
+  // Before the first ban or pick the board is an even 50/50, so show it neutral.
   const isBaseline = currentStepIndex === 0;
   const poolLabel = poolToggle ? t(poolToggle.mode === "high" ? "Pool: เฉพาะ" : poolToggle.mode === "low" ? "Pool: เน้น" : "Pool: ปิด") : "";
   const baselineTitle = isBaseline ? t("ค่าเริ่มต้นก่อนเริ่มดราฟต์") : undefined;

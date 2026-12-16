@@ -411,6 +411,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 50.0,
   "blue_pick_lanes": {},
   "red_pick_lanes": {},
   "blue_next_picks": [],
@@ -834,6 +835,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 54.61,
   "blue_pick_lanes": {},
   "red_pick_lanes": {},
   "blue_next_picks": [
@@ -1489,6 +1491,7 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "board_win_rate_pct": 52.12,
   "blue_pick_lanes": {},
   "red_pick_lanes": {},
   "blue_next_picks": [
@@ -2157,6 +2160,7 @@
     "trigger_reason": "combo"
    }
   ],
+  "board_win_rate_pct": 52.26,
   "blue_pick_lanes": {
    "Mina": "DS_Lane"
   },
@@ -2928,6 +2932,7 @@
     "trigger_reason": "combo"
    }
   ],
+  "board_win_rate_pct": 63.23,
   "blue_pick_lanes": {
    "Mina": "DS_Lane",
    "Astrid": "Jungle",
@@ -3669,6 +3674,7 @@
     "trigger_reason": "protect"
    }
   ],
+  "board_win_rate_pct": 59.46,
   "blue_pick_lanes": {
    "Mina": "DS_Lane",
    "Astrid": "Jungle",
@@ -4430,6 +4436,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 59.86,
   "blue_pick_lanes": {
    "Mina": "DS_Lane",
    "Astrid": "Jungle",
@@ -5128,6 +5135,7 @@
     "trigger_reason": "counter"
    }
   ],
+  "board_win_rate_pct": 58.17,
   "blue_pick_lanes": {
    "Mina": "DS_Lane",
    "Astrid": "Jungle",
@@ -5785,6 +5793,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 53.85,
   "blue_pick_lanes": {
    "Mina": "DS_Lane",
    "Astrid": "Jungle",
@@ -6358,6 +6367,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 50.0,
   "blue_pick_lanes": {},
   "red_pick_lanes": {},
   "blue_next_picks": [],
@@ -6780,6 +6790,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 55.7,
   "blue_pick_lanes": {},
   "red_pick_lanes": {},
   "blue_next_picks": [
@@ -7433,6 +7444,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 56.47,
   "blue_pick_lanes": {},
   "red_pick_lanes": {},
   "blue_next_picks": [
@@ -8091,6 +8103,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 45.05,
   "blue_pick_lanes": {
    "Qi": "DS_Lane"
   },
@@ -8851,6 +8864,7 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "board_win_rate_pct": 40.39,
   "blue_pick_lanes": {
    "Qi": "DS_Lane",
    "Max": "Roam",
@@ -9593,6 +9607,7 @@
     "trigger_reason": "protect"
    }
   ],
+  "board_win_rate_pct": 38.84,
   "blue_pick_lanes": {
    "Qi": "DS_Lane",
    "Max": "Roam",
@@ -10346,6 +10361,7 @@
     "trigger_reason": "protect"
    }
   ],
+  "board_win_rate_pct": 37.87,
   "blue_pick_lanes": {
    "Qi": "DS_Lane",
    "Max": "Roam",
@@ -11045,6 +11061,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 40.56,
   "blue_pick_lanes": {
    "Qi": "DS_Lane",
    "Max": "Roam",
@@ -11704,6 +11721,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 38.08,
   "blue_pick_lanes": {
    "Qi": "DS_Lane",
    "Max": "Jungle",
@@ -12281,6 +12299,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 50.0,
   "blue_pick_lanes": {},
   "red_pick_lanes": {},
   "blue_next_picks": [],
@@ -12705,6 +12724,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 53.2,
   "blue_pick_lanes": {},
   "red_pick_lanes": {},
   "blue_next_picks": [
@@ -13364,6 +13384,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 50.73,
   "blue_pick_lanes": {},
   "red_pick_lanes": {},
   "blue_next_picks": [
@@ -14026,6 +14047,7 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "board_win_rate_pct": 51.33,
   "blue_pick_lanes": {
    "Marja": "DS_Lane"
   },
@@ -14780,6 +14802,7 @@
     "trigger_reason": "counter"
    }
   ],
+  "board_win_rate_pct": 44.26,
   "blue_pick_lanes": {
    "Marja": "DS_Lane",
    "Astrid": "Jungle",
@@ -15526,6 +15549,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 39.32,
   "blue_pick_lanes": {
    "Marja": "DS_Lane",
    "Astrid": "Jungle",
@@ -16285,6 +16309,7 @@
     "trigger_reason": "protect"
    }
   ],
+  "board_win_rate_pct": 35.83,
   "blue_pick_lanes": {
    "Marja": "DS_Lane",
    "Astrid": "Jungle",
@@ -16984,6 +17009,7 @@
     "trigger_reason": "counter"
    }
   ],
+  "board_win_rate_pct": 32.76,
   "blue_pick_lanes": {
    "Marja": "DS_Lane",
    "Astrid": "Jungle",
@@ -17642,6 +17668,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 37.16,
   "blue_pick_lanes": {
    "Marja": "DS_Lane",
    "Astrid": "Jungle",
@@ -18219,6 +18246,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 50.0,
   "blue_pick_lanes": {},
   "red_pick_lanes": {},
   "blue_next_picks": [],
@@ -18641,6 +18669,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 48.49,
   "blue_pick_lanes": {},
   "red_pick_lanes": {},
   "blue_next_picks": [
@@ -19312,6 +19341,7 @@
     "trigger_reason": "ban_unlock"
    }
   ],
+  "board_win_rate_pct": 50.61,
   "blue_pick_lanes": {},
   "red_pick_lanes": {},
   "blue_next_picks": [
@@ -19978,6 +20008,7 @@
     "trigger_reason": "combo"
    }
   ],
+  "board_win_rate_pct": 46.9,
   "blue_pick_lanes": {
    "Riktor": "DS_Lane"
   },
@@ -20751,6 +20782,7 @@
     "trigger_reason": null
    }
   ],
+  "board_win_rate_pct": 49.08,
   "blue_pick_lanes": {
    "Riktor": "DS_Lane",
    "Tachi": "Jungle",
@@ -21523,6 +21555,7 @@
     "trigger_reason": "protect"
    }
   ],
+  "board_win_rate_pct": 48.13,
   "blue_pick_lanes": {
    "Riktor": "DS_Lane",
    "Tachi": "Jungle",
@@ -22287,6 +22320,7 @@
     "trigger_reason": "protect"
    }
   ],
+  "board_win_rate_pct": 48.32,
   "blue_pick_lanes": {
    "Riktor": "DS_Lane",
    "Tachi": "Jungle",
@@ -23003,6 +23037,7 @@
     "trigger_reason": "counter"
    }
   ],
+  "board_win_rate_pct": 55.11,
   "blue_pick_lanes": {
    "Riktor": "DS_Lane",
    "Tachi": "Jungle",
@@ -23668,6 +23703,7 @@
     "trigger_reason": "counter"
    }
   ],
+  "board_win_rate_pct": 51.96,
   "blue_pick_lanes": {
    "Riktor": "DS_Lane",
    "Tachi": "Jungle",

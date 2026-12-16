@@ -318,8 +318,9 @@ export function initMachineState(session: DraftSessionPayload | null): DraftMach
     pickLanes: session.pickLanes ?? {},
     history: reconstructed.history,
     prediction: EMPTY_PREDICTION,
-    blueWinRate: session.blueWinRate ?? DEFAULT_WIN_RATE,
-    winHistory: sanitizeWinHistory(session.winHistory),
+    // An empty board is always even, also in sessions saved before that rule.
+    blueWinRate: reconstructed.stepIndex === 0 ? DEFAULT_WIN_RATE : (session.blueWinRate ?? DEFAULT_WIN_RATE),
+    winHistory: reconstructed.stepIndex === 0 ? [DEFAULT_WIN_RATE] : sanitizeWinHistory(session.winHistory),
     loadedLanes: loadedLanesOf(session, session.shownLanes),
   };
 }

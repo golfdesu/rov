@@ -250,7 +250,7 @@ ROV/
 │   │   ├── src/ranked/predict.rs    # Ranked recommendations (port of RankedScorer.predict)
 │   │   ├── src/ranked/tips.rs       # Pro 1v1 matchup tips, counter items, lane marginals
 │   │   ├── src/ranked/types.rs      # RankedPredictRequest / RankedPredictResponse
-│   │   ├── src/draft_steps.rs       # 18 tournament draft steps and find_matching_step
+│   │   ├── src/draft_steps.rs       # 18 tournament draft steps, find_matching_step and last_action (the step that placed the last hero)
 │   │   ├── src/encoding.rs          # ModelInput, sequence_events, encode_batch (training layout)
 │   │   ├── src/league.rs            # League id and 4-dim regional vector
 │   │   ├── src/model.rs             # ONNX Runtime session, numpy-order masked softmax and sigmoid
@@ -276,6 +276,7 @@ ROV/
 │   │   ├── tests/facts_parity.rs    # Skill mechanics and hero facts parity
 │   │   ├── tests/game_plan_parity.rs # Game plan (260 drafts) and saved-game lanes (80) parity
 │   │   ├── tests/game_plan_rules.rs # Early macro scoring and the macro knowledge file
+│   │   ├── tests/board_win.rs       # board_win_rate_pct: 50 on an empty board, then the value of each action as it was recommended
 │   │   ├── tests/predict_parity.rs  # Full /predict parity on 276 golden-board variants
 │   │   ├── tests/ranked_parity.rs   # Ranked Assistant parity on 240 random boards
 │   │   └── tests/ranked_rules.rs    # Ranked Assistant rules: safe picks, lane marginals, pools, insight floors, rework cut-offs

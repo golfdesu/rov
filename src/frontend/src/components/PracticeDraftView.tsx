@@ -431,7 +431,7 @@ function PracticeRound({
   const redPct = 100 - bluePct;
   const progressPct = Math.min(100, Math.round((currentStepIndex / draft.totalSteps) * 100));
 
-  // Before the first ban or pick the number is only the side's starting edge, so show it neutral.
+  // Before the first ban or pick the board is an even 50/50, so show it neutral.
   const isBaseline = !hasAnyAction;
   const renderCenterBar = (compact: boolean) => (
     <div

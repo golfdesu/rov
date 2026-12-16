@@ -18,7 +18,11 @@ fn predict_matches_python() {
     for c in &cases {
         let name = c["name"].as_str().unwrap_or("?");
         let req: DraftStateRequest = serde_json::from_value(c["request"].clone()).unwrap();
-        let got = serde_json::to_value(p.predict(&req).unwrap()).unwrap();
+        let mut got = serde_json::to_value(p.predict(&req).unwrap()).unwrap();
+        // Added after the port (covered by tests/board_win.rs); the Python fixture never had it.
+        if let Some(o) = got.as_object_mut() {
+            o.shift_remove("board_win_rate_pct");
+        }
         let mut out = Vec::new();
         diff(&c["response"], &got, name, &mut out, &mut float_steps);
         failures.extend(out);

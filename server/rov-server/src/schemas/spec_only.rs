@@ -210,6 +210,9 @@ pub static DRAFT_PREDICTION_RESPONSE: Model = Model {
         field("phase", Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
         field("missing_ally_lanes", Ty::List { item: &Ty::Str(str_c(None, None)), min: None, max: None }),
         field("recommendations", Ty::List { item: &Ty::Model(&HERO_RECOMMENDATION), min: None, max: None }),
+        field("board_win_rate_pct", Ty::Float(FloatC { finite: false, gt: None, ge: None, lt: None, le: None })).doc(
+            "Blue's win chance for the board as it stands: 50 on an empty board, then the value of the last action",
+        ),
         opt(
             "blue_pick_lanes",
             Ty::Dict {

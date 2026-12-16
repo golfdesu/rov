@@ -96,6 +96,9 @@ pub struct DraftPredictionResponse {
     pub phase: u8,
     pub missing_ally_lanes: Vec<String>,
     pub recommendations: Vec<HeroRecommendation>,
+    /// Blue's win chance for the board as it stands (0..=100): 50 on an empty board, otherwise the
+    /// model's value of the last ban or pick, read from the position just before it.
+    pub board_win_rate_pct: f64,
     pub blue_pick_lanes: IndexMap<String, String>,
     pub red_pick_lanes: IndexMap<String, String>,
     pub blue_next_picks: Vec<HeroRecommendation>,
