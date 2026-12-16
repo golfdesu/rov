@@ -2,6 +2,13 @@
 //! `rov-server` binary for each test). One test binary, so the model loads once and linking happens once.
 //! New backend tests go here, in the module of their area.
 
+mod api_accounts;
+mod api_admin;
+mod api_board;
+mod api_media;
+mod api_oauth;
+mod api_pools;
+mod api_predict;
 mod bugfix_db;
 mod bugfix_http;
 mod common;

@@ -1,19 +1,23 @@
 """Smoke tests that drive the real binaries (rov-server and rov-cli). Everything the app does in-process is tested in
-server/rov-server/tests/api/."""
+server/rov-server/tests/api/. The Google sign-in flow is here because its stand-in signs RS256 ID tokens at test time
+(tests/oauth_stand_in.py); the Rust tests have no RSA signer."""
 
 import os
 import subprocess
 import time
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
 from tests.golden_scenarios import golden_payloads
+from tests.oauth_stand_in import OAuthStandIn
 from tests.rust_backend import CLI_BIN
 
 SESSION_COOKIE_NAME = "rov_session"
 
 BUILD = {"X-Client-Build": "abc123", "User-Agent": "Mozilla/5.0 (iPhone) Mobile"}
 DAY = 86_400
+GOOGLE_CLIENT_ID = "test-client-id.apps.googleusercontent.com"
 
 
 def _game(number, series="S1", game_id=None, **changes):
@@ -99,3 +103,111 @@ def test_sample_analytics_and_candidate_order_do_not_change_between_server_start
         picks = [r["hero_name"] for r in client.post("/predict", json=board).json()["recommendations"]]
         seen.add((sample.content, by_team.content, tuple(picks)))
     assert len(seen) == 1
+
+
+@pytest.fixture
+def oauth():
+    stand_in = OAuthStandIn(GOOGLE_CLIENT_ID)
+    yield stand_in
+    stand_in.close()
+
+
+def test_privacy_policy_and_google_oauth_flow(rust_backend, oauth):
+    client, _db = rust_backend("google_off.db")
+
+    # 1. Privacy policy page is publicly accessible
+    priv = client.get("/privacy")
+    assert priv.status_code == 200
+    assert "Privacy Policy" in priv.text
+
+    # 2. Unconfigured Google login reports disabled in /auth/me and 503 on /auth/google/login
+    assert client.get("/auth/me").json()["google_login_enabled"] is False
+    assert client.get("/auth/google/login", follow_redirects=False).status_code == 503
+
+    # 3. Configure Google OAuth against the local stand-in (real RS256 ID tokens)
+    client, _db = rust_backend(
+        "google_auth.db",
+        google_client_id=GOOGLE_CLIENT_ID,
+        google_client_secret="test-client-secret-value",
+        google_redirect_uri="http://testserver/auth/google/callback",
+        **oauth.config,
+    )
+    assert client.get("/auth/me").json()["google_login_enabled"] is True
+
+    login_res = client.get("/auth/google/login", follow_redirects=False)
+    assert login_res.status_code == 302
+    loc = urlparse(login_res.headers["location"])
+    assert loc.netloc == "accounts.google.com"
+    qs = parse_qs(loc.query)
+    assert qs["client_id"] == [GOOGLE_CLIENT_ID]
+    assert qs["code_challenge_method"] == ["S256"]
+    oauth_state = qs["state"][0]
+    assert len(oauth_state) >= 16
+
+    # Tampered state must fail cleanly without creating session
+    bad_cb = client.get(
+        "/auth/google/callback?code=abc&state=wrong-state",
+        follow_redirects=False,
+    )
+    assert bad_cb.status_code == 302
+    assert "auth_error=invalid_state" in bad_cb.headers["location"]
+
+    oauth.google_claims = {
+        "sub": "google-sub-12345",
+        "email": "Coach.Alpha@gmail.com",
+        "email_verified": True,
+        "name": "Coach Alpha",
+    }
+
+    # Re-issue login to refresh state cookie after invalid_state cleared it
+    login_res2 = client.get("/auth/google/login", follow_redirects=False)
+    oauth_state2 = parse_qs(urlparse(login_res2.headers["location"]).query)["state"][0]
+
+    cb_res = client.get(
+        f"/auth/google/callback?code=auth-code-xyz&state={oauth_state2}",
+        follow_redirects=False,
+    )
+    assert cb_res.status_code == 302
+    assert cb_res.headers["location"] == "/"
+    assert oauth.token_posts[-1]["code"] == "auth-code-xyz"
+    assert len(oauth.token_posts[-1]["code_verifier"]) > 20
+
+    me = client.get("/auth/me").json()
+    assert me["authenticated"] is True
+    assert me["user"]["username"] == "coach.alpha"
+    assert me["user"]["display_name"] == "Coach Alpha"
+    assert me["user"]["email"] == "coach.alpha@gmail.com"
+    assert me["user"]["auth_provider"] == "google"
+    assert me["user"]["display_label"] == "Coach"
+
+    # Password login must never work against a Google-only account
+    assert client.post("/auth/login", json={"username": "coach.alpha", "password": "!google-oauth"}).status_code == 401
+
+    profile = {"user_id": me["user"]["id"], "display_name": "Coach"}
+    assert client.put("/auth/profile", json=profile).json()["user"] == me["user"]
+    profile["display_name"] = "Coach Mini Draft"
+    assert client.put("/auth/profile", json=profile).status_code == 200
+    client.post("/auth/logout")
+    login_again = client.get("/auth/google/login", follow_redirects=False)
+    state_again = parse_qs(urlparse(login_again.headers["location"]).query)["state"][0]
+    assert (
+        client.get(f"/auth/google/callback?code=again&state={state_again}", follow_redirects=False).status_code == 302
+    )
+    signed_in_again = client.get("/auth/me").json()["user"]
+    assert signed_in_again == {
+        **me["user"],
+        "display_name": profile["display_name"],
+        "display_name_is_custom": True,
+        "display_label": profile["display_name"],
+        "display_name_changes_remaining": 2,
+    }
+
+    # Unverified email must be rejected
+    oauth.google_claims = {"sub": "google-sub-999", "email": "unverified@gmail.com", "email_verified": False}
+    unauth_client = rust_backend.client()
+    r3 = unauth_client.get("/auth/google/login", follow_redirects=False)
+    s3 = parse_qs(urlparse(r3.headers["location"]).query)["state"][0]
+    cb_unverified = unauth_client.get(f"/auth/google/callback?code=c&state={s3}", follow_redirects=False)
+    assert cb_unverified.status_code == 302
+    assert "auth_error=email_unverified" in cb_unverified.headers["location"]
+    assert unauth_client.get("/auth/me").json()["authenticated"] is False

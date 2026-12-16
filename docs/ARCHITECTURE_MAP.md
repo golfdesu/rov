@@ -346,6 +346,13 @@ ROV/
 │   │   ├── tests/api/common.rs      # TestApp (temp DB, config overrides, shared model and runtime), Client with cookie jar, fresh_ip, golden_payloads
 │   │   ├── tests/api/predictor_golden.rs # /predict pinned on 36 replayed states (fixtures/predict_golden.json; UPDATE_SNAPSHOTS=1 rewrites), answer cache, forecasts, pick lanes
 │   │   ├── tests/api/history_log.rs # Saved-game change log, deleted-game copies, trash and restore, request log
+│   │   ├── tests/api/api_predict.rs # Shared read-only app: health, /predict scenarios, static UI and SEO files, heroes, tiers, combat routes
+│   │   ├── tests/api/api_board.rs   # /predict boards: lane filtering, step-17 matchup, open lanes, trigger reasons, lane quotas, name checks
+│   │   ├── tests/api/api_media.rs   # Guest draft session file; hero and item screenshot routes with mock media folders
+│   │   ├── tests/api/api_accounts.rs # Accounts and state isolation, removed model routes, production lockdown, display-name quota
+│   │   ├── tests/api/api_admin.rs   # Pricing survey, feedback inbox, visit telemetry and retention, owner reports, practice sync
+│   │   ├── tests/api/api_pools.rs   # Hero pools in /predict, sample scrim analytics, production body limits, predict telemetry
+│   │   ├── tests/api/api_oauth.rs   # Discord sign-in against a local Discord stand-in
 │   │   ├── tests/api/bugfix_http.rs # Regressions over HTTP: validation bounds, stale writes, ranked gating, telemetry, OAuth state
 │   │   ├── tests/api/bugfix_db.rs   # Database regressions: pass precedence, orders, promos, saved state, usage caps, visits, admin reports
 │   │   ├── tests/api/inbox_game_plan.rs # Inbox broadcasts/replies/read state, pass and invite notices, game plan, coach quota and cache
@@ -400,16 +407,15 @@ ROV/
     ├── test_load_test.py            # scripts/load_test.py: local targets only, statistics, paced latency
     ├── test_model_pipeline.py       # Training code, the PyTorch checkpoint, the draft CLI, and the served predictor over HTTP
     ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files
-    ├── test_api.py                  # rov-server endpoints over HTTP (predict, auth, OAuth, sync, admin, production lockdown) and the served frontend build
     ├── test_billing.py              # Passes, Duo/Business groups, shared history, quotas (Rust server + Stripe stand-in)
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked request checks and pool sync (Rust server) & telemetry
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
-    ├── test_server_smoke.py         # Drives the real binaries: rov-cli restore-games against a running rov-server; identical answers across two server starts
+    ├── test_server_smoke.py         # Drives the real binaries: rov-cli restore-games against a running rov-server; identical answers across two server starts; Google sign-in with signed ID tokens
     ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides; marks tests ml/server/frontend/scripts for `verify.py changed`
     ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
     ├── rust_combat.py               # RustCombat: the combat engine through `rov-cli combat` for Python scripts and the regression guard (Build, build_stats, skill_damage, duel, catalog, presets, fast_duel)
     ├── stripe_stand_in.py           # Local Stripe Checkout Sessions stand-in (create, retrieve, expire, list) for billing tests
-    ├── oauth_stand_in.py            # Local Google (real RS256 ID tokens + JWKS) and Discord sign-in stand-in
+    ├── oauth_stand_in.py            # Local Google sign-in stand-in (real RS256 ID tokens + JWKS) for the smoke test
     ├── golden_scenarios.py          # The 4 pro games x 9 steps replayed by the golden test and regression-guard
     ├── test_deploy_prod.py          # scripts/deploy_prod.py: path filter, dry run, sparse check, SSH key, backup
     ├── test_architecture_boundaries.py # rov-core has no HTTP crates; src/shared never imports src/ml; the prod image ships the Rust server and no Python
