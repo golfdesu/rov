@@ -64,6 +64,16 @@ CONFIG_ENV: dict[str, tuple[str, Any]] = {
 }
 
 
+_ip_counter = iter(range(1, 1 << 24))
+
+
+def fresh_ip() -> dict[str, str]:
+    """A header giving the request its own client address, so per-IP rate limits never trip in long tests.
+    The test client connects from loopback, a trusted proxy by default, so the server takes CF-Connecting-IP."""
+    n = next(_ip_counter)
+    return {"CF-Connecting-IP": f"10.{n >> 16 & 255}.{n >> 8 & 255}.{n & 255}"}
+
+
 def _free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))

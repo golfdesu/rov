@@ -1,106 +1,27 @@
-"""Verify ONNX Runtime draft inference parity against PyTorch."""
+"""The Rust server serves the exported ONNX model with no PyTorch at all.
+
+Torch-to-ONNX numerical parity is checked when the model is exported (`scripts/export_onnx.py` fails above a
+1e-3 logit difference), and the Rust predictor is pinned to the Python one by
+server/rov-core/tests/predict_parity.rs and to the golden snapshot by test_predictor_golden.py.
+"""
 
 from __future__ import annotations
 
-import os
-import subprocess
-import sys
+from pathlib import Path
 
 import pytest
 
-from src.backend.config import config
-from src.backend.predictor import RoVDraftPredictor
-from src.backend.schemas import DraftStateRequest
+from tests.rust_backend import fresh_ip
+
+MODELS = Path(__file__).resolve().parents[1] / "models"
 
 
-def test_onnx_backend_matches_torch_parity(monkeypatch):
-    onnx_path = config.paths.sota_model_path.with_suffix(".onnx")
-    if not onnx_path.exists():
+def test_rust_server_loads_and_serves_the_onnx_model(shared_backend):
+    if not (MODELS / "sota_draft_gnn_transformer.onnx").exists():
         pytest.skip("Exported ONNX artifact not found; run python scripts/export_onnx.py")
-
-    monkeypatch.setenv("ROV_INFERENCE_BACKEND", "torch")
-    pt_predictor = RoVDraftPredictor()
-    assert pt_predictor.inference_backend == "torch"
-
-    monkeypatch.setenv("ROV_INFERENCE_BACKEND", "onnx")
-    ort_predictor = RoVDraftPredictor()
-    assert ort_predictor.inference_backend == "onnx"
-
-    sample_requests = [
-        DraftStateRequest(
-            mode="ban",
-            phase=1,
-            side="blue",
-            ally_bans=["Aoi", "Keera"],
-            enemy_bans=["Florentino", "Hayate"],
-            ally_picks=[],
-            enemy_picks=[],
-            league="RPL",
-            top_k=5,
-        ),
-        DraftStateRequest(
-            mode="pick",
-            phase=1,
-            side="red",
-            ally_bans=["Keera", "Yena"],
-            enemy_bans=["Aoi", "Stuart"],
-            ally_picks=["Zip"],
-            enemy_picks=["Tulen"],
-            league="GLOBAL",
-            top_k=5,
-        ),
-        DraftStateRequest(
-            mode="pick",
-            phase=2,
-            side="blue",
-            ally_bans=["Aoi", "Stuart", "Billow"],
-            enemy_bans=["Keera", "Yena", "Valhein"],
-            ally_picks=["Tulen", "Riktor", "Kriknak"],
-            enemy_picks=["Zip", "Violet", "Liliana"],
-            league="RPL",
-            top_k=5,
-        ),
-    ]
-
-    for req in sample_requests:
-        pt_resp = pt_predictor.predict(req)
-        ort_resp = ort_predictor.predict(req)
-        pt_top = [rec.hero_name for rec in pt_resp.recommendations]
-        ort_top = [rec.hero_name for rec in ort_resp.recommendations]
-        assert ort_top == pt_top
-        for pt_rec, ort_rec in zip(pt_resp.recommendations, ort_resp.recommendations, strict=True):
-            assert abs(ort_rec.probability_pct - pt_rec.probability_pct) < 1e-2
-            assert abs(ort_rec.predicted_win_rate_pct - pt_rec.predicted_win_rate_pct) < 1e-2
-
-
-def test_torch_fallback_and_invalid_backend(monkeypatch):
-    monkeypatch.setenv("ROV_INFERENCE_BACKEND", "torch")
-    predictor = RoVDraftPredictor()
-    assert predictor.inference_backend == "torch"
-    assert predictor.onnx_model is None
-
-    monkeypatch.setenv("ROV_INFERENCE_BACKEND", "invalid_backend")
-    with pytest.raises(ValueError, match="ROV_INFERENCE_BACKEND"):
-        RoVDraftPredictor()
-
-
-def test_onnx_runtime_has_zero_torch_import():
-    onnx_path = config.paths.sota_model_path.with_suffix(".onnx")
-    meta_path = config.paths.sota_model_path.with_suffix(".meta.npz")
-    if not onnx_path.exists() or not meta_path.exists():
-        pytest.skip("ONNX/metadata artifacts not found; run python scripts/export_onnx.py")
-
-    script = (
-        "import sys; "
-        "from fastapi.testclient import TestClient; "
-        "import src.backend.api as api_mod; "
-        "assert api_mod.predictor.inference_backend == 'onnx'; "
-        "client = TestClient(api_mod.app); "
-        "h = client.get('/health'); assert h.status_code == 200 and h.json()['model_loaded'] is True; "
-        "r = api_mod.predictor.predict(api_mod.DraftStateRequest(mode='pick', phase=1, side='blue', top_k=3)); "
-        "assert len(r.recommendations) == 3; "
-        "assert 'torch' not in sys.modules, 'torch unexpectedly imported'"
-    )
-    env = {**os.environ, "ROV_INFERENCE_BACKEND": "onnx"}
-    proc = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, check=False)
-    assert proc.returncode == 0, f"stderr: {proc.stderr}\nstdout: {proc.stdout}"
+    client, _ = shared_backend
+    health = client.get("/health")
+    assert health.status_code == 200 and health.json()["model_loaded"] is True
+    reply = client.post("/predict", json={"mode": "pick", "phase": 1, "side": "blue", "top_k": 3}, headers=fresh_ip())
+    assert reply.status_code == 200, reply.text
+    assert len(reply.json()["recommendations"]) == 3

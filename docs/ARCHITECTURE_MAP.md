@@ -322,6 +322,7 @@ ROV/
 │   │   ├── src/predictor/intel.rs   # Ban->pick and pick->phase-2 ban statistics
 │   │   ├── src/predictor/tables.rs  # Hero CSV tables, lane constants, alias lookup
 │   │   ├── src/predictor/types.rs   # DraftStateRequest / DraftPredictionResponse
+│   │   ├── tests/lanes.rs           # Pick lane assignment and saved-game lanes (from test_predictor_golden.py)
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
 │   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)
 │   │   ├── tests/catalog_parity.rs  # Hero catalog and tier thresholds parity
@@ -451,7 +452,7 @@ ROV/
     ├── test_load_test.py            # scripts/load_test.py: local targets only, statistics, paced latency
     ├── test_model_pipeline.py       # Verifies SOTA checkpoint, masking, and predictor output
     ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files
-    ├── test_onnx_inference.py       # ONNX vs PyTorch inference parity
+    ├── test_onnx_inference.py       # The Rust server loads and serves the ONNX model (no PyTorch)
     ├── test_api.py                  # FastAPI endpoints and the served frontend build
     ├── test_billing.py              # Passes, Duo/Business groups, shared history, quotas
     ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug
@@ -463,7 +464,7 @@ ROV/
     ├── test_combat_december_patch.py # December patch skill scaling and hero effects in the duel sim
     ├── test_combat_rework_mechanics.py # Build presets, wall traversal, Yan Ult recast, Skud S2 movement
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
-    ├── test_predictor_golden.py     # Pins predict() output on 36 replayed pro-game states (fixtures/predict_golden.json)
+    ├── test_predictor_golden.py     # Pins predict() output on 36 replayed pro-game states (fixtures/predict_golden.json) (Rust server)
     ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides
     ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
     ├── golden_scenarios.py          # The 4 pro games x 9 steps replayed by the golden test and regression-guard

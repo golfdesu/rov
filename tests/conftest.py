@@ -36,3 +36,16 @@ def rust_backend(tmp_path):
         client.close()
         db.close()
         server.close()
+
+
+@pytest.fixture(scope="module")
+def shared_backend(tmp_path_factory):
+    """One development server for a whole test module (read-only tests): `client, db = shared_backend`."""
+    path = tmp_path_factory.mktemp("shared") / "app.db"
+    server = RustServer(path)
+    db = RustDb(path)
+    client = server.client()
+    yield client, db
+    client.close()
+    db.close()
+    server.close()

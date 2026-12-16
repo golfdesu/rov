@@ -6,6 +6,7 @@
 mod forecast;
 mod intel;
 mod lanes;
+pub use lanes::LaneSet;
 mod predict;
 pub mod tables;
 pub mod types;

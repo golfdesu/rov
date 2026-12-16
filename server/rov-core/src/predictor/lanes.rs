@@ -193,7 +193,7 @@ impl Predictor {
     }
 
     /// Lane shown for each pick, following the pick order (must match `matchingHeroLane` in the UI).
-    pub(crate) fn assign_pick_lanes(
+    pub fn assign_pick_lanes(
         &self,
         picks: &[String],
         explicit: &IndexMap<String, String>,

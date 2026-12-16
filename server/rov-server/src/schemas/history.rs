@@ -305,3 +305,22 @@ pub static PRACTICE_SYNC: Model = Model {
     extra: Extra::Ignore,
     after: None,
 };
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::ARCHIVED_GAME;
+    use crate::model::check;
+
+    /// Old saves have no `shownLanes` and keep it unset; new ones keep what the board showed.
+    #[test]
+    fn saved_games_keep_shown_lanes_and_old_games_stay_unset() {
+        let game = json!({"id": "1", "timestamp": "", "blueTeamName": "A", "redTeamName": "B", "bluePicks": ["Murad"]});
+        assert_eq!(check(&ARCHIVED_GAME, &game).unwrap()["shownLanes"], json!(null));
+        let mut shown = game.clone();
+        shown["shownLanes"] = json!({"Murad": "Jungle"});
+        let saved = check(&ARCHIVED_GAME, &shown).unwrap();
+        assert_eq!((&saved["shownLanes"], &saved["pickLanes"]), (&json!({"Murad": "Jungle"}), &json!({})));
+    }
+}
