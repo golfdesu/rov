@@ -137,7 +137,7 @@ pub static RECORDED_GAME: Model = Model {
     after: Some(unique_game_heroes),
 };
 
-fn unique_game_heroes(m: &mut Map<String, Value>) -> Result<(), String> {
+fn unique_game_heroes(m: &mut Map<String, Value>, _input: &Map<String, Value>) -> Result<(), String> {
     let mut seen = std::collections::HashSet::new();
     for key in ["blueBans", "redBans", "bluePicks", "redPicks"] {
         for raw in strs(&m[key]) {

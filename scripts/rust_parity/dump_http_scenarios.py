@@ -54,8 +54,11 @@ from datetime import datetime
 import httpx
 from dump_db_scenarios import T0, FakeTime, FixedTokens
 from fastapi.testclient import TestClient
+from stripe import _webhook as stripe_webhook
+from stripe_stand_in import StripeStandIn
 
 from src.backend import api
+from src.backend import billing as billing_core
 from src.backend import config as config_module
 from src.backend import db as dbmod
 from src.backend import game_plan as game_plan_module
@@ -121,6 +124,9 @@ def run(scenario: dict) -> dict:
             return datetime.fromtimestamp(clock.t, tz)
 
     admin.datetime = ServerDatetime
+    billing.time = billing_core.time = stripe_webhook.time = clock
+    stand_in = StripeStandIn()
+    api.make_stripe_client = stand_in.client
     inboxmod.datetime = ServerDatetime
     secrets.token_bytes, secrets.token_hex, secrets.token_urlsafe = (
         tokens.token_bytes,
@@ -153,10 +159,17 @@ def run(scenario: dict) -> dict:
         api._user_db = None
         client = TestClient(api.app, raise_server_exceptions=False)
         jar: dict[str, str] = {}
+        steps: list[dict] = []
         for step in scenario["steps"]:
             if "clock" in step:
                 clock.t = step["clock"]
+                steps.append(step)
                 continue
+            if stand_in.python_step(step):
+                steps.append(step)
+                continue
+            step = stand_in.resolve(step, int(clock.t))
+            steps.append(step)
             headers = {**CLIENT_HEADERS, **step["headers"]}
             if jar and "cookie" not in headers:
                 headers["cookie"] = "; ".join(f"{k}={v}" for k, v in jar.items())
@@ -200,7 +213,8 @@ def run(scenario: dict) -> dict:
         "env": scenario.get("env", "development"),
         "config": scenario.get("config", {}),
         **({"gemini": scenario["gemini"]} if "gemini" in scenario else {}),
-        "steps": scenario["steps"],
+        **({"stripe": stand_in.exchanges} if stand_in.exchanges else {}),
+        "steps": steps,
         "results": results,
     }
 
@@ -715,6 +729,129 @@ def _admin_steps() -> list[dict]:
 
 
 SCENARIOS.append({"name": "admin_routes", "steps": _admin_steps()})
+
+_ORIGIN = {"origin": "http://localhost:3000"}
+_BUYER = "buyer_1"
+
+
+def _checkout(tier: str, days: int, headers=None, **extra) -> dict:
+    body = {"tier": tier, "days": days, "expected_username": _BUYER, **extra}
+    return req("POST", "/billing/checkout", json_body=body, headers=_ORIGIN if headers is None else headers)
+
+
+def _cancel(order: str) -> dict:
+    return req("POST", f"/billing/orders/{order}/cancel", json_body={"expected_username": _BUYER}, headers=_ORIGIN)
+
+
+def _billing_steps() -> list[dict]:
+    fault_500 = {"status": 500, "body": {"error": {"type": "api_error", "message": "boom"}}}
+    idem = {"type": "idempotency_error", "message": "Keys can only be reused with the same parameters"}
+    paid = {"status": "complete", "payment_status": "paid", "payment_intent": "pi_parity1"}
+    return [
+        req("GET", "/billing"),
+        req("POST", "/auth/register", json_body={"username": _BUYER, "password": "secret1"}),
+        req("GET", "/billing"),
+        req("GET", "/billing", headers={"x-expected-user": "someone_else"}),
+        _checkout("duo", 7),
+        req("POST", "/billing/checkout", body="{bad", headers={**_ORIGIN, "content-type": "application/json"}),
+        _checkout("pro", 30, headers={}),
+        _checkout("pro", 30, headers={"origin": "http://evil.example"}),
+        _checkout("pro", 30, expected_username="someone"),
+        _checkout("pro", 30),
+        _checkout("pro", 30),
+        _checkout("pro", 90),
+        req("GET", "/billing"),
+        _cancel("nope"),
+        _cancel("{order0}"),
+        _cancel("{order0}"),
+        {"stripe_fault": [{"status": 400, "body": {"error": idem}}]},
+        _checkout("pro", 7),
+        {"stripe_fault": [fault_500, fault_500]},
+        _checkout("pro", 7),
+        {"stripe_fault": [fault_500]},
+        _checkout("pro", 7),
+        _cancel("{order1}"),
+        _checkout("pro", 90),
+        {"stripe_set": "cs_test_example2", "changes": {"status": "complete", "payment_status": "unpaid"}},
+        _cancel("{order2}"),
+        {"webhook": {"session": "cs_test_example2", "header": None}},
+        {"webhook": {"session": "cs_test_example2", "secret": "whsec_other"}},
+        {"webhook": {"session": "cs_test_example2", "t_offset": -400}},
+        {"webhook": {"raw": "{not json"}},
+        {"webhook": {"session": "cs_test_example2", "changes": {"currency": "usd"}}},
+        {"stripe_set": "cs_test_example2", "changes": paid},
+        {"webhook": {"session": "cs_test_example2", "changes": {"payment_intent": "x"}}},
+        {"webhook": {"session": "cs_test_example2"}},
+        {"webhook": {"session": "cs_test_example2"}},
+        {"webhook": {"type": "customer.created", "object": {}}},
+        {"webhook": {"type": "checkout.session.expired", "object": {"metadata": {}}}},
+        req("GET", "/billing"),
+        req("POST", "/billing/promo/claim", json_body={"expected_username": _BUYER}),
+        req("POST", "/billing/promo/claim", json_body={}),
+        req("POST", "/practice/start"),
+        req("POST", "/practice/start"),
+    ]
+
+
+def _team_steps() -> list[dict]:
+    o = _ORIGIN
+
+    def w(method: str, path: str, body=None) -> dict:
+        return req(method, path, json_body=body, headers=o)
+
+    return [
+        req("POST", "/auth/register", json_body={"username": _BUYER, "password": "secret1"}),
+        req("GET", "/billing/team"),
+        w("POST", "/billing/team/invite", {"username": "bad name"}),
+        req("POST", "/billing/team/invite", json_body={"username": "friend_1"}),
+        w("POST", "/billing/team/invite", {"username": "friend_1"}),
+        req("GET", "/billing/team/history"),
+        w("POST", "/billing/team/history", {"owner_id": 1, "tier": "duo", "source_id": "g1"}),
+        w("POST", "/billing/team/history", {"owner_id": 0, "tier": "solo", "source_id": "", "game": {"id": "x"}}),
+        w("POST", "/billing/team/history/batch", {"owner_id": 1, "tier": "duo", "source_ids": ["a", "a", ""]}),
+        w("POST", "/billing/team/history/batch", {"owner_id": 1, "tier": "duo", "source_ids": ["a", "a"]}),
+        w("PUT", "/billing/team/history/tournament", {"tournament": None, "game_ids": []}),
+        w("PUT", "/billing/team/history/tournament", {"tournament": None, "game_ids": [1]}),
+        w("PUT", "/billing/team/history/abc/tournament", {"tournament": 5}),
+        w("DELETE", "/billing/team/history/0"),
+        w("DELETE", "/billing/team/history/5"),
+        w("DELETE", "/billing/team/history/tournament"),
+        w("POST", "/billing/team/history/5"),
+        w("PUT", "/billing/team/history/5/name", {"target": "series", "name": None}),
+        w("PUT", "/billing/team/history/5/name", {"target": "game", "name": None}),
+        w("PUT", "/billing/team/history/5/series", {}),
+        w("PUT", "/billing/team/history/5/series", {"seriesTitle": None}),
+        w("PUT", "/billing/team/history/5/series", {"gameName": None}),
+        w("POST", "/billing/team/accept/2"),
+        w("POST", "/billing/team/kick/2"),
+        w("POST", "/billing/team/leave/x"),
+        req("GET", "/billing/hero-pools"),
+        w("PUT", "/billing/hero-pools", {"team_name": "Main", "lanes": {"Mid": ["Krixi", "krixi"]}}),
+        w("PUT", "/billing/hero-pools", {"team_name": "", "lanes": {"Top": ["x"]}}),
+        w("PUT", "/billing/hero-pools", {"scope": "team", "team_name": "T"}),
+        req("GET", "/billing/hero-pools"),
+        w("DELETE", "/billing/hero-pools/1"),
+        w("DELETE", "/billing/hero-pools/1"),
+        w("DELETE", "/billing/hero-pools/x"),
+        req("POST", "/auth/logout"),
+        req("POST", "/practice/start"),
+    ]
+
+
+def _billing_off_steps() -> list[dict]:
+    return [
+        req("POST", "/auth/register", json_body={"username": _BUYER, "password": "secret1"}),
+        req("POST", "/practice/start"),
+        req("GET", "/billing"),
+        req("POST", "/billing/webhook", body="{}"),
+        req("GET", "/billing/team"),
+        req("POST", "/billing/checkout", body="{bad", headers={"content-type": "application/json"}),
+    ]
+
+
+SCENARIOS.append({"name": "billing_checkout", "config": BILLING_ON, "steps": _billing_steps()})
+SCENARIOS.append({"name": "billing_team", "config": BILLING_ON, "steps": _team_steps()})
+SCENARIOS.append({"name": "billing_off", "steps": _billing_off_steps()})
 
 
 def coach_keys() -> list[dict]:

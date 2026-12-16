@@ -151,7 +151,7 @@ fn scope_query(q: Option<&str>) -> ApiResult<String> {
     let scope = match f.map.get("scope").cloned() {
         None => Some("personal".to_string()),
         Some(v) => {
-            let mut e = model::Errors(Vec::new());
+            let mut e = model::Errors(Vec::new(), true);
             let lit = model::Ty::StrLit(&["personal", "team"]);
             let out = model::validate(&lit, &v, &vec!["query".into(), "scope".into()], &mut e);
             f.errors.extend(e.0);

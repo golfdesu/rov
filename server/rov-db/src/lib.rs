@@ -27,7 +27,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 pub use admin_reports::UsageDelta;
-pub use billing::{AuthUserContext, BillingSnapshot, PassStatus};
+pub use billing::{AuthUserContext, BillingSnapshot, PassStatus, practice_weekly_window};
 pub use clock::{Clock, FixedTokens, SystemClock, SystemTokens, TestClock, TokenSource};
 pub use conn::GameNormalizer;
 pub use conn::UserDatabase;
@@ -95,6 +95,8 @@ pub enum DbError {
     Value(String),
     /// Python `RuntimeError(msg)`.
     Runtime(String),
+    /// pydantic `ValidationError` from the installed game normalizer (the error list as JSON).
+    Validation(String),
     /// Python `PermissionError(msg)`: a 403.
     Permission(String),
     /// Python `LookupError(msg)`: a 404.
@@ -111,10 +113,21 @@ pub enum DbError {
     Sqlite(rusqlite::Error),
 }
 
+impl DbError {
+    /// `sqlite3.IntegrityError`: a constraint rejected the write.
+    pub fn is_integrity(&self) -> bool {
+        matches!(self, DbError::Sqlite(e) if is_integrity(e))
+    }
+}
+
 impl std::fmt::Display for DbError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            DbError::Value(m) | DbError::Runtime(m) | DbError::Permission(m) | DbError::Lookup(m) => f.write_str(m),
+            DbError::Value(m)
+            | DbError::Runtime(m)
+            | DbError::Validation(m)
+            | DbError::Permission(m)
+            | DbError::Lookup(m) => f.write_str(m),
             DbError::DraftStateConflict(_) => f.write_str("stale_draft_session"),
             DbError::RankedPoolConflict(_) => f.write_str("stale_ranked_pool"),
             DbError::DisplayNameCooldown { .. } => f.write_str("Display name is on cooldown"),

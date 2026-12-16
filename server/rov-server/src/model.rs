@@ -28,6 +28,8 @@ pub enum Ty {
         max: Option<usize>,
     },
     Model(&'static Model),
+    /// Another static type, so a field can reuse it.
+    Ref(&'static Ty),
     /// `tuple[A, B, ...]`: a list of exactly these items (dumped as a list).
     Tuple(&'static [&'static Ty]),
     /// An `AfterValidator` / `field_validator(mode="after")`: runs only when the inner type passed.
@@ -78,8 +80,9 @@ pub struct Field {
     pub default: Option<fn() -> Value>,
 }
 
-/// A `model_validator(mode="after")`: Err holds the message.
-pub type ModelCheck = fn(&mut Map<String, Value>) -> Result<(), String>;
+/// A `model_validator(mode="after")` on the validated fields; the second map is the raw input (for
+/// `model_fields_set`). Err holds the message.
+pub type ModelCheck = fn(&mut Map<String, Value>, &Map<String, Value>) -> Result<(), String>;
 
 pub struct Model {
     pub name: &'static str,
@@ -121,7 +124,9 @@ pub fn empty_str() -> Value {
 
 pub type Loc = Vec<Value>;
 
-pub struct Errors(pub Vec<Value>);
+/// Collected errors. The flag is FastAPI's `from_attributes=True` validation (request parameters, bodies and
+/// responses): a non-object given for a model is then `model_attributes_type` at any depth.
+pub struct Errors(pub Vec<Value>, pub bool);
 
 impl Errors {
     pub fn push(&mut self, kind: &str, loc: &Loc, msg: impl Into<String>, input: &Value, ctx: Option<Value>) {
@@ -419,6 +424,7 @@ pub fn validate(ty: &Ty, v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value> 
             Some(Value::Object(out))
         }
         Ty::Model(m) => validate_model(m, v, loc, e, false),
+        Ty::Ref(inner) => validate(inner, v, loc, e),
         Ty::Tuple(items) => {
             let Some(arr) = v.as_array() else {
                 e.push("tuple_type", loc, "Input should be a valid tuple", v, None);
@@ -458,7 +464,7 @@ pub fn validate(ty: &Ty, v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value> 
 /// Validate an object against `m`. `top` reports a non-object as FastAPI does for a body parameter.
 pub fn validate_model(m: &Model, v: &Value, loc: &Loc, e: &mut Errors, top: bool) -> Option<Value> {
     let Some(obj) = v.as_object() else {
-        if top {
+        if top || e.1 {
             e.push(
                 "model_attributes_type",
                 loc,
@@ -503,7 +509,7 @@ pub fn validate_model(m: &Model, v: &Value, loc: &Loc, e: &mut Errors, top: bool
         return None;
     }
     if let Some(after) = m.after
-        && let Err(msg) = after(&mut out)
+        && let Err(msg) = after(&mut out, obj)
     {
         e.value_error(loc, &msg, v);
         return None;
@@ -514,7 +520,7 @@ pub fn validate_model(m: &Model, v: &Value, loc: &Loc, e: &mut Errors, top: bool
 /// A request body model: the validated `model_dump()`, or the FastAPI 422.
 pub fn body(m: &Model, body: Option<Value>) -> Result<Value, crate::error::ApiError> {
     let loc: Loc = vec!["body".into()];
-    let mut e = Errors(Vec::new());
+    let mut e = Errors(Vec::new(), true);
     let Some(v) = body else {
         e.push("missing", &loc, "Field required", &Value::Null, None);
         return Err(crate::validate::unprocessable(e.0));
@@ -527,13 +533,13 @@ pub fn body(m: &Model, body: Option<Value>) -> Result<Value, crate::error::ApiEr
 
 /// `Model.model_validate(v).model_dump()` without a location prefix; None when invalid.
 pub fn dump(m: &Model, v: &Value) -> Option<Value> {
-    let mut e = Errors(Vec::new());
+    let mut e = Errors(Vec::new(), true);
     validate_model(m, v, &Vec::new(), &mut e, false).filter(|_| e.0.is_empty())
 }
 
 /// Like `dump`, but returns pydantic's error list (no location prefix) on failure.
 pub fn check(m: &Model, v: &Value) -> Result<Value, Vec<Value>> {
-    let mut e = Errors(Vec::new());
+    let mut e = Errors(Vec::new(), false);
     match validate_model(m, v, &Vec::new(), &mut e, false) {
         Some(out) if e.0.is_empty() => Ok(out),
         _ => Err(e.0),
@@ -551,13 +557,41 @@ pub fn params(
     pairs: &Map<String, Value>,
     source: &str,
 ) -> Result<Map<String, Value>, crate::error::ApiError> {
-    let mut e = Errors(Vec::new());
+    let mut e = Errors(Vec::new(), true);
+    let out = collect_params(m, pairs, source, &mut e);
+    if e.0.is_empty() { Ok(out) } else { Err(crate::validate::unprocessable(e.0)) }
+}
+
+/// Path parameters, then the body, as FastAPI validates an endpoint: one 422 lists the errors of both.
+pub fn path_and_body(
+    path_m: &Model,
+    pairs: &Map<String, Value>,
+    body_m: &Model,
+    body: Option<Value>,
+) -> Result<(Map<String, Value>, Value), crate::error::ApiError> {
+    let mut e = Errors(Vec::new(), true);
+    let path = collect_params(path_m, pairs, "path", &mut e);
+    let loc: Loc = vec!["body".into()];
+    let out = match body {
+        None => {
+            e.push("missing", &loc, "Field required", &Value::Null, None);
+            None
+        }
+        Some(v) => validate_model(body_m, &v, &loc, &mut e, true),
+    };
+    match out {
+        Some(b) if e.0.is_empty() => Ok((path, b)),
+        _ => Err(crate::validate::unprocessable(e.0)),
+    }
+}
+
+fn collect_params(m: &Model, pairs: &Map<String, Value>, source: &str, e: &mut Errors) -> Map<String, Value> {
     let mut out = Map::new();
     for f in m.fields {
         let loc: Loc = vec![source.into(), f.name.into()];
         match (pairs.get(f.name), f.default) {
             (Some(v), _) => {
-                if let Some(x) = validate(&f.ty, v, &loc, &mut e) {
+                if let Some(x) = validate(&f.ty, v, &loc, e) {
                     out.insert(f.name.to_string(), x);
                 }
             }
@@ -567,5 +601,5 @@ pub fn params(
             (None, None) => e.push("missing", &loc, "Field required", &Value::Null, None),
         }
     }
-    if e.0.is_empty() { Ok(out) } else { Err(crate::validate::unprocessable(e.0)) }
+    out
 }

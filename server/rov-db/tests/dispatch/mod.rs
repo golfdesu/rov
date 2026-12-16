@@ -23,6 +23,7 @@ pub fn user_json(u: &AuthUser) -> Value {
 pub fn error_json(e: &DbError) -> Value {
     match e {
         DbError::Value(m) => json!({"error": "ValueError", "msg": m}),
+        DbError::Validation(m) => json!({"error": "ValidationError", "msg": m}),
         DbError::Runtime(m) => json!({"error": "RuntimeError", "msg": m}),
         DbError::Permission(m) => json!({"error": "PermissionError", "msg": m}),
         DbError::Lookup(m) => json!({"error": "LookupError", "msg": m}),

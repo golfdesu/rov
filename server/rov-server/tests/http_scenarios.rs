@@ -76,6 +76,44 @@ async fn gemini_stand_in(replies: Vec<Value>) -> String {
     format!("http://{addr}")
 }
 
+type Recorded = Arc<std::sync::Mutex<Vec<Value>>>;
+
+/// A local Stripe stand-in answering each call with the next recorded reply; it records the requests (method,
+/// path, form body and billing's own idempotency key) so the test can compare them with Python's.
+async fn stripe_stand_in(exchanges: Vec<Value>) -> (String, Recorded) {
+    use axum::response::IntoResponse;
+    let queue = Arc::new(std::sync::Mutex::new(std::collections::VecDeque::from(exchanges)));
+    let seen: Recorded = Arc::default();
+    let log = seen.clone();
+    let app = axum::Router::new().fallback(
+        move |method: axum::http::Method, uri: axum::http::Uri, headers: axum::http::HeaderMap, body: String| {
+            let queue = queue.clone();
+            let log = log.clone();
+            async move {
+                let key = headers
+                    .get("idempotency-key")
+                    .and_then(|v| v.to_str().ok())
+                    .filter(|k| k.starts_with("minidraft-"))
+                    .map(String::from);
+                let post = method == axum::http::Method::POST;
+                log.lock().unwrap().push(serde_json::json!({
+                    "method": method.as_str(),
+                    "path": uri.path_and_query().map_or("", |p| p.as_str()),
+                    "body": if post { Some(body) } else { None },
+                    "idempotency_key": key,
+                }));
+                let reply = queue.lock().unwrap().pop_front().expect("unexpected Stripe call");
+                let status = axum::http::StatusCode::from_u16(reply["status"].as_u64().unwrap() as u16).unwrap();
+                (status, [("content-type", "application/json")], reply["response"].to_string()).into_response()
+            }
+        },
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (format!("http://{addr}"), seen)
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn coach_cache_keys_match_python() {
     let fixture: Value = serde_json::from_str(
@@ -136,6 +174,12 @@ async fn http_scenarios_match_python() {
         if let Some(replies) = sc.get("gemini").and_then(Value::as_array) {
             cfg.gemini_base_url = gemini_stand_in(replies.clone()).await;
         }
+        let mut stripe_seen = None;
+        if let Some(exchanges) = sc.get("stripe").and_then(Value::as_array) {
+            let (base, seen) = stripe_stand_in(exchanges.clone()).await;
+            cfg.stripe_api_base = base;
+            stripe_seen = Some(seen);
+        }
         let st = Arc::new(AppState::with_predictor(cfg, db, predictor.clone()).unwrap());
         let app = rov_server::build_app(st.clone());
         let mut jar: Option<String> = None;
@@ -143,6 +187,10 @@ async fn http_scenarios_match_python() {
         for (i, step) in sc["steps"].as_array().unwrap().iter().enumerate() {
             if let Some(t) = step.get("clock") {
                 clock.set(t.as_f64().unwrap());
+                continue;
+            }
+            // Python-only Stripe stand-in steps: their effect is in the recorded replies.
+            if step.get("stripe_fault").is_some() || step.get("stripe_set").is_some() {
                 continue;
             }
             let want = results.next().unwrap();
@@ -225,6 +273,28 @@ async fn http_scenarios_match_python() {
             if !bad.is_empty() {
                 mismatches += 1;
                 println!("MISMATCH {label}\n  {}", bad.join("\n  "));
+            }
+        }
+        if let Some(seen) = stripe_seen {
+            let seen = seen.lock().unwrap().clone();
+            let want: Vec<Value> = sc["stripe"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| {
+                    let keys = ["method", "path", "body", "idempotency_key"];
+                    Value::Object(keys.iter().map(|k| (k.to_string(), x[*k].clone())).collect())
+                })
+                .collect();
+            for (j, w) in want.iter().enumerate() {
+                if seen.get(j) != Some(w) {
+                    mismatches += 1;
+                    println!("MISMATCH {name} stripe call {j}\n   got: {:?}\n  want: {w}", seen.get(j));
+                }
+            }
+            if seen.len() != want.len() {
+                mismatches += 1;
+                println!("MISMATCH {name} stripe calls {} != {}", seen.len(), want.len());
             }
         }
         let _ = std::fs::remove_dir_all(&dir);

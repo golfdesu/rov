@@ -189,7 +189,12 @@ pub async fn logout(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<Resp
 
 /// Reject stale or cross-tab requests when the client expects a specific signed-in username.
 pub fn verify_expected_user(user: Option<&AuthUser>, ctx: &Ctx) -> ApiResult<()> {
-    let expected = ctx.header("x-expected-user").unwrap_or("").trim().to_lowercase();
+    verify_expected(user, ctx.header("x-expected-user"))
+}
+
+/// `_verify_expected_user(user, expected)` for an expected username from the body or a header.
+pub fn verify_expected(user: Option<&AuthUser>, expected: Option<&str>) -> ApiResult<()> {
+    let expected = expected.unwrap_or("").trim().to_lowercase();
     if expected.is_empty() {
         return Ok(());
     }

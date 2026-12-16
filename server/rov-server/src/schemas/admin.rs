@@ -141,7 +141,7 @@ fn update() -> Value {
     json!("update")
 }
 
-fn single_recipient(m: &mut Map<String, Value>) -> Result<(), String> {
+fn single_recipient(m: &mut Map<String, Value>, _input: &Map<String, Value>) -> Result<(), String> {
     let (by_id, by_name) = (!m["target_user_id"].is_null(), !m["target_username"].is_null());
     if by_id && by_name {
         return Err("Specify a single recipient".into());

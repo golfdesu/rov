@@ -23,7 +23,7 @@ pub struct PassStatus {
 }
 
 /// Bangkok week containing `now`: (start date, next Monday midnight as a Unix timestamp).
-pub(crate) fn practice_weekly_window(now: i64) -> (String, i64) {
+pub fn practice_weekly_window(now: i64) -> (String, i64) {
     let tz = thailand_tz();
     let local = tz.timestamp_opt(now, 0).unwrap();
     let midnight = local.date_naive().and_hms_opt(0, 0, 0).unwrap();

@@ -68,7 +68,7 @@ fn three_half() -> Value {
     json!(3.5)
 }
 
-fn normalize_bounds(m: &mut Map<String, Value>) -> Result<(), String> {
+fn normalize_bounds(m: &mut Map<String, Value>, _input: &Map<String, Value>) -> Result<(), String> {
     for (lo, hi) in [("x_min", "x_max"), ("y_min", "y_max")] {
         if m[lo].as_f64() > m[hi].as_f64() {
             let (a, b) = (m[lo].clone(), m[hi].clone());

@@ -58,6 +58,7 @@ prints differing paths. `math.erfc` is the C library `erfc` on both sides.
 | `config.py` (`Config`), `api_security.py`, `request_log.py`, `db.RateLimiter` | `config.rs`, `security.rs`, `request_log.rs`, `ratelimit.rs` | `http_scenarios.rs` |
 | `api.py` (state, static mounts, SPA routes), first routes of `routes/auth.py` | `state.rs`, `static_files.rs`, `routes/basic.rs` | `http_scenarios.rs` |
 | `routes/auth.py` (account and inbox routes), request validation (pydantic, FastAPI 422) | `routes/auth.rs`, `validate.rs`, `auth.rs` | `http_scenarios.rs` (`auth_accounts`) |
+| `routes/billing.py`, `billing.py` (Stripe Checkout and webhook) | `routes/billing.rs`, `routes/billing_team.rs`, `schemas/billing.rs`, `stripe.rs` | `http_scenarios.rs` (`billing_checkout`, `billing_team`, `billing_off`; Stripe requests compared) |
 | `routes/admin.py`, `schemas_admin.py`, Cloudflare stats of `api.py` | `routes/admin.rs`, `schemas/admin.rs` | `http_scenarios.rs` (`admin_routes`) |
 | Coach brief (`routes/predict.py`, `coach_brief_facts` and `generate_coach_brief` of `game_plan.py`) | `routes/coach.rs`, `pyjson::dumps_ascii` | `http_scenarios.rs` (`coach_brief` with a Gemini stand-in, `coach_disabled`, `coach_cache_keys_match_python`) |
 | `routes/predict.py` (all but the coach brief), request models of `schemas.py` and `schemas_game_plan.py` | `routes/predict.rs`, `schemas/predict.rs` | `http_scenarios.rs` (`predict_routes`, `predict_production`) |
@@ -85,4 +86,4 @@ test loads the predictor once (`AppState::load_predictor`) and shares it.
 ## Remaining
 
 `combat_presets.py` (offline scripts only; with `rov-cli`), the remaining `rov-server` routes (OAuth,
-billing, SEO), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).
+SEO), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).

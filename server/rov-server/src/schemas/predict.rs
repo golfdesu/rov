@@ -40,7 +40,7 @@ fn distinct(m: &Map<String, Value>, field: &str) -> Result<BTreeSet<String>, Str
     Ok(seen)
 }
 
-fn draft_checks(m: &mut Map<String, Value>) -> Result<(), String> {
+fn draft_checks(m: &mut Map<String, Value>, _input: &Map<String, Value>) -> Result<(), String> {
     let ap = distinct(m, "ally_picks")?;
     let ep = distinct(m, "enemy_picks")?;
     let ab = distinct(m, "ally_bans")?;
@@ -119,7 +119,7 @@ pub static DRAFT_STATE_REQ: Model = Model {
     after: Some(draft_checks),
 };
 
-fn ranked_checks(m: &mut Map<String, Value>) -> Result<(), String> {
+fn ranked_checks(m: &mut Map<String, Value>, _input: &Map<String, Value>) -> Result<(), String> {
     for f in ["enemy_picks", "ally_picks", "excluded_heroes", "pool_heroes"] {
         let k = keys(&m[f]);
         let set: BTreeSet<&String> = k.iter().collect();

@@ -81,6 +81,11 @@ impl UserDatabase {
         self.clock.time() as i64
     }
 
+    /// `time.time()` with its fraction.
+    pub fn now_f64(&self) -> f64 {
+        self.clock.time()
+    }
+
     /// `int(time.time() * 1000)`.
     #[allow(dead_code)] // used by mixins not yet ported
     pub fn now_ms(&self) -> i64 {
@@ -154,7 +159,7 @@ impl UserDatabase {
 
     pub(crate) fn normalize_game(&self, game: &serde_json::Value) -> crate::DbResult<serde_json::Value> {
         match &self.game_normalizer {
-            Some(f) => f(game).map_err(crate::DbError::Value),
+            Some(f) => f(game).map_err(crate::DbError::Validation),
             None => Ok(game.clone()),
         }
     }

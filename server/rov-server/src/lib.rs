@@ -13,6 +13,7 @@ pub mod schemas;
 pub mod security;
 pub mod state;
 pub mod static_files;
+pub mod stripe;
 pub mod validate;
 
 use std::sync::Arc;
@@ -20,9 +21,9 @@ use std::sync::Arc;
 use axum::Router;
 use axum::http::{HeaderName, HeaderValue, Method};
 use axum::middleware::from_fn_with_state;
-use axum::routing::{get, post, put};
+use axum::routing::{delete, get, post, put};
 
-use crate::routes::{admin, coach, combat, predict, sync};
+use crate::routes::{admin, billing, billing_team as team, coach, combat, predict, sync};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::routes::{auth as account, basic};
@@ -48,6 +49,32 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/draft/steps", get(basic::draft_steps))
         .route("/privacy", get(basic::privacy))
         .route("/robots.txt", get(basic::robots))
+        .route("/billing", get(billing::billing_summary))
+        .route("/billing/promo/claim", post(billing::claim_promo))
+        .route("/billing/checkout", post(billing::start_checkout))
+        .route("/billing/orders/{order_id}/cancel", post(billing::cancel_checkout))
+        .route("/billing/webhook", post(billing::billing_webhook))
+        .route("/billing/team", get(team::team_overview))
+        .route("/billing/team/invite", post(team::team_invite))
+        .route("/billing/team/history", post(team::save_team_history).get(team::team_history))
+        .route("/billing/team/history/batch", post(team::save_team_history_batch))
+        .route(
+            "/billing/team/history/tournament",
+            put(team::assign_team_history_tournament)
+                .delete(team::delete_team_history_static)
+                .post(team::update_team_history_static),
+        )
+        .route(
+            "/billing/team/history/{game_id}",
+            delete(team::delete_team_history).post(team::update_team_history_path),
+        )
+        .route("/billing/team/history/{game_id}/tournament", put(team::assign_team_series_tournament))
+        .route("/billing/team/history/{game_id}/name", put(team::rename_team_history_item))
+        .route("/billing/team/history/{game_id}/series", put(team::edit_team_history_series))
+        .route("/billing/team/{action}/{account_id}", post(team::update_team))
+        .route("/billing/hero-pools", get(team::list_hero_pools).put(team::upsert_hero_pool))
+        .route("/billing/hero-pools/{pool_id}", delete(team::delete_hero_pool))
+        .route("/practice/start", post(billing::consume_practice_quota))
         .route("/auth/me", get(account::me))
         .route("/auth/profile", put(account::update_profile))
         .route("/auth/register", post(account::register))
