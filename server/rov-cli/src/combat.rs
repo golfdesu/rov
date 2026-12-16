@@ -7,7 +7,16 @@
 use std::io::{BufRead, Write};
 
 use anyhow::{Context, Result, anyhow, bail};
-use rov_core::combat::data::{CDR_CAP, auto_skill_levels, mitigation_multiplier, normalize_ratio};
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+
+use rov_core::combat::data::{CDR_CAP, auto_skill_levels, compute_kite_params, mitigation_multiplier, normalize_ratio};
+use rov_core::combat::duel::{kite_meta, sim_skills_for};
+use rov_core::combat::presets::{
+    PresetsByHero, STAGE_GOLD_BUDGETS, load_hero_meta_builds, preset_to_build, select_hero_preset,
+};
+use rov_core::combat::sim::{SimInput, simulate_duel};
+use rov_core::combat::skill_damage::combo_has;
 use rov_core::combat::{Build, CombatEngine};
 use serde_json::{Map, Value, json};
 
@@ -40,7 +49,11 @@ fn table(engine: &CombatEngine, name: &str) -> Result<Value> {
 
 fn run(engine: &CombatEngine, method: &str, args: &Map<String, Value>) -> Result<Value> {
     Ok(match method {
-        "constants" => json!({"CDR_CAP": CDR_CAP}),
+        "constants" => {
+            let budgets: Map<String, Value> =
+                STAGE_GOLD_BUDGETS.iter().map(|(k, v)| (k.to_string(), json!(v))).collect();
+            json!({"CDR_CAP": CDR_CAP, "STAGE_GOLD_BUDGETS": budgets})
+        }
         "auto_skill_levels" => json!(auto_skill_levels(args.get("level").and_then(Value::as_i64).unwrap_or(1))),
         "mitigation_multiplier" => {
             json!(mitigation_multiplier(
@@ -83,12 +96,71 @@ fn run(engine: &CombatEngine, method: &str, args: &Map<String, Value>) -> Result
             let summary = args.get("include_summary").and_then(Value::as_bool).unwrap_or(true);
             engine.duel(&mut a, &mut b, summary, args.get("scenario").filter(|v| !v.is_null()))?
         }
+        "fast_duel" => fast_duel(engine, build_arg(args, "a")?, build_arg(args, "b")?)?,
+        "select_hero_preset" => {
+            static PRESETS: OnceLock<Mutex<HashMap<String, PresetsByHero>>> = OnceLock::new();
+            let path = s(args, "path");
+            let mut cache = PRESETS.get_or_init(Default::default).lock().unwrap();
+            let presets =
+                cache.entry(path.clone()).or_insert_with(|| load_hero_meta_builds(std::path::Path::new(&path)));
+            json!(select_hero_preset(&s(args, "hero"), &s(args, "lane"), presets))
+        }
+        "preset_to_build" => {
+            let preset = args.get("preset").and_then(Value::as_object).ok_or_else(|| anyhow!("missing preset"))?;
+            let custom: Option<Vec<String>> = match args.get("custom_items") {
+                Some(Value::Array(items)) => Some(items.iter().filter_map(|i| i.as_str().map(String::from)).collect()),
+                _ => None,
+            };
+            let (build, info) =
+                preset_to_build(&s(args, "hero"), preset, &s(args, "stage"), &engine.items, custom.as_deref());
+            json!([build, info])
+        }
         "recommend_matchup_runes" => {
             let level = args.get("level").and_then(Value::as_i64).unwrap_or(1);
             engine.recommend_matchup_runes(&s(args, "my_hero"), &s(args, "enemy_hero"), &s(args, "lane"), level)?
         }
         other => bail!("rov-cli combat has no method {other}"),
     })
+}
+
+/// The matchup-discovery duel (`scripts/discover_mechanical_matchups.py`): skills without the duel's default
+/// charge, kiting always on, and the combo burst (skills in the combo, or every active slot).
+fn fast_duel(engine: &CombatEngine, mut a: Build, mut b: Build) -> Result<Value> {
+    let (stats_a, stats_b) = (engine.build_stats(&mut a)?, engine.build_stats(&mut b)?);
+    let skills_a = engine.skill_damage(&stats_a, &stats_b, &a, 1.0);
+    let skills_b = engine.skill_damage(&stats_b, &stats_a, &b, 1.0);
+    let (km_a, km_b) = (kite_meta(engine.hero_meta.get(&a.hero)), kite_meta(engine.hero_meta.get(&b.hero)));
+    let ms = |st: &rov_core::combat::build::BuildStats| st.s("movement_speed");
+    let kite = |me: &rov_core::combat::build::BuildStats, en: &rov_core::combat::build::BuildStats, mk, ek| {
+        compute_kite_params(&me.hero, me.is_ranged, ms(me), &en.hero, en.is_ranged, ms(en), mk, ek, true)
+    };
+    let (kite_a, kite_b) = (kite(&stats_a, &stats_b, &km_a, &km_b), kite(&stats_b, &stats_a, &km_b, &km_a));
+    let input = |stats, skills: &[_], build: &Build, opp| SimInput {
+        stats,
+        skills: sim_skills_for(skills, build),
+        ba: CombatEngine::basic_attack(stats, opp),
+        procs: engine.procs(stats, build, opp, skills),
+    };
+    let sim = simulate_duel(
+        engine,
+        input(&stats_a, &skills_a, &a, &stats_b),
+        input(&stats_b, &skills_b, &b, &stats_a),
+        kite_a,
+        kite_b,
+        &engine.sim_meta(&a),
+        &engine.sim_meta(&b),
+        None,
+    );
+    let burst = |rows: &[rov_core::combat::skill_damage::SkillRow], build: &Build| -> f64 {
+        rows.iter().filter(|r| combo_has(build, &r.slot)).map(|r| r.final_damage).sum()
+    };
+    Ok(json!({
+        "simulation": sim,
+        "burst_a": burst(&skills_a, &a),
+        "burst_b": burst(&skills_b, &b),
+        "max_hp_a": stats_a.s("max_hp"),
+        "max_hp_b": stats_b.s("max_hp"),
+    }))
 }
 
 fn reply(engine: &CombatEngine, line: &str) -> Value {

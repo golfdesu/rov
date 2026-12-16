@@ -28,7 +28,7 @@ pub fn sim_skills_for(rows: &[SkillRow], build: &Build) -> Vec<SkillRow> {
         .collect()
 }
 
-fn kite_meta(m: Option<&HeroMeta>) -> KiteMeta<'_> {
+pub fn kite_meta(m: Option<&HeroMeta>) -> KiteMeta<'_> {
     KiteMeta {
         primary_role: m.map_or(Some("Fighter"), |m| m.primary_role.as_deref()),
         has_mobility: m.is_some_and(|m| m.has_mobility),

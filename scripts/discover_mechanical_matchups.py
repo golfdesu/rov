@@ -35,20 +35,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from src.backend.combat_calculator import (
-    ACTIVE_SLOTS,
-    Build,
-    CombatEngine,
-    compute_kite_params,
-    get_engine,
-    simulate_duel,
-)
-from src.backend.combat_presets import (
-    STAGE_GOLD_BUDGETS,
-    load_hero_meta_builds,
-    preset_to_build,
-    select_hero_preset,
-)
+from dataclasses import asdict
+
+from tests.rust_combat import Build, RustCombat
+
+# The Rust combat engine (`rov-cli combat`; release build); set in main().
+ENGINE: RustCombat | None = None
+
+
+def preset_to_build(
+    hero: str, preset: dict, stage: str, items_db: dict | None = None, custom_items: list[str] | None = None
+) -> tuple[Build, dict]:
+    """The engine's preset build for a stage (items_db is the engine's own item table)."""
+    build, info = ENGINE.call("preset_to_build", hero=hero, preset=preset, stage=stage, custom_items=custom_items)
+    return Build(**build), info
+
 
 DATA_DIR = BASE_DIR / "data"
 
@@ -389,81 +390,16 @@ def build_for_stage(
     )
 
 
-def precompute_hero_state(eng: CombatEngine, build: Build) -> dict:
-    st = eng.build_stats(build)
-    meta = eng.hero_meta.get(build.hero, {})
-    slots = set(build.active_combo_slots) if build.active_combo_slots is not None else set(ACTIVE_SLOTS)
-    sim_meta = {
-        "hero": build.hero,
-        "level": build.level,
-        "items": list(build.items),
-        "enchantments": [
-            eng.canonical_enchantment(e) for e in list(build.primary_enchantments) + list(build.secondary_enchantments)
-        ],
-        "enable_actives": bool(build.enable_actives),
-        "has_hard_cc": bool(meta.get("has_hard_cc")),
-        "has_mobility": bool(meta.get("has_mobility")),
-        "dual_form": build.active_combo_slots is None,
-    }
-    return {
-        "build": build,
-        "stats": st,
-        "meta": meta,
-        "slots": slots,
-        "sim_meta": sim_meta,
-    }
+def precompute_hero_state(eng: RustCombat, build: Build) -> dict:
+    return {"build": build}
 
 
-def fast_duel_pair(eng: CombatEngine, ha: dict, hb: dict) -> dict:
-    stats_a, stats_b = ha["stats"], hb["stats"]
-    build_a, build_b = ha["build"], hb["build"]
-    skills_a = eng.skill_damage(stats_a, stats_b, build_a)
-    skills_b = eng.skill_damage(stats_b, stats_a, build_b)
-    slots_a, slots_b = ha["slots"], hb["slots"]
-    meta_a, meta_b = ha["meta"], hb["meta"]
-
-    kite_a = compute_kite_params(stats_a, stats_b, meta_a, meta_b, True)
-    kite_b = compute_kite_params(stats_b, stats_a, meta_b, meta_a, True)
-
-    ba_a = eng.basic_attack(stats_a, stats_b)
-    ba_b = eng.basic_attack(stats_b, stats_a)
-    procs_a = eng._procs(stats_a, build_a, stats_b, skills_a)
-    procs_b = eng._procs(stats_b, build_b, stats_a, skills_b)
-
-    sim = simulate_duel(
-        (
-            stats_a,
-            eng._sim_skills_for(skills_a, slots_a, build_a.hero),
-            ba_a,
-            procs_a,
-        ),
-        (
-            stats_b,
-            eng._sim_skills_for(skills_b, slots_b, build_b.hero),
-            ba_b,
-            procs_b,
-        ),
-        kite_a=kite_a,
-        kite_b=kite_b,
-        sim_meta_a=ha["sim_meta"],
-        sim_meta_b=hb["sim_meta"],
-    )
-
-    proc_dmg_a = sum(float(p.get("final_damage", 0.0)) for p in procs_a)
-    proc_dmg_b = sum(float(p.get("final_damage", 0.0)) for p in procs_b)
-    burst_a = (
-        sum(sk["final_damage"] for sk in skills_a if sk["slot"] in slots_a)
-        + 2.0 * float(ba_a.get("expected", 0.0))
-        + proc_dmg_a
-    )
-    burst_b = (
-        sum(sk["final_damage"] for sk in skills_b if sk["slot"] in slots_b)
-        + 2.0 * float(ba_b.get("expected", 0.0))
-        + proc_dmg_b
-    )
-    max_hp_a = float(stats_a["stats"]["max_hp"])
-    max_hp_b = float(stats_b["stats"]["max_hp"])
-
+def fast_duel_pair(eng: RustCombat, ha: dict, hb: dict) -> dict:
+    """One discovery duel in the Rust engine (no default charge, kiting on, combo burst)."""
+    duel = eng.call("fast_duel", a=asdict(ha["build"]), b=asdict(hb["build"]))
+    sim = duel["simulation"]
+    burst_a, burst_b = duel["burst_a"], duel["burst_b"]
+    max_hp_a, max_hp_b = float(duel["max_hp_a"]), float(duel["max_hp_b"])
     hp_rem_a_pct = float(sim["a"]["remaining_hp_pct"])
     hp_rem_b_pct = float(sim["b"]["remaining_hp_pct"])
     ttk = sim.get("time_to_kill")
@@ -616,10 +552,16 @@ def main() -> None:
         if args.meta_builds is not None
         else (default_meta_builds if default_meta_builds.is_file() else None)
     )
-    presets_by_hero = load_hero_meta_builds(meta_builds_path)
-
+    global ENGINE
     t0 = time.perf_counter()
-    eng = get_engine()
+    eng = ENGINE = RustCombat()
+    stage_gold_budgets = eng.call("constants")["STAGE_GOLD_BUDGETS"]
+
+    def select_hero_preset(hero: str, lane: str) -> dict | None:
+        if meta_builds_path is None:
+            return None
+        return eng.call("select_hero_preset", hero=hero, lane=lane, path=str(meta_builds_path))
+
     heroes = sorted(eng.hero_meta.keys())
     n = len(heroes)
 
@@ -668,7 +610,7 @@ def main() -> None:
     states = {"lv4": {}, "lv10": {}, "lv15": {}}
     build_source_counts: dict[str, int] = {}
     for h in heroes:
-        preset = select_hero_preset(h, main_lane_by_hero[h], presets_by_hero)
+        preset = select_hero_preset(h, main_lane_by_hero[h])
         preset_by_hero[h] = preset
         prov_meta: dict[str, str] = {
             "build_source": "archetype_fallback",
@@ -891,7 +833,7 @@ def main() -> None:
         "build_provenance": {
             "meta_builds_file": meta_builds_path.name if meta_builds_path else None,
             "build_source_counts": build_source_counts,
-            "stage_gold_budgets": STAGE_GOLD_BUDGETS,
+            "stage_gold_budgets": stage_gold_budgets,
         },
         "same_lane_top": {},
         "same_lane_hidden_gems": {},

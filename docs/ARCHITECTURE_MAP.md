@@ -432,7 +432,7 @@ ROV/
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts
 │   ├── export_onnx.py               # Exports the served PyTorch checkpoint to models/*.onnx + meta.npz
-│   ├── discover_mechanical_matchups.py # 130x130 3-stage duel sweep + counter-item flip generator -> data/mechanical_matchups_130x130.csv
+│   ├── discover_mechanical_matchups.py # 130x130 3-stage duel sweep + counter-item flip generator (Rust engine via `rov-cli combat` fast_duel) -> data/mechanical_matchups_130x130.csv
 │   ├── fetch_hero_icons.py          # Square hero icons (rovmeta/Garena TH + Liquipedia overrides)
 │   ├── fetch_items.py               # Item catalog from rovmeta.com -> data/items.json
 │   ├── fetch_item_icons.py          # 114 item icons -> src/frontend/public/items/
