@@ -158,7 +158,7 @@ def test_sync_skills_copies_changes_and_removes_orphans(tmp_path: Path) -> None:
 
 
 def test_verify_routes_test_files_to_the_right_runner() -> None:
-    python, frontend = "tests/test_billing.py::test_x", "src/frontend/src/utils/draftSession.test.ts"
+    python, frontend = "tests/test_ranked_assistant.py::test_x", "src/frontend/src/utils/draftSession.test.ts"
     checks = verify.targeted([python, frontend], "checkout")
     # Python tests drive the release binaries, so the Rust build runs first.
     assert [name for name, _cmd, _cwd in checks] == ["cargo build", "pytest", "vitest"]
@@ -182,7 +182,7 @@ def test_verify_changed_runs_only_what_the_paths_can_break() -> None:
     groups, names, expr = plan("src/frontend/src/App.tsx", "docs/FEATURE_MAP.md")
     assert groups == ["docs", "frontend"] and {"vitest", "vite build", "docs drift"} <= set(names)
     assert "cargo test" not in names and expr.startswith("frontend or not")
-    _groups, names, _expr = plan("tests/test_billing.py")
+    _groups, names, _expr = plan("tests/test_ranked_assistant.py")
     assert names[-1] == "pytest (changed test files)"
     # Anything the map does not know (data, models, configs of the tools themselves) runs everything.
     for unknown in ("data/items.json", "requirements.txt", "tests/conftest.py", "scripts/verify.py", "Dockerfile"):
