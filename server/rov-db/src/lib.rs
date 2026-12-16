@@ -10,6 +10,7 @@ mod analytics_stats;
 mod billing;
 mod clock;
 mod conn;
+pub mod dispatch;
 mod history_log;
 mod inbox;
 mod owner;

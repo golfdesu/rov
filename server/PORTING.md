@@ -34,7 +34,7 @@ until the cutover.
 
 `dump_db_scenarios.py` runs scripted `UserDatabase` calls with a fake clock and fixed tokens (the k-th token call
 returns bytes k, k+1, ... mod 256, as `FixedTokens` does) and stores each result and a dump of every table. The Rust
-test replays the steps through `tests/dispatch/mod.rs`; integers and floats must match by storage class.
+test replays the steps through `rov_db::dispatch` (also behind `rov-cli db`); integers and floats must match by storage class.
 
 Two Python behaviours are injected rather than ported into rov-db:
 - `RecordedDraftGameSchema.model_validate(game).model_dump()` (team copies of stored games) is

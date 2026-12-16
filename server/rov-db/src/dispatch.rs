@@ -1,8 +1,9 @@
-//! Maps a scenario step (Python method name + keyword arguments) to the Rust call and its JSON result.
+//! Calls a `UserDatabase` method by its Python name with keyword arguments as JSON, and returns its result as
+//! the Python method's JSON. Used by the db scenario parity test and by `rov-cli db` (the Python test harness).
 
 use std::collections::HashMap;
 
-use rov_db::{
+use crate::{
     AuthUser, CoachBriefAdmission, DbError, DbResult, DraftSaveOptions, Obj, PassStatus, SaveOrigin, UsageDelta,
     UserDatabase,
 };

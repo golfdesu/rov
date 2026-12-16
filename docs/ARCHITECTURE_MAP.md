@@ -350,8 +350,8 @@ ROV/
 │   │   ├── src/analytics_stats.rs   # Wilson/Beta/Z-test, Spearman, Gini, Markov, Kaplan-Meier, BG/NBD, forecasts
 │   │   ├── src/owner.rs             # SQL is_owner/is_owner_client functions that leave owner testing out
 │   │   ├── src/util.rs              # Python value semantics (==, truthiness, casefold) and row-to-dict helpers
-│   │   ├── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
-│   │   └── tests/dispatch/mod.rs    # Maps scenario steps (method + kwargs) to Rust calls
+│   │   ├── src/dispatch.rs          # Calls a UserDatabase method by its Python name with JSON kwargs (tests, rov-cli)
+│   │   └── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
 │   ├── rov-server/                  # axum HTTP server (port of api.py and routes/; in progress)
 │   │   ├── src/main.rs              # Binary: .env, config, state, listener (ROV_BASE_DIR, ROV_HOST, ROV_PORT)
 │   │   ├── src/lib.rs               # build_app: routes and middleware in api.py order
@@ -391,7 +391,7 @@ ROV/
 │   │   ├── src/routes/coach.rs      # /draft/coach-brief: fact bundle and cache key, quota admission, Gemini call, trimming
 │   │   ├── tests/openapi.rs         # The spec equals FastAPI's recorded openapi.json (so gen:api is unchanged)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
-│   └── rov-cli/                     # Offline commands for scripts and tests (placeholder)
+│   └── rov-cli/                     # `rov-cli db <path>`: UserDatabase calls as JSON lines (Python test harness)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/
 │   ├── verify.py                    # Quiet verification: fast (lint, format, oxlint, tsc), test (pytest, vitest; or only the given files), all (+ vite build, docs drift)

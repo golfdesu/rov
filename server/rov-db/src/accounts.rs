@@ -366,6 +366,36 @@ impl UserDatabase {
         Ok(token)
     }
 
+    /// The account with this id, as `get_user_by_token` builds it (for `rov-cli db` and tests).
+    pub fn get_user_by_id(&self, user_id: i64) -> DbResult<Option<AuthUser>> {
+        self.ensure_schema()?;
+        self.tx(Begin::Deferred, |conn| {
+            Ok(conn
+                .query_row(
+                    "
+                    SELECT u.id, u.username, u.display_name, u.created_at, u.google_sub, u.email,
+                           u.display_name_is_custom, u.display_name_change_count, u.display_name_changed_at,
+                           (
+                               SELECT a.provider FROM user_oauth_accounts a
+                               WHERE a.user_id = u.id
+                               ORDER BY a.id DESC LIMIT 1
+                           ) AS oauth_provider
+                    FROM users u WHERE u.id = ?
+                    ",
+                    [user_id],
+                    |r| {
+                        let provider = match opt_text(r, "oauth_provider")? {
+                            Some(p) => p,
+                            None if opt_text(r, "google_sub")?.is_some() => "google".into(),
+                            None => "password".into(),
+                        };
+                        user_from_row(r, opt_text(r, "email")?, &provider)
+                    },
+                )
+                .optional()?)
+        })
+    }
+
     pub fn get_user_by_token(&self, token: Option<&str>) -> DbResult<Option<AuthUser>> {
         let Some(token) = token.filter(|t| !t.is_empty()) else { return Ok(None) };
         let token_hash = hash_session_token(token);

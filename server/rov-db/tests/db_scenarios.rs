@@ -1,13 +1,11 @@
 //! UserDatabase scenarios against the Python backend (fixture written by
 //! `scripts/rust_parity/dump_db_scenarios.py`): every return value or error, then sqlite_master and every table.
 
-mod dispatch;
-
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use rov_db::{AuthUser, FixedTokens, TestClock, UserDatabase};
+use rov_db::{AuthUser, FixedTokens, TestClock, UserDatabase, dispatch};
 use rusqlite::types::ValueRef;
 use serde_json::{Map, Value, json};
 
