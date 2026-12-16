@@ -361,7 +361,7 @@ impl UserDatabase {
         }
         let filter = if wheres.is_empty() { String::new() } else { format!("WHERE {}", wheres.join(" AND ")) };
         p.push(limit.into());
-        let (rows, unknown) = self.tx(Begin::Deferred, |conn| {
+        let (rows, unknown) = self.deferred_tx(|conn| {
             let mut stmt = conn.prepare(&format!(
                 "
                 SELECT e.id, e.created_at, e.scope, e.action, e.cause, e.game_count, e.games_before, e.games_after,
@@ -402,7 +402,7 @@ impl UserDatabase {
 
     pub fn list_deleted_games(&self, username: &str) -> DbResult<Vec<Obj>> {
         self.ensure_schema()?;
-        let rows = self.tx(Begin::Deferred, |conn| {
+        let rows = self.deferred_tx(|conn| {
             Ok(all_obj(
                 conn,
                 "
@@ -531,7 +531,7 @@ impl UserDatabase {
     /// Deleted games this user can see, with the parts a list needs.
     pub fn list_trash(&self, user_id: i64, scope: &str, enforce_plan: bool) -> DbResult<Vec<Obj>> {
         self.ensure_schema()?;
-        let (_, trash) = self.tx(Begin::Deferred, |conn| self.trash(conn, user_id, scope, enforce_plan))?;
+        let (_, trash) = self.deferred_tx(|conn| self.trash(conn, user_id, scope, enforce_plan))?;
         Ok(trash
             .into_iter()
             .map(|(row, status)| {

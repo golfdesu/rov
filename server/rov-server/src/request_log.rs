@@ -11,7 +11,6 @@ use axum::extract::{Request, State};
 use axum::middleware::Next;
 use axum::response::Response;
 use chrono::Utc;
-use regex::Regex;
 
 use crate::state::AppState;
 
@@ -90,7 +89,8 @@ pub async fn log_requests(State(st): State<Arc<AppState>>, mut req: Request, nex
     let build = req.headers().get("x-client-build").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let started = Instant::now();
     let resp = next.run(req).await;
-    let safe_build = Regex::new(r"^[A-Za-z0-9_-]{1,32}$").unwrap().is_match(&build);
+    let safe_build =
+        (1..=32).contains(&build.len()) && build.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
     let safe_path: String =
         path.chars().map(|c| if c.is_control() || c.is_whitespace() { '?' } else { c }).take(200).collect();
     let user = slot.0.lock().unwrap().map_or_else(|| "-".to_string(), |id| id.to_string());

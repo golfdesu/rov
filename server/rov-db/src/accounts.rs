@@ -104,7 +104,7 @@ impl UserDatabase {
         let now = self.now();
         self.ensure_schema()?;
         let _guard = self.write_lock();
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             self.prune_stale_if_full(conn, now)?;
             match conn.execute(
                 "INSERT INTO users (username, display_name, password_hash, created_at) VALUES (?, ?, ?, ?)",
@@ -317,7 +317,7 @@ impl UserDatabase {
             return Ok(None);
         };
         self.ensure_schema()?;
-        let row = self.tx(Begin::Deferred, |conn| {
+        let row = self.deferred_tx(|conn| {
             Ok(conn
                 .query_row(
                     "SELECT id, username, display_name, password_hash, created_at, google_sub, email, \
@@ -346,7 +346,7 @@ impl UserDatabase {
         let expires_at = now + ttl_seconds.unwrap_or(SESSION_TTL_SECONDS);
         self.ensure_schema()?;
         let _guard = self.write_lock();
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             conn.execute("DELETE FROM auth_sessions WHERE expires_at <= ?", [now])?;
             conn.execute(
                 "
@@ -369,7 +369,7 @@ impl UserDatabase {
     /// The account with this id, as `get_user_by_token` builds it (for `rov-cli db` and tests).
     pub fn get_user_by_id(&self, user_id: i64) -> DbResult<Option<AuthUser>> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             Ok(conn
                 .query_row(
                     "
@@ -401,7 +401,7 @@ impl UserDatabase {
         let token_hash = hash_session_token(token);
         let now = self.now();
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             let row = conn
                 .query_row(
                     "
@@ -441,7 +441,7 @@ impl UserDatabase {
         let token_hash = hash_session_token(token);
         self.ensure_schema()?;
         let _guard = self.write_lock();
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             conn.execute("DELETE FROM auth_sessions WHERE token_hash = ?", [&token_hash])?;
             Ok(())
         })

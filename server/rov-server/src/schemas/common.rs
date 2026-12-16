@@ -1,6 +1,5 @@
 //! Field types shared by the models (`schemas_common.py`).
 
-use regex::Regex;
 use serde_json::Value;
 
 use crate::model::{FloatC, IntC, StrC, Ty};
@@ -75,7 +74,8 @@ const HERO_ALIASES: [(&str, &str); 23] = [
 
 /// `_canon_hero_key`: lowercase letters and digits only, with the schema aliases applied.
 pub fn canon_hero_key(name: &str) -> String {
-    let cleaned: String = Regex::new("[^a-z0-9]").unwrap().replace_all(&name.trim().to_lowercase(), "").to_string();
+    let cleaned: String =
+        name.trim().to_lowercase().chars().filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit()).collect();
     HERO_ALIASES.iter().find(|(k, _)| *k == cleaned).map_or(cleaned, |(_, v)| v.to_string())
 }
 

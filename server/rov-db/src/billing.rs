@@ -153,7 +153,7 @@ impl UserDatabase {
     ) -> DbResult<AuthUserContext> {
         self.ensure_schema()?;
         let now = self.now();
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             let mut ctx = AuthUserContext {
                 survey_choice: None,
                 pass_status: None,
@@ -204,7 +204,7 @@ impl UserDatabase {
     pub fn get_billing_snapshot(&self, user_id: i64, promo_until: Option<i64>) -> DbResult<BillingSnapshot> {
         self.ensure_schema()?;
         let now = self.now();
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             let team = Self::active_team(conn, user_id, now)?;
             let own = one_obj(conn, OWN_PASS_SQL, params![user_id, now])?;
             let pass_status = match (&team, &own) {
@@ -227,7 +227,7 @@ impl UserDatabase {
 
     pub fn billing_summary(&self, user_id: i64) -> DbResult<(Option<Obj>, Vec<Obj>)> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             let now = self.now();
             let active = match Self::active_team(conn, user_id, now)? {
                 Some(t) => Some(t),
@@ -284,13 +284,13 @@ impl UserDatabase {
 
     pub fn get_billing_order(&self, user_id: i64, order_id: &str) -> DbResult<Option<Obj>> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             Ok(one_obj(conn, "SELECT * FROM billing_orders WHERE id = ? AND user_id = ?", params![order_id, user_id])?)
         })
     }
 
     pub fn attach_billing_session(&self, order_id: &str, session_id: &str) -> DbResult<String> {
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             let attached = one_obj(
                 conn,
                 "
@@ -315,7 +315,7 @@ impl UserDatabase {
     }
 
     pub fn close_uncreated_billing_order(&self, order_id: &str) -> DbResult<bool> {
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             Ok(conn.execute(
                 "UPDATE billing_orders SET status = 'closed' WHERE id = ? AND status = 'pending' AND stripe_session_id IS NULL",
                 [order_id],
@@ -423,14 +423,14 @@ impl UserDatabase {
     pub fn find_billing_account(&self, username: &str) -> DbResult<Option<Obj>> {
         self.ensure_schema()?;
         let name = crate::py_strip(username).trim_start_matches('@').to_lowercase();
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             Ok(one_obj(
                 conn,
                 "
                 SELECT u.id, u.username, b.tier, b.expires_at, b.paid_until
                 FROM users u LEFT JOIN billing_passes b ON b.user_id = u.id WHERE u.username = ?
                 ",
-                [name],
+                [&name],
             )?)
         })
     }
@@ -444,7 +444,7 @@ impl UserDatabase {
         limit: i64,
     ) -> DbResult<Vec<Obj>> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             Ok(all_obj(
                 conn,
                 "
@@ -482,7 +482,7 @@ impl UserDatabase {
     /// End the user's own pass now. Orders, team history and Hero Pools stay.
     pub fn revoke_pass(&self, user_id: i64) -> DbResult<()> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             let now = self.now();
             // paid_until ends too, or a later free grant would be reported as paid.
             let ended = conn.execute(
@@ -567,7 +567,7 @@ impl UserDatabase {
 
     pub fn user_pass_status(&self, user_id: i64) -> DbResult<Option<PassStatus>> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| Ok(Self::user_pass_status_in(conn, user_id, self.now())?))
+        self.deferred_tx(|conn| Ok(Self::user_pass_status_in(conn, user_id, self.now())?))
     }
 
     pub(crate) fn practice_history_limit_in(&self, conn: &Connection, user_id: i64) -> rusqlite::Result<i64> {
@@ -580,7 +580,7 @@ impl UserDatabase {
 
     pub fn practice_history_limit(&self, user_id: i64) -> DbResult<i64> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| Ok(self.practice_history_limit_in(conn, user_id)?))
+        self.deferred_tx(|conn| Ok(self.practice_history_limit_in(conn, user_id)?))
     }
 
     /// Atomically charge 1 weekly Draft vs AI game for Free users; Paid/Admin users are unlimited.

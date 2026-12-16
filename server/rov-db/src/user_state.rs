@@ -58,7 +58,7 @@ impl UserDatabase {
     fn get_user_json_state(&self, table: &str, user_id: i64) -> DbResult<Option<Obj>> {
         check_table(table)?;
         self.ensure_schema()?;
-        let row = self.tx(Begin::Deferred, |conn| {
+        let row = self.deferred_tx(|conn| {
             Ok(one_obj(conn, &format!("SELECT payload_json FROM {table} WHERE user_id = ?"), [user_id])?)
         })?;
         Ok(row.and_then(|r| safe_json_loads(&py_str(&r["payload_json"]))))

@@ -218,7 +218,11 @@ pub fn construct_event(payload: &[u8], header: &str, secret: &str, now: f64) -> 
     let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(secret.as_bytes()).map_err(|_| WebhookError::Signature)?;
     mac.update(format!("{timestamp}.{text}").as_bytes());
     let expected = hex::encode(mac.finalize().into_bytes());
-    if !signatures.iter().any(|s| *s == expected) {
+    // Constant-time, like stripe-python's `hmac.compare_digest`.
+    let same = |s: &str| {
+        s.len() == expected.len() && s.bytes().zip(expected.bytes()).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0
+    };
+    if !signatures.iter().any(|s| same(s)) {
         return Err(WebhookError::Signature);
     }
     if (timestamp as f64) < now - WEBHOOK_TOLERANCE {

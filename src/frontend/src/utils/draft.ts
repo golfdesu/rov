@@ -700,7 +700,8 @@ export function draftReducer(state: DraftMachineState, action: DraftAction): Dra
         history,
         future: [],
         prediction: EMPTY_PREDICTION,
-        winHistory: [],
+        // Each value is Blue's chance on the board after that many actions, so a side swap mirrors it.
+        winHistory: state.winHistory.map((v) => (Number.isFinite(v) ? Math.round((100 - v) * 10) / 10 : v)),
         blueWinRate: Math.round((100 - state.blueWinRate) * 10) / 10,
       };
     }

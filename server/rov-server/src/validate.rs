@@ -19,6 +19,17 @@ fn err(kind: &str, loc: &[Value], msg: impl Into<String>, input: Value, ctx: Opt
     Value::Object(m)
 }
 
+/// `pattern` matches `s`; each schema pattern is compiled once and kept.
+pub fn pattern_matches(pattern: &'static str, s: &str) -> bool {
+    static CACHE: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<&'static str, Regex>>> =
+        std::sync::LazyLock::new(Default::default);
+    let re = {
+        let mut cache = CACHE.lock().unwrap_or_else(|p| p.into_inner());
+        cache.entry(pattern).or_insert_with(|| Regex::new(pattern).unwrap_or_else(|e| panic!("{pattern}: {e}"))).clone()
+    };
+    re.is_match(s)
+}
+
 pub fn unprocessable(errors: Vec<Value>) -> ApiError {
     ApiError::new(422, Value::Array(errors))
 }
@@ -27,10 +38,16 @@ fn plural(n: usize, word: &str) -> String {
     if n == 1 { format!("{n} {word}") } else { format!("{n} {word}s") }
 }
 
+/// Nesting deeper than this is refused before it can exhaust the worker's stack. Python's `json.loads`
+/// hit its recursion limit near the same depth, and FastAPI then answered 400.
+const MAX_JSON_DEPTH: usize = 1000;
+/// Message for a body nested past [`MAX_JSON_DEPTH`]; `read_body` turns it into FastAPI's 400.
+pub const TOO_DEEP: &str = "maximum nesting depth exceeded";
+
 /// Python's `json.loads` error for `text`: (message, character position), or None when it parses.
 pub fn python_json_error(text: &str) -> Option<(String, usize)> {
     let chars: Vec<char> = text.chars().collect();
-    let mut p = Parser { s: &chars, i: 0 };
+    let mut p = Parser { s: &chars, i: 0, depth: 0 };
     p.ws();
     if let Err(e) = p.value() {
         return Some(e);
@@ -45,6 +62,7 @@ pub fn python_json_error(text: &str) -> Option<(String, usize)> {
 struct Parser<'a> {
     s: &'a [char],
     i: usize,
+    depth: usize,
 }
 
 type PResult = Result<(), (String, usize)>;
@@ -74,8 +92,15 @@ impl Parser<'_> {
         let start = self.i;
         match self.peek() {
             Some('"') => self.string(),
-            Some('{') => self.object(),
-            Some('[') => self.array(),
+            Some('{' | '[') => {
+                if self.depth >= MAX_JSON_DEPTH {
+                    return Err((TOO_DEEP.into(), start));
+                }
+                self.depth += 1;
+                let r = if self.peek() == Some('{') { self.object() } else { self.array() };
+                self.depth -= 1;
+                r
+            }
             Some('n') if self.lit("null") => Ok(()),
             Some('t') if self.lit("true") => Ok(()),
             Some('f') if self.lit("false") => Ok(()),
@@ -256,6 +281,9 @@ pub fn read_body(headers: &HeaderMap, bytes: &[u8]) -> Result<Option<Value>, Api
         return Ok(Some(Value::String(text)));
     }
     if let Some((msg, pos)) = python_json_error(&text) {
+        if msg == TOO_DEEP {
+            return Err(ApiError::new(400, json!("There was an error parsing the body")));
+        }
         return Err(unprocessable(vec![err(
             "json_invalid",
             &["body".into(), pos.into()],
@@ -277,10 +305,10 @@ pub struct Invalid;
 
 /// String constraints of a pydantic field.
 #[derive(Default, Clone, Copy)]
-pub struct Str<'a> {
+pub struct Str {
     pub min: Option<usize>,
     pub max: Option<usize>,
-    pub pattern: Option<&'a str>,
+    pub pattern: Option<&'static str>,
     pub strip: bool,
 }
 
@@ -376,7 +404,7 @@ impl Fields {
             return None;
         }
         if let Some(p) = rule.pattern
-            && !Regex::new(p).unwrap().is_match(&s2)
+            && !pattern_matches(p, &s2)
         {
             let msg = format!("String should match pattern '{p}'");
             self.push("string_pattern_mismatch", loc, msg, v.clone(), Some(json!({ "pattern": p })));
@@ -545,5 +573,12 @@ mod tests {
         assert_eq!(e("{} x"), Some(("Extra data".into(), 3)));
         assert_eq!(e("\"abc"), Some(("Unterminated string starting at".into(), 0)));
         assert_eq!(e("{\"a\": NaN, \"b\": -Infinity}"), None);
+    }
+    #[test]
+    fn deep_nesting_is_refused_without_overflowing_the_stack() {
+        let deep = "[".repeat(200_000);
+        assert_eq!(python_json_error(&deep), Some((super::TOO_DEEP.into(), super::MAX_JSON_DEPTH)));
+        let ok = format!("{}{}", "[".repeat(super::MAX_JSON_DEPTH), "]".repeat(super::MAX_JSON_DEPTH));
+        assert_eq!(python_json_error(&ok), None);
     }
 }

@@ -148,6 +148,18 @@ def test_validation_error_with_a_broken_character_is_a_422(backend) -> None:
     assert isinstance(response.json()["detail"], list)
 
 
+def test_deeply_nested_body_is_a_400_and_the_server_stays_up(backend) -> None:
+    server, _db = backend
+    client = server.client(headers=fresh_ip())
+    headers = {"Content-Type": "application/json"}
+    # Once overflowed the worker's stack and killed the process; FastAPI answered 400 here.
+    response = client.post("/predict", content=b"[" * 200_000, headers=headers)
+    assert response.status_code == 400
+    assert response.json() == {"detail": "There was an error parsing the body"}
+    assert client.post("/predict", content=b"[" * 50, headers=headers).status_code == 422
+    assert client.get("/health").status_code == 200
+
+
 def test_over_64bit_ids_return_422_not_500_on_sqlite_endpoints(backend) -> None:
     server, db = backend
     client, _ = _signed_in(server, db, "owner_admin", "duo")  # an admin, so the inbox route is reached

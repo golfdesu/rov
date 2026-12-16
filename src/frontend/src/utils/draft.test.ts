@@ -98,3 +98,18 @@ test("a saved empty board opens at 50/50 even if it stored an older first guess"
   expect(restored.blueWinRate).toBe(DEFAULT_WIN_RATE);
   expect(restored.winHistory).toEqual([DEFAULT_WIN_RATE]);
 });
+
+test("swapping sides on a finished board mirrors the whole win history", () => {
+  const finished: DraftMachineState = {
+    ...lastRedPick,
+    stepIndex: 18,
+    redPicks: [...lastRedPick.redPicks, "Murad"],
+    blueBans: ["Toro", "Zata", "Aya", "Krixi"],
+    redBans: ["Lauriel", "Nakroth", "Valhein", "Veres"],
+    blueWinRate: 58.4,
+    winHistory: [50, 52.3, 47.1],
+  };
+  const swapped = draftReducer(finished, { type: "swap_board_sides" });
+  expect(swapped.blueWinRate).toBe(41.6);
+  expect(swapped.winHistory).toEqual([50, 47.7, 52.9]);
+});

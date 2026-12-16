@@ -128,7 +128,7 @@ fn team_key(team: &Obj) -> (i64, String) {
 impl UserDatabase {
     pub fn team_overview(&self, user_id: i64) -> DbResult<Obj> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             let now = self.now();
             let team = Self::active_team(conn, user_id, now)?;
             let received = all_obj(
@@ -312,7 +312,7 @@ impl UserDatabase {
 
     pub fn leave_team(&self, user_id: i64, owner_id: i64) -> DbResult<()> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             conn.execute(
                 "DELETE FROM team_memberships WHERE user_id = ? AND owner_id = ?",
                 params![user_id, owner_id],
@@ -323,7 +323,7 @@ impl UserDatabase {
 
     pub fn team_history(&self, user_id: i64) -> DbResult<Vec<Obj>> {
         self.ensure_schema()?;
-        let rows = self.tx(Begin::Deferred, |conn| {
+        let rows = self.deferred_tx(|conn| {
             let Some(team) = Self::active_team_pro(conn, user_id, self.now())? else {
                 return permission_err("membership_required");
             };
@@ -776,7 +776,7 @@ impl UserDatabase {
 
     pub fn list_hero_pools(&self, user_id: i64) -> DbResult<Obj> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             let now = self.now();
             let is_paid = Self::is_paid_user(conn, user_id, now)?;
             let team = Self::active_team_pro(conn, user_id, now)?;
@@ -954,7 +954,7 @@ impl UserDatabase {
 
     pub fn get_user_ranked_pool(&self, user_id: i64) -> DbResult<Option<Obj>> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             Ok(one_obj(
                 conn,
                 "SELECT position, mode, lanes_json, updated_at FROM user_ranked_pools WHERE user_id = ?",

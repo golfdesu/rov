@@ -173,7 +173,7 @@ impl UserDatabase {
         let now_th = thailand_tz().timestamp_opt(self.now(), 0).unwrap();
         let today = now_th.format("%Y-%m-%d").to_string();
         let _guard = self.write_lock();
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             conn.execute(
                 "
                 INSERT INTO page_visits_daily (client_id, visit_date, page, user_id, user_key)
@@ -203,7 +203,7 @@ impl UserDatabase {
         let mut p: Vec<String> = admins;
         p.push(client_id.into());
         p.push(client_id.into());
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             let mut stmt = conn.prepare(&format!(
                 "
                 SELECT 1 FROM users u
@@ -228,8 +228,8 @@ impl UserDatabase {
         self.ensure_schema()?;
         let today = th_format(self.now(), "%Y-%m-%d");
         let _guard = self.write_lock();
-        self.tx(Begin::Deferred, |conn| {
-            for (key, delta) in clean {
+        self.deferred_tx(|conn| {
+            for (key, delta) in &clean {
                 conn.execute(SITE_EVENT_SQL, params![today, key, delta])?;
             }
             Ok(())
@@ -261,7 +261,7 @@ impl UserDatabase {
         ];
         let valid_cid = client_id.map(crate::py_strip).filter(|c| CLIENT_ID_RE.is_match(c));
         let _guard = self.write_lock();
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             for (key, delta) in events {
                 conn.execute(SITE_EVENT_SQL, params![today, key, delta])?;
             }

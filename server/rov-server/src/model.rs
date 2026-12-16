@@ -2,7 +2,6 @@
 //! types, messages and locations, and return the `model_dump()` value (fields in order, defaults filled in,
 //! ints coerced to floats where the field is a float). Request bodies and response models both use it.
 
-use regex::Regex;
 use serde_json::{Map, Number, Value, json};
 
 /// A field type. Statics reference each other, so nested models are plain `&'static` links.
@@ -194,7 +193,7 @@ fn check_str(c: &StrC, v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value> {
         return None;
     }
     if let Some(p) = c.pattern
-        && !Regex::new(p).unwrap().is_match(s)
+        && !crate::validate::pattern_matches(p, s)
     {
         e.push(
             "string_pattern_mismatch",

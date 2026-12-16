@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use rusqlite::Connection;
 
 use crate::clock::{Clock, SystemClock, SystemTokens, TokenSource};
-use crate::{DbResult, MAX_USERS_DEFAULT};
+use crate::{DbError, DbResult, MAX_USERS_DEFAULT};
 
 /// How a unit of work opens its transaction.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -113,6 +113,21 @@ impl UserDatabase {
 
     /// Run `f` inside one transaction: commit when it returns Ok, roll back on Err (Python `with conn:`).
     pub(crate) fn tx<T>(&self, begin: Begin, f: impl FnOnce(&Connection) -> DbResult<T>) -> DbResult<T> {
+        self.tx_once(begin, f)
+    }
+
+    /// [`Self::tx`] with `Begin::Deferred`. A deferred transaction that read first cannot take the write lock
+    /// once another connection has committed: WAL answers `SQLITE_BUSY_SNAPSHOT` at once, without the busy
+    /// timeout. Python never hit this, because its reads ran outside the transaction. The work was rolled
+    /// back, so it runs once more under `BEGIN IMMEDIATE`.
+    pub(crate) fn deferred_tx<T>(&self, f: impl Fn(&Connection) -> DbResult<T>) -> DbResult<T> {
+        match self.tx_once(Begin::Deferred, &f) {
+            Err(DbError::Sqlite(e)) if is_busy_snapshot(&e) => self.tx_once(Begin::Immediate, &f),
+            other => other,
+        }
+    }
+
+    fn tx_once<T>(&self, begin: Begin, f: impl FnOnce(&Connection) -> DbResult<T>) -> DbResult<T> {
         let conn = match self.pool.lock().unwrap_or_else(|p| p.into_inner()).pop() {
             Some(c) => c,
             None => self.open_connection()?,
@@ -172,5 +187,41 @@ impl UserDatabase {
     /// Close idle connections, e.g. before deleting a temporary database file.
     pub fn close(&self) {
         self.pool.lock().unwrap_or_else(|p| p.into_inner()).clear();
+    }
+}
+
+fn is_busy_snapshot(e: &rusqlite::Error) -> bool {
+    matches!(e, rusqlite::Error::SqliteFailure(f, _) if f.extended_code.get() == rusqlite::ffi::SQLITE_BUSY_SNAPSHOT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    /// Another connection commits between this transaction's read and its write: the first try ends in
+    /// `SQLITE_BUSY_SNAPSHOT` and the second, under `BEGIN IMMEDIATE`, succeeds.
+    #[test]
+    fn a_deferred_read_then_write_survives_a_concurrent_commit() {
+        let dir = std::env::temp_dir().join(format!("rov_db_snapshot_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let db = UserDatabase::new(dir.join("app.db"));
+        db.ensure_schema().unwrap();
+        db.tx(Begin::Immediate, |c| Ok(c.execute_batch("CREATE TABLE snap (x INTEGER)")?)).unwrap();
+        let other = Connection::open(dir.join("app.db")).unwrap();
+        let tries = Cell::new(0);
+        let result = db.deferred_tx(|c| {
+            tries.set(tries.get() + 1);
+            let n: i64 = c.query_row("SELECT COUNT(*) FROM snap", [], |r| r.get(0))?;
+            if tries.get() == 1 {
+                other.execute("INSERT INTO snap VALUES (100)", []).unwrap();
+            }
+            c.execute("INSERT INTO snap VALUES (?)", [n])?;
+            Ok(n)
+        });
+        assert_eq!(tries.get(), 2);
+        assert_eq!(result.unwrap(), 1);
+        drop(other);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -8,14 +8,15 @@ use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
-/// A cookie value from the `Cookie` header (the first one with that name, as Starlette reads it).
+/// A cookie value from the `Cookie` header. With duplicates the last one wins, as Starlette's `cookie_parser`
+/// fills a dict in header order.
 pub fn cookie<'a>(h: &'a HeaderMap, name: &str) -> Option<&'a str> {
     h.get_all(header::COOKIE)
         .iter()
         .filter_map(|v| v.to_str().ok())
         .flat_map(|v| v.split(';'))
         .filter_map(|kv| kv.trim().split_once('='))
-        .find(|(k, _)| k.trim() == name)
+        .rfind(|(k, _)| k.trim() == name)
         .map(|(_, v)| v.trim().trim_matches('"'))
 }
 
@@ -101,4 +102,19 @@ pub fn user_schema(st: &AppState, user: &AuthUser, ctx: Option<&AuthUserContext>
         "pass_source": pass.map(|p| p.source.clone()),
         "pass_expires_at": pass.map(|p| p.expires_at),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cookie;
+    use axum::http::{HeaderMap, HeaderValue, header};
+
+    #[test]
+    fn a_duplicate_cookie_resolves_to_the_last_value_like_starlette() {
+        let mut h = HeaderMap::new();
+        h.insert(header::COOKIE, HeaderValue::from_static("rov_session=old; theme=dark; rov_session=\"new\""));
+        assert_eq!(cookie(&h, "rov_session"), Some("new"));
+        assert_eq!(cookie(&h, "theme"), Some("dark"));
+        assert_eq!(cookie(&h, "missing"), None);
+    }
 }

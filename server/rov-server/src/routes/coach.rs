@@ -1,6 +1,6 @@
 //! `/draft/coach-brief` (`routes/predict.py`), its fact bundle and the Gemini provider (`game_plan.py`).
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use axum::body::Bytes;
 use axum::extract::State;
@@ -74,12 +74,14 @@ fn trim_brief_text(text: &str, limit: usize) -> String {
     let prefix: String = chars[..limit - 1].iter().collect();
     let char_at = |byte: usize| prefix[..byte].chars().count();
     let take = |n: usize| -> String { chars[..n].iter().collect() };
-    let sentence = Regex::new(r"[!?。！？]|[.]\s|\n").unwrap();
+    static SENTENCE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[!?。！？]|[.]\s|\n").unwrap());
+    let sentence = &*SENTENCE;
     let sentence_end = sentence.find_iter(&prefix).map(|m| char_at(m.end())).max().unwrap_or(0);
     if sentence_end >= limit / 2 {
         return py_rstrip(&take(sentence_end));
     }
-    let word = Regex::new(r"\s+").unwrap();
+    static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());
+    let word = &*WORD;
     let word_end = word.find_iter(&prefix).map(|m| char_at(m.start())).max().unwrap_or(0);
     if word_end >= limit / 2 {
         return py_rstrip(&take(word_end)) + "…";

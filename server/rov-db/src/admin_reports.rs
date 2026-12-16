@@ -347,7 +347,7 @@ impl UserDatabase {
         let now = self.now();
         let today = th(now, "%Y-%m-%d");
         let _guard = self.write_lock();
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             conn.execute(
                 "
                 INSERT INTO user_usage_daily
@@ -385,7 +385,7 @@ impl UserDatabase {
         let now = self.now();
         let (week_start, _) = practice_weekly_window(now);
         let now_dt = thailand_tz().timestamp_opt(now, 0).unwrap();
-        let (rows, guests) = self.tx(Begin::Deferred, |conn| {
+        let (rows, guests) = self.deferred_tx(|conn| {
             let rows = all_obj(conn, USERS_REPORT_SQL, params![week_start, now, now, now])?;
             let guests = all_obj(
                 conn,

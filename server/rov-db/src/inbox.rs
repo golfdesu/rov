@@ -87,7 +87,7 @@ fn clip(s: Option<&str>, n: usize) -> Option<String> {
 impl UserDatabase {
     pub fn get_pricing_survey_choice(&self, user_id: i64) -> DbResult<Option<String>> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| Ok(Self::survey_choice(conn, user_id)?))
+        self.deferred_tx(|conn| Ok(Self::survey_choice(conn, user_id)?))
     }
 
     pub fn record_pricing_survey(&self, user_id: Option<i64>, client_id: Option<&str>, choice: &str) -> DbResult<()> {
@@ -174,7 +174,7 @@ impl UserDatabase {
         let created_at_th = thailand_tz().timestamp_opt(now, 0).unwrap().format("%Y-%m-%d %H:%M:%S").to_string();
         self.ensure_schema()?;
         let _guard = self.write_lock();
-        let id = self.tx(Begin::Deferred, |conn| {
+        let id = self.deferred_tx(|conn| {
             conn.execute(
                 "
                 INSERT INTO user_feedback (user_id, client_id, message, is_guest, page_context, created_at)
@@ -417,7 +417,7 @@ impl UserDatabase {
         let read_at = py_isoformat_utc(self.clock.now_utc());
         let ids = message_ids.map(|ids| crate::util::dumps(&serde_json::json!(ids)));
         let _guard = self.write_lock();
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             let sql = format!(
                 "{VISIBLE_INBOX}
                 INSERT OR IGNORE INTO inbox_reads (user_id, message_id, read_at)
@@ -509,7 +509,7 @@ impl UserDatabase {
 
     pub fn get_admin_inbox_messages(&self, limit: i64) -> DbResult<Vec<Obj>> {
         self.ensure_schema()?;
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             Ok(all_obj(
                 conn,
                 "
@@ -527,7 +527,7 @@ impl UserDatabase {
     pub fn get_coach_brief_quota(&self, user_id: i64, daily_limit: i64, now: i64) -> DbResult<(i64, i64)> {
         self.ensure_schema()?;
         let (day, reset_at) = coach_brief_quota_window(now);
-        let used = self.tx(Begin::Deferred, |conn| {
+        let used = self.deferred_tx(|conn| {
             Ok(one_obj(
                 conn,
                 "SELECT calls FROM coach_brief_usage_daily WHERE user_id = ? AND day_utc = ?",
@@ -643,7 +643,7 @@ impl UserDatabase {
 
     /// Return a user's attempt while retaining provider spend and cooldown.
     pub fn refund_coach_brief(&self, user_id: i64, day_utc: &str) -> DbResult<()> {
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             conn.execute(
                 "UPDATE coach_brief_usage_daily SET calls = MAX(calls - 1, 0) WHERE user_id = ? AND day_utc = ?",
                 params![user_id, day_utc],
@@ -655,7 +655,7 @@ impl UserDatabase {
     pub fn finish_coach_brief(&self, cache_key: &str, reserved_at: i64, brief_json: Option<&str>) -> DbResult<()> {
         // A stale request cannot complete or clear a newer lease for this key.
         let filter = "WHERE cache_key = ? AND reserved_at = ? AND brief_json IS NULL";
-        self.tx(Begin::Deferred, |conn| {
+        self.deferred_tx(|conn| {
             match brief_json {
                 None => {
                     conn.execute(&format!("DELETE FROM coach_brief_cache {filter}"), params![cache_key, reserved_at])?
