@@ -21,16 +21,16 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.backend.config import config
-from src.backend.search.draft_mcts import (
+from src.ml.train_sota_model import RoVDraftGNNTransformer
+from src.shared.draft_mcts import (
     MAX_HISTORY_LEN,
     ONNX_INPUT_NAMES,
     ONNX_INPUT_NAMES_DUAL_GB,
     ONNX_OUTPUT_NAMES,
 )
-from src.ml.train_sota_model import RoVDraftGNNTransformer
 
 OUTPUT_NAMES = list(ONNX_OUTPUT_NAMES)
+SOTA_MODEL_PATH = ROOT / "models" / "sota_draft_gnn_transformer.pt"
 
 
 class OnnxDraftWrapper(nn.Module):
@@ -195,7 +195,7 @@ def export_model(pt_path: Path, onnx_path: Path, max_diff: float = 1e-3) -> None
     hero_names = ckpt["hero_names"]
     model_cfg = ckpt.get(
         "model_config",
-        {"d_model": config.model.d_model, "nhead": config.model.nhead, "num_layers": config.model.num_layers},
+        {"d_model": 256, "nhead": 4, "num_layers": 1},  # locked production capacity (AGENTS.md rule 3)
     )
     model = RoVDraftGNNTransformer(
         num_heroes=len(hero_names),
@@ -294,11 +294,11 @@ def export_model(pt_path: Path, onnx_path: Path, max_diff: float = 1e-3) -> None
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Export RoV SOTA draft model to ONNX and verify numerical parity.")
-    parser.add_argument("--pt", type=Path, default=config.paths.sota_model_path)
+    parser.add_argument("--pt", type=Path, default=SOTA_MODEL_PATH)
     parser.add_argument(
         "--out",
         type=Path,
-        default=config.paths.sota_model_path.with_suffix(".onnx"),
+        default=SOTA_MODEL_PATH.with_suffix(".onnx"),
     )
     parser.add_argument("--max-diff", type=float, default=1e-3)
     args = parser.parse_args()

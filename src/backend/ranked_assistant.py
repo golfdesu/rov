@@ -22,8 +22,8 @@ from src.backend.schemas import (
     RankedRecommendation,
     RankedStageVerdict,
 )
-from src.backend.search.draft_mcts import encode_batch, run_model
 from src.backend.seo_data import HERO_REWORKS, _match_date
+from src.shared.draft_mcts import encode_batch, run_model
 
 _LANE_ASSIGNMENTS = tuple(np.array(list(permutations(range(5), size))) for size in range(1, 6))
 _PRO_COORD_HEROES = frozenset({"Rouie", "Zip"})

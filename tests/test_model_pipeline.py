@@ -1,23 +1,88 @@
+"""Training code, the PyTorch checkpoint and the draft CLI (Python), and the served predictor over HTTP (Rust).
+
+Hero aliases and manual lane locks are Rust tests in server/rov-core/tests/lanes.rs.
+"""
+
+from pathlib import Path
+
 import pytest
 
-from src.backend.config import config
-from src.backend.predictor import RoVDraftPredictor
-from src.backend.schemas import DraftStateRequest
+from tests.rust_backend import fresh_ip
+
+ROOT = Path(__file__).resolve().parents[1]
+MODELS = ROOT / "models"
+SOTA_PT = MODELS / "sota_draft_gnn_transformer.pt"
 
 
-def test_sota_checkpoint_exists_and_loads():
-    archive_path = config.paths.models_dir / "archive" / "sota_draft_gnn_transformer.pt"
-    if not (config.paths.sota_model_path.exists() or archive_path.exists()):
+@pytest.fixture(scope="module")
+def ckpt():
+    """The production PyTorch checkpoint (training output; the server runs its ONNX export)."""
+    import torch
+
+    if not SOTA_PT.exists():
         pytest.skip("No model checkpoint present (pending training on HPC)")
-    predictor = RoVDraftPredictor()
-    assert len(predictor.hero_names) == 130
-    assert predictor.val_loss < 3.05
+    return torch.load(SOTA_PT, map_location="cpu", weights_only=False)
 
 
-def test_predictor_masks_unavailable_heroes():
-    predictor = RoVDraftPredictor()
+@pytest.fixture(scope="module")
+def predict(shared_backend):
+    """POST /predict on the Rust server; returns the JSON reply."""
+    client, _ = shared_backend
+
+    def call(**payload):
+        reply = client.post("/predict", json=payload, headers=fresh_ip())
+        assert reply.status_code == 200, reply.text
+        return reply.json()
+
+    call.client = client
+    return call
+
+
+def _model_from(ckpt, **overrides):
+    from src.ml.train_sota_model import RoVDraftGNNTransformer
+
+    cfg = {**ckpt["model_config"], **overrides}
+    return RoVDraftGNNTransformer(
+        num_heroes=len(ckpt["hero_names"]),
+        hero_features=ckpt["hero_features"],
+        lane_probs=ckpt["lane_probs"],
+        graphs=ckpt["graphs"],
+        priors=ckpt["priors"],
+        **cfg,
+    )
+
+
+def _dummy_inputs(n: int):
+    """Two boards: an empty one and one with 3 picks a side (the cross-attention edge case)."""
+    import torch
+
+    B = 2
+    ap = torch.zeros((B, n), dtype=torch.float32)
+    ep = torch.zeros((B, n), dtype=torch.float32)
+    ap[1, :3] = 1.0
+    ep[1, 3:6] = 1.0
+    ab = torch.zeros((B, n), dtype=torch.float32)
+    eb = torch.zeros((B, n), dtype=torch.float32)
+    mask = torch.zeros((B, n), dtype=torch.bool)
+    mask[1, :6] = True
+    th = torch.zeros((B, 17), dtype=torch.long)
+    tt = torch.zeros((B, 17), dtype=torch.long)
+    ts = torch.zeros((B, 17), dtype=torch.long)
+    tpad = torch.ones((B, 17), dtype=torch.bool)
+    mctx = torch.zeros((B, 11), dtype=torch.float32)
+    act = torch.tensor([0, 1], dtype=torch.long)
+    ph = torch.tensor([1, 2], dtype=torch.long)
+    return ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph
+
+
+def test_sota_checkpoint_exists_and_loads(ckpt):
+    assert len(ckpt["hero_names"]) == 130
+    assert float(ckpt.get("val_loss", 0.0)) < 3.05
+
+
+def test_predictor_masks_unavailable_heroes(predict):
     unavailable = ["Marja", "Hayate", "Billow", "Toro", "TeeMee", "Rouie"]
-    req = DraftStateRequest(
+    resp = predict(
         mode="pick",
         side="blue",
         phase=1,
@@ -28,29 +93,25 @@ def test_predictor_masks_unavailable_heroes():
         global_bans=["Rouie"],
         top_k=10,
     )
-    resp = predictor.predict(req)
-    assert len(resp.recommendations) == 10
-    returned_names = {r.hero_name for r in resp.recommendations}
+    assert len(resp["recommendations"]) == 10
+    returned_names = {r["hero_name"] for r in resp["recommendations"]}
     for banned_or_picked in unavailable:
         assert banned_or_picked not in returned_names
 
-    for r in resp.recommendations:
-        assert 0.0 < r.probability_pct <= 100.0
-        assert 0.0 < r.predicted_win_rate_pct < 100.0
+    for r in resp["recommendations"]:
+        assert 0.0 < r["probability_pct"] <= 100.0
+        assert 0.0 < r["predicted_win_rate_pct"] < 100.0
 
 
-def test_invalid_hero_raises_value_error():
-    predictor = RoVDraftPredictor()
-    req = DraftStateRequest(ally_picks=["NotARealHeroName123"])
-    with pytest.raises(ValueError):
-        predictor.predict(req)
+def test_invalid_hero_is_rejected(predict):
+    reply = predict.client.post("/predict", json={"ally_picks": ["NotARealHeroName123"]}, headers=fresh_ip())
+    assert reply.status_code == 422
 
 
-def test_predictor_side_specific_global_bans():
-    predictor = RoVDraftPredictor()
+def test_predictor_side_specific_global_bans(predict):
     blue_used = ["Florentino", "Liliana", "Hayate"]
     red_used = ["Nakroth", "Thane", "Toro"]
-    req_blue = DraftStateRequest(
+    resp_blue = predict(
         mode="pick",
         side="blue",
         phase=1,
@@ -60,21 +121,19 @@ def test_predictor_side_specific_global_bans():
         red_global_bans=red_used,
         top_k=20,
     )
-    resp_blue = predictor.predict(req_blue)
-    blue_recs = {r.hero_name for r in resp_blue.recommendations}
+    blue_recs = {r["hero_name"] for r in resp_blue["recommendations"]}
     for h in blue_used:
         assert h not in blue_recs
-    for r in resp_blue.blue_next_picks:
-        assert r.hero_name not in blue_used
-    for r in resp_blue.red_next_picks:
-        assert r.hero_name not in red_used
+    for r in resp_blue["blue_next_picks"]:
+        assert r["hero_name"] not in blue_used
+    for r in resp_blue["red_next_picks"]:
+        assert r["hero_name"] not in red_used
 
 
-def test_predictor_side_specific_global_bans_in_ban_mode():
-    predictor = RoVDraftPredictor()
+def test_predictor_side_specific_global_bans_in_ban_mode(predict):
     blue_used = ["Rouie", "Florentino"]
     red_used = ["Liliana", "Hayate"]
-    req_ban = DraftStateRequest(
+    resp = predict(
         mode="ban",
         side="blue",
         phase=1,
@@ -82,17 +141,16 @@ def test_predictor_side_specific_global_bans_in_ban_mode():
         red_global_bans=red_used,
         top_k=20,
     )
-    resp = predictor.predict(req_ban)
-    rec_names = {r.hero_name for r in resp.recommendations}
+    rec_names = {r["hero_name"] for r in resp["recommendations"]}
     # Opponent (Red) already used Liliana and Hayate, so Blue should not ban them (Red can't pick them)
     for h in red_used:
         assert h not in rec_names
     # When opponent is Red, forecast red bans should not target Blue's already used heroes
-    for r in resp.red_next_bans:
-        assert r.hero_name not in blue_used
+    for r in resp["red_next_bans"]:
+        assert r["hero_name"] not in blue_used
 
 
-def test_league_conditioning_encoding_and_forward():
+def test_league_conditioning_encoding_and_forward(ckpt):
     import numpy as np
     import torch
 
@@ -113,8 +171,7 @@ def test_league_conditioning_encoding_and_forward():
     assert get_league_vector("GLOBAL") == PERFORMANCE_GLOBAL_LEAGUE_WEIGHTS
     assert abs(sum(PERFORMANCE_GLOBAL_LEAGUE_WEIGHTS) - 1.0) < 1e-6
 
-    predictor = RoVDraftPredictor()
-    priors = dict(predictor.ckpt["priors"])
+    priors = dict(ckpt["priors"])
     priors["league_pick_log_priors"] = np.zeros((4, 130), dtype=np.float32)
     priors["league_ban_p1_log_priors"] = np.zeros((4, 130), dtype=np.float32)
     priors["league_ban_p2_log_priors"] = np.zeros((4, 130), dtype=np.float32)
@@ -124,9 +181,9 @@ def test_league_conditioning_encoding_and_forward():
 
     model = RoVDraftGNNTransformer(
         num_heroes=130,
-        hero_features=predictor.ckpt["hero_features"],
-        lane_probs=predictor.ckpt["lane_probs"],
-        graphs=predictor.ckpt["graphs"],
+        hero_features=ckpt["hero_features"],
+        lane_probs=ckpt["lane_probs"],
+        graphs=ckpt["graphs"],
         priors=priors,
         d_model=256,
         nhead=4,
@@ -166,17 +223,19 @@ def test_league_conditioning_encoding_and_forward():
 
 
 def test_heuristic_checkpoint_exists_and_loads():
-    heuristic_model_path = config.paths.models_dir / "sota_draft_gnn_transformer_heuristic.pt"
+    import torch
+
+    heuristic_model_path = MODELS / "sota_draft_gnn_transformer_heuristic.pt"
     if not heuristic_model_path.exists():
         pytest.skip("Heuristic model checkpoint not found (pending pull from H100)")
-    predictor = RoVDraftPredictor(model_path=heuristic_model_path)
-    assert len(predictor.hero_names) == 130
-    assert predictor.val_loss < 3.0
-    assert predictor.architecture == "RoVDraftGNNTransformer"
+    heuristic = torch.load(heuristic_model_path, map_location="cpu", weights_only=False)
+    assert len(heuristic["hero_names"]) == 130
+    assert float(heuristic.get("val_loss", 0.0)) < 3.0
+    assert heuristic.get("architecture", "RoVDraftGNNTransformer") == "RoVDraftGNNTransformer"
 
 
 def test_partial_ban_find_matching_step():
-    from src.backend.search.draft_mcts import DRAFT_STEPS, find_matching_step
+    from src.shared.draft_mcts import DRAFT_STEPS, find_matching_step
 
     # 1/2 phase-1 Blue bans recorded (partial ban) + 2 Blue picks + 1 Red pick; next is Red Pick 2
     step_idx = find_matching_step(
@@ -191,42 +250,10 @@ def test_partial_ban_find_matching_step():
     assert DRAFT_STEPS[step_idx] == (6, 1, 1, 1)
 
 
-def test_predict_matrix_ban_mode_and_forecast_sides():
-    predictor = RoVDraftPredictor()
-    req = DraftStateRequest(
-        mode="ban",
-        side="blue",
-        phase=1,
-        ally_picks=["Toro"],
-        enemy_picks=["Marja"],
-        ally_bans=["Rouie"],
-        enemy_bans=["Eland'orr"],
-        blue_global_bans=["Florentino"],
-        red_global_bans=["Hayate"],
-        top_k=5,
-    )
-    matrix = predictor.predict_matrix(req)
-    assert matrix.architecture == "EmpiricalMatrixRules"
-    rec_names = {r.hero_name for r in matrix.recommendations}
-    assert "Hayate" not in rec_names  # Opponent already used in Global Ban
-    for r in matrix.recommendations:
-        assert 0.0 < r.predicted_win_rate_pct < 100.0
-    for r in matrix.red_next_bans:
-        assert r.hero_name not in {"Florentino"}
-
-
-def test_predictor_top_k_25_and_aliases():
-    predictor = RoVDraftPredictor()
-    assert predictor.resolve_heroes(["Batman", "The Joker", "Payna", "Kilgrooth"]) == [
-        "Kaine",
-        "Stuart",
-        "Helen",
-        "Kil'Groth",
-    ]
-    req = DraftStateRequest(mode="pick", side="blue", phase=1, ally_picks=["Toro"], enemy_picks=["Marja"], top_k=30)
-    resp = predictor.predict(req)
-    assert len(resp.recommendations) == 30
-    assert abs(sum(r.probability_pct for r in resp.recommendations)) <= 100.1
+def test_predictor_top_k_30(predict):
+    resp = predict(mode="pick", side="blue", phase=1, ally_picks=["Toro"], enemy_picks=["Marja"], top_k=30)
+    assert len(resp["recommendations"]) == 30
+    assert abs(sum(r["probability_pct"] for r in resp["recommendations"])) <= 100.1
 
 
 def test_predict_draft_cli_invocation():
@@ -288,9 +315,7 @@ def test_predict_draft_cli_invocation():
     assert "#1" in proc.stdout and "#3" in proc.stdout
 
 
-def test_predict_cli_aliases_ban_phase_and_completed_win_rate():
-    from src.backend.predictor import RoVDraftPredictor
-    from src.backend.schemas import DraftStateRequest
+def test_predict_cli_aliases_ban_phase_and_completed_win_rate(predict):
     from src.ml.predict_draft_cli import load_predictor, predict_next_action
 
     model, ckpt, hero_names, hero_to_id, heroes_df, stats_df = load_predictor()
@@ -368,59 +393,46 @@ def test_predict_cli_aliases_ban_phase_and_completed_win_rate():
         enemy_bans=red_bans,
         top_k=1,
     )
-    predictor = RoVDraftPredictor()
-    api_resp = predictor.predict(
-        DraftStateRequest(
-            mode="pick",
-            side="blue",
-            phase=2,
-            ally_picks=blue_5,
-            enemy_picks=red_5,
-            ally_bans=blue_bans,
-            enemy_bans=red_bans,
-            top_k=1,
-        )
+    api_resp = predict(
+        mode="pick",
+        side="blue",
+        phase=2,
+        ally_picks=blue_5,
+        enemy_picks=red_5,
+        ally_bans=blue_bans,
+        enemy_bans=red_bans,
+        top_k=1,
     )
-    assert abs(recs_done[0]["pred_win_pct"] - api_resp.recommendations[0].predicted_win_rate_pct) < 0.05
+    assert abs(recs_done[0]["pred_win_pct"] - api_resp["recommendations"][0]["predicted_win_rate_pct"]) < 0.05
 
     # Alphanumeric multi-word aliases & partial-ban completed 5v5 Step-17/18 parity
     from src.ml.predict_draft_cli import resolve_hero_list
 
-    assert predictor.resolve_heroes(["TheJoker", "FlowbornMM"]) == ["Stuart", "Flowborn (Marksman)"]
     assert resolve_hero_list("TheJoker,FlowbornMM", hero_to_id) == ["Stuart", "Flowborn (Marksman)"]
 
-    r17 = predictor.predict(
-        DraftStateRequest(
-            mode="pick",
-            side="red",
-            phase=2,
-            ally_picks=red_5[:4],
-            enemy_picks=blue_5,
-            ally_bans=[],
-            enemy_bans=[],
-            top_k=20,
-        )
+    r17 = predict(
+        mode="pick",
+        side="red",
+        phase=2,
+        ally_picks=red_5[:4],
+        enemy_picks=blue_5,
+        ally_bans=[],
+        enemy_bans=[],
+        top_k=20,
     )
-    chosen_red5 = r17.recommendations[0].hero_name
-    r18 = predictor.predict(
-        DraftStateRequest(
-            mode="pick",
-            side="blue",
-            phase=2,
-            ally_picks=blue_5,
-            enemy_picks=[*red_5[:4], chosen_red5],
-            ally_bans=[],
-            enemy_bans=[],
-            top_k=1,
-        )
+    chosen_red5 = r17["recommendations"][0]["hero_name"]
+    r18 = predict(
+        mode="pick",
+        side="blue",
+        phase=2,
+        ally_picks=blue_5,
+        enemy_picks=[*red_5[:4], chosen_red5],
+        ally_bans=[],
+        enemy_bans=[],
+        top_k=1,
     )
-    assert (
-        abs(
-            r18.recommendations[0].predicted_win_rate_pct
-            - round(100.0 - r17.recommendations[0].predicted_win_rate_pct, 2)
-        )
-        <= 0.02
-    )
+    r17_win = r17["recommendations"][0]["predicted_win_rate_pct"]
+    assert abs(r18["recommendations"][0]["predicted_win_rate_pct"] - round(100.0 - r17_win, 2)) <= 0.02
 
 
 def test_compute_rolling_team_elo_leak_free(tmp_path):
@@ -458,58 +470,15 @@ def test_compute_rolling_team_elo_leak_free(tmp_path):
     assert abs((b2 + r2) - 3000.0) < 1e-6
 
 
-def test_cross_value_head_forward_and_predictor_load(tmp_path):
+def test_cross_value_head_forward(ckpt):
+    """The cross-attention value head stays finite on an empty board (checkpoint loading is the server's ONNX)."""
     import torch
 
-    from src.ml.train_sota_model import RoVDraftGNNTransformer
-
-    base_pred = RoVDraftPredictor()
-    cfg = dict(base_pred.ckpt["model_config"])
-    cfg["use_cross_value_head"] = True
-    model = RoVDraftGNNTransformer(
-        num_heroes=len(base_pred.hero_names),
-        hero_features=base_pred.ckpt["hero_features"],
-        lane_probs=base_pred.ckpt["lane_probs"],
-        graphs=base_pred.ckpt["graphs"],
-        priors=base_pred.ckpt["priors"],
-        **cfg,
-    )
+    model = _model_from(ckpt, use_cross_value_head=True)
     model.eval()
-
-    # Ensure zero-pick board (0 allies, 0 enemies) does not produce NaN in Cross-Attention
-    B, N = 2, len(base_pred.hero_names)
-    ap = torch.zeros((B, N), dtype=torch.float32)
-    ep = torch.zeros((B, N), dtype=torch.float32)
-    ap[1, :3] = 1.0
-    ep[1, 3:6] = 1.0
-    ab = torch.zeros((B, N), dtype=torch.float32)
-    eb = torch.zeros((B, N), dtype=torch.float32)
-    mask = torch.zeros((B, N), dtype=torch.bool)
-    mask[1, :6] = True
-    th = torch.zeros((B, 17), dtype=torch.long)
-    tt = torch.zeros((B, 17), dtype=torch.long)
-    ts = torch.zeros((B, 17), dtype=torch.long)
-    tpad = torch.ones((B, 17), dtype=torch.bool)
-    mctx = torch.zeros((B, 11), dtype=torch.float32)
-    act = torch.tensor([0, 1], dtype=torch.long)
-    ph = torch.tensor([1, 2], dtype=torch.long)
-
     with torch.no_grad():
-        pol, q_win = model(ap, ep, ab, eb, mask, th, tt, ts, tpad, mctx, act, ph)
+        pol, q_win = model(*_dummy_inputs(len(ckpt["hero_names"])))
     assert torch.isfinite(pol).all() and torch.isfinite(q_win).all()
-
-    ckpt_path = tmp_path / "exp_cross.pt"
-    ckpt = dict(base_pred.ckpt)
-    ckpt["model_config"] = cfg
-    ckpt["model_state_dict"] = model.state_dict()
-    torch.save(ckpt, ckpt_path)
-
-    loaded = RoVDraftPredictor(model_path=ckpt_path)
-    resp = loaded.predict(
-        DraftStateRequest(mode="pick", side="blue", phase=1, ally_picks=["Florentino"], enemy_picks=["Hayate"])
-    )
-    assert len(resp.recommendations) == 5
-    assert all(0.0 < r.predicted_win_rate_pct < 100.0 for r in resp.recommendations)
 
 
 def test_rich_hero_features_and_continuous_recency():
@@ -543,171 +512,82 @@ def test_trainer_missing_curated_dataset_raises_file_not_found(tmp_path):
         load_sota_data_and_graphs(dataset_path=tmp_path / "missing_training.json")
 
 
-def test_global_ban_context_forward_and_predictor_load(tmp_path):
-    """Verify use_global_ban_context=True forward pass, checkpoint save/load, and inference."""
+def test_global_ban_context_checkpoint_round_trip(ckpt, tmp_path):
+    """A use_global_ban_context=True model saves and loads back into the same architecture."""
     import torch
 
-    from src.backend.predictor import RoVDraftPredictor
-    from src.backend.schemas import DraftStateRequest
-    from src.ml.train_sota_model import RoVDraftGNNTransformer, load_sota_data_and_graphs
+    from src.ml.train_sota_model import load_sota_data_and_graphs
 
-    base_pred = RoVDraftPredictor()
     _, _, hero_features, _, _, _, _, _, _ = load_sota_data_and_graphs(recency_half_life=150.0)
-    cfg = dict(base_pred.ckpt["model_config"])
-    cfg["use_global_ban_context"] = True
-    model = RoVDraftGNNTransformer(
-        num_heroes=len(base_pred.hero_names),
-        hero_features=hero_features,
-        lane_probs=base_pred.ckpt["lane_probs"],
-        graphs=base_pred.ckpt["graphs"],
-        priors=base_pred.ckpt["priors"],
-        **cfg,
-    )
-    model.eval()
-
+    model = _model_from({**ckpt, "hero_features": hero_features}, use_global_ban_context=True)
     ckpt_path = tmp_path / "exp_gb.pt"
-    ckpt = dict(base_pred.ckpt)
-    ckpt["hero_features"] = hero_features
-    ckpt["model_config"] = cfg
-    ckpt["model_state_dict"] = model.state_dict()
-    torch.save(ckpt, ckpt_path)
-
-    loaded = RoVDraftPredictor(model_path=ckpt_path)
-    resp = loaded.predict(
-        DraftStateRequest(
-            mode="pick",
-            side="blue",
-            phase=1,
-            ally_picks=["Florentino"],
-            enemy_picks=["Hayate"],
-            blue_global_bans=["Murad", "Paine"],
-            red_global_bans=["Yena"],
-        )
+    torch.save(
+        {"model_config": {**ckpt["model_config"], "use_global_ban_context": True}, "state": model.state_dict()},
+        ckpt_path,
     )
-    assert len(resp.recommendations) == 5
-    assert all(0.0 < r.predicted_win_rate_pct < 100.0 for r in resp.recommendations)
+    saved = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    assert saved["model_config"]["use_global_ban_context"] is True
+    reloaded = _model_from({**ckpt, "hero_features": hero_features}, use_global_ban_context=True)
+    reloaded.load_state_dict(saved["state"])
 
 
-def test_auto_flex_lane_matching_and_manual_lane_override():
+def test_auto_flex_lane_matching_and_manual_lane_override(predict):
     """Verify automatic flex-lane assignment at Pick 5 and manual ally_pick_lanes overrides."""
-    predictor = RoVDraftPredictor()
-
+    board = {
+        "mode": "pick",
+        "side": "blue",
+        "phase": 2,
+        "enemy_picks": ["Rouie", "Y'bneth", "Billow", "Ryoma"],
+        "ally_bans": ["Sinestrea", "Eland'orr", "Taara", "Florentino"],
+        "enemy_bans": ["Marja", "Dolia", "Chaugnar", "Wiro"],
+        "top_k": 5,
+    }
     # Auto flex: Tamyn (Jungle) + Edras (Jungle/Dragon_Lane flex) + Ignis (Mid) + Biron (DS_Lane) -> only Roam missing
-    auto_resp = predictor.predict(
-        DraftStateRequest(
-            mode="pick",
-            side="blue",
-            phase=2,
-            ally_picks=["Tamyn", "Edras", "Ignis", "Biron"],
-            enemy_picks=["Rouie", "Y'bneth", "Billow", "Ryoma"],
-            ally_bans=["Sinestrea", "Eland'orr", "Taara", "Florentino"],
-            enemy_bans=["Marja", "Dolia", "Chaugnar", "Wiro"],
-            top_k=5,
-        )
-    )
-    assert auto_resp.missing_ally_lanes == ["Roam (โรมมิ่ง)"]
-    assert all(r.primary_lane == "Roam" for r in auto_resp.recommendations)
+    auto_resp = predict(**board, ally_picks=["Tamyn", "Edras", "Ignis", "Biron"])
+    assert auto_resp["missing_ally_lanes"] == ["Roam (โรมมิ่ง)"]
+    assert all(r["primary_lane"] == "Roam" for r in auto_resp["recommendations"])
 
     # Manual override at Pick 4: explicitly assign Edras -> Dragon_Lane so carries drop out of Top 5
-    manual_resp = predictor.predict(
-        DraftStateRequest(
-            mode="pick",
-            side="blue",
-            phase=2,
-            ally_picks=["Tamyn", "Edras", "Ignis"],
-            enemy_picks=["Rouie", "Y'bneth", "Billow", "Ryoma"],
-            ally_bans=["Sinestrea", "Eland'orr", "Taara", "Florentino"],
-            enemy_bans=["Marja", "Dolia", "Chaugnar", "Wiro"],
-            ally_pick_lanes={"Edras": "Dragon_Lane"},
-            top_k=5,
-        )
-    )
-    assert manual_resp.missing_ally_lanes == ["DS_Lane (ออฟเลน)", "Roam (โรมมิ่ง)"]
-    assert all(r.primary_lane in {"DS_Lane", "Roam"} for r in manual_resp.recommendations)
-
-    # Duplicate manual lane lock guard: second hero on same lane must not double-lock the lane
-    deduped = predictor._resolve_pick_lanes({"Tamyn": "Jungle", "Edras": "Jungle"}, {"Tamyn", "Edras"})
-    assert deduped == {"Tamyn": "Jungle"}
+    manual_resp = predict(**board, ally_picks=["Tamyn", "Edras", "Ignis"], ally_pick_lanes={"Edras": "Dragon_Lane"})
+    assert manual_resp["missing_ally_lanes"] == ["DS_Lane (ออฟเลน)", "Roam (โรมมิ่ง)"]
+    assert all(r["primary_lane"] in {"DS_Lane", "Roam"} for r in manual_resp["recommendations"])
 
 
-def test_matrix_and_session_pick_lane_validation():
-    """Verify pick-lane overrides propagate through predict_matrix forecasts and the session schema."""
-    import pytest
-    from pydantic import ValidationError
-
-    from src.backend.schemas import DraftSessionStateSchema
-
-    predictor = RoVDraftPredictor()
-
-    # 1. predict_matrix forecasts respect ally_pick_lanes and enemy_pick_lanes
-    matrix_resp = predictor.predict_matrix(
-        DraftStateRequest(
-            mode="pick",
-            side="blue",
-            phase=1,
-            ally_picks=["Yena", "Keera"],
-            enemy_picks=["Omen", "Nakroth"],
-            ally_bans=["Sinestrea", "Eland'orr"],
-            enemy_bans=["Marja", "Dolia"],
-            ally_pick_lanes={"Yena": "Roam", "Keera": "Mid"},
-            enemy_pick_lanes={"Omen": "Roam", "Nakroth": "Mid"},
-            top_k=5,
-        )
-    )
-    assert all(r.primary_lane not in {"Roam", "Mid"} for r in matrix_resp.blue_next_picks)
-    assert all(r.primary_lane not in {"Roam", "Mid"} for r in matrix_resp.red_next_picks)
-
-    # 2. DraftSessionStateSchema rejects empty or whitespace-only pickLanes hero keys
+def test_session_pick_lane_validation(predict):
+    """The saved draft session rejects empty or whitespace-only pickLanes hero keys."""
     for bad_key in ("", "   "):
-        with pytest.raises(ValidationError):
-            DraftSessionStateSchema(pickLanes={bad_key: "Mid"})
+        reply = predict.client.put("/draft/session", json={"pickLanes": {bad_key: "Mid"}}, headers=fresh_ip())
+        assert reply.status_code == 422
 
 
-def test_gnn_cache_inference_equivalence_and_train_invalidation():
+def test_gnn_cache_inference_equivalence_and_train_invalidation(ckpt):
     """Precomputed GNN embeddings during eval() match uncached forward passes and clear on train(True)."""
     import torch
 
-    from src.backend.predictor import RoVDraftPredictor
-    from src.backend.schemas import DraftStateRequest
-
-    predictor = RoVDraftPredictor()
-    assert predictor.model._cached_h_gnn is not None
-
-    req = DraftStateRequest(
-        mode="pick",
-        side="blue",
-        phase=1,
-        ally_picks=["Yena", "Toro"],
-        enemy_picks=["Hayate", "Krixi"],
-        ally_bans=["Florentino"],
-        enemy_bans=["Nakroth"],
-        top_k=5,
-    )
-    cached_resp = predictor.predict(req)
-
-    predictor.model.invalidate_gnn_cache()
-    assert predictor.model._cached_h_gnn is None
-    uncached_resp = predictor.predict(req)
-
-    assert [r.hero_name for r in cached_resp.recommendations] == [r.hero_name for r in uncached_resp.recommendations]
-    for c_rec, u_rec in zip(cached_resp.recommendations, uncached_resp.recommendations, strict=True):
-        assert abs(c_rec.probability_pct - u_rec.probability_pct) < 1e-4
-        assert abs(c_rec.predicted_win_rate_pct - u_rec.predicted_win_rate_pct) < 1e-4
+    model = _model_from(ckpt)
+    model.load_state_dict(ckpt["model_state_dict"])
+    model.eval()
+    model.precompute_gnn_embeddings()
+    assert model._cached_h_gnn is not None
+    inputs = _dummy_inputs(len(ckpt["hero_names"]))
+    with torch.no_grad():
+        cached = model(*inputs)
+        model.invalidate_gnn_cache()
+        assert model._cached_h_gnn is None
+        uncached = model(*inputs)
+    for c, u in zip(cached, uncached, strict=True):
+        assert torch.allclose(c, u, atol=1e-5)
 
     # Training mode must clear cached embeddings; re-precompute afterward for serving safety
-    predictor.model.train(True)
-    assert predictor.model._cached_h_gnn is None
-    predictor.model.eval()
-    cached = predictor.model.precompute_gnn_embeddings()
-    assert torch.isfinite(cached).all()
+    model.precompute_gnn_embeddings()
+    model.train(True)
+    assert model._cached_h_gnn is None
+    model.eval()
+    assert torch.isfinite(model.precompute_gnn_embeddings()).all()
 
 
-def test_empirical_dragon_lane_flex_fighters_surface_when_carries_banned():
-    from src.backend.predictor import RoVDraftPredictor
-    from src.backend.schemas import DraftStateRequest
-
-    predictor = RoVDraftPredictor()
-    req = DraftStateRequest(
+def test_empirical_dragon_lane_flex_fighters_surface_when_carries_banned(predict):
+    resp = predict(
         mode="pick",
         side="blue",
         phase=2,
@@ -718,10 +598,10 @@ def test_empirical_dragon_lane_flex_fighters_surface_when_carries_banned():
         blue_global_bans=["Stuart", "Elsu", "Flowborn (Marksman)", "Wisp", "Slimz", "Moren"],
         top_k=10,
     )
-    resp = predictor.predict(req)
-    assert resp.missing_ally_lanes == ["Dragon_Lane (แครี่)"]
-    top5_names = [r.hero_name for r in resp.recommendations[:5]]
-    assert any(r.primary_role != "Carry" for r in resp.recommendations[:5])
+    assert resp["missing_ally_lanes"] == ["Dragon_Lane (แครี่)"]
+    top5 = resp["recommendations"][:5]
+    top5_names = [r["hero_name"] for r in top5]
+    assert any(r["primary_role"] != "Carry" for r in top5)
     assert any(h in top5_names for h in ("Ryoma", "Taara", "Maloch", "Edras", "Mina", "Murad"))
     assert "Biron" not in top5_names and "Airi" not in top5_names
 

@@ -19,7 +19,7 @@ import numpy as np
 
 import src.backend.predictor as predictor_mod
 import src.backend.predictor_forecast as forecast_mod
-from src.backend.search import draft_mcts
+from src.shared import draft_mcts
 from tests.golden_scenarios import golden_requests
 
 OUT = ROOT / "tests" / "fixtures" / "rust_parity" / "model_io.json"

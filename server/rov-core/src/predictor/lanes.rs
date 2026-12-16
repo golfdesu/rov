@@ -76,7 +76,7 @@ impl Predictor {
     }
 
     /// Manual pick lanes with resolved hero names, at most one hero per lane.
-    pub(crate) fn resolve_pick_lanes(
+    pub fn resolve_pick_lanes(
         &self,
         raw: &IndexMap<String, String>,
         valid_picks: &[String],

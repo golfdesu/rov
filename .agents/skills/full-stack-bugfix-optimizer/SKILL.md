@@ -30,7 +30,7 @@ What this checks automatically:
 
 Spawn 2–3 read-only `Explore` subagents in parallel to inspect ONLY concrete runtime bugs and measurable optimization wins (ignore cosmetic style nitpicks):
 
-1. **Backend / DB / Auth / Billing / Inference (`src/backend/api.py`, `src/backend/db.py`, `src/backend/schemas.py`, `src/backend/billing.py`, `src/backend/predictor.py`, `src/backend/search/draft_mcts.py`):**
+1. **Backend / DB / Auth / Billing / Inference (`src/backend/api.py`, `src/backend/db.py`, `src/backend/schemas.py`, `src/backend/billing.py`, `src/backend/predictor.py`, `src/shared/draft_mcts.py`):**
    - Check Pydantic bounds (`MAX_EPOCH_MS`, lengths, `allow_nan=False`), SQLite transaction atomicity (`BEGIN IMMEDIATE`, monotonic tombstones), OAuth/pass precedence edge cases, telemetry race conditions, pre-serialized static JSON endpoints (`GET /heroes`), and HTTP `Cache-Control` / CSP headers.
 2. **Frontend Core / PWA / CSP / Analytics (`src/frontend/src/App.tsx`, `src/frontend/public/sw.js`, `src/frontend/src/utils/analytics.ts`, `src/frontend/src/utils/pwa.ts`, `LanguageProvider.tsx`, `BillingSandbox.tsx`, `ProfileView.tsx`, `DraftBoardView.tsx`, `PracticeDraftView.tsx`, `ScrimDashboardView.tsx` and `src/frontend/src/components/scrim/`):**
    - Check CSP script violations from third-party SDKs, Service Worker `navigate` vs `/auth/*` & `/privacy` cache poisoning, `bfcache` (`pageshow`) stuck states, `AbortError`/timer leaks, deleted/cleared state resurrection races, `375px` mobile horizontal overflow, and heavy dependencies accidentally imported eagerly into the entry bundle.

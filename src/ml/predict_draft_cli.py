@@ -15,8 +15,8 @@ _REPO_ROOT = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from src.backend.search.draft_mcts import ModelInput, find_matching_step, sequence_events
 from src.ml.train_sota_model import MAX_HISTORY_LEN, RoVDraftGNNTransformer, get_league_vector
+from src.shared.draft_mcts import ModelInput, find_matching_step, sequence_events
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BASE_DIR / "data"

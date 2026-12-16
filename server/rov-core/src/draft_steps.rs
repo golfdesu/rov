@@ -1,4 +1,4 @@
-//! The 18 tournament draft steps and step matching (port of `src/backend/search/draft_mcts.py`).
+//! The 18 tournament draft steps and step matching (port of `src/shared/draft_mcts.py`).
 
 /// One draft step: `(step_idx, phase, action, side)`. Action 0 = ban, 1 = pick. Side 0 = blue, 1 = red.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

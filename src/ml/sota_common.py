@@ -69,14 +69,14 @@ DRAFT_STEPS = [
     (17, 2, 1, 1),  # Red Pick 5
 ]
 
-from src.backend.league_utils import (
+from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals, load_hero_rework_ordinals
+from src.shared.league_utils import (
     LEAGUE_NAMES,
     LEAGUE_SAMPLE_WEIGHTS,
     PERFORMANCE_GLOBAL_LEAGUE_WEIGHTS,
     encode_league_id,
 )
-from src.backend.league_utils import get_league_vector as get_league_vector
-from src.ml.hero_releases import game_ordinal, load_hero_release_ordinals, load_hero_rework_ordinals
+from src.shared.league_utils import get_league_vector as get_league_vector
 
 MAX_HISTORY_LEN = 17
 

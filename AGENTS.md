@@ -56,7 +56,8 @@ Items marked (enforced) fail `verify` automatically.
 
 | Path | Purpose |
 | :--- | :--- |
-| `src/backend/` | Served code only: FastAPI (`api.py` + `routes/`), `db.py` + `userdb/` mixins, `schemas.py`, predictor + `search/draft_mcts.py`, combat engine, sample analytics |
+| `src/backend/` | Served code only: FastAPI (`api.py` + `routes/`), `db.py` + `userdb/` mixins, `schemas.py`, predictor, combat engine, sample analytics |
+| `src/shared/` | League conditioning and draft encoding shared by `src/ml`, scripts and the ONNX export |
 | `src/ml/` | Offline only: `train_sota_model.py` (+ `sota_common/data/model.py`), `hpo_sota_optuna.py`, dataset builders, scrapers, `predict_draft_cli.py` |
 | `src/frontend/` | React 19 + TS + Vite + Tailwind 4 (scoped rules in `src/frontend/AGENTS.md`) |
 | `data/`, `models/`, `configs/`, `best_params/` | Hero data, pro games, served ONNX model, production params, HPO trials |

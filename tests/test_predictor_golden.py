@@ -1,7 +1,7 @@
 """Golden snapshot test for /predict on the Rust server.
 
 Freezes the predictor output for a set of real pro-game draft states. If you change the predictor or
-search code on purpose, regenerate the snapshot from the Python predictor (until the cutover):
+search code on purpose, regenerate the snapshot from the Rust server (cargo build --release first):
     python -c "from tests.test_predictor_golden import regenerate; regenerate()"
 Lane rules called directly (pick lane assignment, saved-game lanes) are Rust tests in
 server/rov-core/tests/lanes.rs; the saved-game shownLanes default is a rov-server schemas test.
@@ -12,18 +12,24 @@ from pathlib import Path
 
 import pytest
 
-from tests.golden_scenarios import golden_payloads, golden_requests
-from tests.rust_backend import fresh_ip
+from tests.golden_scenarios import golden_payloads
+from tests.rust_backend import RustServer, fresh_ip
 
 GOLDEN_PATH = Path(__file__).parent / "fixtures" / "predict_golden.json"
 FLOAT_TOL = 0.05  # Cross-platform CPU BLAS tolerance (Linux glibc/OneDNN vs Windows CRT float32 rounding)
 
 
 def regenerate() -> None:
-    from src.backend.predictor import RoVDraftPredictor
+    import tempfile
 
-    p = RoVDraftPredictor()
-    gold = {name: p.predict(req).model_dump() for name, req in golden_requests()}
+    with tempfile.TemporaryDirectory() as tmp, RustServer(Path(tmp) / "app.db") as server:
+        client = server.client()
+        gold = {}
+        for name, payload in golden_payloads():
+            reply = client.post("/predict", json=payload, headers=fresh_ip())
+            reply.raise_for_status()
+            gold[name] = reply.json()
+        client.close()
     GOLDEN_PATH.write_text(json.dumps(gold, ensure_ascii=False, indent=1), encoding="utf-8")
 
 

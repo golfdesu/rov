@@ -8,7 +8,7 @@ until the cutover.
 
 | Python module | Rust | Parity |
 | :--- | :--- | :--- |
-| `search/draft_mcts.py` (encoding, steps) | `encoding.rs`, `draft_steps.rs`, `model.rs` | `model_parity.rs` (148 rows) |
+| `src/shared/draft_mcts.py` (encoding, steps) | `encoding.rs`, `draft_steps.rs`, `model.rs` | `model_parity.rs` (148 rows) |
 | `predictor.py`, `predictor_lanes.py`, `predictor_forecast.py`, `predictor_common.py` | `predictor/` | `predict_parity.rs` (276 boards) |
 | `skill_mechanics.py` | `combat/skill_mechanics.rs` | `facts_parity.rs` |
 | `game_plan_facts.py` (facts, macro knowledge) | `game_plan/facts.rs` | `facts_parity.rs` |

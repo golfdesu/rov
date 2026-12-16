@@ -17,7 +17,7 @@ from src.backend.schemas import (
     DraftStateRequest,
     HeroRecommendation,
 )
-from src.backend.search.draft_mcts import (
+from src.shared.draft_mcts import (
     ModelInput,
 )
 

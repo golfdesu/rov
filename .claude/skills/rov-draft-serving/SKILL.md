@@ -32,7 +32,7 @@ python .agents/skills/frontend-e2e-inspector/scripts/inspect_frontend_e2e.py
 
 `tests/fixtures/predict_golden.json` pins the full `predict()` output for 36 draft states replayed from real pro games (`tests/golden_scenarios.py`: 4 games x 9 steps).
 
-- A **refactor or optimisation** of `src/backend/predictor.py` or `src/backend/search/draft_mcts.py` must pass it unchanged. A failure means behaviour changed: fix the code, never the fixture.
+- A **refactor or optimisation** of `src/backend/predictor.py` or `src/shared/draft_mcts.py` must pass it unchanged. A failure means behaviour changed: fix the code, never the fixture.
 - Regenerate **only** for an intended behaviour change (new checkpoint, data refresh, new scoring rule), and say so in `CHANGELOG.md`:
   ```bash
   python -c "from tests.test_predictor_golden import regenerate; regenerate()"
@@ -40,7 +40,7 @@ python .agents/skills/frontend-e2e-inspector/scripts/inspect_frontend_e2e.py
 - Record the fixture from the **old** code before starting a refactor if you are unsure it is current.
 
 ### Predictor internals worth knowing
-- All model inputs go through `ModelInput` + `encode_batch()` + `run_model()` in `src/backend/search/draft_mcts.py`. Do not add another one-hot / sequence-token builder.
+- All model inputs go through `ModelInput` + `encode_batch()` + `run_model()` in `src/shared/draft_mcts.py`. Do not add another one-hot / sequence-token builder.
 - `predict()` batches the main position with both teams' next-ban and first next-pick forecasts in one forward pass; the second forecast pick is a second pass. Keep new per-request model calls inside that batching.
 - Per-hero display fields (`_main_lane`, `_lane_key`, `_primary_role`, `_capabilities`) are lists indexed by hero id. Do not use `heroes_df.loc` / `stats_df.loc` in request paths.
 

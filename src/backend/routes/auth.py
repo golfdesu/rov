@@ -55,7 +55,7 @@ from src.backend.schemas import (
     InboxReadRequest,
     InboxResponse,
 )
-from src.backend.search.draft_mcts import DRAFT_STEPS
+from src.shared.draft_mcts import DRAFT_STEPS
 
 router = APIRouter()
 

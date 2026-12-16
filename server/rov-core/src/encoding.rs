@@ -1,5 +1,5 @@
 //! Model input encoding (port of `ModelInput`, `sequence_events` and `encode_batch` in
-//! `src/backend/search/draft_mcts.py`). The array layout must match training exactly.
+//! `src/shared/draft_mcts.py`). The array layout must match training exactly.
 
 use crate::draft_steps::{DRAFT_STEPS, MAX_HISTORY_LEN};
 

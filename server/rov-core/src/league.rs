@@ -1,4 +1,4 @@
-//! Regional league conditioning (port of `src/backend/league_utils.py`).
+//! Regional league conditioning (port of `src/shared/league_utils.py`).
 
 pub const LEAGUE_NAMES: [&str; 4] = ["RPL", "AOG", "GCS", "INTL"];
 pub const PERFORMANCE_GLOBAL_LEAGUE_WEIGHTS: [f64; 4] = [0.32, 0.20, 0.30, 0.18];

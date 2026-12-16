@@ -11,7 +11,6 @@ import numpy as np
 import pandas as pd
 
 from src.backend.config import config
-from src.backend.league_utils import get_league_vector
 from src.backend.predictor_common import (
     _LANE_INDEX,
     ALL_LANE_KEYS,
@@ -38,13 +37,14 @@ from src.backend.schemas import (
     RankedPredictRequest,
     RankedPredictResponse,
 )
-from src.backend.search.draft_mcts import (
+from src.shared.draft_mcts import (
     ModelInput,
     OnnxDraftModel,
     encode_batch,
     find_matching_step,
     run_model,
 )
+from src.shared.league_utils import get_league_vector
 
 
 class RoVDraftPredictor(LaneForecastMixin, ForecastMixin, MatrixMixin):

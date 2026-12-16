@@ -187,6 +187,10 @@ ROV/
 │   └── archive/                     # Previous production checkpoints
 ├── src/
 │   ├── __init__.py
+│   ├── shared/                      # Python shared by training, scripts and the ONNX export (Rust twins in rov-core)
+│   │   ├── __init__.py              # Package note: league.rs, encoding.rs and draft_steps.rs are the server's copies
+│   │   ├── league_utils.py          # League code helpers (encode_league_id, get_league_vector, weights)
+│   │   └── draft_mcts.py            # DRAFT_STEPS, ModelInput/encode_batch/run_model, find_matching_step
 │   ├── backend/                     # SERVED code only (the prod image copies just this); must not import src/ml (tests/test_architecture_boundaries.py; ruff TID251 via src/backend/ruff.toml)
 │   │   ├── api.py                   # FastAPI app: middleware, CSP/cache headers, shared state, rate limiters & auth helpers; includes routes/ in order, then serves src/frontend/dist[-prod]
 │   │   ├── routes/                  # APIRouter modules, included by api.py in the original route order
@@ -234,12 +238,10 @@ ROV/
 │   │   ├── predictor_lanes.py       # Predictor mixin: next pick/ban inputs, lane resolution, flex-lane assignment, lane shown per pick, lane quotas
 │   │   ├── predictor_forecast.py    # Predictor mixin: ban forecasts, forecast evaluation, ban-unlock heroes, predict cache key
 │   │   ├── predictor_matrix.py      # Predictor mixin: full pick/ban recommendation matrix (predict_matrix)
-│   │   ├── search/draft_mcts.py     # DRAFT_STEPS, ModelInput/encode_batch/run_model, find_matching_step
 │   │   ├── ranked_assistant.py      # Ranked Pick Assistant scoring
 │   │   ├── game_plan.py             # Post-draft Game Plan & Coach Brief (build_game_plan, generate_coach_brief)
 │   │   ├── game_plan_facts.py       # Hero facts: macro knowledge tables, macro scores, catalog traits
 │   │   ├── game_plan_macro.py       # Early, mid and late game macro calls
-│   │   ├── league_utils.py          # League code helpers
 │   │   ├── combat_calculator.py     # CombatEngine: stat builder (level+items+T3 arcana+enchantments) and duel; composes the two mixins and re-exports the modules below
 │   │   ├── combat_build.py          # Build dataclass
 │   │   ├── combat_skill_damage.py   # CombatEngine mixin: skill, basic attack, proc and burst damage
@@ -323,7 +325,7 @@ ROV/
 │   │   ├── src/predictor/intel.rs   # Ban->pick and pick->phase-2 ban statistics
 │   │   ├── src/predictor/tables.rs  # Hero CSV tables, lane constants, alias lookup
 │   │   ├── src/predictor/types.rs   # DraftStateRequest / DraftPredictionResponse
-│   │   ├── tests/lanes.rs           # Pick lane assignment and saved-game lanes (from test_predictor_golden.py)
+│   │   ├── tests/lanes.rs           # Pick lane assignment, saved-game lanes, hero aliases and one-hero-per-lane manual locks
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
 │   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)
 │   │   ├── tests/combat_rules.rs    # Combat rules: presets, stage budgets, walls, Yan recast ranks, Skud S2, December patch, item survival effects, hero passives, effect table
@@ -459,7 +461,7 @@ ROV/
     ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,448 match mappings, and item catalog
     ├── test_manage_subscription.py  # `rov-cli subscription`: grants, revokes, dry runs, action log, Stripe reconciliation (local Stripe stand-in)
     ├── test_load_test.py            # scripts/load_test.py: local targets only, statistics, paced latency
-    ├── test_model_pipeline.py       # Verifies SOTA checkpoint, masking, and predictor output
+    ├── test_model_pipeline.py       # Training code, the PyTorch checkpoint, the draft CLI, and the served predictor over HTTP
     ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files
     ├── test_onnx_inference.py       # The Rust server loads and serves the ONNX model (no PyTorch)
     ├── test_api.py                  # rov-server endpoints over HTTP (predict, auth, OAuth, sync, admin, production lockdown) and the served frontend build
@@ -472,7 +474,7 @@ ROV/
     ├── test_combat_calculator.py    # Combat engine via `rov-cli combat`: mitigation, stat stacking, CDR cap, arcana/enchantment rules, duels
     ├── test_combat_rework_mechanics.py # /combat/duel with a wall scenario on the Rust server
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
-    ├── test_predictor_golden.py     # Pins predict() output on 36 replayed pro-game states (fixtures/predict_golden.json) (Rust server)
+    ├── test_predictor_golden.py     # Pins /predict output on 36 replayed pro-game states (fixtures/predict_golden.json; regenerate() runs the Rust server)
     ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides
     ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
     ├── rust_combat.py               # RustCombat: the combat engine through `rov-cli combat` (Build, build_stats, skill_damage, duel)

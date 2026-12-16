@@ -1,4 +1,5 @@
-//! Lane assignment rules for picks (moved from `tests/test_predictor_golden.py`).
+//! Lane assignment rules for picks (moved from `tests/test_predictor_golden.py`) and hero name aliases and manual
+//! lane locks (from `tests/test_model_pipeline.py`).
 
 use indexmap::IndexMap;
 use rov_core::predictor::{LaneSet, Paths, Predictor};
@@ -52,4 +53,18 @@ fn saved_game_lanes_match_the_board_and_skip_broken_slots() {
     assert_eq!(p.saved_game_lanes(&strs(&["Arthur", "", "Nobody"]), &map(&[])), map(&[("Arthur", "Roam")]));
     // A second mid-only hero shows its main lane, like the board.
     assert_eq!(p.saved_game_lanes(&strs(&["Liliana", "Yue"]), &map(&[])), map(&[("Liliana", "Mid"), ("Yue", "Mid")]));
+}
+
+#[test]
+fn aliases_resolve_and_a_lane_is_locked_once() {
+    let p = Predictor::load(&Paths::under(&repo()), 1).unwrap();
+    let resolve = |names: &[&str]| p.resolve_heroes(&strs(names)).unwrap();
+    assert_eq!(
+        resolve(&["Batman", "The Joker", "Payna", "Kilgrooth"]),
+        strs(&["Kaine", "Stuart", "Helen", "Kil'Groth"])
+    );
+    assert_eq!(resolve(&["TheJoker", "FlowbornMM"]), strs(&["Stuart", "Flowborn (Marksman)"]));
+    // A second hero on a lane that is already locked does not lock it again.
+    let locked = p.resolve_pick_lanes(&map(&[("Tamyn", "Jungle"), ("Edras", "Jungle")]), &strs(&["Tamyn", "Edras"]));
+    assert_eq!(locked.unwrap(), map(&[("Tamyn", "Jungle")]));
 }

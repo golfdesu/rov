@@ -40,7 +40,7 @@ Then open `http://localhost:8000` with uvicorn running (`ROV_ENV=production` ser
 | `src/hooks/useDraft.ts` | Hero catalog load, `/predict` calls; draft state lives in a `useReducer` with debounce session sync |
 | `src/hooks/useCombatLab.ts` | State management and API interaction for Combat Lab duel simulation |
 | `src/utils/draft.ts` | Pure draft logic: `draftReducer` (lock / undo / reset / predicted), `buildPredictPayload`, lane helpers |
-| `src/types/draft.ts` | API types and canonical 18-step draft order (matches `DRAFT_STEPS` in `src/backend/search/draft_mcts.py`) |
+| `src/types/draft.ts` | API types and canonical 18-step draft order (matches `DRAFT_STEPS` in `src/shared/draft_mcts.py`) |
 | `src/types/combat.ts` | Combat engine schemas, items, arcana, and enchantment types |
 | `src/components/DraftBoardView.tsx` | Main draft board tab view |
 | `src/components/ScoreBar.tsx` | Sticky win-probability bar, turn indicator, undo / reset |
