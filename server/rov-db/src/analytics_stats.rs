@@ -414,3 +414,45 @@ pub(crate) fn gamma_poisson_forecast(daily_counts: &[i64]) -> Value {
         "ci_low": ((lam - 1.96 * sd).floor() as i64).max(0), "ci_high": (lam + 1.96 * sd).ceil() as i64,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The closed-form transition counts equal a day-by-day walk over every client's history.
+    #[test]
+    fn markov_retention_matches_a_day_by_day_count() {
+        let clients: [(&str, &[&str]); 4] = [
+            ("c_d0_only", &["2026-11-27"]),
+            ("c_retained_streak", &["2026-11-20", "2026-11-21", "2026-11-22", "2026-11-25"]),
+            ("c_resurrect", &["2026-11-18", "2026-11-22", "2026-11-27"]),
+            ("c_same_day", &["2026-11-24"]),
+        ];
+        let dates: IndexMap<String, DateSet> =
+            clients.iter().map(|(c, d)| (c.to_string(), d.iter().map(|s| s.to_string()).collect())).collect();
+        let today = NaiveDate::from_ymd_opt(2026, 11, 27).unwrap();
+        let got = compute_markov_retention(&dates, today);
+
+        let (mut new, mut retained, mut dormant) = (0, 0, 0);
+        for days in dates.values() {
+            let fs = iso(days.first().unwrap()).unwrap();
+            for off in 0..(today - fs).num_days() {
+                let active = |o: i64| days.contains(&(fs + chrono::Duration::days(o)).format("%Y-%m-%d").to_string());
+                if off == 0 {
+                    new += 1;
+                } else if active(off) {
+                    retained += 1;
+                } else {
+                    dormant += 1;
+                }
+            }
+        }
+        let t = &got["transitions"];
+        assert_eq!(
+            (t["new_sample"].as_i64(), t["retained_sample"].as_i64(), t["dormant_sample"].as_i64()),
+            (Some(new), Some(retained), Some(dormant))
+        );
+        assert_eq!(got["survival_curve"][0]["eligible"], 4);
+        assert_eq!(got["survival_curve"][3]["survived"], 2);
+    }
+}

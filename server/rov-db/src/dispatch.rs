@@ -429,6 +429,7 @@ pub fn call(
             let tr: Vec<&str> = tests.iter().map(String::as_str).collect();
             plain(db.get_admin_stats(&ar, &tr)?)
         }
+        "ensure_schema" => plain(db.ensure_schema()?),
         "get_admin_growth_report" => {
             let names = a.names("admin_usernames");
             let refs: Vec<&str> = names.iter().map(String::as_str).collect();

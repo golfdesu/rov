@@ -233,6 +233,31 @@ fn response(limit: i64, remaining: i64, reset_at: i64, brief: Value, cached: boo
     }))
 }
 
+/// Releases the cache lease if the request is dropped while the provider is working (the client went away), so the
+/// next request for the same draft is not held off until the lease expires.
+struct LeaseGuard {
+    st: Arc<AppState>,
+    key: String,
+    reserved_at: i64,
+    armed: bool,
+}
+
+impl Drop for LeaseGuard {
+    fn drop(&mut self) {
+        if !self.armed {
+            return;
+        }
+        let (st, key, reserved_at) = (self.st.clone(), std::mem::take(&mut self.key), self.reserved_at);
+        let release = move || {
+            let _ = st.db.finish_coach_brief(&key, reserved_at, None);
+        };
+        match tokio::runtime::Handle::try_current() {
+            Ok(handle) => drop(handle.spawn_blocking(release)),
+            Err(_) => release(),
+        }
+    }
+}
+
 /// What the route does after the database admission.
 enum Next {
     Done(PyJson),
@@ -274,7 +299,10 @@ pub async fn coach_brief(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
         let Next::Done(resp) = next else { unreachable!() };
         return Ok(resp);
     };
+    let mut lease =
+        LeaseGuard { st: st.clone(), key: key.clone(), reserved_at: admission.reserved_at.unwrap_or(0), armed: true };
     let result = generate_coach_brief(&st, &facts, &lang).await;
+    lease.armed = false;
     blocking(&st, move |st| {
         let reserved_at = admission.reserved_at.unwrap_or(0);
         let outcome = match &result {

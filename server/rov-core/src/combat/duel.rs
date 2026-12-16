@@ -66,7 +66,7 @@ impl CombatEngine {
         self.skill_damage(st_self, st_opp, &charged, 1.0)
     }
 
-    fn sim_meta(&self, b: &Build) -> SimMeta {
+    pub fn sim_meta(&self, b: &Build) -> SimMeta {
         let meta = self.hero_meta.get(&b.hero);
         SimMeta {
             hero: b.hero.clone(),

@@ -358,6 +358,7 @@ ROV/
 │   │   ├── src/util.rs              # Python value semantics (==, truthiness, casefold) and row-to-dict helpers
 │   │   ├── src/dispatch.rs          # Calls a UserDatabase method by its Python name with JSON kwargs (tests, rov-cli)
 │   │   ├── tests/accounts.rs        # Stale account pruned at the user cap (from test_security.py)
+│   │   ├── tests/billing_rules.rs   # paid_until backfill, win-back list, prune keeps paying accounts (settable clock)
 │   │   └── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
 │   ├── rov-server/                  # axum HTTP server (port of api.py and routes/; in progress)
 │   │   ├── src/main.rs              # Binary: .env, config, state, listener (ROV_BASE_DIR, ROV_HOST, ROV_PORT)
@@ -461,7 +462,7 @@ ROV/
     ├── test_onnx_inference.py       # The Rust server loads and serves the ONNX model (no PyTorch)
     ├── test_api.py                  # FastAPI endpoints and the served frontend build
     ├── test_billing.py              # Passes, Duo/Business groups, shared history, quotas
-    ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug
+    ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug (Rust server)
     ├── test_perf_optimizations.py   # /predict repeats, /heroes ETag, SQLite indexes and query plans, SPA routes (Rust server)
     ├── test_inbox_game_plan.py      # Inbox, pass reminders, Game Plan and coach quotas (Rust server)
     ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log (Rust server)

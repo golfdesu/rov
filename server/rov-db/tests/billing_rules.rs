@@ -1,0 +1,169 @@
+//! Pass and account rules that need a settable clock or a small user cap (from `test_bugfix_regressions.py`).
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use rov_db::{FixedTokens, TestClock, UserDatabase};
+
+const DAY: i64 = 86_400;
+
+fn temp_db(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("rov-db-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir.join("app.db")
+}
+
+fn now() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64
+}
+
+fn open(path: &PathBuf, max_users: i64, clock: &Arc<TestClock>) -> UserDatabase {
+    UserDatabase::with_sources(path, max_users, clock.clone(), Arc::new(FixedTokens::default()))
+}
+
+fn pay(db: &UserDatabase, user_id: i64, tier: &str, days: i64) {
+    let order = db.reserve_billing_order(user_id, tier, days, 5900, "http://localhost:3000").unwrap();
+    let id = order["id"].as_str().unwrap().to_string();
+    db.settle_billing_order(&id, &format!("cs_{id}"), 5900, Some(&format!("pi_{id}"))).unwrap();
+}
+
+fn user(db: &UserDatabase, name: &str) -> i64 {
+    db.register_user(name, "secret1234", None).unwrap().id
+}
+
+#[test]
+fn paid_until_is_filled_for_passes_from_before_the_column() {
+    let path = temp_db("paid-until");
+    let now = now();
+    let clock = Arc::new(TestClock::new((now - 40 * DAY) as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let names = ["promo_then_paid", "upgraded", "only_promo", "by_hand", "lapsed"];
+    let uid: BTreeMap<&str, i64> = names.iter().map(|n| (*n, user(&db, n))).collect();
+    let promo_end = now - 5 * DAY;
+    for name in ["promo_then_paid", "only_promo"] {
+        db.claim_free_pro_promo(uid[name], Some(promo_end)).unwrap();
+    }
+    pay(&db, uid["lapsed"], "pro", 30);
+    clock.set((now - 33 * DAY) as f64);
+    pay(&db, uid["promo_then_paid"], "duo", 30); // alone this ended 3 days ago; the promo carries it on
+    clock.set((now - 20 * DAY) as f64);
+    pay(&db, uid["upgraded"], "pro", 30);
+    pay(&db, uid["upgraded"], "duo", 30);
+    clock.set(now as f64);
+
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    conn.execute("UPDATE billing_passes SET expires_at = ? WHERE user_id = ?", (now + DAY, uid["lapsed"])).unwrap();
+    conn.execute(
+        "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'pro', ?)",
+        (uid["by_hand"], now + DAY),
+    )
+    .unwrap();
+    let paid_until = |conn: &rusqlite::Connection| -> BTreeMap<i64, Option<i64>> {
+        let mut stmt = conn.prepare("SELECT user_id, paid_until FROM billing_passes").unwrap();
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().map(Result::unwrap).collect()
+    };
+    let before = paid_until(&conn);
+    conn.execute("ALTER TABLE billing_passes DROP COLUMN paid_until", []).unwrap();
+    drop(conn);
+
+    let upgraded = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    upgraded.ensure_schema().unwrap();
+    assert_eq!(paid_until(&rusqlite::Connection::open(&path).unwrap()), before);
+    let sources: BTreeMap<&str, Option<String>> =
+        names.iter().map(|n| (*n, upgraded.user_pass_status(uid[n]).unwrap().map(|s| s.source))).collect();
+    let expected: BTreeMap<&str, Option<String>> = [
+        ("promo_then_paid", Some("paid")),
+        ("upgraded", Some("paid")),
+        ("only_promo", None),
+        ("by_hand", Some("manual")),
+        ("lapsed", Some("manual")),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k, v.map(String::from)))
+    .collect();
+    assert_eq!(sources, expected);
+}
+
+#[test]
+fn win_back_list_skips_team_seats_and_payments_made_before_the_promo() {
+    let path = temp_db("win-back");
+    let now = now();
+    let clock = Arc::new(TestClock::new((now - 60 * DAY) as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let names = ["seat_owner", "has_seat", "paid_before", "paid_after"];
+    let uid: BTreeMap<&str, i64> = names.iter().map(|n| (*n, user(&db, n))).collect();
+    pay(&db, uid["paid_before"], "pro", 7);
+    clock.set((now - 20 * DAY) as f64);
+    for name in &names[1..] {
+        db.claim_free_pro_promo(uid[name], Some(now - 10 * DAY)).unwrap();
+    }
+    clock.set((now - 5 * DAY) as f64);
+    pay(&db, uid["paid_after"], "pro", 7);
+    pay(&db, uid["seat_owner"], "duo", 30);
+    db.invite_team_member(uid["seat_owner"], "has_seat").unwrap();
+    db.respond_to_team_invite(uid["has_seat"], uid["seat_owner"], true).unwrap();
+    clock.set(now as f64);
+    for name in names {
+        db.record_daily_visit(&format!("browser_{name}"), Some(uid[name]), None, None).unwrap();
+    }
+    let report = db.get_admin_growth_report(&[], rov_db::ADMIN_GROWTH_WINDOW_DAYS).unwrap();
+    let promo = &report["promo_expired"];
+    let flags: BTreeMap<String, (bool, bool)> = promo["users"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|u| {
+            let flag = |k: &str| u[k].as_bool().unwrap();
+            (u["username"].as_str().unwrap().to_string(), (flag("paid"), flag("has_active_pass")))
+        })
+        .collect();
+    let expected: BTreeMap<String, (bool, bool)> =
+        [("has_seat", (false, true)), ("paid_before", (false, false)), ("paid_after", (true, true))]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect();
+    assert_eq!(flags, expected);
+    assert_eq!((promo["converted_paid"].as_i64(), promo["win_back_targets"].as_i64()), (Some(1), Some(1)));
+}
+
+/// A full site prunes abandoned accounts, but never one holding a pass, a promo claim or a saved pool.
+#[test]
+fn full_server_prune_keeps_accounts_with_passes_promos_or_pools() {
+    let path = temp_db("prune-kept");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, 6, &clock);
+    let stale = user(&db, "stale_user");
+    let kept: Vec<i64> = ["pass_user", "promo_user", "ranked_user", "pool_user"].iter().map(|n| user(&db, n)).collect();
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    conn.execute("INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'pro', ?)", (kept[0], now + DAY))
+        .unwrap();
+    conn.execute(
+        "INSERT INTO promo_claims (user_id, promo_key, claimed_at) VALUES (?, 'free_pro_1', ?)",
+        (kept[1], now),
+    )
+    .unwrap();
+    conn.execute(
+        r#"INSERT INTO user_ranked_pools (user_id, lanes_json, updated_at) VALUES (?, '{"Jungle": ["Keera"]}', 1)"#,
+        [kept[2]],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO hero_pools (owner_id, scope, tier, team_name, normalized_name, lanes_json, updated_at) \
+         VALUES (?, 'personal', '', 'Team', 'team', '{}', 1)",
+        [kept[3]],
+    )
+    .unwrap();
+    for id in std::iter::once(stale).chain(kept.iter().copied()) {
+        conn.execute("UPDATE users SET created_at = ? WHERE id = ?", (now - 60 * DAY, id)).unwrap();
+        conn.execute("DELETE FROM auth_sessions WHERE user_id = ?", [id]).unwrap();
+    }
+    user(&db, "fills_the_cap");
+    user(&db, "signup_after_cap"); // triggers the prune
+    let mut stmt = conn.prepare("SELECT id FROM users").unwrap();
+    let remaining: Vec<i64> = stmt.query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+    assert!(!remaining.contains(&stale));
+    assert!(kept.iter().all(|id| remaining.contains(id)));
+}

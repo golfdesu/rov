@@ -381,3 +381,19 @@ async fn daily_user_limit_and_expired_cache_leases() {
     e.st.db.finish_coach_brief("key-0", start, Some(&mock_brief().to_string())).unwrap();
     assert_eq!(e.st.db.reserve_coach_brief(user_id, "key-0", 15, 500, next_day).unwrap().status, "in_progress");
 }
+
+/// A client that goes away while the provider is working must not leave the cache lease behind: the next request
+/// for the same draft gets a brief instead of waiting for the lease to expire.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dropped_request_releases_the_cache_lease() {
+    let d = draft();
+    let e = env("dropped", "mock-provider-key", 50).await;
+    let (_, a) = e.account("coach_gone", Some("pro"));
+    let (_, b) = e.account("coach_next", Some("pro"));
+    e.provider.lock().unwrap().timeout = true;
+    assert!(tokio::time::timeout(TIMEOUT / 4, e.post(COACH, Some(&a), &d, &[])).await.is_err());
+    tokio::time::sleep(TIMEOUT / 4).await;
+    e.provider.lock().unwrap().timeout = false;
+    let (status, _, body) = e.post(COACH, Some(&b), &d, &[]).await;
+    assert_eq!((status, &body["cached"]), (200, &json!(false)), "{body}");
+}

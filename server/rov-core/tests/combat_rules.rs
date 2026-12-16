@@ -13,7 +13,8 @@ use rov_core::combat::sim_effects::{
     apply_hero_skill_effect, apply_yan_enhanced_attack, resolve_skud_s2_basic_attack, try_cast_yan_recast,
 };
 use rov_core::combat::terrain::{
-    WallSegment, coerce_scenario, resolve_skill_wall_interaction, step_toward_target_with_detour,
+    WallSegment, coerce_scenario, resolve_dash_across_walls, resolve_skill_wall_interaction,
+    step_toward_target_with_detour,
 };
 use rov_core::combat::{Build, CombatEngine};
 use serde_json::{Map, Value, json};
@@ -356,4 +357,52 @@ fn real_meta_builds_catalog_loads_if_present() {
         let (mut build, _) = preset_to_build(hero, &preset, "lv15", &ENG.items, None);
         ENG.validate(&mut build).unwrap();
     }
+}
+
+/// Arum's ultimate puts her in stasis at t=0. A Skill 1 cast during her own stasis would deal nothing and burn its
+/// 99 s cooldown, so it must wait and still land.
+#[test]
+fn self_stasis_holds_skill_casts_and_matchup_runes_are_recommended() {
+    use rov_core::combat::sim::{SimInput, simulate_duel};
+    let mut arum = Build::new("Arum", 4);
+    let mut toro = Build::new("Toro", 15);
+    let st_a = ENG.build_stats(&mut arum).unwrap();
+    let st_b = ENG.build_stats(&mut toro).unwrap();
+    let mut skills_a = Vec::new();
+    for mut sk in ENG.skill_damage(&st_a, &st_b, &arum, 1.0) {
+        match sk.slot.as_str() {
+            "Ultimate" => sk.cooldown = 99.0,
+            "Skill 1" => {
+                sk.cooldown = 99.0;
+                sk.raw_damage = 500.0;
+            }
+            _ => continue,
+        }
+        skills_a.push(sk);
+    }
+    let skill1 = skills_a.iter().find(|s| s.slot == "Skill 1").unwrap().name.as_str().unwrap().to_string();
+    let a = SimInput { stats: &st_a, skills: skills_a, ba: CombatEngine::basic_attack(&st_a, &st_b), procs: vec![] };
+    let b = SimInput {
+        stats: &st_b,
+        skills: ENG.skill_damage(&st_b, &st_a, &toro, 1.0),
+        ba: CombatEngine::basic_attack(&st_b, &st_a),
+        procs: vec![],
+    };
+    let (ma, mb) = (ENG.sim_meta(&arum), ENG.sim_meta(&toro));
+    let sim = simulate_duel(&ENG, a, b, (0.0, 1.0), (0.0, 1.0), &ma, &mb, None);
+    assert!(sim["a"]["damage_breakdown"][&skill1].as_f64().unwrap_or(0.0) > 0.0, "{}", sim["a"]["damage_breakdown"]);
+
+    let rec = ENG.recommend_matchup_runes("Florentino", "Omen", "DS_Lane", 1).unwrap();
+    let preset = &rec["recommended_preset"];
+    assert!(!preset["name"].as_str().unwrap().is_empty());
+    assert!(!preset["runes"].as_object().unwrap().is_empty());
+}
+
+/// A reversed wall is normalized, and a dash ending a hair past its edge resolves without a panic.
+#[test]
+fn reversed_wall_and_edge_dash_resolve() {
+    let wall = WallSegment::new(5.0, -2.0, 3.0, 2.0, "rev".into());
+    assert!(wall.x_min <= wall.x_max);
+    let out = resolve_dash_across_walls((0.0, 0.0), (5.0, 0.0), 3.00001, 2.0, &[wall], false);
+    assert!(["blocked_landing", "crossed_wall", "open_move"].contains(&out.outcome));
 }

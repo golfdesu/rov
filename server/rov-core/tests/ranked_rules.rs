@@ -357,3 +357,21 @@ fn replies_are_independent_of_earlier_replies() {
     });
     assert_ne!(ranked(swapped).recommendations[0].hero_name, "MUTATED_TEST_SENTINEL");
 }
+
+/// The mechanical matchup table reads hero, opponent, three level margins and the same-lane flag; a missing file
+/// gives an empty index.
+#[test]
+fn mechanical_matchup_index_reads_the_csv() {
+    use rov_core::ranked::tips::MatchupIndex;
+    let dir = std::env::temp_dir().join(format!("rov-matchups-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    assert!(MatchupIndex::load(&dir).margins.is_empty());
+    let header = "hero,opponent,margin_lv4,margin_lv10,margin_lv15,same_main_lane\n";
+    let csv = format!("{header}Alpha,Beta,-0.5,0.0,0.5,false\nAlpha,Gamma,0,0,0,TRUE\n");
+    std::fs::write(dir.join("mechanical_matchups_130x130.csv"), csv).unwrap();
+    let idx = MatchupIndex::load(&dir);
+    assert_eq!(idx.margins[&("Alpha".to_string(), "Beta".to_string())], (-0.5, 0.0, 0.5, false));
+    assert_eq!(idx.margins[&("Alpha".to_string(), "Gamma".to_string())], (0.0, 0.0, 0.0, true));
+    let _ = std::fs::remove_dir_all(&dir);
+}
