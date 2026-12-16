@@ -1,4 +1,4 @@
-//! Game plan rules (moved from tests/test_inbox_game_plan.py): early macro scoring and the macro knowledge
+//! Game plan rules (moved from the old tests/test_inbox_game_plan.py): early macro scoring and the macro knowledge
 //! file. game_plan_parity.rs checks whole plans against the Python reference.
 
 use indexmap::IndexMap;

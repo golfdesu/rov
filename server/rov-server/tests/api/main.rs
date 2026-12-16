@@ -4,6 +4,7 @@
 
 mod common;
 mod history_log;
+mod inbox_game_plan;
 mod perf;
 mod predictor_golden;
 mod tier_lists;

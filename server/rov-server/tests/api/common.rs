@@ -131,28 +131,7 @@ impl TestApp {
 
     /// `call`, with the database error as `{"error": kind, "msg": text}`.
     pub fn try_call(&self, method: &str, args: Value) -> Result<Value, Value> {
-        fn user_ids(v: &Value, out: &mut Vec<i64>) {
-            match v {
-                Value::Object(m) => {
-                    if let Some(id) = m.get("$user").and_then(Value::as_i64) {
-                        out.push(id);
-                    }
-                    m.values().for_each(|x| user_ids(x, out));
-                }
-                Value::Array(a) => a.iter().for_each(|x| user_ids(x, out)),
-                _ => {}
-            }
-        }
-        let args = args.as_object().cloned().unwrap_or_default();
-        let mut ids = Vec::new();
-        user_ids(&Value::Object(args.clone()), &mut ids);
-        let mut users = HashMap::new();
-        for id in ids {
-            users.insert(id, self.db().get_user_by_id(id).unwrap().expect("no such user"));
-        }
-        rov_db::dispatch::call(self.db(), method, &args, &users, &HashMap::new())
-            .map(|(v, _)| v)
-            .map_err(|e| rov_db::dispatch::error_json(&e))
+        try_call_on(self.db(), method, args)
     }
 
     /// A new account (`{"id", "username", ..}`).
@@ -364,4 +343,51 @@ pub fn golden_payloads() -> Vec<(String, Value)> {
         }
     }
     out
+}
+
+/// A database method by name on any database (the Python `RustDb`); see `TestApp::call`.
+pub fn call_on(db: &UserDatabase, method: &str, args: Value) -> Value {
+    try_call_on(db, method, args).unwrap_or_else(|e| panic!("{method}: {e}"))
+}
+
+pub fn try_call_on(db: &UserDatabase, method: &str, args: Value) -> Result<Value, Value> {
+    fn user_ids(v: &Value, out: &mut Vec<i64>) {
+        match v {
+            Value::Object(m) => {
+                if let Some(id) = m.get("$user").and_then(Value::as_i64) {
+                    out.push(id);
+                }
+                m.values().for_each(|x| user_ids(x, out));
+            }
+            Value::Array(a) => a.iter().for_each(|x| user_ids(x, out)),
+            _ => {}
+        }
+    }
+    let args = args.as_object().cloned().unwrap_or_default();
+    let mut ids = Vec::new();
+    user_ids(&Value::Object(args.clone()), &mut ids);
+    let mut users = HashMap::new();
+    for id in ids {
+        users.insert(id, db.get_user_by_id(id).unwrap().expect("no such user"));
+    }
+    rov_db::dispatch::call(db, method, &args, &users, &HashMap::new())
+        .map(|(v, _)| v)
+        .map_err(|e| rov_db::dispatch::error_json(&e))
+}
+
+/// A database on its own file, without an app (the Python `RustDb(path)`).
+pub fn open_db(path: &Path) -> UserDatabase {
+    UserDatabase::with_sources(path, rov_db::MAX_USERS_DEFAULT, Arc::new(SystemClock), Arc::new(SystemTokens))
+}
+
+/// A fresh temporary directory for tests that make their own database files.
+pub fn temp_dir(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!(
+        "rov_api_{name}_{}_{}",
+        std::process::id(),
+        NEXT_DIR.fetch_add(1, Ordering::Relaxed)
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
 }

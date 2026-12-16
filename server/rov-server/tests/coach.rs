@@ -1,4 +1,4 @@
-//! The coach brief route (moved from tests/test_inbox_game_plan.py): access by pass, what is sent to the
+//! The coach brief route (moved from the old tests/test_inbox_game_plan.py): access by pass, what is sent to the
 //! provider, the cache, cooldowns, daily and global caps, timeouts, trimming and the midnight refund. Runs the
 //! app in process with a settable clock and a local stand-in for the provider.
 

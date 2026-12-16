@@ -346,6 +346,7 @@ ROV/
 │   │   ├── tests/api/common.rs      # TestApp (temp DB, config overrides, shared model and runtime), Client with cookie jar, fresh_ip, golden_payloads
 │   │   ├── tests/api/predictor_golden.rs # /predict pinned on 36 replayed states (fixtures/predict_golden.json; UPDATE_SNAPSHOTS=1 rewrites), answer cache, forecasts, pick lanes
 │   │   ├── tests/api/history_log.rs # Saved-game change log, deleted-game copies, trash and restore, request log
+│   │   ├── tests/api/inbox_game_plan.rs # Inbox broadcasts/replies/read state, pass and invite notices, game plan, coach quota and cache
 │   │   ├── tests/api/perf.rs        # /predict repeats, /heroes ETag, SPA routes, cached /analytics/sample, ONNX model served, /combat/duel wall scenario
 │   │   ├── tests/api/tier_lists.rs  # Subscriber-gated GET/PUT /tier-lists sync, 401/403/409/422 guards
 │   │   ├── tests/checkout.rs        # Checkout retry after a lost Stripe reply closes the stuck order (settable clock)
@@ -398,7 +399,6 @@ ROV/
     ├── test_api.py                  # rov-server endpoints over HTTP (predict, auth, OAuth, sync, admin, production lockdown) and the served frontend build
     ├── test_billing.py              # Passes, Duo/Business groups, shared history, quotas (Rust server + Stripe stand-in)
     ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug (Rust server)
-    ├── test_inbox_game_plan.py      # Inbox, pass reminders, Game Plan and coach quotas (Rust server)
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked request checks and pool sync (Rust server) & telemetry
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
     ├── test_server_smoke.py         # Drives the real binaries: rov-cli restore-games against a running rov-server
