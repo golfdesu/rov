@@ -163,7 +163,7 @@ export function MobileNavDrawer<T extends string>({
         }}
         className={`flex min-h-10 w-full min-w-0 items-center border px-3 py-1.5 text-left font-display text-xs font-semibold transition-colors ${
           active
-            ? "border-gold/60 bg-gold/10 text-gold"
+            ? "border-blue-400/70 bg-blue-700 text-white"
             : "border-line bg-panel-2/60 text-ink hover:border-line-strong"
         }`}
       >
@@ -233,9 +233,9 @@ export function MobileNavDrawer<T extends string>({
                 <button
                   type="button"
                   onClick={() => requestClose(plansAction)}
-                  className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 border border-line-strong bg-panel-2 px-2 py-1 text-center font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
+                  className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 border border-amber-500/70 bg-[#9a6700] px-2 py-1 text-center font-display text-xs font-semibold text-white transition-colors hover:bg-amber-700"
                 >
-                  <Crown className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
+                  <Crown className="size-3.5 shrink-0 text-amber-200" aria-hidden="true" />
                   <StableButtonLabel message="ดูแพ็กเกจ" />
                 </button>
               )}
@@ -306,7 +306,7 @@ export function MobileNavDrawer<T extends string>({
                       setShowIosGuide((v) => !v);
                     }
                   }}
-                  className="flex min-h-11 w-full items-center gap-2 border border-gold/50 bg-gold/10 px-3 py-1.5 text-left font-display text-xs font-semibold text-gold transition-colors hover:bg-gold hover:text-bg"
+                  className="flex min-h-11 w-full items-center gap-2 border border-emerald-500/70 bg-emerald-700 px-3 py-1.5 text-left font-display text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
                 >
                   <Download className="h-4 w-4 shrink-0" />
                   <StableButtonLabel message="ติดตั้งแอป" className="inline-grid text-left" />
@@ -354,7 +354,7 @@ export function MobileNavDrawer<T extends string>({
               <button
                 type="button"
                 onClick={() => requestClose(onLogout)}
-                className="flex min-h-10 w-full items-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-muted transition-colors hover:border-red/60 hover:text-red"
+                className="flex min-h-10 w-full items-center gap-2 border border-red-500/70 bg-red-700 px-3 py-1.5 text-left font-display text-xs font-semibold text-white transition-colors hover:bg-red-800"
               >
                 <LogOut className="size-4 shrink-0" aria-hidden="true" />
                 <StableButtonLabel message="ออกจากระบบ" />
