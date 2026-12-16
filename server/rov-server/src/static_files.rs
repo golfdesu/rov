@@ -185,3 +185,20 @@ pub async fn fallback(State(st): State<Arc<AppState>>, req: Request) -> Response
     }
     resp
 }
+
+#[cfg(test)]
+mod tests {
+    use super::cache_control_for;
+
+    /// Hashed bundles are immutable, media is cached for a day, pages are checked on every use.
+    #[test]
+    fn cache_control_per_kind_of_file() {
+        assert_eq!(
+            cache_control_for("/assets/index-1234.js", "application/javascript"),
+            Some("public, max-age=31536000, immutable")
+        );
+        assert_eq!(cache_control_for("/avatars/Valhein.jpg", "image/jpeg"), Some("public, max-age=86400"));
+        assert_eq!(cache_control_for("/hero_images.json", "application/json"), Some("public, max-age=86400"));
+        assert_eq!(cache_control_for("/", "text/html; charset=utf-8"), Some("no-cache"));
+    }
+}

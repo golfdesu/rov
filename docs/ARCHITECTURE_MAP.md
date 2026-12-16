@@ -456,7 +456,7 @@ ROV/
     ├── test_api.py                  # FastAPI endpoints and the served frontend build
     ├── test_billing.py              # Passes, Duo/Business groups, shared history, quotas
     ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug
-    ├── test_perf_optimizations.py   # Pre-serialized endpoints, cache headers, consolidated queries
+    ├── test_perf_optimizations.py   # /predict repeats, /heroes ETag, SQLite indexes and query plans, SPA routes (Rust server)
     ├── test_inbox_game_plan.py      # Inbox, Game Plan & Coach Brief
     ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log (Rust server)
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked Pick Assistant scoring & telemetry
