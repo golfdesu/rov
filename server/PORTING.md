@@ -58,6 +58,7 @@ prints differing paths. `math.erfc` is the C library `erfc` on both sides.
 | `config.py` (`Config`), `api_security.py`, `request_log.py`, `db.RateLimiter` | `config.rs`, `security.rs`, `request_log.rs`, `ratelimit.rs` | `http_scenarios.rs` |
 | `api.py` (state, static mounts, SPA routes), first routes of `routes/auth.py` | `state.rs`, `static_files.rs`, `routes/basic.rs` | `http_scenarios.rs` |
 | `routes/auth.py` (account and inbox routes), request validation (pydantic, FastAPI 422) | `routes/auth.rs`, `validate.rs`, `auth.rs` | `http_scenarios.rs` (`auth_accounts`) |
+| `app.openapi()` (FastAPI + pydantic JSON schema) | `openapi.rs`, `openapi_ops.rs`, `schemas/spec_only.rs` | `tests/openapi.rs` (whole spec); `generated.ts` from the Rust spec has an empty diff |
 | OAuth routes of `routes/auth.py` (Google, Discord) | `routes/oauth.rs` | `http_scenarios.rs` (`oauth_google`, `oauth_discord`, `oauth_off`; provider requests compared) |
 | `routes/seo.py` | `routes/seo.rs` (pages and payloads from `rov-core::seo`) | `http_scenarios.rs` (`seo_pages`) |
 | `routes/billing.py`, `billing.py` (Stripe Checkout and webhook) | `routes/billing.rs`, `routes/billing_team.rs`, `schemas/billing.rs`, `stripe.rs` | `http_scenarios.rs` (`billing_checkout`, `billing_team`, `billing_off`; Stripe requests compared) |
@@ -87,4 +88,4 @@ test loads the predictor once (`AppState::load_predictor`) and shares it.
 
 ## Remaining
 
-`combat_presets.py` (offline scripts only; with `rov-cli`), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).
+`combat_presets.py` (offline scripts only; with `rov-cli`), test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).

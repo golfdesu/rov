@@ -78,6 +78,16 @@ pub struct Field {
     pub ty: Ty,
     /// None: required. Defaults are not validated, as in pydantic.
     pub default: Option<fn() -> Value>,
+    /// `Field(description=...)`, for the OpenAPI spec.
+    pub doc: Option<&'static str>,
+}
+
+impl Field {
+    /// The field with a `description` in the OpenAPI spec.
+    pub const fn doc(mut self, doc: &'static str) -> Self {
+        self.doc = Some(doc);
+        self
+    }
 }
 
 /// A `model_validator(mode="after")` on the validated fields; the second map is the raw input (for
@@ -93,11 +103,11 @@ pub struct Model {
 }
 
 pub const fn field(name: &'static str, ty: Ty) -> Field {
-    Field { name, ty, default: None }
+    Field { name, ty, default: None, doc: None }
 }
 
 pub const fn opt(name: &'static str, ty: Ty, default: fn() -> Value) -> Field {
-    Field { name, ty, default: Some(default) }
+    Field { name, ty, default: Some(default), doc: None }
 }
 
 pub fn null() -> Value {

@@ -21,17 +21,23 @@ pub static COMBAT_BUILD: Model = Model {
         field("hero", Ty::Str(str_c(Some(1), Some(64)))),
         opt("level", Ty::Int(int_c(true, Some(1), Some(15))), one),
         opt("items", list(&SHORT_STR, 6), empty_list),
-        opt("arcana", Ty::Dict { key: &SHORT_STR, val: &ARCANA_COUNT, max: Some(30) }, empty_obj),
+        opt("arcana", Ty::Dict { key: &SHORT_STR, val: &ARCANA_COUNT, max: Some(30) }, empty_obj)
+            .doc("Tier 3 arcana name -> slot count"),
         opt("primary_faction", Ty::Opt(&SHORT_STR), null),
         opt("primary_enchantments", list(&SHORT_STR, 3), empty_list),
         opt("secondary_faction", Ty::Opt(&SHORT_STR), null),
         opt("secondary_enchantments", list(&SHORT_STR, 2), empty_list),
-        opt("skill_levels", Ty::Dict { key: &SHORT_STR, val: &SKILL_LEVEL, max: Some(16) }, empty_obj),
-        opt("skill_hits", Ty::Dict { key: &SHORT_STR, val: &SKILL_HITS, max: Some(16) }, empty_obj),
-        opt("skill_charges", Ty::Dict { key: &SHORT_STR, val: &CHARGE, max: Some(16) }, empty_obj),
-        opt("active_combo_slots", Ty::Opt(&COMBO_SLOTS), null),
-        opt("enable_kiting", Ty::Bool, yes),
-        opt("enable_actives", Ty::Bool, yes),
+        opt("skill_levels", Ty::Dict { key: &SHORT_STR, val: &SKILL_LEVEL, max: Some(16) }, empty_obj)
+            .doc("Override auto skill point allocation"),
+        opt("skill_hits", Ty::Dict { key: &SHORT_STR, val: &SKILL_HITS, max: Some(16) }, empty_obj)
+            .doc("Hits per cast for multi-hit skills"),
+        opt("skill_charges", Ty::Dict { key: &SHORT_STR, val: &CHARGE, max: Some(16) }, empty_obj)
+            .doc("Charge ratio (0.0 to 1.0) for charging skills"),
+        opt("active_combo_slots", Ty::Opt(&COMBO_SLOTS), null).doc("Active skill slots included in combo/duel"),
+        opt("enable_kiting", Ty::Bool, yes).doc("Whether ranged heroes kite melee opponents in 1v1 duels"),
+        opt("enable_actives", Ty::Bool, yes).doc(
+            "Whether active item effects (Rock Shield, Bow of Slaughter, etc.) trigger automatically in 1v1 duels",
+        ),
     ],
     extra: Extra::Ignore,
     after: None,
@@ -40,7 +46,10 @@ static BUILD_TY: Ty = Ty::Model(&COMBAT_BUILD);
 
 pub static COMBAT_STATS_REQ: Model = Model {
     name: "CombatStatsRequest",
-    fields: &[field("build", Ty::Model(&COMBAT_BUILD)), opt("target", Ty::Opt(&BUILD_TY), null)],
+    fields: &[
+        field("build", Ty::Model(&COMBAT_BUILD)),
+        opt("target", Ty::Opt(&BUILD_TY), null).doc("Optional target for skill damage"),
+    ],
     extra: Extra::Ignore,
     after: None,
 };

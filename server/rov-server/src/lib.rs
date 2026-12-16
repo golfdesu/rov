@@ -5,6 +5,8 @@ pub mod config;
 pub mod ctx;
 pub mod error;
 pub mod model;
+pub mod openapi;
+mod openapi_ops;
 pub mod ratelimit;
 pub mod request_log;
 pub mod routes;

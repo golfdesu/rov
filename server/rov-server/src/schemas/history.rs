@@ -69,7 +69,8 @@ pub static GLOBAL_BAN_STATE: Model = Model {
         opt("teamAUsed", list(&SHORT_STR, 60), empty_list),
         opt("teamBUsed", list(&SHORT_STR, 60), empty_list),
         opt("universalBans", list(&SHORT_STR, 60), empty_list),
-        opt("seriesName", Ty::Str(str_c(None, Some(132))), empty_str),
+        opt("seriesName", Ty::Str(str_c(None, Some(132))), empty_str)
+            .doc("Optional custom or derived series matchup name e.g. BRU vs FS"),
         opt("seriesId", Ty::Opt(&DRAFT_GROUP_ID), null),
         opt("seriesTitle", Ty::Opt(&HISTORY_NAME), null),
         opt("tournament", Ty::Opt(&TOURNAMENT_MODEL), null),
@@ -94,7 +95,8 @@ macro_rules! archived_fields {
             field("id", Ty::Str(str_c(None, Some(64)))),
             opt("gameNumber", Ty::Int(int_c(false, Some(1), Some(7))), one),
             field("timestamp", Ty::Str(str_c(None, Some(32)))),
-            opt("seriesName", Ty::Str(str_c(None, Some(132))), empty_str),
+            opt("seriesName", Ty::Str(str_c(None, Some(132))), empty_str)
+                .doc("Group or series matchup name e.g. BRU vs FS"),
             opt("seriesId", Ty::Opt(&DRAFT_GROUP_ID), null),
             opt("seriesTitle", Ty::Opt(&HISTORY_NAME), null),
             opt("gameName", Ty::Opt(&HISTORY_NAME), null),
@@ -184,7 +186,7 @@ macro_rules! session_fields {
             // Lanes of the team history game on the board, so a reload or another device shows the same ones.
             opt("shownLanes", Ty::Opt(&PICK_LANES), null),
             opt("seriesGames", list(&ARCHIVED_TY, 500), empty_list),
-            opt("updatedAt", Ty::Int(int_c(false, Some(0), Some(MAX_EPOCH_MS))), zero),
+            opt("updatedAt", Ty::Int(int_c(false, Some(0), Some(MAX_EPOCH_MS))), zero).doc("Epoch milliseconds of last state update"),
             $($extra),*
         ]
     };

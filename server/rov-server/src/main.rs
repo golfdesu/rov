@@ -28,6 +28,11 @@ fn load_dotenv(base: &std::path::Path) {
 
 #[tokio::main]
 async fn main() {
+    // `rov-server --openapi`: print the OpenAPI spec (for `npm run gen:api`) and exit.
+    if std::env::args().nth(1).as_deref() == Some("--openapi") {
+        println!("{}", rov_server::openapi::spec());
+        return;
+    }
     let base = std::env::var("ROV_BASE_DIR").map(PathBuf::from).unwrap_or_else(|_| std::env::current_dir().unwrap());
     load_dotenv(&base);
     let config = Config::from_env(&base);

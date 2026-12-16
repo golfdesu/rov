@@ -374,6 +374,9 @@ ROV/
 │   │   ├── src/schemas/billing.rs   # Checkout, billing summary, team and hero pool models, package prices (billing.py)
 │   │   ├── src/schemas/admin.rs     # Telemetry, survey, feedback, admin inbox and owner dashboard models (schemas_admin.py)
 │   │   ├── src/schemas/combat.rs    # Combat lab request/response models and synced combat builds (schemas_combat.py)
+│   │   ├── src/schemas/spec_only.rs # Models only the OpenAPI spec needs (responses built inline, Fields-checked bodies)
+│   │   ├── src/openapi.rs           # OpenAPI 3.1 spec built like FastAPI/pydantic; `rov-server --openapi` prints it
+│   │   ├── src/openapi_ops.rs       # One entry per route (params, body, response) for the spec
 │   │   ├── src/schemas/predict.rs   # Draft, Ranked Helper, game plan and saved-game lane requests with their validators
 │   │   ├── src/routes/basic.rs      # /health, /heroes, /draft/steps, /privacy, /robots.txt
 │   │   ├── src/routes/auth.rs       # /auth/me, profile, register, login, logout, /inbox, /inbox/read
@@ -386,6 +389,7 @@ ROV/
 │   │   ├── src/routes/billing_team.rs # /billing/team/*, team history and /billing/hero-pools
 │   │   ├── src/routes/admin.rs      # /telemetry/*, /survey/pricing, /feedback, /admin/* (owner only), Cloudflare stats
 │   │   ├── src/routes/coach.rs      # /draft/coach-brief: fact bundle and cache key, quota admission, Gemini call, trimming
+│   │   ├── tests/openapi.rs         # The spec equals FastAPI's recorded openapi.json (so gen:api is unchanged)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
 │   └── rov-cli/                     # Offline commands for scripts and tests (placeholder)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
@@ -405,6 +409,7 @@ ROV/
 │   ├── rust_parity/dump_seo.py      # Writes tests/fixtures/rust_parity/seo.json (SEO facts, pages, payloads)
 │   ├── rust_parity/dump_sample_analytics.py # Writes tests/fixtures/rust_parity/sample_analytics_cases.json (hashes; --full for debug)
 │   ├── rust_parity/dump_db_scenarios.py # Writes tests/fixtures/rust_parity/db_scenarios.json (UserDatabase steps + table dumps)
+│   ├── rust_parity/dump_openapi.py  # Writes tests/fixtures/rust_parity/openapi.json (FastAPI app.openapi())
 │   ├── rust_parity/oauth_stand_in.py # Google/Discord stand-in for dump_http_scenarios.py (records token and profile calls)
 │   ├── rust_parity/stripe_stand_in.py # Stripe stand-in for dump_http_scenarios.py (records the Python client's Checkout calls)
 │   ├── rust_parity/dump_http_scenarios.py # Writes tests/fixtures/rust_parity/http_scenarios.json (TestClient requests; UI build in http_dist/)
