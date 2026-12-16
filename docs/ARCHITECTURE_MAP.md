@@ -370,9 +370,11 @@ ROV/
 │   │   ├── src/schemas/common.rs    # Shared field types (HeroStr, LaneKey, FinitePct, PickLaneAssignments, hero alias keys)
 │   │   ├── src/schemas/history.rs   # Draft session, saved game, trash and Draft vs AI history models (schemas_history.py)
 │   │   ├── src/schemas/sync.rs      # Ranked pool and custom tier list models
+│   │   ├── src/schemas/combat.rs    # Combat lab request/response models and synced combat builds (schemas_combat.py)
 │   │   ├── src/routes/basic.rs      # /health, /heroes, /draft/steps, /privacy, /robots.txt
 │   │   ├── src/routes/auth.rs       # /auth/me, profile, register, login, logout, /inbox, /inbox/read
 │   │   ├── src/routes/sync.rs       # /draft/session (+ trash), /draft/practice-history, /draft/ranked-pool, /tier-lists
+│   │   ├── src/routes/combat.rs     # Combat lab (dev only), /combat/builds, hero/item screenshots, /analytics/sample
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
 │   └── rov-cli/                     # Offline commands for scripts and tests (placeholder)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv

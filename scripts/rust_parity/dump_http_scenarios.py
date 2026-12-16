@@ -381,6 +381,54 @@ def _sync_steps() -> list[dict]:
 SCENARIOS.append({"name": "sync_routes", "steps": _sync_steps()})
 
 
+def _combat_steps() -> list[dict]:
+    a = {"hero": "Valhein", "level": 12, "items": ["Fenrir's Tooth"], "primary_faction": None}
+    b = {"hero": "Lu Bu", "level": 12}
+    scenario = {"walls": [{"x_min": 5, "y_min": 3, "x_max": 1, "y_max": 0}], "pos_b": [8, 0]}
+    return [
+        req("GET", "/combat/catalog"),
+        req("POST", "/combat/stats", json_body={"build": a}),
+        req("POST", "/combat/stats", json_body={"build": a, "target": b}),
+        req("POST", "/combat/stats", json_body={"build": {"hero": "Nobody"}}),
+        req("POST", "/combat/stats", json_body={"build": {"hero": "", "level": "3", "skill_charges": {"s1": 2}}}),
+        req("POST", "/combat/duel", json_body={"a": a, "b": b}),
+        req("POST", "/combat/duel", json_body={"a": a, "b": b, "scenario": scenario}),
+        req("POST", "/combat/duel", json_body={"a": a, "b": b, "scenario": {"pos_a": [1], "attack_range_a": 0.1}}),
+        req("GET", "/combat/rune-recommendation?my_hero=Valhein&enemy_hero=Lu%20Bu&level=4"),
+        req("GET", "/combat/rune-recommendation?my_hero=Valhein&lane=Top&level=x"),
+        req("GET", "/combat/hero-screenshots/Valhein"),
+        req("GET", "/combat/hero-screenshots/Mortos"),
+        req("GET", "/combat/hero-screenshots/Nobody"),
+        req("GET", "/combat/hero-screenshots/a..b"),
+        req("GET", "/combat/item-screenshots/Amulet%20of%20Longevity"),
+        req("GET", "/combat/item-screenshots/x%3Ay"),
+        req("GET", "/analytics/sample?team=&dataset=rpl-2026-winter"),
+        req("GET", "/analytics/sample?date_preset=bad&team=" + "x" * 40),
+        req("GET", "/analytics/sample?team=nope"),
+        req("GET", "/combat/builds"),
+        req("POST", "/auth/register", json_body={"username": "fighter", "password": "secret1"}),
+        req("GET", "/combat/builds"),
+        req("PUT", "/combat/builds", json_body={"a": a, "b": None, "enable_kiting": False, "updatedAt": 7}),
+        req("GET", "/combat/builds"),
+        req("PUT", "/combat/builds", json_body={"a": {"level": 99}}),
+        req("DELETE", "/combat/builds"),
+    ]
+
+
+SCENARIOS.append({"name": "combat_routes", "steps": _combat_steps()})
+SCENARIOS.append(
+    {
+        "name": "combat_production",
+        "env": "production",
+        "steps": [
+            req("GET", "/combat/catalog"),
+            req("POST", "/combat/stats", json_body={}),
+            req("GET", "/combat/builds"),
+        ],
+    }
+)
+
+
 def main() -> None:
     out = {"t0": T0, "env": ENV, "scenarios": [run(s) for s in SCENARIOS]}
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

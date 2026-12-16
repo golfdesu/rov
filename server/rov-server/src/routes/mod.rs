@@ -2,4 +2,5 @@
 
 pub mod auth;
 pub mod basic;
+pub mod combat;
 pub mod sync;

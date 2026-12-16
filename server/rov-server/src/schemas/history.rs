@@ -33,7 +33,7 @@ pub static DRAFT_HISTORY_ITEM: Model = Model {
         opt("redBans", list(&SHORT_STR, 4), empty_list),
         opt("pickLanes", Ty::Opt(&PICK_LANES), null),
     ],
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: None,
 };
 
@@ -44,7 +44,7 @@ static BAN_LIST_FIELDS: [Field; 3] = [
 ];
 
 pub static GLOBAL_BAN_LISTS: Model =
-    Model { name: "GlobalBanListsSchema", fields: &BAN_LIST_FIELDS, forbid_extra: false, after: None };
+    Model { name: "GlobalBanListsSchema", fields: &BAN_LIST_FIELDS, extra: Extra::Ignore, after: None };
 
 pub static TOURNAMENT_REF: Model = Model {
     name: "TournamentRefSchema",
@@ -58,7 +58,7 @@ pub static TOURNAMENT_REF: Model = Model {
             }),
         ),
     ],
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: None,
 };
 static TOURNAMENT_MODEL: Ty = Ty::Model(&TOURNAMENT_REF);
@@ -78,7 +78,7 @@ pub static GLOBAL_BAN_STATE: Model = Model {
         opt("blueSideTeam", Ty::StrLit(&["A", "B"]), side_a),
         opt("gameNumber", Ty::Int(int_c(false, Some(1), Some(7))), one),
     ],
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: None,
 };
 
@@ -137,17 +137,17 @@ static ARCHIVED_FIELDS: [Field; 23] = archived_fields!();
 static RECORDED_FIELDS: [Field; 23] = archived_fields!();
 
 pub static ARCHIVED_GAME: Model =
-    Model { name: "ArchivedDraftGameSchema", fields: &ARCHIVED_FIELDS, forbid_extra: false, after: None };
+    Model { name: "ArchivedDraftGameSchema", fields: &ARCHIVED_FIELDS, extra: Extra::Ignore, after: None };
 
 /// `RecordedDraftGameSchema`: a saved game with no hero twice across its bans and picks.
 pub static RECORDED_GAME: Model = Model {
     name: "RecordedDraftGameSchema",
     fields: &RECORDED_FIELDS,
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: Some(unique_game_heroes),
 };
 
-fn unique_game_heroes(m: &Map<String, Value>) -> Result<(), String> {
+fn unique_game_heroes(m: &mut Map<String, Value>) -> Result<(), String> {
     let mut seen = std::collections::HashSet::new();
     for key in ["blueBans", "redBans", "bluePicks", "redPicks"] {
         for raw in strs(&m[key]) {
@@ -201,7 +201,7 @@ macro_rules! session_fields {
 }
 
 pub static DRAFT_SESSION: Model =
-    Model { name: "DraftSessionStateSchema", fields: &session_fields!(), forbid_extra: false, after: None };
+    Model { name: "DraftSessionStateSchema", fields: &session_fields!(), extra: Extra::Ignore, after: None };
 
 static SENT_VERSION: Ty = Ty::Int(int_c(false, Some(0), Some(MAX_EPOCH_MS)));
 static REMOVAL_CAUSE: Ty = Ty::StrLit(&["game", "series"]);
@@ -227,7 +227,7 @@ pub static DRAFT_SESSION_SAVE: Model = Model {
         // Which button removed a saved game, by game id.
         opt("removedGames", Ty::Before(keep_valid_removals, &REMOVED_DICT), empty_obj)
     ),
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: None,
 };
 
@@ -237,7 +237,7 @@ pub static RESTORE_GAMES: Model = Model {
         field("scope", Ty::StrLit(&["personal", "team"])),
         field("ids", Ty::List { item: &RESTORE_ID, min: Some(1), max: Some(500) }),
     ],
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: None,
 };
 static RESTORE_ID: Ty = Ty::Int(IntC { strict: false, gt: Some(0), ge: None, lt: None, le: Some(SQLITE_MAX_INT) });
@@ -257,7 +257,7 @@ pub static DELETED_GAME: Model = Model {
         field("blue_picks", list(&ANY_STR, usize::MAX)),
         field("red_picks", list(&ANY_STR, usize::MAX)),
     ],
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: None,
 };
 
@@ -297,7 +297,7 @@ pub static PRACTICE_ENTRY: Model = Model {
         opt("globalBans", Ty::Opt(&GLOBAL_BAN_STATE_TY), null),
         opt("seriesGames", Ty::Opt(&RECORDED_LIST), null),
     ],
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: None,
 };
 static PRACTICE_ENTRY_TY: Ty = Ty::Model(&PRACTICE_ENTRY);
@@ -310,6 +310,6 @@ pub static PRACTICE_SYNC: Model = Model {
         opt("deletedIds", list(&SHORT_STR, 100), empty_list),
         opt("clearedAt", Ty::Int(int_c(false, Some(0), Some(MAX_EPOCH_MS))), zero),
     ],
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: None,
 };

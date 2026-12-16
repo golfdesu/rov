@@ -80,6 +80,36 @@ pub struct Proc {
     pub hits: f64,
 }
 
+impl Proc {
+    /// The `_procs` dict for `hero`'s build: cooldown and hits_needed keep the table's int or float type.
+    pub fn to_json(&self, hero: &str) -> Value {
+        let mut m = serde_json::Map::new();
+        m.insert("name".into(), self.name.clone().into());
+        let (cooldown, hits_needed) = match &self.canonical_name {
+            Some(name) => {
+                m.insert("canonical_name".into(), name.clone().into());
+                let p = TABLES.enchantment_effects.get(name).and_then(|e| e.get("proc"));
+                let cd = p.and_then(|p| p.get("cooldown")).cloned().unwrap_or(Value::Null);
+                (cd, p.and_then(|p| p.get("hits_needed")).cloned().unwrap_or_else(|| Value::from(1)))
+            }
+            None => {
+                let info = TABLES.hero_stack_passives.get(hero);
+                let cd = info.and_then(|i| i.get("cooldown")).cloned().unwrap_or_else(|| Value::from(0.0));
+                (cd, info.and_then(|i| i.get("hits_needed")).cloned().unwrap_or(Value::Null))
+            }
+        };
+        m.insert("damage".into(), Value::from(self.damage));
+        m.insert("damage_type".into(), self.damage_type.clone().into());
+        m.insert("cooldown".into(), cooldown);
+        m.insert("hits_needed".into(), hits_needed);
+        m.insert("trigger".into(), self.trigger.clone().into());
+        for (k, v) in &self.heal {
+            m.insert(k.clone(), v.clone());
+        }
+        Value::Object(m)
+    }
+}
+
 /// `{"raw_per_hit", "final_per_hit", "attacks_per_sec", "dps"}`.
 #[derive(Clone, Debug, Serialize)]
 pub struct BasicAttack {

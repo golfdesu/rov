@@ -65,6 +65,14 @@ pub struct AppState {
     /// At most 4 password hashes at once (scrypt is memory-heavy).
     pub scrypt_permits: tokio::sync::Semaphore,
     pub request_log: Option<RequestLog>,
+    /// Combat engine, catalog body and sample analytics, loaded on first use (development routes).
+    pub combat: std::sync::OnceLock<Result<rov_core::combat::engine::CombatEngine, String>>,
+    pub combat_catalog: std::sync::OnceLock<Value>,
+    pub sample_analytics: std::sync::OnceLock<Result<rov_core::analytics::sample::SampleAnalytics, String>>,
+    /// Encoded `/analytics/sample` bodies by query (at most 32, oldest dropped first).
+    pub sample_bodies: std::sync::Mutex<indexmap::IndexMap<String, Vec<u8>>>,
+    /// `items` of `data/screenshots_manifest.json`.
+    pub item_manifest: Value,
 }
 
 const PUBLIC_HERO_KEYS: [&str; 8] = ["id", "name", "role", "lane", "main_pro_lane", "tier", "lane_tiers", "image_url"];
@@ -112,6 +120,11 @@ impl AppState {
         let heroes_json_public = heroes_body(&predictor.hero_names, public);
         let heroes_json_dev = heroes_body(&predictor.hero_names, details);
         db.ensure_schema().map_err(|e| anyhow_like::Error(format!("{e:?}")))?;
+        let item_manifest = std::fs::read_to_string(config.data_dir().join("screenshots_manifest.json"))
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .and_then(|v| v.get("items").cloned())
+            .unwrap_or_else(|| json!({}));
         let request_log = config.request_log_dir.as_deref().and_then(RequestLog::open);
         Ok(AppState {
             config,
@@ -123,6 +136,11 @@ impl AppState {
             limiters: Limiters::new(),
             scrypt_permits: tokio::sync::Semaphore::new(4),
             request_log,
+            combat: std::sync::OnceLock::new(),
+            combat_catalog: std::sync::OnceLock::new(),
+            sample_analytics: std::sync::OnceLock::new(),
+            sample_bodies: std::sync::Mutex::new(indexmap::IndexMap::new()),
+            item_manifest,
         })
     }
 
@@ -131,6 +149,13 @@ impl AppState {
         let path = self.config.data_dir().join("dataset_metadata.json");
         let text = std::fs::read_to_string(path).ok()?;
         serde_json::from_str(&text).ok()
+    }
+
+    pub fn combat_engine(&self) -> Result<&rov_core::combat::engine::CombatEngine, crate::error::ApiError> {
+        let loaded = self.combat.get_or_init(|| {
+            rov_core::combat::engine::CombatEngine::load(&self.config.base_dir).map_err(|e| e.to_string())
+        });
+        loaded.as_ref().map_err(|_| crate::error::ApiError::new(500, "Internal Server Error"))
     }
 
     pub fn repo(&self) -> &Path {

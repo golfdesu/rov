@@ -876,7 +876,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:52:11 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 01:54:12 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -1275,7 +1275,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:52:11 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 01:54:12 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -1324,7 +1324,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:52:11 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 01:54:12 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -2014,7 +2014,7 @@
      "headers": {
       "content-type": "application/json",
       "cache-control": "no-store",
-      "set-cookie": "rov_session=\"\"; expires=Tue, 15 Dec 2026 17:52:12 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
+      "set-cookie": "rov_session=\"\"; expires=Wed, 16 Dec 2026 01:54:12 GMT; HttpOnly; Max-Age=0; Path=/; SameSite=lax",
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
@@ -2045,6 +2045,547 @@
      },
      "body_sha256": "9a15b0a3fe33ddcd5af28fef761c068e8d2c5a3d736275728f3fbeef79f0cbc9",
      "body": "{\"detail\":\"Authentication required\"}"
+    }
+   ]
+  },
+  {
+   "name": "combat_routes",
+   "env": "development",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/combat/catalog",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/combat/stats",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"build\": {\"hero\": \"Valhein\", \"level\": 12, \"items\": [\"Fenrir's Tooth\"], \"primary_faction\": null}}"
+    },
+    {
+     "method": "POST",
+     "path": "/combat/stats",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"build\": {\"hero\": \"Valhein\", \"level\": 12, \"items\": [\"Fenrir's Tooth\"], \"primary_faction\": null}, \"target\": {\"hero\": \"Lu Bu\", \"level\": 12}}"
+    },
+    {
+     "method": "POST",
+     "path": "/combat/stats",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"build\": {\"hero\": \"Nobody\"}}"
+    },
+    {
+     "method": "POST",
+     "path": "/combat/stats",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"build\": {\"hero\": \"\", \"level\": \"3\", \"skill_charges\": {\"s1\": 2}}}"
+    },
+    {
+     "method": "POST",
+     "path": "/combat/duel",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"a\": {\"hero\": \"Valhein\", \"level\": 12, \"items\": [\"Fenrir's Tooth\"], \"primary_faction\": null}, \"b\": {\"hero\": \"Lu Bu\", \"level\": 12}}"
+    },
+    {
+     "method": "POST",
+     "path": "/combat/duel",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"a\": {\"hero\": \"Valhein\", \"level\": 12, \"items\": [\"Fenrir's Tooth\"], \"primary_faction\": null}, \"b\": {\"hero\": \"Lu Bu\", \"level\": 12}, \"scenario\": {\"walls\": [{\"x_min\": 5, \"y_min\": 3, \"x_max\": 1, \"y_max\": 0}], \"pos_b\": [8, 0]}}"
+    },
+    {
+     "method": "POST",
+     "path": "/combat/duel",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"a\": {\"hero\": \"Valhein\", \"level\": 12, \"items\": [\"Fenrir's Tooth\"], \"primary_faction\": null}, \"b\": {\"hero\": \"Lu Bu\", \"level\": 12}, \"scenario\": {\"pos_a\": [1], \"attack_range_a\": 0.1}}"
+    },
+    {
+     "method": "GET",
+     "path": "/combat/rune-recommendation?my_hero=Valhein&enemy_hero=Lu%20Bu&level=4",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/combat/rune-recommendation?my_hero=Valhein&lane=Top&level=x",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/combat/hero-screenshots/Valhein",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/combat/hero-screenshots/Mortos",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/combat/hero-screenshots/Nobody",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/combat/hero-screenshots/a..b",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/combat/item-screenshots/Amulet%20of%20Longevity",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/combat/item-screenshots/x%3Ay",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/analytics/sample?team=&dataset=rpl-2026-winter",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/analytics/sample?date_preset=bad&team=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/analytics/sample?team=nope",
+     "headers": {}
+    },
+    {
+     "method": "GET",
+     "path": "/combat/builds",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/auth/register",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"username\": \"fighter\", \"password\": \"secret1\"}"
+    },
+    {
+     "method": "GET",
+     "path": "/combat/builds",
+     "headers": {}
+    },
+    {
+     "method": "PUT",
+     "path": "/combat/builds",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"a\": {\"hero\": \"Valhein\", \"level\": 12, \"items\": [\"Fenrir's Tooth\"], \"primary_faction\": null}, \"b\": null, \"enable_kiting\": false, \"updatedAt\": 7}"
+    },
+    {
+     "method": "GET",
+     "path": "/combat/builds",
+     "headers": {}
+    },
+    {
+     "method": "PUT",
+     "path": "/combat/builds",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"a\": {\"level\": 99}}"
+    },
+    {
+     "method": "DELETE",
+     "path": "/combat/builds",
+     "headers": {}
+    }
+   ],
+   "results": [
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "29b93feb91c1d900a3f44298d3c66a39d441bfe997a1ae186e0bb4fba55ab6c5",
+     "body": null
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "18fe5a681b41e82532c2a5cb7f6afadaccdcbb23fae429fcb95e2bea40530f51",
+     "body": "{\"hero\":\"Valhein\",\"level\":12,\"is_ranged\":true,\"stats\":{\"max_hp\":6246.0,\"max_mana\":1485.0,\"attack_damage\":516.0,\"ability_power\":0.0,\"armor\":370.0,\"magic_defense\":228.0,\"attack_speed\":33.0,\"critical_chance\":0.0,\"critical_damage\":200.0,\"cooldown_reduction\":5.0,\"movement_speed\":360.0,\"life_steal\":0.0,\"magic_life_steal\":0.0,\"hp_regen_5s\":70.0,\"mana_regen_5s\":32.0,\"armor_pierce_flat\":0.0,\"armor_pierce_pct\":0.0,\"magic_pierce_flat\":0.0,\"magic_pierce_pct\":0.0,\"damage_dealt_pct\":0.0,\"damage_taken_pct\":0.0,\"physical_damage_taken_pct\":0.0,\"resistance\":0.0,\"ultimate_cdr_bonus\":0.0,\"base_attack_damage\":336.0,\"bonus_attack_damage\":180.0,\"cooldown_reduction_uncapped\":5.0,\"attacks_per_sec\":1.33},\"sources\":{\"level\":{\"max_hp\":6246.0,\"max_mana\":1485.0,\"armor\":370.0,\"magic_defense\":228.0,\"attack_damage\":336.0,\"movement_speed\":360.0,\"attack_speed\":33.0,\"critical_chance\":0.0,\"critical_damage\":200.0,\"hp_regen_5s\":70.0,\"mana_regen_5s\":32.0},\"items\":{\"attack_damage\":180.0,\"cooldown_reduction\":5.0},\"arcana\":{},\"enchantments\":{}},\"build_cost\":2800,\"items_missing_price\":[],\"item_warnings\":[],\"enchantments_modeled\":[],\"enchantments_unmodeled\":[],\"skills\":null,\"basic_attack\":null,\"burst\":null,\"procs\":null}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "4669cc099c9576aa188f485e4b2caa4d24893eb3cd0a702d10d2a9cbe38faabc",
+     "body": "{\"hero\":\"Valhein\",\"level\":12,\"is_ranged\":true,\"stats\":{\"max_hp\":6246.0,\"max_mana\":1485.0,\"attack_damage\":516.0,\"ability_power\":0.0,\"armor\":370.0,\"magic_defense\":228.0,\"attack_speed\":33.0,\"critical_chance\":0.0,\"critical_damage\":200.0,\"cooldown_reduction\":5.0,\"movement_speed\":360.0,\"life_steal\":0.0,\"magic_life_steal\":0.0,\"hp_regen_5s\":70.0,\"mana_regen_5s\":32.0,\"armor_pierce_flat\":0.0,\"armor_pierce_pct\":0.0,\"magic_pierce_flat\":0.0,\"magic_pierce_pct\":0.0,\"damage_dealt_pct\":0.0,\"damage_taken_pct\":0.0,\"physical_damage_taken_pct\":0.0,\"resistance\":0.0,\"ultimate_cdr_bonus\":0.0,\"base_attack_damage\":336.0,\"bonus_attack_damage\":180.0,\"cooldown_reduction_uncapped\":5.0,\"attacks_per_sec\":1.33},\"sources\":{\"level\":{\"max_hp\":6246.0,\"max_mana\":1485.0,\"armor\":370.0,\"magic_defense\":228.0,\"attack_damage\":336.0,\"movement_speed\":360.0,\"attack_speed\":33.0,\"critical_chance\":0.0,\"critical_damage\":200.0,\"hp_regen_5s\":70.0,\"mana_regen_5s\":32.0},\"items\":{\"attack_damage\":180.0,\"cooldown_reduction\":5.0},\"arcana\":{},\"enchantments\":{}},\"build_cost\":2800,\"items_missing_price\":[],\"item_warnings\":[],\"enchantments_modeled\":[],\"enchantments_unmodeled\":[],\"skills\":[{\"name\":\"Pocket Glaive\",\"slot\":\"Passive\",\"level_slot\":\"Passive\",\"type\":\"Special / Movement Speed\",\"damage_type\":\"none\",\"skill_level\":1,\"hits\":1,\"has_charge\":false,\"charge_ratio\":null,\"max_damage\":null,\"max_scaling\":null,\"components\":{\"base\":0.0},\"raw_damage\":0.0,\"mitigation_multiplier\":0.0,\"final_damage\":0.0,\"pct_target_hp\":0.0,\"cooldown\":0.0,\"recharge_cooldown\":null,\"target_current_hp_pct\":0.0,\"target_lost_hp_pct\":0.0,\"mana_cost\":0,\"description\":\"Every 3rd normal attack is replaced by a special glaive, granting 1 Hunter stack (+6% movement speed for 3s, up to 4 stacks, decaying one at a time). At 4 stacks, Valhein enters Hunter state for 3s (refreshable), firing empowered glaives on every normal attack. Damage to jungle monsters is reduced by 50% early, scaling down to 0% at max level. Red Glaive: AoE physical damage. Blue Glaive: reduces all skill cooldowns by 1s on hit. Yellow Glaive: stuns target for 0.25s on hit.\",\"desc_th\":\"การโจมตีปกติครั้งที่ 3 ของ Valhein จะถูกแทนที่ด้วยกงจักรพิเศษ การยิงกงจักรพิเศษจะทำให้เขาติดสัญลักษณ์ 1 อัน สัญลักษณ์แต่ละอันจะเพิ่มความเร็วเคลื่อนที่ 6% ให้กับตัวเขาเอง เป็นเวลา 3 วิ สะสมได้สูงสุด 4 อัน (ลดลงทีละอัน) เมื่อสะสมสัญลักษณ์นักล่าครบ 4 อันจะเข้าสู่สถานะนักล่า\\nซึ่งการโจมตีปกติแต่ละครั้งจะยิงกระสุนเสริมพลังแทน เป็นเวลา 3 วิ และสามารถรีเฟรชได้ ความเสียหายที่ Valhein สร้างต่อมอนสเตอร์ป่านั้นจะลดลง 50% แต่จะค่อยๆ แรงขึ้นตาม LV (เมื่อ LV เต็มจะกลายเป็น 0%)\\nกงจักรสีแดง: สร้างความเสียหายกายภาพเป็นวงกว้าง\\nกงจักรสีน้ำเงิน: โจมตีโดนศัตรูจะลดคูลดาวน์สกิลทั้งหมดลง 1 วิ\\nกงจักรสีเหลือง: โจมตีโดนศัตรูจะทำให้พวกเขาสตั๊น 0.25 วิ\",\"icon_url\":\"/skills/Valhein/0_pocketglaive.png\",\"base_damage\":[],\"scaling\":{},\"base_cooldown\":0.0,\"warnings\":[]},{\"name\":\"Bloody Hunt\",\"slot\":\"Skill 1\",\"level_slot\":\"Skill 1\",\"type\":\"Physical / AoE\",\"damage_type\":\"physical\",\"skill_level\":5,\"hits\":1,\"has_charge\":false,\"charge_ratio\":null,\"max_damage\":null,\"max_scaling\":null,\"components\":{\"base\":540.0,\"ad\":748.2},\"raw_damage\":1288.2,\"mitigation_multiplier\":0.6012,\"final_damage\":774.5,\"pct_target_hp\":10.1,\"cooldown\":5.51,\"recharge_cooldown\":null,\"target_current_hp_pct\":0.0,\"target_lost_hp_pct\":0.0,\"mana_cost\":50,\"description\":\"Valhein throws a red glaive at the target, dealing 300/360/420/480/540/600 (+145% AD) physical damage to the target and surrounding enemies, gaining 25% movement speed.\",\"desc_th\":\"Valhein ปาดาวกระจายสีแดงใส่เป้าหมาย สร้าง ความเสียหายกายภาพ 300 (+145%AD) แก่เป้าหมายและศัตรูโดยรอบ พร้อมเพิ่มความเร็วเคลื่อนที่ 25%\",\"icon_url\":\"/skills/Valhein/2_bloodyhunt.png\",\"base_damage\":[300,360,420,480,540,600],\"scaling\":{\"ad_pct\":145.0},\"base_cooldown\":5.8,\"warnings\":[]},{\"name\":\"Curse of Death\",\"slot\":\"Skill 2\",\"level_slot\":\"Skill 2\",\"type\":\"Physical / Stun\",\"damage_type\":\"physical\",\"skill_level\":4,\"hits\":1,\"has_charge\":false,\"charge_ratio\":null,\"max_damage\":null,\"max_scaling\":null,\"components\":{\"base\":288.0,\"ad\":361.2},\"raw_damage\":649.2,\"mitigation_multiplier\":0.6012,\"final_damage\":390.3,\"pct_target_hp\":5.1,\"cooldown\":8.36,\"recharge_cooldown\":null,\"target_current_hp_pct\":0.0,\"target_lost_hp_pct\":0.0,\"mana_cost\":70,\"description\":\"Valhein throws a golden glaive at the target, dealing 180/216/252/288/324/360 (+70% AD) physical damage and stunning the target for 0.75s, gaining 25% movement speed.\",\"desc_th\":\"Valhein ปาดาวกระจายสีทองใส่เป้าหมาย สร้าง ความเสียหายกายภาพ 180 (+70%AD) และสตั๊นเป้าหมาย 0.75 วิ พร้อมเพิ่มความเร็วเคลื่อนที่ 25%\",\"icon_url\":\"/skills/Valhein/1_curseofdeath.png\",\"base_damage\":[180,216,252,288,324,360],\"scaling\":{\"ad_pct\":70.0},\"base_cooldown\":8.8,\"warnings\":[]},{\"name\":\"Bullet Storm\",\"slot\":\"Ultimate\",\"level_slot\":\"Ultimate\",\"type\":\"Physical / AoE\",\"damage_type\":\"physical\",\"skill_level\":3,\"hits\":1,\"has_charge\":false,\"charge_ratio\":null,\"max_damage\":null,\"max_scaling\":null,\"components\":{\"base\":200.0,\"ad\":619.2},\"raw_damage\":819.2,\"mitigation_multiplier\":0.6012,\"final_damage\":492.5,\"pct_target_hp\":6.4,\"cooldown\":28.5,\"recharge_cooldown\":null,\"target_current_hp_pct\":0.0,\"target_lost_hp_pct\":0.0,\"mana_cost\":100,\"description\":\"Valhein fires 6 silver bullets in a cone, dealing 100/150/200 (+120% AD) physical damage per bullet. Hitting multiple bullets stacks movement and attack speed buffs.\",\"desc_th\":\"Valhein ยิงกระสุนเงิน 6 นัดเป็นรูปพัด สร้าง ความเสียหายกายภาพ 100 (+120%AD) ต่อนัด ยิ่งโดนหลายนัดยิ่งเพิ่มความเร็วเคลื่อนที่และความเร็วโจมตี\",\"icon_url\":\"/skills/Valhein/3_bulletstorm.png\",\"base_damage\":[100,150,200],\"scaling\":{\"ad_pct\":120.0},\"base_cooldown\":30.0,\"warnings\":[]}],\"basic_attack\":{\"raw_per_hit\":516.0,\"final_per_hit\":310.2,\"attacks_per_sec\":1.33,\"dps\":412.6},\"burst\":1657.3,\"procs\":[]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "796990bb6e8d3b15f551cdd48dbd69cae15deedefd1b39913a5789072ba0958a",
+     "body": "{\"detail\":\"Unknown hero: Nobody\"}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "08151508c15a3d1a3a8b0850333a3d0c2ea9688b8729f9398b4f56724858f008",
+     "body": "{\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"build\",\"hero\"],\"msg\":\"String should have at least 1 character\",\"input\":\"\",\"ctx\":{\"min_length\":1}},{\"type\":\"int_type\",\"loc\":[\"body\",\"build\",\"level\"],\"msg\":\"Input should be a valid integer\",\"input\":\"3\"},{\"type\":\"less_than_equal\",\"loc\":[\"body\",\"build\",\"skill_charges\",\"s1\"],\"msg\":\"Input should be less than or equal to 1\",\"input\":2,\"ctx\":{\"le\":1.0}}]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "4c08ba3476e76ed01dc480b4a04b5d28bf1ddb295fc88dc11836d87bd492afb1",
+     "body": null
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "0630e57ed6776ed9e6e4dfc5439a3e901cc4c01370e282119cdaf219d5d3b6e0",
+     "body": null
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "b38a99436108b9d77ccc7f870738029d236e9e2a25cde71d05e351bf0c6ca457",
+     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"scenario\",\"pos_a\",1],\"msg\":\"Field required\",\"input\":[1]},{\"type\":\"greater_than_equal\",\"loc\":[\"body\",\"scenario\",\"attack_range_a\"],\"msg\":\"Input should be greater than or equal to 0.5\",\"input\":0.1,\"ctx\":{\"ge\":0.5}}]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "63ffe7e7325e50155fc26477a87684e2b2d562d8cf0c30e1c07349333da096cd",
+     "body": "{\"my_hero\":\"Valhein\",\"enemy_hero\":\"Lu Bu\",\"lane\":\"DS_Lane\",\"level\":4,\"standard_preset\":{\"name\":\"Rampage Crit (มาตรฐานแครี่)\",\"runes\":{\"Rampage\":10,\"Spirit\":10,\"Dragon's Claw\":10},\"winner\":\"b\",\"remaining_hp\":0.0,\"remaining_hp_pct\":0.0},\"recommended_preset\":{\"name\":\"Hyper Attack Speed (ตีเร็วเปิด Passive)\",\"runes\":{\"Awake\":10,\"Spirit\":10,\"Dragon's Claw\":10},\"winner\":\"b\",\"remaining_hp\":0.0,\"remaining_hp_pct\":0.0,\"tactical_reason\":\"เร่งความเร็วโจมตี +26% ทำให้เปิดติด Passive หรือยิงสกิลได้เร็วกว่าอีกฝ่าย\"},\"hp_advantage\":277.0,\"trade_verdict\":\"เทรดได้เปรียบเลือดขึ้น +277.0 HP (เสียเลือดน้อยลง)\",\"detailed_runes\":[{\"name\":\"Awake\",\"name_th\":\"Awake (ตีเร็วคริ)\",\"color\":\"Red\",\"count\":10,\"stats\":{\"attack_speed_pct\":1.6,\"critical_chance_pct\":0.5},\"icon\":\"https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40028.png\"},{\"name\":\"Spirit\",\"name_th\":\"Spirit (วิ่งตีเร็ว)\",\"color\":\"Purple\",\"count\":10,\"stats\":{\"attack_speed_pct\":1.0,\"movement_speed_pct\":1.0},\"icon\":\"https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40053.png\"},{\"name\":\"Dragon's Claw\",\"name_th\":\"Dragon's Claw (กรงเล็บเจาะเกราะ)\",\"color\":\"Green\",\"count\":10,\"stats\":{\"attack_damage\":0.9,\"armor_pierce\":6.4},\"icon\":\"https://cdngarenanow-a.akamaihd.net/mgames/kgcenter/tw/Art_Resources/UI/Dynamic/Icon/40072.png\"}]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "5035787e61d4df391c63866f9db50018222c8aa1f673a6a5a7323b5d75e110dc",
+     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"enemy_hero\"],\"msg\":\"Field required\",\"input\":null},{\"type\":\"literal_error\",\"loc\":[\"query\",\"lane\"],\"msg\":\"Input should be 'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane', 'Roam' or 'Support'\",\"input\":\"Top\",\"ctx\":{\"expected\":\"'DS_Lane', 'Jungle', 'Mid', 'Dragon_Lane', 'Roam' or 'Support'\"}},{\"type\":\"int_parsing\",\"loc\":[\"query\",\"level\"],\"msg\":\"Input should be a valid integer, unable to parse string as an integer\",\"input\":\"x\"}]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "db39a9299f67e03d04b356be4a5729fa2545d68dfcf4c99d379d21aba87d19b5",
+     "body": "{\"hero\":\"Valhein\",\"folder\":\"Valhein\",\"skill_screenshots\":[\"/heroes-media/Valhein/skill/passive.jpg\",\"/heroes-media/Valhein/skill/skill1.jpg\",\"/heroes-media/Valhein/skill/skill2.jpg\",\"/heroes-media/Valhein/skill/ultimate.jpg\"],\"status_screenshots\":[\"/heroes-media/Valhein/status/status_lv1.jpg\",\"/heroes-media/Valhein/status/status_lv1_alt.jpg\",\"/heroes-media/Valhein/status/status_lv15.jpg\"]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "eea716b67b6043c4d7d3b05aab995b8de51212f1ca6a829ca224c3e279ec174e",
+     "body": "{\"hero\":\"Mortos\",\"folder\":\"Arthur\",\"skill_screenshots\":[\"/heroes-media/Arthur/skill/passive.jpg\",\"/heroes-media/Arthur/skill/skill1.jpg\",\"/heroes-media/Arthur/skill/skill2.jpg\",\"/heroes-media/Arthur/skill/ultimate.jpg\"],\"status_screenshots\":[\"/heroes-media/Arthur/status/status_lv1.jpg\",\"/heroes-media/Arthur/status/status_lv15.jpg\"]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "dac081a3c6f5b6d2734e5864f4009b6f92d5da1e51c3f183e00f5455d9da0992",
+     "body": "{\"hero\":\"Nobody\",\"folder\":\"Nobody\",\"skill_screenshots\":[],\"status_screenshots\":[]}"
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "bf22a2064e64f18ac6970ba92715594e629772f2ce99a71cea265feaf5958b6d",
+     "body": "{\"detail\":\"Invalid hero name\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "c5904d5398cd801f130c65395a8cbd6491317768fdd0face93490f3e24223be9",
+     "body": "{\"item\":\"Amulet of Longevity\",\"folder\":\"Amulet of Longevity\",\"screenshots\":[\"/items-media/Amulet of Longevity/item_card.jpg\"],\"details\":{\"file\":\"item_card.jpg\",\"relative_path\":\"item/Amulet of Longevity/item_card.jpg\",\"page\":1,\"item_name\":\"Amulet of Longevity\",\"slug\":\"amulet-of-longevity\",\"category\":\"defense\",\"tier\":3,\"price\":2190,\"stats\":{\"armor\":150.0,\"magic_defense\":100.0,\"max_hp\":1500.0},\"stats_raw\":[\"+150 เกราะ\",\"+100 ต้านทานเวท\",\"+1500 พลังชีวิต\"],\"passives\":[\"Passive - Longevity: When out of combat, restores 4% HP per second.\"],\"desc_th\":[\"สกิลติดตัว - Longevity:\\nเมื่อไม่ได้ต่อสู้จะฟื้นฟูพลังชีวิต 4% ต่อวินาที\"]},\"pages_info\":[{\"file\":\"item_card.jpg\",\"relative_path\":\"item/Amulet of Longevity/item_card.jpg\",\"page\":1,\"item_name\":\"Amulet of Longevity\",\"slug\":\"amulet-of-longevity\",\"category\":\"defense\",\"tier\":3,\"price\":2190,\"stats\":{\"armor\":150.0,\"magic_defense\":100.0,\"max_hp\":1500.0},\"stats_raw\":[\"+150 เกราะ\",\"+100 ต้านทานเวท\",\"+1500 พลังชีวิต\"],\"passives\":[\"Passive - Longevity: When out of combat, restores 4% HP per second.\"],\"desc_th\":[\"สกิลติดตัว - Longevity:\\nเมื่อไม่ได้ต่อสู้จะฟื้นฟูพลังชีวิต 4% ต่อวินาที\"]}]}"
+    },
+    {
+     "status": 400,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "34823df97ee4e592f672a5dc6b3953503e91b8ee3f76778f94eede8eed013ee6",
+     "body": "{\"detail\":\"Invalid item name\"}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "public, max-age=300",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "d420bf337455d11a0d3246b22cf191a178ed323c787d7044e61338135a12535e",
+     "body": null
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "05eac8435893e5a9c03b905d436e1ebfc1ba6f5ee7ebae4598af9f89b906ac9a",
+     "body": "{\"detail\":[{\"type\":\"string_too_long\",\"loc\":[\"query\",\"team\"],\"msg\":\"String should have at most 32 characters\",\"input\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"ctx\":{\"max_length\":32}},{\"type\":\"literal_error\",\"loc\":[\"query\",\"date_preset\"],\"msg\":\"Input should be 'all', 'last7' or 'last30'\",\"input\":\"bad\",\"ctx\":{\"expected\":\"'all', 'last7' or 'last30'\"}}]}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "3d15f522c89fba303142d8568bc0e905f07dc03bb27280d288f9cfaf43884192",
+     "body": "{\"detail\":\"Unknown sample team: nope\"}"
+    },
+    {
+     "status": 401,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "9a15b0a3fe33ddcd5af28fef761c068e8d2c5a3d736275728f3fbeef79f0cbc9",
+     "body": "{\"detail\":\"Authentication required\"}"
+    },
+    {
+     "status": 201,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": "rov_session=AgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICE; HttpOnly; Max-Age=2592000; Path=/; SameSite=lax",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "24f67f13649cf5b4b96c8a64cc40b4643261d0227d243c8a0e2913d38332aded",
+     "body": "{\"authenticated\":true,\"user\":{\"id\":1,\"username\":\"fighter\",\"display_name\":\"fighter\",\"email\":null,\"auth_provider\":\"password\",\"display_name_is_custom\":false,\"display_label\":\"@fighter\",\"display_name_changes_remaining\":3,\"display_name_next_change_at\":null,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"draft_history_limit\":null,\"practice_history_limit\":null,\"practice_weekly_used\":null,\"practice_weekly_limit\":null,\"practice_weekly_reset_at\":null,\"is_paid\":false,\"pass_tier\":null,\"pass_source\":null,\"pass_expires_at\":null},\"google_login_enabled\":false,\"discord_login_enabled\":false,\"pricing_survey_answered\":false,\"pricing_survey_choice\":null,\"is_admin\":false,\"stripe_sandbox_enabled\":false,\"stripe_livemode\":false,\"free_promo_until\":null}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "09f751f3b69fb0c6263784080f7fa3ed2c9a70af4126305eae2cd134840bd012",
+     "body": "{\"a\":null,\"b\":null,\"enable_kiting\":true,\"enable_actives\":true,\"updatedAt\":0}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "6d998ce69594a336924c779b37ec04ca724926f2830ef16cf5f5634757a7be6b",
+     "body": "{\"a\":{\"hero\":\"Valhein\",\"level\":12,\"items\":[\"Fenrir's Tooth\"],\"arcana\":{},\"primary_faction\":null,\"primary_enchantments\":[],\"secondary_faction\":null,\"secondary_enchantments\":[],\"skill_levels\":{},\"skill_hits\":{},\"skill_charges\":{},\"active_combo_slots\":null,\"enable_kiting\":true,\"enable_actives\":true},\"b\":null,\"enable_kiting\":false,\"enable_actives\":true,\"updatedAt\":7}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "6d998ce69594a336924c779b37ec04ca724926f2830ef16cf5f5634757a7be6b",
+     "body": "{\"a\":{\"hero\":\"Valhein\",\"level\":12,\"items\":[\"Fenrir's Tooth\"],\"arcana\":{},\"primary_faction\":null,\"primary_enchantments\":[],\"secondary_faction\":null,\"secondary_enchantments\":[],\"skill_levels\":{},\"skill_hits\":{},\"skill_charges\":{},\"active_combo_slots\":null,\"enable_kiting\":true,\"enable_actives\":true},\"b\":null,\"enable_kiting\":false,\"enable_actives\":true,\"updatedAt\":7}"
+    },
+    {
+     "status": 422,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "0de4d2c122cb108fa100f8f3f25e2eba025327c3559699d468c6ad33168fe42f",
+     "body": "{\"detail\":[{\"type\":\"missing\",\"loc\":[\"body\",\"a\",\"hero\"],\"msg\":\"Field required\",\"input\":{\"level\":99}},{\"type\":\"less_than_equal\",\"loc\":[\"body\",\"a\",\"level\"],\"msg\":\"Input should be less than or equal to 15\",\"input\":99,\"ctx\":{\"le\":15}}]}"
+    },
+    {
+     "status": 200,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https://cdngarenanow-a.akamaihd.net data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "09f751f3b69fb0c6263784080f7fa3ed2c9a70af4126305eae2cd134840bd012",
+     "body": "{\"a\":null,\"b\":null,\"enable_kiting\":true,\"enable_actives\":true,\"updatedAt\":0}"
+    }
+   ]
+  },
+  {
+   "name": "combat_production",
+   "env": "production",
+   "steps": [
+    {
+     "method": "GET",
+     "path": "/combat/catalog",
+     "headers": {}
+    },
+    {
+     "method": "POST",
+     "path": "/combat/stats",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{}"
+    },
+    {
+     "method": "GET",
+     "path": "/combat/builds",
+     "headers": {}
+    }
+   ],
+   "results": [
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
+    },
+    {
+     "status": 404,
+     "headers": {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://eu-assets.i.posthog.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+     },
+     "body_sha256": "37ec4665a8102d115ffd1ac20dae94c98b4dac64b0c1a68228aa2a531caeb35d",
+     "body": "{\"detail\":\"Not Found\"}"
     }
    ]
   }

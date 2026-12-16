@@ -22,7 +22,7 @@ use axum::http::{HeaderName, HeaderValue, Method};
 use axum::middleware::from_fn_with_state;
 use axum::routing::{get, post, put};
 
-use crate::routes::sync;
+use crate::routes::{combat, sync};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::routes::{auth as account, basic};
@@ -65,7 +65,18 @@ pub fn build_app(st: Arc<AppState>) -> Router {
             get(sync::get_practice_history).put(sync::save_practice_history).delete(sync::clear_practice_history),
         )
         .route("/draft/ranked-pool", get(sync::get_ranked_pool).put(sync::save_ranked_pool))
-        .route("/tier-lists", get(sync::get_tier_lists).put(sync::save_tier_lists));
+        .route("/tier-lists", get(sync::get_tier_lists).put(sync::save_tier_lists))
+        .route("/combat/catalog", get(combat::combat_catalog))
+        .route("/combat/stats", post(combat::combat_stats))
+        .route("/combat/duel", post(combat::combat_duel))
+        .route("/combat/rune-recommendation", get(combat::rune_recommendation))
+        .route("/combat/hero-screenshots/{hero}", get(combat::hero_screenshots))
+        .route("/combat/item-screenshots/{item_name}", get(combat::item_screenshots))
+        .route("/analytics/sample", get(combat::sample_analytics))
+        .route(
+            "/combat/builds",
+            get(combat::get_combat_builds).put(combat::save_combat_builds).delete(combat::clear_combat_builds),
+        );
     if st.config.frontend_dist().join("index.html").is_file() {
         for path in static_files::SPA_PAGE_PATHS {
             api = api.route(path, get(static_files::spa_index));

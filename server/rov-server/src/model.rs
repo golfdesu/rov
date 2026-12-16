@@ -28,6 +28,8 @@ pub enum Ty {
         max: Option<usize>,
     },
     Model(&'static Model),
+    /// `tuple[A, B, ...]`: a list of exactly these items (dumped as a list).
+    Tuple(&'static [&'static Ty]),
     /// An `AfterValidator` / `field_validator(mode="after")`: runs only when the inner type passed.
     After(&'static Ty, fn(Value) -> Result<Value, String>),
     /// A `field_validator(mode="before")`: rewrites the input before validation.
@@ -60,6 +62,15 @@ pub struct FloatC {
     pub le: Option<f64>,
 }
 
+/// `model_config["extra"]`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Extra {
+    Ignore,
+    Forbid,
+    /// Unknown keys are kept, after the declared fields.
+    Allow,
+}
+
 pub struct Field {
     pub name: &'static str,
     pub ty: Ty,
@@ -68,12 +79,12 @@ pub struct Field {
 }
 
 /// A `model_validator(mode="after")`: Err holds the message.
-pub type ModelCheck = fn(&Map<String, Value>) -> Result<(), String>;
+pub type ModelCheck = fn(&mut Map<String, Value>) -> Result<(), String>;
 
 pub struct Model {
     pub name: &'static str,
     pub fields: &'static [Field],
-    pub forbid_extra: bool,
+    pub extra: Extra,
     /// `model_validator(mode="after")` on the validated fields.
     pub after: Option<ModelCheck>,
 }
@@ -408,6 +419,28 @@ pub fn validate(ty: &Ty, v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value> 
             Some(Value::Object(out))
         }
         Ty::Model(m) => validate_model(m, v, loc, e, false),
+        Ty::Tuple(items) => {
+            let Some(arr) = v.as_array() else {
+                e.push("tuple_type", loc, "Input should be a valid tuple", v, None);
+                return None;
+            };
+            let before = e.0.len();
+            let mut out = Vec::new();
+            for (i, ty) in items.iter().enumerate() {
+                match arr.get(i) {
+                    Some(x) => out.extend(validate(ty, x, &with(loc, i), e)),
+                    None => e.push("missing", &with(loc, i), "Field required", v, None),
+                }
+            }
+            if arr.len() > items.len() {
+                let n = items.len();
+                let msg =
+                    format!("Tuple should have at most {} after validation, not {}", plural(n, "item"), arr.len());
+                let ctx = json!({ "field_type": "Tuple", "max_length": n, "actual_length": arr.len() });
+                e.push("too_long", loc, msg, v, Some(ctx));
+            }
+            (e.0.len() == before).then_some(Value::Array(out))
+        }
         Ty::After(inner, f) => {
             let out = validate(inner, v, loc, e)?;
             match f(out) {
@@ -456,18 +489,21 @@ pub fn validate_model(m: &Model, v: &Value, loc: &Loc, e: &mut Errors, top: bool
             },
         }
     }
-    if m.forbid_extra {
-        for (k, x) in obj {
-            if !m.fields.iter().any(|f| f.name == k) {
-                e.push("extra_forbidden", &with(loc, k.as_str()), "Extra inputs are not permitted", x, None);
-            }
+    for (k, x) in obj {
+        if m.extra == Extra::Ignore || m.fields.iter().any(|f| f.name == k) {
+            continue;
+        }
+        if m.extra == Extra::Forbid {
+            e.push("extra_forbidden", &with(loc, k.as_str()), "Extra inputs are not permitted", x, None);
+        } else {
+            out.insert(k.clone(), x.clone());
         }
     }
     if e.0.len() > before {
         return None;
     }
     if let Some(after) = m.after
-        && let Err(msg) = after(&out)
+        && let Err(msg) = after(&mut out)
     {
         e.value_error(loc, &msg, v);
         return None;
@@ -502,4 +538,26 @@ pub fn check(m: &Model, v: &Value) -> Result<Value, Vec<Value>> {
         Some(out) if e.0.is_empty() => Ok(out),
         _ => Err(e.0),
     }
+}
+
+/// Query parameters declared as model fields: a missing required one reports `input: null`, as FastAPI does.
+pub fn query(m: &Model, raw: Option<&str>) -> Result<Map<String, Value>, crate::error::ApiError> {
+    let pairs = crate::validate::Fields::query(raw).map;
+    let mut e = Errors(Vec::new());
+    let mut out = Map::new();
+    for f in m.fields {
+        let loc: Loc = vec!["query".into(), f.name.into()];
+        match (pairs.get(f.name), f.default) {
+            (Some(v), _) => {
+                if let Some(x) = validate(&f.ty, v, &loc, &mut e) {
+                    out.insert(f.name.to_string(), x);
+                }
+            }
+            (None, Some(d)) => {
+                out.insert(f.name.to_string(), d());
+            }
+            (None, None) => e.push("missing", &loc, "Field required", &Value::Null, None),
+        }
+    }
+    if e.0.is_empty() { Ok(out) } else { Err(crate::validate::unprocessable(e.0)) }
 }

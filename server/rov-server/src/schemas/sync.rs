@@ -27,7 +27,7 @@ pub static RANKED_POOL: Model = Model {
         // Version the client last loaded; required once a pool exists (stale writes get 409).
         opt("base_updated_at", Ty::Opt(&STRICT_EPOCH_MS), null),
     ],
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: None,
 };
 
@@ -46,7 +46,7 @@ pub static TIER_ROW: Model = Model {
         opt("color", Ty::StrLit(&["gold", "amber", "sky", "emerald", "violet", "rose", "slate"]), slate),
         opt("heroes", list(&HERO_STR, 130), empty_list),
     ],
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: None,
 };
 static TIER_ROW_TY: Ty = Ty::Model(&TIER_ROW);
@@ -60,7 +60,7 @@ pub static TIER_LIST: Model = Model {
         opt("rows", Ty::List { item: &TIER_ROW_TY, min: Some(1), max: Some(12) }, empty_list),
         opt("updatedAt", Ty::Int(int_c(true, Some(0), Some(MAX_EPOCH_MS))), zero),
     ],
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: None,
 };
 static TIER_LIST_TY: Ty = Ty::Model(&TIER_LIST);
@@ -77,11 +77,11 @@ macro_rules! tier_lists_fields {
 }
 
 pub static TIER_LISTS: Model =
-    Model { name: "TierListsSyncSchema", fields: &tier_lists_fields!(), forbid_extra: false, after: None };
+    Model { name: "TierListsSyncSchema", fields: &tier_lists_fields!(), extra: Extra::Ignore, after: None };
 
 pub static TIER_LISTS_SAVE: Model = Model {
     name: "TierListsSaveRequest",
     fields: &tier_lists_fields!(opt("baseUpdatedAt", Ty::Opt(&STRICT_EPOCH_MS), null)),
-    forbid_extra: false,
+    extra: Extra::Ignore,
     after: None,
 };

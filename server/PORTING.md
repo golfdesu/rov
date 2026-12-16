@@ -58,6 +58,7 @@ prints differing paths. `math.erfc` is the C library `erfc` on both sides.
 | `config.py` (`Config`), `api_security.py`, `request_log.py`, `db.RateLimiter` | `config.rs`, `security.rs`, `request_log.rs`, `ratelimit.rs` | `http_scenarios.rs` |
 | `api.py` (state, static mounts, SPA routes), first routes of `routes/auth.py` | `state.rs`, `static_files.rs`, `routes/basic.rs` | `http_scenarios.rs` |
 | `routes/auth.py` (account and inbox routes), request validation (pydantic, FastAPI 422) | `routes/auth.rs`, `validate.rs`, `auth.rs` | `http_scenarios.rs` (`auth_accounts`) |
+| `routes/combat.py`, combat builds of `routes/sync.py`, `schemas_combat.py` | `routes/combat.rs`, `schemas/combat.rs`, `Proc::to_json` | `http_scenarios.rs` (`combat_routes`, `combat_production`) |
 | `routes/sync.py` (all but combat builds), `schemas_history.py`, `schemas_common.py`, sync models of `schemas.py` | `routes/sync.rs`, `model.rs`, `schemas/` | `http_scenarios.rs` (`sync_routes`) |
 
 `dump_http_scenarios.py` runs requests through Starlette's TestClient with a fixed environment, the fake clock and
@@ -80,5 +81,5 @@ test loads the predictor once (`AppState::load_predictor`) and shares it.
 
 ## Remaining
 
-`combat_presets.py` (offline scripts only; with `rov-cli`), the remaining `rov-server` routes (OAuth, combat builds,
-billing, admin, predict, combat, SEO), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).
+`combat_presets.py` (offline scripts only; with `rov-cli`), the remaining `rov-server` routes (OAuth,
+billing, admin, predict, SEO), OpenAPI, test harness, `src/shared/`, cutover (see the plan in the changelog entry for 2026-12-15).
