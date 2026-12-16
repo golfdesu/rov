@@ -10,6 +10,8 @@ base64 = "0.22"
 chrono = { version = "0.4.46", default-features = false, features = ["std", "clock"] }
 hex = "0.4.3"
 hmac = "0.13"
+bytes = "1.12.2"
+http-body = "1.1.0"
 http-body-util = "0.1.5"
 httpdate = "1.0.4"
 indexmap = "2.15.0"
@@ -33,6 +35,8 @@ unicode-properties = { version = "0.1.5", default-features = false, features = [
 [dev-dependencies]
 axum = "0.8.9"
 hex = "0.4.3"
+bytes = "1.12.2"
+http-body = "1.1.0"
 http-body-util = "0.1.5"
 regex = "1.13.2"
 rusqlite = { version = "0.44.0", features = ["bundled", "functions"] }

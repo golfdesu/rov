@@ -14,3 +14,7 @@ rusqlite = { version = "0.44.0", features = ["bundled", "functions"] }
 serde = "1.0.230"
 tokio = { version = "1", features = ["rt-multi-thread"] }
 serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }
+
+[dev-dependencies]
+axum = "0.8.9"
+tokio = { version = "1", features = ["rt", "net"] }

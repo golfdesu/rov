@@ -1716,6 +1716,7 @@ name = "rov-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "axum",
  "chrono",
  "rov-core",
  "rov-db",
@@ -1769,9 +1770,11 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
+ "bytes",
  "chrono",
  "hex",
  "hmac",
+ "http-body",
  "http-body-util",
  "httpdate",
  "indexmap",

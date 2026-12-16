@@ -347,6 +347,8 @@ ROV/
 │   │   ├── tests/api/predictor_golden.rs # /predict pinned on 36 replayed states (fixtures/predict_golden.json; UPDATE_SNAPSHOTS=1 rewrites), answer cache, forecasts, pick lanes
 │   │   ├── tests/api/history_log.rs # Saved-game change log, deleted-game copies, trash and restore, request log
 │   │   ├── tests/api/inbox_game_plan.rs # Inbox broadcasts/replies/read state, pass and invite notices, game plan, coach quota and cache
+│   │   ├── tests/api/security.rs    # Path traversal, media containment, combat input bounds, body cap, CSRF, CSP, multi-IP lockout, CORS, updatedAt bounds
+│   │   ├── tests/api/stripe.rs      # Local Stripe stand-in (checkout sessions), shared with rov-cli tests
 │   │   ├── tests/api/perf.rs        # /predict repeats, /heroes ETag, SPA routes, cached /analytics/sample, ONNX model served, /combat/duel wall scenario
 │   │   ├── tests/api/tier_lists.rs  # Subscriber-gated GET/PUT /tier-lists sync, 401/403/409/422 guards
 │   │   ├── tests/checkout.rs        # Checkout retry after a lost Stripe reply closes the stuck order (settable clock)
@@ -354,6 +356,7 @@ ROV/
 │   │   ├── tests/openapi.rs         # The spec equals its openapi.json snapshot (first recorded from FastAPI)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
 │   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `backup <db> <dir>` (checked online copy for releases), `combat` (combat engine as JSON lines, combat.rs), `restore-games list|restore`, `subscription` (support tool for passes and orders, subscription.rs)
+│       └── tests/subscription.rs    # Runs `rov-cli subscription` against a local Stripe stand-in: grants, revokes, dry runs, action log, reconciliation
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/
 │   ├── verify.py                    # Quiet verification: fast (ruff, cargo fmt, oxlint, tsc), test (cargo clippy + test, release build, pytest, vitest; or only the given files), all (+ vite build, docs drift), changed (only the checks and test groups the changed paths can break; unknown paths run all)
@@ -392,7 +395,6 @@ ROV/
 │   └── archive/                     # Archived one-off patch & migration scripts (21 scripts)
 └── tests/
     ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,448 match mappings, and item catalog
-    ├── test_manage_subscription.py  # `rov-cli subscription`: grants, revokes, dry runs, action log, Stripe reconciliation (local Stripe stand-in)
     ├── test_load_test.py            # scripts/load_test.py: local targets only, statistics, paced latency
     ├── test_model_pipeline.py       # Training code, the PyTorch checkpoint, the draft CLI, and the served predictor over HTTP
     ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files
@@ -413,7 +415,7 @@ ROV/
     ├── test_hard_constraints.py     # AGENTS.md hard constraints: locked capacity, augment_factor <= 2, CLI --mode flag
     ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
     ├── test_seo_pages.py            # /tier and /counter pages on the Rust server: tags, aliases, 404, sitemap, counts vs match file
-    ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit) (Rust server)
+    ├── test_security.py             # Production checkpoint present and no secrets in tracked files (server checks: tests/api/security.rs)
     ├── test_docs_drift.py           # Living docs match the repo (docs-sync: paths, links, counts, skill registry)
     ├── test_helper_scripts.py       # outline, gen_changelog, gen_i18n and sync_skills
     └── test_skills_sync.py          # Fails if .claude/skills/ drifts from .agents/skills/

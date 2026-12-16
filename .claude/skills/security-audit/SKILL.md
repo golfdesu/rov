@@ -14,7 +14,8 @@ This skill adapts the **Cloudflare Multi-Phase Security Audit Framework** (`clou
 
 ```bash
 python .agents/skills/security-audit/scripts/audit_security.py
-pytest -v tests/test_security.py
+pytest -q tests/test_security.py
+cd server && cargo test -q --release -p rov-server --test api security && cd ..
 ```
 
 These automated checks test:
@@ -61,7 +62,7 @@ Deploy targeted inspection across the project's critical vulnerability categorie
 
 ### Phase 4: Independent Record Verification (Proof-of-Concept)
 - For every validated finding:
-  - Write an automated regression test in `tests/test_security.py`.
+  - Write an automated regression test in `server/rov-server/tests/api/security.rs` (server behaviour) or `tests/test_security.py` (repository checks).
   - Execute the test to verify the failure before fixing, and verify 100% green after remediation.
 
 ### Phase 5: Structured Reporting & Remediation

@@ -240,6 +240,11 @@ impl Client<'_> {
 
     /// One request; `headers` apply to it only and win over the client's.
     pub fn send(&mut self, method: &str, path: &str, body: Option<Vec<u8>>, headers: &[(&str, &str)]) -> Resp {
+        self.send_body(method, path, Body::from(body.unwrap_or_default()), headers)
+    }
+
+    /// `send` with any body, such as a stream without a length (`Body::from_stream`).
+    pub fn send_body(&mut self, method: &str, path: &str, body: Body, headers: &[(&str, &str)]) -> Resp {
         let mut merged: Vec<(String, String)> = self.headers.clone();
         for (k, v) in headers {
             merged.retain(|(m, _)| !m.eq_ignore_ascii_case(k));
@@ -253,7 +258,7 @@ impl Client<'_> {
             let jar: Vec<String> = self.cookies.iter().map(|(k, v)| format!("{k}={v}")).collect();
             rb = rb.header("cookie", jar.join("; "));
         }
-        let mut req = rb.body(Body::from(body.unwrap_or_default())).unwrap();
+        let mut req = rb.body(body).unwrap();
         req.extensions_mut().insert(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 50000))));
         let router = self.app.router.clone();
         let (status, headers, body) = RT.block_on(async move {
