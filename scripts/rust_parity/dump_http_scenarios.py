@@ -54,6 +54,8 @@ from datetime import datetime
 import httpx
 from dump_db_scenarios import T0, FakeTime, FixedTokens
 from fastapi.testclient import TestClient
+from oauth_stand_in import CONFIG as OAUTH_ON
+from oauth_stand_in import OAuthStandIn
 from stripe import _webhook as stripe_webhook
 from stripe_stand_in import StripeStandIn
 
@@ -127,6 +129,8 @@ def run(scenario: dict) -> dict:
     billing.time = billing_core.time = stripe_webhook.time = clock
     stand_in = StripeStandIn()
     api.make_stripe_client = stand_in.client
+    oauth = OAuthStandIn(clock)
+    oauth.install(auth)
     inboxmod.datetime = ServerDatetime
     secrets.token_bytes, secrets.token_hex, secrets.token_urlsafe = (
         tokens.token_bytes,
@@ -168,7 +172,7 @@ def run(scenario: dict) -> dict:
             if stand_in.python_step(step):
                 steps.append(step)
                 continue
-            step = stand_in.resolve(step, int(clock.t))
+            step = stand_in.resolve(oauth.resolve(step), int(clock.t))
             steps.append(step)
             headers = {**CLIENT_HEADERS, **step["headers"]}
             if jar and "cookie" not in headers:
@@ -181,6 +185,7 @@ def run(scenario: dict) -> dict:
                 headers=headers,
                 follow_redirects=False,
             )
+            oauth.observe(resp)
             for raw in resp.headers.get_list("set-cookie"):
                 name, _, rest = raw.partition("=")
                 value = rest.split(";", 1)[0]
@@ -214,6 +219,7 @@ def run(scenario: dict) -> dict:
         "config": scenario.get("config", {}),
         **({"gemini": scenario["gemini"]} if "gemini" in scenario else {}),
         **({"stripe": stand_in.exchanges} if stand_in.exchanges else {}),
+        **({"oauth": oauth.exchanges, "google_jwks": oauth.jwks} if oauth.exchanges else {}),
         "steps": steps,
         "results": results,
     }
@@ -882,6 +888,76 @@ def _seo_steps() -> list[dict]:
 
 
 SCENARIOS.append({"name": "seo_pages", "steps": _seo_steps()})
+
+
+def _callback(provider: str, query: str = "code=c1&state={state}", replies=(), cookie: bool = True) -> dict:
+    return {"oauth_callback": {"provider": provider, "query": query, "cookie": cookie, "replies": list(replies)}}
+
+
+def _google_steps() -> list[dict]:
+    g = "google"
+    ok = {"id_token": {}}
+    return [
+        req("GET", "/auth/me"),
+        req("GET", "/auth/google/login"),
+        req("GET", "/auth/google/login", headers={"host": "minidraft.example", "x-forwarded-proto": "https"}),
+        req("GET", "/auth/google/login"),
+        _callback(g, "error=access_denied"),
+        _callback(g, "error=server_error"),
+        _callback(g, "error=x&error=access_denied"),
+        _callback(g, "code=c1&state=wrong"),
+        _callback(g, cookie=False),
+        _callback(g, "state={state}"),
+        _callback(g, replies=[{"status": 400, "body": {"error": "invalid_grant"}}]),
+        _callback(g, replies=[{"status": 200, "body": {"access_token": "x"}}]),
+        _callback(g, replies=[{"status": 200, "body": ["not", "an", "object"]}]),
+        _callback(g, replies=[{"id_token": {"aud": "someone-else"}}]),
+        _callback(g, replies=[{"id_token": {"iss": "evil.example"}}]),
+        _callback(g, replies=[{"id_token": {}, "tamper": True}]),
+        _callback(g, replies=[{"id_token": {"exp": T0 - 120}}]),
+        _callback(g, replies=[{"id_token": {"exp": T0 - 30}}]),
+        _callback(g, replies=[{"id_token": {"iat": T0 + 600}}]),
+        _callback(g, replies=[{"id_token": {"iat": None}}]),
+        _callback(g, replies=[{"id_token": {"email_verified": "true"}}]),
+        _callback(g, replies=[ok]),
+        req("GET", "/auth/me"),
+        _callback(g, replies=[{"id_token": {"name": "Gee Two"}}]),
+        req("GET", "/auth/me"),
+        {"clock": T0 + 601},
+        _callback(g, replies=[]),
+    ]
+
+
+def _discord_steps() -> list[dict]:
+    d = "discord"
+    token = {"status": 200, "body": {"access_token": "at-1", "token_type": "Bearer"}}
+    profile = {"id": "123", "username": "disco", "global_name": "Disco", "email": "disco@example.com", "verified": True}
+    return [
+        req("GET", "/auth/discord/login"),
+        _callback(d, "error=access_denied"),
+        _callback(d, "code=c1&state=wrong"),
+        _callback(d, replies=[{"status": 200, "body": {"token_type": "Bearer"}}]),
+        _callback(d, replies=[token, {"status": 401, "body": {"message": "401: Unauthorized"}}]),
+        _callback(d, replies=[token, {"status": 200, "body": {"username": "no_id"}}]),
+        _callback(d, replies=[token, {"status": 200, "body": profile}]),
+        req("GET", "/auth/me"),
+        _callback(d, replies=[token, {"status": 200, "body": {"id": 456, "username": "", "verified": 0}}]),
+        req("GET", "/auth/me"),
+    ]
+
+
+def _oauth_off_steps() -> list[dict]:
+    return [
+        req("GET", "/auth/google/login"),
+        req("GET", "/auth/discord/login"),
+        req("GET", "/auth/google/callback?code=x&state=y"),
+        req("GET", "/auth/discord/callback?error=access_denied"),
+    ]
+
+
+SCENARIOS.append({"name": "oauth_google", "config": OAUTH_ON, "steps": _google_steps()})
+SCENARIOS.append({"name": "oauth_discord", "config": OAUTH_ON, "steps": _discord_steps()})
+SCENARIOS.append({"name": "oauth_off", "steps": _oauth_off_steps()})
 
 
 def coach_keys() -> list[dict]:

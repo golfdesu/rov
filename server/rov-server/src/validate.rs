@@ -323,8 +323,9 @@ impl Fields {
     /// Query parameters as a flat string map, reported under `("query", name)`.
     pub fn query(raw: Option<&str>) -> Fields {
         let mut map = Map::new();
+        // Starlette's QueryParams.get: a repeated name keeps its last value.
         for (k, v) in url_pairs(raw.unwrap_or("")) {
-            map.entry(k).or_insert(Value::String(v));
+            map.insert(k, Value::String(v));
         }
         Fields { root: Value::Object(map.clone()), map, prefix: vec!["query".into()], errors: Vec::new() }
     }

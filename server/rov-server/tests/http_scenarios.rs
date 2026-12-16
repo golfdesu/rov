@@ -114,6 +114,63 @@ async fn stripe_stand_in(exchanges: Vec<Value>) -> (String, Recorded) {
     (format!("http://{addr}"), seen)
 }
 
+/// A local Google/Discord stand-in: `/certs` serves the recorded JWKS; every other call gets the next recorded
+/// reply and is recorded (method, path, form body, Authorization header).
+async fn oauth_stand_in(exchanges: Vec<Value>, jwks: Value) -> (String, Recorded) {
+    use axum::response::IntoResponse;
+    let queue = Arc::new(std::sync::Mutex::new(std::collections::VecDeque::from(exchanges)));
+    let seen: Recorded = Arc::default();
+    let log = seen.clone();
+    let app = axum::Router::new().fallback(
+        move |method: axum::http::Method, uri: axum::http::Uri, headers: axum::http::HeaderMap, body: String| {
+            let (queue, log, jwks) = (queue.clone(), log.clone(), jwks.clone());
+            async move {
+                let json = [("content-type", "application/json")];
+                if uri.path() == "/certs" {
+                    return (axum::http::StatusCode::OK, json, jwks.to_string()).into_response();
+                }
+                let post = method == axum::http::Method::POST;
+                log.lock().unwrap().push(serde_json::json!({
+                    "method": method.as_str(),
+                    "path": uri.path(),
+                    "body": if post { Some(body) } else { None },
+                    "authorization": headers.get("authorization").and_then(|v| v.to_str().ok()),
+                }));
+                let reply = queue.lock().unwrap().pop_front().expect("unexpected OAuth call");
+                let status = axum::http::StatusCode::from_u16(reply["status"].as_u64().unwrap() as u16).unwrap();
+                (status, json, reply["response"].to_string()).into_response()
+            }
+        },
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (format!("http://{addr}"), seen)
+}
+
+/// The recorded calls of a stand-in against the fixture's, on the given keys.
+fn compare_calls(name: &str, what: &str, seen: &Recorded, fixture: &Value, keys: &[&str]) -> usize {
+    let seen = seen.lock().unwrap().clone();
+    let want: Vec<Value> = fixture
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| Value::Object(keys.iter().map(|k| (k.to_string(), x[*k].clone())).collect()))
+        .collect();
+    let mut bad = 0;
+    for (j, w) in want.iter().enumerate() {
+        if seen.get(j) != Some(w) {
+            bad += 1;
+            println!("MISMATCH {name} {what} call {j}\n   got: {:?}\n  want: {w}", seen.get(j));
+        }
+    }
+    if seen.len() != want.len() {
+        bad += 1;
+        println!("MISMATCH {name} {what} calls {} != {}", seen.len(), want.len());
+    }
+    bad
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn coach_cache_keys_match_python() {
     let fixture: Value = serde_json::from_str(
@@ -168,6 +225,10 @@ async fn http_scenarios_match_python() {
                 "stripe_secret_key" => cfg.stripe_secret_key = v,
                 "stripe_webhook_secret" => cfg.stripe_webhook_secret = v,
                 "gemini_api_key" => cfg.gemini_api_key = v,
+                "google_client_id" => cfg.google_client_id = v,
+                "google_client_secret" => cfg.google_client_secret = v,
+                "discord_client_id" => cfg.discord_client_id = v,
+                "discord_client_secret" => cfg.discord_client_secret = v,
                 other => panic!("unsupported config override {other}"),
             }
         }
@@ -179,6 +240,14 @@ async fn http_scenarios_match_python() {
             let (base, seen) = stripe_stand_in(exchanges.clone()).await;
             cfg.stripe_api_base = base;
             stripe_seen = Some(seen);
+        }
+        let mut oauth_seen = None;
+        if let Some(exchanges) = sc.get("oauth").and_then(Value::as_array) {
+            let (base, seen) = oauth_stand_in(exchanges.clone(), sc["google_jwks"].clone()).await;
+            cfg.google_token_url = format!("{base}/oauth2.googleapis.com/token");
+            cfg.google_certs_url = format!("{base}/certs");
+            cfg.discord_api_base = format!("{base}/discord.com/api");
+            oauth_seen = Some(seen);
         }
         let st = Arc::new(AppState::with_predictor(cfg, db, predictor.clone()).unwrap());
         let app = rov_server::build_app(st.clone());
@@ -194,13 +263,15 @@ async fn http_scenarios_match_python() {
                 continue;
             }
             let want = results.next().unwrap();
-            let mut rb = Request::builder()
-                .method(step["method"].as_str().unwrap())
-                .uri(step["path"].as_str().unwrap())
-                .header("host", "testserver")
-                .header("user-agent", "testclient")
-                .header("accept", "*/*");
             let hdrs = step["headers"].as_object().unwrap();
+            let mut rb =
+                Request::builder().method(step["method"].as_str().unwrap()).uri(step["path"].as_str().unwrap());
+            // The TestClient's defaults, unless the step sets its own.
+            for (k, v) in [("host", "testserver"), ("user-agent", "testclient"), ("accept", "*/*")] {
+                if !hdrs.contains_key(k) {
+                    rb = rb.header(k, v);
+                }
+            }
             for (k, v) in hdrs {
                 rb = rb.header(k.as_str(), v.as_str().unwrap());
             }
@@ -276,26 +347,12 @@ async fn http_scenarios_match_python() {
             }
         }
         if let Some(seen) = stripe_seen {
-            let seen = seen.lock().unwrap().clone();
-            let want: Vec<Value> = sc["stripe"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|x| {
-                    let keys = ["method", "path", "body", "idempotency_key"];
-                    Value::Object(keys.iter().map(|k| (k.to_string(), x[*k].clone())).collect())
-                })
-                .collect();
-            for (j, w) in want.iter().enumerate() {
-                if seen.get(j) != Some(w) {
-                    mismatches += 1;
-                    println!("MISMATCH {name} stripe call {j}\n   got: {:?}\n  want: {w}", seen.get(j));
-                }
-            }
-            if seen.len() != want.len() {
-                mismatches += 1;
-                println!("MISMATCH {name} stripe calls {} != {}", seen.len(), want.len());
-            }
+            mismatches +=
+                compare_calls(name, "stripe", &seen, &sc["stripe"], &["method", "path", "body", "idempotency_key"]);
+        }
+        if let Some(seen) = oauth_seen {
+            mismatches +=
+                compare_calls(name, "oauth", &seen, &sc["oauth"], &["method", "path", "body", "authorization"]);
         }
         let _ = std::fs::remove_dir_all(&dir);
     }

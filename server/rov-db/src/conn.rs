@@ -81,6 +81,11 @@ impl UserDatabase {
         self.clock.time() as i64
     }
 
+    /// `secrets.token_urlsafe(n)` from the database's token source.
+    pub fn token_urlsafe(&self, n: usize) -> String {
+        self.tokens.token_urlsafe(n)
+    }
+
     /// `time.time()` with its fraction.
     pub fn now_f64(&self) -> f64 {
         self.clock.time()

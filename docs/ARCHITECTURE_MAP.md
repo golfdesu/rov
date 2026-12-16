@@ -380,6 +380,7 @@ ROV/
 │   │   ├── src/routes/sync.rs       # /draft/session (+ trash), /draft/practice-history, /draft/ranked-pool, /tier-lists
 │   │   ├── src/routes/combat.rs     # Combat lab (dev only), /combat/builds, hero/item screenshots, /analytics/sample
 │   │   ├── src/routes/predict.rs    # /predict, /predict/ranked (free-tier locking), /draft/game-plan, /draft/lanes
+│   │   ├── src/routes/oauth.rs      # Google and Discord sign-in: PKCE redirects, signed state cookie, RS256 ID token checks
 │   │   ├── src/routes/seo.rs        # /tier, /counter/{slug}, /sitemap.xml pages and /heroes/{hero}/counters, /tier/stats JSON
 │   │   ├── src/routes/billing.rs    # /billing, promo claim, checkout, cancel, Stripe webhook, /practice/start
 │   │   ├── src/routes/billing_team.rs # /billing/team/*, team history and /billing/hero-pools
@@ -404,6 +405,7 @@ ROV/
 │   ├── rust_parity/dump_seo.py      # Writes tests/fixtures/rust_parity/seo.json (SEO facts, pages, payloads)
 │   ├── rust_parity/dump_sample_analytics.py # Writes tests/fixtures/rust_parity/sample_analytics_cases.json (hashes; --full for debug)
 │   ├── rust_parity/dump_db_scenarios.py # Writes tests/fixtures/rust_parity/db_scenarios.json (UserDatabase steps + table dumps)
+│   ├── rust_parity/oauth_stand_in.py # Google/Discord stand-in for dump_http_scenarios.py (records token and profile calls)
 │   ├── rust_parity/stripe_stand_in.py # Stripe stand-in for dump_http_scenarios.py (records the Python client's Checkout calls)
 │   ├── rust_parity/dump_http_scenarios.py # Writes tests/fixtures/rust_parity/http_scenarios.json (TestClient requests; UI build in http_dist/)
 │   ├── rust_parity/export_constants.py # Exports Python constant tables to server/rov-core/data/*.json

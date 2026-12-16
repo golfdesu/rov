@@ -7,6 +7,7 @@ pub mod billing;
 pub mod billing_team;
 pub mod coach;
 pub mod combat;
+pub mod oauth;
 pub mod predict;
 pub mod seo;
 pub mod sync;

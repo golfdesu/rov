@@ -37,6 +37,10 @@ pub struct Config {
     pub gemini_base_url: String,
     /// Stripe API address (tests point it at a local stand-in; not an environment variable).
     pub stripe_api_base: String,
+    /// OAuth provider endpoints (tests point them at a local stand-in; not environment variables).
+    pub google_token_url: String,
+    pub google_certs_url: String,
+    pub discord_api_base: String,
     /// Prediction latency to record instead of the measured one (tests only; not an environment variable).
     pub fixed_predict_elapsed_ms: Option<i64>,
     pub gemini_model: String,
@@ -103,6 +107,9 @@ impl Config {
             gemini_base_url: "https://generativelanguage.googleapis.com".into(),
             fixed_predict_elapsed_ms: None,
             stripe_api_base: "https://api.stripe.com".into(),
+            google_token_url: "https://oauth2.googleapis.com/token".into(),
+            google_certs_url: "https://www.googleapis.com/oauth2/v3/certs".into(),
+            discord_api_base: "https://discord.com/api".into(),
             gemini_model: if gemini_model.is_empty() { "gemini-3.5-flash-lite".into() } else { gemini_model },
             coach_brief_global_daily_cap: env_or("ROV_COACH_BRIEF_GLOBAL_DAILY_CAP", "500")
                 .parse::<i64>()

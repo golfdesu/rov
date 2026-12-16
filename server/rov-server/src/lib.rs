@@ -23,7 +23,7 @@ use axum::http::{HeaderName, HeaderValue, Method};
 use axum::middleware::from_fn_with_state;
 use axum::routing::{delete, get, post, put};
 
-use crate::routes::{admin, billing, billing_team as team, coach, combat, predict, seo, sync};
+use crate::routes::{admin, billing, billing_team as team, coach, combat, oauth, predict, seo, sync};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::routes::{auth as account, basic};
@@ -88,6 +88,10 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/auth/profile", put(account::update_profile))
         .route("/auth/register", post(account::register))
         .route("/auth/login", post(account::login))
+        .route("/auth/google/login", get(oauth::google_login))
+        .route("/auth/google/callback", get(oauth::google_callback))
+        .route("/auth/discord/login", get(oauth::discord_login))
+        .route("/auth/discord/callback", get(oauth::discord_callback))
         .route("/auth/logout", post(account::logout))
         .route("/inbox", get(account::inbox))
         .route("/inbox/read", post(account::inbox_read))
