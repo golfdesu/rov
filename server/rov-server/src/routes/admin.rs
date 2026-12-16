@@ -333,10 +333,8 @@ fn cloudflare_stats(st: &AppState) -> Value {
         return Value::Null;
     }
     let mut cache = st.cf_stats.lock().unwrap();
-    let fresh = cache.at.is_some_and(|at| at.elapsed() < CF_STATS_TTL);
-    let data = cache.data.clone();
-    if (!fresh || data.is_none()) && !cache.refreshing {
-        cache.refreshing = true;
+    let (data, refresh) = claim_cf_refresh(&mut cache);
+    if refresh {
         let (token, account, zone, now) =
             (cfg.cf_api_token.clone(), cfg.cf_account_id.clone(), cfg.cf_zone_id.clone(), st.db.now());
         let shared = st.cf_stats_handle();
@@ -351,6 +349,14 @@ fn cloudflare_stats(st: &AppState) -> Value {
         });
     }
     data.unwrap_or(Value::Null)
+}
+
+/// What is cached now, and whether this request starts the background refresh (stale or empty, none running).
+fn claim_cf_refresh(cache: &mut crate::state::CfStats) -> (Option<Value>, bool) {
+    let fresh = cache.at.is_some_and(|at| at.elapsed() < CF_STATS_TTL);
+    let refresh = (!fresh || cache.data.is_none()) && !cache.refreshing;
+    cache.refreshing |= refresh;
+    (cache.data.clone(), refresh)
 }
 
 /// `_normalize_referer_host`: subdomains grouped into channel labels.
@@ -511,5 +517,21 @@ mod tests {
             aggregate_referers(Some(&rows)),
             json!([{"source": "Facebook", "visits": 7}, {"source": "example.org", "visits": 5}])
         );
+    }
+
+    /// Stale-while-revalidate: a cold or stale cache answers at once with what it has and starts one refresh.
+    #[test]
+    fn cloudflare_cache_answers_at_once_and_refreshes_once() {
+        let mut cache = crate::state::CfStats::default();
+        assert_eq!(claim_cf_refresh(&mut cache), (None, true));
+        assert_eq!(claim_cf_refresh(&mut cache), (None, false), "one refresh at a time");
+
+        let payload = json!({"today_uniques": 12, "total_uniques": 500});
+        cache = crate::state::CfStats { at: Some(Instant::now()), data: Some(payload.clone()), refreshing: false };
+        assert_eq!(claim_cf_refresh(&mut cache), (Some(payload.clone()), false));
+
+        cache.at = Instant::now().checked_sub(CF_STATS_TTL + std::time::Duration::from_secs(10));
+        assert_eq!(claim_cf_refresh(&mut cache), (Some(payload), true));
+        assert!(cache.refreshing);
     }
 }

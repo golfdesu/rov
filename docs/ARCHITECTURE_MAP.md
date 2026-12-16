@@ -461,7 +461,7 @@ ROV/
     ├── test_model_pipeline.py       # Verifies SOTA checkpoint, masking, and predictor output
     ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files
     ├── test_onnx_inference.py       # The Rust server loads and serves the ONNX model (no PyTorch)
-    ├── test_api.py                  # FastAPI endpoints and the served frontend build
+    ├── test_api.py                  # rov-server endpoints over HTTP (predict, auth, OAuth, sync, admin, production lockdown) and the served frontend build
     ├── test_billing.py              # Passes, Duo/Business groups, shared history, quotas (Rust server + Stripe stand-in)
     ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug (Rust server)
     ├── test_perf_optimizations.py   # /predict repeats, /heroes ETag, SQLite indexes and query plans, SPA routes (Rust server)

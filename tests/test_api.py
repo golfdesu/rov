@@ -6,20 +6,15 @@ from urllib.parse import parse_qs, urlparse
 
 import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
 
-from src.backend.api import app
-from src.backend.config import config
 from tests.oauth_stand_in import OAuthStandIn
-
-client = TestClient(app)  # Python backend, for the tests below that have not moved yet
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture(name="client")
 def _rust_client(shared_backend):
-    """The Rust server shared by this module's moved tests."""
+    """The Rust server shared by this module's read-only tests."""
     return shared_backend[0]
 
 
@@ -31,6 +26,12 @@ def oauth():
     stand_in = OAuthStandIn(GOOGLE_CLIENT_ID)
     yield stand_in
     stand_in.close()
+
+
+def _same_cookies(client, old):
+    """`client` with the cookies of `old` (the same browser after a server restart)."""
+    client.cookies = old.cookies
+    return client
 
 
 def _raw_get(client, path: str):
@@ -1725,16 +1726,8 @@ def test_discord_oauth_flow(rust_backend, oauth):
     assert state_1 != state_2
 
 
-def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
-    import sqlite3
-
-    import src.backend.api as api_mod
-
-    db_file = tmp_path / "survey_test.db"
-    monkeypatch.setattr(config.paths, "app_db_path", db_file)
-    monkeypatch.setattr(api_mod._survey_rate_limiter, "max_attempts", 50)
-
-    guest = TestClient(app)
+def test_pricing_survey_endpoint_and_deduplication(rust_backend):
+    guest, db = rust_backend("survey_test.db")
     # Invalid choice or bad client_id rejected
     assert guest.post("/survey/pricing", json={"choice": "maybe", "client_id": "cid_12345678"}).status_code == 422
     assert guest.post("/survey/pricing", json={"choice": "willing", "client_id": "bad$id"}).status_code == 422
@@ -1749,7 +1742,7 @@ def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
     assert r_guest2.status_code == 200
 
     # User A registers, sees pricing_survey_answered=False, then answers using same browser client_id
-    user_a = TestClient(app)
+    user_a = rust_backend.client()
     reg_a = user_a.post("/auth/register", json={"username": "survey_user_a", "password": "secret-pass-a"})
     assert reg_a.status_code == 201
     assert reg_a.json()["pricing_survey_answered"] is False
@@ -1762,7 +1755,7 @@ def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
     assert me_a["pricing_survey_choice"] == "willing"
 
     # User B sharing the same browser client_id stores an independent row without IntegrityError
-    user_b = TestClient(app)
+    user_b = rust_backend.client()
     reg_b = user_b.post("/auth/register", json={"username": "survey_user_b", "password": "secret-pass-b"})
     assert reg_b.status_code == 201
     r_b = user_b.post("/survey/pricing", json={"choice": "not_willing", "client_id": "cid_guest_001"})
@@ -1771,7 +1764,7 @@ def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
     assert me_b["pricing_survey_answered"] is True
     assert me_b["pricing_survey_choice"] == "not_willing"
 
-    with sqlite3.connect(db_file) as conn:
+    with db.connect() as conn:
         rows = conn.execute(
             "SELECT user_id, client_id, choice, is_guest FROM pricing_survey_responses ORDER BY id ASC"
         ).fetchall()
@@ -1792,8 +1785,7 @@ def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
     assert me_a["is_admin"] is False
 
     # Fail-closed by default: even username "chayanin5392" has no admin rights unless ROV_ADMIN_USERNAMES configures it
-    monkeypatch.setattr(config, "admin_usernames", ())
-    owner = TestClient(app)
+    owner = rust_backend.client()
     reg_owner = owner.post("/auth/register", json={"username": "chayanin5392", "password": "owner-secret-pass"})
     assert reg_owner.status_code == 201
     assert reg_owner.json()["is_admin"] is False
@@ -1802,7 +1794,9 @@ def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
     assert owner.get("/admin/analytics").status_code == 404
 
     # When configured via ROV_ADMIN_USERNAMES, owner receives is_admin=True and 200 on /admin/stats, /admin/users & /admin/analytics
-    monkeypatch.setattr(config, "admin_usernames", ("chayanin5392",))
+    # (a restart on the same database; every browser keeps its cookies)
+    rust_backend("survey_test.db", admin_usernames=("chayanin5392",))
+    guest, user_a, owner = (_same_cookies(rust_backend.client(), old) for old in (guest, user_a, owner))
     assert owner.get("/auth/me").json()["is_admin"] is True
     assert user_a.put("/draft/session", json={"bluePicks": ["Hayate"], "updatedAt": 123456}).status_code == 200
     assert (
@@ -1892,17 +1886,10 @@ def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
     assert len(an["user_btyd_scores"]) == 2
 
 
-def test_user_feedback_submission_and_admin_inbox(tmp_path, monkeypatch):
-    import src.backend.api as api_mod
-
-    db_file = tmp_path / "feedback_test.db"
-    monkeypatch.setattr(config.paths, "app_db_path", db_file)
-    monkeypatch.setattr(config, "admin_usernames", ("chayanin5392",))
-    monkeypatch.setattr(api_mod._feedback_rate_limiter, "max_attempts", 20)
-
-    guest = TestClient(app)
-    member = TestClient(app)
-    owner = TestClient(app)
+def test_user_feedback_submission_and_admin_inbox(rust_backend):
+    guest, _db = rust_backend("feedback_test.db", admin_usernames=("chayanin5392",))
+    member = rust_backend.client()
+    owner = rust_backend.client()
 
     assert guest.post("/feedback", json={"message": " ", "client_id": "cid_guest_fb1"}).status_code == 422
     assert guest.post("/feedback", json={"message": "a", "client_id": "cid_guest_fb1"}).status_code == 422
@@ -1956,17 +1943,10 @@ def test_user_feedback_submission_and_admin_inbox(tmp_path, monkeypatch):
     assert stats_res.json()["feedback"] == {"total": 2, "today": 2}
 
 
-def test_daily_visit_telemetry_and_retention_stats(tmp_path, monkeypatch):
+def test_daily_visit_telemetry_and_retention_stats(rust_backend):
     from datetime import datetime, timedelta, timezone
 
-    import src.backend.api as api_mod
-
-    db_file = tmp_path / "retention_test.db"
-    monkeypatch.setattr(config.paths, "app_db_path", db_file)
-    monkeypatch.setattr(config, "admin_usernames", ("chayanin5392",))
-    monkeypatch.setattr(api_mod._telemetry_rate_limiter, "max_attempts", 50)
-
-    guest = TestClient(app)
+    guest, db = rust_backend("retention_test.db", admin_usernames=("chayanin5392",))
     assert guest.post("/telemetry/visit", json={"client_id": "bad$id"}).status_code == 422
 
     # Same client_id visiting twice today counts only once
@@ -1986,7 +1966,6 @@ def test_daily_visit_telemetry_and_retention_stats(tmp_path, monkeypatch):
     tz_th = timezone(timedelta(hours=7))
     now_th = datetime.now(tz_th)
     yesterday_str = (now_th - timedelta(days=1)).strftime("%Y-%m-%d")
-    db = api_mod.get_user_db()
     db.record_daily_visit(client_id="cid_returning", user_id=None, visit_date_override=yesterday_str)
     db.record_daily_visit(client_id="cid_one_day", user_id=None, visit_date_override=yesterday_str)
     for offset in (3, 2, 1):
@@ -2002,10 +1981,10 @@ def test_daily_visit_telemetry_and_retention_stats(tmp_path, monkeypatch):
             visit_date_override=(now_th - timedelta(days=offset)).strftime("%Y-%m-%d"),
         )
 
-    owner = TestClient(app)
+    owner = rust_backend.client()
     reg = owner.post("/auth/register", json={"username": "chayanin5392", "password": "owner-secret-pass"})
     assert reg.status_code == 201
-    member = TestClient(app)
+    member = rust_backend.client()
     assert (
         member.post("/auth/register", json={"username": "returning_member", "password": "member-pass"}).status_code
         == 201
@@ -2014,7 +1993,7 @@ def test_daily_visit_telemetry_and_retention_stats(tmp_path, monkeypatch):
     assert owner.post("/telemetry/visit", json={"client_id": "cid_owner_pc", "device_type": "desktop"}).is_success
     r_ret = member.post("/telemetry/visit", json={"client_id": "cid_returning", "device_type": "mobile"})
     assert r_ret.status_code == 200
-    with db._connect() as conn:
+    with db.connect() as conn:
         assert conn.execute("SELECT 1 FROM daily_visits WHERE client_id = ?", ("cid_stale_bundle",)).fetchone() is None
 
     stats = owner.get("/admin/stats")
@@ -2040,9 +2019,7 @@ def test_daily_visit_telemetry_and_retention_stats(tmp_path, monkeypatch):
     assert ret["daily_breakdown"][0]["returning"] == 1
 
     # Verify auth_sessions lookup uses the composite (user_id, created_at) index instead of a full-table scan
-    import sqlite3
-
-    with sqlite3.connect(db_file) as conn:
+    with db.connect() as conn:
         plan_rows = conn.execute(
             "EXPLAIN QUERY PLAN SELECT token_hash FROM auth_sessions WHERE user_id = ? "
             "ORDER BY created_at DESC, rowid DESC LIMIT 9",
@@ -2053,13 +2030,10 @@ def test_daily_visit_telemetry_and_retention_stats(tmp_path, monkeypatch):
     assert "USE TEMP B-TREE" not in plan_text
 
 
-def test_practice_clear_prevents_old_offline_resurrection_after_new_game(tmp_path, monkeypatch):
+def test_practice_clear_prevents_old_offline_resurrection_after_new_game(rust_backend):
     """Clearing history then playing a new game must block an offline device's pre-clear game from returning."""
-    import time
-
-    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "clear_resurrect.db")
-    device_a = TestClient(app)
-    device_b = TestClient(app)
+    device_a, _db = rust_backend("clear_resurrect.db")
+    device_b = rust_backend.client()
     creds = {"username": "clear_sync_user", "password": "secret-pass-123"}
     assert device_a.post("/auth/register", json=creds).status_code == 201
     assert device_b.post("/auth/login", json=creds).status_code == 200
@@ -2107,11 +2081,9 @@ def test_practice_clear_prevents_old_offline_resurrection_after_new_game(tmp_pat
     assert [e["id"] for e in device_a.get("/draft/practice-history").json()["entries"]] == ["p-new"]
 
 
-def test_practice_merge_older_client_clock_bumps_server_revision(tmp_path):
+def test_practice_merge_older_client_clock_bumps_server_revision(rust_backend):
     """Verify merging a new game with an older client updatedAt bumps stored updatedAt monotonically."""
-    from src.backend.db import UserDatabase
-
-    db = UserDatabase(tmp_path / "merge_rev.db")
+    _client, db = rust_backend("merge_rev.db")
     user = db.register_user("sync_merge_user", "secret-pass-123")
     base_entry = {
         "id": "p-a",
@@ -2146,7 +2118,7 @@ def test_practice_merge_older_client_clock_bumps_server_revision(tmp_path):
     assert merged["updatedAt"] > first["updatedAt"]
 
 
-def test_predict_hero_pool_boost_and_strict_filter():
+def test_predict_hero_pool_boost_and_strict_filter(client):
     off_meta_pool = ["Zanis", "Veera", "Butterfly"]
 
     # 1. Baseline without pool: off-meta heroes do not appear in Top 15
@@ -2226,7 +2198,7 @@ def test_predict_hero_pool_boost_and_strict_filter():
     assert len(exhausted_res.json()["recommendations"]) == 5
 
 
-def test_pool_never_recommends_filled_lanes_and_respects_pool_lanes():
+def test_pool_never_recommends_filled_lanes_and_respects_pool_lanes(client):
     bru_lanes = {
         "DS_Lane": ["Bijan", "Bolt Baron", "Omen", "Charlotte"],
         "Jungle": ["Amily", "Sephera", "Max", "Paine"],
@@ -2404,13 +2376,8 @@ def test_pool_never_recommends_filled_lanes_and_respects_pool_lanes():
     assert len(ban_high_exhausted.json()["recommendations"]) == 5
 
 
-def test_draft_session_delete_beats_future_client_clock(tmp_path, monkeypatch):
-    import time
-
-    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "clock_skew.db")
-    monkeypatch.setattr("src.backend.api._user_db", None)
-
-    skew_client = TestClient(app)
+def test_draft_session_delete_beats_future_client_clock(rust_backend):
+    skew_client, _db = rust_backend("clock_skew.db")
     assert (
         skew_client.post(
             "/auth/register", json={"username": "skewuser", "password": "CorrectHorseBattery!99"}
@@ -2439,7 +2406,7 @@ def test_draft_session_delete_beats_future_client_clock(tmp_path, monkeypatch):
     assert get_res.json()["updatedAt"] == del_res.json()["updatedAt"]
 
 
-def test_ally_pool_lanes_inner_list_bounded():
+def test_ally_pool_lanes_inner_list_bounded(client):
     res = client.post(
         "/predict",
         json={
@@ -2452,7 +2419,7 @@ def test_ally_pool_lanes_inner_list_bounded():
     assert res.status_code == 422
 
 
-def test_sample_scrim_analytics_aggregated_no_raw_leak():
+def test_sample_scrim_analytics_aggregated_no_raw_leak(client):
     res_all = client.get("/analytics/sample")
     assert res_all.status_code == 200
     data_all = res_all.json()
@@ -2500,19 +2467,16 @@ def test_sample_scrim_analytics_aggregated_no_raw_leak():
     assert res_bad_dataset.status_code == 422
 
 
-def test_production_body_limit_allows_large_draft_session_only(tmp_path, monkeypatch):
-    import sqlite3
-    import time
-
-    monkeypatch.setattr(config, "env", "production")
-    monkeypatch.setattr(config, "cors_origins", ["https://minidraft.app"])
-    monkeypatch.setattr(config, "stripe_secret_key", "rk_live_fixture")
-    monkeypatch.setattr(config, "stripe_webhook_secret", "whsec_local_test_fixture")
-    monkeypatch.setattr(config, "stripe_live_enabled", True)
-    monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "prod_body_limit.db")
-
+def test_production_body_limit_allows_large_draft_session_only(rust_backend):
+    authed, db = rust_backend(
+        "prod_body_limit.db",
+        env="production",
+        cors_origins=["https://minidraft.app"],
+        stripe_secret_key="rk_live_fixture",
+        stripe_webhook_secret="whsec_local_test_fixture",
+        stripe_live_enabled=True,
+    )
     prod_headers = {"Origin": "https://minidraft.app"}
-    authed = TestClient(app)
     reg_res = authed.post(
         "/auth/register",
         headers=prod_headers,
@@ -2520,7 +2484,7 @@ def test_production_body_limit_allows_large_draft_session_only(tmp_path, monkeyp
     )
     assert reg_res.status_code == 201
     uid = int(reg_res.json()["user"]["id"])
-    with sqlite3.connect(config.paths.app_db_path) as conn:
+    with db.connect() as conn:
         conn.execute(
             "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'pro', ?)",
             (uid, int(time.time()) + 86400),
@@ -2570,55 +2534,8 @@ def test_production_body_limit_allows_large_draft_session_only(tmp_path, monkeyp
     assert r_sess.status_code == 200
 
 
-def test_cloudflare_stats_stale_while_revalidate_non_blocking(monkeypatch):
-    import src.backend.api as api_mod
-
-    monkeypatch.setattr(config, "cf_api_token", "cf-token")
-    monkeypatch.setattr(config, "cf_account_id", "cf-acct")
-    monkeypatch.setattr(config, "cf_zone_id", "cf-zone")
-
-    refresh_calls = 0
-
-    def fake_schedule():
-        nonlocal refresh_calls
-        refresh_calls += 1
-
-    monkeypatch.setattr(api_mod, "_schedule_cloudflare_refresh", fake_schedule)
-
-    # Cold cache returns None immediately and schedules background refresh
-    with api_mod._cf_stats_lock:
-        monkeypatch.setitem(api_mod._cf_stats_cache, "at", 0.0)
-        monkeypatch.setitem(api_mod._cf_stats_cache, "data", None)
-        monkeypatch.setitem(api_mod._cf_stats_cache, "refreshing", False)
-    assert api_mod._fetch_cloudflare_stats() is None
-    assert refresh_calls == 1
-
-    # Fresh cache (< 300s) returns data without triggering refresh
-    cached_payload = {"today_uniques": 12, "total_uniques": 500}
-    with api_mod._cf_stats_lock:
-        monkeypatch.setitem(api_mod._cf_stats_cache, "at", api_mod.time.monotonic())
-        monkeypatch.setitem(api_mod._cf_stats_cache, "data", cached_payload)
-    assert api_mod._fetch_cloudflare_stats() == cached_payload
-    assert refresh_calls == 1
-
-    # Stale cache (>= 300s) still returns stale payload immediately and triggers background refresh
-    with api_mod._cf_stats_lock:
-        monkeypatch.setitem(
-            api_mod._cf_stats_cache,
-            "at",
-            api_mod.time.monotonic() - (api_mod._CF_STATS_TTL_SECONDS + 10.0),
-        )
-    assert api_mod._fetch_cloudflare_stats() == cached_payload
-    assert refresh_calls == 2
-
-
-def test_predict_telemetry_skips_empty_board(tmp_path, monkeypatch):
-    import src.backend.api as api_mod
-
-    db_file = tmp_path / "predict_telemetry.db"
-    monkeypatch.setattr(config.paths, "app_db_path", db_file)
-
-    user_client = TestClient(app)
+def test_predict_telemetry_skips_empty_board(rust_backend):
+    user_client, db = rust_backend("predict_telemetry.db")
     reg = user_client.post(
         "/auth/register",
         json={"username": "active_drafter", "password": "secret-pass-123"},
@@ -2629,7 +2546,7 @@ def test_predict_telemetry_skips_empty_board(tmp_path, monkeypatch):
     # Empty board /predict (0 bans, 0 picks, 0 global bans) must not inflate user usage telemetry
     empty_res = user_client.post("/predict", json={"mode": "ban", "side": "blue", "phase": 1})
     assert empty_res.status_code == 200
-    with api_mod.get_user_db()._connect() as conn:
+    with db.connect() as conn:
         row = conn.execute(
             "SELECT COALESCE(SUM(predict_count), 0) FROM user_usage_daily WHERE user_id = ?",
             (user["id"],),
@@ -2642,7 +2559,7 @@ def test_predict_telemetry_skips_empty_board(tmp_path, monkeypatch):
         json={"mode": "ban", "side": "red", "phase": 1, "enemy_bans": ["Florentino"]},
     )
     assert active_res.status_code == 200
-    with api_mod.get_user_db()._connect() as conn:
+    with db.connect() as conn:
         row = conn.execute(
             "SELECT COALESCE(SUM(predict_count), 0) FROM user_usage_daily WHERE user_id = ?",
             (user["id"],),
