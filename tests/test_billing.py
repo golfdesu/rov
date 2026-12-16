@@ -1,90 +1,68 @@
-"""Sandbox checkout, authenticated order ownership, and atomic fulfillment."""
+"""Sandbox and live checkout, order ownership, fulfillment, groups, history and pools on the Rust server.
+
+Stripe is the local stand-in in tests/stripe_stand_in.py. Rules that need a set clock (the practice week, the
+pre-launch Monday) are in server/rov-db/tests/billing_rules.rs; which settings turn live billing on is a unit test
+in server/rov-server/src/config.rs.
+"""
 
 import hashlib
 import hmac
 import json
+import re
 import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
-from types import SimpleNamespace
+from datetime import datetime, timedelta, timezone
 
 import pytest
-import stripe
-from fastapi.testclient import TestClient
 
-from src.backend import api
-from src.backend import db as database_module
-from src.backend.db import SESSION_COOKIE_NAME, RateLimiter, UserDatabase
-from tests.rust_backend import DbError, RustDb
-from tests.stripe_stand_in import StripeStandIn, make_session
+from tests.rust_backend import ROOT, DbError, RustDb
+from tests.stripe_stand_in import StripeStandIn
 
 ORIGIN = {"Origin": "http://localhost:3000"}
 WEBHOOK_SECRET = "whsec_local_test_fixture"
 USERNAME = "billing_tester"
 TEAM_HISTORY_LIMIT = 500
-
-
-class FakeCheckout:
-    def __init__(self):
-        self.by_id = {}
-        self.by_key = {}
-        self.last_params = None
-
-    def create(self, params, options):
-        self.last_params = params
-        key = options["idempotency_key"]
-        if key not in self.by_key:
-            session_id = f"cs_test_example{len(self.by_key)}"
-            data = make_session(
-                params["client_reference_id"], session_id, params["line_items"][0]["price_data"]["unit_amount"]
-            )
-            self.by_key[key] = session_id
-            self.by_id[session_id] = data
-        return self.retrieve(self.by_key[key])
-
-    def retrieve(self, session_id):
-        return stripe.checkout.Session.construct_from(self.by_id[session_id], None)
-
-    def expire(self, session_id):
-        self.by_id[session_id]["status"] = "expired"
-        return self.retrieve(session_id)
+FREE_WEEKLY_PRACTICE_LIMIT = 35
+BANGKOK = timezone(timedelta(hours=7))
 
 
 @pytest.fixture
-def py_sandbox(tmp_path, monkeypatch):
-    monkeypatch.setattr(api.config, "env", "development")
-    monkeypatch.setattr(api.config, "stripe_secret_key", "sk_test_fixture")
-    monkeypatch.setattr(api.config, "stripe_webhook_secret", WEBHOOK_SECRET)
-    monkeypatch.setattr(api.config.paths, "app_db_path", tmp_path / "billing.db")
-    monkeypatch.setattr(api, "_billing_rate_limiter", RateLimiter(max_attempts=12))
-    monkeypatch.setattr(api, "_team_rate_limiter", RateLimiter(max_attempts=40, window_seconds=60))
-    fake = FakeCheckout()
-    monkeypatch.setattr(
-        api,
-        "make_stripe_client",
-        lambda _key: SimpleNamespace(v1=SimpleNamespace(checkout=SimpleNamespace(sessions=fake))),
-    )
-    db = api.get_user_db()
-    user = db.register_user(USERNAME, "test-password", display_name="Billing Tester")
-    with TestClient(api.app, base_url="http://localhost:8000") as client:
-        client.cookies.set(SESSION_COOKIE_NAME, db.create_session(user.id))
-        yield client, fake, db, user
+def sandbox_with(rust_backend):
+    """Start the Rust server with sandbox billing against a local Stripe stand-in, plus these settings; returns
+    `client, stripe, db, user` with the client signed in as USERNAME."""
+    stand_ins: list[StripeStandIn] = []
+
+    def start(**config):
+        stand_in = StripeStandIn()
+        stand_ins.append(stand_in)
+        client, db = rust_backend(
+            "billing.db",
+            stripe_secret_key="sk_test_fixture",
+            stripe_webhook_secret=WEBHOOK_SECRET,
+            stripe_api_base=stand_in.url,
+            **config,
+        )
+        user = db.register_user(USERNAME, "test-password", display_name="Billing Tester")
+        client.cookies.set("rov_session", db.create_session(user.id))
+        return client, stand_in, db, user
+
+    yield start
+    for stand_in in stand_ins:
+        stand_in.close()
 
 
 @pytest.fixture
-def sandbox(rust_backend):
-    """The Rust server with sandbox billing against a local Stripe stand-in: `client, stripe, db, user`."""
-    stand_in = StripeStandIn()
-    client, db = rust_backend(
-        "billing.db",
-        stripe_secret_key="sk_test_fixture",
-        stripe_webhook_secret=WEBHOOK_SECRET,
-        stripe_api_base=stand_in.url,
-    )
-    user = db.register_user(USERNAME, "test-password", display_name="Billing Tester")
-    client.cookies.set("rov_session", db.create_session(user.id))
-    yield client, stand_in, db, user
-    stand_in.close()
+def sandbox(sandbox_with):
+    return sandbox_with()
+
+
+def _rewrite_table_sql(path, old: str, new: str) -> None:
+    """Put a table back to an older shape by editing its CREATE statement in place."""
+    with sqlite3.connect(path) as conn:
+        conn.execute("PRAGMA writable_schema = ON")
+        conn.execute("UPDATE sqlite_master SET sql = replace(sql, ?, ?) WHERE type = 'table'", (old, new))
+        conn.execute("PRAGMA writable_schema = OFF")
 
 
 def create_checkout(client, tier="pro", days=30, **extra):
@@ -1197,11 +1175,9 @@ def test_free_pro_promo_claim_and_expiry(rust_backend):
     assert ended.status_code == 410 and ended.json()["detail"] == "promo_ended"
 
 
-def test_admin_stats_and_users_include_paid_and_promo_passes(py_sandbox, monkeypatch):
-    client, _, db, promo_user = py_sandbox
+def test_admin_stats_and_users_include_paid_and_promo_passes(sandbox_with):
     future_ts = int(time.time()) + 10 * 86400
-    monkeypatch.setattr(api.config, "free_promo_until", str(future_ts))
-    monkeypatch.setattr(api.config, "admin_usernames", frozenset({USERNAME}))
+    client, _, db, promo_user = sandbox_with(free_promo_until=str(future_ts), admin_usernames=(USERNAME,))
 
     # Paid Duo owner + Business owner + Business team member + Free Pro promo user
     paid_user = db.register_user("paid_duo_buyer", "test-password", display_name="Paid Buyer")
@@ -1216,10 +1192,10 @@ def test_admin_stats_and_users_include_paid_and_promo_passes(py_sandbox, monkeyp
     db.respond_to_team_invite(biz_member.id, biz_owner.id, True)
 
     promo_holder = db.register_user("promo_claim_user", "test-password", display_name="Promo Holder")
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(promo_holder.id))
+    client.cookies.set("rov_session", db.create_session(promo_holder.id))
     claim_res = client.post("/billing/promo/claim", headers=ORIGIN, json={"expected_username": "promo_claim_user"})
     assert claim_res.status_code == 200
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(promo_user.id))
+    client.cookies.set("rov_session", db.create_session(promo_user.id))
 
     stats_res = client.get("/admin/stats")
     assert stats_res.status_code == 200
@@ -1265,11 +1241,9 @@ def test_admin_stats_and_users_include_paid_and_promo_passes(py_sandbox, monkeyp
     assert users_by_name["promo_claim_user"]["pass_expires_at_th"]
 
 
-def test_admin_stats_separates_admin_test_orders_and_promo_status(py_sandbox, monkeypatch):
-    client, _, db, promo_user = py_sandbox
+def test_admin_stats_separates_admin_test_orders_and_promo_status(sandbox_with):
     future_ts = int(time.time()) + 2 * 86400
-    monkeypatch.setattr(api.config, "free_promo_until", str(future_ts))
-    monkeypatch.setattr(api.config, "admin_usernames", frozenset({USERNAME}))
+    client, _, db, promo_user = sandbox_with(free_promo_until=str(future_ts), admin_usernames=(USERNAME,))
 
     # Admin owner account purchases Pro (test order) while real customer buys Business
     admin_order = db.reserve_billing_order(promo_user.id, "pro", 30, 5900, ORIGIN["Origin"])
@@ -1280,7 +1254,7 @@ def test_admin_stats_separates_admin_test_orders_and_promo_status(py_sandbox, mo
     db.settle_billing_order(cust_order["id"], "cs_test_real_biz", 56900, "pi_real_biz")
 
     promo_tester = db.register_user("promo_expiring_u", "test-password", display_name="Promo Expiring")
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(promo_tester.id))
+    client.cookies.set("rov_session", db.create_session(promo_tester.id))
     assert (
         client.post("/billing/promo/claim", headers=ORIGIN, json={"expected_username": "promo_expiring_u"}).status_code
         == 200
@@ -1294,7 +1268,7 @@ def test_admin_stats_separates_admin_test_orders_and_promo_status(py_sandbox, mo
     assert billing_promo["active_pass"]["source"] == "promo_free"
     assert billing_promo["is_owner_account"] is False
 
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(promo_user.id))
+    client.cookies.set("rov_session", db.create_session(promo_user.id))
     me_admin = client.get("/auth/me").json()
     assert me_admin["is_admin"] is True
     assert me_admin["user"]["pass_source"] == "paid"
@@ -1322,16 +1296,15 @@ def test_admin_stats_separates_admin_test_orders_and_promo_status(py_sandbox, mo
     )
 
 
-def test_admin_growth_report_funnel_promo_winback_and_ranked(py_sandbox, monkeypatch):
-    client, _, db, admin_user = py_sandbox
-    monkeypatch.setattr(api.config, "admin_usernames", frozenset({USERNAME}))
+def test_admin_growth_report_funnel_promo_winback_and_ranked(sandbox_with, rust_backend):
+    client, _, db, admin_user = sandbox_with(admin_usernames=(USERNAME,))
     now = int(time.time())
     expired_key = f"free_pro_{now - 2 * 86400}"
 
     returner = db.register_user("promo_returner", "test-password", display_name="Returner")
     gone = db.register_user("promo_gone", "test-password", display_name="Gone")
     buyer = db.register_user("promo_buyer", "test-password", display_name="Buyer")
-    with db._connect() as conn:
+    with db.connect() as conn:
         for uid in (returner.id, gone.id, buyer.id, admin_user.id):
             conn.execute(
                 "INSERT INTO promo_claims(user_id, promo_key, claimed_at) VALUES (?, ?, ?)",
@@ -1354,7 +1327,7 @@ def test_admin_growth_report_funnel_promo_winback_and_ranked(py_sandbox, monkeyp
     db.save_user_ranked_pool(returner.id, "Mid", "boost", {"Mid": ["Tulen"]})
     db.save_user_ranked_pool(gone.id, "Mid", "boost", {})
 
-    guest = TestClient(api.app, base_url="http://localhost:8000")
+    guest = rust_backend.client()
     assert guest.get("/admin/growth").status_code == 404
 
     res = client.get("/admin/growth")
@@ -1390,15 +1363,14 @@ def test_admin_growth_report_funnel_promo_winback_and_ranked(py_sandbox, monkeyp
     assert ranked["opens_7d"] == 2
 
 
-def test_member_practice_counter_and_unique_page_usage(py_sandbox, monkeypatch):
-    client, _, db, admin_user = py_sandbox
-    monkeypatch.setattr(api.config, "admin_usernames", frozenset({USERNAME}))
+def test_member_practice_counter_and_unique_page_usage(sandbox_with):
+    client, _, db, admin_user = sandbox_with(admin_usernames=(USERNAME,))
     member = db.register_user("practice_member", "test-password", display_name="Practice Member")
     member_session = db.create_session(member.id)
-    admin_session = client.cookies.get(SESSION_COOKIE_NAME)
+    admin_session = client.cookies.get("rov_session")
 
     # Signed-in member: Draft vs AI completions feed the per-user counter; page visits dedupe per client/day/page.
-    client.cookies.set(SESSION_COOKIE_NAME, member_session)
+    client.cookies.set("rov_session", member_session)
     assert client.post("/telemetry/event", json={"events": {"practice_completed_18": 2}}).status_code == 200
     assert (
         client.post("/telemetry/event", json={"events": {"practice_completed_18": 1, "tab_practice": 1}}).status_code
@@ -1415,7 +1387,7 @@ def test_member_practice_counter_and_unique_page_usage(py_sandbox, monkeypatch):
     assert client.post("/telemetry/page", json={"client_id": "guest-client-01", "page": "practice"}).status_code == 200
 
     # Owner traffic is excluded from page usage.
-    client.cookies.set(SESSION_COOKIE_NAME, admin_session)
+    client.cookies.set("rov_session", admin_session)
     assert client.post("/telemetry/page", json={"client_id": "owner-client-1", "page": "rank"}).status_code == 200
 
     users = {u["username"]: u for u in client.get("/admin/users").json()["users"]}
@@ -1430,8 +1402,8 @@ def test_member_practice_counter_and_unique_page_usage(py_sandbox, monkeypatch):
     assert growth["ranked"]["games_7d"] == 2 and growth["trend"][-1]["rank_games"] == 2
 
 
-def test_practice_history_limit_free_100_and_paid_1000(py_sandbox):
-    client, _, db, free_user = py_sandbox
+def test_practice_history_limit_free_100_and_paid_1000(sandbox):
+    client, _, db, free_user = sandbox
 
     def make_practice_entry(idx: int) -> dict:
         return {
@@ -1488,13 +1460,13 @@ def test_practice_history_limit_free_100_and_paid_1000(py_sandbox):
     assert db_capped["entries"][-1]["id"] == "p-0010"
 
 
-def test_checkout_prefills_verified_email_and_omits_blank_or_invalid_email(py_sandbox):
-    client, fake, db, user = py_sandbox
-    with db._connect() as conn:
+def test_checkout_prefills_verified_email_and_omits_blank_or_invalid_email(sandbox):
+    client, stripe, db, user = sandbox
+    with db.connect() as conn:
         conn.execute("UPDATE users SET email = ? WHERE id = ?", ("  player@example.com  ", user.id))
     assert create_checkout(client).status_code == 200
-    assert fake.last_params["locale"] == "th"
-    assert fake.last_params["customer_email"] == "player@example.com"
+    assert stripe.last_params["locale"] == "th"
+    assert stripe.last_params["customer_email"] == "player@example.com"
 
     order = client.get("/billing").json()["orders"][0]
     assert (
@@ -1504,15 +1476,15 @@ def test_checkout_prefills_verified_email_and_omits_blank_or_invalid_email(py_sa
         == 204
     )
 
-    with db._connect() as conn:
+    with db.connect() as conn:
         conn.execute("UPDATE users SET email = ? WHERE id = ?", ("not-an-email", user.id))
     assert create_checkout(client, days=90).status_code == 200
-    assert fake.last_params["locale"] == "th"
-    assert "customer_email" not in fake.last_params
+    assert stripe.last_params["locale"] == "th"
+    assert "customer_email" not in stripe.last_params
 
 
-def test_pro_7_day_pass_checkout_settlement_and_validation(py_sandbox):
-    client, fake, _, _ = py_sandbox
+def test_pro_7_day_pass_checkout_settlement_and_validation(sandbox):
+    client, stripe, _, _ = sandbox
     summary = client.get("/billing").json()
     packages = {(pkg["tier"], pkg["days"]): pkg["amount"] for pkg in summary["packages"]}
     assert packages[("pro", 7)] == 1900
@@ -1524,11 +1496,13 @@ def test_pro_7_day_pass_checkout_settlement_and_validation(py_sandbox):
 
     res = create_checkout(client, tier="pro", days=7)
     assert res.status_code == 200
-    assert fake.last_params["line_items"][0]["price_data"]["unit_amount"] == 1900
-    assert fake.last_params["line_items"][0]["price_data"]["product_data"]["name"] == "MiniDraft Pro · 7 days"
+    assert stripe.last_params["line_items"][0]["price_data"]["unit_amount"] == 1900
+    assert stripe.last_params["line_items"][0]["price_data"]["product_data"]["name"] == "MiniDraft Pro · 7 days"
 
-    order_id = fake.last_params["client_reference_id"]
-    session = dict(fake.by_id["cs_test_example0"], payment_status="paid", status="complete", payment_intent="pi_pro_7")
+    order_id = stripe.last_params["client_reference_id"]
+    session = dict(
+        stripe.by_id["cs_test_example0"], payment_status="paid", status="complete", payment_intent="pi_pro_7"
+    )
     assert event(client, session).status_code == 204
     after = client.get("/billing").json()
     assert after["active_pass"]["tier"] == "pro"
@@ -1538,30 +1512,26 @@ def test_pro_7_day_pass_checkout_settlement_and_validation(py_sandbox):
     assert after["orders"][0]["status"] == "paid"
 
 
-def test_billing_orders_schema_migrates_to_allow_7_day_orders(tmp_path, monkeypatch):
+def test_billing_orders_schema_migrates_to_allow_7_day_orders(tmp_path):
     path = tmp_path / "legacy-30-90-billing.db"
-    with monkeypatch.context() as context:
-        context.setattr(
-            database_module,
-            "BILLING_TABLES",
-            {
-                table: definition.replace("CHECK(days IN (7, 30, 90))", "CHECK(days IN (30, 90))")
-                for table, definition in database_module.BILLING_TABLES.items()
-            },
-        )
-        legacy = UserDatabase(path)
-        user = legacy.register_user("pro_player", "test-password", display_name="Player")
-        old_order = legacy.reserve_billing_order(user.id, "pro", 30, 5900, ORIGIN["Origin"])
-        legacy.settle_billing_order(old_order["id"], "cs_test_old30", 5900, "pi_old30")
-    db = UserDatabase(path)
-    assert db.get_billing_order(user.id, old_order["id"])["stripe_payment_id"] == "pi_old30"
-    another = db.register_user("trial_player", "test-password", display_name="Trial")
-    new_order = db.reserve_billing_order(another.id, "pro", 7, 1900, ORIGIN["Origin"])
-    assert (new_order["tier"], new_order["days"], new_order["amount"]) == ("pro", 7, 1900)
+    legacy = RustDb(path)
+    user = legacy.register_user("pro_player", "test-password", display_name="Player")
+    old_order = legacy.reserve_billing_order(user.id, "pro", 30, 5900, ORIGIN["Origin"])
+    legacy.settle_billing_order(old_order["id"], "cs_test_old30", 5900, "pi_old30")
+    legacy.close()
+    _rewrite_table_sql(path, "CHECK(days IN (7, 30, 90))", "CHECK(days IN (30, 90))")
+    db = RustDb(path)
+    try:
+        assert db.get_billing_order(user.id, old_order["id"])["stripe_payment_id"] == "pi_old30"
+        another = db.register_user("trial_player", "test-password", display_name="Trial")
+        new_order = db.reserve_billing_order(another.id, "pro", 7, 1900, ORIGIN["Origin"])
+        assert (new_order["tier"], new_order["days"], new_order["amount"]) == ("pro", 7, 1900)
+    finally:
+        db.close()
 
 
-def test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid(py_sandbox):
-    client, fake, _, _ = py_sandbox
+def test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid(sandbox):
+    client, stripe, _, _ = sandbox
     payload = {
         "position": "Mid",
         "enemy_picks": ["Bonnie"],
@@ -1587,7 +1557,7 @@ def test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid(py_sandbox):
 
     assert create_checkout(client, tier="pro", days=7).status_code == 200
     session = dict(
-        fake.by_id["cs_test_example0"], payment_status="paid", status="complete", payment_intent="pi_ranked_pro7"
+        stripe.by_id["cs_test_example0"], payment_status="paid", status="complete", payment_intent="pi_ranked_pro7"
     )
     assert event(client, session).status_code == 204
 
@@ -1603,92 +1573,45 @@ def test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid(py_sandbox):
     assert any(rec["enemy_matchups"] for rec in paid_recs)
 
 
-def test_practice_weekly_window_starts_2026_12_15_and_resets_mondays():
-    from datetime import datetime
-
-    from src.backend.db import THAILAND_TZ
-    from src.backend.userdb.billing import _practice_weekly_window
-
-    tue_launch = int(datetime(2026, 12, 15, 10, 0, tzinfo=THAILAND_TZ).timestamp())
-    start_date, next_mon = _practice_weekly_window(tue_launch)
-    assert start_date == "2026-12-15"
-    assert next_mon == int(datetime(2026, 12, 21, 0, 0, tzinfo=THAILAND_TZ).timestamp())
-
-    next_week_tue = int(datetime(2026, 12, 22, 12, 0, tzinfo=THAILAND_TZ).timestamp())
-    start_date_2, next_mon_2 = _practice_weekly_window(next_week_tue)
-    assert start_date_2 == "2026-12-21"
-    assert next_mon_2 == int(datetime(2026, 12, 28, 0, 0, tzinfo=THAILAND_TZ).timestamp())
-
-
-def test_practice_weekly_quota_counts_from_start_date_and_unlocks_on_paid(py_sandbox, monkeypatch):
-    from datetime import datetime
-
-    from src.backend import api as api_module
-    from src.backend.db import FREE_WEEKLY_PRACTICE_LIMIT, THAILAND_TZ
-
-    client, fake, _, user = py_sandbox
-    db = api_module.get_user_db()
-    mon_ts = int(datetime(2026, 12, 14, 12, 0, tzinfo=THAILAND_TZ).timestamp())
-    tue_ts = int(datetime(2026, 12, 15, 12, 0, tzinfo=THAILAND_TZ).timestamp())
-
-    # Pre-launch Monday games (whether telemetry or quota) must not count against the first week's quota.
-    monkeypatch.setattr("src.backend.db.time.time", lambda: mon_ts)
-    assert client.post("/practice/start").status_code == 200
-    with db._connect() as conn:
-        conn.execute(
-            "UPDATE user_usage_daily SET practice_quota_count = 25 WHERE user_id = ? AND usage_date = '2026-12-14'",
-            (user.id,),
-        )
-
-    monkeypatch.setattr("src.backend.db.time.time", lambda: tue_ts)
+def test_practice_weekly_quota_blocks_free_accounts_and_unlocks_on_paid(sandbox):
+    """The week's start date and the pre-launch Monday rule are tested with a set clock in rov-db billing_rules.rs."""
+    client, stripe, _, _ = sandbox
     for expected_used in range(1, FREE_WEEKLY_PRACTICE_LIMIT + 1):
         res = client.post("/practice/start")
         assert res.status_code == 200
-        assert res.json()["used"] == expected_used
-        assert res.json()["limit"] == FREE_WEEKLY_PRACTICE_LIMIT
-
-    # Game 36 in the same week must be blocked with 403 for Free users.
+        assert (res.json()["used"], res.json()["limit"]) == (expected_used, FREE_WEEKLY_PRACTICE_LIMIT)
     blocked = client.post("/practice/start")
     assert blocked.status_code == 403
     assert blocked.json()["detail"] == "practice_quota_exhausted"
 
-    me_free = client.get("/auth/me")
-    assert me_free.status_code == 200
-    free_user = me_free.json()["user"]
+    free_user = client.get("/auth/me").json()["user"]
     assert free_user["is_paid"] is False
-    assert free_user["practice_weekly_limit"] == FREE_WEEKLY_PRACTICE_LIMIT == 35
+    assert free_user["practice_weekly_limit"] == FREE_WEEKLY_PRACTICE_LIMIT
     assert free_user["practice_weekly_used"] == FREE_WEEKLY_PRACTICE_LIMIT
-    assert free_user["practice_weekly_reset_at"] == int(datetime(2026, 12, 21, 0, 0, tzinfo=THAILAND_TZ).timestamp())
+    today = datetime.now(BANGKOK).date()
+    next_monday = datetime.combine(today + timedelta(days=7 - today.weekday()), datetime.min.time(), BANGKOK)
+    assert free_user["practice_weekly_reset_at"] == int(next_monday.timestamp())
 
     assert create_checkout(client, tier="pro", days=7).status_code == 200
     session = dict(
-        fake.by_id["cs_test_example0"], payment_status="paid", status="complete", payment_intent="pi_quota_pro7"
+        stripe.by_id["cs_test_example0"], payment_status="paid", status="complete", payment_intent="pi_quota_pro7"
     )
     assert event(client, session).status_code == 204
-
-    me_paid = client.get("/auth/me")
-    assert me_paid.status_code == 200
-    paid_user = me_paid.json()["user"]
-    assert paid_user["is_paid"] is True
-    assert paid_user["practice_weekly_limit"] is None
+    paid_user = client.get("/auth/me").json()["user"]
+    assert (paid_user["is_paid"], paid_user["practice_weekly_limit"]) == (True, None)
     paid_start = client.post("/practice/start")
     assert paid_start.status_code == 200
     assert paid_start.json()["limit"] is None
-    assert api_module.config.billing_enabled is True
 
 
-def test_plans_page_prices_match_backend_catalog():
+def test_plans_page_prices_match_backend_catalog(sandbox):
     """The static prices shown on /plans (guests, owner) must equal what checkout charges."""
-    import re
-    from pathlib import Path
-
-    from src.backend.billing import PRICE_SATANG
-
-    source = (Path(__file__).resolve().parents[1] / "src/frontend/src/components/BillingSandbox.tsx").read_text(
-        encoding="utf-8"
-    )
+    client, _, _, _ = sandbox
+    source = (ROOT / "src/frontend/src/components/BillingSandbox.tsx").read_text(encoding="utf-8")
     shown = {
         (tier, int(days)): int(amount)
         for tier, days, amount in re.findall(r'\{ tier: "(\w+)", days: (\d+), amount: (\d+) \}', source)
     }
-    assert shown == PRICE_SATANG
+    charged = {(pkg["tier"], pkg["days"]): pkg["amount"] for pkg in client.get("/billing").json()["packages"]}
+    assert len(charged) == 7
+    assert shown == charged

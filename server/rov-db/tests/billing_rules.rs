@@ -167,3 +167,47 @@ fn full_server_prune_keeps_accounts_with_passes_promos_or_pools() {
     assert!(!remaining.contains(&stale));
     assert!(kept.iter().all(|id| remaining.contains(id)));
 }
+
+/// Bangkok time (UTC+7) as epoch seconds.
+fn bangkok(y: i32, m: u32, d: u32, h: u32) -> i64 {
+    chrono::NaiveDate::from_ymd_opt(y, m, d).unwrap().and_hms_opt(h, 0, 0).unwrap().and_utc().timestamp() - 7 * 3600
+}
+
+#[test]
+fn practice_week_starts_2026_12_15_and_resets_on_mondays() {
+    assert_eq!(
+        rov_db::practice_weekly_window(bangkok(2026, 12, 15, 10)),
+        ("2026-12-15".to_string(), bangkok(2026, 12, 21, 0))
+    );
+    assert_eq!(
+        rov_db::practice_weekly_window(bangkok(2026, 12, 22, 12)),
+        ("2026-12-21".to_string(), bangkok(2026, 12, 28, 0))
+    );
+}
+
+/// Games before the quota started (Monday 2026-12-14) never count; a free account gets 35 a week, a paid one
+/// has no limit.
+#[test]
+fn practice_quota_counts_from_its_start_date_and_lifts_with_a_pass() {
+    let path = temp_db("practice-quota");
+    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 14, 12) as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let uid = user(&db, "weekly_player");
+    db.consume_practice_weekly_quota(uid, false).unwrap();
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    conn.execute(
+        "UPDATE user_usage_daily SET practice_quota_count = 25 WHERE user_id = ? AND usage_date = '2026-12-14'",
+        [uid],
+    )
+    .unwrap();
+
+    clock.set(bangkok(2026, 12, 15, 12) as f64);
+    for used in 1..=rov_db::FREE_WEEKLY_PRACTICE_LIMIT {
+        let (n, limit, reset) = db.consume_practice_weekly_quota(uid, false).unwrap();
+        assert_eq!((n, limit, reset), (used, Some(35), bangkok(2026, 12, 21, 0)));
+    }
+    let blocked = db.consume_practice_weekly_quota(uid, false).unwrap_err();
+    assert!(blocked.to_string().contains("practice_quota_exhausted"), "{blocked}");
+    pay(&db, uid, "pro", 7);
+    assert_eq!(db.consume_practice_weekly_quota(uid, false).unwrap().1, None);
+}

@@ -358,7 +358,7 @@ ROV/
 │   │   ├── src/util.rs              # Python value semantics (==, truthiness, casefold) and row-to-dict helpers
 │   │   ├── src/dispatch.rs          # Calls a UserDatabase method by its Python name with JSON kwargs (tests, rov-cli)
 │   │   ├── tests/accounts.rs        # Stale account pruned at the user cap (from test_security.py)
-│   │   ├── tests/billing_rules.rs   # paid_until backfill, win-back list, prune keeps paying accounts (settable clock)
+│   │   ├── tests/billing_rules.rs   # paid_until backfill, win-back list, prune, practice week and quota (settable clock)
 │   │   └── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
 │   ├── rov-server/                  # axum HTTP server (port of api.py and routes/; in progress)
 │   │   ├── src/main.rs              # Binary: .env, config, state, listener (ROV_BASE_DIR, ROV_HOST, ROV_PORT)
@@ -397,7 +397,8 @@ ROV/
 │   │   ├── src/routes/billing_team.rs # /billing/team/*, team history and /billing/hero-pools
 │   │   ├── src/routes/admin.rs      # /telemetry/*, /survey/pricing, /feedback, /admin/* (owner only), Cloudflare stats
 │   │   ├── src/routes/coach.rs      # /draft/coach-brief: fact bundle and cache key, quota admission, Gemini call, trimming
-│   │   ├── tests/coach.rs           # Coach brief route: access, provider request, cache, cooldown, caps, timeout, midnight refund
+│   │   ├── tests/checkout.rs        # Checkout retry after a lost Stripe reply closes the stuck order (settable clock)
+│   │   ├── tests/coach.rs           # Coach brief route: access, provider request, cache, cooldown, caps, timeout, midnight refund, dropped request
 │   │   ├── tests/openapi.rs         # The spec equals FastAPI's recorded openapi.json (so gen:api is unchanged)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
 │   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `restore-games list|restore`, `subscription` (support tool for passes and orders, subscription.rs)
@@ -461,7 +462,7 @@ ROV/
     ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files
     ├── test_onnx_inference.py       # The Rust server loads and serves the ONNX model (no PyTorch)
     ├── test_api.py                  # FastAPI endpoints and the served frontend build
-    ├── test_billing.py              # Passes, Duo/Business groups, shared history, quotas
+    ├── test_billing.py              # Passes, Duo/Business groups, shared history, quotas (Rust server + Stripe stand-in)
     ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug (Rust server)
     ├── test_perf_optimizations.py   # /predict repeats, /heroes ETag, SQLite indexes and query plans, SPA routes (Rust server)
     ├── test_inbox_game_plan.py      # Inbox, pass reminders, Game Plan and coach quotas (Rust server)
