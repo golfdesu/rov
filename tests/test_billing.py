@@ -653,8 +653,8 @@ def test_hero_pools_limits_and_team_sharing(sandbox):
     assert client.delete(f"/billing/hero-pools/{pool_id}", headers=ORIGIN).status_code == 403
 
 
-def test_tournament_assignment_preserves_series_identity_and_team_permissions(py_sandbox):
-    client, _, db, owner = py_sandbox
+def test_tournament_assignment_preserves_series_identity_and_team_permissions(sandbox):
+    client, _, db, owner = sandbox
     order = db.reserve_billing_order(owner.id, "team_pro", 30, 23900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_tournament", 23900, "pi_tournament")
     member = db.register_user("tournament_friend", "test-password", display_name="Friend")
@@ -691,9 +691,9 @@ def test_tournament_assignment_preserves_series_identity_and_team_permissions(py
             f"/billing/team/history/{game_id}/tournament", headers=ORIGIN, json={"tournament": tournament}
         )
 
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(member.id))
+    client.cookies.set("rov_session", db.create_session(member.id))
     assert assign(entries[legacy["id"]]["id"], cup).status_code == 403
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(owner.id))
+    client.cookies.set("rov_session", db.create_session(owner.id))
     assert assign(entries[legacy["id"]]["id"], cup).status_code == 204
     assert assign(entries[first["id"]]["id"], {"id": "bad id", "name": "Invalid"}).status_code == 422
 
@@ -716,7 +716,7 @@ def test_tournament_assignment_preserves_series_identity_and_team_permissions(py
     assert shared[second["id"]]["tournament"] == cup
 
     member_game = {**draft_game("member-tournament-game"), "seriesId": "member-series"}
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(member.id))
+    client.cookies.set("rov_session", db.create_session(member.id))
     assert (
         client.post(
             "/billing/team/history",
@@ -732,7 +732,7 @@ def test_tournament_assignment_preserves_series_identity_and_team_permissions(py
     params = {"game_ids": anchors, "tournament": retrospective}
     assert client.put(endpoint, headers=ORIGIN, json=params).status_code == 403
     assert client.get("/billing/team/history").json() == list(rows.values())
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(owner.id))
+    client.cookies.set("rov_session", db.create_session(owner.id))
     assert client.put(endpoint, headers=ORIGIN, json={**params, "game_ids": [*anchors, 99999]}).status_code == 404
     assert client.get("/billing/team/history").json() == list(rows.values())
     assert client.put(endpoint, headers=ORIGIN, json={**params, "game_ids": []}).status_code == 422
@@ -745,8 +745,8 @@ def test_tournament_assignment_preserves_series_identity_and_team_permissions(py
     assert client.get("/draft/session").json()["seriesGames"] == personal
 
 
-def test_team_history_rename_keeps_group_identity_and_scope(py_sandbox):
-    client, _, db, owner = py_sandbox
+def test_team_history_rename_keeps_group_identity_and_scope(sandbox):
+    client, _, db, owner = sandbox
     order = db.reserve_billing_order(owner.id, "team_pro", 30, 23900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_rename", 23900, "pi_rename")
     member = db.register_user("rename_member", "test-password", display_name="Member")
@@ -774,7 +774,7 @@ def test_team_history_rename_keeps_group_identity_and_scope(py_sandbox):
 
     assert add(legacy).status_code == add(rematch).status_code == 204
     legacy_next = {**legacy, "id": "old-rename-g2", "gameNumber": 2}
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(member.id))
+    client.cookies.set("rov_session", db.create_session(member.id))
     assert add(legacy_next).status_code == 204
     before = history()
     member_row = before[legacy_next["id"]]["id"]
@@ -785,7 +785,7 @@ def test_team_history_rename_keeps_group_identity_and_scope(py_sandbox):
     assert rename(owner_row, "game", "Opening").status_code == 403
     assert history() == before
 
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(owner.id))
+    client.cookies.set("rov_session", db.create_session(owner.id))
     assert rename(owner_row, "series", None).status_code == 422
     assert rename(owner_row, "game", "x" * 65).status_code == 422
     assert rename(owner_row, "tournament", "New Cup").status_code == 204
@@ -828,8 +828,8 @@ def test_team_history_rename_keeps_group_identity_and_scope(py_sandbox):
         assert current[game["id"]]["game"]["gameNameShared"] is True
 
 
-def test_team_history_series_edit_keeps_side_mapping_and_legacy_identity(py_sandbox):
-    client, _, db, owner = py_sandbox
+def test_team_history_series_edit_keeps_side_mapping_and_legacy_identity(sandbox):
+    client, _, db, owner = sandbox
     order = db.reserve_billing_order(owner.id, "team_pro", 30, 23900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_series_edit", 23900, "pi_series_edit")
     member = db.register_user("series_editor", "test-password", display_name="Member")
@@ -865,7 +865,7 @@ def test_team_history_series_edit_keeps_side_mapping_and_legacy_identity(py_sand
         return {row["game"]["id"]: row for row in client.get("/billing/team/history").json()}
 
     assert share(g1).status_code == share(rematch).status_code == 204
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(member.id))
+    client.cookies.set("rov_session", db.create_session(member.id))
     assert share(g2).status_code == 204
     before = history()
     endpoint = f"/billing/team/history/{before[g2['id']]['id']}/series"
@@ -877,7 +877,7 @@ def test_team_history_series_edit_keeps_side_mapping_and_legacy_identity(py_sand
     }
     assert client.put(endpoint, headers=ORIGIN, json=edits).status_code == 403
     assert history() == before
-    client.cookies.set(SESSION_COOKIE_NAME, db.create_session(owner.id))
+    client.cookies.set("rov_session", db.create_session(owner.id))
     assert client.put(endpoint, headers=ORIGIN, json={"teams": {"teamAName": "Incomplete"}}).status_code == 422
     assert client.put(endpoint, headers=ORIGIN, json=edits).status_code == 204
     after = history()
@@ -912,8 +912,8 @@ def test_team_history_series_edit_keeps_side_mapping_and_legacy_identity(py_sand
     assert final[rematch["id"]] == before[rematch["id"]]
 
 
-def test_draft_sync_keeps_legacy_duplicate_heroes_without_sharing_invalid_games(py_sandbox):
-    client, _, db, owner = py_sandbox
+def test_draft_sync_keeps_legacy_duplicate_heroes_without_sharing_invalid_games(sandbox):
+    client, _, db, owner = sandbox
     legacy = {
         **draft_game("legacy-duplicate"),
         "seriesName": "Older series",
@@ -957,8 +957,8 @@ def test_draft_sync_keeps_legacy_duplicate_heroes_without_sharing_invalid_games(
     assert client.get("/billing/team/history").json() == []
 
 
-def test_team_history_batch_series_copy_idempotent_and_atomic(py_sandbox, monkeypatch):
-    client, _, db, owner = py_sandbox
+def test_team_history_batch_series_copy_idempotent_and_atomic(sandbox):
+    client, _, db, owner = sandbox
     order = db.reserve_billing_order(owner.id, "team_pro", 30, 23900, ORIGIN["Origin"])
     db.settle_billing_order(order["id"], "cs_test_batch", 23900, "pi_batch")
 
@@ -999,7 +999,8 @@ def test_team_history_batch_series_copy_idempotent_and_atomic(py_sandbox, monkey
     assert len(client.get("/billing/team/history").json()) == 4
 
     # Atomic rollback on history_full: 5 slots total, 4 used -> inserting 2 new games fails with 409 & 0 inserts
-    monkeypatch.setattr(database_module, "TEAM_HISTORY_LIMIT", 5)
+    filler = [draft_game(f"filler-{n}") for n in range(TEAM_HISTORY_LIMIT - 5)]
+    db.save_team_games(owner.id, owner.id, "team_pro", [g["id"] for g in filler], filler)
     g5 = {**draft_game("series-g5"), "gameNumber": 5}
     g6 = {**draft_game("series-g6"), "gameNumber": 6}
     assert (
@@ -1011,17 +1012,18 @@ def test_team_history_batch_series_copy_idempotent_and_atomic(py_sandbox, monkey
         json={"owner_id": owner.id, "tier": "team_pro", "source_ids": [g5["id"], g6["id"]]},
     )
     assert full.status_code == 409 and full.json()["detail"] == "history_full"
-    assert len(client.get("/billing/team/history").json()) == 4
+    assert len(client.get("/billing/team/history").json()) == TEAM_HISTORY_LIMIT - 1
 
-    # Atomic rollback on game_not_found: 1 valid + 1 missing -> 404 & 0 inserts
-    monkeypatch.setattr(database_module, "TEAM_HISTORY_LIMIT", 10)
+    # Atomic rollback on game_not_found: 1 valid + 1 missing -> 404 & 0 inserts (with room for both)
+    filler_entry = next(e for e in client.get("/billing/team/history").json() if e["game"]["id"] == "filler-0")
+    assert client.delete(f"/billing/team/history/{filler_entry['id']}", headers=ORIGIN).status_code == 204
     missing = client.post(
         "/billing/team/history/batch",
         headers=ORIGIN,
         json={"owner_id": owner.id, "tier": "team_pro", "source_ids": [g5["id"], "nonexistent-game"]},
     )
     assert missing.status_code == 404 and missing.json()["detail"] == "game_not_found"
-    assert len(client.get("/billing/team/history").json()) == 4
+    assert len(client.get("/billing/team/history").json()) == TEAM_HISTORY_LIMIT - 2
 
     # Fallback snapshot payload succeeds even before PUT /draft/session syncs g7 to user_draft_states
     g7 = {**draft_game("series-g7-unsynced"), "gameNumber": 7}
@@ -1037,7 +1039,7 @@ def test_team_history_batch_series_copy_idempotent_and_atomic(py_sandbox, monkey
     )
     assert unsynced.status_code == 200
     assert unsynced.json() == {"copied": 1, "skipped": 0}
-    assert len(client.get("/billing/team/history").json()) == 5
+    assert len(client.get("/billing/team/history").json()) == TEAM_HISTORY_LIMIT - 1
 
     # Reject malformed draft game payloads with duplicate in-game heroes or > 5 picks
     dup_hero = {**draft_game("dup-hero-game"), "bluePicks": ["Violet"], "redPicks": ["Violet"]}
