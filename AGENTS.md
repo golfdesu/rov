@@ -9,8 +9,8 @@ Shared agent rules are imported below:
 ## Quick Start
 
 - Repo: `https://github.com/golfdesu/rov.git`. Find code with [`docs/FEATURE_MAP.md`](docs/FEATURE_MAP.md) (feature -> entry, logic, tests) and [`docs/ARCHITECTURE_MAP.md`](docs/ARCHITECTURE_MAP.md) (every file).
-- Verify with `python scripts/verify.py fast|test|all` (silent on success; `fast` takes ~7 s; `test <file> [-k name]` runs only those tests). Pre-release gate with Playwright: `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py` (`-v` lists every check).
-- Work fast: while editing, run only `verify.py fast` and the test files you touched. Run one full check at the end: the gate, or `verify.py all` when the UI is untouched, never both (the gate already includes pytest and the cargo build, clippy and tests). Batch independent reads and searches into one step.
+- Verify with `python scripts/verify.py fast|changed|test|all` (silent on success; `fast` takes ~7 s; `changed [--since main]` runs only the checks and tests the changed paths can break; `test <file> [-k name]` runs only those tests). Pre-release gate with Playwright: `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py` (`-v` lists every check).
+- Work fast: while editing, run `verify.py fast`, `verify.py changed` or the test files you touched. Run one full check at the end (test selection can miss, so the full suite is the safety net): the gate, or `verify.py all` when the UI is untouched, never both (the gate already includes pytest and the cargo build, clippy and tests). Batch independent reads and searches into one step.
 - Model metrics: never quote from memory; run `python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py`. Data counts live in `.wikiskill/wiki/system_architecture_and_data.md` (kept current by `python scripts/sync_metadata.py`).
 
 ---

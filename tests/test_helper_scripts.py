@@ -167,3 +167,23 @@ def test_verify_routes_test_files_to_the_right_runner() -> None:
     assert [name for name, _cmd, _cwd in verify.targeted([frontend], None)] == ["vitest"]
     with pytest.raises(ValueError, match="no such file"):
         verify.targeted(["tests/nope.py"], None)
+
+
+def test_verify_changed_runs_only_what_the_paths_can_break() -> None:
+    def plan(*paths: str) -> tuple[list[str], list[str], str]:
+        groups, checks = verify.selected(list(paths))
+        names = [name for name, _cmd, _cwd in checks]
+        pytest_cmd = next((cmd for name, cmd, _cwd in checks if name == "pytest"), [])
+        return groups, names, pytest_cmd[-1]
+
+    groups, names, expr = plan("server/rov-core/src/predictor/predict.rs")
+    assert groups == ["server"] and {"cargo clippy", "cargo test", "cargo build"} <= set(names)
+    assert "vitest" not in names and expr == "server or not (ml or server or frontend or scripts)"
+    groups, names, expr = plan("src/frontend/src/App.tsx", "docs/FEATURE_MAP.md")
+    assert groups == ["docs", "frontend"] and {"vitest", "vite build", "docs drift"} <= set(names)
+    assert "cargo test" not in names and expr.startswith("frontend or not")
+    _groups, names, _expr = plan("tests/test_billing.py")
+    assert names[-1] == "pytest (changed test files)"
+    # Anything the map does not know (data, models, configs of the tools themselves) runs everything.
+    for unknown in ("data/items.json", "requirements.txt", "tests/conftest.py", "scripts/verify.py", "Dockerfile"):
+        assert verify.selected([unknown]) == (["everything"], verify.SUITES["all"])

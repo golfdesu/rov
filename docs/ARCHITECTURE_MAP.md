@@ -347,7 +347,7 @@ ROV/
 │   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `backup <db> <dir>` (checked online copy for releases), `combat` (combat engine as JSON lines, combat.rs), `restore-games list|restore`, `subscription` (support tool for passes and orders, subscription.rs)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/
-│   ├── verify.py                    # Quiet verification: fast (ruff, cargo fmt, oxlint, tsc), test (cargo clippy + test, release build, pytest, vitest; or only the given files), all (+ vite build, docs drift)
+│   ├── verify.py                    # Quiet verification: fast (ruff, cargo fmt, oxlint, tsc), test (cargo clippy + test, release build, pytest, vitest; or only the given files), all (+ vite build, docs drift), changed (only the checks and test groups the changed paths can break; unknown paths run all)
 │   ├── load_test.py                 # Requests per second and latency of rov-server (release build) on a temporary database, pinned to 2 cores
 │   ├── outline.py                   # Symbols of a .py/.ts/.tsx/.md file with line ranges; -s NAME prints one symbol
 │   ├── gen_changelog.py             # `latest` prints the 3 newest entries; `add` writes one in the right period & date group
@@ -399,7 +399,7 @@ ROV/
     ├── test_combat_rework_mechanics.py # /combat/duel with a wall scenario on the Rust server
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
     ├── test_predictor_golden.py     # Pins /predict output on 36 replayed pro-game states (fixtures/predict_golden.json; regenerate() runs the Rust server)
-    ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides
+    ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides; marks tests ml/server/frontend/scripts for `verify.py changed`
     ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
     ├── rust_combat.py               # RustCombat: the combat engine through `rov-cli combat` (Build, build_stats, skill_damage, duel, catalog, presets, fast_duel)
     ├── stripe_stand_in.py           # Local Stripe Checkout Sessions stand-in (create, retrieve, expire, list) for billing tests

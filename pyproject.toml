@@ -23,6 +23,13 @@ known-first-party = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Set by tests/conftest.py from what each test uses; `verify.py changed` picks tests by them.
+markers = [
+    "ml: imports src.ml or src.shared (training, encoding, offline tools)",
+    "server: drives the Rust server or rov-cli",
+    "frontend: reads src/frontend",
+    "scripts: imports the scripts/ helpers",
+]
 filterwarnings = [
     "ignore:.*nested tensors.*:UserWarning",
     "ignore:.*httpx.*:DeprecationWarning",

@@ -1,6 +1,6 @@
 # MiniDraft Feature Map
 
-Paths are from the repo root. API routes live in `server/rov-server/src/routes/` (included by `server/rov-server/src/lib.rs`); request and response types are in `server/rov-server/src/schemas/` (mirrored to `src/frontend/src/api/generated.ts`, never read whole). Run checks with `python scripts/verify.py fast|test|all`. Repository layout: `docs/ARCHITECTURE_MAP.md`.
+Paths are from the repo root. API routes live in `server/rov-server/src/routes/` (included by `server/rov-server/src/lib.rs`); request and response types are in `server/rov-server/src/schemas/` (mirrored to `src/frontend/src/api/generated.ts`, never read whole). Run checks with `python scripts/verify.py fast|changed|test|all`. Repository layout: `docs/ARCHITECTURE_MAP.md`.
 
 ## Drafting and history
 

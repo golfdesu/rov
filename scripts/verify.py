@@ -5,6 +5,12 @@
     python scripts/verify.py test tests/test_billing.py src/frontend/src/utils/draftSession.test.ts   # only these files
     python scripts/verify.py test tests/test_billing.py -k checkout                            # filter by test name
     python scripts/verify.py all    # fast + test + vite build + docs drift (no Playwright; use run_all_audits.py)
+    python scripts/verify.py changed               # only the checks the uncommitted changes can break
+    python scripts/verify.py changed --since main  # ... plus this branch's commits since main
+
+`changed` is for while you work. It picks checks from the changed paths (CHANGE_GROUPS) and pytest tests from the
+markers tests/conftest.py sets (ml, server, frontend, scripts); a path it does not know runs everything. Finish with
+`all` or the gate: test selection can miss, so the full suite stays the safety net.
 
 Stops at the first failing check and prints its last lines. Add -v to print the full output of a failure.
 The full pre-release gate (security, perf, regression, Playwright) stays in
@@ -64,6 +70,68 @@ EXTRA = [
     ("docs drift", [PY, ".agents/skills/docs-sync/scripts/audit_docs_drift.py", "--strict"], ROOT),
 ]
 SUITES = {"fast": FAST, "test": TEST, "all": FAST + TEST + EXTRA}
+DOCS_DRIFT = EXTRA[1]
+VITE_BUILD = EXTRA[0]
+
+# Changed path prefix -> test group. First match wins; a path that matches nothing runs the full `all` suite.
+CHANGE_GROUPS = [
+    ("server/", "server"),
+    ("src/ml/", "ml"),
+    ("src/shared/", "ml"),
+    ("configs/", "ml"),
+    ("best_params/", "ml"),
+    ("src/frontend/", "frontend"),
+    ("scripts/verify.py", None),  # changes how everything is checked
+    ("scripts/", "scripts"),
+    (".agents/skills/", "docs"),
+    (".claude/skills/", "docs"),
+    (".wikiskill/", "docs"),
+    ("docs/", "docs"),
+]
+GROUP_MARKERS = ("ml", "server", "frontend", "scripts")
+
+
+def changed_paths(since: str | None) -> list[str]:
+    """Uncommitted and untracked paths, plus the commits since `since` when given."""
+
+    def git(*args: str) -> list[str]:
+        out = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True)
+        return [line.strip() for line in out.stdout.splitlines() if line.strip()]
+
+    paths = git("diff", "--name-only", "HEAD") + git("ls-files", "--others", "--exclude-standard")
+    if since:
+        paths += git("diff", "--name-only", f"{since}...HEAD")
+    return sorted(set(paths))
+
+
+def group_of(path: str) -> str | None:
+    """The test group a changed path belongs to; None means unknown (run everything)."""
+    if path.startswith("tests/test_") and path.endswith(".py"):
+        return "test-file"
+    if "/" not in path and path.endswith(".md"):
+        return "docs"
+    return next((group for prefix, group in CHANGE_GROUPS if path.startswith(prefix)), None)
+
+
+def selected(paths: list[str]) -> tuple[list[str], list[tuple[str, list[str], Path]]]:
+    """The groups the paths touch and the checks to run for them."""
+    groups = {group_of(path) for path in paths}
+    if None in groups:
+        return ["everything"], SUITES["all"]
+    checks = list(FAST)
+    if "server" in groups:
+        checks += TEST[:2]  # clippy, cargo test
+    if "frontend" in groups:
+        checks += [VITEST, VITE_BUILD]
+    if groups & {"docs", "scripts"}:
+        checks.append(DOCS_DRIFT)
+    # Tests no group claims run on every change; they are few and fast.
+    expr = " or ".join([*sorted(groups & set(GROUP_MARKERS)), f"not ({' or '.join(GROUP_MARKERS)})"])
+    checks += [CARGO_BUILD, (PYTEST_ALL[0], [*PYTEST_ALL[1], "-m", expr], ROOT)]
+    test_files = sorted(path for path in paths if group_of(path) == "test-file" and (ROOT / path).exists())
+    if test_files:
+        checks.append(("pytest (changed test files)", [*PYTEST[1], *test_files], ROOT))
+    return sorted(group for group in groups if group != "test-file") or ["tests"], checks
 
 
 def targeted(paths: list[str], keyword: str | None) -> list[tuple[str, list[str], Path]]:
@@ -88,21 +156,33 @@ def targeted(paths: list[str], keyword: str | None) -> list[tuple[str, list[str]
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("suite", choices=sorted(SUITES))
+    parser.add_argument("suite", choices=[*sorted(SUITES), "changed"])
     parser.add_argument("paths", nargs="*", help="with `test`: run only these test files")
     parser.add_argument("-k", dest="keyword", help="with `test` and paths: run only tests matching this name")
+    parser.add_argument("--since", help="with `changed`: also the commits since this ref (e.g. main)")
     parser.add_argument("-v", "--verbose", action="store_true", help="print the full output of a failing check")
     args = parser.parse_args()
+    if args.since and args.suite != "changed":
+        parser.error("--since only works with `changed`")
     if (args.paths and args.suite != "test") or (args.keyword and not args.paths):
         parser.error("paths only work with `test`, and -k needs at least one path")
 
     env = {k: v for k, v in os.environ.items() if k != "FORCE_COLOR"}  # FORCE_COLOR=0 turns colour ON in some tools
     env.update(PYTHONIOENCODING="utf-8", NO_COLOR="1")
     started = time.perf_counter()
-    try:
-        checks = targeted(args.paths, args.keyword) if args.paths else SUITES[args.suite]
-    except ValueError as error:
-        parser.error(str(error))
+    label = args.suite
+    if args.suite == "changed":
+        paths = changed_paths(args.since)
+        if not paths:
+            print("verify changed: nothing changed (use --since main for this branch's commits)")
+            return 0
+        groups, checks = selected(paths)
+        label = f"changed [{', '.join(groups)}; {len(paths)} files]"
+    else:
+        try:
+            checks = targeted(args.paths, args.keyword) if args.paths else SUITES[args.suite]
+        except ValueError as error:
+            parser.error(str(error))
     for name, cmd, cwd in checks:
         try:
             result = subprocess.run(
@@ -110,18 +190,18 @@ def main() -> int:
             )
         except FileNotFoundError:
             print(
-                f"verify {args.suite}: FAIL {name} (missing {cmd[0]}; install Rust (rustup) or run npm install in src/frontend)"
+                f"verify {label}: FAIL {name} (missing {cmd[0]}; install Rust (rustup) or run npm install in src/frontend)"
             )
             return 1
         if result.returncode != 0:
             lines = (result.stdout + result.stderr).strip().splitlines()
             shown = lines if args.verbose else lines[-TAIL_LINES:]
-            print(f"verify {args.suite}: FAIL {name} (exit {result.returncode})")
+            print(f"verify {label}: FAIL {name} (exit {result.returncode})")
             if len(shown) < len(lines):
                 print(f"... {len(lines) - len(shown)} earlier lines omitted (-v shows all)")
             print("\n".join(shown))
             return 1
-    print(f"verify {args.suite}: OK ({len(checks)} checks, {time.perf_counter() - started:.1f}s)")
+    print(f"verify {label}: OK ({len(checks)} checks, {time.perf_counter() - started:.1f}s)")
     return 0
 
 
