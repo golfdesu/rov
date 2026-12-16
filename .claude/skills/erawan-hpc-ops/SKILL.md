@@ -69,7 +69,7 @@ After Option A, add the candidate files instead: `git add best_params/cand_*.jso
 
 ### After Pulling a New Checkpoint on Windows
 1. `python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py`: confirm the served metrics and update the config / `AGENTS.md` table if they changed.
-2. `pytest -v`: `tests/test_predictor_golden.py` will fail because recommendations changed. Regenerate it on purpose (see `rov-draft-serving`).
+2. `cargo test --release` (in `server/`): `server/rov-server/tests/api/predictor_golden.rs` (`cargo test`) will fail because recommendations changed. Regenerate it on purpose (see `rov-draft-serving`).
 3. Add a `CHANGELOG.md` entry.
 
 ---

@@ -69,7 +69,7 @@ python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py
 pytest tests/test_data_integrity.py -v
 ```
 
-Changing match data or stats changes predictor output, so `tests/test_predictor_golden.py` will fail. That is expected: regenerate the golden fixture (see `rov-draft-serving`) and note it in `CHANGELOG.md`.
+Changing match data or stats changes predictor output, so `server/rov-server/tests/api/predictor_golden.rs` (`cargo test`) will fail. That is expected: regenerate the golden fixture (see `rov-draft-serving`) and note it in `CHANGELOG.md`.
 
 ---
 

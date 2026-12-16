@@ -28,14 +28,14 @@ python .agents/skills/frontend-e2e-inspector/scripts/inspect_frontend_e2e.py
 
 ---
 
-## 2. Predictor Golden Test (`tests/test_predictor_golden.py`)
+## 2. Predictor Golden Test (`server/rov-server/tests/api/predictor_golden.rs`)
 
 `tests/fixtures/predict_golden.json` pins the full `predict()` output for 36 draft states replayed from real pro games (`tests/golden_scenarios.py`: 4 games x 9 steps).
 
 - A **refactor or optimisation** of `server/rov-core/src/predictor/` or `src/shared/draft_mcts.py` must pass it unchanged. A failure means behaviour changed: fix the code, never the fixture.
 - Regenerate **only** for an intended behaviour change (new checkpoint, data refresh, new scoring rule), and say so in `CHANGELOG.md`:
   ```bash
-  python -c "from tests.test_predictor_golden import regenerate; regenerate()"
+  cd server && UPDATE_SNAPSHOTS=1 cargo test --release -p rov-server --test api predictor_golden
   ```
 - Record the fixture from the **old** code before starting a refactor if you are unsure it is current.
 

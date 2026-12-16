@@ -1,0 +1,6 @@
+//! API tests: the app in-process through `common::TestApp` (moved from the pytest suite, which started the
+//! `rov-server` binary for each test). One test binary, so the model loads once and linking happens once.
+//! New backend tests go here, in the module of their area.
+
+mod common;
+mod predictor_golden;

@@ -62,7 +62,7 @@ Golden snapshots in `tests/fixtures/predict_golden.json` must **NEVER** be regen
 Regenerate only when deliberately updating the model checkpoint, training dataset, or scoring formulas:
 
 ```bash
-python -c "from tests.test_predictor_golden import regenerate; regenerate()"
+cd server && UPDATE_SNAPSHOTS=1 cargo test --release -p rov-server --test api predictor_golden
 ```
 
 ---

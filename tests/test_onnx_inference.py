@@ -2,7 +2,7 @@
 
 Torch-to-ONNX numerical parity is checked when the model is exported (`scripts/export_onnx.py` fails above a
 1e-3 logit difference), and the Rust predictor is pinned to the Python one by
-server/rov-core/tests/predict_parity.rs and to the golden snapshot by test_predictor_golden.py.
+server/rov-core/tests/predict_parity.rs and to the golden snapshot by server/rov-server/tests/api/predictor_golden.rs.
 """
 
 from __future__ import annotations

@@ -341,6 +341,9 @@ ROV/
 │   │   ├── src/routes/billing_team.rs # /billing/team/*, team history and /billing/hero-pools
 │   │   ├── src/routes/admin.rs      # /telemetry/*, /survey/pricing, /feedback, /admin/* (owner only), Cloudflare stats
 │   │   ├── src/routes/coach.rs      # /draft/coach-brief: fact bundle and cache key, quota admission, Gemini call, trimming
+│   │   ├── tests/api/main.rs        # API tests in-process (one binary; moved from pytest); new backend tests go in its modules
+│   │   ├── tests/api/common.rs      # TestApp (temp DB, config overrides, shared model and runtime), Client with cookie jar, fresh_ip, golden_payloads
+│   │   ├── tests/api/predictor_golden.rs # /predict pinned on 36 replayed states (fixtures/predict_golden.json; UPDATE_SNAPSHOTS=1 rewrites), answer cache, forecasts, pick lanes
 │   │   ├── tests/checkout.rs        # Checkout retry after a lost Stripe reply closes the stuck order (settable clock)
 │   │   ├── tests/coach.rs           # Coach brief route: access, provider request, cache, cooldown, caps, timeout, midnight refund, dropped request
 │   │   ├── tests/openapi.rs         # The spec equals its openapi.json snapshot (first recorded from FastAPI)
@@ -398,7 +401,6 @@ ROV/
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked request checks and pool sync (Rust server) & telemetry
     ├── test_combat_rework_mechanics.py # /combat/duel with a wall scenario on the Rust server
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
-    ├── test_predictor_golden.py     # Pins /predict output on 36 replayed pro-game states (fixtures/predict_golden.json; regenerate() runs the Rust server)
     ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides; marks tests ml/server/frontend/scripts for `verify.py changed`
     ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
     ├── rust_combat.py               # RustCombat: the combat engine through `rov-cli combat` for Python scripts and the regression guard (Build, build_stats, skill_damage, duel, catalog, presets, fast_duel)

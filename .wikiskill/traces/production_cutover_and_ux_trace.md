@@ -27,7 +27,7 @@ Distilled lessons from `CHANGELOG.md` and `docs/PRODUCTION_RELEASES.md` covering
 
 ## 3. Automated Regression & E2E Discipline
 
-- Every predictor or draft-state change must pass the 72-state golden snapshot guard (`tests/test_predictor_golden.py` / `audit_regression_guard.py`).
+- Every predictor or draft-state change must pass the 72-state golden snapshot guard (`server/rov-server/tests/api/predictor_golden.rs` / `audit_regression_guard.py`).
 - Every UI/layout change is verified via `oxlint` (`0` warnings/errors), `vite build`, and multi-viewport Playwright E2E checks (`360x800`, `390x844`, `1440x900`) with `0` console/page errors.
 
 ---
