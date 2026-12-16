@@ -2,8 +2,8 @@
 
     python scripts/verify.py fast   # ruff lint + format check, cargo fmt check, oxlint, TypeScript typecheck
     python scripts/verify.py test   # cargo clippy + test, release build, pytest, vitest
-    python scripts/verify.py test tests/test_billing.py src/frontend/src/utils/draftSession.test.ts   # only these files
-    python scripts/verify.py test tests/test_billing.py -k checkout                            # filter by test name
+    python scripts/verify.py test tests/test_ranked_assistant.py src/frontend/src/utils/draftSession.test.ts   # only these files
+    python scripts/verify.py test tests/test_server_smoke.py -k google                         # filter by test name
     python scripts/verify.py all    # fast + test + vite build + docs drift (no Playwright; use run_all_audits.py)
     python scripts/verify.py changed               # only the checks the uncommitted changes can break
     python scripts/verify.py changed --since main  # ... plus this branch's commits since main

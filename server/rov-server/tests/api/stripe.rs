@@ -1,5 +1,5 @@
 //! A local Stripe API stand-in for the server and rov-cli (`stripe_api_base = stand_in.url`), moved from
-//! tests/stripe_stand_in.py. It serves the Checkout Session calls the backend makes: create (keyed by the
+//! the old tests/stripe_stand_in.py. It serves the Checkout Session calls the backend makes: create (keyed by the
 //! idempotency key), retrieve, expire and list by payment intent. Tests read `last_params` and `by_id`, change
 //! sessions in `by_id`, and set `after_create` to act between Stripe creating a session and the server attaching it.
 //! Shared by the api test binary and rov-cli's tests (`#[path]`), so it depends only on axum, tokio and serde_json.
