@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -7,10 +8,26 @@ from fastapi.testclient import TestClient
 from src.backend.api import app
 from src.backend.config import config
 
-client = TestClient(app)
+client = TestClient(app)  # Python backend, for the tests below that have not moved yet
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_health_endpoint():
+@pytest.fixture(name="client")
+def _rust_client(shared_backend):
+    """The Rust server shared by this module's moved tests."""
+    return shared_backend[0]
+
+
+def _tier_for(presence_pct: float) -> str:
+    """The tier thresholds (S+ 45, S 25, A 12, B 4; also checked in server/rov-core)."""
+    for floor, tier in ((45, "S+"), (25, "S"), (12, "A"), (4, "B")):
+        if presence_pct >= floor:
+            return tier
+    return "C"
+
+
+def test_health_endpoint(client):
     response = client.get("/health")
     assert response.status_code == 200
     payload = response.json()
@@ -22,7 +39,7 @@ def test_health_endpoint():
     assert payload["dataset_metadata"]["total_heroes"] == 130
 
 
-def test_predict_endpoint():
+def test_predict_endpoint(client):
     response = client.post(
         "/predict",
         json={
@@ -48,7 +65,7 @@ def test_predict_endpoint():
     assert len(data["red_next_picks"]) == 2
 
 
-def test_predict_dragon_lane_flex_after_marksman_global_bans():
+def test_predict_dragon_lane_flex_after_marksman_global_bans(client):
     payload = {
         "mode": "pick",
         "side": "red",
@@ -124,7 +141,9 @@ def test_predict_dragon_lane_flex_after_marksman_global_bans():
         ),
     ],
 )
-def test_predict_dragon_lane_flex_with_game_one_marksman_jungle(jungler, ally_picks, enemy_picks, expected_flex):
+def test_predict_dragon_lane_flex_with_game_one_marksman_jungle(
+    client, jungler, ally_picks, enemy_picks, expected_flex
+):
     response = client.post(
         "/predict",
         json={
@@ -150,7 +169,7 @@ def test_predict_dragon_lane_flex_with_game_one_marksman_jungle(jungler, ally_pi
     assert recs["Ryoma"]["rank"] < recs.get("Superman", {}).get("rank", 999)
 
 
-def test_predict_game_one_dragon_lane_still_prefers_carries_without_marksman():
+def test_predict_game_one_dragon_lane_still_prefers_carries_without_marksman(client):
     response = client.post(
         "/predict",
         json={
@@ -169,10 +188,7 @@ def test_predict_game_one_dragon_lane_still_prefers_carries_without_marksman():
     assert all(rec["primary_role"] == "Carry" for rec in data["recommendations"])
 
 
-def test_matrix_and_heuristic_routes_removed_and_matrix_core():
-    from src.backend.api import predictor
-    from src.backend.schemas import DraftStateRequest
-
+def test_matrix_and_heuristic_routes_removed(client):
     payload = {
         "mode": "pick",
         "side": "blue",
@@ -187,18 +203,8 @@ def test_matrix_and_heuristic_routes_removed_and_matrix_core():
     assert client.post("/predict/matrix", json=payload).status_code == 404
     assert client.post("/predict/heuristic", json=payload).status_code == 404
 
-    data = predictor.predict_matrix(DraftStateRequest(**payload))
-    assert data.architecture == "EmpiricalMatrixRules"
-    assert data.mode == "pick"
-    assert len(data.recommendations) == 5
-    rec_names = {r.hero_name for r in data.recommendations}
-    assert "Marja" not in rec_names
-    assert "Rouie" not in rec_names
-    assert len(data.blue_next_picks) == 2
-    assert len(data.red_next_picks) == 2
 
-
-def test_predict_next_picks_ghost_forecast():
+def test_predict_next_picks_ghost_forecast(client):
     response = client.post(
         "/predict",
         json={
@@ -223,7 +229,7 @@ def test_predict_next_picks_ghost_forecast():
     assert blue_forecast_lanes[0] != blue_forecast_lanes[1]
 
 
-def test_ban_pick_bidirectional_intelligence():
+def test_ban_pick_bidirectional_intelligence(client):
     # Direction 1: Ban Mina + Florentino -> predicts/unlocks Omen
     request = {"side": "blue", "phase": 1, "ally_bans": ["Mina", "Florentino"], "top_k": 5}
     during_bans = client.post("/predict", json={**request, "mode": "ban"})
@@ -257,7 +263,7 @@ def test_ban_pick_bidirectional_intelligence():
     assert d2["blue_next_bans"][0]["triggered_by"] == ["Omen"]
 
 
-def test_web_ui_served():
+def test_web_ui_served(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "<title>MiniDraft" in response.text
@@ -265,7 +271,7 @@ def test_web_ui_served():
     assert 'rel="canonical"' in response.text
 
 
-def test_seo_robots_and_sitemap_served():
+def test_seo_robots_and_sitemap_served(client):
     robots = client.get("/robots.txt")
     assert robots.status_code == 200
     assert "text/plain" in robots.headers["content-type"]
@@ -279,18 +285,18 @@ def test_seo_robots_and_sitemap_served():
     assert "<loc>https://minidraft.app/privacy</loc>" in sitemap.text
 
 
-def test_web_static_assets_served():
+def test_web_static_assets_served(client):
     assert client.get("/manifest.webmanifest").status_code == 200
     assert client.get("/favicon.svg").status_code == 200
     assert client.get("/avatars/Airi.jpg").status_code == 200
 
 
-def test_api_routes_not_shadowed_by_static_mount():
+def test_api_routes_not_shadowed_by_static_mount(client):
     assert client.get("/health").json()["status"] == "healthy"
     assert len(client.get("/heroes").json()["heroes"]) == 130
 
 
-def test_hero_images_served():
+def test_hero_images_served(client):
     response = client.get("/hero_images.json")
     assert response.status_code == 200
     images = response.json()
@@ -298,7 +304,7 @@ def test_hero_images_served():
     assert all(url.startswith(("/avatars/", "https://")) for url in images.values())
 
 
-def test_draft_steps_endpoint():
+def test_draft_steps_endpoint(client):
     response = client.get("/draft/steps")
     assert response.status_code == 200
     steps = response.json()["steps"]
@@ -307,7 +313,7 @@ def test_draft_steps_endpoint():
     assert steps[0]["side"] == "blue"
 
 
-def test_hero_lanes_come_from_the_table_that_ships():
+def test_hero_lanes_come_from_the_table_that_ships(client):
     """Localhost once read exports/, which the VM does not have, and listed Fennik (also a jungler) as carry only."""
     columns = {
         "DS_Lane": "ds_lane_picks",
@@ -316,7 +322,7 @@ def test_hero_lanes_come_from_the_table_that_ships():
         "Dragon_Lane": "dragon_lane_picks",
         "Roam": "roam_picks",
     }
-    stats = pd.read_csv(config.paths.data_dir / "hero_draft_stats.csv").set_index("name")
+    stats = pd.read_csv(ROOT / "data" / "hero_draft_stats.csv").set_index("name")
     for hero in client.get("/heroes").json()["hero_details"]:
         row = stats.loc[hero["name"]]
         if row["main_pro_lane"] == "Unpicked":
@@ -327,11 +333,8 @@ def test_hero_lanes_come_from_the_table_that_ships():
         assert set(hero["lane"].split(", ")) == played | {row["main_pro_lane"]}, hero["name"]
 
 
-def test_tiers_follow_the_weighted_draft_stats():
+def test_tiers_follow_the_weighted_draft_stats(client):
     """Every tier comes from the recency-weighted table; Eland'orr's jungle does not inherit the tier of his carry."""
-    from src.backend.hero_catalog import tier_for
-
-    assert [tier_for(pct) for pct in (45, 44.9, 25, 12, 4, 3.9)] == ["S+", "S", "S", "A", "B", "C"]
     columns = {
         "DS_Lane": "ds_lane_picks",
         "Jungle": "jungle_picks",
@@ -339,19 +342,19 @@ def test_tiers_follow_the_weighted_draft_stats():
         "Dragon_Lane": "dragon_lane_picks",
         "Roam": "roam_picks",
     }
-    stats = pd.read_csv(config.paths.data_dir / "hero_draft_stats.csv").set_index("name")
+    stats = pd.read_csv(ROOT / "data" / "hero_draft_stats.csv").set_index("name")
     for hero in client.get("/heroes").json()["hero_details"]:
         row = stats.loc[hero["name"]]
         presence, total = row["eligible_presence_pct"], sum(row[column] for column in columns.values())
         main, *others = hero["lane"].split(", ")
-        assert hero["tier"] == tier_for(presence), hero["name"]
+        assert hero["tier"] == _tier_for(presence), hero["name"]
         assert hero["lane_tiers"] == {
             main: hero["tier"],
-            **{lane: tier_for(presence * row[columns[lane]] / total) for lane in others},
+            **{lane: _tier_for(presence * row[columns[lane]] / total) for lane in others},
         }, hero["name"]
 
 
-def test_heroes_rich_details():
+def test_heroes_rich_details(client):
     response = client.get("/heroes")
     assert response.status_code == 200
     data = response.json()
@@ -379,14 +382,14 @@ def test_heroes_rich_details():
     assert riktor_hero["role"] == "Fighter"
 
 
-def test_combat_catalog():
+def test_combat_catalog(client):
     data = client.get("/combat/catalog").json()
     assert len(data["heroes"]) == 130
     assert len(data["arcana"]) == 30
     assert len(data["enchantments"]) == 33
 
 
-def test_combat_duel_endpoint():
+def test_combat_duel_endpoint(client):
     response = client.post(
         "/combat/duel",
         json={
@@ -398,7 +401,7 @@ def test_combat_duel_endpoint():
     assert response.json()["simulation"]["winner"] in {"a", "b", "draw", "timeout"}
 
 
-def test_combat_rune_recommendation_endpoint():
+def test_combat_rune_recommendation_endpoint(client):
     response = client.get(
         "/combat/rune-recommendation",
         params={"my_hero": "Omen", "enemy_hero": "Biron", "lane": "DS_Lane", "level": 2},
@@ -424,7 +427,7 @@ def test_combat_rune_recommendation_endpoint():
     assert bad_lane.status_code == 422
 
 
-def test_combat_stats_rejects_bad_build():
+def test_combat_stats_rejects_bad_build(client):
     response = client.post("/combat/stats", json={"build": {"hero": "Valhein", "items": ["Not An Item"]}})
     assert response.status_code == 422
     bool_arcana = client.post("/combat/stats", json={"build": {"hero": "Valhein", "arcana": {"Onslaught": True}}})
@@ -453,17 +456,14 @@ def test_combat_stats_rejects_bad_build():
     assert duel_res.status_code == 200
     assert duel_res.json()["simulation"]["a"]["kiting"]["interval_multiplier"] > 1.0
 
-    import src.backend.api as api_mod
-
     item_alias = client.get("/combat/item-screenshots/Rankbreaker")
     assert item_alias.status_code == 200
     assert item_alias.json()["folder"] == "Broken Spears"
-    if (api_mod.ITEMS_DIR / "Broken Spears").is_dir():
+    if (ROOT / "item" / "Broken Spears").is_dir():
         assert len(item_alias.json()["screenshots"]) >= 1
 
 
 def test_draft_session_persistence_endpoints(tmp_path, monkeypatch):
-    from src.backend.config import config
 
     temp_session_file = tmp_path / "draft_session_state.json"
     monkeypatch.setattr(config.paths, "draft_session_path", temp_session_file)
@@ -1130,7 +1130,6 @@ def test_drive_relative_and_alphanumeric_alias_handling():
 
 
 def test_multi_user_auth_and_database_isolation(tmp_path, monkeypatch):
-    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "rov_test.db")
     monkeypatch.setattr(config, "stripe_secret_key", "")
@@ -1342,7 +1341,6 @@ def test_multi_user_auth_and_database_isolation(tmp_path, monkeypatch):
 
 
 def test_sota_only_locked_endpoints_and_engine_normalization(tmp_path, monkeypatch):
-    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "sota_only.db")
     guest_client = TestClient(app)
@@ -1369,7 +1367,6 @@ def test_sota_only_locked_endpoints_and_engine_normalization(tmp_path, monkeypat
 
 
 def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
-    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "prod_lockdown.db")
     guest_client = TestClient(app)
@@ -1547,7 +1544,6 @@ def test_production_mode_lockdown_and_anti_scraping(tmp_path, monkeypatch):
 
 
 def test_update_profile_only_changes_display_name(tmp_path, monkeypatch):
-    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "profile.db")
     owner, other, fresh = TestClient(app), TestClient(app), TestClient(app)
@@ -1588,7 +1584,6 @@ def test_display_name_quota_and_cooldown_are_shared_across_sessions(tmp_path, mo
     from types import SimpleNamespace
 
     from src.backend import db as db_mod
-    from src.backend.config import config
 
     clock = int(time.time())
     cooldown = 14 * 24 * 60 * 60
@@ -1643,7 +1638,6 @@ def test_privacy_policy_and_google_oauth_flow(tmp_path, monkeypatch):
     from urllib.parse import parse_qs, urlparse
 
     import src.backend.api as api_mod
-    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "google_auth.db")
     monkeypatch.setattr(api_mod, "_user_db", None)
@@ -1781,7 +1775,6 @@ def test_discord_oauth_flow(tmp_path, monkeypatch):
     from urllib.parse import parse_qs, urlparse
 
     import src.backend.api as api_mod
-    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "discord_auth.db")
     monkeypatch.setattr(api_mod, "_user_db", None)
@@ -1893,7 +1886,6 @@ def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
     import sqlite3
 
     import src.backend.api as api_mod
-    from src.backend.config import config
 
     db_file = tmp_path / "survey_test.db"
     monkeypatch.setattr(config.paths, "app_db_path", db_file)
@@ -2059,7 +2051,6 @@ def test_pricing_survey_endpoint_and_deduplication(tmp_path, monkeypatch):
 
 def test_user_feedback_submission_and_admin_inbox(tmp_path, monkeypatch):
     import src.backend.api as api_mod
-    from src.backend.config import config
 
     db_file = tmp_path / "feedback_test.db"
     monkeypatch.setattr(config.paths, "app_db_path", db_file)
@@ -2126,7 +2117,6 @@ def test_daily_visit_telemetry_and_retention_stats(tmp_path, monkeypatch):
     from datetime import datetime, timedelta, timezone
 
     import src.backend.api as api_mod
-    from src.backend.config import config
 
     db_file = tmp_path / "retention_test.db"
     monkeypatch.setattr(config.paths, "app_db_path", db_file)
@@ -2224,7 +2214,6 @@ def test_practice_clear_prevents_old_offline_resurrection_after_new_game(tmp_pat
     """Clearing history then playing a new game must block an offline device's pre-clear game from returning."""
     import time
 
-    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "clear_resurrect.db")
     device_a = TestClient(app)
@@ -2576,7 +2565,6 @@ def test_pool_never_recommends_filled_lanes_and_respects_pool_lanes():
 def test_draft_session_delete_beats_future_client_clock(tmp_path, monkeypatch):
     import time
 
-    from src.backend.config import config
 
     monkeypatch.setattr(config.paths, "app_db_path", tmp_path / "clock_skew.db")
     monkeypatch.setattr("src.backend.api._user_db", None)
@@ -2675,7 +2663,6 @@ def test_production_body_limit_allows_large_draft_session_only(tmp_path, monkeyp
     import sqlite3
     import time
 
-    from src.backend.config import config
 
     monkeypatch.setattr(config, "env", "production")
     monkeypatch.setattr(config, "cors_origins", ["https://minidraft.app"])
@@ -2745,7 +2732,6 @@ def test_production_body_limit_allows_large_draft_session_only(tmp_path, monkeyp
 
 def test_cloudflare_stats_stale_while_revalidate_non_blocking(monkeypatch):
     import src.backend.api as api_mod
-    from src.backend.config import config
 
     monkeypatch.setattr(config, "cf_api_token", "cf-token")
     monkeypatch.setattr(config, "cf_account_id", "cf-acct")
@@ -2788,7 +2774,6 @@ def test_cloudflare_stats_stale_while_revalidate_non_blocking(monkeypatch):
 
 def test_predict_telemetry_skips_empty_board(tmp_path, monkeypatch):
     import src.backend.api as api_mod
-    from src.backend.config import config
 
     db_file = tmp_path / "predict_telemetry.db"
     monkeypatch.setattr(config.paths, "app_db_path", db_file)
