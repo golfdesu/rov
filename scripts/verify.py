@@ -49,12 +49,14 @@ PYTEST = (
     [PY, "-m", "pytest", "-q", "-x", "--tb=short", "-p", "no:cacheprovider", "--no-header", "--disable-warnings"],
     ROOT,
 )
+# The whole suite runs on every core (pytest-xdist); a few chosen files run in one process, which starts faster.
+PYTEST_ALL = (PYTEST[0], [*PYTEST[1], "-n", "auto"], PYTEST[2])
 VITEST = ("vitest", [_bin("vitest"), "run", "--reporter=dot", "--silent=true"], FRONTEND)
 TEST = [
     ("cargo clippy", [CARGO, "clippy", "-q", "--all-targets", "--", "-D", "warnings"], SERVER),
     ("cargo test", [CARGO, "test", "-q", "--release"], SERVER),
     CARGO_BUILD,
-    PYTEST,
+    PYTEST_ALL,
     VITEST,
 ]
 EXTRA = [

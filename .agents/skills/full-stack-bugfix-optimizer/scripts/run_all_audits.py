@@ -168,7 +168,7 @@ def main() -> int:
     if not args.fast:
         tail_checks.extend(
             [
-                ("pytest suite", [py, "-m", "pytest", "-q", "--tb=short"], ROOT),
+                ("pytest suite", [py, "-m", "pytest", "-q", "--tb=short", "-n", "auto"], ROOT),
                 ("security audit", [py, ".agents/skills/security-audit/scripts/audit_security.py"], ROOT),
                 ("arch & perf audit", [py, ".agents/skills/arch-perf-auditor/scripts/audit_arch_perf.py"], ROOT),
                 ("regression guard", [py, ".agents/skills/regression-guard/scripts/audit_regression_guard.py"], ROOT),

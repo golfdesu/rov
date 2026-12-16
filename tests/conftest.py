@@ -2,7 +2,15 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
+
+# Under pytest-xdist every worker is its own process: one math thread each, so 16 workers running the ML
+# smoke tests do not start 16 threads apiece and starve the test servers.
+if os.environ.get("PYTEST_XDIST_WORKER"):
+    for _var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        os.environ.setdefault(_var, "1")
 
 from tests.rust_backend import RustDb, RustServer
 

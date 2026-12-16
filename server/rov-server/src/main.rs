@@ -32,7 +32,9 @@ async fn main() {
     let port = std::env::var("ROV_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(8000u16);
     let addr: SocketAddr = format!("{host}:{port}").parse().expect("ROV_HOST/ROV_PORT");
     let listener = tokio::net::TcpListener::bind(addr).await.expect("bind");
-    eprintln!("rov-server listening on http://{addr}");
+    // The bound address, so ROV_PORT=0 (a free port from the OS, used by the parallel tests) can be read back.
+    let bound = listener.local_addr().unwrap_or(addr);
+    eprintln!("rov-server listening on http://{bound}");
     let app = rov_server::build_app(state).into_make_service_with_connect_info::<SocketAddr>();
     axum::serve(listener, app).await.expect("server");
 }

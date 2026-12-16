@@ -77,7 +77,7 @@ jobs:
         run: python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py
 
       - name: Run Automated Pytest Suite
-        run: pytest -q --tb=short
+        run: pytest -q --tb=short -n auto
 
   publish-image:
     needs: verify-and-test

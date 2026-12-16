@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import os
-import socket
+import re
 import sqlite3
 import subprocess
 import time
@@ -79,19 +79,12 @@ def fresh_ip() -> dict[str, str]:
     return {"CF-Connecting-IP": f"10.{n >> 16 & 255}.{n >> 8 & 255}.{n & 255}"}
 
 
-def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
 class RustServer:
     """One `rov-server` process with its own database and settings."""
 
     def __init__(self, db_path: Path, **config: Any) -> None:
         if not SERVER_BIN.exists():
             raise RuntimeError(f"{SERVER_BIN} is missing: run `cargo build --release` in server/")
-        self.port = _free_port()
         env = {k: v for k, v in os.environ.items() if not k.startswith(("ROV_", "STRIPE_"))}
         env.update(
             ROV_DOTENV_DISABLED="1",
@@ -101,31 +94,42 @@ class RustServer:
             # The guest draft file sits next to the test database, never in the repo's data/.
             ROV_DRAFT_SESSION_PATH=str(Path(db_path).with_name(Path(db_path).stem + "_draft_session.json")),
             ROV_HOST="127.0.0.1",
-            ROV_PORT=str(self.port),
+            # Port 0: the OS picks a free port as the server binds, so parallel test workers never collide.
+            ROV_PORT="0",
             ROV_ENV="development",
         )
         for name, value in config.items():
             var, fmt = CONFIG_ENV[name]
             env[var] = fmt(value)
-        self.log = open(Path(db_path).parent / f"rov-server-{self.port}.log", "wb")
+        log_path = Path(db_path).parent / f"rov-server-{Path(db_path).stem}-{os.getpid()}-{time.monotonic_ns()}.log"
+        self.log = open(log_path, "wb")
         self.proc = subprocess.Popen([str(SERVER_BIN)], cwd=ROOT, env=env, stdout=self.log, stderr=subprocess.STDOUT)
-        self.base_url = f"http://127.0.0.1:{self.port}"
         deadline = time.monotonic() + 60
+        self.port = 0
         while True:
             if self.proc.poll() is not None:
                 raise RuntimeError(f"rov-server exited with {self.proc.returncode}; see {self.log.name}")
+            if time.monotonic() > deadline:
+                self.close()
+                raise RuntimeError("rov-server did not start within 60 s")
+            if not self.port:
+                match = re.search(rb"listening on http://[^\s:]+:(\d+)", log_path.read_bytes())
+                if not match:
+                    time.sleep(0.02)
+                    continue
+                self.port = int(match.group(1))
+                self.base_url = f"http://127.0.0.1:{self.port}"
             try:
                 if httpx.get(self.base_url + "/health", timeout=1).status_code == 200:
                     break
             except httpx.HTTPError:
                 pass
-            if time.monotonic() > deadline:
-                self.close()
-                raise RuntimeError("rov-server did not start within 60 s")
             time.sleep(0.05)
 
     def client(self, host: str = "localhost:8000", **kwargs: Any) -> httpx.Client:
         headers = {"host": host, **kwargs.pop("headers", {})}
+        # Tests check answers, not speed: under `pytest -n auto` a busy machine can take longer than httpx's 5 s.
+        kwargs.setdefault("timeout", 30)
         return httpx.Client(base_url=self.base_url, headers=headers, follow_redirects=False, **kwargs)
 
     def close(self) -> None:
