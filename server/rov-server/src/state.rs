@@ -73,6 +73,17 @@ pub struct AppState {
     pub sample_bodies: std::sync::Mutex<indexmap::IndexMap<String, Vec<u8>>>,
     /// `items` of `data/screenshots_manifest.json`.
     pub item_manifest: Value,
+    /// Ranked Helper scorer and game plan tables, loaded on first use.
+    pub ranked: std::sync::OnceLock<Result<rov_core::ranked::scorer::RankedScorer, String>>,
+    pub plan_tables: std::sync::OnceLock<Result<PlanTables, String>>,
+    /// Browsers the owner accounts signed in on: client id -> (checked at, used by an owner).
+    pub admin_clients: std::sync::Mutex<indexmap::IndexMap<String, (std::time::Instant, bool)>>,
+}
+
+/// Hero facts and macro knowledge for `/draft/game-plan`.
+pub struct PlanTables {
+    pub facts: indexmap::IndexMap<String, rov_core::game_plan::facts::HeroFacts>,
+    pub knowledge: Value,
 }
 
 const PUBLIC_HERO_KEYS: [&str; 8] = ["id", "name", "role", "lane", "main_pro_lane", "tier", "lane_tiers", "image_url"];
@@ -141,6 +152,9 @@ impl AppState {
             sample_analytics: std::sync::OnceLock::new(),
             sample_bodies: std::sync::Mutex::new(indexmap::IndexMap::new()),
             item_manifest,
+            ranked: std::sync::OnceLock::new(),
+            plan_tables: std::sync::OnceLock::new(),
+            admin_clients: std::sync::Mutex::new(indexmap::IndexMap::new()),
         })
     }
 
@@ -156,6 +170,58 @@ impl AppState {
             rov_core::combat::engine::CombatEngine::load(&self.config.base_dir).map_err(|e| e.to_string())
         });
         loaded.as_ref().map_err(|_| crate::error::ApiError::new(500, "Internal Server Error"))
+    }
+
+    pub fn ranked_scorer(&self) -> Result<&rov_core::ranked::scorer::RankedScorer, crate::error::ApiError> {
+        let loaded = self.ranked.get_or_init(|| {
+            rov_core::ranked::scorer::RankedScorer::new(&self.predictor, &self.config.base_dir)
+                .map_err(|e| e.to_string())
+        });
+        loaded.as_ref().map_err(|_| crate::error::ApiError::new(500, "Internal Server Error"))
+    }
+
+    pub fn plan_tables(&self) -> Result<&PlanTables, crate::error::ApiError> {
+        let loaded = self.plan_tables.get_or_init(|| {
+            let base = &self.config.base_dir;
+            let knowledge = rov_core::game_plan::facts::load_macro_knowledge(base);
+            let data = self.config.data_dir();
+            rov_core::game_plan::facts::hero_facts(
+                &data.join("heroes_130_full.json"),
+                &data.join("hero_skills_full.json"),
+                &knowledge,
+            )
+            .map(|facts| PlanTables { facts, knowledge })
+            .map_err(|e| e.to_string())
+        });
+        loaded.as_ref().map_err(|_| crate::error::ApiError::new(500, "Internal Server Error"))
+    }
+
+    /// `is_admin_activity`: owner or demo accounts, or a browser they signed in on (cached 10 minutes).
+    pub fn is_admin_activity(&self, user: Option<&rov_db::AuthUser>, client_id: Option<&str>) -> bool {
+        let unreported = self.config.unreported_usernames();
+        if let Some(u) = user
+            && unreported.iter().any(|n| *n == u.username.trim().to_lowercase())
+        {
+            return true;
+        }
+        let Some(client_id) = client_id.filter(|c| !c.is_empty()) else { return false };
+        if unreported.is_empty() {
+            return false;
+        }
+        let now = std::time::Instant::now();
+        if let Some((at, used)) = self.admin_clients.lock().unwrap().get(client_id)
+            && now.duration_since(*at).as_secs() < 600
+        {
+            return *used;
+        }
+        let used = self.db.client_used_by_admin(client_id, &unreported).unwrap_or(false);
+        let mut cache = self.admin_clients.lock().unwrap();
+        cache.shift_remove(client_id);
+        cache.insert(client_id.to_string(), (now, used));
+        while cache.len() > 4096 {
+            cache.shift_remove_index(0);
+        }
+        used
     }
 
     pub fn repo(&self) -> &Path {

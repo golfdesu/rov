@@ -30,15 +30,17 @@ pub static OPT_STRICT_EPOCH_MS: Ty = Ty::Opt(&STRICT_EPOCH_MS);
 pub static BOOL: Ty = Ty::Bool;
 pub static ANY: Ty = Ty::Any;
 
-static PICK_LANES_DICT: Ty = Ty::Dict { key: &HERO_STR, val: &LANE_KEY, max: Some(10) };
+pub static PICK_LANES_DICT: Ty = Ty::Dict { key: &HERO_STR, val: &LANE_KEY, max: Some(10) };
 /// `PickLaneAssignments`: hero to lane, at most 10, no blank hero names.
-pub static PICK_LANES: Ty = Ty::After(&PICK_LANES_DICT, |v| {
+pub static PICK_LANES: Ty = Ty::After(&PICK_LANES_DICT, check_pick_lanes);
+
+pub fn check_pick_lanes(v: Value) -> Result<Value, String> {
     if v.as_object().is_some_and(|m| m.keys().any(|k| k.trim().is_empty())) {
         Err("Empty hero name in pickLanes".into())
     } else {
         Ok(v)
     }
-});
+}
 pub static OPT_PICK_LANES: Ty = Ty::Opt(&PICK_LANES);
 
 pub const fn list(item: &'static Ty, max: usize) -> Ty {

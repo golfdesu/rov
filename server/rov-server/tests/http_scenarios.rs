@@ -81,7 +81,16 @@ async fn http_scenarios_match_python() {
             clock.clone(),
             Arc::new(FixedTokens::default()),
         );
-        let cfg = config(&fixture["env"], sc["env"].as_str().unwrap(), &db_path);
+        let mut cfg = config(&fixture["env"], sc["env"].as_str().unwrap(), &db_path);
+        for (k, v) in sc["config"].as_object().into_iter().flatten() {
+            let v = v.as_str().unwrap_or_default().to_string();
+            match k.as_str() {
+                "stripe_secret_key" => cfg.stripe_secret_key = v,
+                "stripe_webhook_secret" => cfg.stripe_webhook_secret = v,
+                "gemini_api_key" => cfg.gemini_api_key = v,
+                other => panic!("unsupported config override {other}"),
+            }
+        }
         let st = Arc::new(AppState::with_predictor(cfg, db, predictor.clone()).unwrap());
         let app = rov_server::build_app(st.clone());
         let mut jar: Option<String> = None;
@@ -156,6 +165,12 @@ async fn http_scenarios_match_python() {
             }
             if want["body_sha256"].as_str() != Some(sha.as_str()) {
                 let text = String::from_utf8_lossy(&bytes);
+                // Full bodies for diffing: server/target/parity/http_<scenario>_<step>.{got,want}.json
+                let out = repo().join("server/target/parity");
+                let _ = std::fs::create_dir_all(&out);
+                let stem = format!("http_{}_{}", sc["name"].as_str().unwrap_or("x"), i);
+                let _ = std::fs::write(out.join(format!("{stem}.got.json")), &bytes);
+                let _ = std::fs::write(out.join(format!("{stem}.want.json")), want["body"].as_str().unwrap_or(""));
                 bad.push(format!(
                     "body differs\n   got: {}\n  want: {}",
                     text.chars().take(400).collect::<String>(),

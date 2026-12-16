@@ -108,7 +108,7 @@ macro_rules! archived_fields {
             opt("redBans", list(&SHORT_STR, 4), empty_list),
             opt("bluePicks", list(&SHORT_STR, 5), empty_list),
             opt("redPicks", list(&SHORT_STR, 5), empty_list),
-            opt("pickLanes", Ty::After(&PICK_LANES_DICT_REF, check_pick_lanes), empty_obj),
+            opt("pickLanes", Ty::After(&PICK_LANES_DICT, check_pick_lanes), empty_obj),
             // Lanes the board showed when the game was saved. None for older games, so their fingerprint stays.
             opt("shownLanes", Ty::Opt(&PICK_LANES), null),
             opt("globalBans", Ty::Opt(&GLOBAL_BAN_LISTS_TY), null),
@@ -121,16 +121,6 @@ macro_rules! archived_fields {
             opt("locked", Ty::Bool, f_false),
         ]
     };
-}
-
-static PICK_LANES_DICT_REF: Ty = Ty::Dict { key: &HERO_STR, val: &LANE_KEY, max: Some(10) };
-
-fn check_pick_lanes(v: Value) -> Result<Value, String> {
-    if v.as_object().is_some_and(|m| m.keys().any(|k| k.trim().is_empty())) {
-        Err("Empty hero name in pickLanes".into())
-    } else {
-        Ok(v)
-    }
 }
 
 static ARCHIVED_FIELDS: [Field; 23] = archived_fields!();
@@ -183,7 +173,7 @@ macro_rules! session_fields {
             opt("redPicks", list(&SHORT_STR, 5), empty_list),
             opt("blueBans", list(&SHORT_STR, 4), empty_list),
             opt("redBans", list(&SHORT_STR, 4), empty_list),
-            opt("pickLanes", Ty::After(&PICK_LANES_DICT_REF, check_pick_lanes), empty_obj),
+            opt("pickLanes", Ty::After(&PICK_LANES_DICT, check_pick_lanes), empty_obj),
             opt("history", list(&HISTORY_ITEM_TY, 25), empty_list),
             opt("winHistory", list(&OPT_FINITE_PCT, 25), empty_list),
             opt("blueWinRate", Ty::Float(FloatC { finite: true, gt: None, ge: Some(0.0), lt: None, le: Some(100.0) }), fifty),

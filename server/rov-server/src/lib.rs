@@ -22,7 +22,7 @@ use axum::http::{HeaderName, HeaderValue, Method};
 use axum::middleware::from_fn_with_state;
 use axum::routing::{get, post, put};
 
-use crate::routes::{combat, sync};
+use crate::routes::{combat, predict, sync};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::routes::{auth as account, basic};
@@ -66,6 +66,10 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         )
         .route("/draft/ranked-pool", get(sync::get_ranked_pool).put(sync::save_ranked_pool))
         .route("/tier-lists", get(sync::get_tier_lists).put(sync::save_tier_lists))
+        .route("/draft/game-plan", post(predict::game_plan))
+        .route("/draft/lanes", post(predict::saved_game_lanes))
+        .route("/predict/ranked", post(predict::predict_ranked))
+        .route("/predict", post(predict::predict))
         .route("/combat/catalog", get(combat::combat_catalog))
         .route("/combat/stats", post(combat::combat_stats))
         .route("/combat/duel", post(combat::combat_duel))

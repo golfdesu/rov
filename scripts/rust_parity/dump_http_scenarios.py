@@ -47,11 +47,13 @@ ENV = {
 os.environ.update(ENV)
 
 import secrets
+import time as real_time
 
 from dump_db_scenarios import T0, FakeTime, FixedTokens
 from fastapi.testclient import TestClient
 
 from src.backend import api
+from src.backend import config as config_module
 from src.backend import db as dbmod
 from src.backend.config import config
 from src.backend.db import SESSION_COOKIE_NAME, RateLimiter
@@ -93,10 +95,19 @@ def reset_limiters() -> None:
                 value._hits.clear()
 
 
+class ServerClock(FakeTime):
+    """The fake wall clock for routes and config too (the Rust server reads one clock); timers stay real."""
+
+    perf_counter = staticmethod(real_time.perf_counter)
+    sleep = staticmethod(real_time.sleep)
+
+
 def run(scenario: dict) -> dict:
-    clock = FakeTime(T0)
+    clock = ServerClock(T0)
     tokens = FixedTokens()
     dbmod.time = clock
+    api.time = clock
+    config_module.time = clock
     secrets.token_bytes, secrets.token_hex, secrets.token_urlsafe = (
         tokens.token_bytes,
         tokens.token_hex,
@@ -104,6 +115,9 @@ def run(scenario: dict) -> dict:
     )
     reset_limiters()
     config.env = scenario.get("env", "development")
+    saved = {k: getattr(config, k) for k in scenario.get("config", {})}
+    for k, v in scenario.get("config", {}).items():
+        setattr(config, k, v)
     results = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         config.paths.app_db_path = Path(tmp) / "app.db"
@@ -151,9 +165,12 @@ def run(scenario: dict) -> dict:
         client.close()
         api._user_db = None
     config.env = "development"
+    for k, v in saved.items():
+        setattr(config, k, v)
     return {
         "name": scenario["name"],
         "env": scenario.get("env", "development"),
+        "config": scenario.get("config", {}),
         "steps": scenario["steps"],
         "results": results,
     }
@@ -424,6 +441,79 @@ SCENARIOS.append(
             req("GET", "/combat/catalog"),
             req("POST", "/combat/stats", json_body={}),
             req("GET", "/combat/builds"),
+        ],
+    }
+)
+
+
+BILLING_ON = {"stripe_secret_key": "sk_test_parity", "stripe_webhook_secret": "whsec_parity", "gemini_api_key": "k"}
+
+
+def _predict_steps() -> list[dict]:
+    board = {"mode": "pick", "side": "blue", "phase": 1, "ally_bans": ["Tulen", "Lauriel"], "enemy_bans": ["Airi"]}
+    picks = {**board, "ally_picks": ["Valhein"], "enemy_picks": ["Krixi", "Zuka"], "top_k": 3}
+    ranked = {"position": "Mid", "enemy_picks": ["Krixi"], "enemy_pick_lanes": {"Krixi": "Mid"}}
+    plan = {
+        "blue_picks": ["Valhein", "Krixi", "Zuka", "Butterfly", "Lauriel"],
+        "red_picks": ["Nakroth", "Murad", "Raz", "Violet", "Yorn"],
+        "pick_lanes": {"Krixi": "Mid"},
+        "lang": "en",
+    }
+    return [
+        req("POST", "/predict", json_body={}),
+        req("POST", "/predict", json_body=picks, headers={"x-client-id": "c-1"}),
+        req("POST", "/predict", json_body={**board, "mode": "ban", "side": "red", "phase": 2, "top_k": 2}),
+        req("POST", "/predict", json_body={"ally_picks": ["Valhein", "valhein"], "enemy_bans": ["Krixi", " "]}),
+        req("POST", "/predict", json_body={"ally_picks": ["Krixi", "Zuka"], "enemy_picks": ["zuka", "Krixi"]}),
+        req("POST", "/predict", json_body={"ally_picks": ["Nobody"]}),
+        req("POST", "/predict", json_body={"top_k": 0, "phase": "x", "league": "MPL", "pool_mode": "max"}),
+        req("POST", "/predict/ranked", json_body=ranked),
+        req(
+            "POST",
+            "/predict/ranked",
+            json_body={
+                **ranked,
+                "excluded_heroes": ["Tulen", "Lauriel", "Airi"],
+                "pool_heroes": ["Tulen", "Raz", "Lauriel", "Liliana", "Aleister", "Ilumia"],
+            },
+        ),
+        req(
+            "POST", "/predict/ranked", json_body={"position": "Mid", "ally_picks": ["Krixi"], "enemy_picks": ["krixi"]}
+        ),
+        req("POST", "/predict/ranked", json_body={"position": "Top", "top_k": 2.0}),
+        req("POST", "/draft/game-plan", json_body=plan),
+        req("POST", "/draft/game-plan", json_body={**plan, "red_picks": ["Nobody", "Murad", "Raz", "Violet", "Yorn"]}),
+        req("POST", "/draft/game-plan", json_body={"blue_picks": [], "lang": "jp"}),
+        req(
+            "POST",
+            "/draft/lanes",
+            json_body={
+                "games": [
+                    {
+                        "blue_picks": plan["blue_picks"],
+                        "red_picks": plan["red_picks"][:3] + ["", "Ghost"],
+                        "pick_lanes": {"Valhein": "Roam"},
+                    }
+                ]
+            },
+        ),
+        req("POST", "/draft/lanes", json_body={"games": []}),
+        req("POST", "/auth/register", json_body={"username": "owner_admin", "password": "secret1"}),
+        req("POST", "/predict/ranked", json_body={**ranked, "excluded_heroes": ["Tulen", "Lauriel", "Airi"]}),
+        req("POST", "/draft/game-plan", json_body=plan),
+        req("POST", "/predict", json_body=picks),
+    ]
+
+
+SCENARIOS.append({"name": "predict_routes", "config": BILLING_ON, "steps": _predict_steps()})
+SCENARIOS.append(
+    {
+        "name": "predict_production",
+        "env": "production",
+        "steps": [
+            req("POST", "/predict", json_body={"ally_picks": ["Valhein"], "top_k": 55}),
+            req("POST", "/predict", json_body={"ally_picks": ["Nobody"]}),
+            req("POST", "/predict", json_body={"global_bans": [f"H{i}" for i in range(21)]}),
         ],
     }
 )
