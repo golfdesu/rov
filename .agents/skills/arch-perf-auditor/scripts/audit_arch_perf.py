@@ -1,4 +1,8 @@
-"""Automated architecture, DSA, SQLite query plan, latency, sync, and leakage audit."""
+"""Automated architecture, DSA, SQLite query plan, latency, sync, and leakage audit.
+
+The served parts run against the Rust server (release build: `cargo build --release` in server/) and its database
+through `rov-cli db`; the training split is checked in Python (src/ml).
+"""
 
 from __future__ import annotations
 
@@ -15,21 +19,21 @@ if str(ROOT_DIR) not in sys.path:
 
 
 def audit_sqlite_query_plans() -> None:
-    from src.backend.db import UserDatabase
+    from tests.rust_backend import RustDb
+
+    # Every server connection sets these (they are per connection, so they are read from the source).
+    conn_rs = (ROOT_DIR / "server" / "rov-db" / "src" / "conn.rs").read_text(encoding="utf-8")
+    for pragma in ("PRAGMA synchronous=NORMAL", "PRAGMA temp_store=MEMORY", "PRAGMA busy_timeout=5000"):
+        assert pragma in conn_rs, f"rov-db connections no longer set {pragma}"
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        db = UserDatabase(Path(tmp) / "audit_qp.db")
+        db = RustDb(Path(tmp) / "audit_qp.db")
         user = db.register_user("audit_qp_user", "strong-password-123")
         db.create_session(user.id)
         db.record_daily_visit(client_id="audit_cid_1", user_id=user.id, visit_date_override="2026-11-20")
         db.record_daily_visit(client_id="audit_cid_1", user_id=user.id, visit_date_override="2026-11-21")
 
-        with db._connect() as conn:
-            sync_val = int(conn.execute("PRAGMA synchronous").fetchone()[0])
-            temp_store_val = int(conn.execute("PRAGMA temp_store").fetchone()[0])
-            assert sync_val == 1, f"Expected PRAGMA synchronous=NORMAL (1), got {sync_val}"
-            assert temp_store_val == 2, f"Expected PRAGMA temp_store=MEMORY (2), got {temp_store_val}"
-
+        with db.connect() as conn:
             indexes = {
                 str(r[0]) for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'").fetchall()
             }
@@ -65,58 +69,46 @@ def audit_sqlite_query_plans() -> None:
         stats = db.get_admin_stats()
         assert stats["retention"]["total_tracked_clients"] == 1
         assert stats["retention"]["returning_clients"] == 1
+        db.close()
     print("[PASS] SQLite Pragmas, Indexes & CTE Retention Audit")
 
 
-def audit_serving_gnn_cache_and_latency(skip_bench: bool = False) -> None:
-    from src.backend.predictor import RoVDraftPredictor
-    from src.backend.schemas import DraftStateRequest
+def audit_serving_latency(server, skip_bench: bool = False) -> None:
+    """/predict latency over HTTP for new and repeated boards (rov-server keeps no answer cache; the GNN embedding
+    cache is a model test in tests/test_model_pipeline.py)."""
+    from tests.rust_backend import fresh_ip
 
-    predictor = RoVDraftPredictor()
-    assert predictor.model._cached_h_gnn is not None, "GNN embedding cache must be initialized after eval()"
+    board = {
+        "mode": "pick",
+        "side": "blue",
+        "phase": 1,
+        "ally_picks": ["Yena", "Toro"],
+        "enemy_picks": ["Hayate", "Krixi"],
+        "ally_bans": ["Florentino"],
+        "enemy_bans": ["Nakroth"],
+        "top_k": 5,
+    }
+    client = server.client()
+    try:
 
-    req_direct = DraftStateRequest(
-        mode="pick",
-        side="blue",
-        phase=1,
-        ally_picks=["Yena", "Toro"],
-        enemy_picks=["Hayate", "Krixi"],
-        ally_bans=["Florentino"],
-        enemy_bans=["Nakroth"],
-        top_k=5,
-    )
-    cached_resp = predictor._predict_uncached(req_direct)
-    predictor.model.invalidate_gnn_cache()
-    uncached_resp = predictor._predict_uncached(req_direct)
-    assert [r.hero_name for r in cached_resp.recommendations] == [r.hero_name for r in uncached_resp.recommendations], (
-        "Cached and uncached hero rankings diverge"
-    )
-    for c_rec, u_rec in zip(cached_resp.recommendations, uncached_resp.recommendations, strict=True):
-        assert abs(c_rec.probability_pct - u_rec.probability_pct) < 1e-4
+        def timed(payload: dict) -> float:
+            t0 = time.perf_counter()
+            reply = client.post("/predict", json=payload, headers=fresh_ip())
+            assert reply.status_code == 200, reply.text
+            return (time.perf_counter() - t0) * 1000.0
 
-    predictor.model.precompute_gnn_embeddings()
-    if skip_bench:
-        print("[PASS] Serving GNN Cache Equivalence Audit (--skip-bench)")
-        return
-
-    # Warm up once before timing uncached neural forward passes & LRU hits
-    predictor._predict_uncached(req_direct)
-    direct_ms = []
-    for _ in range(5):
-        t0 = time.perf_counter()
-        predictor._predict_uncached(req_direct)
-        direct_ms.append((time.perf_counter() - t0) * 1000.0)
-
-    predictor.predict(req_direct)
-    lru_ms = []
-    for _ in range(10):
-        t0 = time.perf_counter()
-        predictor.predict(req_direct)
-        lru_ms.append((time.perf_counter() - t0) * 1000.0)
-
+        timed(board)
+        if skip_bench:
+            print("[PASS] Serving /predict Audit (--skip-bench)")
+            return
+        spare = ["Zanis", "Veera", "Butterfly", "Omen", "Lu Bu", "Tulen", "Murad", "Aya", "Mina", "Paine"]
+        fresh_ms = [timed({**board, "global_bans": [spare[i], spare[i + 5]]}) for i in range(5)]
+        repeat_ms = [timed(board) for _ in range(10)]
+    finally:
+        client.close()
     print(
-        f"[PASS] Serving Cache Audit (direct median={statistics.median(direct_ms):.1f} ms, "
-        f"LRU hit median={statistics.median(lru_ms):.3f} ms)"
+        f"[PASS] Serving /predict Audit (new board median={statistics.median(fresh_ms):.1f} ms, "
+        f"repeated board median={statistics.median(repeat_ms):.1f} ms, over HTTP)"
     )
 
 
@@ -142,13 +134,13 @@ def audit_ml_split_and_leakage_guard() -> None:
 
 
 def audit_fail_closed_and_sync_merge() -> None:
-    from src.backend.db import UserDatabase
+    from tests.rust_backend import RustDb
 
-    cfg_text = (ROOT_DIR / "src" / "backend" / "config.py").read_text(encoding="utf-8")
-    assert "chayanin5392" not in cfg_text, "Hardcoded admin username fallback detected in src/backend/config.py"
+    cfg_text = (ROOT_DIR / "server" / "rov-server" / "src" / "config.rs").read_text(encoding="utf-8")
+    assert "chayanin5392" not in cfg_text, "Hardcoded admin username fallback detected in rov-server config.rs"
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        db = UserDatabase(Path(tmp) / "audit_sync.db")
+        db = RustDb(Path(tmp) / "audit_sync.db")
         user = db.register_user("audit_sync_user", "strong-password-123")
         base_entry = {
             "id": "p-1",
@@ -173,18 +165,25 @@ def audit_fail_closed_and_sync_merge() -> None:
         )
         assert {e["id"] for e in merged["entries"]} == {"p-1", "p-2"}, "Practice merge dropped concurrent entry"
         assert merged["updatedAt"] > first["updatedAt"], "Practice merge failed to advance updatedAt monotonically"
+        db.close()
 
     print("[PASS] Fail-Closed Admin & Sync Monotonic Revision Audit")
 
 
-def audit_http_cache_and_frontend_bundle() -> None:
-    from src.backend.api import _FrontendStaticFiles
-
-    assert _FrontendStaticFiles._cache_control_for("/assets/index-test.js", "application/javascript") == (
-        "public, max-age=31536000, immutable"
-    )
-    assert _FrontendStaticFiles._cache_control_for("/avatars/Valhein.jpg", "image/jpeg") == "public, max-age=86400"
-    assert _FrontendStaticFiles._cache_control_for("/", "text/html") == "no-cache"
+def audit_http_cache_and_frontend_bundle(server) -> None:
+    dist_assets = ROOT_DIR / "src" / "frontend" / "dist" / "assets"
+    bundle = next(iter(sorted(dist_assets.glob("*.js"))), None)
+    client = server.client()
+    try:
+        expected = {"/avatars/Valhein.jpg": "public, max-age=86400", "/": "no-cache"}
+        if bundle is not None:
+            expected[f"/assets/{bundle.name}"] = "public, max-age=31536000, immutable"
+        for path, cache_control in expected.items():
+            reply = client.get(path)
+            assert reply.status_code == 200, f"{path} returned {reply.status_code}"
+            assert reply.headers.get("cache-control") == cache_control, (path, reply.headers.get("cache-control"))
+    finally:
+        client.close()
 
     assets_dir = ROOT_DIR / "src" / "frontend" / "dist-prod" / "assets"
     if assets_dir.is_dir():
@@ -208,9 +207,12 @@ def main() -> None:
     print("=" * 70)
     print("RoV Architecture, Data Structures & Best-Practice Auditor")
     print("=" * 70)
+    from tests.rust_backend import RustServer
+
     audit_sqlite_query_plans()
-    audit_serving_gnn_cache_and_latency(skip_bench=args.skip_bench)
-    audit_http_cache_and_frontend_bundle()
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp, RustServer(Path(tmp) / "app.db") as server:
+        audit_serving_latency(server, skip_bench=args.skip_bench)
+        audit_http_cache_and_frontend_bundle(server)
     audit_ml_split_and_leakage_guard()
     audit_fail_closed_and_sync_merge()
     print("=" * 70)

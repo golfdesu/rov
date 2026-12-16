@@ -11,23 +11,25 @@ Usage:
 from __future__ import annotations
 
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from fastapi.testclient import TestClient
+from tests.rust_backend import RustServer
 
-from src.backend.api import app
-from src.backend.config import config
-
-client = TestClient(app)
+# ROV_ENV=production checks the production bundle (dist-prod) and skips the dev-only media routes.
+IS_PRODUCTION = os.environ.get("ROV_ENV", "").strip().lower() == "production"
+# The Rust server (release build) on a temporary database; set in main().
+client = None
 
 
 def audit_bundle_integrity() -> None:
-    dist_dir = config.resolve_frontend_dist()
+    dist_dir = REPO_ROOT / "src" / "frontend" / ("dist-prod" if IS_PRODUCTION else "dist")
     print(f"[1/4] Auditing Frontend Bundle ({dist_dir.relative_to(REPO_ROOT)})...")
     assert dist_dir.is_dir(), f"Frontend dist directory not found at {dist_dir}. Run Vite build first."
 
@@ -114,12 +116,23 @@ def audit_item_card_media() -> None:
 
 
 def main() -> None:
+    global client
+    env = "production" if IS_PRODUCTION else "development"
+    with tempfile.TemporaryDirectory() as tmp, RustServer(Path(tmp) / "app.db", env=env) as server:
+        client = server.client()
+        try:
+            _run()
+        finally:
+            client.close()
+
+
+def _run() -> None:
     print("=" * 72)
     print("RoV Frontend E2E & Asset Health Auditor")
     print("=" * 72)
     audit_bundle_integrity()
     audit_hero_avatars()
-    if config.is_production:
+    if IS_PRODUCTION:
         print("[3/4] Skipping Combat Lab hero media audit in production (dev-only route).")
         print("[4/4] Skipping Combat Lab item media audit in production (dev-only route).")
     else:
