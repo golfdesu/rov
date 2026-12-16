@@ -35,6 +35,8 @@ pub struct Config {
     pub gemini_api_key: String,
     /// Gemini API origin; tests point it at a local stand-in (not an environment variable).
     pub gemini_base_url: String,
+    /// Prediction latency to record instead of the measured one (tests only; not an environment variable).
+    pub fixed_predict_elapsed_ms: Option<i64>,
     pub gemini_model: String,
     pub coach_brief_global_daily_cap: i64,
     pub admin_usernames: Vec<String>,
@@ -97,6 +99,7 @@ impl Config {
             free_promo_until: env_or("ROV_FREE_PROMO_UNTIL", "2026-12-07T00:00:00+07:00"),
             gemini_api_key: env("ROV_GEMINI_API_KEY"),
             gemini_base_url: "https://generativelanguage.googleapis.com".into(),
+            fixed_predict_elapsed_ms: None,
             gemini_model: if gemini_model.is_empty() { "gemini-3.5-flash-lite".into() } else { gemini_model },
             coach_brief_global_daily_cap: env_or("ROV_COACH_BRIEF_GLOBAL_DAILY_CAP", "500")
                 .parse::<i64>()

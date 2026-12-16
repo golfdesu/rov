@@ -214,7 +214,7 @@ pub async fn predict(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> 
                 return Err(ApiError::new(422, detail));
             }
         };
-        let elapsed_ms = started.elapsed().as_millis() as i64;
+        let elapsed_ms = st.config.fixed_predict_elapsed_ms.unwrap_or(started.elapsed().as_millis() as i64);
         let active = [
             "ally_bans",
             "enemy_bans",

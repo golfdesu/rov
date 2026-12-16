@@ -22,7 +22,7 @@ use axum::http::{HeaderName, HeaderValue, Method};
 use axum::middleware::from_fn_with_state;
 use axum::routing::{get, post, put};
 
-use crate::routes::{coach, combat, predict, sync};
+use crate::routes::{admin, coach, combat, predict, sync};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::routes::{auth as account, basic};
@@ -66,6 +66,19 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         )
         .route("/draft/ranked-pool", get(sync::get_ranked_pool).put(sync::save_ranked_pool))
         .route("/tier-lists", get(sync::get_tier_lists).put(sync::save_tier_lists))
+        .route("/telemetry/visit", post(admin::daily_visit))
+        .route("/telemetry/event", post(admin::telemetry_events))
+        .route("/telemetry/page", post(admin::page_visit))
+        .route("/survey/pricing", post(admin::pricing_survey))
+        .route("/feedback", post(admin::feedback))
+        .route("/admin/stats", get(admin::admin_stats))
+        .route("/admin/feedback", get(admin::admin_feedback))
+        .route("/admin/inbox/messages", get(admin::admin_inbox_list).post(admin::admin_inbox_send))
+        .route("/admin/inbox/messages/{message_id}", axum::routing::delete(admin::admin_inbox_delete))
+        .route("/admin/users", get(admin::admin_users))
+        .route("/admin/analytics", get(admin::admin_analytics))
+        .route("/admin/history-events", get(admin::admin_history_events))
+        .route("/admin/growth", get(admin::admin_growth))
         .route("/draft/game-plan", post(predict::game_plan))
         .route("/draft/lanes", post(predict::saved_game_lanes))
         .route("/draft/coach-brief", post(coach::coach_brief))

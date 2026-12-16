@@ -542,11 +542,19 @@ pub fn check(m: &Model, v: &Value) -> Result<Value, Vec<Value>> {
 
 /// Query parameters declared as model fields: a missing required one reports `input: null`, as FastAPI does.
 pub fn query(m: &Model, raw: Option<&str>) -> Result<Map<String, Value>, crate::error::ApiError> {
-    let pairs = crate::validate::Fields::query(raw).map;
+    params(m, &crate::validate::Fields::query(raw).map, "query")
+}
+
+/// Parameters from one source (`query`, `path`, `header`) declared as model fields.
+pub fn params(
+    m: &Model,
+    pairs: &Map<String, Value>,
+    source: &str,
+) -> Result<Map<String, Value>, crate::error::ApiError> {
     let mut e = Errors(Vec::new());
     let mut out = Map::new();
     for f in m.fields {
-        let loc: Loc = vec!["query".into(), f.name.into()];
+        let loc: Loc = vec![source.into(), f.name.into()];
         match (pairs.get(f.name), f.default) {
             (Some(v), _) => {
                 if let Some(x) = validate(&f.ty, v, &loc, &mut e) {

@@ -195,7 +195,8 @@ impl UserDatabase {
             let funnel = json!({
                 "window_days": days, "visitor_clients": visitor_clients.len(), "active_members": active_members.len(),
                 "checkout_users": checkout_users.len(), "paid_users": paid_users.len(),
-                "revenue_thb": py_round(py_sum(revenue.values().copied()), 2),
+                // round(sum(...), 2) of no payments is the int 0.
+                "revenue_thb": if revenue.is_empty() { json!(0) } else { json!(py_round(py_sum(revenue.values().copied()), 2)) },
                 "plans_views": sum_t("plans_views"), "games_completed": sum_t("games_completed"),
             });
 

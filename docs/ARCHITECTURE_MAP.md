@@ -370,6 +370,7 @@ ROV/
 │   │   ├── src/schemas/common.rs    # Shared field types (HeroStr, LaneKey, FinitePct, PickLaneAssignments, hero alias keys)
 │   │   ├── src/schemas/history.rs   # Draft session, saved game, trash and Draft vs AI history models (schemas_history.py)
 │   │   ├── src/schemas/sync.rs      # Ranked pool and custom tier list models
+│   │   ├── src/schemas/admin.rs     # Telemetry, survey, feedback, admin inbox and owner dashboard models (schemas_admin.py)
 │   │   ├── src/schemas/combat.rs    # Combat lab request/response models and synced combat builds (schemas_combat.py)
 │   │   ├── src/schemas/predict.rs   # Draft, Ranked Helper, game plan and saved-game lane requests with their validators
 │   │   ├── src/routes/basic.rs      # /health, /heroes, /draft/steps, /privacy, /robots.txt
@@ -377,6 +378,7 @@ ROV/
 │   │   ├── src/routes/sync.rs       # /draft/session (+ trash), /draft/practice-history, /draft/ranked-pool, /tier-lists
 │   │   ├── src/routes/combat.rs     # Combat lab (dev only), /combat/builds, hero/item screenshots, /analytics/sample
 │   │   ├── src/routes/predict.rs    # /predict, /predict/ranked (free-tier locking), /draft/game-plan, /draft/lanes
+│   │   ├── src/routes/admin.rs      # /telemetry/*, /survey/pricing, /feedback, /admin/* (owner only), Cloudflare stats
 │   │   ├── src/routes/coach.rs      # /draft/coach-brief: fact bundle and cache key, quota admission, Gemini call, trimming
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
 │   └── rov-cli/                     # Offline commands for scripts and tests (placeholder)

@@ -78,6 +78,15 @@ pub struct AppState {
     pub plan_tables: std::sync::OnceLock<Result<PlanTables, String>>,
     /// Browsers the owner accounts signed in on: client id -> (checked at, used by an owner).
     pub admin_clients: std::sync::Mutex<indexmap::IndexMap<String, (std::time::Instant, bool)>>,
+    /// Cloudflare traffic numbers for `/admin/stats`.
+    pub cf_stats: Arc<std::sync::Mutex<CfStats>>,
+}
+
+#[derive(Default)]
+pub struct CfStats {
+    pub at: Option<std::time::Instant>,
+    pub data: Option<Value>,
+    pub refreshing: bool,
 }
 
 /// Hero facts and macro knowledge for `/draft/game-plan`.
@@ -155,6 +164,7 @@ impl AppState {
             ranked: std::sync::OnceLock::new(),
             plan_tables: std::sync::OnceLock::new(),
             admin_clients: std::sync::Mutex::new(indexmap::IndexMap::new()),
+            cf_stats: Arc::new(std::sync::Mutex::new(CfStats::default())),
         })
     }
 
@@ -222,6 +232,10 @@ impl AppState {
             cache.shift_remove_index(0);
         }
         used
+    }
+
+    pub fn cf_stats_handle(&self) -> Arc<std::sync::Mutex<CfStats>> {
+        self.cf_stats.clone()
     }
 
     pub fn repo(&self) -> &Path {

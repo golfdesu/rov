@@ -49,6 +49,7 @@ os.environ.update(ENV)
 
 import secrets
 import time as real_time
+from datetime import datetime
 
 import httpx
 from dump_db_scenarios import T0, FakeTime, FixedTokens
@@ -61,6 +62,7 @@ from src.backend import game_plan as game_plan_module
 from src.backend.config import config
 from src.backend.db import SESSION_COOKIE_NAME, RateLimiter
 from src.backend.routes import admin, auth, billing, combat, predict, seo, sync
+from src.backend.userdb import inbox as inboxmod
 
 OUT = ROOT / "tests" / "fixtures" / "rust_parity" / "http_scenarios.json"
 KEEP_HEADERS = (
@@ -101,7 +103,8 @@ def reset_limiters() -> None:
 class ServerClock(FakeTime):
     """The fake wall clock for routes and config too (the Rust server reads one clock); timers stay real."""
 
-    perf_counter = staticmethod(real_time.perf_counter)
+    # Prediction latency is recorded for the owner dashboard; a fixed timer keeps it 0 ms on both sides.
+    perf_counter = staticmethod(lambda: 0.0)
     sleep = staticmethod(real_time.sleep)
 
 
@@ -111,6 +114,14 @@ def run(scenario: dict) -> dict:
     dbmod.time = clock
     api.time = clock
     config_module.time = clock
+
+    class ServerDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.fromtimestamp(clock.t, tz)
+
+    admin.datetime = ServerDatetime
+    inboxmod.datetime = ServerDatetime
     secrets.token_bytes, secrets.token_hex, secrets.token_urlsafe = (
         tokens.token_bytes,
         tokens.token_hex,
@@ -612,6 +623,98 @@ SCENARIOS.append(
         ],
     }
 )
+
+
+def _admin_steps() -> list[dict]:
+    cid, cid2 = "client-aaaa1111", "client-bbbb2222"
+    game = _game("g1", 1)
+    as_member = [
+        req("POST", "/auth/register", json_body={"username": "member1", "password": "secret1"}),
+        req("POST", "/telemetry/visit", json_body={"client_id": cid, "device_type": "mobile"}),
+        req("POST", "/telemetry/page", json_body={"client_id": cid, "page": "rank"}),
+        req(
+            "POST",
+            "/telemetry/event",
+            json_body={
+                "client_id": cid,
+                "events": {"draft_started": 2, "practice_completed_18": 5, "rank_game_started": 1},
+            },
+        ),
+        req("POST", "/survey/pricing", json_body={"choice": "willing", "client_id": cid}),
+        req(
+            "POST",
+            "/feedback",
+            json_body={"message": "  Great tool, please add more leagues  ", "page_context": "draft"},
+        ),
+        req("PUT", "/draft/session", json_body={"seriesGames": [game, _game("g2", 2)], "updatedAt": 1765000000000}),
+        req(
+            "PUT",
+            "/draft/session",
+            json_body={"seriesGames": [game], "updatedAt": 1765000001000, "baseUpdatedAt": 1765000000000},
+        ),
+        req("POST", "/predict", json_body={"ally_picks": ["Valhein"]}, headers={"x-client-id": cid}),
+        req("POST", "/auth/logout"),
+    ]
+    guest = [
+        req("POST", "/telemetry/visit", json_body={"client_id": cid2, "device_type": "desktop"}),
+        req("POST", "/telemetry/visit", json_body={"client_id": cid2}),
+        req("POST", "/telemetry/visit", json_body={"client_id": "short"}),
+        req("POST", "/telemetry/page", json_body={"client_id": cid2, "page": "home"}),
+        req("POST", "/telemetry/event", json_body={"events": {"draft_started": 0, "bogus": 1}}),
+        req("POST", "/survey/pricing", json_body={"choice": "not_willing"}),
+        req("POST", "/feedback", json_body={"message": " x ", "client_id": cid2}),
+        req(
+            "POST", "/feedback", json_body={"message": "Guest note here", "client_id": cid2, "page_context": "bad ctx"}
+        ),
+        req("POST", "/feedback", json_body={"message": "Guest note here", "client_id": cid2}),
+        req("POST", "/predict", json_body={"ally_picks": ["Krixi"]}, headers={"x-client-id": cid2}),
+        req("GET", "/admin/stats"),
+        req("GET", "/admin/feedback"),
+    ]
+    owner = [
+        req("POST", "/auth/register", json_body={"username": "owner_admin", "password": "secret1"}),
+        req("POST", "/telemetry/event", json_body={"client_id": cid, "events": {"tab_rank": 1}}),
+        req("GET", "/admin/stats"),
+        req("GET", "/admin/feedback?limit=2"),
+        req("GET", "/admin/feedback?limit=0"),
+        req("GET", "/admin/users"),
+        req("GET", "/admin/analytics"),
+        req("GET", "/admin/growth"),
+        req("GET", "/admin/history-events"),
+        req("GET", "/admin/history-events?username=member1&only_unknown=true&limit=5"),
+        req("GET", "/admin/history-events?only_unknown=maybe&limit=999"),
+        req(
+            "POST",
+            "/admin/inbox/messages",
+            json_body={
+                "target_username": "@member1",
+                "category": "direct",
+                "title": "  Hello  ",
+                "body": "Thanks for the feedback",
+                "reply_to_feedback_id": 1,
+            },
+        ),
+        req("POST", "/admin/inbox/messages", json_body={"title": "Update", "body": "New patch data is live"}),
+        req("POST", "/admin/inbox/messages", json_body={"target_username": "nobody_here", "title": "x", "body": "y"}),
+        req(
+            "POST",
+            "/admin/inbox/messages",
+            json_body={"target_user_id": 1, "target_username": "member1", "title": " ", "body": "y"},
+        ),
+        req("POST", "/admin/inbox/messages", json_body={"category": "direct", "title": "x", "body": "y"}),
+        req("GET", "/admin/inbox/messages"),
+        req("GET", "/admin/inbox/messages?limit=1"),
+        req("DELETE", "/admin/inbox/messages/2"),
+        req("DELETE", "/admin/inbox/messages/2"),
+        req("DELETE", "/admin/inbox/messages/0"),
+        req("DELETE", "/admin/inbox/messages/abc"),
+        req("GET", "/admin/feedback"),
+        req("GET", "/admin/users"),
+    ]
+    return as_member + guest + owner
+
+
+SCENARIOS.append({"name": "admin_routes", "steps": _admin_steps()})
 
 
 def coach_keys() -> list[dict]:
