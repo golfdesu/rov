@@ -391,7 +391,7 @@ ROV/
 │   │   ├── src/routes/coach.rs      # /draft/coach-brief: fact bundle and cache key, quota admission, Gemini call, trimming
 │   │   ├── tests/openapi.rs         # The spec equals FastAPI's recorded openapi.json (so gen:api is unchanged)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
-│   └── rov-cli/                     # `rov-cli db <path>`: UserDatabase calls as JSON lines (Python test harness)
+│   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `restore-games list|restore`
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/
 │   ├── verify.py                    # Quiet verification: fast (lint, format, oxlint, tsc), test (pytest, vitest; or only the given files), all (+ vite build, docs drift)
@@ -456,7 +456,7 @@ ROV/
     ├── test_bugfix_regressions.py   # One regression test per fixed backend/DB/schema bug
     ├── test_perf_optimizations.py   # Pre-serialized endpoints, cache headers, consolidated queries
     ├── test_inbox_game_plan.py      # Inbox, Game Plan & Coach Brief
-    ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log
+    ├── test_history_log.py          # Saved-game change log, deleted-game restore, request log (Rust server)
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked Pick Assistant scoring & telemetry
     ├── test_combat_calculator.py    # Mitigation formula, stat stacking, CDR cap, arcana/enchantment rules, duel
     ├── test_combat_december_patch.py # December patch skill scaling and hero effects in the duel sim

@@ -39,6 +39,7 @@ def _bool(value: Any) -> str:
 # Python config attribute -> (environment variable, formatter).
 CONFIG_ENV: dict[str, tuple[str, Any]] = {
     "env": ("ROV_ENV", str),
+    "log_dir": ("ROV_LOG_DIR", str),
     "admin_usernames": ("ROV_ADMIN_USERNAMES", _csv),
     "cors_origins": ("ROV_CORS_ORIGINS", _csv),
     "trusted_proxies": ("ROV_TRUSTED_PROXIES", _csv),

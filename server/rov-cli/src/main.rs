@@ -1,5 +1,9 @@
 //! `rov-cli`: offline commands for scripts and tests.
 //!
+//! `rov-cli restore-games list <username>` / `rov-cli restore-games restore <username> <row id>...`: list or
+//! restore the games an account lost in the last 30 days (`restore_games.py`). The username is the account whose
+//! history it is; for team history, the team owner. The database is ROV_DB_PATH (default `data/rov_app.db`).
+//!
 //! `rov-cli db <db_path>` reads JSON lines `{"method": "<UserDatabase method>", "args": {...}}` on stdin and
 //! writes one JSON line per call: `{"ok": <result>}` or `{"error": {...}}` (the Python exception's name and
 //! message). Method names and keyword arguments are the Python `UserDatabase` ones; a user argument is
@@ -71,13 +75,89 @@ fn db_loop(path: &str) {
     }
 }
 
-fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
-        ["db", path] => db_loop(path),
-        _ => {
-            eprintln!("usage: rov-cli db <db_path>   (JSON lines on stdin)");
-            std::process::exit(2);
+fn db_path() -> std::path::PathBuf {
+    match std::env::var("ROV_DB_PATH") {
+        Ok(p) if !p.trim().is_empty() => p.trim().into(),
+        _ => std::env::var("ROV_BASE_DIR").map(std::path::PathBuf::from).unwrap_or_default().join("data/rov_app.db"),
+    }
+}
+
+fn restore_games(action: &str, username: &str, ids: &[String]) -> i32 {
+    let path = db_path();
+    if !path.exists() {
+        eprintln!("Database not found; check ROV_DB_PATH.");
+        return 1;
+    }
+    let db = UserDatabase::new(&path);
+    if action == "list" {
+        let rows = match db.list_deleted_games(username) {
+            Ok(rows) => rows,
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
+        };
+        for row in rows {
+            let ms = row.get("deleted_at").and_then(Value::as_i64).unwrap_or(0);
+            let when =
+                chrono::DateTime::from_timestamp_millis(ms).unwrap_or_default().with_timezone(&rov_db::thailand_tz());
+            let text = |k: &str| row.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+            let restored = row.get("restored_at").is_some_and(|v| !v.is_null() && v != &json!(0));
+            println!(
+                "{:>6}  {}  {:<8} {:<13} {}{}",
+                row.get("id").and_then(Value::as_i64).unwrap_or(0),
+                when.format("%Y-%m-%d %H:%M"),
+                text("scope"),
+                text("cause"),
+                text("label"),
+                if restored { " (restored)" } else { "" }
+            );
+        }
+        return 0;
+    }
+    let Ok(ids) = ids.iter().map(|s| s.parse::<i64>()).collect::<Result<Vec<_>, _>>() else {
+        eprintln!("rov-cli restore-games: row ids must be integers");
+        return 2;
+    };
+    if ids.is_empty() {
+        eprintln!("rov-cli restore-games: restore needs at least one row id from `list`");
+        return 2;
+    }
+    match db.restore_deleted_games(username, &ids) {
+        Ok(restored) => {
+            println!("Restored {} game(s):", restored.len());
+            for id in restored {
+                println!("  {id}");
+            }
+            0
+        }
+        Err(e @ (rov_db::DbError::Lookup(_) | rov_db::DbError::Value(_))) => {
+            eprintln!("Nothing restored: {e}");
+            1
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            1
         }
     }
+}
+
+const USAGE: &str = "usage: rov-cli db <db_path>   (JSON lines on stdin)
+       rov-cli restore-games list <username>
+       rov-cli restore-games restore <username> <row id> [<row id> ...]";
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let code = match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        ["db", path] => {
+            db_loop(path);
+            0
+        }
+        ["restore-games", action @ ("list" | "restore"), username, ..] => restore_games(action, username, &args[3..]),
+        _ => {
+            eprintln!("{USAGE}");
+            2
+        }
+    };
+    std::process::exit(code);
 }

@@ -9,7 +9,8 @@ from tests.rust_backend import RustDb, RustServer
 
 @pytest.fixture
 def rust_backend(tmp_path):
-    """Start the Rust server with these config overrides: `client, db = rust_backend(env="development")`."""
+    """Start the Rust server with these config overrides: `client, db = rust_backend(env="development")`;
+    `rust_backend.client()` gives another client of the same server."""
     started: list[tuple[RustServer, RustDb, object]] = []
 
     def start(db_name: str = "app.db", host: str = "localhost:8000", **config):
@@ -20,7 +21,17 @@ def rust_backend(tmp_path):
         started.append((server, db, client))
         return client, db
 
+    def new_client(host: str = "localhost:8000"):
+        """Another client (its own cookies) for the server started last."""
+        client = started[-1][0].client(host=host)
+        extra.append(client)
+        return client
+
+    extra: list = []
+    start.client = new_client
     yield start
+    for client in extra:
+        client.close()
     for server, db, client in started:
         client.close()
         db.close()

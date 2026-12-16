@@ -77,7 +77,8 @@ pub struct UserSlot(pub Arc<Mutex<Option<i64>>>);
 
 pub async fn log_requests(State(st): State<Arc<AppState>>, mut req: Request, next: Next) -> Response {
     let Some(log) = st.request_log.as_ref() else { return next.run(req).await };
-    let path = req.uri().path().to_string();
+    // The ASGI `path`: percent-decoded, invalid UTF-8 replaced (so an encoded newline is caught below).
+    let path = percent_encoding::percent_decode_str(req.uri().path()).decode_utf8_lossy().into_owned();
     let method = req.method().clone();
     // Static files end in an extension and say nothing about an account.
     let is_file = matches!(method.as_str(), "GET" | "HEAD") && path.rsplit('/').next().unwrap_or("").contains('.');
