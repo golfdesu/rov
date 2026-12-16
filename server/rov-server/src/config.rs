@@ -212,3 +212,22 @@ impl Config {
         self.base_dir.join("data")
     }
 }
+
+/// Load `KEY=VALUE` lines from `<base>/.env` without overriding variables already set (as python-dotenv).
+pub fn load_dotenv(base: &std::path::Path) {
+    let Ok(text) = std::fs::read_to_string(base.join(".env")) else { return };
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let line = line.strip_prefix("export ").unwrap_or(line);
+        if let Some((k, v)) = line.split_once('=') {
+            let (k, v) = (k.trim(), v.trim().trim_matches(|c| c == '"' || c == '\''));
+            if std::env::var_os(k).is_none() {
+                // SAFETY: called once at start-up (server or CLI) before any other thread exists.
+                unsafe { std::env::set_var(k, v) };
+            }
+        }
+    }
+}

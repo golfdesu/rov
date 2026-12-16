@@ -81,7 +81,7 @@ pub(crate) fn request_origin(st: &AppState, ctx: &Ctx) -> ApiResult<String> {
 
 /// What a checkout step failed with: Stripe (502), a `ValueError` (409, or 400 for a webhook), or anything
 /// else (500).
-enum BillErr {
+pub enum BillErr {
     Stripe(StripeError),
     Value(String),
     Db(DbError),
@@ -192,7 +192,7 @@ fn checkout_session(
             let close = match &e {
                 StripeError::Idempotency => true,
                 StripeError::InvalidRequest(code) => code.as_deref() != Some("idempotency_key_in_use"),
-                StripeError::Other(_) => false,
+                StripeError::Other(..) => false,
             };
             if close {
                 db.close_uncreated_billing_order(&order_id)?;
@@ -234,8 +234,14 @@ fn hosted_checkout_url(session: &Value, expected_livemode: bool) -> Result<Strin
     Ok(url.to_string())
 }
 
-/// `apply_checkout_result`: settle the order a completed, failed or expired session belongs to.
-fn apply_checkout_result(st: &AppState, session: &Value, event_type: &str, livemode: bool) -> Result<(), BillErr> {
+/// `apply_checkout_result`: settle the order a completed, failed or expired session belongs to (the webhook,
+/// the checkout return and `rov-cli subscription reconcile-order`).
+pub fn apply_checkout_result(
+    db: &rov_db::UserDatabase,
+    session: &Value,
+    event_type: &str,
+    livemode: bool,
+) -> Result<(), BillErr> {
     let data = session.as_object().ok_or(BillErr::Internal)?;
     let order_id = match data.get("metadata").filter(|m| truthy(m)) {
         None => return Ok(()),
@@ -268,9 +274,9 @@ fn apply_checkout_result(st: &AppState, session: &Value, event_type: &str, livem
     if data.get("payment_status").and_then(Value::as_str) == Some("paid") && status == Some("complete") {
         let payment = data.get("payment_intent").and_then(Value::as_str).filter(|p| p.starts_with("pi_"));
         let Some(payment) = payment else { return Err(BillErr::Value("checkout_payment_mismatch".into())) };
-        st.db.settle_billing_order(order_id, id, amount, Some(payment))?;
+        db.settle_billing_order(order_id, id, amount, Some(payment))?;
     } else if status == Some("expired") || event_type == "checkout.session.async_payment_failed" {
-        st.db.settle_billing_order(order_id, id, amount, None)?;
+        db.settle_billing_order(order_id, id, amount, None)?;
     }
     Ok(())
 }
@@ -350,7 +356,7 @@ pub async fn start_checkout(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byt
             let client = stripe(st);
             let session = checkout_session(st, &client, &order, livemode, user.email.as_deref())?;
             if attr_str(&session, "status")? != "open" {
-                apply_checkout_result(st, &session, "", livemode)?;
+                apply_checkout_result(&st.db, &session, "", livemode)?;
                 return Ok(json!({"url": null}));
             }
             Ok(json!({"url": hosted_checkout_url(&session, livemode)?}))
@@ -405,7 +411,7 @@ pub async fn cancel_checkout(
                     Err(e) => return Err(BillErr::Stripe(e)),
                 };
             }
-            apply_checkout_result(st, &session, "", livemode)?;
+            apply_checkout_result(&st.db, &session, "", livemode)?;
             Ok(session)
         };
         let session = run().map_err(|e| checkout_error(e, "cancellation"))?;
@@ -440,7 +446,7 @@ pub async fn billing_webhook(State(st): State<Arc<AppState>>, ctx: Ctx, body: By
         let event_type = ev.get("type").ok_or_else(internal)?;
         if let Some(t) = event_type.as_str().filter(|t| BILLING_EVENT_TYPES.contains(t)) {
             let object = ev.get("data").and_then(|d| d.get("object")).ok_or_else(internal)?;
-            match apply_checkout_result(st, object, t, livemode) {
+            match apply_checkout_result(&st.db, object, t, livemode) {
                 Ok(()) => {}
                 Err(BillErr::Value(_)) => return Err(reject("ValueError")),
                 Err(BillErr::Db(e)) if e.is_integrity() => return Err(reject("IntegrityError")),

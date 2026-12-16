@@ -393,7 +393,7 @@ ROV/
 │   │   ├── src/routes/coach.rs      # /draft/coach-brief: fact bundle and cache key, quota admission, Gemini call, trimming
 │   │   ├── tests/openapi.rs         # The spec equals FastAPI's recorded openapi.json (so gen:api is unchanged)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
-│   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `restore-games list|restore`
+│   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `restore-games list|restore`, `subscription` (support tool for passes and orders, subscription.rs)
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/
 │   ├── verify.py                    # Quiet verification: fast (lint, format, oxlint, tsc), test (pytest, vitest; or only the given files), all (+ vite build, docs drift)
@@ -448,7 +448,7 @@ ROV/
 │   └── archive/                     # Archived one-off patch & migration scripts (21 scripts)
 └── tests/
     ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,448 match mappings, and item catalog
-    ├── test_manage_subscription.py  # Support CLI: grants, revokes, dry runs, action log, Stripe reconciliation
+    ├── test_manage_subscription.py  # `rov-cli subscription`: grants, revokes, dry runs, action log, Stripe reconciliation (local Stripe stand-in)
     ├── test_load_test.py            # scripts/load_test.py: local targets only, statistics, paced latency
     ├── test_model_pipeline.py       # Verifies SOTA checkpoint, masking, and predictor output
     ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files

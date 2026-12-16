@@ -1,5 +1,8 @@
 //! `rov-cli`: offline commands for scripts and tests.
 //!
+//! `rov-cli subscription ...`: support tool for passes and PromptPay orders (`manage_subscription.py`, see
+//! subscription.rs).
+//!
 //! `rov-cli restore-games list <username>` / `rov-cli restore-games restore <username> <row id>...`: list or
 //! restore the games an account lost in the last 30 days (`restore_games.py`). The username is the account whose
 //! history it is; for team history, the team owner. The database is ROV_DB_PATH (default `data/rov_app.db`).
@@ -8,6 +11,8 @@
 //! writes one JSON line per call: `{"ok": <result>}` or `{"error": {...}}` (the Python exception's name and
 //! message). Method names and keyword arguments are the Python `UserDatabase` ones; a user argument is
 //! `{"$user": <id>}`. The Python test harness keeps one such process per test database.
+
+mod subscription;
 
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
@@ -144,7 +149,8 @@ fn restore_games(action: &str, username: &str, ids: &[String]) -> i32 {
 
 const USAGE: &str = "usage: rov-cli db <db_path>   (JSON lines on stdin)
        rov-cli restore-games list <username>
-       rov-cli restore-games restore <username> <row id> [<row id> ...]";
+       rov-cli restore-games restore <username> <row id> [<row id> ...]
+       rov-cli subscription inspect|orders|grant|revoke|reconcile-order ...   (see `rov-cli subscription`)";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -154,6 +160,7 @@ fn main() {
             0
         }
         ["restore-games", action @ ("list" | "restore"), username, ..] => restore_games(action, username, &args[3..]),
+        ["subscription", ..] => subscription::main(&args[1..]),
         _ => {
             eprintln!("{USAGE}");
             2

@@ -22,8 +22,9 @@ pub enum StripeError {
     Idempotency,
     /// `InvalidRequestError` (HTTP 400 or 404) with its error code.
     InvalidRequest(Option<String>),
-    /// Any other API, connection or authentication error.
-    Other(String),
+    /// Any other error: the Python class name (`AuthenticationError`, `APIConnectionError`, ...) and a detail
+    /// for logs. Neither holds the key or request data.
+    Other(&'static str, String),
 }
 
 impl StripeError {
@@ -31,7 +32,7 @@ impl StripeError {
         match self {
             StripeError::Idempotency => "IdempotencyError",
             StripeError::InvalidRequest(_) => "InvalidRequestError",
-            StripeError::Other(_) => "APIError",
+            StripeError::Other(class, _) => class,
         }
     }
 }
@@ -81,6 +82,11 @@ impl Stripe<'_> {
         self.call("POST", "/v1/checkout/sessions", Some(form_body(params)), Some(key))
     }
 
+    /// `checkout.sessions.list(params)`: the query string is the parameters in order, encoded as a form.
+    pub fn list_sessions(&self, params: &serde_json::Map<String, Value>) -> Result<Value, StripeError> {
+        self.call("GET", &format!("/v1/checkout/sessions?{}", form_body(params)), None, None)
+    }
+
     pub fn retrieve_session(&self, id: &str) -> Result<Value, StripeError> {
         self.call("GET", &format!("/v1/checkout/sessions/{}", quote_plus(id)), None, None)
     }
@@ -115,7 +121,8 @@ impl Stripe<'_> {
                 std::thread::sleep(RETRY_DELAY);
                 continue;
             }
-            let (status, _, text) = reply.map_err(|e| StripeError::Other(format!("connection: {e}")))?;
+            let (status, _, text) = reply
+                .map_err(|e| StripeError::Other("APIConnectionError", format!("connection: {}", e.without_url())))?;
             return interpret(status, &text);
         }
     }
@@ -156,14 +163,14 @@ fn random_key() -> String {
 fn interpret(status: u16, text: &str) -> Result<Value, StripeError> {
     let parsed: Option<Value> = serde_json::from_str(text).ok();
     if (200..300).contains(&status) {
-        return parsed.ok_or_else(|| StripeError::Other(format!("invalid response body (HTTP {status})")));
+        return parsed.ok_or_else(|| StripeError::Other("APIError", format!("invalid response body (HTTP {status})")));
     }
     let Some(err) = parsed.as_ref().and_then(|p| p.get("error")).filter(|e| e.is_object()) else {
-        return Err(StripeError::Other(format!("invalid response object (HTTP {status})")));
+        return Err(StripeError::Other("APIError", format!("invalid response object (HTTP {status})")));
     };
     let code = err.get("code").and_then(Value::as_str);
     if status == 429 || (status == 400 && code == Some("rate_limit")) {
-        return Err(StripeError::Other("rate limited".into()));
+        return Err(StripeError::Other("RateLimitError", "rate limited".into()));
     }
     if status == 400 || status == 404 {
         if err.get("type").and_then(Value::as_str) == Some("idempotency_error") {
@@ -171,7 +178,13 @@ fn interpret(status: u16, text: &str) -> Result<Value, StripeError> {
         }
         return Err(StripeError::InvalidRequest(code.map(String::from)));
     }
-    Err(StripeError::Other(format!("HTTP {status}")))
+    let class = match status {
+        401 => "AuthenticationError",
+        402 => "CardError",
+        403 => "PermissionError",
+        _ => "APIError",
+    };
+    Err(StripeError::Other(class, format!("HTTP {status}")))
 }
 
 /// Why `construct_event` refused a webhook: `ValueError` (bad body) or `SignatureVerificationError`.
