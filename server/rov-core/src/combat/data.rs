@@ -21,6 +21,8 @@ pub const DEFENSE_CONSTANT: f64 = 600.0;
 pub const SKILL_CAST_GAP: f64 = 0.3;
 pub const DUEL_DT: f64 = 0.05;
 pub const DUEL_MAX_SECONDS: f64 = 60.0;
+// A duel request must stay cheap to serve: never simulate more than two minutes.
+const _: () = assert!(DUEL_MAX_SECONDS <= 120.0);
 pub const VALID_LANES: [&str; 6] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam", "Support"];
 
 #[derive(Deserialize)]

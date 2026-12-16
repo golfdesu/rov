@@ -115,4 +115,16 @@ mod tests {
         assert!(!rl.check_allowed("a"));
         assert!(rl.check_allowed("b"));
     }
+
+    /// A spray of new keys must not evict a key that is locked out (`test_security.py`).
+    #[test]
+    fn spray_keeps_an_active_lockout() {
+        let rl = RateLimiter::with_capacity(2, 60, 4);
+        assert!(rl.check_and_record("acct:target") && rl.check_and_record("acct:target"));
+        assert!(!rl.check_allowed("acct:target"));
+        for i in 0..6 {
+            assert!(rl.check_and_record(&format!("spray:{i}")));
+        }
+        assert!(!rl.check_allowed("acct:target"));
+    }
 }

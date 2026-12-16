@@ -303,4 +303,17 @@ mod tests {
         assert_eq!(extract_origin(" HTTPS://MiniDraft.app/x?y"), Some("https://minidraft.app".into()));
         assert_eq!(extract_origin("javascript:alert(1)"), None);
     }
+
+    /// Only loopback proxies are trusted by default; RFC 1918 hosts need an explicit rule (`test_security.py`).
+    #[test]
+    fn trusted_proxies_default_to_loopback() {
+        let mut cfg = Config::from_env(std::path::Path::new("."));
+        cfg.trusted_proxies = vec!["loopback".into()];
+        assert!(is_trusted_proxy(&cfg, "127.0.0.1") && is_trusted_proxy(&cfg, "::1"));
+        for host in ["10.0.0.5", "172.16.0.10", "203.0.113.10"] {
+            assert!(!is_trusted_proxy(&cfg, host), "{host}");
+        }
+        cfg.trusted_proxies = vec!["loopback".into(), "10.0.0.0/8".into()];
+        assert!(is_trusted_proxy(&cfg, "10.0.0.5"));
+    }
 }

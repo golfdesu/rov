@@ -351,6 +351,7 @@ ROV/
 │   │   ├── src/owner.rs             # SQL is_owner/is_owner_client functions that leave owner testing out
 │   │   ├── src/util.rs              # Python value semantics (==, truthiness, casefold) and row-to-dict helpers
 │   │   ├── src/dispatch.rs          # Calls a UserDatabase method by its Python name with JSON kwargs (tests, rov-cli)
+│   │   ├── tests/accounts.rs        # Stale account pruned at the user cap (from test_security.py)
 │   │   └── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
 │   ├── rov-server/                  # axum HTTP server (port of api.py and routes/; in progress)
 │   │   ├── src/main.rs              # Binary: .env, config, state, listener (ROV_BASE_DIR, ROV_HOST, ROV_PORT)
@@ -473,7 +474,7 @@ ROV/
     ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets
     ├── test_seo_pages.py            # /tier and /counter pages: tags, aliases, 404, sitemap, counts vs match file, escaping
     ├── test_tier_lists_sync.py      # Subscriber-gated GET/PUT /tier-lists cross-device sync, 403/409/422 guards (Rust server)
-    ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit)
+    ├── test_security.py             # Path traversal, media containment, pickle safety, input bounds, secret leaks (security-audit) (Rust server)
     ├── test_docs_drift.py           # Living docs match the repo (docs-sync: paths, links, counts, skill registry)
     ├── test_helper_scripts.py       # outline, gen_changelog, gen_i18n and sync_skills
     └── test_skills_sync.py          # Fails if .claude/skills/ drifts from .agents/skills/
