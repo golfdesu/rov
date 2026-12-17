@@ -1,7 +1,26 @@
 import { StableButtonLabel } from "./StableButtonLabel";
 import { useLanguage } from "../i18n/language";
 import { LanguageSwitch } from "../i18n/LanguageProvider";
-import { BarChart3, CirclePlay, Coffee, Crown, Download, LogIn, LogOut, Mail, Share, User, Users, X } from "lucide-react";
+import {
+  BarChart3,
+  Bot,
+  ChartColumnBig,
+  ChevronRight,
+  CirclePlay,
+  Coffee,
+  Crown,
+  Download,
+  LayoutGrid,
+  ListOrdered,
+  LogIn,
+  LogOut,
+  type LucideIcon,
+  Mail,
+  Share,
+  Swords,
+  Users,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
@@ -16,6 +35,18 @@ const DRAWER_TAB_PRIORITY = new Map<string, number>([
   ["tier", 2],
   ["practice", 3],
 ]);
+const TAB_ICONS: Record<string, LucideIcon> = {
+  draft: LayoutGrid,
+  rank: Swords,
+  tier: ListOrdered,
+  practice: Bot,
+  analytics: ChartColumnBig,
+};
+/** One quiet row style for every menu entry: no box, a tint on hover, the icon carries the colour. */
+const ROW =
+  "group flex min-h-11 w-full min-w-0 items-center gap-3 px-3 py-2 text-left font-display text-[13px] font-semibold transition-colors";
+const ROW_IDLE = `${ROW} text-ink hover:bg-panel-2`;
+const ROW_ICON = "size-[18px] shrink-0 text-muted transition-colors group-hover:text-gold";
 
 export interface MobileDrawerTabItem<T extends string> {
   key: T;
@@ -66,7 +97,6 @@ export function MobileNavDrawer<T extends string>({
   const { canInstall, canInstallIos, promptInstall } = usePwaInstall();
   const [showIosGuide, setShowIosGuide] = useState(false);
   const accountName = authUser ? accountLabel(authUser) : "";
-  const AccountIcon = authUser ? User : LogIn;
   const plansAction = (authUser ? authUser.stripe_sandbox_enabled : sandboxBilling) ? onOpenPlans : undefined;
   const heroPoolsAction = sandboxBilling ? (authUser ? onOpenHeroPools : onOpenAuth) : undefined;
   const analyticsTab = tabs.find(({ key }) => key === "analytics");
@@ -152,6 +182,7 @@ export function MobileNavDrawer<T extends string>({
 
   function renderTab(item: MobileDrawerTabItem<T>) {
     const active = activeTab === item.key;
+    const Icon = TAB_ICONS[item.key] ?? LayoutGrid;
     return (
       <button
         key={item.key}
@@ -161,16 +192,19 @@ export function MobileNavDrawer<T extends string>({
           onSelectTab(item.key);
           requestClose();
         }}
-        className={`flex min-h-10 w-full min-w-0 items-center border px-3 py-1.5 text-left font-display text-xs font-semibold transition-colors ${
+        className={
           active
-            ? "border-blue/60 bg-blue-deep text-white"
-            : "border-line bg-panel-2/60 text-ink hover:border-line-strong"
-        }`}
+            ? `${ROW} relative bg-panel-2 text-gold before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:bg-gold`
+            : ROW_IDLE
+        }
       >
-        {t(item.label)}
+        <Icon className={active ? "size-[18px] shrink-0 text-gold" : ROW_ICON} aria-hidden="true" />
+        <span className="min-w-0 truncate">{t(item.label)}</span>
       </button>
     );
   }
+
+  const initial = (accountName.replace(/^@/, "").trim()[0] ?? "?").toUpperCase();
 
   return (
     <div
@@ -212,89 +246,93 @@ export function MobileNavDrawer<T extends string>({
           </div>
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <span className={`truncate font-mono text-[11px] ${authUser ? "font-bold text-ink" : "text-muted"}`}>
-              {authUser ? accountName : t("โหมด Guest · บันทึกในเครื่องนี้")}
-            </span>
-            <div className="flex min-w-0 items-stretch gap-1.5">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-4">
+          <div className="flex min-w-0 flex-col gap-2">
+            {authUser ? (
               <button
                 type="button"
-                aria-label={authUser ? t("เปิดโปรไฟล์ของ {0}", accountName) : undefined}
-                onClick={() => requestClose(authUser ? onOpenProfile : onOpenAuth)}
-                className={`inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 border px-2 py-1 text-center font-display text-xs font-semibold transition-colors hover:border-gold/60 hover:text-gold ${
-                  authUser ? "border-line-strong bg-panel-2 text-ink" : "border-gold/60 bg-gold/10 text-gold"
-                }`}
+                aria-label={t("เปิดโปรไฟล์ของ {0}", accountName)}
+                onClick={() => requestClose(onOpenProfile)}
+                className="group flex min-h-14 w-full min-w-0 items-center gap-3 border border-line bg-panel-2 px-3 py-2 text-left transition-colors hover:border-gold/50"
               >
-                <AccountIcon className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
-                <StableButtonLabel message={authUser ? "โปรไฟล์" : "เข้าสู่ระบบ / สมัครสมาชิก"} />
+                <span
+                  aria-hidden="true"
+                  className="flex size-9 shrink-0 items-center justify-center bg-gold font-display text-base font-extrabold text-bg"
+                >
+                  {initial}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-display text-sm font-bold text-ink">{accountName}</span>
+                  <span className="truncate font-display text-[11px] text-muted">{t("โปรไฟล์")}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-dim transition-colors group-hover:text-gold" aria-hidden="true" />
               </button>
-              {plansAction && (
+            ) : (
+              <>
+                <span className="truncate px-1 font-mono text-[11px] text-muted">{t("โหมด Guest · บันทึกในเครื่องนี้")}</span>
                 <button
                   type="button"
-                  onClick={() => requestClose(plansAction)}
-                  className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 border border-gold/60 bg-gold-deep px-2 py-1 text-center font-display text-xs font-semibold text-gold transition-[border-color,filter] hover:border-gold hover:brightness-125"
+                  onClick={() => requestClose(onOpenAuth)}
+                  className="flex min-h-11 w-full min-w-0 items-center justify-center gap-2 bg-gold px-3 py-2 font-display text-[13px] font-bold text-bg transition-[filter] hover:brightness-110"
                 >
-                  <Crown className="size-3.5 shrink-0" aria-hidden="true" />
-                  <StableButtonLabel message="ดูแพ็กเกจ" />
+                  <LogIn className="size-4 shrink-0" aria-hidden="true" />
+                  <StableButtonLabel message="เข้าสู่ระบบ / สมัครสมาชิก" />
                 </button>
-              )}
-            </div>
+              </>
+            )}
+            {plansAction && (
+              <button
+                type="button"
+                onClick={() => requestClose(plansAction)}
+                className={
+                  authUser
+                    ? "flex min-h-11 w-full min-w-0 items-center justify-center gap-2 bg-gold px-3 py-2 font-display text-[13px] font-bold text-bg transition-[filter] hover:brightness-110"
+                    : "flex min-h-11 w-full min-w-0 items-center justify-center gap-2 border border-gold/50 px-3 py-2 font-display text-[13px] font-semibold text-gold transition-colors hover:bg-gold/10"
+                }
+              >
+                <Crown className="size-4 shrink-0" aria-hidden="true" />
+                <StableButtonLabel message="ดูแพ็กเกจ" />
+              </button>
+            )}
           </div>
 
-          {mainTabs.length > 0 && (
-            <div className="flex min-w-0 flex-col gap-1.5 border-t border-line pt-3 lg:hidden">
-              {mainTabs.map(renderTab)}
-            </div>
-          )}
-
-          {(heroPoolsAction || analyticsTab) && (
-            <div className={`flex min-w-0 flex-col gap-1.5 border-t border-line pt-3 ${heroPoolsAction ? "" : "lg:hidden"}`}>
+          {(mainTabs.length > 0 || analyticsTab || heroPoolsAction) && (
+            <nav className="flex min-w-0 flex-col">
+              <div className="flex min-w-0 flex-col lg:hidden">
+                {mainTabs.map(renderTab)}
+                {analyticsTab && renderTab(analyticsTab)}
+              </div>
               {heroPoolsAction && (
-                <button
-                  type="button"
-                  onClick={() => requestClose(heroPoolsAction)}
-                  className="flex min-h-10 w-full min-w-0 items-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
-                >
-                  <Users className="size-4 shrink-0 text-gold" aria-hidden="true" />
+                <button type="button" onClick={() => requestClose(heroPoolsAction)} className={ROW_IDLE}>
+                  <Users className={ROW_ICON} aria-hidden="true" />
                   <StableButtonLabel message="Hero Pools" />
                 </button>
               )}
-              {analyticsTab && <div className="lg:hidden">{renderTab(analyticsTab)}</div>}
-            </div>
+            </nav>
           )}
 
-          <div className="flex min-w-0 flex-col gap-1.5 border-t border-line pt-3">
+          <div className="flex min-w-0 flex-col border-t border-line pt-3">
             <button
               type="button"
               aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : undefined}
               onClick={() => requestClose(onOpenInbox)}
-              className="flex min-h-10 w-full items-center justify-between gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
+              className={ROW_IDLE}
             >
-              <span className="flex min-w-0 items-center gap-2">
-                <Mail className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
-                <StableButtonLabel message="กล่องข้อความ" className="inline-grid items-center text-left" />
-              </span>
+              <Mail className={ROW_ICON} aria-hidden="true" />
+              <StableButtonLabel message="กล่องข้อความ" className="inline-grid min-w-0 flex-1 items-center text-left" />
               {unreadInbox > 0 && (
                 <span aria-hidden="true" className="min-w-5 shrink-0 rounded-full bg-red px-1 text-center font-mono text-[11px] leading-5 font-bold text-bg">
                   {unreadInbox}
                 </span>
               )}
             </button>
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-1.5 border-t border-line pt-3">
-            <button
-              type="button"
-              onClick={() => requestClose(onOpenGuide)}
-              className="flex min-h-10 w-full items-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
-            >
-              <CirclePlay className="h-4 w-4 shrink-0 text-gold" />
+            <button type="button" onClick={() => requestClose(onOpenGuide)} className={ROW_IDLE}>
+              <CirclePlay className={ROW_ICON} aria-hidden="true" />
               <StableButtonLabel message="คู่มือการใช้งาน" className="inline-grid text-left" />
             </button>
 
             {(canInstall || canInstallIos) && (
-              <div className="flex flex-col gap-1.5">
+              <>
                 <button
                   type="button"
                   aria-expanded={canInstallIos ? showIosGuide : undefined}
@@ -306,13 +344,13 @@ export function MobileNavDrawer<T extends string>({
                       setShowIosGuide((v) => !v);
                     }
                   }}
-                  className="flex min-h-11 w-full items-center gap-2 border border-good/50 bg-good-deep px-3 py-1.5 text-left font-display text-xs font-semibold text-white transition-[border-color,filter] hover:border-good hover:brightness-125"
+                  className={ROW_IDLE}
                 >
-                  <Download className="h-4 w-4 shrink-0" />
+                  <Download className="size-[18px] shrink-0 text-good" aria-hidden="true" />
                   <StableButtonLabel message="ติดตั้งแอป" className="inline-grid text-left" />
                 </button>
                 {canInstallIos && showIosGuide && (
-                  <div className="border border-gold/30 bg-bg/80 px-3 py-2 text-[11px] leading-relaxed text-ink">
+                  <div className="mx-3 mb-1 border-l-2 border-gold/60 bg-bg/60 px-3 py-2 text-[11px] leading-relaxed text-ink">
                     <div className="font-display font-semibold text-gold">
                       {t("วิธีติดตั้งบน iPhone / iPad")}
                     </div>
@@ -326,42 +364,35 @@ export function MobileNavDrawer<T extends string>({
                     </p>
                   </div>
                 )}
-              </div>
+              </>
             )}
 
-            <button
-              type="button"
-              onClick={() => requestClose(onOpenDonate)}
-              className="flex min-h-10 w-full items-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
-            >
-              <Coffee className="h-4 w-4 shrink-0 text-gold" />
+            <button type="button" onClick={() => requestClose(onOpenDonate)} className={ROW_IDLE}>
+              <Coffee className={ROW_ICON} aria-hidden="true" />
               <StableButtonLabel message="สนับสนุนผู้พัฒนา" className="inline-grid text-left" />
             </button>
 
             {isAdmin && onOpenAdminDashboard && (
-              <button
-                type="button"
-                onClick={() => requestClose(onOpenAdminDashboard)}
-                className="flex min-h-10 w-full items-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
-              >
-                <BarChart3 className="h-4 w-4 shrink-0 text-gold" />
+              <button type="button" onClick={() => requestClose(onOpenAdminDashboard)} className={ROW_IDLE}>
+                <BarChart3 className={ROW_ICON} aria-hidden="true" />
                 <StableButtonLabel message="สถิติระบบ" className="inline-grid text-left" />
               </button>
             )}
           </div>
-          {authUser && (
-            <div className="border-t border-line pt-3">
-              <button
-                type="button"
-                onClick={() => requestClose(onLogout)}
-                className="flex min-h-10 w-full items-center gap-2 border border-red/50 bg-red-deep px-3 py-1.5 text-left font-display text-xs font-semibold text-white transition-[border-color,filter] hover:border-red hover:brightness-125"
-              >
-                <LogOut className="size-4 shrink-0" aria-hidden="true" />
-                <StableButtonLabel message="ออกจากระบบ" />
-              </button>
-            </div>
-          )}
         </div>
+
+        {authUser && (
+          <div className="shrink-0 border-t border-line px-3 py-2">
+            <button
+              type="button"
+              onClick={() => requestClose(onLogout)}
+              className={`${ROW} text-red hover:bg-red-deep/40`}
+            >
+              <LogOut className="size-[18px] shrink-0" aria-hidden="true" />
+              <StableButtonLabel message="ออกจากระบบ" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
