@@ -233,9 +233,9 @@ export function MobileNavDrawer<T extends string>({
                 <button
                   type="button"
                   onClick={() => requestClose(plansAction)}
-                  className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 border border-amber-500/70 bg-[#9a6700] px-2 py-1 text-center font-display text-xs font-semibold text-white transition-colors hover:bg-amber-700"
+                  className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 border border-gold/60 bg-gold/10 px-2 py-1 text-center font-display text-xs font-semibold text-gold transition-colors hover:border-gold hover:bg-gold/20"
                 >
-                  <Crown className="size-3.5 shrink-0 text-amber-200" aria-hidden="true" />
+                  <Crown className="size-3.5 shrink-0" aria-hidden="true" />
                   <StableButtonLabel message="ดูแพ็กเกจ" />
                 </button>
               )}
@@ -354,7 +354,7 @@ export function MobileNavDrawer<T extends string>({
               <button
                 type="button"
                 onClick={() => requestClose(onLogout)}
-                className="flex min-h-10 w-full items-center gap-2 border border-red-500/70 bg-red-700 px-3 py-1.5 text-left font-display text-xs font-semibold text-white transition-colors hover:bg-red-800"
+                className="flex min-h-10 w-full items-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 text-left font-display text-xs font-semibold text-red transition-colors hover:border-red/60 hover:bg-red-deep/30"
               >
                 <LogOut className="size-4 shrink-0" aria-hidden="true" />
                 <StableButtonLabel message="ออกจากระบบ" />
