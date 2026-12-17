@@ -89,7 +89,9 @@ def check_sparse_checkout(listing: str) -> bool:
 
 
 def http_get(path: str) -> tuple[int, str]:
-    request = urllib.request.Request(SITE + path, headers={"Cache-Control": "no-cache"})
+    request = urllib.request.Request(
+        SITE + path, headers={"Cache-Control": "no-cache", "User-Agent": "minidraft-release-check/1.0"}
+    )
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
             return response.status, response.read().decode("utf-8")

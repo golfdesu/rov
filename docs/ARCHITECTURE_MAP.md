@@ -376,6 +376,7 @@ ROV/
 │   ├── gen_i18n.py                  # add/find English UI copy in englishMessages.ts without opening it
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts
+│   ├── ship_release.py              # Deploy: --build-on vm (VM pulls and builds) or local (Docker Desktop builds, image streamed over SSH); rollback tag, backup, site check
 │   ├── export_onnx.py               # Exports the served PyTorch checkpoint to models/*.onnx + meta.npz
 │   ├── discover_mechanical_matchups.py # 130x130 3-stage duel sweep + counter-item flip generator (Rust engine via `rov-cli combat` fast_duel) -> data/mechanical_matchups_130x130.csv
 │   ├── fetch_hero_icons.py          # Square hero icons (rovmeta/Garena TH + Liquipedia overrides)
@@ -417,6 +418,7 @@ ROV/
     ├── oauth_stand_in.py            # Local Google sign-in stand-in (real RS256 ID tokens + JWKS) for the smoke test
     ├── golden_scenarios.py          # The 4 pro games x 9 steps replayed by the golden test and regression-guard
     ├── test_deploy_prod.py          # scripts/deploy_prod.py: path filter, dry run, sparse check, SSH key, backup
+    ├── test_ship_release.py         # scripts/ship_release.py: local build context = sparse paths, default target has production changes
     ├── test_architecture_boundaries.py # rov-core has no HTTP crates; src/shared never imports src/ml; the prod image ships the Rust server and no Python
     ├── test_hard_constraints.py     # AGENTS.md hard constraints: locked capacity, augment_factor <= 2, CLI --mode flag
     ├── test_repo_guardrails.py      # Business tier naming, English-only markdown, vod_analytics deny, gitignored data, file line budgets

@@ -77,6 +77,7 @@ python scripts/sync_skills.py                                                 # 
 python .agents/skills/regression-guard/scripts/audit_regression_guard.py      # predictor/combat numbers
 python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py             # data integrity
 python scripts/deploy_prod.py --live <live commit>                            # release preflight dry run (no network)
+python scripts/ship_release.py --build-on vm|local [--dry-run]               # deploy (owner approval); build on the VM or on this PC
 cd src/frontend && npm run gen:api && cd ../..                                # after API schema changes
 cd server && cargo run --release -p rov-server                                # backend + built UI on :8000
 cd src/frontend && npm run dev                                                # UI hot reload on :3000
