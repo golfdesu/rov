@@ -103,8 +103,16 @@ def start_docker() -> bool:
 
 def stop_docker() -> None:
     print("Stopping Docker Desktop and WSL to free memory...", flush=True)
-    subprocess.run(("taskkill", "/IM", "Docker Desktop.exe", "/F"), capture_output=True)
-    subprocess.run(("wsl", "--shutdown"), capture_output=True)
+    for name in ("Docker Desktop.exe", "com.docker.backend.exe", "com.docker.build.exe"):
+        subprocess.run(("taskkill", "/IM", name, "/F"), capture_output=True)
+    # The backend keeps the WSL VM alive while it exits, so shut WSL down until vmmemWSL is gone.
+    for _ in range(10):
+        time.sleep(3)
+        subprocess.run(("wsl", "--shutdown"), capture_output=True)
+        tasks = subprocess.run(("tasklist",), capture_output=True, text=True, errors="replace").stdout
+        if "vmmem" not in tasks.lower() and "com.docker" not in tasks.lower():
+            return
+    print("WSL is still running; run `wsl --shutdown` by hand.")
 
 
 def build_local(commit: str, tag: str) -> None:
