@@ -460,7 +460,7 @@ export function DraftBoardModals({
                           handleSpaLinkClick(event, "/plans");
                           requestClose();
                         }}
-                        className="inline-flex min-h-10 items-center justify-center border border-line-strong bg-panel-2 px-4 font-display text-xs font-semibold text-ink hover:border-gold/60 hover:text-gold"
+                        className="inline-flex min-h-10 items-center justify-center border border-transparent bg-line px-4 font-display text-xs font-semibold text-ink hover:bg-line-strong hover:text-gold"
                       >
                         <StableButtonLabel message="ดูแพ็ก" />
                       </a>
@@ -488,7 +488,7 @@ export function DraftBoardModals({
                   <button
                     type="button"
                     onClick={() => requestClose(() => setIsHistoryModalOpen(true))}
-                    className="inline-flex min-h-10 items-center justify-center border border-line-strong bg-panel-2 px-4 font-display text-xs font-semibold text-ink hover:border-gold/60 hover:text-gold"
+                    className="inline-flex min-h-10 items-center justify-center border border-transparent bg-line px-4 font-display text-xs font-semibold text-ink hover:bg-line-strong hover:text-gold"
                   >
                     <StableButtonLabel message="จัดการประวัติ" />
                   </button>

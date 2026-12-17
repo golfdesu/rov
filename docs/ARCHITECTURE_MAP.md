@@ -131,7 +131,7 @@ ROV/
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards (draft, series, scrim, tier) & printable scouting report
 │   │   └── components/
-│   │       ├── ui/                 # Button action hierarchy and borderless MenuRow for navigation and menus
+│   │       ├── ui/                 # Shared UI: Button / ButtonLink action hierarchy, borderless MenuRow, underlined Tabs
 │   │       ├── MobileNavDrawer.tsx # Mobile account, navigation, and tools using Button and MenuRow
 │   │       ├── DraftBoardView.tsx   # Main broadcast-style draft board (composes header, modals, workspace, mobile nav); state lives in hooks/useDraftBoardTurn.ts and useDraftBoardSeries.ts
 │   │       ├── DraftBoardHeader.tsx # Stable-width series/history/share toolbar and draft result actions

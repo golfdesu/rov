@@ -15,7 +15,7 @@ export function ShareSeriesButton({ onClick }: { onClick: () => void }) {
       title={label}
       aria-label={label}
       onClick={onClick}
-      className="inline-flex h-8 w-8 items-center justify-center gap-1 border border-line bg-bg text-xs font-semibold text-muted hover:border-gold/50 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold lg:w-auto lg:px-2"
+      className="inline-flex h-8 w-8 items-center justify-center gap-1 border border-transparent bg-line text-xs font-semibold text-muted hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold lg:w-auto lg:px-2"
     >
       <Share2 className="size-3.5 shrink-0" aria-hidden="true" />
       <span className="hidden lg:inline"><StableButtonLabel message="แชร์" /></span>
@@ -90,7 +90,7 @@ export function TeamGlobalBanPreview({ game, heroMap }: { game: RecordedDraftGam
   ] : [];
 
   return (
-    <details className="group mt-2 border border-line bg-bg/50" onToggle={(event) => setExpanded(event.currentTarget.open)}>
+    <details className="group mt-2 border border-transparent bg-line/50" onToggle={(event) => setExpanded(event.currentTarget.open)}>
       <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 px-2 font-display text-xs font-semibold text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
         <ChevronDown className="size-3.5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
         Global Ban

@@ -25,10 +25,30 @@ Dark esports broadcast style for the draft board in `src/frontend/`. Tokens live
 
 ## Actions and Menus
 
-- Use [Button](src/frontend/src/components/ui/Button.tsx) for labeled actions. Choose `primary` for the single solid gold action in the current view, `secondary` for an outlined gold action, `ghost` for everyday actions with a quiet frame, and `danger` for red action text on a transparent background.
+- Use [Button](src/frontend/src/components/ui/Button.tsx) for labeled actions. Choose `primary` for the single solid gold action in the current view, `secondary` for gold text on a gold tint, `ghost` for everyday actions on a `bg-line` fill, and `danger` for red text on a red tint (`bg-red/10`, hover `bg-red/20`); solid red is kept for the confirm button in a destructive dialog.
 - Use `size="md"` for standard actions (44px minimum), `size="sm"` for compact controls (32px minimum), and `size="toolbar"` for dense toolbars such as the Draft Board header (32px tall on phones, 28px from `sm`, tight padding). Pass an optional Lucide icon as `icon` and place localized labels in `StableButtonLabel`; widths follow the content, and `StableButtonLabel` with `alternatives` keeps them steady across Thai, English and states. Pass `bold` when a button switches to or from `primary`, so its width does not change. Do not force sizes with `!` overrides or fixed pixel widths.
 - Use [MenuRow](src/frontend/src/components/ui/MenuRow.tsx) for borderless icon rows with optional trailing content. The active page has a gold marker and `aria-current="page"`. Destructive rows use `tone="danger"`.
 - In the Draft Board toolbar, New Match is primary on an empty board and Save Result is primary when a result can be recorded. Keep toolbar widths stable in Thai and English. Keep team colors, draft status, ranks, and lane indicators readable as data.
+- Use `ButtonLink` (same props, plus `href`) when the action navigates, so it stays a real link; `buttonClassName()` gives the same classes to any other element.
+
+## Page Layout
+
+Shared rules for every page and menu:
+
+- **No decorative frames.** Separate things with fills and spacing, like the mobile menu: cards are `bg-panel` on the `bg` page, rows inside them are `bg-bg`, everyday buttons are a `bg-line` fill that turns `bg-line-strong` on hover (light enough to read as a button on any panel), and selected chips and tabs are a gold tint (`bg-gold/10`–`/15`, gold text). Keep a 1px `border-transparent` on controls that switch state, so sizes never jump. Borders stay only where they carry meaning: draft slots, the on-the-clock slot, team-colored Global Ban actions, the gold left marker, tab underlines, table and divider lines, dialogs, and popovers.
+- **Gold marker:** a 3px gold bar on the left marks the selected or most important item in a vertical list or a notice (menu rows, notice banners). Horizontal tabs use a 2px gold underline instead.
+- **Icons are `muted`** and turn gold only on hover or when their item is selected. Icons that carry meaning keep their color (green install, red danger, team colors).
+- **Fonts:** labels, buttons and titles use the display font; JetBrains Mono is for numbers and stats.
+
+Scrim Analytics (`src/frontend/src/components/ScrimDashboardView.tsx`) is the reference page. Copy its structure when restyling another page.
+
+- **Page header:** back action (`Button size="sm"`, icon only on phones), page icon in `muted`, title, a small neutral tag (such as `BETA`) and a one-line `muted` description. The page actions sit on the right. At most one of them is `primary`. Others are `ghost`.
+- **One gold action per view:** when a banner offers the upgrade, its button is the primary action and the header action steps down to `secondary`.
+- **Notice banners:** `bg-panel` with only a 3px gold left border, gold title, `muted` body. No gold fill behind text.
+- **Filters:** one `bg-panel` panel, no frame. Controls are `bg-panel-2` fills. Each field is a label (display font, 11px, semibold, `muted`) above its control. Mono is for numbers only. Toggles use `role="switch"`. "Clear filters" is a small `ghost` button.
+- **Tabs:** use [Tabs](src/frontend/src/components/ui/Tabs.tsx) to switch views inside a page. Underlined, gold text and underline on the selected tab, and arrow keys, Home and End move between tabs. On phones the row scrolls sideways instead of wrapping.
+- **Cards:** `bg-panel`, no frame, a header with an icon, a bold title and small actions on the right (`CollapsibleCard` in `scrim/ScrimCardShell.tsx`). Rows inside a card are `bg-bg`; card controls are quiet fills.
+- **Data colors stay:** win/loss green and red, insight card edges, blue and red sides and chart bars carry meaning and keep their colors. Decoration does not get color.
 
 ## Typography
 

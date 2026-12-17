@@ -338,7 +338,7 @@ export function GlobalBanModal({
               type="button"
               onClick={swapTeamSides}
               title={t("สลับฝั่ง Blue ⇄ Red")}
-              className="flex h-7 shrink-0 items-center gap-1 border border-line-strong bg-panel px-2 font-display text-[10px] font-semibold whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:gap-1.5 sm:px-2.5 sm:text-[11px]"
+              className="flex h-7 shrink-0 items-center gap-1 border border-transparent bg-line px-2 font-display text-[10px] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-line-strong hover:text-gold sm:gap-1.5 sm:px-2.5 sm:text-[11px]"
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
               <span className="hidden sm:inline"><StableButtonLabel message="สลับฝั่ง Blue ⇄ Red" /></span>
@@ -415,7 +415,7 @@ export function GlobalBanModal({
                       ? "border border-gold bg-gold text-bg"
                       : !isUnlocked
                         ? "cursor-not-allowed border border-line/40 bg-bg/40 text-dim/40"
-                        : "border border-line bg-bg text-muted hover:border-line-strong hover:text-ink"
+                        : "border border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
                   }`}
                   title={buttonTitle}
                 >
@@ -440,7 +440,7 @@ export function GlobalBanModal({
                   setLimitNotice(null);
                 }}
                 className={`flex min-w-0 items-center justify-between gap-1 border px-2 py-1 text-left transition-all sm:px-3 sm:py-2 ${
-                  isActive ? cat.activeTabClass : "border-line bg-panel text-muted hover:border-line-strong hover:text-ink"
+                  isActive ? cat.activeTabClass : "border-line bg-panel text-muted hover:bg-line-strong hover:text-ink"
                 }`}
               >
                 <div className="min-w-0 flex-1">
@@ -455,7 +455,7 @@ export function GlobalBanModal({
                 </div>
                 <span
                   className={`ml-0.5 flex h-5 min-w-5 shrink-0 items-center justify-center px-1 font-mono text-[10px] font-bold sm:ml-2 sm:h-6 sm:min-w-6 sm:px-1.5 sm:text-xs ${
-                    count > 0 ? cat.badgeClass : "border border-line bg-bg text-dim"
+                    count > 0 ? cat.badgeClass : "border border-transparent bg-line text-dim"
                   }`}
                 >
                   {count}
@@ -468,7 +468,7 @@ export function GlobalBanModal({
         {/* Active Category Selected Heroes Bar */}
         <div className="shrink-0 border-b border-line bg-panel-2/40 px-3 py-1.5 sm:px-4 sm:py-2.5">
           {!fromTeamHistory && globalBans.gameNumber > 1 && !currentUnlockStatus.isUnlocked && (
-            <div className="mb-1.5 border border-gold/50 bg-gold/10 px-2.5 py-1 text-[11px] font-medium text-gold sm:mb-2">
+            <div className="mb-1.5 border border-transparent bg-gold/10 px-2.5 py-1 text-[11px] font-medium text-gold sm:mb-2">
               {t(
                 "เกม {0} ต้องมีฝั่งละ {1} ตัว — หากปิดจะกลับไปเกม {2}",
                 globalBans.gameNumber,
@@ -478,7 +478,7 @@ export function GlobalBanModal({
             </div>
           )}
           {limitNotice && (
-            <div className="mb-1.5 border border-red/50 bg-red/10 px-2.5 py-1 text-[11px] font-medium text-red sm:mb-2">
+            <div className="mb-1.5 border border-transparent bg-red/10 px-2.5 py-1 text-[11px] font-medium text-red sm:mb-2">
               {limitNotice}
             </div>
           )}
@@ -519,7 +519,7 @@ export function GlobalBanModal({
                     type="button"
                     onClick={() => toggleHero(name)}
                     title={t("คลิกเพื่อลบ {0}{1}", displayName(name), origin)}
-                    className="group flex items-center gap-1 border border-line-strong bg-bg py-0.5 pr-1.5 pl-0.5 text-[11px] text-ink transition-colors hover:border-red/60 hover:bg-red/10 sm:gap-1.5 sm:pr-2 sm:pl-1 sm:text-xs"
+                    className="group flex items-center gap-1 border border-transparent bg-line py-0.5 pr-1.5 pl-0.5 text-[11px] text-ink transition-colors hover:bg-red/10 sm:gap-1.5 sm:pr-2 sm:pl-1 sm:text-xs"
                   >
                     <div className="h-5 w-5 shrink-0 overflow-hidden sm:h-6 sm:w-6">
                       <HeroPortrait name={name} hero={hero} />
@@ -570,8 +570,8 @@ export function GlobalBanModal({
               onClick={() => setRole(null)}
               className={`h-7 shrink-0 border px-2 font-display text-[11px] font-semibold tracking-wide transition-colors ${
                 role === null
-                  ? "border-gold/60 bg-gold/10 text-gold"
-                  : "border-line text-muted hover:border-line-strong hover:text-ink"
+                  ? "border-transparent bg-gold/10 text-gold"
+                  : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
               }`}
             >
               {t("ทั้งหมด")}
@@ -583,8 +583,8 @@ export function GlobalBanModal({
                 onClick={() => setRole(role === r ? null : r)}
                 className={`h-7 shrink-0 border px-2 font-display text-[11px] font-semibold tracking-wide transition-colors ${
                   role === r
-                    ? "border-gold/60 bg-gold/10 text-gold"
-                    : "border-line text-muted hover:border-line-strong hover:text-ink"
+                    ? "border-transparent bg-gold/10 text-gold"
+                    : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
                 }`}
               >
                 <StableButtonLabel message={ROLE_LABELS[r]} />
@@ -621,7 +621,7 @@ export function GlobalBanModal({
                         ? currentCat.ringClass
                         : isOnActiveBoard
                           ? "cursor-not-allowed border-line/40 bg-bg/20 opacity-40"
-                          : "border-line/70 bg-bg/40 hover:border-line-strong hover:bg-panel-2"
+                          : "border-line/70 bg-bg/40 hover:bg-line-strong hover:bg-panel-2"
                     }`}
                   >
                     <div className="relative aspect-square w-full overflow-hidden">

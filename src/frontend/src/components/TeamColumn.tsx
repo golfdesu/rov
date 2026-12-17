@@ -270,7 +270,7 @@ export const TeamColumn = memo(function TeamColumn({
               {teamName}
             </span>
             {isMyTurn && (
-              <span className="shrink-0 animate-fade-in border border-gold/50 bg-gold/10 px-1.5 py-px font-display text-[10px] font-bold text-gold">
+              <span className="shrink-0 animate-fade-in border border-transparent bg-gold/10 px-1.5 py-px font-display text-[10px] font-bold text-gold">
                 {currentStep?.action === "ban" ? "BAN" : "PICK"}
               </span>
             )}
@@ -288,8 +288,8 @@ export const TeamColumn = memo(function TeamColumn({
                 title={t("Global Ban ของ {0} ({1} ตัว)", teamName, usedHeroes.length)}
                 className={`flex h-7 shrink-0 items-center gap-1 border px-1.5 font-mono text-[10px] font-bold disabled:cursor-not-allowed disabled:opacity-45 sm:h-9 sm:px-2.5 sm:text-xs ${
                   isBlue
-                    ? "border-blue/40 bg-blue/10 text-blue hover:bg-blue/20"
-                    : "border-red/40 bg-red/10 text-red hover:bg-red/20"
+                    ? "border-transparent bg-blue/10 text-blue hover:bg-blue/20"
+                    : "border-transparent bg-red/10 text-red hover:bg-red/20"
                 }`}
               >
                 <Layers className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" />
@@ -300,8 +300,8 @@ export const TeamColumn = memo(function TeamColumn({
                 title={t("Global Ban ของ {0} ({1} ตัว)", teamName, usedHeroes.length)}
                 className={`flex h-7 shrink-0 items-center gap-1 border px-1.5 font-mono text-[10px] font-bold sm:h-9 sm:px-2.5 sm:text-xs ${
                   isBlue
-                    ? "border-blue/40 bg-blue/10 text-blue"
-                    : "border-red/40 bg-red/10 text-red"
+                    ? "border-transparent bg-blue/10 text-blue"
+                    : "border-transparent bg-red/10 text-red"
                 }`}
               >
                 <Layers className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" />
@@ -638,7 +638,7 @@ export const TeamColumn = memo(function TeamColumn({
                         {displayName(name)}
                       </span>
                       {edit?.overlappingLane && !edit?.isEditing && (
-                        <span className="inline-flex shrink-0 items-center border border-red/50 bg-red/20 px-1 py-0.5 font-mono text-[9px] font-bold leading-none text-red">
+                        <span className="inline-flex shrink-0 items-center border border-transparent bg-red/20 px-1 py-0.5 font-mono text-[9px] font-bold leading-none text-red">
                           {t("เลนซ้ำ")}
                         </span>
                       )}
@@ -654,7 +654,7 @@ export const TeamColumn = memo(function TeamColumn({
                         </span>
                       )}
                       {pickTimedOut && (
-                        <span className="inline-flex shrink-0 items-center gap-1 border border-red/70 bg-red/20 px-1.5 py-0.5 font-display text-[9px] font-bold leading-none text-red sm:text-[10px]">
+                        <span className="inline-flex shrink-0 items-center gap-1 border border-transparent bg-red/20 px-1.5 py-0.5 font-display text-[9px] font-bold leading-none text-red sm:text-[10px]">
                           <ClockAlert className="h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3" />
                           <span className="xl:hidden">{t("ไม่ทัน")}</span>
                           <span className="hidden xl:inline">
@@ -668,7 +668,7 @@ export const TeamColumn = memo(function TeamColumn({
                         <span
                           className={`inline-flex items-center gap-1 font-mono font-bold ${
                             manualLane
-                              ? "border border-gold/50 bg-gold/15 px-1 text-gold"
+                              ? "border border-transparent bg-gold/15 px-1 text-gold"
                               : accent
                           }`}
                         >
@@ -719,9 +719,9 @@ export const TeamColumn = memo(function TeamColumn({
                           <span
                             className={`hidden max-w-full truncate px-1 text-[9px] xl:inline ${
                               ghost.trigger_reason === "counter"
-                                ? "border border-red/40 bg-red/10 text-red"
+                                ? "border border-transparent bg-red/10 text-red"
                                 : ghost.trigger_reason === "combo"
-                                  ? "border border-blue/40 bg-blue/10 text-blue"
+                                  ? "border border-transparent bg-blue/10 text-blue"
                                   : "bg-panel-2 text-gold"
                             }`}
                           >

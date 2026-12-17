@@ -151,7 +151,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
           </div>
 
           <div className="min-h-0 space-y-3 overflow-y-auto p-3 sm:p-4">
-            <div className="mx-auto aspect-[4/5] w-full max-w-[min(26rem,41dvh)] overflow-hidden border border-line bg-bg">
+            <div className="mx-auto aspect-[4/5] w-full max-w-[min(26rem,41dvh)] overflow-hidden bg-bg">
               {rendered ? (
                 <img
                   src={rendered.url}
@@ -164,7 +164,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                   <button
                     type="button"
                     onClick={() => setRenderAttempt((attempt) => attempt + 1)}
-                    className="min-h-8 border border-line-strong px-3 text-ink hover:border-gold"
+                    className="min-h-8 border border-transparent bg-line px-3 text-ink hover:bg-line-strong"
                   >
                     {t("ลองใหม่")}
                   </button>
@@ -200,7 +200,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleCopy()}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-line-strong bg-panel-2 px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold disabled:opacity-50"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-transparent bg-panel-2-2 px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-panel-2 hover:text-gold disabled:opacity-50"
                 >
                   {copyStatus === "copied" ? (
                     <Check className="h-4 w-4 shrink-0 text-good" aria-hidden="true" />
@@ -220,7 +220,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                 onClick={handleDownload}
                 className={`inline-flex min-h-10 items-center justify-center gap-1.5 border px-4 py-2 font-display text-xs font-bold transition-colors disabled:opacity-50 ${
                   supportsNativeShare
-                    ? "border-line-strong bg-panel-2 text-ink hover:border-gold/60 hover:text-gold"
+                    ? "border-transparent bg-panel-2 text-ink hover:bg-panel-2 hover:text-gold"
                     : "border-gold bg-gold text-bg hover:bg-gold/90"
                 }`}
               >

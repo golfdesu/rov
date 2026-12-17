@@ -43,7 +43,7 @@ export function SeriesPicker({
 
   return (
     <div className="grid min-w-0 gap-1 text-xs text-muted">
-      <span id={labelId} className="truncate font-mono text-[11px]">{t("เลือกแมตช์")}</span>
+      <span id={labelId} className="truncate font-display text-[11px] font-semibold">{t("เลือกแมตช์")}</span>
       <details
         ref={detailsRef}
         className="group relative min-w-0"

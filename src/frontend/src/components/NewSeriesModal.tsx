@@ -61,7 +61,7 @@ function TeamPoolCombobox({
         <span className={`h-2 w-2 rounded-full ${dotClass}`} />
         <span>{label}</span>
         {matchedPool && (
-          <span className="ml-auto border border-gold/50 bg-gold/15 px-1 py-0.5 font-mono text-[9px] font-bold text-gold">
+          <span className="ml-auto border border-transparent bg-gold/15 px-1 py-0.5 font-mono text-[9px] font-bold text-gold">
             POOL
           </span>
         )}
@@ -99,7 +99,7 @@ function TeamPoolCombobox({
           maxLength={32}
           placeholder={placeholder}
           required
-          className={`h-9 w-full border border-line bg-bg pl-3 font-display text-sm font-bold text-ink focus:outline-none ${focusClass} ${
+          className={`h-9 w-full border border-transparent bg-line pl-3 font-display text-sm font-bold text-ink focus:outline-none ${focusClass} ${
             savedPoolTeamNames.length > 0 ? "pr-8" : "pr-3"
           }`}
         />
@@ -149,7 +149,7 @@ function TeamPoolCombobox({
                       }`}
                     >
                       <span className="truncate font-display font-semibold">{poolTeam}</span>
-                      <span className="shrink-0 border border-gold/40 bg-gold/10 px-1 py-0.5 font-mono text-[8px] font-bold text-gold">
+                      <span className="shrink-0 border border-transparent bg-gold/10 px-1 py-0.5 font-mono text-[8px] font-bold text-gold">
                         POOL
                       </span>
                     </button>
@@ -281,11 +281,11 @@ export function NewSeriesModal({
           }}
         />
         {formError && (
-          <div className="border border-red/50 bg-red/10 px-3 py-1.5 text-xs text-red">{formError}</div>
+          <div className="border border-transparent bg-red/10 px-3 py-1.5 text-xs text-red">{formError}</div>
         )}
 
         {hasCurrentActions && (
-          <div className="flex items-start gap-2 border border-gold/40 bg-gold/10 px-3 py-2 text-[11px] leading-relaxed text-gold">
+          <div className="flex items-start gap-2 border border-transparent bg-gold/10 px-3 py-2 text-[11px] leading-relaxed text-gold">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <div>
               {t("ดราฟต์ที่ค้างอยู่จะถูกบันทึกเข้าแมตช์เดิมอัตโนมัติ")}
@@ -322,7 +322,7 @@ export function NewSeriesModal({
         </div>
         {savedPoolTeamNames.length > 0 && (
           <p className="flex items-center gap-1.5 text-[11px] text-muted">
-            <span className="shrink-0 border border-gold/50 bg-gold/15 px-1 py-0.5 font-mono text-[9px] font-bold text-gold">
+            <span className="shrink-0 border border-transparent bg-gold/15 px-1 py-0.5 font-mono text-[9px] font-bold text-gold">
               POOL
             </span>
             <span>

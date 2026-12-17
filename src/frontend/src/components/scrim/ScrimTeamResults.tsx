@@ -71,7 +71,7 @@ export function ScrimTeamResults({
       {/* Team View Executive KPIs */}
       {showAdvanced ? (
         <section id="scrim-overview" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="border border-line bg-panel p-4 clip-chamfer-sm">
+          <div className="bg-panel p-4 clip-chamfer-sm">
             <p className="font-mono text-xs text-muted">{t("จำนวนเกมทั้งหมด")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {stats.total}{" "}
@@ -83,7 +83,7 @@ export function ScrimTeamResults({
               </span>
               {stats.ewmaCurrentPct !== null && (
                 <span
-                  className="border border-line bg-bg px-1.5 py-0.5 text-[11px] text-ink"
+                  className="bg-bg px-1.5 py-0.5 text-[11px] text-ink"
                   title={t("ดัชนีความต่อเนื่องฟอร์มล่าสุด {0}% (ให้น้ำหนักแมตช์ใหม่มากสุด)", stats.ewmaCurrentPct.toFixed(1))}
                 >
                   {t("ฟอร์มช่วงหลัง:")}{" "}
@@ -95,7 +95,7 @@ export function ScrimTeamResults({
             </div>
           </div>
 
-          <div className="border border-gold/30 bg-panel p-4 clip-chamfer-sm">
+          <div className="border-l-[3px] border-l-gold bg-panel p-4 clip-chamfer-sm">
             <p className="font-mono text-xs text-muted">{t("Win Rate รวม")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-gold">
               {wrPct(stats.wins, stats.decided)}
@@ -118,7 +118,7 @@ export function ScrimTeamResults({
             )}
           </div>
 
-          <div className="border border-line bg-panel p-4 clip-chamfer-sm">
+          <div className="bg-panel p-4 clip-chamfer-sm">
             <p className="font-mono text-xs text-muted">{t("อัตราชนะแยกฝั่ง")}</p>
             <div className="mt-2 flex items-baseline justify-between gap-3">
               <div>
@@ -174,7 +174,7 @@ export function ScrimTeamResults({
             )}
           </div>
 
-          <div className="border border-line bg-panel p-4 clip-chamfer-sm">
+          <div className="bg-panel p-4 clip-chamfer-sm">
             <p className="font-mono text-xs text-muted">{t("คลังฮีโร่ที่ใช้")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {stats.uniqueHeroCount} <span className="text-sm font-normal text-dim">{t("ตัวที่ใช้จริง")}</span>
@@ -250,10 +250,10 @@ export function ScrimTeamResults({
                         (b) => (
                           <li
                             key={`bu-${b.hero}`}
-                            className="flex items-center justify-between gap-2 border border-line bg-bg px-2 py-1.5 text-xs"
+                            className="flex items-center justify-between gap-2 bg-bg px-2 py-1.5 text-xs"
                           >
                             <div className="flex min-w-0 items-center gap-2">
-                              <div className="size-6 shrink-0 overflow-hidden border border-line">
+                              <div className="size-6 shrink-0 overflow-hidden">
                                 <HeroPortrait name={b.hero} hero={heroMap.get(b.hero)} />
                               </div>
                               <span className="truncate font-semibold text-ink">{displayName(b.hero)}</span>
@@ -279,10 +279,10 @@ export function ScrimTeamResults({
                       {(isCardExpanded("teamBans") ? stats.bansByUs : stats.bansByUs.slice(0, 6)).map((b) => (
                         <li
                           key={`bo-${b.hero}`}
-                          className="flex items-center justify-between gap-2 border border-line bg-bg px-2 py-1.5 text-xs"
+                          className="flex items-center justify-between gap-2 bg-bg px-2 py-1.5 text-xs"
                         >
                           <div className="flex min-w-0 items-center gap-2">
-                            <div className="size-6 shrink-0 overflow-hidden border border-line">
+                            <div className="size-6 shrink-0 overflow-hidden">
                               <HeroPortrait name={b.hero} hero={heroMap.get(b.hero)} />
                             </div>
                             <span className="truncate font-semibold text-ink">{displayName(b.hero)}</span>
@@ -332,9 +332,9 @@ export function ScrimTeamResults({
                         <div
                           key={`${pb.pickedHero}-${pb.bannedHero}`}
                           title={t("บ่อยกว่าปกติ {0} เท่า", pb.banLift.toFixed(1))}
-                          className="inline-flex max-w-full flex-wrap items-center gap-1.5 border border-line bg-bg px-2.5 py-1.5 text-xs"
+                          className="inline-flex max-w-full flex-wrap items-center gap-1.5 bg-bg px-2.5 py-1.5 text-xs"
                         >
-                          <div className="size-6 shrink-0 overflow-hidden border border-line">
+                          <div className="size-6 shrink-0 overflow-hidden">
                             <HeroPortrait name={pb.pickedHero} hero={heroMap.get(pb.pickedHero)} />
                           </div>
                           <strong className="font-semibold text-ink">{displayName(pb.pickedHero)}</strong>
@@ -343,7 +343,7 @@ export function ScrimTeamResults({
                             <HeroPortrait name={pb.bannedHero} hero={heroMap.get(pb.bannedHero)} />
                           </div>
                           <strong className="font-semibold text-red">{displayName(pb.bannedHero)}</strong>
-                          <span className="ml-0.5 border border-gold/40 bg-gold/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-gold">
+                          <span className="ml-0.5 border border-transparent bg-gold/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-gold">
                             {t("{0} ครั้ง", pb.coCount)}
                           </span>
                         </div>
@@ -375,7 +375,7 @@ export function ScrimTeamResults({
           >
             <HeroTableToolbar {...heroControls} includeDeltaSort />
 
-            <div className="max-h-[32rem] overflow-auto border border-line">
+            <div className="max-h-[32rem] overflow-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead className="sticky top-0 bg-panel-2 font-mono text-[11px] text-muted">
                   <tr>
@@ -411,12 +411,12 @@ export function ScrimTeamResults({
                       <tr key={row.hero} className="hover:bg-panel-2/40">
                         <td className="px-3 py-2">
                           <div className="flex items-center gap-2">
-                            <div className="size-6 shrink-0 overflow-hidden border border-line">
+                            <div className="size-6 shrink-0 overflow-hidden">
                               <HeroPortrait name={row.hero} hero={heroMap.get(row.hero)} />
                             </div>
                             <span className="font-semibold text-ink">{displayName(row.hero)}</span>
                             {row.flexLaneCount >= 2 && (
-                              <span className="border border-blue/40 bg-blue/10 px-1 py-0.5 font-mono text-[9px] font-bold text-blue">
+                              <span className="border border-transparent bg-blue/10 px-1 py-0.5 font-mono text-[9px] font-bold text-blue">
                                 FLEX {row.flexLaneCount}
                               </span>
                             )}
@@ -517,7 +517,7 @@ export function ScrimTeamResults({
                   <div
                     role="tablist"
                     aria-label={t("ผลงานเมื่อเจอฮีโร่ฝั่งตรงข้าม")}
-                    className="mb-3 grid grid-cols-2 gap-1.5 border border-line bg-bg p-1"
+                    className="mb-3 grid grid-cols-2 gap-1.5 bg-bg p-1"
                   >
                     <button
                       type="button"
@@ -526,7 +526,7 @@ export function ScrimTeamResults({
                       onClick={() => setEnemyTab("tough")}
                       className={`flex min-h-8 items-center justify-center gap-1.5 border px-2 font-display text-xs font-bold transition-colors ${
                         isToughTab
-                          ? "border-red/60 bg-red/15 text-red"
+                          ? "border-transparent bg-red/15 text-red"
                           : "border-transparent text-muted hover:text-ink"
                       }`}
                     >
@@ -542,7 +542,7 @@ export function ScrimTeamResults({
                       onClick={() => setEnemyTab("favorable")}
                       className={`flex min-h-8 items-center justify-center gap-1.5 border px-2 font-display text-xs font-bold transition-colors ${
                         !isToughTab
-                          ? "border-good/60 bg-good/15 text-good"
+                          ? "border-transparent bg-good/15 text-good"
                           : "border-transparent text-muted hover:text-ink"
                       }`}
                     >
@@ -562,10 +562,10 @@ export function ScrimTeamResults({
                         {(enemyExpanded ? activeEnemies : activeEnemies.slice(0, 8)).map((e) => (
                           <li
                             key={`${enemyTab}-${e.hero}`}
-                            className="flex flex-wrap items-center justify-between gap-2 border border-line bg-bg px-2.5 py-2 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-2 bg-bg px-2.5 py-2 text-xs"
                           >
                             <div className="flex min-w-0 items-center gap-2">
-                              <div className="size-6 shrink-0 overflow-hidden border border-line">
+                              <div className="size-6 shrink-0 overflow-hidden">
                                 <HeroPortrait name={e.hero} hero={heroMap.get(e.hero)} />
                               </div>
                               <span className="truncate font-semibold text-ink">{displayName(e.hero)}</span>
@@ -627,18 +627,18 @@ export function ScrimTeamResults({
                           <li
                             key={`ls-${m.lane}-${m.allyHero}-${m.enemyHero}`}
                             title={t("มั่นใจได้เปรียบ {0}%", m.probAdvantagePct.toFixed(0))}
-                            className="flex flex-wrap items-center justify-between gap-1.5 border border-line bg-bg px-2 py-1.5 text-[11px]"
+                            className="flex flex-wrap items-center justify-between gap-1.5 bg-bg px-2 py-1.5 text-[11px]"
                           >
                             <div className="flex min-w-0 items-center gap-1">
                               <span className="shrink-0 font-mono text-[10px] font-bold text-gold">
                                 {LANE_SHORT[m.lane]?.en ?? m.lane}
                               </span>
-                              <div className="size-4.5 shrink-0 overflow-hidden border border-line">
+                              <div className="size-4.5 shrink-0 overflow-hidden">
                                 <HeroPortrait name={m.allyHero} hero={heroMap.get(m.allyHero)} />
                               </div>
                               <span className="truncate font-semibold text-good">{displayName(m.allyHero)}</span>
                               <span className="shrink-0 text-[10px] text-dim">›</span>
-                              <div className="size-4.5 shrink-0 overflow-hidden border border-line">
+                              <div className="size-4.5 shrink-0 overflow-hidden">
                                 <HeroPortrait name={m.enemyHero} hero={heroMap.get(m.enemyHero)} />
                               </div>
                               <span className="truncate font-semibold text-ink">{displayName(m.enemyHero)}</span>
@@ -663,18 +663,18 @@ export function ScrimTeamResults({
                           <li
                             key={`lw-${m.lane}-${m.allyHero}-${m.enemyHero}`}
                             title={t("โอกาสเสียเปรียบจริง {0}%", (100 - m.probAdvantagePct).toFixed(0))}
-                            className="flex flex-wrap items-center justify-between gap-1.5 border border-line bg-bg px-2 py-1.5 text-[11px]"
+                            className="flex flex-wrap items-center justify-between gap-1.5 bg-bg px-2 py-1.5 text-[11px]"
                           >
                             <div className="flex min-w-0 items-center gap-1">
                               <span className="shrink-0 font-mono text-[10px] font-bold text-gold">
                                 {LANE_SHORT[m.lane]?.en ?? m.lane}
                               </span>
-                              <div className="size-4.5 shrink-0 overflow-hidden border border-line">
+                              <div className="size-4.5 shrink-0 overflow-hidden">
                                 <HeroPortrait name={m.allyHero} hero={heroMap.get(m.allyHero)} />
                               </div>
                               <span className="truncate font-semibold text-red">{displayName(m.allyHero)}</span>
                               <span className="shrink-0 text-[10px] text-dim">‹</span>
-                              <div className="size-4.5 shrink-0 overflow-hidden border border-line">
+                              <div className="size-4.5 shrink-0 overflow-hidden">
                                 <HeroPortrait name={m.enemyHero} hero={heroMap.get(m.enemyHero)} />
                               </div>
                               <span className="truncate font-semibold text-ink">{displayName(m.enemyHero)}</span>

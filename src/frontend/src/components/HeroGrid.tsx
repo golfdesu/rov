@@ -150,8 +150,8 @@ export const HeroGrid = memo(
   const chip = (active: boolean) =>
     `relative h-7 shrink-0 border px-2 font-display text-[10px] font-semibold tracking-wide transition-colors sm:h-7.5 sm:px-2.5 sm:text-[11px] ${
       active
-        ? "border-gold/50 bg-gold/10 text-gold"
-        : "border-line-strong text-muted hover:border-gold/50 hover:text-ink"
+        ? "border-transparent bg-gold/10 text-gold"
+        : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
     }`;
 
   return (
@@ -196,7 +196,7 @@ export const HeroGrid = memo(
                   : t("ค้นหาฮีโร่…")
               }
               aria-label={t("ค้นหาฮีโร่")}
-              className="h-8 w-full border border-line bg-bg pr-7 pl-8 text-xs text-ink placeholder:text-dim focus:border-gold/60 focus:outline-none sm:pr-12 sm:text-sm"
+              className="h-8 w-full border border-transparent bg-bg pr-7 pl-8 text-xs text-ink placeholder:text-dim focus:border-gold/60 focus:outline-none sm:pr-12 sm:text-sm"
             />
             {query ? (
               <button

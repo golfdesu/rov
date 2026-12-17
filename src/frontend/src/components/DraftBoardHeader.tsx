@@ -81,7 +81,7 @@ export function DraftBoardHeader({
         {/* Series name */}
         <div className="hidden min-w-0 flex-1 items-center gap-2 sm:flex">
           {globalBans.tournament && (
-            <span title={globalBans.tournament.name} className="max-w-40 truncate border border-gold/35 bg-gold/10 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
+            <span title={globalBans.tournament.name} className="max-w-40 truncate border border-transparent bg-gold/10 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
               {globalBans.tournament.name}
             </span>
           )}
@@ -112,7 +112,7 @@ export function DraftBoardHeader({
 
           {/* Direct 1-Tap Swap (or 2-Mode Menu when 10 picks complete), History & Record Result Actions */}
           <div className="flex shrink-0 items-center gap-1 min-[375px]:gap-1.5">
-            <div ref={swapMenuRef} className="relative">
+            <div ref={swapMenuRef} className="relative flex">
               <Button
                 size="toolbar"
                 variant={isSwapMenuOpen ? "secondary" : "ghost"}
@@ -190,7 +190,7 @@ export function DraftBoardHeader({
               <span className="hidden pr-0.5 sm:inline"><StableButtonLabel message="ประวัติ" /></span>
               <span
                 className={`min-w-[3ch] text-center font-mono text-[10px] font-bold leading-none tabular-nums sm:min-w-[calc(7ch+0.75rem+2px)] sm:border sm:px-1.5 sm:py-0.5 ${
-                  savedGameCount > 0 ? "text-ink sm:border-ink/40 sm:bg-bg" : "text-muted sm:border-line-strong sm:bg-bg"
+                  savedGameCount > 0 ? "text-ink sm:border-ink/40 sm:bg-bg" : "text-muted sm:border-transparent sm:bg-bg"
                 }`}
               >
                 {savedGameCount}

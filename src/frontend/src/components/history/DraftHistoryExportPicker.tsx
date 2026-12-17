@@ -85,7 +85,7 @@ export function DraftHistoryExportPicker({
                     return next;
                   });
                 }}
-                className="min-h-8 border border-gold/60 bg-gold/10 px-2.5 font-display text-xs font-bold text-gold transition-colors hover:bg-gold hover:text-bg"
+                className="min-h-8 border border-transparent bg-gold/10 px-2.5 font-display text-xs font-bold text-gold transition-colors hover:bg-gold/25"
               >
                 <StableButtonLabel
                   message={allVisibleSelected ? "ล้างการเลือก" : "เลือกทั้งหมด"}
@@ -130,7 +130,7 @@ export function DraftHistoryExportPicker({
                       className={`flex min-h-10 cursor-pointer items-center justify-between gap-2 border px-3 py-2 text-xs transition-colors ${
                         checked
                           ? "border-gold bg-gold/10 text-ink"
-                          : "border-line bg-bg/60 text-muted hover:border-line-strong hover:text-ink"
+                          : "border-line bg-bg/60 text-muted hover:bg-line-strong hover:text-ink"
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
@@ -159,7 +159,7 @@ export function DraftHistoryExportPicker({
               <button
                 type="button"
                 onClick={() => closePicker()}
-                className="min-h-8 border border-line-strong bg-panel px-3 font-display text-xs font-semibold text-muted hover:text-ink"
+                className="min-h-8 border border-transparent bg-line px-3 font-display text-xs font-semibold text-muted hover:text-ink"
               >
                 <StableButtonLabel message="ยกเลิก" />
               </button>

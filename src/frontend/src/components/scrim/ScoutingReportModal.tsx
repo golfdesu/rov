@@ -139,7 +139,7 @@ export function ScoutingReportModal({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex min-h-8 items-center gap-1.5 border border-gold/50 bg-gold/10 px-3 font-display text-xs font-bold text-gold hover:bg-gold hover:text-bg"
+              className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-gold/10 px-3 font-display text-xs font-bold text-gold hover:bg-gold/20"
             >
               {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
               <span>{t(copied ? "คัดลอกแล้ว" : "คัดลอกข้อความสรุป")}</span>
@@ -148,7 +148,7 @@ export function ScoutingReportModal({
               type="button"
               disabled={printing}
               onClick={() => void handlePrintPdf()}
-              className="inline-flex min-h-8 items-center gap-1.5 border border-line-strong bg-bg px-3 font-display text-xs font-bold text-ink hover:border-gold/60 hover:text-gold disabled:opacity-60"
+              className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-panel-2 px-3 font-display text-xs font-bold text-ink hover:bg-panel-2 hover:text-gold disabled:opacity-60"
             >
               <Printer className="size-3.5" />
               <span>{t(printing ? "กำลังเตรียม PDF…" : "พิมพ์ / บันทึก PDF")}</span>
@@ -157,7 +157,7 @@ export function ScoutingReportModal({
               type="button"
               onClick={onClose}
               aria-label={t("ปิดหน้าต่าง")}
-              className="grid size-8 place-items-center border border-line bg-bg text-muted hover:text-ink"
+              className="grid size-8 place-items-center bg-bg text-muted hover:text-ink"
             >
               <X className="size-4" />
             </button>
@@ -167,7 +167,7 @@ export function ScoutingReportModal({
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 text-xs">
           {/* Executive KPIs Strip */}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <div className="border border-line bg-bg p-2.5">
+            <div className="bg-bg p-2.5">
               <p className="font-mono text-[10px] text-dim">{t("ขอบเขตข้อมูล")}</p>
               <p className="mt-0.5 font-mono text-base font-extrabold text-ink">
                 {isAll && allStats
@@ -175,7 +175,7 @@ export function ScoutingReportModal({
                   : `${stats.total}g (${formatMatchCount(t, stats.seriesCount)})`}
               </p>
             </div>
-            <div className="border border-line bg-bg p-2.5">
+            <div className="bg-bg p-2.5">
               <p className="font-mono text-[10px] text-dim">{isAll ? "Blue vs Red" : t("Win Rate รวม")}</p>
               <p className="mt-0.5 font-mono text-base font-extrabold text-gold">
                 {isAll && allStats
@@ -183,7 +183,7 @@ export function ScoutingReportModal({
                   : `${wrPct(stats.wins, stats.decided)} (${stats.wins}-${stats.losses})`}
               </p>
             </div>
-            <div className="border border-line bg-bg p-2.5">
+            <div className="bg-bg p-2.5">
               <p className="font-mono text-[10px] text-dim">{t("แยกฝั่ง Blue / Red")}</p>
               <p className="mt-0.5 font-mono text-sm font-bold text-ink">
                 <span className="text-blue">B {isAll && allStats ? wrPct(allStats.blueWins, allStats.decided) : wrPct(stats.blueWins, stats.blueDecided)}</span>
@@ -191,7 +191,7 @@ export function ScoutingReportModal({
                 <span className="text-red">R {isAll && allStats ? wrPct(allStats.redWins, allStats.decided) : wrPct(stats.redWins, stats.redDecided)}</span>
               </p>
             </div>
-            <div className="border border-line bg-bg p-2.5">
+            <div className="bg-bg p-2.5">
               <p className="font-mono text-[10px] text-dim">
                 {isAll ? t("คลังฮีโร่รวม") : t("โอกาสปิดแมตช์:")}
               </p>
@@ -206,14 +206,14 @@ export function ScoutingReportModal({
           </div>
 
           {/* 5-Lane Positional Pool Snapshot */}
-          <section className="border border-line bg-bg p-3">
+          <section className="bg-bg p-3">
             <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-gold">
               <Layers className="size-3.5" />
               <span>{t("คลังฮีโร่ 5 เลน & จุดเสี่ยงโดนบีบแบน")}</span>
             </h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
               {advanced.positionalPools.map((pool) => (
-                <div key={pool.lane} className="border border-line/70 bg-panel p-2">
+                <div key={pool.lane} className="bg-panel p-2">
                   <div className="flex items-center justify-between gap-1 font-mono text-[11px]">
                     <span className="inline-flex items-center gap-1 font-bold text-ink">
                       <LaneIcon lane={pool.lane} className="size-3.5 text-gold" />
@@ -233,7 +233,7 @@ export function ScoutingReportModal({
 
           {/* 2-col Scouting Details */}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <section className="border border-line bg-bg p-3">
+            <section className="bg-bg p-3">
               <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-red">
                 <ShieldAlert className="size-3.5" />
                 <span>{t("จุดเสี่ยงโดนบีบแบน (เลนคลังตื้น)")}</span>
@@ -243,7 +243,7 @@ export function ScoutingReportModal({
               ) : (
                 <ul className="space-y-1.5">
                   {highRiskLanes.map((p) => (
-                    <li key={p.lane} className="flex items-center justify-between gap-2 border border-line/70 bg-panel px-2 py-1.5">
+                    <li key={p.lane} className="flex items-center justify-between gap-2 bg-panel px-2 py-1.5">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
                         <LaneIcon lane={p.lane} className="size-3.5 text-gold" />
                         <span>{LANE_SHORT[p.lane]?.en ?? p.lane}</span>
@@ -260,14 +260,14 @@ export function ScoutingReportModal({
               )}
             </section>
 
-            <section className="border border-line bg-bg p-3">
+            <section className="bg-bg p-3">
               <h3 className="mb-2 font-display text-xs font-bold text-gold">
                 {t("ตัวโดนแบนบ่อย & คู่เปิด Phase 1")}
               </h3>
               {topBans.length > 0 && (
                 <div className="mb-2 flex flex-wrap gap-1.5">
                   {topBans.map((b) => (
-                    <span key={b.hero} className="inline-flex items-center gap-1 border border-red/35 bg-red/10 px-1.5 py-0.5 font-mono text-[11px] text-ink">
+                    <span key={b.hero} className="inline-flex items-center gap-1 border border-transparent bg-red/10 px-1.5 py-0.5 font-mono text-[11px] text-ink">
                       <div className="size-4 shrink-0 overflow-hidden">
                         <HeroPortrait name={b.hero} hero={heroMap.get(b.hero)} />
                       </div>
@@ -293,7 +293,7 @@ export function ScoutingReportModal({
               )}
             </section>
 
-            <section className="border border-line bg-bg p-3">
+            <section className="bg-bg p-3">
               <h3 className="mb-2 font-display text-xs font-bold text-blue">
                 {t("เปิดก่อนคุ้ม / ตัวแก้ทาง / ตัว Flex")}
               </h3>
@@ -328,7 +328,7 @@ export function ScoutingReportModal({
               )}
             </section>
 
-            <section className="border border-line bg-bg p-3">
+            <section className="bg-bg p-3">
               <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-good">
                 <Swords className="size-3.5" />
                 <span>{t(isAll ? "สามประสาน & ตัวนิยมสูงสุด" : "ฮีโร่ที่ชนะทางทีมนี้ & สามประสาน")}</span>
@@ -367,16 +367,16 @@ export function ScoutingReportModal({
 
           {/* Top Priority Heroes Strip */}
           {topHeroPicks.length > 0 && (
-            <section className="border border-line bg-bg p-3">
+            <section className="bg-bg p-3">
               <h3 className="mb-2 flex items-center gap-1.5 font-display text-xs font-bold text-ink">
                 <Flame className="size-3.5 text-gold" />
                 <span>{t("ฮีโร่หลักที่ใช้บ่อย (Top {0})", topHeroPicks.length)}</span>
               </h3>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 {topHeroPicks.map((h) => (
-                  <div key={h.hero} className="flex items-center justify-between gap-1.5 border border-line/70 bg-panel px-2 py-1 text-[11px]">
+                  <div key={h.hero} className="flex items-center justify-between gap-1.5 bg-panel px-2 py-1 text-[11px]">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <div className="size-5 shrink-0 overflow-hidden border border-line">
+                      <div className="size-5 shrink-0 overflow-hidden">
                         <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
                       </div>
                       <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>

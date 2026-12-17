@@ -125,7 +125,7 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
             {t("เกมที่ลบจะอยู่ที่นี่ 30 วัน แล้วถูกลบถาวร")}
           </p>
           {games?.some((game) => game.status === "pass_required") && (
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-gold/30 bg-gold/10 px-4 py-2">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-transparent bg-gold/10 px-4 py-2">
               <p className="min-w-0 flex-1 basis-48 text-xs text-ink">{t("กู้คืนเกมที่ลบได้เมื่อมีแพ็ก Pro, Duo หรือ Business")}</p>
               <a
                 href="/plans"
@@ -182,7 +182,7 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
                         disabled={busy}
                         onClick={() => void restore([game.id])}
                         aria-label={t("กู้คืน {0}", label)}
-                        className="min-h-8 shrink-0 border border-gold/60 bg-gold/10 px-2.5 font-display text-xs font-bold text-gold enabled:hover:bg-gold enabled:hover:text-bg disabled:opacity-50"
+                        className="min-h-8 shrink-0 border border-transparent bg-gold/10 px-2.5 font-display text-xs font-bold text-gold enabled:hover:bg-gold/25 disabled:opacity-50"
                       >
                         <StableButtonLabel message="กู้คืน" />
                       </button>
@@ -214,7 +214,7 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
                 type="button"
                 disabled={busy}
                 onClick={() => setSelected(new Set(allChosen ? [] : ready.map((game) => game.id)))}
-                className="min-h-8 border border-line-strong bg-panel px-3 font-display text-xs font-semibold text-muted hover:text-ink"
+                className="min-h-8 border border-transparent bg-line px-3 font-display text-xs font-semibold text-muted hover:text-ink"
               >
                 <StableButtonLabel message={allChosen ? "ล้างการเลือก" : "เลือกทั้งหมด"} alternatives={["ล้างการเลือก", "เลือกทั้งหมด"]} />
               </button>

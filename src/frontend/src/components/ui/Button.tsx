@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "md" | "sm" | "toolbar";
@@ -11,12 +11,12 @@ const VARIANTS: Record<ButtonVariant, string> = {
   // The one action a screen wants most: solid gold, dark text. Use at most one per screen.
   // Every variant keeps a 1px border so switching variants never changes the button size.
   primary: "border border-transparent bg-gold text-bg hover:brightness-110",
-  // A second, still important action next to a primary one.
-  secondary: "border border-gold/50 text-gold hover:bg-gold/10",
-  // Everyday actions: quiet frame, gold on hover.
-  ghost: "border border-line-strong text-ink hover:border-gold/50 hover:text-gold",
+  // A second, still important action next to a primary one: gold text on a gold tint, no frame.
+  secondary: "border border-transparent bg-gold/15 text-gold hover:bg-gold/25",
+  // Everyday actions: a quiet fill, no frame; gold text on hover.
+  ghost: "border border-transparent bg-line text-ink hover:bg-line-strong",
   // Destructive or leaving actions: red text, no fill.
-  danger: "border border-transparent text-red hover:brightness-125",
+  danger: "border border-transparent bg-red/10 text-red hover:bg-red/20",
 };
 
 const SIZES: Record<ButtonSize, { button: string; icon: string }> = {
@@ -37,6 +37,19 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** Shared button. Pass the label as children, usually a `StableButtonLabel`. See DESIGN.md "Actions and Menus". */
+interface ButtonStyle {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  fullWidth?: boolean;
+  bold?: boolean;
+}
+
+/** The class list of a shared button, for elements that must stay links (`<a href>`). Prefer `Button` or `ButtonLink`. */
+export function buttonClassName({ variant = "ghost", size = "md", fullWidth = false, bold = false }: ButtonStyle = {}): string {
+  const weight = bold || variant === "primary" ? "font-bold" : "font-semibold";
+  return `${BASE} ${SIZES[size].button} ${weight} ${VARIANTS[variant]} ${fullWidth ? "w-full" : ""}`;
+}
+
 export function Button({
   variant = "ghost",
   size = "md",
@@ -48,16 +61,39 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
-  const sizing = SIZES[size];
-  const weight = bold || variant === "primary" ? "font-bold" : "font-semibold";
   return (
     <button
       type={type === "submit" ? "submit" : type === "reset" ? "reset" : "button"}
-      className={`${BASE} ${sizing.button} ${weight} ${VARIANTS[variant]} ${fullWidth ? "w-full" : ""} ${className}`}
+      className={`${buttonClassName({ variant, size, fullWidth, bold })} ${className}`}
       {...rest}
     >
-      {Icon && <Icon className={`${sizing.icon} shrink-0`} aria-hidden="true" />}
+      {Icon && <Icon className={`${SIZES[size].icon} shrink-0`} aria-hidden="true" />}
       {children}
     </button>
+  );
+}
+
+interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement>, ButtonStyle {
+  href: string;
+  icon?: LucideIcon;
+  children: ReactNode;
+}
+
+/** A link that looks like a shared button: for navigation, such as "See plans". */
+export function ButtonLink({
+  variant = "ghost",
+  size = "md",
+  icon: Icon,
+  fullWidth = false,
+  bold = false,
+  className = "",
+  children,
+  ...rest
+}: ButtonLinkProps) {
+  return (
+    <a className={`${buttonClassName({ variant, size, fullWidth, bold })} ${className}`} {...rest}>
+      {Icon && <Icon className={`${SIZES[size].icon} shrink-0`} aria-hidden="true" />}
+      {children}
+    </a>
   );
 }

@@ -90,7 +90,7 @@ export function PeriodDiffCard({
             type="button"
             aria-pressed={activeMode === "split_half"}
             onClick={() => setSelectedMode("split_half")}
-            className="min-h-8 border border-line bg-bg px-2.5 font-display text-xs font-semibold text-muted aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:text-gold"
+            className="min-h-8 border border-transparent bg-bg px-2.5 font-display text-xs font-semibold text-muted aria-pressed:bg-gold/15 aria-pressed:text-gold"
           >
             {t("ครึ่งแรก vs ครึ่งหลัง")}
           </button>
@@ -98,7 +98,7 @@ export function PeriodDiffCard({
             type="button"
             aria-pressed={activeMode === "last7_vs_prev"}
             onClick={() => setSelectedMode("last7_vs_prev")}
-            className="min-h-8 border border-line bg-bg px-2.5 font-display text-xs font-semibold text-muted aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:text-gold"
+            className="min-h-8 border border-transparent bg-bg px-2.5 font-display text-xs font-semibold text-muted aria-pressed:bg-gold/15 aria-pressed:text-gold"
           >
             {t("7 วันล่าสุด vs ก่อนหน้า")}
           </button>
@@ -107,7 +107,7 @@ export function PeriodDiffCard({
               type="button"
               aria-pressed={activeMode === "tournaments"}
               onClick={() => setMode("tournaments")}
-              className="min-h-8 border border-line bg-bg px-2.5 font-display text-xs font-semibold text-muted aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:text-gold"
+              className="min-h-8 border border-transparent bg-bg px-2.5 font-display text-xs font-semibold text-muted aria-pressed:bg-gold/15 aria-pressed:text-gold"
             >
               {t("เทียบ 2 ทัวร์นาเมนต์")}
             </button>
@@ -120,7 +120,7 @@ export function PeriodDiffCard({
               aria-label={t("ช่วง A")}
               value={resolvedTournA}
               onChange={(e) => setTournA(e.target.value)}
-              className="min-h-8 border border-line-strong bg-bg px-2 text-ink"
+              className="min-h-8 border border-transparent bg-panel-2 px-2 text-ink"
             >
               {tournaments.map((tr) => (
                 <option key={`ta-${tr.id}`} value={tr.id}>
@@ -133,7 +133,7 @@ export function PeriodDiffCard({
               aria-label={t("ช่วง B")}
               value={resolvedTournB}
               onChange={(e) => setTournB(e.target.value)}
-              className="min-h-8 border border-line-strong bg-bg px-2 text-ink"
+              className="min-h-8 border border-transparent bg-panel-2 px-2 text-ink"
             >
               {tournaments.map((tr) => (
                 <option key={`tb-${tr.id}`} value={tr.id}>
@@ -150,7 +150,7 @@ export function PeriodDiffCard({
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <div className="border border-line bg-bg p-3">
+            <div className="bg-bg p-3">
               <p className="font-mono text-[11px] text-dim">A · {t(diff.periodA.label)}</p>
               <p className="mt-1 font-mono text-lg font-extrabold tabular-nums text-ink">
                 {diff.periodA.wrPct !== null ? `${diff.periodA.wrPct.toFixed(1)}%` : "—"}{" "}
@@ -162,7 +162,7 @@ export function PeriodDiffCard({
               </p>
             </div>
 
-            <div className="border border-line bg-bg p-3">
+            <div className="bg-bg p-3">
               <p className="font-mono text-[11px] text-gold">B · {t(diff.periodB.label)}</p>
               <p className="mt-1 font-mono text-lg font-extrabold tabular-nums text-ink">
                 {diff.periodB.wrPct !== null ? `${diff.periodB.wrPct.toFixed(1)}%` : "—"}{" "}
@@ -174,7 +174,7 @@ export function PeriodDiffCard({
               </p>
             </div>
 
-            <div className="flex flex-col justify-center border border-line bg-bg p-3">
+            <div className="flex flex-col justify-center bg-bg p-3">
               <p className="font-mono text-[11px] text-muted">
                 {focusTeam.trim() ? t("การเปลี่ยนแปลง Win Rate (B - A)") : t("การเปลี่ยนแปลง Blue WR (B - A)")}
               </p>
@@ -208,9 +208,9 @@ export function PeriodDiffCard({
                 <>
                   <ul className={`space-y-1.5 ${risingExpanded ? "max-h-96 overflow-y-auto pr-1" : ""}`}>
                     {(risingExpanded ? diff.risingHeroes : diff.risingHeroes.slice(0, 6)).map((h) => (
-                      <li key={`up-${h.hero}`} className="flex items-center justify-between gap-2 border border-line bg-bg px-2.5 py-1.5 text-xs">
+                      <li key={`up-${h.hero}`} className="flex items-center justify-between gap-2 bg-bg px-2.5 py-1.5 text-xs">
                         <div className="flex min-w-0 items-center gap-2">
-                          <div className="size-6 shrink-0 overflow-hidden border border-line">
+                          <div className="size-6 shrink-0 overflow-hidden">
                             <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
                           </div>
                           <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
@@ -245,9 +245,9 @@ export function PeriodDiffCard({
                 <>
                   <ul className={`space-y-1.5 ${fallingExpanded ? "max-h-96 overflow-y-auto pr-1" : ""}`}>
                     {(fallingExpanded ? diff.fallingHeroes : diff.fallingHeroes.slice(0, 6)).map((h) => (
-                      <li key={`dn-${h.hero}`} className="flex items-center justify-between gap-2 border border-line bg-bg px-2.5 py-1.5 text-xs">
+                      <li key={`dn-${h.hero}`} className="flex items-center justify-between gap-2 bg-bg px-2.5 py-1.5 text-xs">
                         <div className="flex min-w-0 items-center gap-2">
-                          <div className="size-6 shrink-0 overflow-hidden border border-line">
+                          <div className="size-6 shrink-0 overflow-hidden">
                             <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
                           </div>
                           <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>

@@ -157,7 +157,7 @@ export const AiPanel = memo(function AiPanel({
     const blueWins = blueWinRate >= 50;
     if (variant === "ribbon") {
       return (
-        <section className="flex shrink-0 items-center justify-between gap-2 border border-line bg-panel px-3 py-1.5">
+        <section className="flex shrink-0 items-center justify-between gap-2 bg-panel px-3 py-1.5">
           <div className="flex items-center gap-2">
             <Trophy className={`h-4 w-4 ${blueWins ? "text-blue" : "text-red"}`} />
             <span className="font-display text-xs font-bold tracking-wider text-gold">DRAFT COMPLETE</span>
@@ -169,7 +169,7 @@ export const AiPanel = memo(function AiPanel({
       );
     }
     return (
-      <section className="flex shrink-0 flex-col items-center justify-center gap-2 border border-line bg-panel p-4 text-center clip-chamfer sm:flex-row sm:justify-between sm:px-6 sm:py-3">
+      <section className="flex shrink-0 flex-col items-center justify-center gap-2 bg-panel p-4 text-center clip-chamfer sm:flex-row sm:justify-between sm:px-6 sm:py-3">
         <div className="flex items-center gap-3">
           <Trophy className={`h-7 w-7 shrink-0 ${blueWins ? "text-blue" : "text-red"}`} />
           <div className="text-left">
@@ -189,7 +189,7 @@ export const AiPanel = memo(function AiPanel({
 
   if (variant === "ribbon") {
     return (
-      <section className="flex shrink-0 items-center gap-1.5 border border-line bg-panel px-2 py-1">
+      <section className="flex shrink-0 items-center gap-1.5 bg-panel px-2 py-1">
         <div className="flex shrink-0 items-center gap-1 pr-1 border-r border-line">
           <Sparkles className="h-3 w-3 text-gold" />
           <span className="font-display text-[10.5px] font-bold tracking-wider">
@@ -227,8 +227,8 @@ export const AiPanel = memo(function AiPanel({
                     aria-description={laneHint}
                     className={`flex h-7 shrink-0 items-center gap-1 border px-1.5 transition-colors disabled:cursor-not-allowed ${
                       idx === 0
-                        ? "border-gold/70 bg-gold/10 enabled:hover:bg-gold/20"
-                        : "border-line bg-bg enabled:hover:border-line-strong enabled:hover:bg-panel-2"
+                        ? "border-transparent bg-gold/10 enabled:hover:bg-gold/20"
+                        : "border-transparent bg-bg enabled:hover:bg-panel-2"
                     }`}
                   >
                     <span
@@ -247,14 +247,14 @@ export const AiPanel = memo(function AiPanel({
                       {displayName(rec.hero_name)}
                     </span>
                     {!isBan && allyPoolHeroes?.has(rec.hero_name) && (
-                      <span className="border border-gold/60 bg-gold/15 px-1 font-mono text-[8px] font-bold text-gold">
+                      <span className="border border-transparent bg-gold/15 px-1 font-mono text-[8px] font-bold text-gold">
                         POOL
                       </span>
                     )}
                     {isBan && enemyPoolHeroes?.has(rec.hero_name) && (
                       <span
                         title={enemyPoolName ? `${enemyPoolName}` : undefined}
-                        className="max-w-[72px] truncate border border-red/60 bg-red/15 px-1 font-mono text-[8px] font-bold text-red"
+                        className="max-w-[72px] truncate border border-transparent bg-red/15 px-1 font-mono text-[8px] font-bold text-red"
                       >
                         {enemyPoolName ? enemyPoolName : "TARGET"}
                       </span>
@@ -282,7 +282,7 @@ export const AiPanel = memo(function AiPanel({
                   key={`unlock-${u.hero_name}`}
                   disabled={!allowLock}
                   onClick={() => onLockHero(u.hero_name)}
-                  className="flex h-7 shrink-0 items-center gap-1 border border-line-strong px-1.5 font-display text-[10px] font-semibold text-ink transition-colors enabled:hover:border-gold/50 enabled:hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed"
+                  className="flex h-7 shrink-0 items-center gap-1 border border-transparent bg-line px-1.5 font-display text-[10px] font-semibold text-ink transition-colors enabled:hover:bg-line-strong enabled:hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed"
                 >
                   <Flame className="h-3 w-3 shrink-0" />
                   <span className="max-w-[96px] truncate">{displayName(u.hero_name)}</span>
@@ -296,7 +296,7 @@ export const AiPanel = memo(function AiPanel({
   }
 
   return (
-    <section className="flex min-h-0 flex-col overflow-hidden border border-line bg-panel clip-chamfer">
+    <section className="flex min-h-0 flex-col overflow-hidden bg-panel clip-chamfer">
       {/* Compact Header with Inline Lane Filter Tabs, Missing Lanes & Unlocked Heroes */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1 xl:px-3.5 xl:py-1.5">
         <div className="flex min-w-0 items-center gap-2">
@@ -328,8 +328,8 @@ export const AiPanel = memo(function AiPanel({
                   }
                   className={`border h-8 sm:h-7 px-2.5 sm:px-1.5 font-mono text-xs sm:text-[10px] font-bold transition-colors touch-manipulation inline-flex min-w-6 items-center justify-center gap-1 shrink-0 focus-visible:outline-2 focus-visible:outline-gold ${
                     active
-                      ? "border-gold/50 bg-gold/10 text-gold"
-                      : "border-line-strong text-muted hover:border-gold/50 hover:text-ink"
+                      ? "border-transparent bg-gold/10 text-gold"
+                      : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
                   }`}
                 >
                   {tab.key !== "ALL" && <LaneIcon lane={tab.key} className="h-3.5 w-3.5 sm:h-3 sm:w-3" />}
@@ -362,7 +362,7 @@ export const AiPanel = memo(function AiPanel({
                 disabled={!allowLock}
                 onClick={() => onLockHero(u.hero_name)}
                 title={triggers ? t("เก่งขึ้นเพราะแบน {0}", triggers) : undefined}
-                className="flex min-h-7 shrink-0 items-center gap-1.5 border border-line-strong px-2 py-1 text-left transition-colors enabled:hover:border-gold/50 enabled:hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed"
+                className="flex min-h-7 shrink-0 items-center gap-1.5 border border-transparent bg-line px-2 py-1 text-left transition-colors enabled:hover:bg-line-strong focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed"
               >
                 <div className="h-4.5 w-4.5 shrink-0 overflow-hidden">
                   <HeroPortrait name={u.hero_name} hero={heroMap.get(u.hero_name)} />
@@ -427,10 +427,10 @@ export const AiPanel = memo(function AiPanel({
 
           const triggerBadgeClass =
             rec.trigger_reason === "counter"
-              ? "border-red/50 bg-red/10 text-red"
+              ? "border-transparent bg-red/10 text-red"
               : rec.trigger_reason === "combo"
-                ? "border-blue/50 bg-blue/10 text-blue"
-                : "border-gold/40 bg-gold/10 text-gold";
+                ? "border-transparent bg-blue/10 text-blue"
+                : "border-transparent bg-gold/10 text-gold";
 
           return (
             <li key={rec.hero_name} className="relative min-w-0 overflow-hidden">
@@ -476,12 +476,12 @@ export const AiPanel = memo(function AiPanel({
 
                   {/* Full-width Trigger Badge */}
                   {!isBan && allyPoolHeroes?.has(rec.hero_name) && (
-                    <span className="w-full truncate border border-gold/60 bg-gold/10 px-1 py-0.2 text-center font-mono text-[8.5px] font-bold text-gold">
+                    <span className="w-full truncate border border-transparent bg-gold/10 px-1 py-0.2 text-center font-mono text-[8.5px] font-bold text-gold">
                       POOL{allyPoolName ? ` · ${allyPoolName}` : ""}
                     </span>
                   )}
                   {isBan && enemyPoolHeroes?.has(rec.hero_name) && (
-                    <span className="w-full truncate border border-red/60 bg-red/10 px-1 py-0.2 text-center font-mono text-[8.5px] font-bold text-red">
+                    <span className="w-full truncate border border-transparent bg-red/10 px-1 py-0.2 text-center font-mono text-[8.5px] font-bold text-red">
                       ENEMY POOL{enemyPoolName ? ` · ${enemyPoolName}` : ""}
                     </span>
                   )}
@@ -534,14 +534,14 @@ export const AiPanel = memo(function AiPanel({
                           {displayName(rec.hero_name)}
                         </span>
                         {!isBan && allyPoolHeroes?.has(rec.hero_name) && (
-                          <span className="shrink-0 border border-gold/60 bg-gold/10 px-1 font-mono text-[8.5px] font-bold text-gold">
+                          <span className="shrink-0 border border-transparent bg-gold/10 px-1 font-mono text-[8.5px] font-bold text-gold">
                             POOL
                           </span>
                         )}
                         {isBan && enemyPoolHeroes?.has(rec.hero_name) && (
                           <span
                             title={enemyPoolName ? `${enemyPoolName}` : undefined}
-                            className="max-w-[72px] shrink-0 truncate border border-red/60 bg-red/10 px-1 font-mono text-[8.5px] font-bold text-red"
+                            className="max-w-[72px] shrink-0 truncate border border-transparent bg-red/10 px-1 font-mono text-[8.5px] font-bold text-red"
                           >
                             {enemyPoolName ? enemyPoolName : "TARGET"}
                           </span>

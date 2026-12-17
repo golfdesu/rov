@@ -9,6 +9,7 @@ import { ScrimDashboardResults } from "./scrim/ScrimDashboardResults";
 import { FILTER_CONTROL_CLASS, type DatePreset } from "./scrim/scrimFilters";
 import { SeriesPicker } from "./scrim/ScrimSeriesPicker";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button, ButtonLink } from "./ui/Button";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { trackTelemetryEvent } from "../utils/telemetry";
 import { useScrimDashboard, type ScrimDashboardViewProps, ALL_TOURNAMENTS, resolveSampleDatasetId } from "./scrim/useScrimDashboard";
@@ -135,22 +136,16 @@ export function ScrimDashboardView({
         {/* Top Header */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
           <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={onBack}
-              aria-label={t("กลับหน้ากระดานดราฟต์")}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 border border-line-strong bg-panel px-2 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold sm:px-3"
-            >
-              <ArrowLeft className="size-4" />
+            <Button size="sm" icon={ArrowLeft} onClick={onBack} aria-label={t("กลับหน้ากระดานดราฟต์")} className="shrink-0">
               <span className="hidden sm:inline"><StableButtonLabel message="กลับหน้ากระดานดราฟต์" /></span>
-            </button>
+            </Button>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <BarChart3 className="size-5 shrink-0 text-gold" />
+                <BarChart3 className="size-5 shrink-0 text-muted" aria-hidden="true" />
                 <h1 className="font-display text-base font-extrabold tracking-wider text-ink sm:text-xl">
                   {t("วิเคราะห์ซ้อมทีม")}
                 </h1>
-                <span className="border border-gold/45 bg-gold/10 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-gold uppercase">
+                <span className="border border-transparent bg-line px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-muted uppercase">
                   Beta
                 </span>
               </div>
@@ -163,28 +158,23 @@ export function ScrimDashboardView({
           {displayScopedCount > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               {!__DRAFT_ONLY__ && (
-                <button
-                  type="button"
-                  onClick={() => setShareOpen(true)}
-                  title={t("แชร์รูปสถิติ")}
-                  disabled={!canShareCard}
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 border border-line-strong bg-panel px-3 font-display text-xs font-bold text-ink transition-colors enabled:hover:border-gold/60 enabled:hover:text-gold disabled:opacity-50"
-                >
-                  <Share2 className="size-3.5 shrink-0" aria-hidden="true" />
+                <Button size="sm" icon={Share2} onClick={() => setShareOpen(true)} title={t("แชร์รูปสถิติ")} disabled={!canShareCard}>
                   <StableButtonLabel message="แชร์รูป" />
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
+              {/* The page's one gold action is the scouting report, unless the sample banner below offers the upgrade. */}
+              <Button
+                size="sm"
+                variant={demoMode ? "secondary" : "primary"}
+                icon={FileText}
+                bold
                 onClick={() => {
                   trackTelemetryEvent("feat_scouting_pdf");
                   setReportOpen(true);
                 }}
-                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 border border-gold/50 bg-gold/10 px-3 font-display text-xs font-bold text-gold hover:bg-gold hover:text-bg"
               >
-                <FileText className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{t("รายงานสเกาต์")}</span>
-              </button>
+                <StableButtonLabel message="รายงานสเกาต์" />
+              </Button>
             </div>
           )}
         </header>
@@ -192,14 +182,14 @@ export function ScrimDashboardView({
         {demoMode ? (
           <section
             aria-label={t("โหมดตัวอย่าง · ดูอย่างเดียว · {0} เกม", sampleTotalCount)}
-            className="flex flex-wrap items-center justify-between gap-3 border border-gold/45 bg-gold/10 px-4 py-3"
+            className="flex flex-wrap items-center justify-between gap-3 border-l-[3px] border-l-gold bg-panel px-4 py-3"
           >
             <div className="min-w-0 space-y-0.5">
               <p className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wide text-gold sm:text-sm">
                 <Trophy className="size-4 shrink-0" aria-hidden="true" />
                 <span>{t("โหมดตัวอย่าง · ดูอย่างเดียว · {0} เกม", sampleTotalCount)}</span>
               </p>
-              <p className="text-xs text-ink/90">
+              <p className="text-xs text-muted">
                 {personalGames.length > 0
                   ? t("คุณมีประวัติบันทึกไว้แล้ว {0} เกม — อัปเกรดเป็น Pro, Duo หรือ Business เพื่อวิเคราะห์ข้อมูลจริงของคุณทันที", personalGames.length)
                   : t("ลองกดกรองทีม คู่แข่ง เลน และช่วงวันที่ได้เต็มที่ · อัปเกรดเพื่อวิเคราะห์ข้อมูลดราฟต์ของคุณเองสูงสุด 500 เกม")}
@@ -208,55 +198,49 @@ export function ScrimDashboardView({
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               {demoPromoActive &&
                 (!isAuthenticated && onOpenAuthModal ? (
-                  <button
-                    type="button"
-                    onClick={onOpenAuthModal}
-                    className="inline-flex min-h-9 w-full shrink-0 items-center justify-center gap-1.5 border border-gold bg-gold px-4 text-center font-display text-xs font-bold text-bg hover:bg-gold/90 sm:w-auto"
-                  >
-                    <Gift className="size-3.5 shrink-0" aria-hidden="true" />
+                  <Button size="sm" variant="primary" icon={Gift} onClick={onOpenAuthModal} className="w-full px-4 sm:w-auto">
                     <span>{t("รับ Pro ฟรีถึง {0}", demoPromoShortDate)}</span>
-                  </button>
+                  </Button>
                 ) : (
-                  <a
+                  <ButtonLink
                     href="/plans"
                     onClick={(e) => handleSpaLinkClick(e, "/plans")}
-                    className="inline-flex min-h-9 w-full shrink-0 items-center justify-center gap-1.5 border border-gold bg-gold px-4 text-center font-display text-xs font-bold text-bg hover:bg-gold/90 sm:w-auto"
+                    size="sm"
+                    variant="primary"
+                    icon={Gift}
+                    className="w-full px-4 sm:w-auto"
                   >
-                    <Gift className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>{t("รับ Pro ฟรีถึง {0}", demoPromoShortDate)}</span>
-                  </a>
+                  </ButtonLink>
                 ))}
               {!isAuthenticated && onOpenAuthModal ? (
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant={demoPromoActive ? "ghost" : "primary"}
+                  bold
                   onClick={onOpenAuthModal}
-                  className={`inline-flex min-h-9 w-full shrink-0 items-center justify-center border px-4 text-center font-display text-xs font-bold sm:w-auto ${
-                    demoPromoActive
-                      ? "border-gold/60 bg-panel text-gold hover:bg-gold/10"
-                      : "border-gold bg-gold text-bg hover:bg-gold/90"
-                  }`}
+                  className="w-full px-4 sm:w-auto"
                 >
                   <StableButtonLabel message="เข้าสู่ระบบ" className="inline-grid text-center" />
-                </button>
+                </Button>
               ) : (
-                <a
+                <ButtonLink
                   href="/plans"
                   onClick={(e) => handleSpaLinkClick(e, "/plans")}
-                  className={`inline-flex min-h-9 w-full shrink-0 items-center justify-center border px-4 text-center font-display text-xs font-bold sm:w-auto ${
-                    demoPromoActive
-                      ? "border-gold/60 bg-panel text-gold hover:bg-gold/10"
-                      : "border-gold bg-gold text-bg hover:bg-gold/90"
-                  }`}
+                  size="sm"
+                  variant={demoPromoActive ? "ghost" : "primary"}
+                  bold
+                  className="w-full px-4 sm:w-auto"
                 >
                   <StableButtonLabel message="ดูแพ็ก" className="inline-grid text-center" />
-                </a>
+                </ButtonLink>
               )}
             </div>
           </section>
         ) : source === "sample" && (
           <section
             aria-label={t("ข้อมูลตัวอย่าง")}
-            className="flex flex-wrap items-center gap-2 border border-line-strong bg-panel/80 px-4 py-2.5 text-xs text-muted"
+            className="flex flex-wrap items-center gap-2 border-l-[3px] border-l-gold bg-panel px-4 py-2.5 text-xs text-muted"
           >
             <Trophy className="size-4 shrink-0 text-gold" aria-hidden="true" />
             <span>
@@ -266,7 +250,7 @@ export function ScrimDashboardView({
         )}
 
         {(isPaid || demoMode) && (
-          <div className="space-y-2.5 border border-line bg-panel/60 p-3">
+          <div className="space-y-2.5 bg-panel p-3">
             <div
               role="group"
               aria-label={t("กรองเกม")}
@@ -274,7 +258,7 @@ export function ScrimDashboardView({
             >
               {(tournaments.length > 0 || !demoMode) && (
                 <label className="col-span-2 grid min-w-0 gap-1 text-xs text-muted sm:col-span-1 lg:min-w-[180px] lg:flex-1">
-                  <span className="truncate font-mono text-[11px]">{t("ทัวร์นาเมนต์")}</span>
+                  <span className="truncate font-display text-[11px] font-semibold">{t("ทัวร์นาเมนต์")}</span>
                   <select
                     className={FILTER_CONTROL_CLASS}
                     value={showSampleData ? activeSampleDataset : `${showTeamHistory ? "team" : "personal"}:${activeTournament}`}
@@ -365,7 +349,7 @@ export function ScrimDashboardView({
               )}
               {teamNames.length > 0 && (
                 <label className="grid min-w-0 gap-1 text-xs text-muted lg:min-w-[140px] lg:flex-1">
-                  <span className="truncate font-mono text-[11px]">{t("ทีม")}</span>
+                  <span className="truncate font-display text-[11px] font-semibold">{t("ทีม")}</span>
                   <select
                     value={focusTeam}
                     onChange={(e) => {
@@ -390,7 +374,7 @@ export function ScrimDashboardView({
               )}
               {!allTeamsMode && teamNames.length > 0 && (
                 <label className="grid min-w-0 gap-1 text-xs text-muted lg:min-w-[140px] lg:flex-1">
-                  <span className="truncate font-mono text-[11px]">{t("เจอคู่แข่ง")}</span>
+                  <span className="truncate font-display text-[11px] font-semibold">{t("เจอคู่แข่ง")}</span>
                   <select
                     value={opponentFilter}
                     onChange={(e) => setOpponentFilter(e.target.value)}
@@ -411,7 +395,7 @@ export function ScrimDashboardView({
                 </div>
               )}
               <label className="grid min-w-0 gap-1 text-xs text-muted lg:min-w-[145px] lg:flex-1">
-                <span className="truncate font-mono text-[11px]">{t("วันที่บันทึก")}</span>
+                <span className="truncate font-display text-[11px] font-semibold">{t("วันที่บันทึก")}</span>
                 <select
                   className={FILTER_CONTROL_CLASS}
                   value={showSampleData && datePreset === "custom" ? "all" : datePreset}
@@ -459,7 +443,7 @@ export function ScrimDashboardView({
                 aria-checked={showAdvanced}
                 onClick={() => setShowAdvanced((value) => !value)}
                 title={t("แสดงช่วงความน่าเชื่อถือ กราฟฟอร์ม อัตราชนะถ่วงน้ำหนัก และคำอธิบายค่าสถิติ")}
-                className="inline-flex min-h-9 min-w-0 items-center justify-between gap-2 self-end border border-line-strong bg-panel px-2.5 font-display text-xs font-semibold text-ink hover:border-gold/60 focus-visible:outline-2 focus-visible:outline-gold aria-checked:border-gold/60 aria-checked:text-gold lg:flex-none"
+                className="inline-flex min-h-9 min-w-0 items-center justify-between gap-2 self-end border border-transparent bg-line px-2.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong focus-visible:outline-2 focus-visible:outline-gold aria-checked:bg-gold/10 aria-checked:text-gold lg:flex-none"
               >
                 <span className="min-w-0 truncate">{t("สถิติขั้นสูง")}</span>
                 <span
@@ -476,11 +460,11 @@ export function ScrimDashboardView({
             {!showSampleData && datePreset === "custom" && (
               <div className="grid grid-cols-2 gap-2.5 sm:max-w-md">
                 <label className="grid min-w-0 gap-1 text-xs text-muted">
-                  <span className="truncate font-mono text-[11px]">{t("วันที่บันทึกเริ่มต้น")}</span>
+                  <span className="truncate font-display text-[11px] font-semibold">{t("วันที่บันทึกเริ่มต้น")}</span>
                   <input type="date" className={FILTER_CONTROL_CLASS} value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} />
                 </label>
                 <label className="grid min-w-0 gap-1 text-xs text-muted">
-                  <span className="truncate font-mono text-[11px]">{t("วันที่บันทึกสิ้นสุด")}</span>
+                  <span className="truncate font-display text-[11px] font-semibold">{t("วันที่บันทึกสิ้นสุด")}</span>
                   <input type="date" className={FILTER_CONTROL_CLASS} value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} />
                 </label>
               </div>
@@ -503,14 +487,9 @@ export function ScrimDashboardView({
                   )}
                 </span>
                 {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="inline-flex min-h-7 items-center gap-1 border border-line-strong bg-panel px-2.5 font-display text-[11px] font-semibold text-gold hover:border-gold"
-                  >
-                    <RotateCcw className="size-3" />
-                    <span><StableButtonLabel message="ล้างตัวกรอง" /></span>
-                  </button>
+                  <Button size="sm" icon={RotateCcw} onClick={resetFilters}>
+                    <StableButtonLabel message="ล้างตัวกรอง" />
+                  </Button>
                 )}
               </div>
             )}
@@ -556,21 +535,13 @@ export function ScrimDashboardView({
             </p>
             {showTeamHistory && team && teamGames.length === 0 ? (
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                <a
-                  href="/"
-                  onClick={(e) => handleSpaLinkClick(e, "/")}
-                  className="inline-flex min-h-9 items-center border border-gold bg-gold px-4 font-display text-xs font-bold text-bg hover:bg-gold/90"
-                >
+                <ButtonLink href="/" onClick={(e) => handleSpaLinkClick(e, "/")} size="sm" variant="primary" className="px-4">
                   {t("ไปกระดานดราฟต์")}
-                </a>
+                </ButtonLink>
                 {team.is_owner && team.members.length === 1 && (
-                  <a
-                    href="/profile"
-                    onClick={(e) => handleSpaLinkClick(e, "/profile")}
-                    className="inline-flex min-h-9 items-center border border-blue/50 bg-blue/10 px-4 font-display text-xs font-bold text-blue hover:bg-blue/20"
-                  >
+                  <ButtonLink href="/profile" onClick={(e) => handleSpaLinkClick(e, "/profile")} size="sm" bold className="px-4">
                     {t("ชวนเพื่อนเข้าทีม")}
-                  </a>
+                  </ButtonLink>
                 )}
               </div>
             ) : (
@@ -581,14 +552,9 @@ export function ScrimDashboardView({
               )
             )}
             {(showSampleData || activeGames.length > 0) && hasActiveFilters && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex min-h-9 items-center gap-1.5 border border-gold/60 bg-gold/10 px-4 font-display text-xs font-bold text-gold hover:bg-gold hover:text-bg"
-              >
-                <RotateCcw className="size-3.5" />
-                <span><StableButtonLabel message="ล้างตัวกรอง" /></span>
-              </button>
+              <Button size="sm" variant="secondary" icon={RotateCcw} onClick={resetFilters} className="mx-auto px-4">
+                <StableButtonLabel message="ล้างตัวกรอง" />
+              </Button>
             )}
           </section>
         ) : (

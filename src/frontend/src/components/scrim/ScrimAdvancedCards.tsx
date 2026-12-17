@@ -25,24 +25,24 @@ function riskBadge(risk: SqueezeRiskLevel, t: (m: string) => string) {
   if (risk === "high") {
     return {
       label: t("เสี่ยงโดนบีบสูง"),
-      cls: "border-red/50 bg-red/15 text-red",
+      cls: "border-transparent bg-red/15 text-red",
     };
   }
   if (risk === "medium") {
     return {
       label: t("เสี่ยงปานกลาง"),
-      cls: "border-gold/50 bg-gold/15 text-gold",
+      cls: "border-transparent bg-gold/15 text-gold",
     };
   }
   if (risk === "low") {
     return {
       label: t("คลังลึก"),
-      cls: "border-good/50 bg-good/15 text-good",
+      cls: "border-transparent bg-good/15 text-good",
     };
   }
   return {
     label: t("ข้อมูลน้อย"),
-    cls: "border-line bg-panel-2 text-dim",
+    cls: "border-transparent bg-panel-2 text-dim",
   };
 }
 
@@ -71,7 +71,7 @@ export function PositionalPoolCard({
       icon={<Layers className="size-4 shrink-0 text-gold" />}
       badge={
         highRiskCount > 0 ? (
-          <span className="border border-red/40 bg-red/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red">
+          <span className="border border-transparent bg-red/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red">
             {t("เลนเสี่ยงสูง {0} เลน", highRiskCount)}
           </span>
         ) : undefined
@@ -85,7 +85,7 @@ export function PositionalPoolCard({
             const badge = riskBadge(pool.squeezeRisk, t);
             const short = LANE_SHORT[pool.lane];
             return (
-              <div key={pool.lane} className="flex flex-col justify-between border border-line bg-bg p-3">
+              <div key={pool.lane} className="flex flex-col justify-between bg-bg p-3">
                 <div>
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
@@ -139,7 +139,7 @@ export function PositionalPoolCard({
                       {(expandedLanes.has(pool.lane) ? pool.topHeroes : pool.topHeroes.slice(0, 3)).map((h) => (
                         <li key={`${pool.lane}-${h.hero}`} className="flex items-center justify-between gap-1.5 text-[11px]">
                           <div className="flex min-w-0 items-center gap-1.5">
-                            <div className="size-5 shrink-0 overflow-hidden border border-line">
+                            <div className="size-5 shrink-0 overflow-hidden">
                               <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
                             </div>
                             <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
@@ -201,14 +201,14 @@ export function FlexEffectivenessCard({
       ) : (
         <>
           <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="flex items-center justify-between border border-blue/35 bg-blue/10 px-3 py-2 text-xs">
+            <div className="flex items-center justify-between border border-transparent bg-blue/10 px-3 py-2 text-xs">
               <span className="font-semibold text-ink">{t("เกมที่มีตัว Flex ร่วมทีม")}</span>
               <span className="font-mono tabular-nums">
                 <strong className="text-blue">{wrText(withFlexWins, withFlexDecided)}</strong>{" "}
                 <span className="text-dim">({withFlexGames}g)</span>
               </span>
             </div>
-            <div className="flex items-center justify-between border border-line bg-bg px-3 py-2 text-xs">
+            <div className="flex items-center justify-between bg-bg px-3 py-2 text-xs">
               <span className="text-muted">{t("เกมที่ไม่มีตัว Flex")}</span>
               <span className="font-mono tabular-nums">
                 <strong className="text-ink">{wrText(withoutFlexWins, withoutFlexDecided)}</strong>{" "}
@@ -219,14 +219,14 @@ export function FlexEffectivenessCard({
 
           <ul className={expanded ? "grid max-h-80 grid-cols-1 gap-2 overflow-y-auto pr-1 md:grid-cols-2 xl:grid-cols-3" : "grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3"}>
             {visible.map((fh) => (
-              <li key={fh.hero} className="flex flex-col gap-1.5 border border-line bg-bg px-2.5 py-2 text-xs">
+              <li key={fh.hero} className="flex flex-col gap-1.5 bg-bg px-2.5 py-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <div className="size-6 shrink-0 overflow-hidden border border-line">
+                    <div className="size-6 shrink-0 overflow-hidden">
                       <HeroPortrait name={fh.hero} hero={heroMap.get(fh.hero)} />
                     </div>
                     <span className="truncate font-semibold text-ink">{displayName(fh.hero)}</span>
-                    <span className="border border-blue/40 bg-blue/10 px-1 py-0.5 font-mono text-[9px] font-bold text-blue">
+                    <span className="border border-transparent bg-blue/10 px-1 py-0.5 font-mono text-[9px] font-bold text-blue">
                       FLEX {fh.laneBreakdown.length}
                     </span>
                   </div>
@@ -241,7 +241,7 @@ export function FlexEffectivenessCard({
                   {fh.laneBreakdown.map((lb) => (
                     <span
                       key={`${fh.hero}-${lb.lane}`}
-                      className="inline-flex items-center gap-1 border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px] text-muted"
+                      className="inline-flex items-center gap-1 bg-panel px-1.5 py-0.5 font-mono text-[10px] text-muted"
                     >
                       <LaneIcon lane={lb.lane} className="size-3 text-gold" />
                       <span>{LANE_SHORT[lb.lane]?.en ?? lb.lane}</span>
@@ -303,7 +303,7 @@ export function BlindCounterSlotCard({
       title={t("หยิบเปิด vs แก้ทาง & สถิติตามช่องดราฟต์")}
       icon={<Crosshair className="size-4 shrink-0 text-gold" />}
     >
-      <div role="tablist" aria-label={t("Blind Pick vs Counter Pick & สถิติตาม Pick Slot")} className="mb-3 grid grid-cols-2 gap-1.5 border border-line bg-bg p-1">
+      <div role="tablist" aria-label={t("Blind Pick vs Counter Pick & สถิติตาม Pick Slot")} className="mb-3 grid grid-cols-2 gap-1.5 bg-bg p-1">
         <button
           type="button"
           role="tab"
@@ -311,7 +311,7 @@ export function BlindCounterSlotCard({
           onClick={() => setTab("blind")}
           className={`flex min-h-8 items-center justify-center gap-1.5 border px-2 font-display text-xs font-bold transition-colors ${
             tab === "blind"
-              ? "border-gold/60 bg-gold/15 text-gold"
+              ? "border-transparent bg-gold/15 text-gold"
               : "border-transparent text-muted hover:text-ink"
           }`}
         >
@@ -325,7 +325,7 @@ export function BlindCounterSlotCard({
           onClick={() => setTab("slots")}
           className={`flex min-h-8 items-center justify-center gap-1.5 border px-2 font-display text-xs font-bold transition-colors ${
             tab === "slots"
-              ? "border-blue/60 bg-blue/15 text-blue"
+              ? "border-transparent bg-blue/15 text-blue"
               : "border-transparent text-muted hover:text-ink"
           }`}
         >
@@ -355,16 +355,16 @@ export function BlindCounterSlotCard({
                 {visibleBlind.map((h) => {
                   const classBadge =
                     h.classification === "blind_safe"
-                      ? { text: t("เปิดก่อนคุ้ม"), cls: "border-good/40 bg-good/10 text-good" }
+                      ? { text: t("เปิดก่อนคุ้ม"), cls: "border-transparent bg-good/10 text-good" }
                       : h.classification === "counter_specialist"
-                        ? { text: t("ตัวแก้ทาง"), cls: "border-blue/40 bg-blue/10 text-blue" }
+                        ? { text: t("ตัวแก้ทาง"), cls: "border-transparent bg-blue/10 text-blue" }
                         : h.classification === "blind_risk"
-                          ? { text: t("เปิดก่อนเสี่ยง"), cls: "border-red/40 bg-red/10 text-red" }
-                          : { text: t("สมดุล"), cls: "border-line bg-panel-2 text-dim" };
+                          ? { text: t("เปิดก่อนเสี่ยง"), cls: "border-transparent bg-red/10 text-red" }
+                          : { text: t("สมดุล"), cls: "border-transparent bg-panel-2 text-dim" };
                   return (
-                    <li key={h.hero} className="flex flex-wrap items-center justify-between gap-2 border border-line bg-bg px-2.5 py-1.5 text-xs">
+                    <li key={h.hero} className="flex flex-wrap items-center justify-between gap-2 bg-bg px-2.5 py-1.5 text-xs">
                       <div className="flex min-w-0 items-center gap-2">
-                        <div className="size-6 shrink-0 overflow-hidden border border-line">
+                        <div className="size-6 shrink-0 overflow-hidden">
                           <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
                         </div>
                         <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
@@ -405,7 +405,7 @@ export function BlindCounterSlotCard({
       ) : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {advanced.draftSlots.map((slot) => (
-            <div key={slot.slot} className="flex flex-col justify-between border border-line bg-bg p-2">
+            <div key={slot.slot} className="flex flex-col justify-between bg-bg p-2">
               <div>
                 <div className="flex items-center justify-between font-mono text-[11px]">
                   <span className={`font-extrabold ${slot.side === "blue" ? "text-blue" : "text-red"}`}>
@@ -426,7 +426,7 @@ export function BlindCounterSlotCard({
                 >
                   {(expandedSlots.has(slot.slot) ? slot.topHeroes : slot.topHeroes.slice(0, 2)).map((th) => (
                     <div key={`${slot.slot}-${th.hero}`} className="flex items-center gap-1 text-[10px]">
-                      <div className="size-4 shrink-0 overflow-hidden border border-line">
+                      <div className="size-4 shrink-0 overflow-hidden">
                         <HeroPortrait name={th.hero} hero={heroMap.get(th.hero)} />
                       </div>
                       <span className="min-w-0 truncate text-ink">{displayName(th.hero)}</span>

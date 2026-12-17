@@ -178,7 +178,7 @@ export function DraftHistoryModal({
                 <span>
                   {t("ประวัติดราฟต์")}
                 </span>
-                <span className="border border-line-strong bg-panel-2 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-ink sm:px-2 sm:text-xs lg:text-[13px]">
+                <span className="border border-transparent bg-line px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-ink sm:px-2 sm:text-xs lg:text-[13px]">
                   {showTeamHistory ? `${teamGames?.length ?? "—"}/500` : `${games.length}/${historyLimit}`}
                 </span>
               </h2>
@@ -216,7 +216,7 @@ export function DraftHistoryModal({
               }}
               disabled={teamBusy}
               title={t("บันทึกกระดานดราฟต์ปัจจุบันเก็บเข้าประวัติโดยไม่ล้างกระดาน")}
-              className="flex h-7 items-center gap-1 border border-line-strong bg-panel-2 px-2 font-display text-[10px] font-bold tracking-wide whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-8 sm:gap-1.5 sm:px-2.5 sm:text-[11px] lg:px-3 lg:text-xs"
+              className="flex h-7 items-center gap-1 border border-transparent bg-line px-2 font-display text-[10px] font-bold tracking-wide whitespace-nowrap text-ink transition-colors hover:bg-line-strong hover:text-gold sm:h-8 sm:gap-1.5 sm:px-2.5 sm:text-[11px] lg:px-3 lg:text-xs"
             >
               <BookmarkPlus className="h-3 w-3 text-gold sm:h-3.5 sm:w-3.5" />
               {team ? (
@@ -270,7 +270,7 @@ export function DraftHistoryModal({
               aria-expanded={manageOpen}
               aria-controls={manageOpen ? manageMenuId : undefined}
               onClick={() => setManageOpen((open) => !open)}
-              className="inline-flex min-h-8 items-center gap-1 border border-line-strong bg-panel px-2 font-display text-xs font-bold whitespace-nowrap text-ink hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
+              className="inline-flex min-h-8 items-center gap-1 border border-transparent bg-line px-2 font-display text-xs font-bold whitespace-nowrap text-ink hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
             >
               <MoreVertical className="size-3.5 shrink-0" aria-hidden="true" />
               <StableButtonLabel message="จัดการ" />
@@ -389,7 +389,7 @@ export function DraftHistoryModal({
         <div className="flex shrink-0 flex-col gap-2 border-b border-line bg-panel/70 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:flex-1 sm:justify-start">
             {team && (
-              <div className="grid grid-cols-2 gap-0.5 border border-line bg-bg p-0.5">
+              <div className="grid grid-cols-2 gap-0.5 border border-transparent bg-line p-0.5">
                 {(["personal", "team"] as const).map((option) => {
                   const Icon = option === "team" ? UsersRound : UserRound;
                   return (
@@ -424,7 +424,7 @@ export function DraftHistoryModal({
                       setTournamentFilter(ALL_TOURNAMENTS);
                       setSelectedGroup("ALL");
                     }}
-                    className="inline-flex min-h-8 shrink-0 items-center gap-1.5 border border-line bg-bg px-2.5 font-display text-xs font-semibold whitespace-nowrap text-muted transition-colors hover:border-line-strong hover:text-ink aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:text-gold"
+                    className="inline-flex min-h-8 shrink-0 items-center gap-1.5 border border-transparent bg-line px-2.5 font-display text-xs font-semibold whitespace-nowrap text-muted transition-colors hover:bg-line-strong hover:text-ink aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:text-gold"
                   >
                     <span>{t("ทั้งหมด")}</span>
                     <span className="font-mono text-[10px] opacity-80">{scopeGroupsCount}</span>
@@ -441,7 +441,7 @@ export function DraftHistoryModal({
                           setTournamentFilter(bucket.id);
                           setSelectedGroup("ALL");
                         }}
-                        className="inline-flex min-h-8 max-w-[200px] shrink-0 items-center gap-1.5 border border-line bg-bg px-2.5 font-display text-xs font-semibold whitespace-nowrap text-muted transition-colors hover:border-line-strong hover:text-ink aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:text-gold"
+                        className="inline-flex min-h-8 max-w-[200px] shrink-0 items-center gap-1.5 border border-transparent bg-line px-2.5 font-display text-xs font-semibold whitespace-nowrap text-muted transition-colors hover:bg-line-strong hover:text-ink aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:text-gold"
                       >
                         {isNamed && <Trophy className="size-3 shrink-0 text-gold" aria-hidden="true" />}
                         <span className="truncate">{bucket.tournament?.name ?? t("ไม่มีทัวร์นาเมนต์")}</span>
@@ -476,7 +476,7 @@ export function DraftHistoryModal({
               <span className="hidden shrink-0 sm:inline">{t("กรองตามผู้บันทึก")}</span>
               <select
                 aria-label={t("กรองตามผู้บันทึก")}
-                className="min-h-8 min-w-0 border border-line-strong bg-bg px-2 text-xs text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                className="min-h-8 min-w-0 border border-transparent bg-line px-2 text-xs text-ink focus-visible:outline-2 focus-visible:outline-gold"
                 value={activeUploader}
                 onChange={(event) => setSelectedUploader(event.target.value)}
               >
@@ -595,7 +595,7 @@ export function DraftHistoryModal({
                 setExpandedGroups({});
                 setExpandAllOverride(hasAnyCollapsedPersonalGroup);
               }}
-              className="h-8 shrink-0 border border-line-strong bg-panel px-2.5 font-display text-[11px] font-semibold text-muted transition-colors hover:border-gold/60 hover:text-gold"
+              className="h-8 shrink-0 border border-transparent bg-line px-2.5 font-display text-[11px] font-semibold text-muted transition-colors hover:bg-line-strong hover:text-gold"
             >
               <StableButtonLabel
                 message={hasAnyCollapsedPersonalGroup ? "ขยายทั้งหมด" : "ยุบทั้งหมด"}

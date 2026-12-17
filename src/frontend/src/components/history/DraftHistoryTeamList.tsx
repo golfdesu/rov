@@ -105,7 +105,7 @@ export function DraftHistoryTeamList({
                   <h3 className={`min-w-0 truncate font-display text-xs font-extrabold tracking-wide sm:text-sm ${isNamed ? "text-gold" : "text-muted"}`}>
                     {bucket.tournament?.name ?? t("ไม่มีทัวร์นาเมนต์")}
                   </h3>
-                  <span className="shrink-0 border border-line bg-bg/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink sm:px-2">
+                  <span className="shrink-0 border border-transparent bg-line/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink sm:px-2">
                     <span className="sm:hidden">{bucket.groups.length}s·{bucket.gameCount}g</span>
                     <span className="hidden sm:inline">{t("{0} · {1} เกม", formatMatchCount(t, bucket.groups.length), bucket.gameCount)}</span>
                   </span>
@@ -151,18 +151,18 @@ export function DraftHistoryTeamList({
                         {group.visibleItems.map(({ id, game, author }) => (
                           <li key={id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border border-line bg-panel p-2.5 text-sm">
                             <div className="flex min-w-0 flex-1 basis-40 items-center gap-2.5 break-words">
-                              <span className="shrink-0 border border-blue/30 bg-blue/10 px-2 py-1 font-mono text-xs font-bold text-blue">G{game.gameNumber}</span>
+                              <span className="shrink-0 border border-transparent bg-blue/10 px-2 py-1 font-mono text-xs font-bold text-blue">G{game.gameNumber}</span>
                               <div className="min-w-0">
                                 {game.gameName && <p className="font-semibold break-words text-ink">{game.gameName}</p>}
                                 <p className="text-xs text-muted">{game.blueTeamName} vs {game.redTeamName} · {author ? `@${author}` : t("ไม่ทราบผู้บันทึก")}</p>
                               </div>
                             </div>
                             <div className="ml-auto flex shrink-0 gap-1.5">
-                              <button type="button" title={t("แชร์รูปการ์ดดราฟต์")} className="inline-flex min-h-8 items-center gap-1.5 border border-line-strong bg-panel-2 px-2 font-display text-xs font-bold text-ink hover:border-gold/50 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold" onClick={() => openShareCard(game, group.name, true)}>
+                              <button type="button" title={t("แชร์รูปการ์ดดราฟต์")} className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-line px-2 font-display text-xs font-bold text-ink hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold" onClick={() => openShareCard(game, group.name, true)}>
                                 <Share2 className="size-3.5" aria-hidden="true" />
                                 <StableButtonLabel message="แชร์รูป" />
                               </button>
-                              <button type="button" className="inline-flex min-h-8 items-center gap-1.5 border border-gold/50 bg-gold/10 px-2 font-display text-xs font-bold text-gold hover:bg-gold/20 focus-visible:outline-2 focus-visible:outline-gold" onClick={() => {
+                              <button type="button" className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-gold/10 px-2 font-display text-xs font-bold text-gold hover:bg-gold/20 focus-visible:outline-2 focus-visible:outline-gold" onClick={() => {
                                 onLoadGame(game, "team");
                                 requestClose();
                               }}>
@@ -170,7 +170,7 @@ export function DraftHistoryTeamList({
                                 <StableButtonLabel message="เปิดเกม" />
                               </button>
                               {(team?.is_owner || author === teamHistoryUsername) && (
-                                <button type="button" disabled={teamBusy} className="inline-flex min-h-8 items-center gap-1.5 border border-line px-2 font-display text-xs text-muted enabled:hover:border-red/40 enabled:hover:text-red focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50" onClick={() => setConfirmState({
+                                <button type="button" disabled={teamBusy} className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-line px-2 font-display text-xs text-muted enabled:hover:bg-line-strong enabled:hover:text-red focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50" onClick={() => setConfirmState({
                                   title: t("ลบเกมนี้"),
                                   message: t("ลบเกมออกจากประวัติทีมใช่ไหม"),
                                   confirmLabel: "ลบเกมนี้",

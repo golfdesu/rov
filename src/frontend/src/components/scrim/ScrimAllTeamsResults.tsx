@@ -68,7 +68,7 @@ export function ScrimAllTeamsResults({
           aria-label={t("ภาพรวมทัวร์นาเมนต์")}
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
         >
-          <div className="border border-line bg-panel p-4 clip-chamfer-sm">
+          <div className="bg-panel p-4 clip-chamfer-sm">
             <p className="font-mono text-xs text-muted">{t("จำนวนเกมทั้งหมด")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {allStats.total}{" "}
@@ -80,7 +80,7 @@ export function ScrimAllTeamsResults({
             </p>
           </div>
 
-          <div className="border border-line bg-panel p-4 clip-chamfer-sm">
+          <div className="bg-panel p-4 clip-chamfer-sm">
             <p className="font-mono text-xs text-muted">{t("อัตราชนะแยกฝั่ง")}</p>
             <div className="mt-2 flex items-baseline justify-between gap-3">
               <div>
@@ -134,7 +134,7 @@ export function ScrimAllTeamsResults({
             </p>
           </div>
 
-          <div className="border border-line bg-panel p-4 clip-chamfer-sm">
+          <div className="bg-panel p-4 clip-chamfer-sm">
             <p className="font-mono text-xs text-muted">{t("คลังฮีโร่ที่ใช้")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {allStats.uniqueHeroCount} <span className="text-sm font-normal text-dim">{t("ตัวที่ใช้จริง")}</span>
@@ -151,7 +151,7 @@ export function ScrimAllTeamsResults({
             </p>
           </div>
 
-          <div className="border border-gold/30 bg-panel p-4 clip-chamfer-sm">
+          <div className="border-l-[3px] border-l-gold bg-panel p-4 clip-chamfer-sm">
             <p className="font-mono text-xs text-muted">{t("ทีมผลงานเด่นสุด")}</p>
             {(() => {
               const topTeam = allStats.teamRows.find((r) => r.decided >= 2) ?? allStats.teamRows[0];
@@ -170,7 +170,7 @@ export function ScrimAllTeamsResults({
                   <button
                     type="button"
                     onClick={() => selectSpecificTeam(topTeam.team)}
-                    className="mt-2 inline-flex min-h-7 items-center border border-gold/50 bg-gold/10 px-2.5 font-display text-[11px] font-bold text-gold hover:bg-gold hover:text-bg"
+                    className="mt-2 inline-flex min-h-7 items-center border border-transparent bg-gold/10 px-2.5 font-display text-[11px] font-bold text-gold hover:bg-gold/20"
                   >
                     {t("เจาะลึกทีม {0}", topTeam.team)}
                   </button>
@@ -217,7 +217,7 @@ export function ScrimAllTeamsResults({
                   return (
                     <div
                       key={gNum}
-                      className="flex min-w-0 flex-col justify-between border border-line bg-bg p-2"
+                      className="flex min-w-0 flex-col justify-between bg-bg p-2"
                     >
                       <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
                         <span className="font-bold text-gold">
@@ -256,7 +256,7 @@ export function ScrimAllTeamsResults({
               title={t("อันดับผลงานแต่ละทีม")}
               headerRight={<span className="font-mono text-[10px] text-dim">{t("คลิกเพื่อดูรายทีม")}</span>}
             >
-              <div className="overflow-x-auto border border-line">
+              <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead className="sticky top-0 bg-panel-2 font-mono text-[10px] text-muted">
                     <tr>
@@ -268,7 +268,7 @@ export function ScrimAllTeamsResults({
                   </thead>
                   <tbody className="divide-y divide-line bg-bg">
                     {allStats.teamRows.map((row) => (
-                      <tr key={row.team} className="transition-colors hover:bg-panel-2/60">
+                      <tr key={row.team} className="transition-colors hover:bg-line">
                         <td className="px-2.5 py-1">
                           <button
                             type="button"
@@ -331,10 +331,10 @@ export function ScrimAllTeamsResults({
                       {(isCardExpanded("allBans") ? allStats.topBans : allStats.topBans.slice(0, 6)).map((b) => (
                         <li
                           key={`tb-${b.hero}`}
-                          className="flex items-center justify-between gap-2 border border-line bg-bg px-2 py-1.5 text-xs"
+                          className="flex items-center justify-between gap-2 bg-bg px-2 py-1.5 text-xs"
                         >
                           <div className="flex min-w-0 items-center gap-2">
-                            <div className="size-6 shrink-0 overflow-hidden border border-line">
+                            <div className="size-6 shrink-0 overflow-hidden">
                               <HeroPortrait name={b.hero} hero={heroMap.get(b.hero)} />
                             </div>
                             <span className="truncate font-semibold text-ink">{displayName(b.hero)}</span>
@@ -360,10 +360,10 @@ export function ScrimAllTeamsResults({
                         (h) => (
                           <li
                             key={`tc-${h.hero}`}
-                            className="flex items-center justify-between gap-2 border border-line bg-bg px-2 py-1.5 text-xs"
+                            className="flex items-center justify-between gap-2 bg-bg px-2 py-1.5 text-xs"
                           >
                             <div className="flex min-w-0 items-center gap-2">
-                              <div className="size-6 shrink-0 overflow-hidden border border-line">
+                              <div className="size-6 shrink-0 overflow-hidden">
                                 <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
                               </div>
                               <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
@@ -403,7 +403,7 @@ export function ScrimAllTeamsResults({
             title={`${t("ตารางผลงานฮีโร่ทั้งหมด")} (${filteredAllHeroRows.length})`}
           >
             <HeroTableToolbar {...heroControls} includeContestSort />
-            <div className="max-h-[32rem] overflow-auto border border-line">
+            <div className="max-h-[32rem] overflow-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead className="sticky top-0 bg-panel-2 font-mono text-[11px] text-muted">
                   <tr>
@@ -438,12 +438,12 @@ export function ScrimAllTeamsResults({
                       <tr key={row.hero} className="hover:bg-panel-2/40">
                         <td className="px-3 py-2">
                           <div className="flex items-center gap-2">
-                            <div className="size-6 shrink-0 overflow-hidden border border-line">
+                            <div className="size-6 shrink-0 overflow-hidden">
                               <HeroPortrait name={row.hero} hero={heroMap.get(row.hero)} />
                             </div>
                             <span className="font-semibold text-ink">{displayName(row.hero)}</span>
                             {row.flexLaneCount >= 2 && (
-                              <span className="border border-blue/40 bg-blue/10 px-1 py-0.5 font-mono text-[9px] font-bold text-blue">
+                              <span className="border border-transparent bg-blue/10 px-1 py-0.5 font-mono text-[9px] font-bold text-blue">
                                 FLEX {row.flexLaneCount}
                               </span>
                             )}
@@ -528,18 +528,18 @@ export function ScrimAllTeamsResults({
                             m.probAdvantagePct.toFixed(0),
                             fmtSignedPct(m.counterLiftPct),
                           )}
-                          className="flex flex-wrap items-center justify-between gap-2 border border-line bg-bg px-2.5 py-1.5 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-2 bg-bg px-2.5 py-1.5 text-xs"
                         >
                           <div className="flex min-w-0 items-center gap-1.5">
                             <span className="shrink-0 font-mono text-[10px] font-bold text-gold">
                               {LANE_SHORT[m.lane]?.en ?? m.lane}
                             </span>
-                            <div className="size-5 shrink-0 overflow-hidden border border-line">
+                            <div className="size-5 shrink-0 overflow-hidden">
                               <HeroPortrait name={m.allyHero} hero={heroMap.get(m.allyHero)} />
                             </div>
                             <span className="truncate font-semibold text-good">{displayName(m.allyHero)}</span>
                             <span className="shrink-0 text-[10px] text-dim">{t("ชนะทาง")}</span>
-                            <div className="size-5 shrink-0 overflow-hidden border border-line">
+                            <div className="size-5 shrink-0 overflow-hidden">
                               <HeroPortrait name={m.enemyHero} hero={heroMap.get(m.enemyHero)} />
                             </div>
                             <span className="truncate font-semibold text-ink">{displayName(m.enemyHero)}</span>

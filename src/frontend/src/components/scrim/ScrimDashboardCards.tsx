@@ -1,3 +1,4 @@
+import { Tabs } from "../ui/Tabs";
 import {
   ArrowUpDown,
   BookOpen,
@@ -62,7 +63,7 @@ export function HeroTableToolbar({
           type="button"
           aria-pressed={laneFilter === "ALL"}
           onClick={() => onLaneChange("ALL")}
-          className="min-h-8 border border-line bg-bg px-2 font-mono text-[11px] font-bold text-muted aria-pressed:border-gold aria-pressed:bg-gold aria-pressed:text-bg"
+          className="min-h-8 border border-transparent bg-bg px-2 font-mono text-[11px] font-bold text-muted aria-pressed:bg-gold/15 aria-pressed:text-gold"
         >
           ALL
         </button>
@@ -72,7 +73,7 @@ export function HeroTableToolbar({
             type="button"
             aria-pressed={laneFilter === lane}
             onClick={() => onLaneChange(lane)}
-            className="inline-flex min-h-8 items-center gap-1 border border-line bg-bg px-2 font-mono text-[11px] font-bold text-muted aria-pressed:border-gold aria-pressed:bg-gold aria-pressed:text-bg"
+            className="inline-flex min-h-8 items-center gap-1 border border-transparent bg-bg px-2 font-mono text-[11px] font-bold text-muted aria-pressed:bg-gold/15 aria-pressed:text-gold"
           >
             <LaneIcon lane={lane} className="size-3" />
             <span>{LANE_SHORT[lane]?.en ?? lane}</span>
@@ -86,7 +87,7 @@ export function HeroTableToolbar({
           value={heroSearch}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={t("ค้นหาฮีโร่…")}
-          className="h-8 w-full border border-line-strong bg-bg pr-8 pl-7 text-base text-ink sm:w-44 sm:text-xs"
+          className="h-8 w-full border border-transparent bg-panel-2 pr-8 pl-7 text-base text-ink sm:w-44 sm:text-xs"
         />
         {heroSearch && (
           <button
@@ -104,7 +105,7 @@ export function HeroTableToolbar({
         <select
           value={sortBy}
           onChange={(e) => onSortChange(e.target.value as HeroSortKey)}
-          className="h-8 max-w-full border border-line-strong bg-bg px-2 text-base text-ink sm:text-xs"
+          className="h-8 max-w-full border border-transparent bg-panel-2 px-2 text-base text-ink sm:text-xs"
         >
           <option value="games">{t("เรียงตามจำนวนเกม")}</option>
           {includeContestSort && <option value="contest">{t("เรียงตาม Contest Rate")}</option>}
@@ -152,10 +153,10 @@ export function PhasePickCard({
                 {visibleRows.map((h) => (
                   <li
                     key={`${prefix}-${h.hero}`}
-                    className="flex items-center justify-between gap-2 border border-line bg-bg px-2 py-1.5 text-xs"
+                    className="flex items-center justify-between gap-2 bg-bg px-2 py-1.5 text-xs"
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      <div className="size-6 shrink-0 overflow-hidden border border-line">
+                      <div className="size-6 shrink-0 overflow-hidden">
                         <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
                       </div>
                       <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
@@ -206,7 +207,7 @@ export function ExpandScrollButton({
       type="button"
       aria-expanded={expanded}
       onClick={onToggle}
-      className="mt-2.5 flex min-h-7 w-full items-center justify-center gap-1.5 border border-line bg-bg/70 px-2.5 py-1 font-mono text-[11px] font-semibold text-muted transition-colors hover:border-gold/50 hover:text-gold"
+      className="mt-2.5 flex min-h-7 w-full items-center justify-center gap-1.5 bg-bg px-2.5 py-1 font-mono text-[11px] font-semibold text-muted transition-colors hover:bg-panel-2 hover:text-gold"
     >
       {expanded ? (
         <>
@@ -253,13 +254,13 @@ export function DuosCard({
             {visibleDuos.map((d) => (
               <li
                 key={`${d.a}-${d.b}`}
-                className="flex flex-wrap items-center justify-between gap-2 border border-line bg-bg px-2.5 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 bg-bg px-2.5 py-2 text-xs"
               >
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <div className="size-6 shrink-0 overflow-hidden border border-line">
+                  <div className="size-6 shrink-0 overflow-hidden">
                     <HeroPortrait name={d.a} hero={heroMap.get(d.a)} />
                   </div>
-                  <div className="size-6 shrink-0 overflow-hidden border border-line">
+                  <div className="size-6 shrink-0 overflow-hidden">
                     <HeroPortrait name={d.b} hero={heroMap.get(d.b)} />
                   </div>
                   <span className="truncate font-semibold text-ink">
@@ -300,7 +301,7 @@ export function DuosCard({
 export function MethodsReferenceCard() {
   const { t } = useLanguage();
   return (
-    <details className="border border-line bg-panel/60 px-4 py-3 font-mono text-xs leading-relaxed text-muted">
+    <details className="bg-panel px-4 py-3 font-mono text-xs leading-relaxed text-muted">
       <summary className="flex cursor-pointer items-center gap-2 font-display text-xs font-bold text-ink select-none hover:text-gold sm:text-sm">
         <BookOpen className="size-4 text-gold" />
         <span>{t("คำอธิบายค่าสถิติ")}</span>
@@ -352,7 +353,7 @@ export function SampleSizeNotice({ decided }: { decided: number }) {
   return (
     <p
       role="status"
-      className="flex items-start gap-2 border border-gold/35 bg-gold/10 px-3.5 py-2.5 text-xs text-ink/90"
+      className="flex items-start gap-2 border border-transparent bg-gold/10 px-3.5 py-2.5 text-xs text-ink/90"
     >
       <Info className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
       <span>{message}</span>
@@ -418,10 +419,10 @@ export function EwmaSparkline({
         : "ฟอร์มทรงตัว";
   const trendClass =
     deltaPct !== null && deltaPct >= 5
-      ? "border-good/40 bg-good/15 text-good"
+      ? "border-transparent bg-good/15 text-good"
       : deltaPct !== null && deltaPct <= -5
-        ? "border-red/40 bg-red/15 text-red"
-        : "border-line-strong bg-panel text-muted";
+        ? "border-transparent bg-red/15 text-red"
+        : "border-transparent bg-panel-2 text-muted";
 
   const w = 320;
   const h = 86;
@@ -435,7 +436,7 @@ export function EwmaSparkline({
   const last = points[points.length - 1];
 
   return (
-    <div className="space-y-2.5 border border-line bg-bg p-3">
+    <div className="space-y-2.5 bg-bg p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-xs text-muted">
           {t("ชนะ {0} จาก {1} เกมล่าสุด ({2}%)", recentWins, recent10.length, recentWr)}
@@ -454,7 +455,7 @@ export function EwmaSparkline({
             key={`wl-${p.idx}`}
             title={`${p.label} · ${p.win ? t("ชนะ") : t("แพ้")}`}
             className={`grid size-6 place-items-center border font-mono text-[11px] font-extrabold ${
-              p.win ? "border-good/50 bg-good/20 text-good" : "border-red/50 bg-red/20 text-red"
+              p.win ? "border-transparent bg-good/20 text-good" : "border-transparent bg-red/20 text-red"
             }`}
           >
             {p.win ? "W" : "L"}
@@ -514,38 +515,20 @@ export function ScrimTabBar({
 }) {
   const { t } = useLanguage();
   return (
-    <div
-      role="tablist"
-      aria-label={t("หมวดวิเคราะห์สถิติ")}
-      className="grid grid-cols-2 gap-1.5 border-b border-line pb-2 sm:flex sm:flex-wrap sm:justify-end lg:sticky lg:-top-5 lg:z-20 lg:bg-bg lg:pt-3"
-    >
-      {SCRIM_TABS.map(([tabKey, tabLabel]) => {
-        const selected = activeTab === tabKey;
-        return (
-          <button
-            key={tabKey}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            onClick={() => onSelectTab(tabKey)}
-            className={`min-h-10 min-w-0 border px-2.5 py-1.5 text-center font-display text-xs font-bold leading-tight tracking-wide transition-colors sm:shrink-0 sm:px-4 ${
-              selected
-                ? "border-gold/70 bg-gold/15 text-gold"
-                : "border-line bg-panel text-muted hover:border-line-strong hover:text-ink"
-            }`}
-          >
-            {t(tabLabel)}
-          </button>
-        );
-      })}
-    </div>
+    <Tabs
+      label={t("หมวดวิเคราะห์สถิติ")}
+      items={SCRIM_TABS.map(([key, label]) => ({ key, label: t(label) }))}
+      value={activeTab}
+      onChange={onSelectTab}
+      className="lg:sticky lg:-top-5 lg:z-20 lg:bg-bg lg:pt-3"
+    />
   );
 }
 
 const INSIGHT_TONE_STYLE = {
-  good: { card: "border-good/35 border-l-good", Icon: TrendingUp, icon: "text-good" },
-  bad: { card: "border-red/35 border-l-red", Icon: TrendingDown, icon: "text-red" },
-  info: { card: "border-gold/30 border-l-gold", Icon: Info, icon: "text-gold" },
+  good: { card: "border-transparent border-l-good", Icon: TrendingUp, icon: "text-good" },
+  bad: { card: "border-transparent border-l-red", Icon: TrendingDown, icon: "text-red" },
+  info: { card: "border-transparent border-l-gold", Icon: Info, icon: "text-gold" },
 } as const;
 
 export function ScrimInsightCards({
@@ -579,12 +562,12 @@ export function ScrimInsightCards({
                 <button
                   type="button"
                   onClick={() => onOpen(item)}
-                  className={`group flex h-full min-h-14 w-full min-w-0 items-center gap-2.5 border border-l-2 bg-panel px-3 py-2.5 text-left transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold ${tone.card}`}
+                  className={`group flex h-full min-h-14 w-full min-w-0 items-center gap-2.5 border border-l-[3px] bg-panel px-3 py-2.5 text-left transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold ${tone.card}`}
                 >
                   {item.heroes.length > 0 ? (
                     <span className="flex shrink-0 -space-x-2" aria-hidden="true">
                       {item.heroes.slice(0, 2).map((hero) => (
-                        <span key={hero} className="size-8 overflow-hidden border border-line-strong bg-bg">
+                        <span key={hero} className="size-8 overflow-hidden border border-transparent bg-panel-2">
                           <HeroPortrait name={hero} hero={heroMap.get(hero)} />
                         </span>
                       ))}
@@ -619,7 +602,7 @@ export function KpiStrip({
   label: string;
 }) {
   return (
-    <dl aria-label={label} className="grid grid-cols-2 border border-line bg-panel/70 sm:grid-cols-4">
+    <dl aria-label={label} className="grid grid-cols-2 bg-panel sm:grid-cols-4">
       {items.map((item, index) => (
         <div
           key={item.label}

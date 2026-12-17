@@ -46,7 +46,7 @@ export function DraftHistoryFooter({
       <button
         type="button"
         onClick={() => requestClose()}
-        className="ml-auto shrink-0 border border-line-strong bg-panel-2 px-3 py-1.5 font-display text-xs font-bold tracking-wider whitespace-nowrap text-ink transition-colors hover:border-gold/50 hover:text-gold sm:px-4 lg:text-sm"
+        className="ml-auto shrink-0 border border-transparent bg-line px-3 py-1.5 font-display text-xs font-bold tracking-wider whitespace-nowrap text-ink transition-colors hover:bg-line-strong hover:text-gold sm:px-4 lg:text-sm"
       >
         <StableButtonLabel message="ปิดหน้าต่าง" />
       </button>

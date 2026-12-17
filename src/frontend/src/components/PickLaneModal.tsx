@@ -78,7 +78,7 @@ export function PickLaneModal({
           type="button"
           onClick={() => requestClose()}
           aria-label={t("ปิดหน้าต่างเลือกเลน")}
-          className="flex h-9 w-9 shrink-0 items-center justify-center border border-line text-muted transition-colors hover:border-line-strong hover:text-ink"
+          className="flex h-9 w-9 shrink-0 items-center justify-center border border-transparent bg-line text-muted transition-colors hover:bg-line-strong hover:text-ink"
         >
           <X className="h-4 w-4" />
         </button>
@@ -98,8 +98,8 @@ export function PickLaneModal({
             isDefaultTaken
               ? "cursor-not-allowed border-line/60 bg-bg/40 text-dim opacity-55"
               : !currentLane
-                ? "border-gold/70 bg-gold/15 text-gold"
-                : "border-line bg-bg/60 text-ink hover:border-line-strong hover:bg-panel-2"
+                ? "border-transparent bg-gold/15 text-gold"
+                : "border-line bg-bg/60 text-ink hover:bg-line-strong hover:bg-panel-2"
           }`}
         >
           <div className="flex items-center gap-2.5">
@@ -148,14 +148,14 @@ export function PickLaneModal({
                     ? "border-gold bg-gold/20 text-gold"
                     : isTaken
                       ? "cursor-not-allowed border-line/60 bg-bg/40 text-dim opacity-55"
-                      : "border-line bg-bg/80 text-ink hover:border-line-strong hover:bg-panel-2"
+                      : "border-line bg-bg/80 text-ink hover:bg-line-strong hover:bg-panel-2"
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <div
                     className={`flex h-8 w-8 shrink-0 items-center justify-center border ${
                       isSelected
-                        ? "border-gold/60 bg-gold/10 text-gold"
+                        ? "border-transparent bg-gold/10 text-gold"
                         : isTaken
                           ? "border-line/60 bg-panel/50 text-dim"
                           : "border-line bg-panel text-ink"

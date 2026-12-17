@@ -28,7 +28,7 @@ export function CollapsibleCard({
   const Tag = as;
 
   return (
-    <Tag id={id} className={`border border-line bg-panel p-4 ${collapsed ? "self-start" : ""} ${className}`.trim()}>
+    <Tag id={id} className={`bg-panel p-4 ${collapsed ? "self-start" : ""} ${className}`.trim()}>
       <div className={`flex flex-wrap items-center justify-between gap-2 ${collapsed ? "" : "mb-3"}`}>
         <div className="flex min-w-0 items-center gap-2">
           {icon}
@@ -42,7 +42,7 @@ export function CollapsibleCard({
             aria-expanded={!collapsed}
             aria-label={t(collapsed ? "กางกล่องวิเคราะห์" : "พับกล่องวิเคราะห์")}
             onClick={() => setCollapsed((v) => !v)}
-            className="inline-flex min-h-8 items-center gap-1 border border-line bg-bg px-2.5 font-mono text-[11px] font-semibold text-muted transition-colors hover:border-gold/50 hover:text-gold"
+            className="inline-flex min-h-8 items-center gap-1 border border-transparent bg-line px-2.5 font-mono text-[11px] font-semibold text-muted transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
           >
             {collapsed ? (
               <>
@@ -81,7 +81,7 @@ export function CardExpandButton({
       type="button"
       aria-expanded={expanded}
       onClick={onToggle}
-      className="mt-2.5 flex min-h-8 w-full items-center justify-center gap-1.5 border border-line bg-bg/70 px-2.5 py-1 font-mono text-[11px] font-semibold text-muted transition-colors hover:border-gold/50 hover:text-gold"
+      className="mt-2.5 flex min-h-8 w-full items-center justify-center gap-1.5 border border-transparent bg-line px-2.5 py-1 font-mono text-[11px] font-semibold text-muted transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
     >
       {expanded ? (
         <>

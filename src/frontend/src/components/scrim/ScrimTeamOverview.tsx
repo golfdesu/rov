@@ -40,8 +40,8 @@ export function ScrimTeamOverview({
                   title={t("แนวโน้มท้ายแมตช์: {0} ต่อเกม", fmtSignedPct(stats.fatigueSlopePctPerGame))}
                   className={`border px-2 py-0.5 ${
                     stats.fatigueSlopePctPerGame >= 0
-                      ? "border-good/40 bg-good/10 text-good"
-                      : "border-red/40 bg-red/10 text-red"
+                      ? "border-transparent bg-good/10 text-good"
+                      : "border-transparent bg-red/10 text-red"
                   }`}
                 >
                   {stats.fatigueSlopePctPerGame >= 1.5
@@ -75,7 +75,7 @@ export function ScrimTeamOverview({
                 <div
                   key={gNum}
                   title={ciLabel}
-                  className="flex min-w-0 flex-col justify-between border border-line bg-bg p-2"
+                  className="flex min-w-0 flex-col justify-between bg-bg p-2"
                 >
                   <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
                     <span className="font-bold text-gold">
@@ -131,14 +131,14 @@ export function ScrimTeamOverview({
               <button
                 type="button"
                 onClick={() => setOpponentFilter("ALL")}
-                className="inline-flex min-h-7 items-center border border-gold/40 bg-gold/10 px-2.5 text-xs font-semibold text-gold hover:bg-gold hover:text-bg"
+                className="inline-flex min-h-7 items-center border border-transparent bg-gold/10 px-2.5 text-xs font-semibold text-gold hover:bg-gold/20"
               >
                 {t("ดูทุกทีม")}
               </button>
             ) : undefined
           }
         >
-          <div className="max-h-72 overflow-auto border border-line">
+          <div className="max-h-72 overflow-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead className="sticky top-0 bg-panel-2 font-mono text-[10px] text-muted">
                 <tr>
@@ -159,7 +159,7 @@ export function ScrimTeamOverview({
                     <tr
                       key={row.opponent}
                       title={ciTip}
-                      className={`transition-colors hover:bg-panel-2/60 ${active ? "bg-gold/10" : ""}`}
+                      className={`transition-colors hover:bg-line ${active ? "bg-gold/10" : ""}`}
                     >
                       <td className="px-2.5 py-1">
                         <button
