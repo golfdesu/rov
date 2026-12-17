@@ -554,18 +554,75 @@ fn test_stored_versions_from_a_fast_clock_no_longer_block_the_account() {
     let tomb = app.call("clear_user_draft_state", json!({"user_id": uid})).as_i64().unwrap();
     assert!(tomb < year_2030 && tomb <= now() * 1000 + rov_db::MAX_CLOCK_SKEW_MS + 1, "{tomb}");
 
-    // A clearedAt in 2030 counts as now: a game recorded from here on is no longer hidden until 2030.
-    let recorded = (chrono::Utc::now() + chrono::Duration::seconds(2)).format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    // A clearedAt in 2030 says nothing about when the clear happened: it is dropped, so games are no longer hidden
+    // until 2030, and a game recorded just before this save is kept.
+    let recorded = (chrono::Utc::now() - chrono::Duration::seconds(10)).format("%Y-%m-%dT%H:%M:%SZ").to_string();
     let entry = json!({
         "id": "p-now", "signature": "sig-now", "recordedAt": recorded, "gameNumber": 1, "gameCount": 1,
         "startingSide": "blue", "playerSide": "blue",
         "bluePicks": ["Valhein", "Krixi", "Thane", "Fennik", "Alice"],
         "redPicks": ["Violet", "Tulen", "Lumburr", "Nakroth", "Zephys"],
     });
+    // The device saving it has a correct clock, so its version is a little behind the server's now.
+    let correct = chrono::Utc::now().timestamp_millis() - 1000;
     let saved = app.call(
         "save_user_practice_history",
-        json!({"user_id": uid, "payload": {"entries": [entry], "updatedAt": t + 60_000}, "updated_at": t + 60_000}),
+        json!({"user_id": uid, "payload": {"entries": [entry], "updatedAt": correct}, "updated_at": correct}),
     );
     assert_eq!(saved["entries"].as_array().unwrap().len(), 1, "{saved}");
-    assert!(saved["clearedAt"].as_i64().unwrap() < year_2030);
+    assert_eq!(saved["clearedAt"], json!(0), "{saved}");
+    // The healed clear time is stored, so the next save from the same device is kept too.
+    let later = json!({"id": "p-later", "signature": "sig-later", "recordedAt": recorded, "gameNumber": 2, "gameCount": 2,
+        "startingSide": "red", "playerSide": "red",
+        "bluePicks": ["Valhein", "Krixi", "Thane", "Fennik", "Alice"],
+        "redPicks": ["Violet", "Tulen", "Lumburr", "Nakroth", "Zephys"]});
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let next_at = chrono::Utc::now().timestamp_millis();
+    let next = app.call(
+        "save_user_practice_history",
+        json!({"user_id": uid, "payload": {"entries": [later], "updatedAt": next_at}, "updated_at": next_at}),
+    );
+    assert_eq!(next["entries"].as_array().unwrap().len(), 2, "{next}");
+}
+
+#[test]
+fn test_tier_list_version_at_the_top_of_the_range_still_detects_a_stale_device() {
+    // A version at MAX_EPOCH_MS made every later save the same version, so a stale device overwrote newer edits.
+    let app = TestApp::new();
+    let uid = create_user(&app, "tier_far_future");
+    let tiers = |title: &str| json!({"lists": [{"id": "tl-1", "title": title, "rows": []}], "activeId": "tl-1"});
+    let far = rov_db::MAX_EPOCH_MS;
+    let first = app.call("save_user_tier_lists", json!({"user_id": uid, "payload": tiers("A"), "updated_at": far}));
+    let v1 = first["updatedAt"].as_i64().unwrap();
+    assert!(v1 <= (now() + 1) * 1000 + rov_db::MAX_CLOCK_SKEW_MS, "{first}");
+    // Both devices load v1; device A saves, then device B saves its older copy on the same base.
+    let a = app.call(
+        "save_user_tier_lists",
+        json!({"user_id": uid, "payload": tiers("from A"), "updated_at": far, "base_updated_at": v1}),
+    );
+    assert!(a["updatedAt"].as_i64().unwrap() > v1, "{a}");
+    let stale = app
+        .try_call(
+            "save_user_tier_lists",
+            json!({"user_id": uid, "payload": tiers("from B"), "updated_at": far, "base_updated_at": v1}),
+        )
+        .unwrap_err();
+    assert_eq!(stale["error"], "DraftStateConflict");
+
+    // A row stored at the top of the range before the cap saves again at a version near now.
+    app.sql().execute("UPDATE user_tier_lists SET updated_at = ? WHERE user_id = ?", (far, uid)).unwrap();
+    let healed = app.call(
+        "save_user_tier_lists",
+        json!({"user_id": uid, "payload": tiers("healed"), "updated_at": far, "base_updated_at": far}),
+    );
+    let v = healed["updatedAt"].as_i64().unwrap();
+    assert!(v < far && v <= (now() + 1) * 1000 + rov_db::MAX_CLOCK_SKEW_MS, "{healed}");
+    // Another device still holding the far-future version is stale now, not ahead.
+    let stale = app
+        .try_call(
+            "save_user_tier_lists",
+            json!({"user_id": uid, "payload": tiers("old copy"), "updated_at": far, "base_updated_at": far}),
+        )
+        .unwrap_err();
+    assert_eq!(stale["error"], "DraftStateConflict");
 }

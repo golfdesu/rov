@@ -243,8 +243,10 @@ impl UserDatabase {
     }
 
     pub fn save_user_practice_history(&self, user_id: i64, payload: &Obj, updated_at: i64) -> DbResult<Obj> {
-        let cap = self.version_cap();
-        let updated_at = if updated_at > cap { self.now_ms() } else { updated_at };
+        // One server time for this save: a skewed version and a skewed clear time must not end up a few ms apart.
+        let now = self.now_ms();
+        let cap = (now + MAX_CLOCK_SKEW_MS).min(MAX_EPOCH_MS);
+        let updated_at = if updated_at > cap { now } else { updated_at };
         self.ensure_schema()?;
         let _guard = self.write_lock();
         self.tx(Begin::Immediate, |conn| {
@@ -253,16 +255,33 @@ impl UserDatabase {
                 "SELECT payload_json, updated_at FROM user_practice_histories WHERE user_id = ?",
                 [user_id],
             )?;
+            let mut healed = false;
             let existing = row.as_ref().and_then(|r| safe_json_loads(&py_str(&r["payload_json"])));
-            let existing_updated_at = self.trusted(row.as_ref().map_or(0, |r| get_i64(r, "updated_at")), cap);
+            let existing_updated_at = match row.as_ref().map_or(0, |r| get_i64(r, "updated_at")) {
+                t if t > cap => now,
+                t => t,
+            };
             let ex = existing.clone().unwrap_or_default();
-            let existing_cleared_at = self.trusted(int_or_zero(ex.get("clearedAt").filter(|v| truthy(v))), cap);
-            let effective_cleared_at =
-                existing_cleared_at.max(match int_or_zero(payload.get("clearedAt").filter(|v| truthy(v))) {
-                    c if c > cap => self.now_ms(),
-                    c => c,
-                });
+            // A stored clear time from a fast clock says nothing about when the clear really happened: it is dropped,
+            // since counting it as now would hide the games this save brings. A fast clock clearing in this save
+            // clears now. Either way the save that heals it is kept.
+            let existing_cleared_at = match int_or_zero(ex.get("clearedAt").filter(|v| truthy(v))) {
+                c if c > cap => {
+                    healed = true;
+                    0
+                }
+                c => c,
+            };
+            let incoming_cleared_at = match int_or_zero(payload.get("clearedAt").filter(|v| truthy(v))) {
+                c if c > cap => {
+                    healed = true;
+                    now
+                }
+                c => c,
+            };
+            let effective_cleared_at = existing_cleared_at.max(incoming_cleared_at);
             if let Some(e) = &existing
+                && !healed
                 && effective_cleared_at > 0
                 && updated_at < effective_cleared_at
             {
@@ -386,15 +405,28 @@ impl UserDatabase {
             let previous =
                 one_obj(conn, "SELECT payload_json, updated_at FROM user_tier_lists WHERE user_id = ?", [user_id])?;
             let stored_at = previous.as_ref().map(|p| get_i64(p, "updated_at"));
+            // A base above the cap is a far-future version some device loaded: stale unless it is still the stored one.
+            let cap = self.version_cap();
             if let Some(s) = stored_at
-                && base_updated_at.is_none_or(|b| b < s)
+                && base_updated_at.is_none_or(|b| b < s || (b > cap && b != s))
             {
                 let current = safe_json_loads(&py_str(&previous.unwrap()["payload_json"])).unwrap_or_default();
                 return Err(DbError::DraftStateConflict(Value::Object(current)));
             }
+            // A client version far ahead is not trusted: at the top of the range every save would get the same
+            // version and the base check above could no longer see a stale device.
+            let now = self.now_ms();
+            let updated_at = updated_at.min(cap);
             let next_ts = match stored_at {
-                Some(s) => self.now_ms().max(updated_at).max(s + 1).min(MAX_EPOCH_MS),
-                None => (if updated_at > 0 { updated_at } else { self.now_ms() }).min(MAX_EPOCH_MS),
+                Some(s) if s > cap => now.max(updated_at),
+                Some(s) => now.max(updated_at).max(s + 1).min(MAX_EPOCH_MS),
+                None => {
+                    if updated_at > 0 {
+                        updated_at
+                    } else {
+                        now
+                    }
+                }
             };
             let mut copy = payload.clone();
             copy.insert("updatedAt".into(), next_ts.into());

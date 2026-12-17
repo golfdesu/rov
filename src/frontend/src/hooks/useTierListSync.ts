@@ -21,6 +21,12 @@ function staleTierLists(error: unknown): CustomTierListCollection | null {
   return sanitizeTierListCollection(detail.current);
 }
 
+/** Same lists once both are cleaned the same way (key order and defaults included). */
+function sameLists(a: CustomTierListCollection, b: CustomTierListCollection): boolean {
+  const [x, y] = [sanitizeTierListCollection(a), sanitizeTierListCollection(b)];
+  return x !== null && y !== null && x.activeId === y.activeId && JSON.stringify(x.lists) === JSON.stringify(y.lists);
+}
+
 function isRetryable(error: unknown): boolean {
   return !(error instanceof ApiError) || error.status === 429 || error.status >= 500;
 }
@@ -94,6 +100,9 @@ export function useTierListSync({
 
     setServerReady(false);
     setSyncStatus("loading");
+    // What this device had before the account loaded, to tell an edit made while loading from an older copy.
+    const atStart = collectionRef.current;
+    const editSeqAtStart = editSeqRef.current;
 
     void getTierLists(controller.signal)
       .then((remotePayload) => {
@@ -104,8 +113,17 @@ export function useTierListSync({
 
         const local = collectionRef.current;
         const localHasPlaced = local.lists.some((item) => countPlacedHeroes(item) > 0);
+        // An edit made while loading stamps the local copy as new. When the account holds lists this device never
+        // had, uploading would overwrite another device's work with an old copy plus that one edit.
+        const editedWhileLoading = editSeqRef.current !== editSeqAtStart;
+        const behindAccount =
+          editedWhileLoading && remote !== null && remoteVersion > atStart.updatedAt && !sameLists(remote, atStart);
 
-        if (!dirtyRef.current && remote && remoteVersion > local.updatedAt) {
+        if (behindAccount) {
+          dirtyRef.current = false;
+          onRemoteRef.current(remote);
+          setSyncStatus("synced");
+        } else if (!dirtyRef.current && remote && remoteVersion > local.updatedAt) {
           onRemoteRef.current(remote);
           setSyncStatus("synced");
         } else if (local.updatedAt > remoteVersion && (localHasPlaced || remoteVersion > 0)) {

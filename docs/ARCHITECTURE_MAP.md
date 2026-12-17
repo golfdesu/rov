@@ -126,7 +126,7 @@ ROV/
 │   │   │   ├── scrimScoutingReport.ts # Markdown scouting report and comp archetype labels
 │   │   │   ├── scrimInsights.ts     # Rule-based strength/weakness cards for /analytics
 │   │   │   ├── customTierList.ts    # Custom Tier List builder state, Pro Meta prefill, row mutations & browserStorage persistence
-│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync, customTierList, analytics; heroPools.test.ts and gameLanes.test.ts are in api/)
+│   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync, customTierList, analytics; heroPools.test.ts and gameLanes.test.ts are in api/, useDraft.test.ts and useTierListSync.test.ts are in hooks/ and run in jsdom with Testing Library)
 │   │   │   ├── telemetry.ts         # Client ID persistence, device detection & batched /telemetry/event emitter
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards (draft, series, scrim, tier) & printable scouting report

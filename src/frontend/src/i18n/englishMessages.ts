@@ -2645,4 +2645,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ค่าเริ่มต้นก่อนเริ่มดราฟต์": "Starting value before the draft begins",
   "Tier จัดตามอัตราหยิบ+แบน · ตัวเลขใต้รูป: อัตราชนะ · อัตราหยิบ+แบน": "Tiers rank pick+ban rate · Numbers under each hero: win rate · pick+ban rate",
   "พิกต้น {0}%": "Safe first {0}%",
+  "ออกจากทีมใช่ไหม? คุณจะเข้าดูประวัติและ Hero Pool ของทีมไม่ได้": "Leave the team? You will lose access to the team's history and Hero Pool.",
+  "ผู้ใช้นี้อยู่ในทีมอื่นแล้ว": "This user is already in another team.",
 };

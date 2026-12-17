@@ -265,7 +265,12 @@ export function useDraft(options: UseDraftOptions = {}) {
   // Reuses exact payload cache (0 requests on no-op swaps/undo) and debounces rapid bursts.
   const hasPrediction = state.prediction !== EMPTY_PREDICTION;
   useEffect(() => {
-    if (pausePredict || !canPredict || conflictingHero) return;
+    if (pausePredict || !canPredict || conflictingHero) {
+      // Predictions just stopped (hints off, a dialog open, a banned hero on the board): a request aborted by
+      // the cleanup of the previous run leaves the spinner on.
+      const idleTimer = window.setTimeout(() => setIsLoading(false), 0);
+      return () => window.clearTimeout(idleTimer);
+    }
     const step = getCurrentDraftStep(stepIndex);
     const payloadKey = predictPayloadKey;
 
@@ -309,7 +314,10 @@ export function useDraft(options: UseDraftOptions = {}) {
 
     if (!isRetry) {
       if (lastPredictedKeyRef.current === payloadKey && (hasPrediction || !step)) {
-        return;
+        // Back on a board already predicted: a request for the board in between may have been aborted
+        // in flight, and an aborted request leaves the spinner on.
+        const idleTimer = window.setTimeout(() => setIsLoading(false), 0);
+        return () => window.clearTimeout(idleTimer);
       }
       const cached = predictCacheRef.current.get(payloadKey);
       if (cached) {
