@@ -69,11 +69,6 @@
  "find_billing_account": [
   "username"
  ],
- "finish_coach_brief": [
-  "cache_key",
-  "reserved_at",
-  "brief_json"
- ],
  "get_admin_feedback": [
   "limit",
   "admin_usernames"
@@ -105,11 +100,6 @@
  "get_billing_snapshot": [
   "user_id",
   "promo_until"
- ],
- "get_coach_brief_quota": [
-  "user_id",
-  "daily_limit",
-  "now"
  ],
  "get_history_events": [
   "username"
@@ -201,10 +191,6 @@
  "record_user_usage": [
   "user_id"
  ],
- "refund_coach_brief": [
-  "user_id",
-  "day_utc"
- ],
  "register_user": [
   "username",
   "password",
@@ -222,13 +208,6 @@
   "days",
   "amount",
   "origin"
- ],
- "reserve_coach_brief": [
-  "user_id",
-  "cache_key",
-  "daily_limit",
-  "global_limit",
-  "now"
  ],
  "respond_to_team_invite": [
   "user_id",

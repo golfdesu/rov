@@ -4072,78 +4072,6 @@
     }
    }
   },
-  "/draft/coach-brief": {
-   "post": {
-    "summary": "Get Coach Brief",
-    "operationId": "get_coach_brief_draft_coach_brief_post",
-    "parameters": [
-     {
-      "name": "x-expected-user",
-      "in": "header",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "X-Expected-User"
-      }
-     },
-     {
-      "name": "rov_session",
-      "in": "cookie",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Rov Session"
-      }
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/GamePlanRequest"
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/CoachBriefResponse"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/predict/ranked": {
    "post": {
     "summary": "Predict Ranked",
@@ -6207,112 +6135,6 @@
      "url"
     ],
     "title": "CheckoutResponse"
-   },
-   "CoachBrief": {
-    "properties": {
-     "headline": {
-      "type": "string",
-      "maxLength": 160,
-      "minLength": 1,
-      "title": "Headline"
-     },
-     "win_condition": {
-      "type": "string",
-      "maxLength": 500,
-      "minLength": 1,
-      "title": "Win Condition"
-     },
-     "early_game": {
-      "type": "string",
-      "maxLength": 500,
-      "minLength": 1,
-      "title": "Early Game"
-     },
-     "mid_late_game": {
-      "type": "string",
-      "maxLength": 500,
-      "minLength": 1,
-      "title": "Mid Late Game"
-     },
-     "teamfight_plan": {
-      "type": "string",
-      "maxLength": 500,
-      "minLength": 1,
-      "title": "Teamfight Plan"
-     },
-     "counter_items": {
-      "type": "string",
-      "maxLength": 500,
-      "minLength": 1,
-      "title": "Counter Items"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "headline",
-     "win_condition",
-     "early_game",
-     "mid_late_game",
-     "teamfight_plan",
-     "counter_items"
-    ],
-    "title": "CoachBrief"
-   },
-   "CoachBriefQuota": {
-    "properties": {
-     "daily_limit": {
-      "type": "integer",
-      "title": "Daily Limit"
-     },
-     "remaining_today": {
-      "type": "integer",
-      "title": "Remaining Today"
-     },
-     "reset_at": {
-      "type": "integer",
-      "title": "Reset At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "daily_limit",
-     "remaining_today",
-     "reset_at"
-    ],
-    "title": "CoachBriefQuota"
-   },
-   "CoachBriefResponse": {
-    "properties": {
-     "daily_limit": {
-      "type": "integer",
-      "title": "Daily Limit"
-     },
-     "remaining_today": {
-      "type": "integer",
-      "title": "Remaining Today"
-     },
-     "reset_at": {
-      "type": "integer",
-      "title": "Reset At"
-     },
-     "brief": {
-      "$ref": "#/components/schemas/CoachBrief"
-     },
-     "cached": {
-      "type": "boolean",
-      "title": "Cached"
-     }
-    },
-    "type": "object",
-    "required": [
-     "daily_limit",
-     "remaining_today",
-     "reset_at",
-     "brief",
-     "cached"
-    ],
-    "title": "CoachBriefResponse"
    },
    "CombatBuildRequest": {
     "properties": {
@@ -8644,16 +8466,6 @@
       },
       "type": "array",
       "title": "Mid Late Macro"
-     },
-     "coach_brief": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/CoachBriefQuota"
-       },
-       {
-        "type": "null"
-       }
-      ]
      }
     },
     "type": "object",

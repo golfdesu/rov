@@ -33,14 +33,13 @@ const PROD_BLOCKED_PREFIXES: [&str; 8] =
     ["/docs/", "/redoc/", "/openapi.json/", "/heroes-media", "/items-media", "/items/", "/enchantments/", "/skills/"];
 const PROD_BLOCKED_EXACT: [&str; 7] =
     ["/docs", "/redoc", "/openapi.json", "/dataset_metadata.json", "/items", "/enchantments", "/skills"];
-const NO_STORE_PREFIXES: [&str; 16] = [
+const NO_STORE_PREFIXES: [&str; 15] = [
     "/health",
     "/auth/",
     "/draft/session",
     "/draft/ranked-pool",
     "/draft/practice-history",
     "/draft/game-plan",
-    "/draft/coach-brief",
     "/predict",
     "/combat/",
     "/tier-lists",

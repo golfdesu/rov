@@ -1,7 +1,6 @@
 //! `UserDatabase`: connection reuse, Python-style transactions, the injected clock and token source.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicI64;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use rusqlite::Connection;
@@ -38,8 +37,6 @@ pub struct UserDatabase {
     /// the game as stored.
     pub game_normalizer: Option<GameNormalizer>,
     #[allow(dead_code)] // read by mixins not yet ported
-    pub(crate) coach_cache_cleanup_after: AtomicI64,
-    #[allow(dead_code)] // read by mixins not yet ported
     pub(crate) page_visits_pruned_on: Mutex<Option<String>>,
     /// Day number (ms / 86 400 000) of the last history-log prune.
     #[allow(dead_code)] // read by mixins not yet ported
@@ -70,7 +67,6 @@ impl UserDatabase {
             clock,
             tokens,
             game_normalizer: None,
-            coach_cache_cleanup_after: AtomicI64::new(0),
             page_visits_pruned_on: Mutex::new(None),
             history_pruned_day: Mutex::new(None),
         }

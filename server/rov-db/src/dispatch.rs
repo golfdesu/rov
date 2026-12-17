@@ -3,10 +3,7 @@
 
 use std::collections::HashMap;
 
-use crate::{
-    AuthUser, CoachBriefAdmission, DbError, DbResult, DraftSaveOptions, Obj, PassStatus, SaveOrigin, UsageDelta,
-    UserDatabase,
-};
+use crate::{AuthUser, DbError, DbResult, DraftSaveOptions, Obj, PassStatus, SaveOrigin, UsageDelta, UserDatabase};
 use serde_json::{Map, Value, json};
 
 pub type Out = DbResult<(Value, Option<AuthUser>)>;
@@ -146,11 +143,6 @@ fn objs(v: Vec<Obj>) -> Value {
     Value::Array(v.into_iter().map(Value::Object).collect())
 }
 
-fn admission(a: CoachBriefAdmission) -> Value {
-    json!({"status": a.status, "remaining": a.remaining, "reset_at": a.reset_at, "retry_after": a.retry_after,
-           "brief_json": a.brief_json, "reserved_at": a.reserved_at})
-}
-
 fn plain(v: impl serde::Serialize) -> Out {
     Ok((serde_json::to_value(v).unwrap(), None))
 }
@@ -265,18 +257,6 @@ pub fn call(
         }
         "delete_inbox_message" => plain(db.delete_inbox_message(a.i("message_id"))?),
         "get_admin_inbox_messages" => plain(objs(db.get_admin_inbox_messages(a.oi("limit").unwrap_or(30))?)),
-        "get_coach_brief_quota" => plain(db.get_coach_brief_quota(a.i("user_id"), a.i("daily_limit"), a.i("now"))?),
-        "reserve_coach_brief" => plain(admission(db.reserve_coach_brief(
-            a.i("user_id"),
-            &a.s("cache_key"),
-            a.i("daily_limit"),
-            a.i("global_limit"),
-            a.i("now"),
-        )?)),
-        "refund_coach_brief" => plain(db.refund_coach_brief(a.i("user_id"), &a.s("day_utc"))?),
-        "finish_coach_brief" => {
-            plain(db.finish_coach_brief(&a.s("cache_key"), a.i("reserved_at"), a.os("brief_json").as_deref())?)
-        }
         "team_overview" => plain(db.team_overview(a.i("user_id"))?),
         "invite_team_member" => plain(db.invite_team_member(a.i("owner_id"), &a.s("username"))?),
         "respond_to_team_invite" => plain(db.respond_to_team_invite(a.i("user_id"), a.i("owner_id"), a.b("accept"))?),

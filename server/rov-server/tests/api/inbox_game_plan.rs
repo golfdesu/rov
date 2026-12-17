@@ -1,5 +1,5 @@
-//! Inbox, pass reminders, the game plan and coach-brief quotas (moved from the old tests/test_inbox_game_plan.py). The coach
-//! brief route itself is in tests/coach.rs; macro scoring and the knowledge file in rov-core/tests/game_plan_rules.rs.
+//! Inbox, pass reminders and the game plan (moved from the old tests/test_inbox_game_plan.py); macro scoring and the
+//! knowledge file are in rov-core/tests/game_plan_rules.rs.
 
 use std::sync::LazyLock;
 
@@ -8,7 +8,6 @@ use serde_json::{Value, json};
 use crate::common::{Client, TestApp, call_on, open_db, temp_dir};
 
 const LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
-const COACH_BRIEF_CACHE_TTL_SECONDS: i64 = 30 * 86400;
 
 static APP: LazyLock<TestApp> = LazyLock::new(|| TestApp::shared("game_plan"));
 
@@ -703,99 +702,4 @@ fn test_inbox_migration_preserves_existing_messages() {
     drop(conn);
     drop(reopened);
     let _ = std::fs::remove_dir_all(&dir);
-}
-
-fn reserve(db: &rov_db::UserDatabase, user: &Value, key: &str, daily: i64, global: i64, now: i64) -> Value {
-    call_on(
-        db,
-        "reserve_coach_brief",
-        json!({"user_id": user["id"], "cache_key": key, "daily_limit": daily, "global_limit": global, "now": now}),
-    )
-}
-
-fn register_on(db: &rov_db::UserDatabase, name: &str) -> Value {
-    call_on(db, "register_user", json!({"username": name, "password": "worker-password"}))
-}
-
-#[test]
-fn test_coach_quota_windows_reset_at_midnight_bangkok_and_keep_cooldown() {
-    let dir = temp_dir("bangkok_quota");
-    let db = open_db(&dir.join("bangkok-quota.db"));
-    let first = register_on(&db, "bangkok_first");
-    let second = register_on(&db, "bangkok_second");
-    let midnight = 1_796_144_400; // 2026-12-01 17:00 UTC = midnight in Bangkok
-    let last = reserve(&db, &first, "before-midnight", 1, 1, midnight - 5);
-    assert_eq!(
-        (&last["status"], &last["reset_at"], &last["remaining"]),
-        (&json!("reserved"), &json!(midnight), &json!(0))
-    );
-    let quota =
-        call_on(&db, "get_coach_brief_quota", json!({"user_id": first["id"], "daily_limit": 1, "now": midnight}));
-    assert_eq!(quota, json!([1, midnight + 86400]));
-    let cooldown = reserve(&db, &first, "after-midnight", 1, 1, midnight);
-    assert_eq!((&cooldown["status"], &cooldown["retry_after"]), (&json!("cooldown"), &json!(15)));
-    assert_eq!(reserve(&db, &second, "second-user", 1, 1, midnight)["status"], "reserved");
-}
-
-#[test]
-fn test_coach_cache_lease_serializes_across_workers() {
-    let dir = temp_dir("coach_workers");
-    let path = dir.join("coach_workers.db");
-    let first = open_db(&path);
-    let a = register_on(&first, "coach_worker_a");
-    let b = register_on(&first, "coach_worker_b");
-    let second = open_db(&path);
-    let now = now_s() / 86400 * 86400 + 120;
-    let (sa, sb) = std::thread::scope(|s| {
-        let ha = s.spawn(|| reserve(&first, &a, "same-draft", 15, 1, now)["status"].clone());
-        let hb = s.spawn(|| reserve(&second, &b, "same-draft", 15, 1, now)["status"].clone());
-        (ha.join().unwrap(), hb.join().unwrap())
-    });
-    let mut got = [sa.as_str().unwrap().to_string(), sb.as_str().unwrap().to_string()];
-    got.sort();
-    assert_eq!(got, ["in_progress", "reserved"]);
-    assert_eq!(reserve(&first, &b, "different-draft", 15, 1, now + 20)["status"], "global_limit");
-}
-
-#[test]
-fn test_coach_cache_prunes_expired_rows_at_most_hourly() {
-    let dir = temp_dir("coach_cache");
-    let path = dir.join("coach-cache.db");
-    let db = open_db(&path);
-    let user = register_on(&db, "coach_cache_owner");
-    let now = now_s();
-    let cutoff = now - COACH_BRIEF_CACHE_TTL_SECONDS;
-    let brief = json!({
-        "headline": "Fight around your timing",
-        "win_condition": "Use your favorable lane to gain space.",
-        "early_game": "Push the wave before moving into river.",
-        "mid_late_game": "Group when key abilities are ready.",
-        "teamfight_plan": "Watch for threats to your backline.",
-        "counter_items": "Consider anti-heal.",
-    })
-    .to_string();
-    let keys = |path: &std::path::Path| -> Vec<String> {
-        let conn = rusqlite::Connection::open(path).unwrap();
-        let mut stmt = conn.prepare("SELECT cache_key FROM coach_brief_cache").unwrap();
-        let mut k: Vec<String> = stmt.query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
-        k.sort();
-        k
-    };
-    {
-        let conn = rusqlite::Connection::open(&path).unwrap();
-        for (key, skew) in [("expired", -1), ("retry", 5), ("aging", 10)] {
-            conn.execute(
-                "INSERT INTO coach_brief_cache (cache_key, brief_json, reserved_at) VALUES (?, ?, ?)",
-                (key, &brief, cutoff + skew),
-            )
-            .unwrap();
-        }
-    }
-    assert_eq!(reserve(&db, &user, "retry", 15, 500, now)["status"], "cached");
-    let retry = reserve(&db, &user, "retry", 15, 500, now + 20);
-    assert_eq!((&retry["status"], &retry["reserved_at"]), (&json!("reserved"), &json!(now + 20)));
-    call_on(&db, "finish_coach_brief", json!({"cache_key": "retry", "reserved_at": now + 20, "brief_json": brief}));
-    assert_eq!(keys(&path), ["aging", "retry"]);
-    assert_eq!(reserve(&db, &user, "retry", 15, 500, now + 3600)["status"], "cached");
-    assert_eq!(keys(&path), ["retry"]);
 }

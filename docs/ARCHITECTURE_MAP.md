@@ -288,7 +288,7 @@ ROV/
 │   │   ├── src/schema.rs            # CREATE script and migrations (SQL copied from db.py and history_log.py)
 │   │   ├── src/accounts.rs          # Registration, display names, OAuth users, login, sessions, user cap
 │   │   ├── src/billing.rs           # Free Pro promo, PromptPay orders, pass status, history/practice limits
-│   │   ├── src/inbox.rs             # Pricing survey, feedback, inbox, pass reminders, coach brief quota
+│   │   ├── src/inbox.rs             # Pricing survey, feedback, inbox, pass reminders
 │   │   ├── src/teams.rs             # Duo/Business teams, team history, hero pools, Ranked comfort pool
 │   │   ├── src/history_log.rs       # Saved-game change log, deleted-game trash and restore
 │   │   ├── src/user_state.rs        # Draft session, combat builds, practice history, tier lists
@@ -341,7 +341,6 @@ ROV/
 │   │   ├── src/routes/billing.rs    # /billing, promo claim, checkout, cancel, Stripe webhook, /practice/start
 │   │   ├── src/routes/billing_team.rs # /billing/team/*, team history and /billing/hero-pools
 │   │   ├── src/routes/admin.rs      # /telemetry/*, /survey/pricing, /feedback, /admin/* (owner only), Cloudflare stats
-│   │   ├── src/routes/coach.rs      # /draft/coach-brief: fact bundle and cache key, quota admission, Gemini call, trimming
 │   │   ├── tests/api/main.rs        # API tests in-process (one binary; moved from pytest); new backend tests go in its modules
 │   │   ├── tests/api/common.rs      # TestApp (temp DB, config overrides, shared model and runtime), Client with cookie jar, fresh_ip, golden_payloads
 │   │   ├── tests/api/predictor_golden.rs # /predict pinned on 36 replayed states (fixtures/predict_golden.json; UPDATE_SNAPSHOTS=1 rewrites), answer cache, forecasts, pick lanes
@@ -358,13 +357,12 @@ ROV/
 │   │   ├── tests/api/billing_admin.rs # Live mode, free Pro promo, owner billing and growth reports, practice limits, 7-day pass, /plans prices
 │   │   ├── tests/api/bugfix_http.rs # Regressions over HTTP: validation bounds, stale writes, ranked gating, telemetry, OAuth state
 │   │   ├── tests/api/bugfix_db.rs   # Database regressions: pass precedence, orders, promos, saved state, usage caps, visits, admin reports
-│   │   ├── tests/api/inbox_game_plan.rs # Inbox broadcasts/replies/read state, pass and invite notices, game plan, coach quota and cache
+│   │   ├── tests/api/inbox_game_plan.rs # Inbox broadcasts/replies/read state, pass and invite notices, game plan
 │   │   ├── tests/api/security.rs    # Path traversal, media containment, combat input bounds, body cap, CSRF, CSP, multi-IP lockout, CORS, updatedAt bounds
 │   │   ├── tests/api/stripe.rs      # Local Stripe stand-in (checkout sessions), shared with rov-cli tests
 │   │   ├── tests/api/perf.rs        # /predict repeats, /heroes ETag, SPA routes, cached /analytics/sample, ONNX model served, /combat/duel wall scenario
 │   │   ├── tests/api/tier_lists.rs  # Subscriber-gated GET/PUT /tier-lists sync, 401/403/409/422 guards
 │   │   ├── tests/checkout.rs        # Checkout retry after a lost Stripe reply closes the stuck order (settable clock)
-│   │   ├── tests/coach.rs           # Coach brief route: access, provider request, cache, cooldown, caps, timeout, midnight refund, dropped request
 │   │   ├── tests/openapi.rs         # The spec equals its openapi.json snapshot (first recorded from FastAPI)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
 │   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `backup <db> <dir>` (checked online copy for releases), `combat` (combat engine as JSON lines, combat.rs), `restore-games list|restore`, `subscription` (support tool for passes and orders, subscription.rs)

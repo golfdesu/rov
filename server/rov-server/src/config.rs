@@ -3,7 +3,6 @@
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, FixedOffset, NaiveDateTime, TimeZone};
-use regex::Regex;
 
 fn env(key: &str) -> String {
     std::env::var(key).unwrap_or_default().trim().to_string()
@@ -32,11 +31,6 @@ pub struct Config {
     pub stripe_webhook_secret: String,
     pub stripe_live_enabled: bool,
     pub free_promo_until: String,
-    pub gemini_api_key: String,
-    /// Gemini API origin; tests point it at a local stand-in (not an environment variable).
-    pub gemini_base_url: String,
-    /// How long a coach brief may wait for the provider (12 s; tests shorten it).
-    pub coach_provider_timeout: std::time::Duration,
     /// Stripe API address (tests point it at a local stand-in; not an environment variable).
     pub stripe_api_base: String,
     /// OAuth provider endpoints (tests point them at a local stand-in; not environment variables).
@@ -45,8 +39,6 @@ pub struct Config {
     pub discord_api_base: String,
     /// Prediction latency to record instead of the measured one (tests only; not an environment variable).
     pub fixed_predict_elapsed_ms: Option<i64>,
-    pub gemini_model: String,
-    pub coach_brief_global_daily_cap: i64,
     pub admin_usernames: Vec<String>,
     /// Demo accounts for testing the live site: left out of owner reports, with no admin rights.
     pub test_usernames: Vec<String>,
@@ -93,7 +85,6 @@ impl Config {
         }
         let log_dir = env("ROV_LOG_DIR");
         let db = std::env::var("ROV_DB_PATH").ok().map(PathBuf::from);
-        let gemini_model = env("ROV_GEMINI_MODEL");
         let dist = env("ROV_FRONTEND_DIST");
         Config {
             base_dir: base_dir.to_path_buf(),
@@ -115,19 +106,11 @@ impl Config {
                 "0" | "false" | "no" | "off"
             ),
             free_promo_until: env_or("ROV_FREE_PROMO_UNTIL", "2026-12-07T00:00:00+07:00"),
-            gemini_api_key: env("ROV_GEMINI_API_KEY"),
-            gemini_base_url: env_or("ROV_GEMINI_BASE_URL", "https://generativelanguage.googleapis.com"),
-            coach_provider_timeout: std::time::Duration::from_secs(12),
             fixed_predict_elapsed_ms: None,
             stripe_api_base: env_or("ROV_STRIPE_API_BASE", "https://api.stripe.com"),
             google_token_url: env_or("ROV_GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token"),
             google_certs_url: env_or("ROV_GOOGLE_CERTS_URL", "https://www.googleapis.com/oauth2/v3/certs"),
             discord_api_base: env_or("ROV_DISCORD_API_BASE", "https://discord.com/api"),
-            gemini_model: if gemini_model.is_empty() { "gemini-3.5-flash-lite".into() } else { gemini_model },
-            coach_brief_global_daily_cap: env_or("ROV_COACH_BRIEF_GLOBAL_DAILY_CAP", "500")
-                .parse::<i64>()
-                .map(|v| v.max(0))
-                .unwrap_or(0),
             admin_usernames: env("ROV_ADMIN_USERNAMES")
                 .split(',')
                 .map(|u| u.trim().to_lowercase())
@@ -155,11 +138,6 @@ impl Config {
     /// Accounts left out of owner reports. Never use this for access checks.
     pub fn unreported_usernames(&self) -> Vec<&str> {
         self.admin_usernames.iter().chain(&self.test_usernames).map(String::as_str).collect()
-    }
-
-    pub fn coach_brief_enabled(&self) -> bool {
-        let model_ok = Regex::new(r"^gemini-[A-Za-z0-9][A-Za-z0-9._-]{0,95}$").unwrap().is_match(&self.gemini_model);
-        !self.gemini_api_key.is_empty() && self.coach_brief_global_daily_cap > 0 && model_ok
     }
 
     pub fn google_oauth_enabled(&self) -> bool {

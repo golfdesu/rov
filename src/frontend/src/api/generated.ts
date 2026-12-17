@@ -741,23 +741,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/draft/coach-brief": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Get Coach Brief */
-        post: operations["get_coach_brief_draft_coach_brief_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/draft/game-plan": {
         parameters: {
             query?: never;
@@ -1811,42 +1794,6 @@ export interface components {
             /** Url */
             url: string | null;
         };
-        /** CoachBrief */
-        CoachBrief: {
-            /** Counter Items */
-            counter_items: string;
-            /** Early Game */
-            early_game: string;
-            /** Headline */
-            headline: string;
-            /** Mid Late Game */
-            mid_late_game: string;
-            /** Teamfight Plan */
-            teamfight_plan: string;
-            /** Win Condition */
-            win_condition: string;
-        };
-        /** CoachBriefQuota */
-        CoachBriefQuota: {
-            /** Daily Limit */
-            daily_limit: number;
-            /** Remaining Today */
-            remaining_today: number;
-            /** Reset At */
-            reset_at: number;
-        };
-        /** CoachBriefResponse */
-        CoachBriefResponse: {
-            brief: components["schemas"]["CoachBrief"];
-            /** Cached */
-            cached: boolean;
-            /** Daily Limit */
-            daily_limit: number;
-            /** Remaining Today */
-            remaining_today: number;
-            /** Reset At */
-            reset_at: number;
-        };
         /** CombatBuildRequest */
         CombatBuildRequest: {
             /**
@@ -2726,7 +2673,6 @@ export interface components {
              * @enum {string}
              */
             ally_archetype: "wombo_combo" | "dive_mobility" | "poke_siege" | "hyper_sustain" | "balanced";
-            coach_brief?: components["schemas"]["CoachBriefQuota"] | null;
             /** Combos */
             combos: components["schemas"]["GamePlanCombo"][];
             /** Early Macro */
@@ -5348,43 +5294,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CombatStatsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_coach_brief_draft_coach_brief_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "x-expected-user"?: string | null;
-            };
-            path?: never;
-            cookie?: {
-                rov_session?: string | null;
-            };
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GamePlanRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CoachBriefResponse"];
                 };
             };
             /** @description Validation Error */

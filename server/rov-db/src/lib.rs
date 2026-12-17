@@ -22,7 +22,7 @@ mod util;
 
 use std::sync::LazyLock;
 
-use chrono::{DateTime, Duration, FixedOffset, NaiveDateTime, TimeZone, Timelike};
+use chrono::{DateTime, FixedOffset, NaiveDateTime, TimeZone, Timelike};
 use regex::Regex;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -33,7 +33,6 @@ pub use clock::{Clock, FixedTokens, SystemClock, SystemTokens, TestClock, TokenS
 pub use conn::GameNormalizer;
 pub use conn::UserDatabase;
 pub use history_log::SaveOrigin;
-pub use inbox::CoachBriefAdmission;
 pub use user_state::{DraftSaveOptions, MAX_CLOCK_SKEW_MS};
 pub use util::Obj;
 
@@ -65,10 +64,6 @@ pub const HERO_POOL_LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane
 pub const INBOX_LIMIT: i64 = 30;
 pub const INBOX_CATEGORIES: [&str; 4] = ["update", "direct", "billing", "promo"];
 pub const PASS_REMINDER_SECONDS: i64 = 72 * 60 * 60;
-pub const COACH_BRIEF_COOLDOWN_SECONDS: i64 = 20;
-pub const COACH_BRIEF_LEASE_SECONDS: i64 = 30;
-pub const COACH_BRIEF_CACHE_TTL_SECONDS: i64 = 30 * 86400;
-pub const COACH_BRIEF_CACHE_PRUNE_INTERVAL_SECONDS: i64 = 3600;
 
 pub fn group_capacity(tier: &str) -> Option<i64> {
     GROUP_CAPACITY.iter().find(|(t, _)| *t == tier).map(|(_, c)| *c)
@@ -213,14 +208,6 @@ pub fn normalize_username(username: &str) -> DbResult<String> {
 /// Python `str.strip()` (Unicode whitespace).
 pub fn py_strip(s: &str) -> &str {
     s.trim_matches(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))
-}
-
-/// The Bangkok calendar date and the next midnight as a Unix timestamp.
-pub fn coach_brief_quota_window(now: i64) -> (String, i64) {
-    let local = thailand_tz().timestamp_opt(now, 0).unwrap();
-    let midnight = local.date_naive().and_hms_opt(0, 0, 0).unwrap() + Duration::days(1);
-    let next = thailand_tz().from_local_datetime(&midnight).unwrap();
-    (local.date_naive().format("%Y-%m-%d").to_string(), next.timestamp())
 }
 
 /// scrypt with a random 16-byte salt, stored as `scrypt$16384$8$1$<salt hex>$<digest hex>`.

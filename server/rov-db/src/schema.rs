@@ -143,24 +143,6 @@ const CREATE_SCRIPT: &str = r#"
 
                     CREATE INDEX IF NOT EXISTS idx_inbox_reads_message ON inbox_reads(message_id);
 
-                    CREATE TABLE IF NOT EXISTS coach_brief_usage_daily (
-                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        day_utc TEXT NOT NULL,
-                        calls INTEGER NOT NULL,
-                        last_requested_at INTEGER NOT NULL,
-                        PRIMARY KEY (user_id, day_utc)
-                    );
-                    CREATE TABLE IF NOT EXISTS coach_brief_global_daily (
-                        day_utc TEXT PRIMARY KEY,
-                        calls INTEGER NOT NULL
-                    );
-                    CREATE TABLE IF NOT EXISTS coach_brief_cache (
-                        cache_key TEXT PRIMARY KEY,
-                        brief_json TEXT,
-                        reserved_at INTEGER NOT NULL
-                    );
-                    CREATE INDEX IF NOT EXISTS idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at);
-
                     CREATE TABLE IF NOT EXISTS daily_visits (
                         client_id TEXT NOT NULL,
                         visit_date TEXT NOT NULL,

@@ -1,5 +1,4 @@
-//! Draft prediction, Ranked Helper, game plan and saved-game lane routes (`routes/predict.py`; the coach brief
-//! is in `routes/coach.rs`).
+//! Draft prediction, Ranked Helper, game plan and saved-game lane routes (`routes/predict.py`).
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -45,15 +44,6 @@ pub fn is_paid(st: &AppState, user: Option<&AuthUser>) -> ApiResult<bool> {
     Ok(has_paid_access(st, &user.username, ctx.pass_status.is_some()))
 }
 
-/// Coach briefs a day: 25 for Business, 15 for other passes and the owner, 0 otherwise.
-pub fn coach_daily_limit(st: &AppState, user: &AuthUser) -> ApiResult<i64> {
-    let pass = st.db.user_pass_status(user.id)?;
-    if pass.as_ref().is_some_and(|p| p.tier == "team_pro") {
-        return Ok(25);
-    }
-    Ok(if pass.is_some() || st.config.is_admin_username(&user.username) { 15 } else { 0 })
-}
-
 pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
@@ -66,22 +56,7 @@ pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -
         let req = from_value(&payload)?;
         let plan = rov_core::game_plan::plan::build_game_plan(&req, &st.predictor, &tables.facts, &tables.knowledge)
             .map_err(|_| ApiError::new(422, "Invalid hero or lane in the finalized draft"))?;
-        let mut out = to_value(&plan)?;
-        let mut quota = Value::Null;
-        if st.config.coach_brief_enabled() {
-            let now = st.db.now();
-            let (_, reset_at) = rov_db::coach_brief_quota_window(now);
-            quota = json!({"daily_limit": 0, "remaining_today": 0, "reset_at": reset_at});
-            if let Some(user) = &user {
-                let limit = coach_daily_limit(st, user)?;
-                if limit != 0 {
-                    let (remaining, reset_at) = st.db.get_coach_brief_quota(user.id, limit, now)?;
-                    quota = json!({"daily_limit": limit, "remaining_today": remaining, "reset_at": reset_at});
-                }
-            }
-        }
-        out["coach_brief"] = quota;
-        Ok(PyJson::ok(out))
+        Ok(PyJson::ok(to_value(&plan)?))
     })
     .await
 }

@@ -652,12 +652,6 @@
      },
      {
       "type": "index",
-      "name": "idx_coach_brief_cache_reserved_at",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE INDEX idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at)"
-     },
-     {
-      "type": "index",
       "name": "idx_daily_visits_date",
       "tbl_name": "daily_visits",
       "sql": "CREATE INDEX idx_daily_visits_date\n                        ON daily_visits(visit_date)"
@@ -850,24 +844,6 @@
      },
      {
       "type": "index",
-      "name": "sqlite_autoindex_coach_brief_cache_1",
-      "tbl_name": "coach_brief_cache",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_global_daily_1",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_usage_daily_1",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
       "name": "sqlite_autoindex_daily_visits_1",
       "tbl_name": "daily_visits",
       "sql": null
@@ -949,24 +925,6 @@
       "name": "billing_passes",
       "tbl_name": "billing_passes",
       "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_cache",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE TABLE coach_brief_cache (\n                        cache_key TEXT PRIMARY KEY,\n                        brief_json TEXT,\n                        reserved_at INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_global_daily",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": "CREATE TABLE coach_brief_global_daily (\n                        day_utc TEXT PRIMARY KEY,\n                        calls INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_usage_daily",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": "CREATE TABLE coach_brief_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        day_utc TEXT NOT NULL,\n                        calls INTEGER NOT NULL,\n                        last_requested_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, day_utc)\n                    )"
      },
      {
       "type": "table",
@@ -1166,9 +1124,6 @@
      ],
      "billing_orders": [],
      "billing_passes": [],
-     "coach_brief_cache": [],
-     "coach_brief_global_daily": [],
-     "coach_brief_usage_daily": [],
      "daily_visits": [],
      "deleted_games": [],
      "hero_pools": [],
@@ -1489,12 +1444,6 @@
      },
      {
       "type": "index",
-      "name": "idx_coach_brief_cache_reserved_at",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE INDEX idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at)"
-     },
-     {
-      "type": "index",
       "name": "idx_daily_visits_date",
       "tbl_name": "daily_visits",
       "sql": "CREATE INDEX idx_daily_visits_date\n                        ON daily_visits(visit_date)"
@@ -1687,24 +1636,6 @@
      },
      {
       "type": "index",
-      "name": "sqlite_autoindex_coach_brief_cache_1",
-      "tbl_name": "coach_brief_cache",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_global_daily_1",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_usage_daily_1",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
       "name": "sqlite_autoindex_daily_visits_1",
       "tbl_name": "daily_visits",
       "sql": null
@@ -1786,24 +1717,6 @@
       "name": "billing_passes",
       "tbl_name": "billing_passes",
       "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_cache",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE TABLE coach_brief_cache (\n                        cache_key TEXT PRIMARY KEY,\n                        brief_json TEXT,\n                        reserved_at INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_global_daily",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": "CREATE TABLE coach_brief_global_daily (\n                        day_utc TEXT PRIMARY KEY,\n                        calls INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_usage_daily",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": "CREATE TABLE coach_brief_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        day_utc TEXT NOT NULL,\n                        calls INTEGER NOT NULL,\n                        last_requested_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, day_utc)\n                    )"
      },
      {
       "type": "table",
@@ -1948,9 +1861,6 @@
      "auth_sessions": [],
      "billing_orders": [],
      "billing_passes": [],
-     "coach_brief_cache": [],
-     "coach_brief_global_daily": [],
-     "coach_brief_usage_daily": [],
      "daily_visits": [],
      "deleted_games": [],
      "hero_pools": [],
@@ -2573,115 +2483,6 @@
     {
      "call": "get_admin_inbox_messages",
      "args": {}
-    },
-    {
-     "call": "get_coach_brief_quota",
-     "args": {
-      "user_id": 1,
-      "daily_limit": 3,
-      "now": 1765000000
-     }
-    },
-    {
-     "call": "reserve_coach_brief",
-     "args": {
-      "user_id": 1,
-      "cache_key": "k1",
-      "daily_limit": 3,
-      "global_limit": 100,
-      "now": 1765000000
-     }
-    },
-    {
-     "call": "reserve_coach_brief",
-     "args": {
-      "user_id": 1,
-      "cache_key": "k1",
-      "daily_limit": 3,
-      "global_limit": 100,
-      "now": 1765000001
-     }
-    },
-    {
-     "call": "finish_coach_brief",
-     "args": {
-      "cache_key": "k1",
-      "reserved_at": 1765000000,
-      "brief_json": "{\"a\": 1}"
-     }
-    },
-    {
-     "call": "reserve_coach_brief",
-     "args": {
-      "user_id": 1,
-      "cache_key": "k1",
-      "daily_limit": 3,
-      "global_limit": 100,
-      "now": 1765000002
-     }
-    },
-    {
-     "call": "reserve_coach_brief",
-     "args": {
-      "user_id": 1,
-      "cache_key": "k2",
-      "daily_limit": 3,
-      "global_limit": 100,
-      "now": 1765000003
-     }
-    },
-    {
-     "call": "reserve_coach_brief",
-     "args": {
-      "user_id": 1,
-      "cache_key": "k2",
-      "daily_limit": 3,
-      "global_limit": 1,
-      "now": 1765000030
-     }
-    },
-    {
-     "call": "reserve_coach_brief",
-     "args": {
-      "user_id": 1,
-      "cache_key": "k2",
-      "daily_limit": 3,
-      "global_limit": 100,
-      "now": 1765000031
-     }
-    },
-    {
-     "call": "refund_coach_brief",
-     "args": {
-      "user_id": 1,
-      "day_utc": "2025-12-06"
-     }
-    },
-    {
-     "call": "finish_coach_brief",
-     "args": {
-      "cache_key": "k2",
-      "reserved_at": 1765000031,
-      "brief_json": null
-     }
-    },
-    {
-     "call": "get_coach_brief_quota",
-     "args": {
-      "user_id": 1,
-      "daily_limit": 3,
-      "now": 1765000040
-     }
-    },
-    {
-     "call": "reserve_coach_brief",
-     "args": {
-      "user_id": 2,
-      "cache_key": "k3",
-      "daily_limit": 0,
-      "global_limit": 100,
-      "now": 1765000040
-     }
     },
     {
      "clock": 1767419200.25
@@ -3352,73 +3153,6 @@
       "created_at": "2025-12-06T05:46:40.000000+00:00"
      }
     ],
-    [
-     3,
-     1765040400
-    ],
-    {
-     "status": "reserved",
-     "remaining": 2,
-     "reset_at": 1765040400,
-     "retry_after": null,
-     "brief_json": null,
-     "reserved_at": 1765000000
-    },
-    {
-     "status": "in_progress",
-     "remaining": 2,
-     "reset_at": 1765040400,
-     "retry_after": 3,
-     "brief_json": null,
-     "reserved_at": null
-    },
-    null,
-    {
-     "status": "cached",
-     "remaining": 2,
-     "reset_at": 1765040400,
-     "retry_after": null,
-     "brief_json": "{\"a\": 1}",
-     "reserved_at": null
-    },
-    {
-     "status": "cooldown",
-     "remaining": 2,
-     "reset_at": 1765040400,
-     "retry_after": 17,
-     "brief_json": null,
-     "reserved_at": null
-    },
-    {
-     "status": "global_limit",
-     "remaining": 2,
-     "reset_at": 1765040400,
-     "retry_after": 40370,
-     "brief_json": null,
-     "reserved_at": null
-    },
-    {
-     "status": "reserved",
-     "remaining": 1,
-     "reset_at": 1765040400,
-     "retry_after": null,
-     "brief_json": null,
-     "reserved_at": 1765000031
-    },
-    null,
-    null,
-    [
-     2,
-     1765040400
-    ],
-    {
-     "status": "user_limit",
-     "remaining": 0,
-     "reset_at": 1765040400,
-     "retry_after": 40360,
-     "brief_json": null,
-     "reserved_at": null
-    },
     {
      "messages": [
       {
@@ -3603,12 +3337,6 @@
       "name": "idx_billing_passes_expires_at",
       "tbl_name": "billing_passes",
       "sql": "CREATE INDEX idx_billing_passes_expires_at ON billing_passes(expires_at)"
-     },
-     {
-      "type": "index",
-      "name": "idx_coach_brief_cache_reserved_at",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE INDEX idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at)"
      },
      {
       "type": "index",
@@ -3804,24 +3532,6 @@
      },
      {
       "type": "index",
-      "name": "sqlite_autoindex_coach_brief_cache_1",
-      "tbl_name": "coach_brief_cache",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_global_daily_1",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_usage_daily_1",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
       "name": "sqlite_autoindex_daily_visits_1",
       "tbl_name": "daily_visits",
       "sql": null
@@ -3903,24 +3613,6 @@
       "name": "billing_passes",
       "tbl_name": "billing_passes",
       "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_cache",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE TABLE coach_brief_cache (\n                        cache_key TEXT PRIMARY KEY,\n                        brief_json TEXT,\n                        reserved_at INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_global_daily",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": "CREATE TABLE coach_brief_global_daily (\n                        day_utc TEXT PRIMARY KEY,\n                        calls INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_usage_daily",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": "CREATE TABLE coach_brief_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        day_utc TEXT NOT NULL,\n                        calls INTEGER NOT NULL,\n                        last_requested_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, day_utc)\n                    )"
      },
      {
       "type": "table",
@@ -4109,27 +3801,6 @@
        "tier": "pro",
        "expires_at": 1765172800,
        "paid_until": null
-      }
-     ],
-     "coach_brief_cache": [
-      {
-       "cache_key": "k1",
-       "brief_json": "{\"a\": 1}",
-       "reserved_at": 1765000000
-      }
-     ],
-     "coach_brief_global_daily": [
-      {
-       "day_utc": "2025-12-06",
-       "calls": 2
-      }
-     ],
-     "coach_brief_usage_daily": [
-      {
-       "user_id": 1,
-       "day_utc": "2025-12-06",
-       "calls": 1,
-       "last_requested_at": 1765000031
       }
      ],
      "daily_visits": [],
@@ -6361,12 +6032,6 @@
      },
      {
       "type": "index",
-      "name": "idx_coach_brief_cache_reserved_at",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE INDEX idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at)"
-     },
-     {
-      "type": "index",
       "name": "idx_daily_visits_date",
       "tbl_name": "daily_visits",
       "sql": "CREATE INDEX idx_daily_visits_date\n                        ON daily_visits(visit_date)"
@@ -6559,24 +6224,6 @@
      },
      {
       "type": "index",
-      "name": "sqlite_autoindex_coach_brief_cache_1",
-      "tbl_name": "coach_brief_cache",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_global_daily_1",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_usage_daily_1",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
       "name": "sqlite_autoindex_daily_visits_1",
       "tbl_name": "daily_visits",
       "sql": null
@@ -6658,24 +6305,6 @@
       "name": "billing_passes",
       "tbl_name": "billing_passes",
       "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_cache",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE TABLE coach_brief_cache (\n                        cache_key TEXT PRIMARY KEY,\n                        brief_json TEXT,\n                        reserved_at INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_global_daily",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": "CREATE TABLE coach_brief_global_daily (\n                        day_utc TEXT PRIMARY KEY,\n                        calls INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_usage_daily",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": "CREATE TABLE coach_brief_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        day_utc TEXT NOT NULL,\n                        calls INTEGER NOT NULL,\n                        last_requested_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, day_utc)\n                    )"
      },
      {
       "type": "table",
@@ -6827,9 +6456,6 @@
        "paid_until": null
       }
      ],
-     "coach_brief_cache": [],
-     "coach_brief_global_daily": [],
-     "coach_brief_usage_daily": [],
      "daily_visits": [],
      "deleted_games": [
       {
@@ -9242,12 +8868,6 @@
      },
      {
       "type": "index",
-      "name": "idx_coach_brief_cache_reserved_at",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE INDEX idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at)"
-     },
-     {
-      "type": "index",
       "name": "idx_daily_visits_date",
       "tbl_name": "daily_visits",
       "sql": "CREATE INDEX idx_daily_visits_date\n                        ON daily_visits(visit_date)"
@@ -9440,24 +9060,6 @@
      },
      {
       "type": "index",
-      "name": "sqlite_autoindex_coach_brief_cache_1",
-      "tbl_name": "coach_brief_cache",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_global_daily_1",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_usage_daily_1",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
       "name": "sqlite_autoindex_daily_visits_1",
       "tbl_name": "daily_visits",
       "sql": null
@@ -9539,24 +9141,6 @@
       "name": "billing_passes",
       "tbl_name": "billing_passes",
       "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_cache",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE TABLE coach_brief_cache (\n                        cache_key TEXT PRIMARY KEY,\n                        brief_json TEXT,\n                        reserved_at INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_global_daily",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": "CREATE TABLE coach_brief_global_daily (\n                        day_utc TEXT PRIMARY KEY,\n                        calls INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_usage_daily",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": "CREATE TABLE coach_brief_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        day_utc TEXT NOT NULL,\n                        calls INTEGER NOT NULL,\n                        last_requested_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, day_utc)\n                    )"
      },
      {
       "type": "table",
@@ -9701,9 +9285,6 @@
      "auth_sessions": [],
      "billing_orders": [],
      "billing_passes": [],
-     "coach_brief_cache": [],
-     "coach_brief_global_daily": [],
-     "coach_brief_usage_daily": [],
      "daily_visits": [],
      "deleted_games": [
       {
@@ -12908,12 +12489,6 @@
      },
      {
       "type": "index",
-      "name": "idx_coach_brief_cache_reserved_at",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE INDEX idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at)"
-     },
-     {
-      "type": "index",
       "name": "idx_daily_visits_date",
       "tbl_name": "daily_visits",
       "sql": "CREATE INDEX idx_daily_visits_date\n                        ON daily_visits(visit_date)"
@@ -13106,24 +12681,6 @@
      },
      {
       "type": "index",
-      "name": "sqlite_autoindex_coach_brief_cache_1",
-      "tbl_name": "coach_brief_cache",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_global_daily_1",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_usage_daily_1",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
       "name": "sqlite_autoindex_daily_visits_1",
       "tbl_name": "daily_visits",
       "sql": null
@@ -13205,24 +12762,6 @@
       "name": "billing_passes",
       "tbl_name": "billing_passes",
       "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_cache",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE TABLE coach_brief_cache (\n                        cache_key TEXT PRIMARY KEY,\n                        brief_json TEXT,\n                        reserved_at INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_global_daily",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": "CREATE TABLE coach_brief_global_daily (\n                        day_utc TEXT PRIMARY KEY,\n                        calls INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_usage_daily",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": "CREATE TABLE coach_brief_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        day_utc TEXT NOT NULL,\n                        calls INTEGER NOT NULL,\n                        last_requested_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, day_utc)\n                    )"
      },
      {
       "type": "table",
@@ -13426,9 +12965,6 @@
        "paid_until": null
       }
      ],
-     "coach_brief_cache": [],
-     "coach_brief_global_daily": [],
-     "coach_brief_usage_daily": [],
      "daily_visits": [
       {
        "client_id": "c-admin",
@@ -16827,12 +16363,6 @@
      },
      {
       "type": "index",
-      "name": "idx_coach_brief_cache_reserved_at",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE INDEX idx_coach_brief_cache_reserved_at ON coach_brief_cache(reserved_at)"
-     },
-     {
-      "type": "index",
       "name": "idx_daily_visits_date",
       "tbl_name": "daily_visits",
       "sql": "CREATE INDEX idx_daily_visits_date\n                        ON daily_visits(visit_date)"
@@ -17025,24 +16555,6 @@
      },
      {
       "type": "index",
-      "name": "sqlite_autoindex_coach_brief_cache_1",
-      "tbl_name": "coach_brief_cache",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_global_daily_1",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
-      "name": "sqlite_autoindex_coach_brief_usage_daily_1",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": null
-     },
-     {
-      "type": "index",
       "name": "sqlite_autoindex_daily_visits_1",
       "tbl_name": "daily_visits",
       "sql": null
@@ -17124,24 +16636,6 @@
       "name": "billing_passes",
       "tbl_name": "billing_passes",
       "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_cache",
-      "tbl_name": "coach_brief_cache",
-      "sql": "CREATE TABLE coach_brief_cache (\n                        cache_key TEXT PRIMARY KEY,\n                        brief_json TEXT,\n                        reserved_at INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_global_daily",
-      "tbl_name": "coach_brief_global_daily",
-      "sql": "CREATE TABLE coach_brief_global_daily (\n                        day_utc TEXT PRIMARY KEY,\n                        calls INTEGER NOT NULL\n                    )"
-     },
-     {
-      "type": "table",
-      "name": "coach_brief_usage_daily",
-      "tbl_name": "coach_brief_usage_daily",
-      "sql": "CREATE TABLE coach_brief_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        day_utc TEXT NOT NULL,\n                        calls INTEGER NOT NULL,\n                        last_requested_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, day_utc)\n                    )"
      },
      {
       "type": "table",
@@ -17286,9 +16780,6 @@
      "auth_sessions": [],
      "billing_orders": [],
      "billing_passes": [],
-     "coach_brief_cache": [],
-     "coach_brief_global_daily": [],
-     "coach_brief_usage_daily": [],
      "daily_visits": [
       {
        "client_id": "c-own",

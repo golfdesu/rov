@@ -156,44 +156,6 @@ pub static CHECKOUT_RESPONSE: Model = Model {
     after: None,
 };
 
-pub static COACH_BRIEF: Model = Model {
-    name: "CoachBrief",
-    fields: &[
-        field("headline", Ty::Str(str_c(Some(1), Some(160)))),
-        field("win_condition", Ty::Str(str_c(Some(1), Some(500)))),
-        field("early_game", Ty::Str(str_c(Some(1), Some(500)))),
-        field("mid_late_game", Ty::Str(str_c(Some(1), Some(500)))),
-        field("teamfight_plan", Ty::Str(str_c(Some(1), Some(500)))),
-        field("counter_items", Ty::Str(str_c(Some(1), Some(500)))),
-    ],
-    extra: Extra::Forbid,
-    after: None,
-};
-
-pub static COACH_BRIEF_QUOTA: Model = Model {
-    name: "CoachBriefQuota",
-    fields: &[
-        field("daily_limit", Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
-        field("remaining_today", Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
-        field("reset_at", Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-
-pub static COACH_BRIEF_RESPONSE: Model = Model {
-    name: "CoachBriefResponse",
-    fields: &[
-        field("daily_limit", Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
-        field("remaining_today", Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
-        field("reset_at", Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
-        field("brief", Ty::Model(&COACH_BRIEF)),
-        field("cached", Ty::Bool),
-    ],
-    extra: Extra::Ignore,
-    after: None,
-};
-
 pub static DAILY_VISIT_RESPONSE: Model = Model {
     name: "DailyVisitResponse",
     fields: &[field("recorded", Ty::Bool), field("visit_date", Ty::Str(str_c(None, None)))],
@@ -367,7 +329,6 @@ pub static GAME_PLAN_VIEW_RESPONSE: Model = Model {
         field("alerts", Ty::List { item: &Ty::Model(&GAME_PLAN_ALERT), min: None, max: None }),
         opt("early_macro", Ty::List { item: &Ty::Model(&GAME_PLAN_MACRO_CALL), min: None, max: None }, null),
         opt("mid_late_macro", Ty::List { item: &Ty::Model(&GAME_PLAN_LATE_MACRO_CALL), min: None, max: None }, null),
-        opt("coach_brief", Ty::Opt(&Ty::Model(&COACH_BRIEF_QUOTA)), null),
     ],
     extra: Extra::Ignore,
     after: None,

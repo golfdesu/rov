@@ -26,7 +26,7 @@ use axum::http::{HeaderName, HeaderValue, Method};
 use axum::middleware::from_fn_with_state;
 use axum::routing::{delete, get, post, put};
 
-use crate::routes::{admin, billing, billing_team as team, coach, combat, oauth, predict, seo, sync};
+use crate::routes::{admin, billing, billing_team as team, combat, oauth, predict, seo, sync};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::routes::{auth as account, basic};
@@ -124,7 +124,6 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/admin/growth", get(admin::admin_growth))
         .route("/draft/game-plan", post(predict::game_plan))
         .route("/draft/lanes", post(predict::saved_game_lanes))
-        .route("/draft/coach-brief", post(coach::coach_brief))
         .route("/predict/ranked", post(predict::predict_ranked))
         .route("/predict", post(predict::predict))
         .route("/combat/catalog", get(combat::combat_catalog))

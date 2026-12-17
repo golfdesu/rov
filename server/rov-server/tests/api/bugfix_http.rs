@@ -1,7 +1,7 @@
 //! Regression tests for request validation, stale writes, Ranked Assistant gating, telemetry and sign-in (moved
 //! from the old tests/test_bugfix_regressions.py; the database-only rules are in bugfix_db.rs). Rules that need a settable
 //! clock or a small user cap live in rov-db/tests/billing_rules.rs; duel stasis, matchup runes and wall edges in
-//! rov-core/tests/combat_rules.rs; a dropped coach request releasing its cache lease in tests/coach.rs.
+//! rov-core/tests/combat_rules.rs.
 
 use std::sync::LazyLock;
 
@@ -209,24 +209,6 @@ fn test_over_64bit_ids_return_422_not_500_on_sqlite_endpoints() {
     assert_eq!(raw(&mut client, "PUT", "/billing/hero-pools", &pool).status, 422);
     let game = format!(r#"{{"owner_id": {too_big}, "tier": "duo", "source_id": "g1"}}"#);
     assert_eq!(raw(&mut client, "POST", "/billing/team/history", &game).status, 422);
-}
-
-#[test]
-fn test_coach_brief_shares_the_game_plan_rate_limit() {
-    // 120 requests a minute from one address; the free account's 403s still count.
-    let (mut client, _) = signed_in(&BACKEND, "coach_flood", None);
-    let payload = json!({
-        "blue_picks": ["Florentino", "Nakroth", "Liliana", "Stuart", "Thane"],
-        "red_picks": ["Omen", "Aoi", "Krixi", "Capheny", "Lumburr"],
-        "blue_bans": ["Aya", "Zip", "Dolia", "Helen"],
-        "red_bans": ["Murad", "Tulen", "Hayate", "Kaine"],
-        "perspective": "blue",
-        "lang": "th",
-    });
-    let codes: Vec<u16> =
-        (0..121).map(|_| send(&mut client, "POST", "/draft/coach-brief", payload.clone()).status).collect();
-    assert!(codes[..120].iter().all(|&c| c == 403), "{codes:?}");
-    assert_eq!(codes[120], 429);
 }
 
 // --- Saved state over HTTP ---

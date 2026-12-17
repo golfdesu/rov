@@ -100,7 +100,6 @@ impl TestApp {
             &mut c.google_client_secret,
             &mut c.discord_client_id,
             &mut c.discord_client_secret,
-            &mut c.gemini_api_key,
             &mut c.cf_api_token,
             &mut c.cf_account_id,
             &mut c.cf_zone_id,

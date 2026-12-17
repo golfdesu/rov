@@ -1,4 +1,4 @@
-//! Pricing survey, user feedback, inbox messages, pass reminders and coach brief quota (port of `userdb/inbox.py`).
+//! Pricing survey, user feedback, inbox messages and pass reminders (port of `userdb/inbox.py`).
 
 use chrono::{Datelike, Duration, TimeZone, Utc};
 use rusqlite::{Connection, named_params, params};
@@ -7,10 +7,8 @@ use serde_json::Value;
 use crate::conn::Begin;
 use crate::util::{Obj, all_obj, exists, get_i64, get_str, one_obj, scalar_i64};
 use crate::{
-    COACH_BRIEF_CACHE_PRUNE_INTERVAL_SECONDS, COACH_BRIEF_CACHE_TTL_SECONDS, COACH_BRIEF_COOLDOWN_SECONDS,
-    COACH_BRIEF_LEASE_SECONDS, DbResult, INBOX_CATEGORIES, INBOX_LIMIT, PASS_REMINDER_SECONDS, UserDatabase,
-    coach_brief_quota_window, normalize_username, parse_py_isoformat, pass_tier_name, price_satang, py_isoformat_utc,
-    py_strip, thailand_tz, value_err,
+    DbResult, INBOX_CATEGORIES, INBOX_LIMIT, PASS_REMINDER_SECONDS, UserDatabase, normalize_username,
+    parse_py_isoformat, pass_tier_name, price_satang, py_isoformat_utc, py_strip, thailand_tz, value_err,
 };
 
 const THAI_MONTHS: [&str; 12] =
@@ -60,24 +58,6 @@ pub(crate) const VISIBLE_INBOX: &str = r#"
 
 /// (title, body) of an inbox message.
 type TitleBody = (String, String);
-
-/// Outcome of a coach brief request: whether to call the provider, and the user's remaining quota.
-#[derive(Clone, Debug, PartialEq)]
-pub struct CoachBriefAdmission {
-    /// reserved, cached, in_progress, cooldown, user_limit or global_limit.
-    pub status: &'static str,
-    pub remaining: i64,
-    pub reset_at: i64,
-    pub retry_after: Option<i64>,
-    pub brief_json: Option<String>,
-    pub reserved_at: Option<i64>,
-}
-
-impl CoachBriefAdmission {
-    fn new(status: &'static str, remaining: i64, reset_at: i64) -> Self {
-        Self { status, remaining, reset_at, retry_after: None, brief_json: None, reserved_at: None }
-    }
-}
 
 /// Python `s.strip()[:n]`, or None when blank.
 fn clip(s: Option<&str>, n: usize) -> Option<String> {
@@ -520,152 +500,6 @@ impl UserDatabase {
                 ",
                 [limit],
             )?)
-        })
-    }
-
-    /// (remaining, reset_at) of today's coach brief calls.
-    pub fn get_coach_brief_quota(&self, user_id: i64, daily_limit: i64, now: i64) -> DbResult<(i64, i64)> {
-        self.ensure_schema()?;
-        let (day, reset_at) = coach_brief_quota_window(now);
-        let used = self.deferred_tx(|conn| {
-            Ok(one_obj(
-                conn,
-                "SELECT calls FROM coach_brief_usage_daily WHERE user_id = ? AND day_utc = ?",
-                params![user_id, day],
-            )?
-            .map_or(0, |r| get_i64(&r, "calls")))
-        })?;
-        Ok(((daily_limit - used).max(0), reset_at))
-    }
-
-    /// Count each provider attempt once and lease the cache key across API workers.
-    pub fn reserve_coach_brief(
-        &self,
-        user_id: i64,
-        cache_key: &str,
-        daily_limit: i64,
-        global_limit: i64,
-        now: i64,
-    ) -> DbResult<CoachBriefAdmission> {
-        use std::sync::atomic::Ordering::SeqCst;
-        self.ensure_schema()?;
-        let (day, reset_at) = coach_brief_quota_window(now);
-        let (cooldown_day, _) = coach_brief_quota_window(now - COACH_BRIEF_COOLDOWN_SECONDS);
-        let cache_cutoff = now - COACH_BRIEF_CACHE_TTL_SECONDS;
-        let cached_sql =
-            "SELECT brief_json, reserved_at FROM coach_brief_cache WHERE cache_key = ? AND reserved_at >= ?";
-        self.tx(Begin::Lazy, |conn| {
-            if now < self.coach_cache_cleanup_after.load(SeqCst)
-                && let Some(fast) = one_obj(conn, cached_sql, params![cache_key, cache_cutoff])?
-                && let Some(brief) = fast["brief_json"].as_str()
-            {
-                let used = one_obj(conn, "SELECT calls FROM coach_brief_usage_daily WHERE user_id = ? AND day_utc = ?", params![user_id, day])?
-                    .map_or(0, |r| get_i64(&r, "calls"));
-                let mut adm = CoachBriefAdmission::new("cached", (daily_limit - used).max(0), reset_at);
-                adm.brief_json = Some(brief.to_string());
-                return Ok(adm);
-            }
-            conn.execute_batch("BEGIN IMMEDIATE")?;
-            if now >= self.coach_cache_cleanup_after.load(SeqCst) {
-                conn.execute("DELETE FROM coach_brief_cache WHERE reserved_at < ?", [cache_cutoff])?;
-                self.coach_cache_cleanup_after.store(now + COACH_BRIEF_CACHE_PRUNE_INTERVAL_SECONDS, SeqCst);
-            }
-            let usage = one_obj(
-                conn,
-                "
-                SELECT day_utc, calls, last_requested_at FROM coach_brief_usage_daily
-                WHERE user_id = ? AND day_utc >= ? ORDER BY day_utc DESC LIMIT 1
-                ",
-                params![user_id, cooldown_day],
-            )?;
-            let used = usage.as_ref().filter(|u| get_str(u, "day_utc") == day).map_or(0, |u| get_i64(u, "calls"));
-            let remaining = (daily_limit - used).max(0);
-            let cached = one_obj(conn, cached_sql, params![cache_key, cache_cutoff])?;
-            if let Some(c) = &cached {
-                if let Some(brief) = c["brief_json"].as_str() {
-                    let mut adm = CoachBriefAdmission::new("cached", remaining, reset_at);
-                    adm.brief_json = Some(brief.to_string());
-                    return Ok(adm);
-                }
-                if get_i64(c, "reserved_at") + COACH_BRIEF_LEASE_SECONDS > now {
-                    let mut adm = CoachBriefAdmission::new("in_progress", remaining, reset_at);
-                    adm.retry_after = Some(3);
-                    return Ok(adm);
-                }
-            }
-            if remaining == 0 {
-                let mut adm = CoachBriefAdmission::new("user_limit", remaining, reset_at);
-                adm.retry_after = Some(reset_at - now);
-                return Ok(adm);
-            }
-            if let Some(u) = &usage {
-                let wait = get_i64(u, "last_requested_at") + COACH_BRIEF_COOLDOWN_SECONDS - now;
-                if wait > 0 {
-                    let mut adm = CoachBriefAdmission::new("cooldown", remaining, reset_at);
-                    adm.retry_after = Some(wait);
-                    return Ok(adm);
-                }
-            }
-            let global = one_obj(conn, "SELECT calls FROM coach_brief_global_daily WHERE day_utc = ?", [&day])?
-                .map_or(0, |r| get_i64(&r, "calls"));
-            if global >= global_limit {
-                let mut adm = CoachBriefAdmission::new("global_limit", remaining, reset_at);
-                adm.retry_after = Some(reset_at - now);
-                return Ok(adm);
-            }
-            conn.execute(
-                "
-                INSERT INTO coach_brief_usage_daily (user_id, day_utc, calls, last_requested_at)
-                VALUES (?, ?, 1, ?)
-                ON CONFLICT(user_id, day_utc) DO UPDATE SET calls = calls + 1, last_requested_at = excluded.last_requested_at
-                ",
-                params![user_id, day, now],
-            )?;
-            conn.execute(
-                "
-                INSERT INTO coach_brief_global_daily (day_utc, calls) VALUES (?, 1)
-                ON CONFLICT(day_utc) DO UPDATE SET calls = calls + 1
-                ",
-                [&day],
-            )?;
-            conn.execute(
-                "
-                INSERT INTO coach_brief_cache (cache_key, reserved_at) VALUES (?, ?)
-                ON CONFLICT(cache_key) DO UPDATE SET reserved_at = excluded.reserved_at, brief_json = NULL
-                ",
-                params![cache_key, now],
-            )?;
-            let mut adm = CoachBriefAdmission::new("reserved", remaining - 1, reset_at);
-            adm.reserved_at = Some(now);
-            Ok(adm)
-        })
-    }
-
-    /// Return a user's attempt while retaining provider spend and cooldown.
-    pub fn refund_coach_brief(&self, user_id: i64, day_utc: &str) -> DbResult<()> {
-        self.deferred_tx(|conn| {
-            conn.execute(
-                "UPDATE coach_brief_usage_daily SET calls = MAX(calls - 1, 0) WHERE user_id = ? AND day_utc = ?",
-                params![user_id, day_utc],
-            )?;
-            Ok(())
-        })
-    }
-
-    pub fn finish_coach_brief(&self, cache_key: &str, reserved_at: i64, brief_json: Option<&str>) -> DbResult<()> {
-        // A stale request cannot complete or clear a newer lease for this key.
-        let filter = "WHERE cache_key = ? AND reserved_at = ? AND brief_json IS NULL";
-        self.deferred_tx(|conn| {
-            match brief_json {
-                None => {
-                    conn.execute(&format!("DELETE FROM coach_brief_cache {filter}"), params![cache_key, reserved_at])?
-                }
-                Some(b) => conn.execute(
-                    &format!("UPDATE coach_brief_cache SET brief_json = ? {filter}"),
-                    params![b, cache_key, reserved_at],
-                )?,
-            };
-            Ok(())
         })
     }
 }
