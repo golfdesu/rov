@@ -89,10 +89,10 @@ export function PracticeReview({
   return (
     <div className="flex flex-col gap-3">
       {/* Broadcast Post-Draft Verdict Banner */}
-      <section className="border border-line bg-panel p-3.5 clip-chamfer sm:p-5">
+      <section className="bg-panel p-3.5 clip-chamfer sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="grid size-10 shrink-0 place-items-center border border-gold/40 bg-gold/10 text-gold">
+            <div className="grid size-10 shrink-0 place-items-center border border-transparent bg-gold/10 text-gold">
               <Trophy className="size-5" aria-hidden="true" />
             </div>
             <div>
@@ -100,7 +100,7 @@ export function PracticeReview({
                 <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">
                   {t("ทบทวนดราฟต์")}
                 </h2>
-                <span className="border border-gold/40 bg-gold/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-gold">
+                <span className="border border-transparent bg-gold/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-gold">
                   {t("เกม {0}/{1}", gameNumber, gameCount)}
                 </span>
               </div>
@@ -111,7 +111,7 @@ export function PracticeReview({
               ) : evaluationFailed ? (
                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-red">
                   <span>{t("ยังประเมินดราฟต์ไม่ได้")}</span>
-                  <button type="button" className={`${BUTTON_CLASS} border-line-strong bg-bg text-ink`} onClick={draft.retryPredict}>
+                  <button type="button" className={`${BUTTON_CLASS} border-transparent bg-line text-ink`} onClick={draft.retryPredict}>
                     <StableButtonLabel message="ลองอีกครั้ง" />
                   </button>
                 </div>
@@ -141,7 +141,7 @@ export function PracticeReview({
             <button
               type="button"
               onClick={() => setIsShareModalOpen(true)}
-              className={`${BUTTON_CLASS} border-gold/50 bg-gold/10 text-gold hover:bg-gold hover:text-bg`}
+              className={`${BUTTON_CLASS} border-transparent bg-gold/10 text-gold hover:bg-gold/25`}
             >
               <Share2 className="size-3.5 shrink-0" aria-hidden="true" />
               <StableButtonLabel message="แชร์รูป" />
@@ -160,7 +160,7 @@ export function PracticeReview({
             <fieldset className="flex flex-wrap items-center gap-2">
               <legend className="sr-only">{t("ฝั่งเกมถัดไป")}</legend>
               <span className="font-display text-xs font-semibold text-muted">{t("ฝั่งเกมถัดไป")}:</span>
-              <div className="inline-flex border border-line bg-bg p-0.5">
+              <div className="inline-flex bg-bg p-0.5">
                 {SIDES.map(({ value, label, color }) => {
                   const selected = nextSide === value;
                   return (
@@ -195,7 +195,7 @@ export function PracticeReview({
 
       {/* Series Summary Card (Bo3/Bo5/Bo7) */}
       {seriesFinished && (
-        <section className="space-y-2.5 border border-line bg-panel p-3.5 sm:p-4">
+        <section className="space-y-2.5 bg-panel p-3.5 sm:p-4">
           <h3 className="font-display text-sm font-bold tracking-wide text-gold">{t("ผลประเมินทั้งแมตช์")}</h3>
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
             {Array.from({ length: gameCount }, (_, index) => {
@@ -203,7 +203,7 @@ export function PracticeReview({
               const estimate = game === gameNumber ? playerEstimate : previousEstimates[game] ?? null;
               const good = estimate !== null && estimate >= 50;
               return (
-                <div key={game} className="min-w-0 border border-line bg-bg px-2.5 py-2">
+                <div key={game} className="min-w-0 bg-bg px-2.5 py-2">
                   <dt className="font-mono text-[10px] font-semibold text-dim">{t("เกม {0}", game)}</dt>
                   <dd className={`mt-0.5 font-mono text-sm font-bold tabular-nums ${estimate === null ? "text-muted" : good ? "text-good" : "text-ink"}`}>
                     {estimate === null ? t("ยังไม่มีผลประเมิน") : `${estimate.toFixed(1)}%`}
@@ -216,7 +216,7 @@ export function PracticeReview({
       )}
 
       {/* 5-Pick Replay Cards with Hero Portraits */}
-      <section className="space-y-2.5 border border-line bg-panel p-3.5 sm:p-4">
+      <section className="space-y-2.5 bg-panel p-3.5 sm:p-4">
         <p className="text-xs text-muted">{t("เลือกจังหวะที่จะลองใหม่ แล้วดราฟต์ต่อจากจุดนั้นกับ AI")}</p>
         <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
           {playerPicks.map((step, pickIdx) => {
@@ -233,7 +233,7 @@ export function PracticeReview({
               <button
                 key={step.step}
                 type="button"
-                className="group flex min-h-14 items-center justify-between gap-3 border border-line-strong bg-bg p-2 text-left transition-colors hover:border-gold/60 hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold"
+                className="group flex min-h-14 items-center justify-between gap-3 border border-transparent bg-line p-2 text-left transition-colors hover:bg-line-strong hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold"
                 onClick={() => draft.importDraft(history[step.step])}
               >
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -251,7 +251,7 @@ export function PracticeReview({
                         {t("ลอง Pick {0} ใหม่ · {1}", pickIdx + 1, displayName(hero))}
                       </span>
                       {lane && LANE_SHORT[lane] && (
-                        <span className="shrink-0 border border-line bg-panel px-1 font-mono text-[9px] font-bold text-muted">
+                        <span className="shrink-0 bg-panel px-1 font-mono text-[9px] font-bold text-muted">
                           {LANE_SHORT[lane].en}
                         </span>
                       )}
@@ -268,7 +268,7 @@ export function PracticeReview({
                     )}
                   </div>
                 </div>
-                <span className="flex shrink-0 items-center gap-1 border border-gold/40 bg-gold/10 px-2 py-1 font-display text-[11px] font-bold text-gold transition-colors group-hover:bg-gold group-hover:text-bg">
+                <span className="flex shrink-0 items-center gap-1 border border-transparent bg-gold/10 px-2 py-1 font-display text-[11px] font-bold text-gold transition-colors group-hover:bg-gold group-hover:text-bg">
                   <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline"><StableButtonLabel message="ลองใหม่" /></span>
                 </span>

@@ -29,8 +29,8 @@ interface RankedHeroPickerProps {
 const HERO_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base" });
 const DRAFT_TARGETS = ["enemy", "ally"] as const;
 const ACTIVE_TARGET_TONE: Record<RankedPickerSide, string> = {
-  enemy: "border-red/70 bg-red/10 text-ink",
-  ally: "border-blue/70 bg-blue/10 text-ink",
+  enemy: "border-transparent bg-red/10 text-ink",
+  ally: "border-transparent bg-blue/10 text-ink",
 };
 
 function RankedHeroPickerContent({
@@ -101,7 +101,7 @@ function RankedHeroPickerContent({
                 key={target} type="button" aria-pressed={side === target} disabled={target === "ally" && !reservedLane}
                 onClick={() => { setMovingTarget(null); if (target !== side) setQuery(""); onSwitchSide(target); }}
                 className={`min-h-10 min-w-0 border px-1 text-xs font-bold disabled:opacity-50 ${side === target
-                  ? embedded ? ACTIVE_TARGET_TONE[target] : "border-gold/70 bg-gold/10 text-gold" : "border-line text-muted hover:text-ink"}`}
+                  ? embedded ? ACTIVE_TARGET_TONE[target] : "border-transparent bg-gold/10 text-gold" : "border-line text-muted hover:text-ink"}`}
               >
                 {target === "enemy" ? t("ฝั่งตรงข้าม ({0}/5)", enemyCount) : t("ทีมเรา ({0}/4)", allyCount)}
               </button>
@@ -112,7 +112,7 @@ function RankedHeroPickerContent({
           <input
             type="search" value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder={t("ค้นหาฮีโร่")} aria-label={t("ค้นหาฮีโร่")}
-            className="h-10 w-full min-w-0 border border-line-strong bg-bg px-3 pl-8 text-base text-ink focus-visible:outline-2 focus-visible:outline-gold sm:text-sm"
+            className="h-10 w-full min-w-0 border border-transparent bg-line px-3 pl-8 text-base text-ink focus-visible:outline-2 focus-visible:outline-gold sm:text-sm"
           />
         </div>
         <div className="flex min-w-0 items-center gap-1 overflow-x-auto" role="group" aria-label={t("ตำแหน่ง")}>
@@ -139,7 +139,7 @@ function RankedHeroPickerContent({
                   }
                 }} aria-pressed={active}
                 aria-label={label} title={label}
-                className={`relative grid size-9 shrink-0 place-items-center border disabled:opacity-45 ${active ? "border-gold/80 bg-gold/10 text-gold" : isMoveTarget ? "border-gold/65 bg-gold/10 text-gold" : name ? "border-line-strong" : "border-line text-muted"}`}>
+                className={`relative grid size-9 shrink-0 place-items-center border disabled:opacity-45 ${active ? "border-transparent bg-gold/10 text-gold" : isMoveTarget ? "border-transparent bg-gold/10 text-gold" : name ? "border-line-strong" : "border-line text-muted"}`}>
                 {name ? (
                   <>
                     <HeroPortrait name={name} hero={heroMap.get(name)} alt="" />
@@ -175,7 +175,7 @@ function RankedHeroPickerContent({
                     resultsRef.current?.scrollTo(0, 0);
                   }
                 }}
-                  className={`relative grid min-w-0 justify-items-center gap-1 border p-1 text-ink focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 ${active ? "border-gold/80 bg-gold/15" : "border-line bg-bg hover:border-gold/50"}`}>
+                  className={`relative grid min-w-0 justify-items-center gap-1 border p-1 text-ink focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 ${active ? "border-transparent bg-gold/15" : "border-line bg-bg hover:bg-line-strong"}`}>
                   <span className="aspect-square w-full overflow-hidden clip-chamfer-sm">
                     <HeroPortrait name={hero.name} hero={hero} alt="" />
                   </span>

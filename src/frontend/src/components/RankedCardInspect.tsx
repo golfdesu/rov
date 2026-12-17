@@ -18,9 +18,9 @@ function formatNameList(items: string[], language: string): string {
 }
 
 function stageLabel(verdict: "advantage" | "even" | "disadvantage") {
-  if (verdict === "advantage") return { text: "ได้เปรียบ", tone: "border-good/45 bg-good/10 text-good" };
-  if (verdict === "disadvantage") return { text: "เสียเปรียบ", tone: "border-red/45 bg-red/10 text-red" };
-  return { text: "สูสี", tone: "border-line-strong bg-panel-2 text-ink" };
+  if (verdict === "advantage") return { text: "ได้เปรียบ", tone: "border-transparent bg-good/10 text-good" };
+  if (verdict === "disadvantage") return { text: "เสียเปรียบ", tone: "border-transparent bg-red/10 text-red" };
+  return { text: "สูสี", tone: "border-transparent bg-line text-ink" };
 }
 
 const TEAM_FOCUS = "__team__";
@@ -168,7 +168,7 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
                               type="button"
                               aria-pressed={selected}
                               onClick={() => setFocusChoice({ hero: hero.hero_name, key: option.key })}
-                              className={`inline-flex min-h-8 min-w-0 items-center gap-1 whitespace-normal border px-2 text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-gold ${selected ? "border-gold bg-gold/15 text-gold" : "border-line-strong bg-panel text-ink hover:border-gold/60"}`}
+                              className={`inline-flex min-h-8 min-w-0 items-center gap-1 whitespace-normal border px-2 text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-gold ${selected ? "border-transparent bg-gold/15 text-gold" : "border-transparent bg-line text-ink hover:bg-line-strong"}`}
                             >
                               <span className="min-w-0 break-words">{option.label}</span>
                               {option.hasItem && (
@@ -210,7 +210,7 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
                     <p id={itemsHeadingId} className="text-[11px] font-semibold text-gold">{t("ไอเทมแก้ทาง")}</p>
                     <ul className="grid min-w-0 gap-1.5" aria-labelledby={itemsHeadingId}>
                       {activeItems.map((item) => (
-                        <li key={`${item.item_name}-${item.against_hero}`} className="border border-line bg-panel px-2.5 py-1.5 text-xs">
+                        <li key={`${item.item_name}-${item.against_hero}`} className="bg-panel px-2.5 py-1.5 text-xs">
                           <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
                             <span className="font-semibold text-gold">{item.item_name}</span>
                             <span className="text-[11px] text-muted">{t("แก้ทาง {0}", displayName(item.against_hero))}</span>
@@ -257,7 +257,7 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
           </div>
           <footer className="flex min-w-0 flex-wrap justify-end gap-2 border-t border-line px-4 py-3">
             <button type="button" disabled={!canHide} onClick={() => { onHide(hero.hero_name); close(); }}
-              className="inline-flex min-h-11 items-center gap-1.5 border border-line-strong bg-bg px-3 text-sm font-semibold text-ink hover:border-gold/60 disabled:opacity-45">
+              className="inline-flex min-h-11 items-center gap-1.5 border border-transparent bg-line px-3 text-sm font-semibold text-ink hover:bg-line-strong disabled:opacity-45">
               <EyeOff className="size-4" aria-hidden="true" />{t("ซ่อนตัวนี้ในเกมนี้")}
             </button>
             <button ref={closeButtonRef} type="button" onClick={() => close()} className="min-h-11 border border-gold bg-gold px-4 text-sm font-bold text-bg">{t("ปิด")}</button>

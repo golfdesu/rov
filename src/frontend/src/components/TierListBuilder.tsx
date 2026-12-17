@@ -300,7 +300,7 @@ function TierListBuilderInner({
         <div
           role="region"
           aria-label={t("ตัวอย่าง Tier List ที่แชร์")}
-          className="flex flex-wrap items-center justify-between gap-2 border border-gold/50 bg-gold/10 px-3 py-2 text-xs"
+          className="flex flex-wrap items-center justify-between gap-2 border border-transparent bg-gold/10 px-3 py-2 text-xs"
         >
           <span className="font-medium text-ink">
             {t("กำลังดู Tier List ที่แชร์มา: {0}", sharedBoard.title)}
@@ -318,7 +318,7 @@ function TierListBuilderInner({
               <button
                 type="button"
                 onClick={onDismissShared}
-                className="min-h-8 border border-line bg-panel px-2.5 text-xs text-muted hover:text-ink"
+                className="min-h-8 border border-transparent bg-line px-2.5 text-xs text-muted hover:text-ink"
               >
                 {t("ปิด")}
               </button>
@@ -355,7 +355,7 @@ function TierListBuilderInner({
       <div
         role="group"
         aria-label={t("สลับมุมมองตารางและคลังฮีโร่")}
-        className="grid grid-cols-2 border border-line bg-panel p-0.5 lg:hidden"
+        className="grid grid-cols-2 bg-panel p-0.5 lg:hidden"
       >
         <button
           type="button"
@@ -523,7 +523,7 @@ function TierListBuilderInner({
                       onChange={(event) =>
                         mutateActive((prev) => updateTierRow(prev, row.id, { label: event.target.value }))
                       }
-                      className="min-h-8 w-20 border border-line bg-panel px-2 text-xs font-bold text-ink focus:border-gold focus:outline-none"
+                      className="min-h-8 w-20 border border-transparent bg-line px-2 text-xs font-bold text-ink focus:border-gold focus:outline-none"
                     />
                   </label>
 
@@ -553,7 +553,7 @@ function TierListBuilderInner({
                       aria-label={t("เลื่อนแถวขึ้น")}
                       disabled={rowIndex === 0}
                       onClick={() => mutateActive((prev) => moveTierRow(prev, row.id, "up"))}
-                      className="inline-flex min-h-8 min-w-8 items-center justify-center border border-line bg-panel text-muted hover:text-ink disabled:opacity-35"
+                      className="inline-flex min-h-8 min-w-8 items-center justify-center border border-transparent bg-line text-muted hover:text-ink disabled:opacity-35"
                     >
                       <ArrowUp className="size-3.5" aria-hidden="true" />
                     </button>
@@ -562,7 +562,7 @@ function TierListBuilderInner({
                       aria-label={t("เลื่อนแถวลง")}
                       disabled={rowIndex === board.rows.length - 1}
                       onClick={() => mutateActive((prev) => moveTierRow(prev, row.id, "down"))}
-                      className="inline-flex min-h-8 min-w-8 items-center justify-center border border-line bg-panel text-muted hover:text-ink disabled:opacity-35"
+                      className="inline-flex min-h-8 min-w-8 items-center justify-center border border-transparent bg-line text-muted hover:text-ink disabled:opacity-35"
                     >
                       <ArrowDown className="size-3.5" aria-hidden="true" />
                     </button>
@@ -574,7 +574,7 @@ function TierListBuilderInner({
                         mutateActive((prev) => removeTierRow(prev, row.id));
                         setEditingRowId(null);
                       }}
-                      className="inline-flex min-h-8 min-w-8 items-center justify-center border border-line bg-panel text-rose-400 hover:border-rose-400/60 disabled:opacity-35"
+                      className="inline-flex min-h-8 min-w-8 items-center justify-center border border-transparent bg-line text-rose-400 hover:bg-line-strong disabled:opacity-35"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
                     </button>
@@ -604,7 +604,7 @@ function TierListBuilderInner({
                 onChange={(event) => setPoolSearch(event.target.value)}
                 placeholder={t("ค้นหาฮีโร่…")}
                 aria-label={t("ค้นหาฮีโร่ในคลัง")}
-                className="min-h-9 w-full border border-line bg-panel-2 pr-2.5 pl-8 text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none"
+                className="min-h-9 w-full border border-transparent bg-panel-2 pr-2.5 pl-8 text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none"
               />
             </label>
           </div>
@@ -619,7 +619,7 @@ function TierListBuilderInner({
                 title={key ? t(LANE_SHORT[key].th) : t("ทั้งหมด")}
                 onClick={() => setPoolLane(key)}
                 className={`inline-flex min-h-8 min-w-0 items-center justify-center whitespace-nowrap border px-1 font-display text-[11px] font-semibold transition-colors ${
-                  poolLane === key ? "border-gold/70 bg-gold/15 text-gold" : "border-line bg-panel-2 text-muted hover:text-ink"
+                  poolLane === key ? "border-transparent bg-gold/15 text-gold" : "border-transparent bg-line text-muted hover:text-ink"
                 }`}
               >
                 {key ? LANE_SHORT[key].en : t("ทั้งหมด")}
@@ -681,7 +681,7 @@ function TierListBuilderInner({
               <button
                 type="button"
                 onClick={() => handleRemoveHero(selectedHero)}
-                className="min-h-8 shrink-0 border border-line bg-panel-2 px-2 text-xs text-muted hover:text-ink"
+                className="min-h-8 shrink-0 border border-transparent bg-line px-2 text-xs text-muted hover:text-ink"
               >
                 {t("นำออก")}
               </button>
@@ -691,7 +691,7 @@ function TierListBuilderInner({
               onClick={() => setSelectedHero(null)}
               aria-label={t("ยกเลิก")}
               title={t("ยกเลิก")}
-              className="grid size-8 shrink-0 place-items-center border border-line bg-panel-2 text-muted hover:text-ink"
+              className="grid size-8 shrink-0 place-items-center border border-transparent bg-line text-muted hover:text-ink"
             >
               <X className="size-4" aria-hidden="true" />
             </button>

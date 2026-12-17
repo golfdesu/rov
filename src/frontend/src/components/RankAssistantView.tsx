@@ -1,3 +1,4 @@
+import { StableButtonLabel } from "./StableButtonLabel";
 import { browserStorage } from "../utils/storage";
 import { Lock, Plus, RotateCcw, Users, X } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -56,6 +57,8 @@ const POOL_MODE_CODES: Record<RankedPoolMode, { full: string; short: string }> =
   only: { full: "Pool: เฉพาะ", short: "เฉพาะ" },
   off: { full: "Pool: ปิด", short: "ไม่ใช้" },
 };
+const POOL_SHORT_LABELS = Object.values(POOL_MODE_CODES).map((c) => c.short);
+const POOL_FULL_LABELS = Object.values(POOL_MODE_CODES).map((c) => c.full);
 type DraftSide = "enemy" | "ally";
 type LaneSlots = Partial<Record<LaneKey, string>>;
 type RankedPicker = { side: DraftSide; lane: LaneKey };
@@ -515,13 +518,13 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
       <div className="shrink-0 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(380px,0.95fr)] lg:gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(420px,1fr)]">
         <div data-rank-controls className="flex min-w-0 shrink-0 flex-col gap-2 sm:gap-3 xl:flex-row-reverse xl:items-center xl:justify-between xl:gap-3">
         <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5">
-          <span className="mr-auto hidden min-w-0 items-center gap-1.5 border border-gold/45 bg-gold/12 px-2.5 py-1 font-display text-xs font-bold tracking-wide text-gold clip-chamfer-sm sm:inline-flex xl:hidden">
+          <span className="mr-auto hidden min-w-0 items-center gap-1.5 border border-transparent bg-gold/12 px-2.5 py-1 font-display text-xs font-bold tracking-wide text-gold clip-chamfer-sm sm:inline-flex xl:hidden">
             <span className="truncate">{t("เลือกตำแหน่ง")}</span>
           </span>
           {/* Wait for the account pool to load so saving cannot overwrite it with a stale local copy. */}
           <button type="button" disabled={heroes.length === 0 || poolLoading} onClick={() => setPoolEditorOpen(true)}
             aria-busy={poolLoading || undefined} title={poolLoading ? t("กำลังโหลดฮีโร่ถนัด…") : undefined}
-            className="inline-flex min-h-8 min-w-0 items-center gap-1.5 border border-line-strong bg-panel-2 px-2.5 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold disabled:opacity-45">
+            className="inline-flex min-h-8 min-w-0 items-center gap-1.5 border border-transparent bg-line px-2.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold disabled:opacity-45">
             <Users className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
             <span className="truncate">{t("ฮีโร่ถนัด")}</span>
             <span className="shrink-0 font-mono">{poolLoading ? "…" : `${pool.length}/${comfortPoolLimit}`}</span>
@@ -538,35 +541,36 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                 : mode === "boost" ? t("ทุกฮีโร่ · เน้นฮีโร่ถนัด") : t("ไม่ใช้ฮีโร่ถนัด")}
             className={`inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:px-2.5 ${
               pool.length > 0 && mode === "only"
-                ? "border-gold/55 bg-panel-2 text-gold shadow-sm"
+                ? "border-transparent bg-gold/10 text-gold"
                 : pool.length > 0 && mode === "boost"
-                  ? "border-blue/70 bg-blue/15 text-blue shadow-sm"
-                  : "border-line-strong bg-panel text-muted hover:border-gold/50 hover:text-ink"
+                  ? "border-transparent bg-blue/15 text-blue"
+                  : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
             }`}>
             <Users className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="text-[11px] font-bold sm:hidden">{t(POOL_MODE_CODES[mode].short)}</span>
-            <span className="hidden sm:inline">{t(POOL_MODE_CODES[mode].full)}</span>
+            {/* Every mode's label shares one grid cell, so the button keeps one width. */}
+            <StableButtonLabel message={POOL_MODE_CODES[mode].short} alternatives={POOL_SHORT_LABELS} className="inline-grid text-[11px] font-bold sm:hidden" />
+            <StableButtonLabel message={POOL_MODE_CODES[mode].full} alternatives={POOL_FULL_LABELS} className="hidden sm:inline-grid" />
           </button>
           {pool.length === 0 && <span id={poolModeHintId} className="sr-only">{t("เลนนี้ยังไม่มีฮีโร่ถนัด")}</span>}
           <span role="status" className={`absolute top-full left-0 z-30 mt-1 w-max max-w-[min(16rem,calc(100vw-10.5rem))] whitespace-normal border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink shadow-lg ${poolNoteVisible ? "" : "sr-only"}`}>
             {poolNoteVisible && `${t(POOL_MODE_CODES[mode].full)} · ${t(POOL_MODE_NOTES[mode])}`}
           </span>
           </span>
-          {hidden.length > 0 && <button type="button" onClick={() => { recordRankAction("unhide"); setHidden([]); }} className="min-h-8 shrink-0 border border-line bg-panel px-2 text-xs text-muted hover:text-ink">{t("เลิกซ่อน ({0})", hidden.length)}</button>}
+          {hidden.length > 0 && <button type="button" onClick={() => { recordRankAction("unhide"); setHidden([]); }} className="min-h-8 shrink-0 border border-transparent bg-line px-2 text-xs text-muted hover:text-ink">{t("เลิกซ่อน ({0})", hidden.length)}</button>}
           <button type="button" onClick={() => { recordRankAction("reset"); setDraft({ enemy: {}, ally: {} }); setHidden([]); }}
             disabled={enemyEntries.length + allyEntries.length + hidden.length === 0}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 border border-line bg-panel px-2 text-xs font-semibold text-muted hover:text-ink disabled:opacity-45">
+            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 border border-transparent bg-line px-2 text-xs font-semibold text-muted hover:text-ink disabled:opacity-45">
             <RotateCcw className="size-3.5" aria-hidden="true" />{t("เริ่มเกมใหม่")}
           </button>
         </div>
 
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="hidden shrink-0 items-center gap-1.5 border border-gold/45 bg-gold/12 px-2.5 py-1 font-display text-xs font-bold tracking-wide text-gold clip-chamfer-sm xl:inline-flex">{t("เลือกตำแหน่ง")}</span>
+          <span className="hidden shrink-0 items-center gap-1.5 border border-transparent bg-gold/12 px-2.5 py-1 font-display text-xs font-bold tracking-wide text-gold clip-chamfer-sm xl:inline-flex">{t("เลือกตำแหน่ง")}</span>
           <div className="grid min-w-0 flex-1 grid-cols-5 gap-1.5 xl:max-w-[520px]" role="group" aria-label={t("ตำแหน่งของคุณ")}>
           {LANE_CYCLE.map((lane) => (
             <button key={lane} type="button" aria-pressed={position === lane} onClick={() => selectPosition(lane)}
               aria-label={t(LANE_SHORT[lane].th)}
-              className={`flex min-h-11 min-w-0 items-center justify-center gap-1 border px-0.5 font-display text-xs font-bold clip-chamfer-sm focus-visible:outline-2 focus-visible:outline-gold ${position === lane ? "border-gold/80 bg-gold/15 text-gold" : "border-line bg-panel text-muted hover:text-ink"}`}>
+              className={`flex min-h-11 min-w-0 items-center justify-center gap-1 border px-0.5 font-display text-xs font-bold clip-chamfer-sm focus-visible:outline-2 focus-visible:outline-gold ${position === lane ? "border-transparent bg-gold/15 text-gold" : "border-transparent bg-line text-muted hover:text-ink"}`}>
               <span aria-hidden="true"><LaneIcon lane={lane} className="size-3.5" /></span>
               <span>{language === "en" ? LANE_SHORT[lane].en : t(POSITION_LABELS[lane])}</span>
             </button>
@@ -665,15 +669,15 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
               <header className="flex min-h-6 min-w-0 shrink-0 items-center justify-between gap-1.5 border-b border-line-strong bg-panel/70 px-1.5">
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <span className="grid size-5 shrink-0 place-items-center border border-gold/45 bg-gold/10 text-gold clip-chamfer-sm"><LaneIcon lane={position} className="size-3" /></span>
+                  <span className="grid size-5 shrink-0 place-items-center border border-transparent bg-gold/10 text-gold clip-chamfer-sm"><LaneIcon lane={position} className="size-3" /></span>
                   <h2 className="font-display text-xs font-bold leading-tight text-ink lg:text-sm">{t("แนะนำหยิบตอนนี้")}</h2>
                 </div>
-                <span className="shrink-0 border border-line bg-bg px-1.5 text-[10px] leading-tight text-muted">{handStatus}</span>
+                <span className="shrink-0 bg-bg px-1.5 text-[10px] leading-tight text-muted">{handStatus}</span>
               </header>
               {visible.length === 0 && !pending ? (
-                <div className="flex flex-1 items-center justify-center gap-2 border border-line bg-panel px-3 py-2 text-sm text-muted" role="status">
+                <div className="flex flex-1 items-center justify-center gap-2 bg-panel px-3 py-2 text-sm text-muted" role="status">
                   <span>{failed ? t("โหลดฮีโร่แนะนำไม่สำเร็จ") : t("ไม่มีฮีโร่ให้แนะนำ")}</span>
-                  {failed && <button type="button" onClick={retryPrediction} className="min-h-9 border border-line px-2 text-xs text-ink">{t("ลองอีกครั้ง")}</button>}
+                  {failed && <button type="button" onClick={retryPrediction} className="min-h-9 border border-transparent bg-line px-2 text-xs text-ink">{t("ลองอีกครั้ง")}</button>}
                 </div>
               ) : (
               <RankedSuggestionStrip

@@ -20,7 +20,7 @@ export function PracticeQuotaBanner({
   return (
     <section
       role="alert"
-      className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border border-gold/60 bg-gold/10 px-3 py-2.5 sm:px-4"
+      className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border border-transparent bg-gold/10 px-3 py-2.5 sm:px-4"
     >
       <div className="flex min-w-0 items-start gap-2.5">
         <Lock className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />

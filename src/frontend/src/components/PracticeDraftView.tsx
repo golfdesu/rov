@@ -564,14 +564,14 @@ function PracticeRound({
             role="status"
             className={`flex min-w-0 flex-col border-l-2 pl-2 leading-tight ${
               !currentStep
-                ? "border-gold bg-gold/10 pr-2 py-0.5"
+                ? "border-transparent bg-gold/10 pr-2 py-0.5"
                 : playerTurn
                   ? playerSide === "blue"
-                    ? "border-blue bg-blue/10 pr-2 py-0.5"
-                    : "border-red bg-red/10 pr-2 py-0.5"
+                    ? "border-transparent bg-blue/10 pr-2 py-0.5"
+                    : "border-transparent bg-red/10 pr-2 py-0.5"
                   : playerSide === "blue"
-                    ? "border-red bg-red/10 pr-2 py-0.5"
-                    : "border-blue bg-blue/10 pr-2 py-0.5"
+                    ? "border-transparent bg-red/10 pr-2 py-0.5"
+                    : "border-transparent bg-blue/10 pr-2 py-0.5"
             }`}
           >
             <span className="font-mono text-[9.5px] font-semibold tabular-nums text-dim sm:text-xs">
@@ -593,7 +593,7 @@ function PracticeRound({
               onClick={handleUndoPlayerTurn}
               title={t("ย้อนเทิร์นของคุณ")}
               aria-label={t("ย้อนเทิร์นของคุณ")}
-              className="flex h-8 items-center gap-1.5 border border-ink/30 bg-panel-2 px-2.5 font-display text-xs font-bold text-ink transition-colors hover:border-ink hover:bg-line-strong disabled:pointer-events-none disabled:opacity-35 sm:h-8.5"
+              className="flex h-8 items-center gap-1.5 border border-transparent bg-line px-2.5 font-display text-xs font-bold text-ink transition-colors hover:bg-line-strong disabled:pointer-events-none disabled:opacity-35 sm:h-8.5"
             >
               <Undo2 className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline"><StableButtonLabel message="ย้อนกลับ" /></span>
@@ -604,7 +604,7 @@ function PracticeRound({
               onClick={() => setConfirmAction("reset")}
               title={t("รีเซ็ตเกมนี้")}
               aria-label={t("รีเซ็ตเกมนี้")}
-              className="flex h-8 items-center gap-1.5 border border-red/50 bg-red/10 px-2.5 font-display text-xs font-bold text-red transition-colors hover:bg-red hover:text-bg disabled:pointer-events-none disabled:opacity-35 sm:h-8.5"
+              className="flex h-8 items-center gap-1.5 border border-transparent bg-red/10 px-2.5 font-display text-xs font-bold text-red transition-colors hover:bg-red/25 disabled:pointer-events-none disabled:opacity-35 sm:h-8.5"
             >
               <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden xl:inline">{t("รีเซ็ต")}</span>
@@ -635,7 +635,7 @@ function PracticeRound({
               <span>{translateMessage(t, aiError)}</span>
               <button
                 type="button"
-                className={`${BUTTON_CLASS} border-red/50 bg-red/15 text-ink hover:bg-red hover:text-bg`}
+                className={`${BUTTON_CLASS} border-transparent bg-red/15 text-ink hover:bg-red/25`}
                 onClick={() => {
                   aiTurnStartedAt.current = performance.now();
                   draft.retryPredict();
@@ -706,7 +706,7 @@ function PracticeRound({
                     {aiTurn && !quotaBlockedNewGame && (
                       <div
                         role="status"
-                        className="flex shrink-0 items-center justify-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 font-mono text-xs font-semibold text-gold"
+                        className="flex shrink-0 items-center justify-center gap-2 border border-transparent bg-line px-3 py-1.5 font-mono text-xs font-semibold text-gold"
                       >
                         <Bot className="size-3.5 shrink-0 animate-pulse" aria-hidden="true" />
                         <span>{t("AI กำลังคิด…")}</span>

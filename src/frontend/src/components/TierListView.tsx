@@ -120,7 +120,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
           <div
             role="group"
             aria-label={t("โหมด Tier List")}
-            className="inline-grid min-w-0 max-w-full grid-cols-2 justify-self-start border border-line bg-panel p-0.5"
+            className="inline-grid min-w-0 max-w-full grid-cols-2 justify-self-start bg-panel p-0.5"
           >
             <span
               aria-hidden="true"
@@ -216,7 +216,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                       aria-label={key ? t(LANE_SHORT[key].th) : t("ทั้งหมด")}
                       onClick={() => selectLane(key)}
                       className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1 border px-1 font-display text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs ${
-                        lane === key ? "border-gold/70 bg-gold/15 text-gold" : "border-line bg-panel text-muted hover:text-ink"
+                        lane === key ? "border-transparent bg-gold/15 text-gold" : "border-transparent bg-line text-muted hover:text-ink"
                       }`}
                     >
                       {key ? (
@@ -241,13 +241,13 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                       onChange={(event) => setProSearch(event.target.value)}
                       placeholder={t("ค้นหาฮีโร่…")}
                       aria-label={t("ค้นหาฮีโร่ใน Tier List")}
-                      className="min-h-9 w-full border border-line bg-panel pr-2.5 pl-8 text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none"
+                      className="min-h-9 w-full border border-transparent bg-panel pr-2.5 pl-8 text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none"
                     />
                   </label>
                   <div
                     role="tablist"
                     aria-label={t("รูปแบบการแสดงผล")}
-                    className="inline-grid shrink-0 grid-cols-2 border border-line bg-panel p-0.5"
+                    className="inline-grid shrink-0 grid-cols-2 bg-panel p-0.5"
                   >
                     <button
                       type="button"
@@ -285,7 +285,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                     const row = shown.filter((hero) => ((lane && hero.lane_tiers?.[lane]) ?? hero.tier) === tier);
                     if (row.length === 0) return null;
                     return (
-                      <div key={tier} data-tier-row={tier} className="flex min-w-0 border border-line bg-panel">
+                      <div key={tier} data-tier-row={tier} className="flex min-w-0 bg-panel">
                         <h2 className={`flex w-10 shrink-0 flex-col items-center justify-center border-r border-line py-2 font-display text-base font-bold sm:w-12 ${TIER_STYLE[tier]}`}>
                           <span>{tier}</span>
                           <span className="font-mono text-[10px] font-normal opacity-75">{row.length}</span>
@@ -331,7 +331,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                     );
                   })}
                   {shown.length === 0 && (
-                    <p className="border border-line bg-panel py-8 text-center text-xs text-muted">
+                    <p className="bg-panel py-8 text-center text-xs text-muted">
                       {t("ไม่พบฮีโร่ที่ค้นหา")}
                     </p>
                   )}

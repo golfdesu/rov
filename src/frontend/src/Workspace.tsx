@@ -134,22 +134,22 @@ export function Workspace({
   const profileButtonClass = isAdmin
     ? isProfileTab
       ? "border-purple-400 bg-purple-500/20 text-purple-300"
-      : "border-purple-400/60 bg-purple-500/12 text-purple-300 hover:border-purple-400 hover:bg-purple-500/20"
+      : "border-transparent bg-purple-500/12 text-purple-300 hover:bg-purple-500/20"
     : authUser?.pass_tier === "team_pro"
       ? isProfileTab
-        ? "border-blue bg-blue/20 text-blue"
-        : "border-blue/60 bg-blue/12 text-blue hover:border-blue hover:bg-blue/20"
+        ? "border-transparent bg-blue/20 text-blue"
+        : "border-transparent bg-blue/12 text-blue hover:bg-blue/20"
       : authUser?.pass_tier === "duo"
         ? isProfileTab
-          ? "border-good bg-good/20 text-good"
-          : "border-good/60 bg-good/12 text-good hover:border-good hover:bg-good/20"
+          ? "border-transparent bg-good/20 text-good"
+          : "border-transparent bg-good/12 text-good hover:bg-good/20"
         : authUser?.pass_tier === "pro"
           ? isProfileTab
-            ? "border-gold bg-gold/20 text-gold"
-            : "border-gold/60 bg-gold/12 text-gold hover:border-gold hover:bg-gold/20"
+            ? "border-transparent bg-gold/20 text-gold"
+            : "border-transparent bg-gold/12 text-gold hover:bg-gold/20"
           : isProfileTab
-            ? "border-gold/70 bg-gold/10 text-gold"
-            : "border-line-strong bg-panel-2 text-ink hover:border-gold/50 hover:text-gold";
+            ? "border-transparent bg-gold/10 text-gold"
+            : "border-transparent bg-line text-ink hover:bg-line-strong hover:text-gold";
 
   const handleOpenPromo = () => {
     if (isAuthenticated) {
@@ -223,7 +223,7 @@ export function Workspace({
               <button
                 type="button"
                 onClick={handleOpenPromo}
-                className="hidden min-h-8 items-center gap-1.5 border border-gold/50 px-2.5 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-gold sm:inline-flex"
+                className="hidden min-h-8 items-center gap-1.5 border border-transparent bg-gold/15 px-2.5 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-gold sm:inline-flex"
               >
                 <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t("รับ Pro ฟรีถึง {0}", freePromoShortDate)}</span>
@@ -232,7 +232,7 @@ export function Workspace({
               <button
                 type="button"
                 onClick={() => selectTab("plans")}
-                className="hidden min-h-8 items-center gap-1.5 border border-gold/70 bg-gold/20 px-2.5 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold hover:text-bg focus-visible:outline-2 focus-visible:outline-gold sm:inline-flex"
+                className="hidden min-h-8 items-center gap-1.5 border border-transparent bg-gold/20 px-2.5 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold/25 focus-visible:outline-2 focus-visible:outline-gold sm:inline-flex"
               >
                 <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t("Pro ฟรีหมดอายุ {0} · ต่อแพ็ก", freePromoShortDate)}</span>
@@ -258,7 +258,7 @@ export function Workspace({
               <button
                 type="button"
                 onClick={onOpenAuthModal}
-                className="inline-flex min-h-8 items-center gap-1.5 border border-gold/50 bg-gold/10 px-2.5 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold hover:text-bg"
+                className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-gold/10 px-2.5 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold/25"
               >
                 <LogIn className="h-3.5 w-3.5 shrink-0" />
                 <span><StableButtonLabel message="เข้าสู่ระบบ" /></span>
@@ -269,7 +269,7 @@ export function Workspace({
               onClick={onOpenGuide}
               aria-label={t("คู่มือการใช้งาน")}
               title={t("คู่มือการใช้งาน")}
-              className="inline-flex h-8 min-w-8 items-center justify-center gap-1.5 border border-line-strong bg-panel-2 text-ink transition-colors hover:border-gold/60 hover:text-gold sm:px-2.5"
+              className="inline-flex h-8 min-w-8 items-center justify-center gap-1.5 border border-transparent bg-line text-ink transition-colors hover:bg-line-strong hover:text-gold sm:px-2.5"
             >
               <CirclePlay className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="hidden text-xs font-semibold sm:inline">{t("วิดีโอสอน")}</span>
@@ -279,7 +279,7 @@ export function Workspace({
               onClick={onOpenInbox}
               aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : t("กล่องข้อความ")}
               title={t("กล่องข้อความ")}
-              className="relative hidden size-8 place-items-center border border-line-strong bg-panel-2 text-ink transition-colors hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold lg:grid"
+              className="relative hidden size-8 place-items-center border border-transparent bg-line text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold lg:grid"
             >
               <Mail className="size-4" aria-hidden="true" />
               {unreadInbox > 0 && (
@@ -293,7 +293,7 @@ export function Workspace({
               onClick={onOpenMobileDrawer}
               aria-label={unreadInbox > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
               title={t("เมนูเพิ่มเติม")}
-              className="relative inline-flex h-8 w-8 items-center justify-center border border-line-strong bg-panel-2 text-ink transition-colors hover:border-gold/60 hover:text-gold"
+              className="relative inline-flex h-8 w-8 items-center justify-center border border-transparent bg-line text-ink transition-colors hover:bg-line-strong hover:text-gold"
             >
               <Menu className="h-4 w-4" />
               {unreadInbox > 0 && (
@@ -346,7 +346,7 @@ export function Workspace({
                 type="button"
                 onClick={onDismissWillingNudge}
                 aria-label={t("ปิด")}
-                className="inline-flex h-7 w-7 items-center justify-center border border-line-strong bg-panel-2 text-dim hover:text-ink"
+                className="inline-flex h-7 w-7 items-center justify-center border border-transparent bg-line text-dim hover:text-ink"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

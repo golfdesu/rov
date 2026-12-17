@@ -60,7 +60,7 @@ export function PracticeHeaderBar({
               aria-label={t("จำนวนเกม")}
               value={gameCount}
               onChange={(e) => onUpdateMeta((prev) => ({ ...prev, gameCount: Number(e.target.value) as PracticeGameCount }))}
-              className="h-7 shrink-0 border border-line bg-bg px-1 font-mono text-[11px] font-bold text-gold focus:border-gold/60 focus:outline-none sm:hidden"
+              className="h-7 shrink-0 border border-transparent bg-bg px-1 font-mono text-[11px] font-bold text-gold focus:border-gold/60 focus:outline-none sm:hidden"
             >
               {PRACTICE_GAME_COUNTS.map((count) => (
                 <option key={count} value={count} disabled={count < gameNumber} className="bg-panel text-ink">
@@ -72,7 +72,7 @@ export function PracticeHeaderBar({
             <div
               role="radiogroup"
               aria-label={t("จำนวนเกม")}
-              className="hidden shrink-0 items-center border border-line bg-bg p-0.5 sm:inline-flex"
+              className="hidden shrink-0 items-center bg-bg p-0.5 sm:inline-flex"
             >
               {PRACTICE_GAME_COUNTS.map((count) => {
                 const lockedBelowCurrent = count < gameNumber;
@@ -86,7 +86,7 @@ export function PracticeHeaderBar({
                     disabled={lockedBelowCurrent}
                     onClick={() => onUpdateMeta((prev) => ({ ...prev, gameCount: count }))}
                     className={`h-7 min-w-8 px-2 font-mono text-[11px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
-                      active ? "bg-ink text-bg" : "text-muted hover:bg-panel-2 hover:text-ink"
+                      active ? "bg-gold/15 text-gold" : "text-muted hover:bg-line hover:text-ink"
                     }`}
                   >
                     Bo{count}
@@ -95,12 +95,12 @@ export function PracticeHeaderBar({
               })}
             </div>
 
-            <span className="shrink-0 border border-line-strong bg-panel-2 px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-ink sm:px-2">
+            <span className="shrink-0 border border-transparent bg-line px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-ink sm:px-2">
               <span>{t("เกม {0}/{1}", gameNumber, gameCount)}</span>
             </span>
 
             {gameNumber > 1 && (
-              <span className="hidden border border-line bg-panel-2 px-1.5 py-0.5 font-mono text-[10px] text-muted sm:inline-block">
+              <span className="hidden bg-panel-2 px-1.5 py-0.5 font-mono text-[10px] text-muted sm:inline-block">
                 {gameNumber === 7 ? t("G7 ใช้ฮีโร่เดิมได้") : "Global Ban"}
               </span>
             )}
@@ -110,10 +110,10 @@ export function PracticeHeaderBar({
                 title={t("รีเซ็ตในอีก {0} (วันจันทร์ 00:00 น.)", resetCountdown)}
                 className={`shrink-0 border px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums sm:px-2 ${
                   quotaRemaining === 0
-                    ? "border-red/60 bg-red/15 text-red"
+                    ? "border-transparent bg-red/15 text-red"
                     : quotaRemaining <= 3
-                      ? "border-gold/60 bg-gold/10 text-gold"
-                      : "border-line bg-panel-2 text-muted"
+                      ? "border-transparent bg-gold/10 text-gold"
+                      : "border-transparent bg-line text-muted"
                 }`}
               >
                 <span className="sm:hidden">{t("เหลือ {0} เกม", quotaRemaining)}</span>
@@ -126,7 +126,7 @@ export function PracticeHeaderBar({
 
           {/* Right: Side switcher + AI Hints + New Round */}
           <div className="flex shrink-0 items-center gap-1 sm:flex-wrap sm:gap-1.5">
-            <div className="inline-flex shrink-0 items-center border border-line bg-bg p-0.5">
+            <div className="inline-flex shrink-0 items-center bg-bg p-0.5">
               <button
                 type="button"
                 aria-pressed={playerSide === "blue"}
@@ -181,8 +181,8 @@ export function PracticeHeaderBar({
                 }}
                 className={`${HEADER_ACTION_CLASS} ${
                   showHints
-                    ? "border-gold/45 bg-panel-2 text-ink shadow-sm hover:border-gold"
-                    : "border-line-strong bg-panel text-muted hover:border-gold/50 hover:text-ink"
+                    ? "border-transparent bg-gold/10 text-gold hover:bg-gold/20"
+                    : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
                 }`}
               >
                 <Sparkles className={`size-3.5 shrink-0 ${showHints ? "text-gold" : "text-dim"}`} aria-hidden="true" />
@@ -201,7 +201,7 @@ export function PracticeHeaderBar({
               }}
               aria-label={t("เริ่มรอบใหม่")}
               title={t("เริ่มรอบใหม่")}
-              className={`${HEADER_ACTION_CLASS} border-line-strong bg-panel-2 font-semibold text-ink hover:border-gold/60 hover:text-gold`}
+              className={`${HEADER_ACTION_CLASS} border-transparent bg-line font-semibold text-ink hover:bg-line-strong hover:text-gold`}
             >
               <PlusCircle className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
               <span className="sm:hidden"><StableButtonLabel message="รอบใหม่" /></span>

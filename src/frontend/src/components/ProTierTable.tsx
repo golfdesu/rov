@@ -96,7 +96,7 @@ export function ProTierTable({ heroes, lane, stats }: ProTierTableProps) {
   );
 
   return (
-    <div className="min-w-0 overflow-x-auto border border-line bg-panel">
+    <div className="min-w-0 overflow-x-auto bg-panel">
       <table className="w-full min-w-[540px] border-collapse text-left text-xs">
         <thead>
           <tr className="border-b border-line bg-panel-2/80 text-muted">
