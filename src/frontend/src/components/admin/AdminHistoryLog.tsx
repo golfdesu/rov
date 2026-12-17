@@ -60,7 +60,7 @@ export function AdminHistoryLog() {
   };
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 border border-line bg-panel p-4">
+    <section className="flex min-w-0 flex-col gap-3 bg-panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-sm font-bold text-ink sm:text-base">{t("ประวัติการเปลี่ยนแปลงเกม")}</h2>
         <p className={`text-sm ${data?.unknown_7d ? "font-bold text-red" : "text-muted"}`}>
@@ -75,7 +75,7 @@ export function AdminHistoryLog() {
           onChange={(event) => setUsername(event.target.value)}
           placeholder={t("ชื่อบัญชี")}
           aria-label={t("ชื่อบัญชี")}
-          className="h-10 min-w-0 border border-line-strong bg-bg px-3 text-ink placeholder:text-dim"
+          className="h-10 min-w-0 border border-transparent bg-line px-3 text-ink placeholder:text-dim"
         />
         <label className="flex min-h-10 items-center gap-2">
           <input type="checkbox" checked={onlyUnknown} onChange={(event) => setOnlyUnknown(event.target.checked)} />
@@ -83,7 +83,7 @@ export function AdminHistoryLog() {
         </label>
       </div>
       {failed && <p role="alert" className="text-sm text-red">{t("โหลดข้อมูลไม่สำเร็จ")}</p>}
-      <div className="max-h-96 min-w-0 overflow-auto border border-line bg-bg/50">
+      <div className="max-h-96 min-w-0 overflow-auto bg-bg/50">
         <table className="w-full border-collapse text-left text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-line bg-panel-2/70 text-xs whitespace-nowrap text-muted">

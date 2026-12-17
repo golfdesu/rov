@@ -120,12 +120,12 @@ export function PricingSurveyModal({
 
           <div className="flex flex-col gap-3.5 overflow-y-auto p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 border border-gold/40 bg-gold/10 px-2.5 py-1 font-mono text-[11px] font-bold text-gold">
+              <span className="inline-flex items-center gap-1 border border-transparent bg-gold/10 px-2.5 py-1 font-mono text-[11px] font-bold text-gold">
                 <Sparkles className="h-3.5 w-3.5 shrink-0" />
                 <span>{t("อัปเดตล่าสุดจากเวอร์ชันก่อน")}</span>
               </span>
               {feedbackSent && (
-                <span className="inline-flex items-center gap-1 border border-good/40 bg-good/10 px-2 py-1 font-mono text-[11px] font-bold text-good">
+                <span className="inline-flex items-center gap-1 border border-transparent bg-good/10 px-2 py-1 font-mono text-[11px] font-bold text-good">
                   <Check className="h-3 w-3 shrink-0" />
                   <span>{t("เคยส่ง Feedback แล้ว")}</span>
                 </span>
@@ -133,7 +133,7 @@ export function PricingSurveyModal({
             </div>
 
             {hasFreeProPromo && (
-              <div className="flex flex-col gap-2 border border-gold/50 bg-gold/10 p-3">
+              <div className="flex flex-col gap-2 border border-transparent bg-gold/10 p-3">
                 <div className="flex items-start gap-2">
                   <Gift className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
@@ -169,7 +169,7 @@ export function PricingSurveyModal({
               </div>
             )}
 
-            <ul className="flex flex-col gap-2 border border-line bg-panel-2/60 p-3 text-xs leading-relaxed sm:text-[13px]">
+            <ul className="flex flex-col gap-2 bg-panel-2/60 p-3 text-xs leading-relaxed sm:text-[13px]">
               {UPDATE_HIGHLIGHTS.map((item) => (
                 <li key={item.title} className="flex items-start gap-2">
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" aria-hidden="true" />
@@ -193,7 +193,7 @@ export function PricingSurveyModal({
                     onOpenAnalytics();
                   });
                 }}
-                className="inline-flex min-h-10 w-full items-center justify-between gap-2 border border-gold/50 bg-gold/10 px-3 py-2 font-display text-xs font-bold text-gold transition-colors hover:bg-gold hover:text-bg disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                className="inline-flex min-h-10 w-full items-center justify-between gap-2 border border-transparent bg-gold/10 px-3 py-2 font-display text-xs font-bold text-gold transition-colors hover:bg-gold/25 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <BarChart3 className="h-4 w-4 shrink-0" />
@@ -222,11 +222,11 @@ export function PricingSurveyModal({
                 maxLength={1500}
                 rows={3}
                 placeholder={t("แจ้งบั๊ก แนะนำฟีเจอร์ หรือบอกความรู้สึกหลังลองฟีเจอร์ใหม่ได้เลย...")}
-                className="w-full resize-y border border-line-strong bg-bg px-3 py-2 text-xs leading-relaxed text-ink placeholder:text-dim focus:border-gold focus:outline-none disabled:opacity-60 sm:text-sm"
+                className="w-full resize-y border border-transparent bg-line px-3 py-2 text-xs leading-relaxed text-ink placeholder:text-dim focus:border-gold focus:outline-none disabled:opacity-60 sm:text-sm"
               />
 
               {displayError && (
-                <div className="border border-red/40 bg-red/10 px-3 py-2 text-xs text-red">
+                <div className="border border-transparent bg-red/10 px-3 py-2 text-xs text-red">
                   {displayError}
                 </div>
               )}
@@ -248,7 +248,7 @@ export function PricingSurveyModal({
                     setClosing(true);
                     requestClose(onAcknowledge);
                   }}
-                  className="inline-flex min-h-10 items-center justify-center border border-line-strong bg-panel-2 px-3 py-2 font-display text-xs font-semibold text-ink transition-colors hover:border-ink/40 hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                  className="inline-flex min-h-10 items-center justify-center border border-transparent bg-line px-3 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
                 >
                   <StableButtonLabel message="รับทราบ / ปิด" />
                 </button>

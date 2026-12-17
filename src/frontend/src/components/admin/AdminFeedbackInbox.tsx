@@ -35,7 +35,7 @@ export function AdminFeedbackInbox({
   const { t } = useLanguage();
 
   return (
-    <section className="flex flex-col gap-3.5 border border-gold/35 bg-panel p-4 sm:p-5">
+    <section className="flex flex-col gap-3.5 bg-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-5 w-5 text-gold" />
@@ -53,7 +53,7 @@ export function AdminFeedbackInbox({
               onChange={(e) => onFeedbackQueryChange(e.target.value)}
               placeholder={t("ค้นหาข้อความหรือชื่อผู้ใช้")}
               aria-label={t("ค้นหาข้อความหรือชื่อผู้ใช้")}
-              className="h-9 w-full border border-line-strong bg-bg pr-3 pl-9 font-mono text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
+              className="h-9 w-full border border-transparent bg-line pr-3 pl-9 font-mono text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
             />
           </div>
           {(
@@ -69,8 +69,8 @@ export function AdminFeedbackInbox({
               onClick={() => onFeedbackFilterChange(key)}
               className={`h-9 border px-3 font-display text-xs font-semibold transition-colors ${
                 feedbackFilter === key
-                  ? "border-gold bg-gold font-bold text-bg"
-                  : "border-line-strong bg-bg text-muted hover:text-ink"
+                  ? "border-transparent bg-gold/15 font-bold text-gold"
+                  : "border-transparent bg-line text-muted hover:text-ink"
               }`}
             >
               {t(label)}
@@ -80,11 +80,11 @@ export function AdminFeedbackInbox({
       </div>
 
       {filteredFeedbacks.length === 0 ? (
-        <div className="border border-line bg-bg/50 px-4 py-8 text-center font-mono text-xs text-dim sm:text-sm">
+        <div className="bg-bg/50 px-4 py-8 text-center font-mono text-xs text-dim sm:text-sm">
           {t(loading ? "กำลังโหลดข้อความ…" : "ไม่มีข้อความตามตัวกรองนี้")}
         </div>
       ) : (
-        <div className="max-h-96 divide-y divide-line overflow-y-auto border border-line bg-bg/50">
+        <div className="max-h-96 divide-y divide-line overflow-y-auto bg-bg/50">
           {filteredFeedbacks.map((item) => (
             <div key={item.id} className="flex flex-col gap-1.5 px-4 py-3 hover:bg-panel-2/40">
               <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
@@ -99,16 +99,16 @@ export function AdminFeedbackInbox({
                       {item.email && <span className="text-dim wrap-anywhere">{item.email}</span>}
                     </>
                   ) : item.is_guest ? (
-                    <span className="border border-line-strong bg-panel-2 px-1.5 py-0.5 text-[11px] text-muted">
+                    <span className="border border-transparent bg-line px-1.5 py-0.5 text-[11px] text-muted">
                       {t("ผู้เล่นแบบ Guest")}
                     </span>
                   ) : (
-                    <span className="border border-line-strong bg-panel-2 px-1.5 py-0.5 text-[11px] text-muted">
+                    <span className="border border-transparent bg-line px-1.5 py-0.5 text-[11px] text-muted">
                       {t("สมาชิกที่ลบบัญชี")}
                     </span>
                   )}
                   {item.page_context && (
-                    <span className="border border-line bg-panel px-1.5 py-0.5 text-[11px] text-dim">
+                    <span className="border border-transparent bg-line px-1.5 py-0.5 text-[11px] text-dim">
                       {item.page_context}
                     </span>
                   )}
@@ -123,7 +123,7 @@ export function AdminFeedbackInbox({
                   <div className="flex flex-wrap items-center gap-2">
                     <button type="button" aria-expanded={replyId === item.id}
                       onClick={() => setReplyId((id) => id === item.id ? null : item.id)}
-                      className="min-h-8 border border-line-strong px-2 text-xs font-bold text-ink hover:border-gold hover:text-gold">
+                      className="min-h-8 border border-transparent bg-line px-2 text-xs font-bold text-ink hover:bg-line-strong hover:text-gold">
                       {t("ตอบกลับทางข้อความ")}
                     </button>
                     {item.reply_count > 0 && item.last_replied_at && (
@@ -134,7 +134,7 @@ export function AdminFeedbackInbox({
                     )}
                   </div>
                   {replyId === item.id && (
-                    <div className="min-w-0 border border-line bg-panel p-3">
+                    <div className="min-w-0 bg-panel p-3">
                       <AdminInboxComposer
                         key={item.id}
                         reply={{ id: item.id, userId: item.user_id, username: item.username }}

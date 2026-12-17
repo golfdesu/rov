@@ -317,7 +317,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
   return (
     <main className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-5 overflow-y-auto px-3 py-4 sm:px-6">
       {/* Top Toolbar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border border-line bg-panel px-4 py-3.5">
+      <header className="flex flex-wrap items-center justify-between gap-3 bg-panel px-4 py-3.5">
         <div className="flex min-w-0 items-center gap-3">
           <BarChart3 className="h-6 w-6 shrink-0 text-gold" />
           <div className="min-w-0">
@@ -334,7 +334,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
             type="button"
             disabled={loading}
             onClick={() => void handleRefresh()}
-            className="inline-flex h-9 items-center gap-1.5 border border-line-strong bg-panel-2 px-3.5 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold disabled:opacity-50 sm:text-sm"
+            className="inline-flex h-9 items-center gap-1.5 border border-transparent bg-line px-3.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold disabled:opacity-50 sm:text-sm"
           >
             <RefreshCw className={`h-4 w-4 text-gold ${loading ? "animate-spin" : ""}`} />
             <span>รีเฟรช</span>
@@ -342,7 +342,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-9 items-center gap-1.5 border border-gold/50 bg-gold/10 px-3.5 font-display text-xs font-bold text-gold transition-colors hover:bg-gold hover:text-bg sm:text-sm"
+            className="inline-flex h-9 items-center gap-1.5 border border-transparent bg-gold/10 px-3.5 font-display text-xs font-bold text-gold transition-colors hover:bg-gold/25 sm:text-sm"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>กลับหน้า Draft</span>
@@ -350,7 +350,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
         </div>
       </header>
 
-      {error && <div className="border border-red/40 bg-red/10 px-4 py-3 text-sm text-red">{t(error)}</div>}
+      {error && <div className="border border-transparent bg-red/10 px-4 py-3 text-sm text-red">{t(error)}</div>}
 
       {stats && (
         <AdminKpiCards
@@ -370,7 +370,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
 
       {growth && <AdminGrowthSection growth={growth} onComposeWinback={handleComposeWinback} />}
 
-      <section ref={composerRef} className="grid min-w-0 scroll-mt-4 gap-3 border border-line bg-panel p-4 sm:p-5">
+      <section ref={composerRef} className="grid min-w-0 scroll-mt-4 gap-3 bg-panel p-4 sm:p-5">
         <h2 className="font-display text-base font-bold text-ink">{t("ส่งประกาศหรือข้อความส่วนตัว")}</h2>
         <AdminInboxComposer
           key={composerPreset?.key ?? 0}
@@ -397,7 +397,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                             type="button"
                             disabled={deletingInboxId === item.id}
                             onClick={() => void handleDeleteInboxMessage(item.id)}
-                            className="min-h-7 border border-red/60 bg-red/15 px-2 font-semibold text-red hover:bg-red hover:text-bg disabled:opacity-50"
+                            className="min-h-7 border border-transparent bg-red/15 px-2 font-semibold text-red hover:bg-red/25 disabled:opacity-50"
                           >
                             {t("ยืนยันลบ")}
                           </button>
@@ -405,7 +405,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                             type="button"
                             disabled={deletingInboxId === item.id}
                             onClick={() => setConfirmDeleteInboxId(null)}
-                            className="min-h-7 border border-line-strong px-2 text-muted hover:text-ink disabled:opacity-50"
+                            className="min-h-7 border border-transparent bg-line px-2 text-muted hover:text-ink disabled:opacity-50"
                           >
                             {t("ยกเลิก")}
                           </button>
@@ -414,7 +414,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteInboxId(item.id)}
-                          className="min-h-7 border border-line-strong px-2 text-muted hover:border-red/60 hover:text-red"
+                          className="min-h-7 border border-transparent bg-line px-2 text-muted hover:bg-line-strong hover:text-red"
                         >
                           {t("ลบ")}
                         </button>

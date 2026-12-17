@@ -67,7 +67,7 @@ export function AdminUsersTable({
   );
 
   return (
-    <section className="flex flex-col gap-3.5 border border-line bg-panel p-4">
+    <section className="flex flex-col gap-3.5 bg-panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-gold" />
@@ -83,7 +83,7 @@ export function AdminUsersTable({
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder="ค้นหา @username, ชื่อ, email..."
-            className="h-9 w-full border border-line-strong bg-bg pr-3 pl-9 font-mono text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
+            className="h-9 w-full border border-transparent bg-line pr-3 pl-9 font-mono text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
           />
         </div>
       </div>
@@ -109,8 +109,8 @@ export function AdminUsersTable({
             onClick={() => onFilterModeChange(key)}
             className={`h-8 border px-3 font-display text-xs font-semibold transition-colors ${
               filterMode === key
-                ? "border-gold bg-gold font-bold text-bg"
-                : "border-line-strong bg-bg text-muted hover:text-ink"
+                ? "border-transparent bg-gold/15 font-bold text-gold"
+                : "border-transparent bg-line text-muted hover:text-ink"
             }`}
           >
             {label}
@@ -136,8 +136,8 @@ export function AdminUsersTable({
             aria-pressed={signupRange === key}
             className={`h-8 border px-3 font-display text-xs font-semibold transition-colors ${
               signupRange === key
-                ? "border-gold bg-gold font-bold text-bg"
-                : "border-line-strong bg-bg text-muted hover:text-ink"
+                ? "border-transparent bg-gold/15 font-bold text-gold"
+                : "border-transparent bg-line text-muted hover:text-ink"
             }`}
           >
             {label}
@@ -151,7 +151,7 @@ export function AdminUsersTable({
             max={signupTo || undefined}
             onChange={(e) => onSignupFromChange(e.target.value)}
             className={`h-8 border bg-bg px-2 font-mono text-xs text-ink focus:border-gold focus:outline-none ${
-              signupRange === "custom" && signupFrom ? "border-gold" : "border-line-strong"
+              signupRange === "custom" && signupFrom ? "border-gold" : "border-transparent"
             }`}
           />
         </label>
@@ -163,13 +163,13 @@ export function AdminUsersTable({
             min={signupFrom || undefined}
             onChange={(e) => onSignupToChange(e.target.value)}
             className={`h-8 border bg-bg px-2 font-mono text-xs text-ink focus:border-gold focus:outline-none ${
-              signupRange === "custom" && signupTo ? "border-gold" : "border-line-strong"
+              signupRange === "custom" && signupTo ? "border-gold" : "border-transparent"
             }`}
           />
         </label>
       </div>
 
-      <div className="overflow-x-auto border border-line bg-bg/50">
+      <div className="overflow-x-auto bg-bg/50">
         <table className="w-full min-w-[1040px] border-collapse text-left font-mono text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-line bg-panel-2/70">
@@ -220,7 +220,7 @@ export function AdminUsersTable({
                     <td className="max-w-[300px] px-3 py-2.5">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate font-bold text-gold">@{u.username}</span>
-                        <span className="shrink-0 border border-line bg-panel px-1.5 py-0.5 text-xs text-muted uppercase">
+                        <span className="shrink-0 border border-transparent bg-line px-1.5 py-0.5 text-xs text-muted uppercase">
                           {u.auth_provider}
                         </span>
                       </div>
@@ -294,12 +294,12 @@ export function AdminUsersTable({
                           <span
                             className={`border px-1.5 py-0.5 text-[11px] font-bold ${
                               u.pass_source === "paid"
-                                ? "border-good/40 bg-good/15 text-good"
+                                ? "border-transparent bg-good/15 text-good"
                                 : u.pass_source === "team_member"
-                                  ? "border-blue/40 bg-blue/15 text-blue"
+                                  ? "border-transparent bg-blue/15 text-blue"
                                   : u.pass_source === "promo_free"
-                                    ? "border-gold/40 bg-gold/15 text-gold"
-                                    : "border-line-strong bg-panel-2 text-ink"
+                                    ? "border-transparent bg-gold/15 text-gold"
+                                    : "border-transparent bg-line text-ink"
                             }`}
                           >
                             {formatPassTierLabel(u.pass_tier)}{" "}
@@ -324,11 +324,11 @@ export function AdminUsersTable({
                     </td>
                     <td className="px-3 py-2.5 text-center">
                       {u.survey_choice === "willing" ? (
-                        <span className="border border-good/40 bg-good/15 px-2 py-0.5 text-xs font-bold text-good">
+                        <span className="border border-transparent bg-good/15 px-2 py-0.5 text-xs font-bold text-good">
                           พร้อมจ่าย
                         </span>
                       ) : u.survey_choice === "not_willing" ? (
-                        <span className="border border-line-strong bg-panel-2 px-2 py-0.5 text-xs text-muted">
+                        <span className="border border-transparent bg-line px-2 py-0.5 text-xs text-muted">
                           ไม่พร้อม
                         </span>
                       ) : (
@@ -352,7 +352,7 @@ export function AdminUsersTable({
           <button
             type="button"
             onClick={onToggleShowAll}
-            className="border border-line-strong bg-panel-2 px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold sm:text-sm"
+            className="border border-transparent bg-line px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold sm:text-sm"
           >
             {showAllUsers
               ? `ย่อแสดง ${INITIAL_VISIBLE_USERS} อันดับแรก`

@@ -99,7 +99,7 @@ function formatAuthError(err: unknown): string {
 }
 
 const INPUT_CLASS =
-  "h-10 w-full rounded-md border border-line bg-bg pl-9 text-sm text-ink placeholder:text-dim transition-colors hover:border-line-strong focus:border-gold/80 focus:outline-none";
+  "h-10 w-full rounded-md border border-transparent bg-bg pl-9 text-sm text-ink placeholder:text-dim transition-colors focus:border-gold/80 focus:outline-none";
 
 function AuthForm({
   mode,
@@ -204,7 +204,7 @@ function AuthForm({
                 setShowCredentials(true);
                 requestAnimationFrame(() => usernameRef?.current?.focus());
               }}
-              className="flex min-h-10 w-full items-center justify-center gap-2.5 rounded-md border border-line-strong bg-bg px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-gold/70 hover:bg-panel-2 lg:min-h-11 lg:text-[15px]"
+              className="flex min-h-10 w-full items-center justify-center gap-2.5 rounded-md border border-transparent bg-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-line-strong hover:bg-panel-2 lg:min-h-11 lg:text-[15px]"
             >
               <User className="h-4 w-4 shrink-0 text-gold" />
               <span><StableButtonLabel message="ใช้ Username / Password" /></span>
@@ -214,7 +214,7 @@ function AuthForm({
       )}
 
       {showCredentials && (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 rounded-md border border-line bg-bg/50 p-3.5 pt-2">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 rounded-md bg-bg/50 p-3.5 pt-2">
           <div role="tablist" className="grid grid-cols-2 border-b border-line">
             <button
               type="button"
@@ -352,10 +352,10 @@ function AuthForm({
         <button
           type="button"
           onClick={onSecondaryAction}
-          className="group flex w-full items-center justify-between gap-3 rounded-md border border-line-strong bg-panel-2 px-3.5 py-2.5 text-left transition-colors hover:border-gold/60 hover:bg-panel"
+          className="group flex w-full items-center justify-between gap-3 rounded-md border border-transparent bg-line px-3.5 py-2.5 text-left transition-colors hover:bg-line-strong hover:bg-panel"
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center border border-line bg-bg text-ink">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center bg-bg text-ink">
               <UserCheck className="h-4 w-4 text-gold" />
             </div>
             <div className="min-w-0">
@@ -518,7 +518,7 @@ export function AuthLanding({
                 <button
                   type="button"
                   onClick={onContinueGuest}
-                  className="group inline-flex min-h-10 items-center gap-2 rounded-md border border-blue/70 bg-blue/15 px-4 py-2.5 font-display text-[13px] font-bold text-ink transition-colors hover:border-blue hover:bg-blue/25"
+                  className="group inline-flex min-h-10 items-center gap-2 rounded-md border border-transparent bg-blue/15 px-4 py-2.5 font-display text-[13px] font-bold text-ink transition-colors hover:border-blue hover:bg-blue/25"
                 >
                   <UserCheck className="h-4 w-4 shrink-0 text-blue" />
                   <span><StableButtonLabel message="เข้าใช้งานแบบ Guest ทันที" /></span>

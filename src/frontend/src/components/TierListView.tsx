@@ -115,7 +115,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden pt-4 sm:pt-5">
       <div className="shrink-0 px-2.5 sm:px-4">
-        <header className={`mx-auto grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto] ${mode === "custom" ? "max-w-[1920px]" : "max-w-6xl"}`}>
+        <header className="mx-auto grid max-w-6xl items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
           <h1 id="tier-list-title" className="min-w-0 font-display text-lg font-bold text-ink sm:text-xl">Tier List RoV</h1>
           <div
             role="group"

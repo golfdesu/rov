@@ -21,16 +21,16 @@ const MARKOV_STATE_LABELS_TH: Record<string, string> = {
 function PowerBadge({ summary }: { summary?: GuardrailPowerSummary }) {
   if (!summary) return null;
   let label = `ข้อมูลยังไม่พอสรุป (ต้องรอ ~${summary.required_n_per_arm_mde10} คน/กลุ่ม)`;
-  let cls = "border-gold/40 bg-gold/10 text-gold";
+  let cls = "border-transparent bg-gold/10 text-gold";
   if (summary.status === "reliable_significant") {
     label = `มั่นใจได้ทางสถิติ (${summary.achieved_power_pct}%)`;
-    cls = "border-good/50 bg-good/15 text-good";
+    cls = "border-transparent bg-good/15 text-good";
   } else if (summary.status === "significant_moderate_power") {
     label = `ผลเริ่มชัด (p=${summary.p_value ?? "-"})`;
-    cls = "border-blue/50 bg-blue/15 text-blue";
+    cls = "border-transparent bg-blue/15 text-blue";
   } else if (summary.status === "no_material_effect") {
     label = "ข้อมูลพอแล้ว: แทบไม่ต่างกัน";
-    cls = "border-line-strong bg-panel-2 text-muted";
+    cls = "border-transparent bg-line text-muted";
   }
   return <span className={`border px-2 py-0.5 font-mono text-xs font-bold ${cls}`}>{label}</span>;
 }
@@ -56,7 +56,7 @@ function ConfidenceIntervalBar({
   const hi = Math.max(lo, Math.min(100, ci[1]));
   const pt = Math.max(0, Math.min(100, ratePct));
   return (
-    <div className="flex flex-col gap-1.5 border border-line bg-panel p-2.5 font-mono text-xs sm:text-sm">
+    <div className="flex flex-col gap-1.5 bg-panel p-2.5 font-mono text-xs sm:text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-bold text-ink">{label}</span>
         <span className="text-muted">
@@ -174,7 +174,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
       : null;
 
   return (
-    <section className="flex flex-col gap-4 border border-gold/35 bg-panel p-4 sm:p-5">
+    <section className="flex flex-col gap-4 bg-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Sigma className="h-5 w-5 text-gold" />
@@ -186,7 +186,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
 
       {/* Row 3: Operational AI Usage, Trust & Devices */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="border border-line bg-bg/60 p-4 font-mono text-xs sm:text-sm">
+        <div className="bg-bg/60 p-4 font-mono text-xs sm:text-sm">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-display text-sm font-bold text-ink sm:text-base">
             <span className="flex items-center gap-1.5">
               <Cpu className="h-4 w-4 text-gold" /> ยอดเรียก AI (สมาชิก vs Guest) &amp; ความเร็ว
@@ -194,10 +194,10 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
             <span
               className={`flex items-center gap-1 border px-2 py-0.5 font-mono text-xs font-bold ${
                 analytics.experiment_guardrails?.latency_sla.status === "pass"
-                  ? "border-good/50 bg-good/15 text-good"
+                  ? "border-transparent bg-good/15 text-good"
                   : analytics.experiment_guardrails?.latency_sla.status === "warn"
-                    ? "border-red/50 bg-red/15 text-red"
-                    : "border-line bg-panel text-dim"
+                    ? "border-transparent bg-red/15 text-red"
+                    : "border-transparent bg-line text-dim"
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -225,7 +225,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
           </div>
         </div>
 
-        <div className="border border-line bg-bg/60 p-4 font-mono text-xs sm:text-sm">
+        <div className="bg-bg/60 p-4 font-mono text-xs sm:text-sm">
           <div className="mb-2 flex items-center justify-between font-display text-sm font-bold text-ink sm:text-base">
             <span className="flex items-center gap-1.5">
               <Sparkles className="h-4 w-4 text-good" /> คนเชื่อคำแนะนำ AI แค่ไหน?
@@ -250,7 +250,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
           </div>
         </div>
 
-        <div className="border border-line bg-bg/60 p-4 font-mono text-xs sm:text-sm">
+        <div className="bg-bg/60 p-4 font-mono text-xs sm:text-sm">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-display text-sm font-bold text-ink sm:text-base">
             <span className="flex items-center gap-1.5">
               <Activity className="h-4 w-4 text-blue" /> เล่นจบเกม, อุปกรณ์ &amp; เครื่องมือ
@@ -287,7 +287,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
       </div>
 
       {/* Advanced statistics (collapsed by default) */}
-      <details className="border border-line bg-bg/40 px-3.5 py-2.5">
+      <details className="bg-bg/40 px-3.5 py-2.5">
         <summary className="flex min-h-8 cursor-pointer items-center gap-2 font-display text-xs font-bold text-ink select-none hover:text-gold sm:text-sm">
           <Sigma className="h-4 w-4 text-gold" />
           <span>{t("สถิติขั้นสูง: โอกาสกลับมา, กลุ่มผู้ใช้ และความเต็มใจจ่าย")}</span>
@@ -296,7 +296,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
         {/* Row 1: 3 Core Plain-Thai Insight Cards */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           {/* Card 1: Tomorrow Return Probability */}
-          <div className="flex flex-col gap-3 border border-line bg-bg/60 p-4">
+          <div className="flex flex-col gap-3 bg-bg/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-display text-sm font-bold text-good sm:text-base">
                 1. โอกาสที่คนจะกลับมาใช้วันพรุ่งนี้
@@ -355,7 +355,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
           </div>
 
           {/* Card 2: Do Heavy Users Actually Want to Pay More? */}
-          <div className="flex flex-col gap-3 border border-line bg-bg/60 p-4">
+          <div className="flex flex-col gap-3 bg-bg/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-display text-sm font-bold text-gold sm:text-base">
                 2. คนที่ใช้เว็บจริง ยอมจ่ายมากกว่าขาจรไหม?
@@ -391,7 +391,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
           </div>
 
           {/* Card 3: Active Users Remaining + Member vs Guest Loyalty */}
-          <div className="flex flex-col gap-3 border border-line bg-bg/60 p-4">
+          <div className="flex flex-col gap-3 bg-bg/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-display text-sm font-bold text-blue sm:text-base">
                 3. เหลือคนใช้งานอยู่จริงกี่เครื่อง &amp; สมาชิกติดเว็บแค่ไหน?
@@ -400,7 +400,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
             </div>
 
             {btyd && (
-              <div className="flex flex-col gap-2 border border-line bg-panel p-3 font-mono text-xs sm:text-sm">
+              <div className="flex flex-col gap-2 bg-panel p-3 font-mono text-xs sm:text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="font-bold text-ink">
                     คาดว่ายังไม่เลิกใช้: <strong className="text-good">{btyd.expected_alive_clients}</strong> /{" "}
@@ -440,7 +440,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
             )}
 
             <div className="grid grid-cols-1 gap-2 font-mono text-xs sm:grid-cols-2 sm:text-sm">
-              <div className="border border-line bg-panel p-2.5">
+              <div className="bg-panel p-2.5">
                 <div className="text-xs text-dim">สมาชิก vs คนไม่ล็อกอิน</div>
                 <div className="mt-0.5 font-extrabold text-blue">
                   กลับมาบ่อยกว่า {analytics.member_vs_guest_retention.relative_risk} เท่า
@@ -450,7 +450,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
                   {analytics.member_vs_guest_retention.guest.rate_pct}%
                 </div>
               </div>
-              <div className="border border-line bg-panel p-2.5">
+              <div className="bg-panel p-2.5">
                 <div className="text-xs text-dim">ยอดใช้งานกระจุกตัวสูง</div>
                 <div className="mt-0.5 font-extrabold text-gold">
                   Top 10% สร้าง {analytics.usage_distribution.top_10pct_share_pct}% เกม
@@ -466,7 +466,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
         {/* Row 2: Retention Survival Chart + What Behavior Drives WTP? */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Card 4: Visual Survival Curve */}
-          <div className="flex flex-col gap-3 border border-line bg-bg/60 p-4">
+          <div className="flex flex-col gap-3 bg-bg/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-display text-sm font-bold text-ink sm:text-base">
                 4. กราฟความอยู่รอด: ผ่านไปกี่วันคนถึงเลิกเข้าเว็บ?
@@ -481,7 +481,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
               </div>
             </div>
 
-            <div className="border border-line bg-panel/70 px-2 pt-2 pb-1">
+            <div className="bg-panel/70 px-2 pt-2 pb-1">
               <KaplanMeierChart member={kmMember} guest={kmGuest} />
             </div>
 
@@ -494,7 +494,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
           </div>
 
           {/* Card 5: Which Behavior Makes People Willing to Pay? */}
-          <div className="flex flex-col gap-3 border border-line bg-bg/60 p-4">
+          <div className="flex flex-col gap-3 bg-bg/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-display text-sm font-bold text-ink sm:text-base">
                 5. พฤติกรรมแบบไหน ทำให้คนอยากจ่ายเงินมากที่สุด?
@@ -506,7 +506,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
               </span>
             </div>
 
-            <div className="overflow-x-auto border border-line bg-panel/70">
+            <div className="overflow-x-auto bg-panel/70">
               <table className="w-full border-collapse font-mono text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-line bg-panel text-muted">
@@ -555,7 +555,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
       </details>
 
       {/* Collapsible Deep Math / Citations Reference for Optional Reading */}
-      <details className="border border-line bg-bg/40 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-muted">
+      <details className="bg-bg/40 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-muted">
         <summary className="flex cursor-pointer items-center gap-2 font-display text-xs font-bold text-ink select-none hover:text-gold sm:text-sm">
           <BookOpen className="h-4 w-4 text-gold" />
           <span>วิธีคำนวณ &amp; ทฤษฎีอ้างอิง</span>

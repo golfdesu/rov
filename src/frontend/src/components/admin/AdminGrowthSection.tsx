@@ -94,7 +94,7 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
   const change = avgPrev > 0 ? ((avgNow - avgPrev) / avgPrev) * 100 : null;
 
   return (
-    <div className="grid min-w-0 gap-4 border border-line bg-bg/60 p-3.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 gap-4 bg-bg/60 p-3.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="grid min-w-0 gap-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-display text-sm font-bold text-ink">{t("เครื่องที่เข้าใช้ต่อวัน ({0} วัน)", trend.length)}</h3>
@@ -196,7 +196,7 @@ function FunnelPanel({ funnel }: { funnel: AdminGrowthResponse["funnel"] }) {
   const top = Math.max(1, steps[0].value);
 
   return (
-    <div className="grid min-w-0 content-start gap-2.5 border border-line bg-bg/60 p-3.5">
+    <div className="grid min-w-0 content-start gap-2.5 bg-bg/60 p-3.5">
       <div className="flex items-center gap-2">
         <Filter className="h-4 w-4 shrink-0 text-blue" />
         <h3 className="font-display text-sm font-bold text-ink">{t("เส้นทางสู่การจ่ายเงิน ({0} วัน)", funnel.window_days)}</h3>
@@ -237,14 +237,14 @@ function RankedPanel({ ranked }: { ranked: AdminGrowthResponse["ranked"] }) {
     { label: t("ซ่อนฮีโร่ (7 วัน)"), value: ranked.hide_hero_7d, note: t("ครั้ง") },
   ];
   return (
-    <div className="grid min-w-0 content-start gap-2.5 border border-line bg-bg/60 p-3.5">
+    <div className="grid min-w-0 content-start gap-2.5 bg-bg/60 p-3.5">
       <div className="flex items-center gap-2">
         <Crosshair className="h-4 w-4 shrink-0 text-gold" />
         <h3 className="font-display text-sm font-bold text-ink">{t("ตัวช่วยลงแร้งก์")}</h3>
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
         {tiles.map((tile) => (
-          <div key={tile.label} className="min-w-0 border border-line bg-panel p-2.5">
+          <div key={tile.label} className="min-w-0 bg-panel p-2.5">
             <div className="text-xs font-semibold text-muted">{tile.label}</div>
             <div className="font-mono text-xl font-extrabold text-ink">{fmt(tile.value)}</div>
             <div className="font-mono text-xs text-dim">{tile.note}</div>
@@ -268,7 +268,7 @@ function PageUsagePanel({ usage }: { usage: NonNullable<AdminGrowthResponse["pag
   };
   const max = Math.max(1, ...usage.pages.map((p) => p.clients));
   return (
-    <div className="grid min-w-0 content-start gap-2.5 border border-line bg-bg/60 p-3.5">
+    <div className="grid min-w-0 content-start gap-2.5 bg-bg/60 p-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-center gap-2">
           <LayoutGrid className="h-4 w-4 shrink-0 text-blue" />
@@ -327,7 +327,7 @@ function PromoWinbackPanel({
   ];
 
   return (
-    <div className="grid min-w-0 gap-2.5 border border-gold/35 bg-bg/60 p-3.5">
+    <div className="grid min-w-0 gap-2.5 bg-bg/60 p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 className="font-display text-sm font-bold text-ink">{t("คนที่ Pro ฟรีหมดอายุแล้ว")}</h3>
@@ -341,7 +341,7 @@ function PromoWinbackPanel({
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`min-h-8 border px-2.5 text-xs font-semibold ${filter === key ? "border-gold bg-gold font-bold text-bg" : "border-line-strong bg-bg text-muted hover:text-ink"}`}
+              className={`min-h-8 border px-2.5 text-xs font-semibold ${filter === key ? "border-transparent bg-gold/15 font-bold text-gold" : "border-transparent bg-line text-muted hover:text-ink"}`}
             >
               {label}
             </button>
@@ -391,7 +391,7 @@ function PromoWinbackPanel({
                       <button
                         type="button"
                         onClick={() => onCompose(u)}
-                        className="inline-flex min-h-8 items-center gap-1 border border-line-strong px-2.5 text-xs font-semibold text-ink hover:border-gold/60 hover:text-gold"
+                        className="inline-flex min-h-8 items-center gap-1 border border-transparent bg-line px-2.5 text-xs font-semibold text-ink hover:bg-line-strong hover:text-gold"
                       >
                         <Send className="h-3.5 w-3.5" />
                         {t("ส่งข้อความ")}
@@ -417,7 +417,7 @@ interface AdminGrowthSectionProps {
 export function AdminGrowthSection({ growth, onComposeWinback }: AdminGrowthSectionProps) {
   const { t } = useLanguage();
   return (
-    <section className="grid min-w-0 gap-3.5 border border-line bg-panel p-4 sm:p-5">
+    <section className="grid min-w-0 gap-3.5 bg-panel p-4 sm:p-5">
       <div className="flex items-center gap-2">
         <TrendingUp className="h-5 w-5 shrink-0 text-blue" />
         <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">{t("ภาพรวมการเติบโต")}</h2>

@@ -5,10 +5,10 @@ import { INBOX_CATEGORY_LABEL, type InboxCategory, type InboxMessage } from "../
 import { Modal } from "./Modal";
 
 const CATEGORY_COLOR: Record<InboxCategory, string> = {
-  update: "border-blue/45 text-blue",
-  direct: "border-gold/45 text-gold",
-  billing: "border-good/45 text-good",
-  promo: "border-line-strong text-ink",
+  update: "border-transparent bg-blue/10 text-blue",
+  direct: "border-transparent bg-gold/10 text-gold",
+  billing: "border-transparent bg-good/10 text-good",
+  promo: "border-transparent bg-line text-ink",
 };
 
 interface InboxModalProps {
@@ -112,7 +112,7 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
             ) : failed ? (
               <div role="status" className="grid justify-items-center gap-2 py-6 text-sm text-muted">
                 <p>{t("โหลดกล่องข้อความไม่สำเร็จ")}</p>
-                <button type="button" onClick={retry} className="min-h-8 border border-line-strong px-3 text-ink">
+                <button type="button" onClick={retry} className="min-h-8 border border-transparent bg-line px-3 text-ink">
                   {t("ลองอีกครั้ง")}
                 </button>
               </div>
@@ -123,7 +123,7 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
             ) : (
               <ol className="space-y-2">
                 {visibleMessages.map((message) => (
-                  <li key={message.id} className="min-w-0 border border-line bg-bg px-3 py-2.5">
+                  <li key={message.id} className="min-w-0 bg-bg px-3 py-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
                       <span className={`border px-1.5 py-0.5 font-semibold ${CATEGORY_COLOR[message.category]}`}>
                         {t(INBOX_CATEGORY_LABEL[message.category])}
@@ -157,7 +157,7 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
           </div>
           <footer className="flex justify-end border-t border-line px-4 py-3">
             <button type="button" onClick={() => close(onOpenFeedback)}
-              className="inline-flex min-h-9 items-center gap-2 border border-line-strong px-3 text-sm font-bold text-ink hover:border-gold hover:text-gold">
+              className="inline-flex min-h-9 items-center gap-2 border border-transparent bg-line px-3 text-sm font-bold text-ink hover:bg-line-strong hover:text-gold">
               <MessageSquare className="size-4" aria-hidden="true" />
               {t("ส่งความคิดเห็น")}
             </button>
@@ -220,7 +220,7 @@ export function AnnouncementPopupModal({ message, onDismiss, onOpenInbox }: Anno
             <button
               type="button"
               onClick={() => close(onOpenInbox)}
-              className="min-h-9 border border-line-strong px-3 text-xs font-semibold text-muted transition-colors hover:border-gold/60 hover:text-ink sm:text-sm"
+              className="min-h-9 border border-transparent bg-line px-3 text-xs font-semibold text-muted transition-colors hover:bg-line-strong hover:text-ink sm:text-sm"
             >
               {t("ดูทั้งหมดในกล่องข้อความ")}
             </button>

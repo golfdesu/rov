@@ -15,7 +15,7 @@ interface UserGuideModalProps {
 }
 
 const linkClass =
-  "inline-flex min-h-9 items-center gap-1.5 border border-line-strong bg-panel px-3 py-1.5 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold";
+  "inline-flex min-h-9 items-center gap-1.5 border border-transparent bg-line px-3 py-1.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold";
 
 /** User guide: the tutorial video (YouTube embed) plus links to watch it on YouTube or TikTok. */
 export function UserGuideModal({ onClose }: UserGuideModalProps) {
@@ -44,7 +44,7 @@ export function UserGuideModal({ onClose }: UserGuideModalProps) {
           </div>
 
           <div className="min-w-0 flex-1 overflow-y-auto px-4 py-3.5 sm:px-5 sm:py-4">
-            <div className="mx-auto aspect-[4/3] w-[min(100%,calc(68dvh*4/3))] border border-line bg-bg">
+            <div className="mx-auto aspect-[4/3] w-[min(100%,calc(68dvh*4/3))] bg-bg">
               <iframe
                 src={GUIDE_EMBED_URL}
                 title={t("คลิปสอนใช้งาน MiniDraft")}

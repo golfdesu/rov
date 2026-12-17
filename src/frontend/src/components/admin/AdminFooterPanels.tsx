@@ -10,11 +10,11 @@ interface AdminFooterPanelsProps {
 export function AdminFooterPanels({ usersReport, stats, refererRange, onRefererRangeChange }: AdminFooterPanelsProps) {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <section className="flex flex-col gap-3 border border-line bg-panel p-4">
+      <section className="flex flex-col gap-3 bg-panel p-4">
         <h2 className="font-display text-sm font-bold tracking-wide text-ink sm:text-base">
           เครื่อง Guest ที่ใช้งานบ่อย (ไม่ได้ล็อกอิน)
         </h2>
-        <div className="max-h-72 overflow-y-auto border border-line bg-bg/50">
+        <div className="max-h-72 overflow-y-auto bg-bg/50">
           <table className="w-full border-collapse text-left font-mono text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-line bg-panel-2/70 text-xs text-muted">
@@ -43,7 +43,7 @@ export function AdminFooterPanels({ usersReport, stats, refererRange, onRefererR
       </section>
 
       {stats?.cloudflare && (
-        <section className="flex flex-col gap-3 border border-line bg-panel p-4">
+        <section className="flex flex-col gap-3 bg-panel p-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-sm font-bold tracking-wide text-ink sm:text-base">
               ช่องทางเข้าเว็บ
@@ -54,8 +54,8 @@ export function AdminFooterPanels({ usersReport, stats, refererRange, onRefererR
                 onClick={() => onRefererRangeChange("today")}
                 className={`border px-2.5 py-1 font-mono text-xs font-semibold ${
                   refererRange === "today"
-                    ? "border-gold/60 bg-gold/15 text-gold"
-                    : "border-line bg-bg text-muted hover:text-ink"
+                    ? "border-transparent bg-gold/15 text-gold"
+                    : "border-transparent bg-line text-muted hover:text-ink"
                 }`}
               >
                 วันนี้
@@ -65,8 +65,8 @@ export function AdminFooterPanels({ usersReport, stats, refererRange, onRefererR
                 onClick={() => onRefererRangeChange("7d")}
                 className={`border px-2.5 py-1 font-mono text-xs font-semibold ${
                   refererRange === "7d"
-                    ? "border-gold/60 bg-gold/15 text-gold"
-                    : "border-line bg-bg text-muted hover:text-ink"
+                    ? "border-transparent bg-gold/15 text-gold"
+                    : "border-transparent bg-line text-muted hover:text-ink"
                 }`}
               >
                 7 วัน
@@ -80,7 +80,7 @@ export function AdminFooterPanels({ usersReport, stats, refererRange, onRefererR
                 : (stats.cloudflare.referers_7d ?? []);
             const total = items.reduce((acc, item) => acc + item.visits, 0);
             return (
-              <div className="flex flex-col gap-2 border border-line bg-bg/50 p-3.5">
+              <div className="flex flex-col gap-2 bg-bg/50 p-3.5">
                 {items.length === 0 ? (
                   <div className="py-4 text-center font-mono text-xs text-dim sm:text-sm">ยังไม่มีข้อมูลช่องทาง</div>
                 ) : (

@@ -52,13 +52,13 @@ export function DonateModal({ onClose }: DonateModalProps) {
         <a
           href="/donate-qr.jpg"
           download="minidraft-donate-qr.jpg"
-          className="inline-flex h-10 w-full items-center justify-center gap-2 border border-gold/50 bg-gold/10 px-4 font-display text-sm font-bold text-gold transition-colors hover:bg-gold hover:text-bg"
+          className="inline-flex h-10 w-full items-center justify-center gap-2 border border-transparent bg-gold/10 px-4 font-display text-sm font-bold text-gold transition-colors hover:bg-gold/25"
         >
           <Download className="h-4 w-4 shrink-0" />
           <StableButtonLabel message="บันทึก QR" />
         </a>
 
-        <p className="w-full border border-red/35 bg-red/10 px-3 py-2 text-xs leading-relaxed text-red sm:text-[13px]">
+        <p className="w-full border border-transparent bg-red/10 px-3 py-2 text-xs leading-relaxed text-red sm:text-[13px]">
           {t("การสนับสนุนโดยสมัครใจ ขอคืนเงินไม่ได้ และไม่ผูกพันระยะเวลาเปิดให้บริการ")}
         </p>
       </div>
