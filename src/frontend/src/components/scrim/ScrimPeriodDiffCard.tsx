@@ -1,4 +1,4 @@
-import { GitCompareArrows, TrendingDown, TrendingUp } from "lucide-react";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { Hero, RecordedDraftGame, TournamentRef } from "../../types/draft";
@@ -82,7 +82,6 @@ export function PeriodDiffCard({
   return (
     <CollapsibleCard
       title={t("เทียบฟอร์มตามช่วงเวลา")}
-      icon={<GitCompareArrows className="size-4 shrink-0 text-gold" />}
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
@@ -150,7 +149,7 @@ export function PeriodDiffCard({
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <div className="bg-bg p-3">
+            <div className="border-t-2 border-line pt-2.5">
               <p className="font-mono text-[11px] text-dim">A · {t(diff.periodA.label)}</p>
               <p className="mt-1 font-mono text-lg font-extrabold tabular-nums text-ink">
                 {diff.periodA.wrPct !== null ? `${diff.periodA.wrPct.toFixed(1)}%` : "—"}{" "}
@@ -162,7 +161,7 @@ export function PeriodDiffCard({
               </p>
             </div>
 
-            <div className="bg-bg p-3">
+            <div className="border-t-2 border-line pt-2.5">
               <p className="font-mono text-[11px] text-gold">B · {t(diff.periodB.label)}</p>
               <p className="mt-1 font-mono text-lg font-extrabold tabular-nums text-ink">
                 {diff.periodB.wrPct !== null ? `${diff.periodB.wrPct.toFixed(1)}%` : "—"}{" "}
@@ -174,7 +173,7 @@ export function PeriodDiffCard({
               </p>
             </div>
 
-            <div className="flex flex-col justify-center bg-bg p-3">
+            <div className="flex flex-col justify-center border-t-2 border-line pt-2.5">
               <p className="font-mono text-[11px] text-muted">
                 {focusTeam.trim() ? t("การเปลี่ยนแปลง Win Rate (B - A)") : t("การเปลี่ยนแปลง Blue WR (B - A)")}
               </p>
@@ -198,7 +197,7 @@ export function PeriodDiffCard({
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div>
-              <p className="mb-2 flex items-center gap-1.5 font-mono text-[11px] font-bold text-good">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-good">
                 <TrendingUp className="size-3.5" />
                 <span>{t("ฮีโร่ที่ความนิยมพุ่งขึ้น")}</span>
               </p>
@@ -206,9 +205,9 @@ export function PeriodDiffCard({
                 <p className="text-xs text-dim">{t("ไม่มีฮีโร่ที่ความนิยมพุ่งขึ้นชัดเจน")}</p>
               ) : (
                 <>
-                  <ul className={`space-y-1.5 ${risingExpanded ? "max-h-96 overflow-y-auto pr-1" : ""}`}>
+                  <ul className={`${risingExpanded ? "max-h-96 overflow-y-auto pr-1" : ""}`}>
                     {(risingExpanded ? diff.risingHeroes : diff.risingHeroes.slice(0, 6)).map((h) => (
-                      <li key={`up-${h.hero}`} className="flex items-center justify-between gap-2 bg-bg px-2.5 py-1.5 text-xs">
+                      <li key={`up-${h.hero}`} className="flex items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs">
                         <div className="flex min-w-0 items-center gap-2">
                           <div className="size-6 shrink-0 overflow-hidden">
                             <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
@@ -235,7 +234,7 @@ export function PeriodDiffCard({
             </div>
 
             <div>
-              <p className="mb-2 flex items-center gap-1.5 font-mono text-[11px] font-bold text-red">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-red">
                 <TrendingDown className="size-3.5" />
                 <span>{t("ฮีโร่ที่ความนิยมลดลง")}</span>
               </p>
@@ -243,9 +242,9 @@ export function PeriodDiffCard({
                 <p className="text-xs text-dim">{t("ไม่มีฮีโร่ที่ความนิยมลดลงชัดเจน")}</p>
               ) : (
                 <>
-                  <ul className={`space-y-1.5 ${fallingExpanded ? "max-h-96 overflow-y-auto pr-1" : ""}`}>
+                  <ul className={`${fallingExpanded ? "max-h-96 overflow-y-auto pr-1" : ""}`}>
                     {(fallingExpanded ? diff.fallingHeroes : diff.fallingHeroes.slice(0, 6)).map((h) => (
-                      <li key={`dn-${h.hero}`} className="flex items-center justify-between gap-2 bg-bg px-2.5 py-1.5 text-xs">
+                      <li key={`dn-${h.hero}`} className="flex items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs">
                         <div className="flex min-w-0 items-center gap-2">
                           <div className="size-6 shrink-0 overflow-hidden">
                             <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />

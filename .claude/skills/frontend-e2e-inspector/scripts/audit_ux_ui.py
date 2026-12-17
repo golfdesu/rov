@@ -1194,7 +1194,7 @@ def _audit_lane_sync(browser, base_url: str) -> None:
         page.goto(f"{base_url}/analytics")
         page.locator(f"select option[value='{source}']").wait_for(state="attached")
         page.locator("select").first.select_option(source)
-        page.get_by_text("Hero Table & Meta", exact=True).first.click()
+        page.get_by_role("tab", name="All heroes", exact=True).first.click()
         page.wait_for_timeout(800)
         rows = page.locator("table tbody tr").all_inner_texts()
         return {hero: lanes_in(row) for hero in expected for row in rows if hero in row}

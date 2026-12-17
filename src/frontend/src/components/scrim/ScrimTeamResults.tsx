@@ -1,4 +1,3 @@
-import { ShieldBan, Swords } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
 import type { LaneKey } from "../../types/draft";
@@ -70,9 +69,9 @@ export function ScrimTeamResults({
     <>
       {/* Team View Executive KPIs */}
       {showAdvanced ? (
-        <section id="scrim-overview" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="bg-panel p-4 clip-chamfer-sm surface-raised">
-            <p className="font-mono text-xs text-muted">{t("จำนวนเกมทั้งหมด")}</p>
+        <section id="scrim-overview" className="grid grid-cols-1 gap-x-8 gap-y-4 border-b border-line pb-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-muted">{t("จำนวนเกมทั้งหมด")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {stats.total}{" "}
               <span className="text-sm font-normal text-dim">({formatMatchCount(t, stats.seriesCount)})</span>
@@ -95,9 +94,9 @@ export function ScrimTeamResults({
             </div>
           </div>
 
-          <div className="border-l-[3px] border-l-gold bg-panel p-4 clip-chamfer-sm surface-raised">
-            <p className="font-mono text-xs text-muted">{t("Win Rate รวม")}</p>
-            <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-gold">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-muted">{t("อัตราชนะรวม")}</p>
+            <p className="mt-1 font-display text-5xl leading-none font-extrabold tabular-nums text-gold">
               {wrPct(stats.wins, stats.decided)}
             </p>
             <p className="mt-1 font-mono text-[11px] tabular-nums text-muted">
@@ -118,8 +117,8 @@ export function ScrimTeamResults({
             )}
           </div>
 
-          <div className="bg-panel p-4 clip-chamfer-sm surface-raised">
-            <p className="font-mono text-xs text-muted">{t("อัตราชนะแยกฝั่ง")}</p>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-muted">{t("อัตราชนะแยกฝั่ง")}</p>
             <div className="mt-2 flex items-baseline justify-between gap-3">
               <div>
                 <span className="font-mono text-xs font-bold text-blue">BLUE </span>
@@ -174,8 +173,8 @@ export function ScrimTeamResults({
             )}
           </div>
 
-          <div className="bg-panel p-4 clip-chamfer-sm surface-raised">
-            <p className="font-mono text-xs text-muted">{t("คลังฮีโร่ที่ใช้")}</p>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-muted">{t("คลังฮีโร่ที่ใช้")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {stats.uniqueHeroCount} <span className="text-sm font-normal text-dim">{t("ตัวที่ใช้จริง")}</span>
             </p>
@@ -198,13 +197,26 @@ export function ScrimTeamResults({
         <KpiStrip
           label={t("ภาพรวมทีม")}
           items={[
-            { label: t("จำนวนเกมทั้งหมด"), value: String(stats.total), sub: `${stats.wins}W-${stats.losses}L` },
-            { label: t("Win Rate รวม"), value: wrPct(stats.wins, stats.decided), valueClass: "text-gold" },
             {
-              label: t("อัตราชนะแยกฝั่ง"),
-              value: `B ${stats.blueDecided > 0 ? `${Math.round((stats.blueWins / stats.blueDecided) * 100)}%` : "—"} · R ${stats.redDecided > 0 ? `${Math.round((stats.redWins / stats.redDecided) * 100)}%` : "—"}`,
+              label: t("อัตราชนะรวม"),
+              value: wrPct(stats.wins, stats.decided),
+              sub: `${stats.wins}W-${stats.losses}L`,
+              valueClass: "text-gold",
             },
-            { label: t("คลังฮีโร่ที่ใช้"), value: String(stats.uniqueHeroCount), sub: t("ตัว") },
+            { label: t("จำนวนเกม"), value: String(stats.total), sub: formatMatchCount(t, stats.seriesCount) },
+            {
+              label: t("ฝั่งน้ำเงิน"),
+              value: stats.blueDecided > 0 ? `${Math.round((stats.blueWins / stats.blueDecided) * 100)}%` : "—",
+              sub: `${stats.blueWins}/${stats.blueDecided}`,
+              valueClass: "text-blue",
+            },
+            {
+              label: t("ฝั่งแดง"),
+              value: stats.redDecided > 0 ? `${Math.round((stats.redWins / stats.redDecided) * 100)}%` : "—",
+              sub: `${stats.redWins}/${stats.redDecided}`,
+              valueClass: "text-red",
+            },
+            { label: t("ฮีโร่ที่ใช้"), value: String(stats.uniqueHeroCount), sub: t("ตัว") },
           ]}
         />
       )}
@@ -234,23 +246,22 @@ export function ScrimTeamResults({
             />
 
             <CollapsibleCard
-              icon={<ShieldBan className="size-4 text-red" />}
-              title={t("สถิติการแบน (โดนคู่แข่ง Target Ban vs แบนออกเอง)")}
+              title={t("การแบน")}
             >
               <div className="space-y-3">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <p className="mb-2 font-mono text-[11px] font-bold text-red">{t("โดนคู่แข่งแบนใส่บ่อยสุด")}</p>
+                    <p className="mb-2 text-xs font-semibold text-red">{t("โดนคู่แข่งแบนใส่บ่อยสุด")}</p>
                     <ul
                       className={
-                        isCardExpanded("teamBans") ? "max-h-80 space-y-1.5 overflow-y-auto pr-1" : "space-y-1.5"
+                        isCardExpanded("teamBans") ? "max-h-80 overflow-y-auto pr-1" : ""
                       }
                     >
                       {(isCardExpanded("teamBans") ? stats.bansAgainstUs : stats.bansAgainstUs.slice(0, 6)).map(
                         (b) => (
                           <li
                             key={`bu-${b.hero}`}
-                            className="flex items-center justify-between gap-2 bg-bg px-2 py-1.5 text-xs"
+                            className="flex items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs"
                           >
                             <div className="flex min-w-0 items-center gap-2">
                               <div className="size-6 shrink-0 overflow-hidden">
@@ -270,16 +281,16 @@ export function ScrimTeamResults({
                     </ul>
                   </div>
                   <div>
-                    <p className="mb-2 font-mono text-[11px] font-bold text-muted">{t("ตัวที่ทีมเราแบนทิ้งบ่อยสุด")}</p>
+                    <p className="mb-2 text-xs font-semibold text-muted">{t("ตัวที่ทีมเราแบนทิ้งบ่อยสุด")}</p>
                     <ul
                       className={
-                        isCardExpanded("teamBans") ? "max-h-80 space-y-1.5 overflow-y-auto pr-1" : "space-y-1.5"
+                        isCardExpanded("teamBans") ? "max-h-80 overflow-y-auto pr-1" : ""
                       }
                     >
                       {(isCardExpanded("teamBans") ? stats.bansByUs : stats.bansByUs.slice(0, 6)).map((b) => (
                         <li
                           key={`bo-${b.hero}`}
-                          className="flex items-center justify-between gap-2 bg-bg px-2 py-1.5 text-xs"
+                          className="flex items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs"
                         >
                           <div className="flex min-w-0 items-center gap-2">
                             <div className="size-6 shrink-0 overflow-hidden">
@@ -308,7 +319,7 @@ export function ScrimTeamResults({
                 {stats.protectiveBans.length > 0 && (
                   <div className="border-t border-line pt-2.5">
                     <div className="mb-2">
-                      <p className="font-mono text-[11px] font-bold text-gold">
+                      <p className="text-xs font-semibold text-gold">
                         {t("คู่แข่งมักแบนตามหลังเราหยิบ (Phase 2)")}
                         {stats.protectiveBans.length > 6 && (
                           <span className="ml-1.5 font-normal text-dim">({stats.protectiveBans.length})</span>
@@ -332,7 +343,7 @@ export function ScrimTeamResults({
                         <div
                           key={`${pb.pickedHero}-${pb.bannedHero}`}
                           title={t("บ่อยกว่าปกติ {0} เท่า", pb.banLift.toFixed(1))}
-                          className="inline-flex max-w-full flex-wrap items-center gap-1.5 bg-bg px-2.5 py-1.5 text-xs"
+                          className="inline-flex max-w-full flex-wrap items-center gap-1.5 bg-line/40 px-2 py-1 text-xs"
                         >
                           <div className="size-6 shrink-0 overflow-hidden">
                             <HeroPortrait name={pb.pickedHero} hero={heroMap.get(pb.pickedHero)} />
@@ -343,7 +354,7 @@ export function ScrimTeamResults({
                             <HeroPortrait name={pb.bannedHero} hero={heroMap.get(pb.bannedHero)} />
                           </div>
                           <strong className="font-semibold text-red">{displayName(pb.bannedHero)}</strong>
-                          <span className="ml-0.5 border border-transparent bg-gold/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-gold">
+                          <span className="ml-0.5 font-mono text-[11px] font-bold text-gold">
                             {t("{0} ครั้ง", pb.coCount)}
                           </span>
                         </div>
@@ -371,13 +382,13 @@ export function ScrimTeamResults({
             as="section"
             id="scrim-heroes"
             className="lg:scroll-mt-16"
-            title={`${t("ตารางผลงานฮีโร่ทั้งหมดของทีม")} (${filteredHeroRows.length})`}
+            title={`${t("ฮีโร่ทั้งหมดของทีม")} (${filteredHeroRows.length})`}
           >
             <HeroTableToolbar {...heroControls} includeDeltaSort />
 
             <div className="max-h-[32rem] overflow-auto">
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 bg-panel-2 font-mono text-[11px] text-muted">
+                <thead className="sticky top-0 border-b border-line bg-panel text-[11px] text-muted font-semibold">
                   <tr>
                     <th className="whitespace-nowrap px-3 py-2">{t("ฮีโร่")}</th>
                     <th className="whitespace-nowrap px-3 py-2">{t(laneFilter === "ALL" ? "เลนหลัก" : "เลน")}</th>
@@ -397,7 +408,7 @@ export function ScrimTeamResults({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line bg-bg">
+                <tbody className="divide-y divide-line/60">
                   {filteredHeroRows.map((row) => {
                     const topLane =
                       laneFilter === "ALL"
@@ -510,23 +521,22 @@ export function ScrimTeamResults({
               const enemyExpanded = isCardExpanded(enemyExpandKey);
               return (
                 <CollapsibleCard
-                  icon={<Swords className={`size-4 ${isToughTab ? "text-red" : "text-good"}`} />}
-                  title={t("ผลงานเมื่อเจอฮีโร่ฝั่งตรงข้าม")}
-                  headerRight={<span className="font-mono text-[10px] text-dim">{t("เทียบ Win Rate เฉลี่ยทีม")}</span>}
+                  title={t("เจอฮีโร่ฝั่งตรงข้าม")}
+                  headerRight={<span className="text-xs text-dim">{t("เทียบ Win Rate เฉลี่ยทีม")}</span>}
                 >
                   <div
                     role="tablist"
-                    aria-label={t("ผลงานเมื่อเจอฮีโร่ฝั่งตรงข้าม")}
-                    className="mb-3 grid grid-cols-2 gap-1.5 bg-bg p-1"
+                    aria-label={t("เจอฮีโร่ฝั่งตรงข้าม")}
+                    className="mb-3 flex gap-2 border-b border-line"
                   >
                     <button
                       type="button"
                       role="tab"
                       aria-selected={isToughTab}
                       onClick={() => setEnemyTab("tough")}
-                      className={`flex min-h-8 items-center justify-center gap-1.5 border px-2 font-display text-xs font-bold transition-colors ${
+                      className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
                         isToughTab
-                          ? "border-transparent bg-red/15 text-red"
+                          ? "border-red text-red"
                           : "border-transparent text-muted hover:text-ink"
                       }`}
                     >
@@ -540,9 +550,9 @@ export function ScrimTeamResults({
                       role="tab"
                       aria-selected={!isToughTab}
                       onClick={() => setEnemyTab("favorable")}
-                      className={`flex min-h-8 items-center justify-center gap-1.5 border px-2 font-display text-xs font-bold transition-colors ${
+                      className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
                         !isToughTab
-                          ? "border-transparent bg-good/15 text-good"
+                          ? "border-good text-good"
                           : "border-transparent text-muted hover:text-ink"
                       }`}
                     >
@@ -558,11 +568,11 @@ export function ScrimTeamResults({
                     </p>
                   ) : (
                     <>
-                      <ul className={enemyExpanded ? "max-h-96 space-y-2 overflow-y-auto pr-1" : "space-y-2"}>
+                      <ul className={enemyExpanded ? "max-h-96 overflow-y-auto pr-1" : ""}>
                         {(enemyExpanded ? activeEnemies : activeEnemies.slice(0, 8)).map((e) => (
                           <li
                             key={`${enemyTab}-${e.hero}`}
-                            className="flex flex-wrap items-center justify-between gap-2 bg-bg px-2.5 py-2 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-2 border-b border-line/50 px-1 py-2 text-xs"
                           >
                             <div className="flex min-w-0 items-center gap-2">
                               <div className="size-6 shrink-0 overflow-hidden">
@@ -604,9 +614,8 @@ export function ScrimTeamResults({
           </section>
 
           <CollapsibleCard
-            icon={<Swords className="size-4 text-gold" />}
-            title={t("สถิติชนเลนตรง (ตัวต่อตัว)")}
-            headerRight={<span className="font-mono text-[10px] text-dim">{t("ความได้เปรียบเลน")}</span>}
+            title={t("การชนเลน")}
+            headerRight={<span className="text-xs text-dim">{t("ความได้เปรียบเลน")}</span>}
           >
             {stats.laneStrengths.length === 0 && stats.laneWeaknesses.length === 0 ? (
               <p className="text-xs text-dim">
@@ -616,10 +625,10 @@ export function ScrimTeamResults({
               <>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <p className="mb-1.5 font-mono text-[11px] font-bold text-good">{t("คู่เลนที่ได้เปรียบ")}</p>
+                    <p className="mb-1.5 text-xs font-semibold text-good">{t("คู่เลนที่ได้เปรียบ")}</p>
                     <ul
                       className={
-                        isCardExpanded("teamLane") ? "max-h-96 space-y-1.5 overflow-y-auto pr-1" : "space-y-1.5"
+                        isCardExpanded("teamLane") ? "max-h-96 overflow-y-auto pr-1" : ""
                       }
                     >
                       {(isCardExpanded("teamLane") ? stats.laneStrengths : stats.laneStrengths.slice(0, 6)).map(
@@ -627,7 +636,7 @@ export function ScrimTeamResults({
                           <li
                             key={`ls-${m.lane}-${m.allyHero}-${m.enemyHero}`}
                             title={t("มั่นใจได้เปรียบ {0}%", m.probAdvantagePct.toFixed(0))}
-                            className="flex flex-wrap items-center justify-between gap-1.5 bg-bg px-2 py-1.5 text-[11px]"
+                            className="flex flex-wrap items-center justify-between gap-1.5 border-b border-line/50 px-1 py-1.5 text-[11px]"
                           >
                             <div className="flex min-w-0 items-center gap-1">
                               <span className="shrink-0 font-mono text-[10px] font-bold text-gold">
@@ -652,10 +661,10 @@ export function ScrimTeamResults({
                     </ul>
                   </div>
                   <div>
-                    <p className="mb-1.5 font-mono text-[11px] font-bold text-red">{t("คู่เลนที่เสียเปรียบ")}</p>
+                    <p className="mb-1.5 text-xs font-semibold text-red">{t("คู่เลนที่เสียเปรียบ")}</p>
                     <ul
                       className={
-                        isCardExpanded("teamLane") ? "max-h-96 space-y-1.5 overflow-y-auto pr-1" : "space-y-1.5"
+                        isCardExpanded("teamLane") ? "max-h-96 overflow-y-auto pr-1" : ""
                       }
                     >
                       {(isCardExpanded("teamLane") ? stats.laneWeaknesses : stats.laneWeaknesses.slice(0, 6)).map(
@@ -663,7 +672,7 @@ export function ScrimTeamResults({
                           <li
                             key={`lw-${m.lane}-${m.allyHero}-${m.enemyHero}`}
                             title={t("โอกาสเสียเปรียบจริง {0}%", (100 - m.probAdvantagePct).toFixed(0))}
-                            className="flex flex-wrap items-center justify-between gap-1.5 bg-bg px-2 py-1.5 text-[11px]"
+                            className="flex flex-wrap items-center justify-between gap-1.5 border-b border-line/50 px-1 py-1.5 text-[11px]"
                           >
                             <div className="flex min-w-0 items-center gap-1">
                               <span className="shrink-0 font-mono text-[10px] font-bold text-gold">

@@ -6,10 +6,10 @@ export type HeroSortKey = "games" | "contest" | "bayesian" | "delta" | "winRate"
 export type LaneFilterKey = "ALL" | LaneKey;
 export const LANES: readonly LaneKey[] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
 export const SCRIM_TABS = [
-  ["overview", "ภาพรวม & ฟอร์ม"],
-  ["draft", "ดราฟต์ & Pick/Ban"],
-  ["heroes", "ตารางฮีโร่ & เมต้า"],
-  ["matchups", "คอมโบ & Matchups"],
+  ["overview", "ภาพรวม"],
+  ["draft", "การดราฟต์"],
+  ["heroes", "ฮีโร่ทั้งหมด"],
+  ["matchups", "คอมโบและคู่ชน"],
 ] as const;
 export type ScrimDashboardTab = (typeof SCRIM_TABS)[number][0];
 

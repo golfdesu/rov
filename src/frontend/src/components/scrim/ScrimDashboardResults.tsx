@@ -91,7 +91,7 @@ export function ScrimDashboardResults({
   return (
     <>
       <ScrimInsightCards
-        heading={allStats ? t("สรุปภาพรวมทัวร์นาเมนต์") : t("สรุปจุดแข็ง-จุดอ่อนของ {0}", focusTeam || t("ทีมของคุณ"))}
+        heading={allStats ? t("สิ่งที่น่าสนใจในทัวร์นาเมนต์") : t("จุดแข็งและจุดอ่อนของ {0}", focusTeam || t("ทีมของคุณ"))}
         insights={insights}
         heroMap={heroMap}
         onOpen={openInsight}

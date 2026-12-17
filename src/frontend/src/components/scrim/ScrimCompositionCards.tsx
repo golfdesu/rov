@@ -1,4 +1,3 @@
-import { Compass, Flame } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { Hero } from "../../types/draft";
@@ -24,40 +23,39 @@ export function CompArchetypeCard({
 
   const diversityBadge =
     openingEntropyLabel === "unpredictable"
-      ? { text: t("เดายาก / หลากหลาย"), cls: "border-transparent bg-good/15 text-good" }
+      ? { text: t("เดายาก / หลากหลาย"), cls: "border-transparent text-good" }
       : openingEntropyLabel === "moderate"
-        ? { text: t("หลากหลายปานกลาง"), cls: "border-transparent bg-gold/15 text-gold" }
+        ? { text: t("หลากหลายปานกลาง"), cls: "border-transparent text-gold" }
         : openingEntropyLabel === "predictable"
-          ? { text: t("เดาทางง่าย"), cls: "border-transparent bg-red/15 text-red" }
+          ? { text: t("เดาทางง่าย"), cls: "border-transparent text-red" }
           : { text: t("ข้อมูลน้อย"), cls: "border-transparent bg-panel-2 text-dim" };
 
   return (
     <CollapsibleCard
-      title={t("แผนคอมพ์ทีม & คู่เปิดดราฟต์")}
-      icon={<Compass className="size-4 shrink-0 text-gold" />}
+      title={t("สไตล์คอมพ์")}
     >
-      <div role="tablist" aria-label={t("แผนคอมพ์ทีม & คู่เปิดดราฟต์")} className="mb-3 grid grid-cols-2 gap-1.5 bg-bg p-1">
+      <div role="tablist" aria-label={t("สไตล์คอมพ์")} className="mb-3 flex gap-2 border-b border-line">
         <button
           type="button"
           role="tab"
           aria-selected={tab === "archetype"}
           onClick={() => setTab("archetype")}
-          className={`flex min-h-8 items-center justify-center gap-1.5 border px-2 py-1.5 font-display text-xs font-bold transition-colors ${
+          className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
             tab === "archetype"
-              ? "border-transparent bg-gold/15 text-gold"
+              ? "border-gold text-gold"
               : "border-transparent text-muted hover:text-ink"
           }`}
         >
-          <span>{t("แผนคอมพ์ & คู่ชน")}</span>
+          <span>{t("สไตล์และคู่ชน")}</span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={tab === "openings"}
           onClick={() => setTab("openings")}
-          className={`flex min-w-0 min-h-8 items-center justify-center gap-1.5 border px-2 py-1.5 font-display text-xs font-bold transition-colors ${
+          className={`-mb-px flex min-w-0 min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
             tab === "openings"
-              ? "border-transparent bg-blue/15 text-blue"
+              ? "border-blue text-blue"
               : "border-transparent text-muted hover:text-ink"
           }`}
         >
@@ -70,9 +68,9 @@ export function CompArchetypeCard({
           <p className="text-xs text-dim">{t("ต้องมีเกมที่เลือกครบ 5 ตัวเพื่อจำแนกสไตล์คอมพ์")}</p>
         ) : (
           <div className="space-y-3">
-            <ul className="space-y-1.5">
+            <ul className="">
               {archetypeStats.map((arch) => (
-                <li key={arch.key} className="bg-bg px-2.5 py-2 text-xs">
+                <li key={arch.key} className="border-b border-line/50 px-1 py-2 text-xs">
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <span className="font-semibold text-ink">{t(COMP_ARCHETYPE_LABELS[arch.key])}</span>
                     <span className="font-mono tabular-nums">
@@ -96,14 +94,14 @@ export function CompArchetypeCard({
 
             {archetypeMatchups.length > 0 && (
               <div className="border-t border-line pt-2.5">
-                <p className="mb-2 font-mono text-[11px] font-bold text-gold">{t("คอมพ์เราเจอคอมพ์คู่แข่ง (≥2 เกม)")}</p>
+                <p className="mb-2 text-xs font-semibold text-gold">{t("คอมพ์เราเจอคอมพ์คู่แข่ง (≥2 เกม)")}</p>
                 <div
                   className={`grid grid-cols-1 gap-1.5 sm:grid-cols-2 ${matchupsExpanded ? "max-h-80 overflow-y-auto pr-1" : ""}`}
                 >
                   {(matchupsExpanded ? archetypeMatchups : archetypeMatchups.slice(0, 6)).map((m) => (
                     <div
                       key={`${m.ourArchetype}-${m.enemyArchetype}`}
-                      className="flex items-center justify-between gap-2 bg-bg px-2 py-1.5 text-[11px]"
+                      className="flex items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-[11px]"
                     >
                       <span className="min-w-0 truncate text-ink">
                         {t(COMP_ARCHETYPE_LABELS[m.ourArchetype])} <span className="text-dim">vs</span>{" "}
@@ -130,7 +128,7 @@ export function CompArchetypeCard({
         )
       ) : (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-bg px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/50 px-1 py-2">
             <div>
               <p className="font-mono text-[11px] text-muted">{t("ความหลากหลายในการเปิดดราฟต์ Phase 1")}</p>
               <p className="font-mono text-lg font-extrabold tabular-nums text-ink">
@@ -149,9 +147,9 @@ export function CompArchetypeCard({
             <p className="text-xs text-dim">{t("ยังไม่มีคู่เปิดเกม (2 ตัวแรก) ที่ถูกใช้ซ้ำอย่างน้อย 2 เกม")}</p>
           ) : (
             <>
-              <ul className={expanded ? "max-h-72 space-y-1.5 overflow-y-auto pr-1" : "space-y-1.5"}>
+              <ul className={expanded ? "max-h-72 overflow-y-auto pr-1" : ""}>
                 {(expanded ? topOpenings : topOpenings.slice(0, 6)).map((op) => (
-                  <li key={`${op.a}-${op.b}`} className="flex items-center justify-between gap-2 bg-bg px-2.5 py-1.5 text-xs">
+                  <li key={`${op.a}-${op.b}`} className="flex items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <div className="size-5 shrink-0 overflow-hidden">
                         <HeroPortrait name={op.a} hero={heroMap.get(op.a)} />
@@ -204,21 +202,20 @@ export function TrioSynergyCard({
 
   return (
     <CollapsibleCard
-      title={t("สามประสานคุมเกม")}
-      icon={<Flame className="size-4 shrink-0 text-gold" />}
+      title={t("แกนสามตัว")}
       badge={
         list.length > 0 ? <span className="font-mono text-[11px] text-dim">({list.length})</span> : undefined
       }
     >
-      <div role="tablist" aria-label={t("สามประสานคุมเกม")} className="mb-3 grid grid-cols-2 gap-1.5 bg-bg p-1">
+      <div role="tablist" aria-label={t("แกนสามตัว")} className="mb-3 flex gap-2 border-b border-line">
         <button
           type="button"
           role="tab"
           aria-selected={tab === "core"}
           onClick={() => setTab("core")}
-          className={`flex min-h-8 items-center justify-center gap-1.5 border px-2 py-1.5 font-display text-xs font-bold transition-colors ${
+          className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
             tab === "core"
-              ? "border-transparent bg-gold/15 text-gold"
+              ? "border-gold text-gold"
               : "border-transparent text-muted hover:text-ink"
           }`}
         >
@@ -230,9 +227,9 @@ export function TrioSynergyCard({
           role="tab"
           aria-selected={tab === "all"}
           onClick={() => setTab("all")}
-          className={`flex min-h-8 items-center justify-center gap-1.5 border px-2 py-1.5 font-display text-xs font-bold transition-colors ${
+          className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
             tab === "all"
-              ? "border-transparent bg-good/15 text-good"
+              ? "border-good text-good"
               : "border-transparent text-muted hover:text-ink"
           }`}
         >
@@ -251,7 +248,7 @@ export function TrioSynergyCard({
             {visible.map((trio) => (
               <li
                 key={trio.heroes.join("-")}
-                className="flex flex-wrap items-center justify-between gap-2 bg-bg px-2.5 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-line/50 px-1 py-2 text-xs"
               >
                 <div className="flex min-w-0 items-center gap-1.5">
                   {trio.heroes.map((h) => (

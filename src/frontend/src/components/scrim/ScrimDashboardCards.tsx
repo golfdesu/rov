@@ -1,17 +1,11 @@
 import { Tabs } from "../ui/Tabs";
 import {
   ArrowUpDown,
-  BookOpen,
   ChevronDown,
   ChevronRight,
   ChevronUp,
   Info,
-  Lightbulb,
   Search,
-  Sparkles,
-  TrendingDown,
-  TrendingUp,
-  Users,
   X,
 } from "lucide-react";
 import { useState } from "react";
@@ -137,7 +131,7 @@ export function PhasePickCard({
   const maxRows = Math.max(phase1Top.length, phase2Top.length);
   const expandedHeightClass = previewLimit >= 9 ? "max-h-[28rem]" : "max-h-80";
   return (
-    <CollapsibleCard icon={<Sparkles className="size-4 text-gold" />} title={t("จังหวะการหยิบ (Phase 1 vs Phase 2)")}>
+    <CollapsibleCard title={t("หยิบช่วงแรกและช่วงหลัง")}>
       <div className="grid gap-4 sm:grid-cols-2">
         {(
           [
@@ -148,12 +142,12 @@ export function PhasePickCard({
           const visibleRows = expanded ? rows : rows.slice(0, previewLimit);
           return (
             <div key={prefix}>
-              <p className={`mb-2 font-mono text-[11px] font-bold ${colorClass}`}>{t(label)}</p>
-              <ul className={expanded ? `${expandedHeightClass} space-y-1.5 overflow-y-auto pr-1` : "space-y-1.5"}>
+              <p className={`mb-2 text-xs font-semibold ${colorClass}`}>{t(label)}</p>
+              <ul className={expanded ? `${expandedHeightClass} overflow-y-auto pr-1` : ""}>
                 {visibleRows.map((h) => (
                   <li
                     key={`${prefix}-${h.hero}`}
-                    className="flex items-center justify-between gap-2 bg-bg px-2 py-1.5 text-xs"
+                    className="flex items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs"
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <div className="size-6 shrink-0 overflow-hidden">
@@ -207,7 +201,7 @@ export function ExpandScrollButton({
       type="button"
       aria-expanded={expanded}
       onClick={onToggle}
-      className="mt-2.5 flex min-h-7 w-full items-center justify-center gap-1.5 bg-bg px-2.5 py-1 font-mono text-[11px] font-semibold text-muted transition-colors hover:bg-panel-2 hover:text-gold"
+      className="mt-1.5 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-muted transition-colors hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
     >
       {expanded ? (
         <>
@@ -239,22 +233,21 @@ export function DuosCard({
   const visibleDuos = expanded ? duos : duos.slice(0, previewLimit);
   return (
     <CollapsibleCard
-      icon={<Users className="size-4 text-good" />}
       title={t("คู่คอมโบเด่น")}
       badge={
         duos.length > previewLimit ? <span className="font-mono text-[11px] text-dim">({duos.length})</span> : undefined
       }
-      headerRight={<span className="font-mono text-[10px] text-dim">{t("ชนะมากกว่าคาด")}</span>}
+      headerRight={<span className="text-xs text-dim">{t("ชนะมากกว่าคาด")}</span>}
     >
       {duos.length === 0 ? (
         <p className="text-xs text-dim">{t("ยังไม่มีข้อมูลคู่คอมโบเพียงพอ")}</p>
       ) : (
         <>
-          <ul className={expanded ? "max-h-96 space-y-2 overflow-y-auto pr-1" : "space-y-2"}>
+          <ul className={expanded ? "max-h-96 overflow-y-auto pr-1" : ""}>
             {visibleDuos.map((d) => (
               <li
                 key={`${d.a}-${d.b}`}
-                className="flex flex-wrap items-center justify-between gap-2 bg-bg px-2.5 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-line/50 px-1 py-2 text-xs"
               >
                 <div className="flex min-w-0 items-center gap-1.5">
                   <div className="size-6 shrink-0 overflow-hidden">
@@ -301,9 +294,8 @@ export function DuosCard({
 export function MethodsReferenceCard() {
   const { t } = useLanguage();
   return (
-    <details className="bg-panel px-4 py-3 font-mono text-xs leading-relaxed text-muted surface-raised">
-      <summary className="flex cursor-pointer items-center gap-2 font-display text-xs font-bold text-ink select-none hover:text-gold sm:text-sm">
-        <BookOpen className="size-4 text-gold" />
+    <details className="bg-panel px-4 py-3 text-xs leading-relaxed text-muted">
+      <summary className="min-h-8 cursor-pointer font-display text-sm font-bold text-ink select-none hover:text-gold">
         <span>{t("คำอธิบายค่าสถิติ")}</span>
       </summary>
       <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line pt-3 md:grid-cols-2">
@@ -419,10 +411,10 @@ export function EwmaSparkline({
         : "ฟอร์มทรงตัว";
   const trendClass =
     deltaPct !== null && deltaPct >= 5
-      ? "border-transparent bg-good/15 text-good"
+      ? "border-transparent text-good"
       : deltaPct !== null && deltaPct <= -5
-        ? "border-transparent bg-red/15 text-red"
-        : "border-transparent bg-panel-2 text-muted";
+        ? "border-transparent text-red"
+        : "border-transparent text-muted";
 
   const w = 320;
   const h = 86;
@@ -436,14 +428,14 @@ export function EwmaSparkline({
   const last = points[points.length - 1];
 
   return (
-    <div className="space-y-2.5 bg-bg p-3">
+    <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-xs text-muted">
           {t("ชนะ {0} จาก {1} เกมล่าสุด ({2}%)", recentWins, recent10.length, recentWr)}
         </span>
         <span
           title={t("ดัชนีความต่อเนื่องฟอร์มล่าสุด {0}% (ให้น้ำหนักแมตช์ใหม่มากสุด)", currentPct.toFixed(1))}
-          className={`border px-2 py-0.5 font-display text-[11px] font-bold ${trendClass}`}
+          className={`text-xs font-semibold ${trendClass}`}
         >
           {t(trendLabel)}
         </span>
@@ -525,10 +517,10 @@ export function ScrimTabBar({
   );
 }
 
-const INSIGHT_TONE_STYLE = {
-  good: { card: "border-transparent border-l-good", Icon: TrendingUp, icon: "text-good" },
-  bad: { card: "border-transparent border-l-red", Icon: TrendingDown, icon: "text-red" },
-  info: { card: "border-transparent border-l-gold", Icon: Info, icon: "text-gold" },
+const INSIGHT_TONE_DOT = {
+  good: "bg-good",
+  bad: "bg-red",
+  info: "bg-gold",
 } as const;
 
 export function ScrimInsightCards({
@@ -544,56 +536,53 @@ export function ScrimInsightCards({
 }) {
   const { t } = useLanguage();
   return (
-    <section aria-label={heading} className="space-y-2">
-      <h2 className="flex min-w-0 items-center gap-1.5 font-display text-sm font-bold text-ink">
-        <Lightbulb className="size-4 shrink-0 text-gold" aria-hidden="true" />
-        <span className="min-w-0 [overflow-wrap:anywhere]">{heading}</span>
-      </h2>
+    <section aria-label={heading} className="space-y-1">
+      <h2 className="font-display text-[15px] font-bold text-ink [overflow-wrap:anywhere]">{heading}</h2>
       {insights.length === 0 ? (
-        <p className="border border-dashed border-line bg-panel/40 px-3 py-2.5 text-xs text-muted">
+        <p className="py-2 text-xs text-muted">
           {t("ยังไม่เจอจุดเด่นที่ชัดพอ เก็บเกมเพิ่มอีกนิดแล้วสรุปจะขึ้นตรงนี้")}
         </p>
       ) : (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {insights.map((item) => {
-            const tone = INSIGHT_TONE_STYLE[item.tone];
-            return (
-              <li key={item.id} className="min-w-0">
-                <button
-                  type="button"
-                  onClick={() => onOpen(item)}
-                  className={`group flex h-full min-h-14 w-full min-w-0 items-center gap-2.5 border border-l-[3px] bg-panel px-3 surface-raised py-2.5 text-left transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold ${tone.card}`}
-                >
-                  {item.heroes.length > 0 ? (
-                    <span className="flex shrink-0 -space-x-2" aria-hidden="true">
-                      {item.heroes.slice(0, 2).map((hero) => (
-                        <span key={hero} className="size-8 overflow-hidden border border-transparent bg-panel-2">
-                          <HeroPortrait name={hero} hero={heroMap.get(hero)} />
-                        </span>
-                      ))}
-                    </span>
-                  ) : (
-                    <tone.Icon className={`size-5 shrink-0 ${tone.icon}`} aria-hidden="true" />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-bold leading-snug text-ink [overflow-wrap:anywhere]">
-                      {translateMessage(t, item.title)}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] leading-snug text-muted [overflow-wrap:anywhere]">
-                      {translateMessage(t, item.detail)}
-                    </span>
+        <ul className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+          {insights.map((item) => (
+            <li key={item.id} className="min-w-0 border-b border-line/60">
+              <button
+                type="button"
+                onClick={() => onOpen(item)}
+                className="group flex min-h-12 w-full min-w-0 items-center gap-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-gold"
+              >
+                <span className={`size-2 shrink-0 rounded-full ${INSIGHT_TONE_DOT[item.tone]}`} aria-hidden="true" />
+                {item.heroes.length > 0 && (
+                  <span className="flex shrink-0 -space-x-1.5" aria-hidden="true">
+                    {item.heroes.slice(0, 2).map((hero) => (
+                      <span key={hero} className="size-7 overflow-hidden rounded-full bg-panel-2 ring-2 ring-bg">
+                        <HeroPortrait name={hero} hero={heroMap.get(hero)} />
+                      </span>
+                    ))}
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-dim group-hover:text-gold" aria-hidden="true" />
-                </button>
-              </li>
-            );
-          })}
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-semibold leading-snug text-ink [overflow-wrap:anywhere] group-hover:text-gold">
+                    {translateMessage(t, item.title)}
+                  </span>
+                  <span className="block text-xs leading-snug text-muted [overflow-wrap:anywhere]">
+                    {translateMessage(t, item.detail)}
+                  </span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-dim group-hover:text-gold" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
         </ul>
       )}
     </section>
   );
 }
 
+/**
+ * The team's headline numbers: the first item is the one figure to read first, shown large;
+ * the rest sit beside it as smaller facts. No boxes, so the page leads with the number.
+ */
 export function KpiStrip({
   items,
   label,
@@ -601,19 +590,26 @@ export function KpiStrip({
   items: { label: string; value: string; sub?: string; valueClass?: string }[];
   label: string;
 }) {
+  const [lead, ...rest] = items;
   return (
-    <dl aria-label={label} className="grid grid-cols-2 bg-panel sm:grid-cols-4 surface-raised">
-      {items.map((item, index) => (
-        <div
-          key={item.label}
-          className={`min-w-0 px-3 py-2 ${index % 2 === 1 ? "border-l border-line" : ""} ${index >= 2 ? "border-t border-line sm:border-t-0" : ""} ${index === 2 ? "sm:border-l" : ""}`}
-        >
-          <dt className="truncate font-mono text-[11px] text-muted">{item.label}</dt>
-          <dd className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-            <span className={`font-mono text-base font-extrabold tabular-nums ${item.valueClass ?? "text-ink"}`}>
-              {item.value}
+    <dl aria-label={label} className="flex flex-wrap items-end gap-x-10 gap-y-3 border-b border-line pb-4">
+      {lead && (
+        <div className="min-w-0">
+          <dt className="text-xs font-semibold text-muted">{lead.label}</dt>
+          <dd className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <span className={`font-display text-5xl leading-none font-extrabold tabular-nums ${lead.valueClass ?? "text-ink"}`}>
+              {lead.value}
             </span>
-            {item.sub && <span className="font-mono text-[11px] tabular-nums text-dim">{item.sub}</span>}
+            {lead.sub && <span className="font-mono text-sm tabular-nums text-muted">{lead.sub}</span>}
+          </dd>
+        </div>
+      )}
+      {rest.map((item) => (
+        <div key={item.label} className="min-w-0">
+          <dt className="text-xs text-muted">{item.label}</dt>
+          <dd className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+            <span className={`font-display text-xl font-bold tabular-nums ${item.valueClass ?? "text-ink"}`}>{item.value}</span>
+            {item.sub && <span className="font-mono text-xs tabular-nums text-dim">{item.sub}</span>}
           </dd>
         </div>
       ))}

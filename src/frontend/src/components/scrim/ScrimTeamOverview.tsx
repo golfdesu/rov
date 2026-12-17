@@ -1,4 +1,3 @@
-import { Activity, Layers } from "lucide-react";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
 import { displayName } from "../../utils/heroNames";
 import type { ScrimDashboardResultsProps } from "./ScrimDashboardResults";
@@ -31,18 +30,13 @@ export function ScrimTeamOverview({
       <section id="scrim-form" className="space-y-4 lg:scroll-mt-16">
         <CollapsibleCard
           className="min-w-0"
-          icon={<Layers className="size-4 text-gold" />}
-          title={t("ผลงานแยกตามลำดับเกมในแมตช์ Global Ban (G1–G7)")}
+          title={t("ผลงานตามเกมในซีรีส์ (G1–G7)")}
           headerRight={
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
+            <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
               {stats.fatigueSlopePctPerGame !== null ? (
                 <span
                   title={t("แนวโน้มท้ายแมตช์: {0} ต่อเกม", fmtSignedPct(stats.fatigueSlopePctPerGame))}
-                  className={`border px-2 py-0.5 ${
-                    stats.fatigueSlopePctPerGame >= 0
-                      ? "border-transparent bg-good/10 text-good"
-                      : "border-transparent bg-red/10 text-red"
-                  }`}
+                  className={stats.fatigueSlopePctPerGame >= 0 ? "text-good" : "text-red"}
                 >
                   {stats.fatigueSlopePctPerGame >= 1.5
                     ? t("ท้ายแมตช์แข็งขึ้น ({0}/เกม)", fmtSignedPct(stats.fatigueSlopePctPerGame))
@@ -75,7 +69,7 @@ export function ScrimTeamOverview({
                 <div
                   key={gNum}
                   title={ciLabel}
-                  className="flex min-w-0 flex-col justify-between bg-bg p-2"
+                  className="flex min-w-0 flex-col justify-between border-t-2 border-line pt-2.5"
                 >
                   <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
                     <span className="font-bold text-gold">
@@ -84,7 +78,7 @@ export function ScrimTeamOverview({
                     </span>
                     <span className="text-dim">{row?.total ?? 0}g</span>
                   </div>
-                  <div className="my-2 flex h-20 items-end justify-center bg-panel-2/40 px-1 py-1.5">
+                  <div className="my-2 flex h-20 items-end justify-center px-1 border-b border-line">
                     <div
                       className={`w-full max-w-10 rounded-t-[1px] transition-all ${!hasData ? "bg-line" : pct >= 50 ? "bg-good/80" : "bg-red/80"}`}
                       style={{ height: `${hasData ? Math.max(10, pct) : 4}%` }}
@@ -108,8 +102,7 @@ export function ScrimTeamOverview({
 
         <CollapsibleCard
           className="min-w-0"
-          icon={<Activity className="size-4 text-gold" />}
-          title={t("ฟอร์มช่วงหลัง")}
+          title={t("ฟอร์มล่าสุด")}
         >
           <EwmaSparkline
             points={stats.ewmaSeries}
@@ -140,7 +133,7 @@ export function ScrimTeamOverview({
         >
           <div className="max-h-72 overflow-auto">
             <table className="w-full border-collapse text-left text-xs">
-              <thead className="sticky top-0 bg-panel-2 font-mono text-[10px] text-muted">
+              <thead className="sticky top-0 border-b border-line bg-panel text-[11px] text-muted font-semibold">
                 <tr>
                   <th className="px-2.5 py-1.5">{t("คู่แข่ง")}</th>
                   <th className="px-2.5 py-1.5 text-right">{t("เกม")}</th>
@@ -148,7 +141,7 @@ export function ScrimTeamOverview({
                   <th className="px-2.5 py-1.5">{t("ตัวที่เจอบ่อย")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line bg-bg">
+              <tbody className="divide-y divide-line/60">
                 {stats.opponentRows.map((row) => {
                   const decided = row.wins + row.losses;
                   const active = opponentFilter.toLowerCase() === row.opponent.toLowerCase();

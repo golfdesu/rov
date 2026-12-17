@@ -1,4 +1,4 @@
-import { ArrowLeft, BarChart3, FileText, Gift, RotateCcw, Share2, Trophy } from "lucide-react";
+import { ArrowLeft, FileText, Gift, RotateCcw, Share2 } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { getGameSeriesKey } from "../utils/draft";
 import { localCalendarDate, recordedGameTime } from "../utils/scrimStats";
@@ -141,16 +141,15 @@ export function ScrimDashboardView({
             </Button>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <BarChart3 className="size-5 shrink-0 text-muted" aria-hidden="true" />
                 <h1 className="font-display text-base font-extrabold tracking-wider text-ink sm:text-xl">
                   {t("วิเคราะห์ซ้อมทีม")}
                 </h1>
-                <span className="border border-transparent bg-line px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-muted uppercase">
+                <span className="text-[11px] font-semibold text-dim">
                   Beta
                 </span>
               </div>
               <p className="text-xs text-muted">
-                {t("สรุป Win Rate ตามฝั่ง, ฟอร์มรายเกม, คอมโบ และคู่แข่ง")}
+                {t("อัตราชนะ ฟอร์ม คอมโบ และคู่แข่งของทีม")}
               </p>
             </div>
           </div>
@@ -182,12 +181,11 @@ export function ScrimDashboardView({
         {demoMode ? (
           <section
             aria-label={t("โหมดตัวอย่าง · ดูอย่างเดียว · {0} เกม", sampleTotalCount)}
-            className="flex flex-wrap items-center justify-between gap-3 border-l-[3px] border-l-gold bg-panel px-4 py-3 surface-raised"
+            className="flex flex-wrap items-center justify-between gap-3 bg-gold/[0.07] px-4 py-3"
           >
             <div className="min-w-0 space-y-0.5">
-              <p className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wide text-gold sm:text-sm">
-                <Trophy className="size-4 shrink-0" aria-hidden="true" />
-                <span>{t("โหมดตัวอย่าง · ดูอย่างเดียว · {0} เกม", sampleTotalCount)}</span>
+              <p className="font-display text-sm font-bold text-gold">
+                {t("โหมดตัวอย่าง · ดูอย่างเดียว · {0} เกม", sampleTotalCount)}
               </p>
               <p className="text-xs text-muted">
                 {personalGames.length > 0
@@ -240,9 +238,8 @@ export function ScrimDashboardView({
         ) : source === "sample" && (
           <section
             aria-label={t("ข้อมูลตัวอย่าง")}
-            className="flex flex-wrap items-center gap-2 border-l-[3px] border-l-gold bg-panel px-4 py-2.5 text-xs text-muted surface-raised"
+            className="bg-gold/[0.07] px-4 py-2.5 text-xs text-muted"
           >
-            <Trophy className="size-4 shrink-0 text-gold" aria-hidden="true" />
             <span>
               {t("กำลังดูข้อมูลตัวอย่าง ({0} เกม, ดูอย่างเดียว) — เลือกทัวร์นาเมนต์อื่นเพื่อดูข้อมูลจริงของคุณ", sampleTotalCount)}
             </span>
@@ -250,7 +247,7 @@ export function ScrimDashboardView({
         )}
 
         {(isPaid || demoMode) && (
-          <div className="space-y-2.5 bg-panel p-3 surface-raised">
+          <div className="space-y-2.5 bg-panel p-3">
             <div
               role="group"
               aria-label={t("กรองเกม")}

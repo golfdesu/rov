@@ -1,11 +1,3 @@
-import {
-  Activity,
-  Crosshair,
-  Layers,
-  Repeat,
-  ShieldAlert,
-  Sparkles,
-} from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { Hero } from "../../types/draft";
@@ -34,12 +26,8 @@ function riskBadge(risk: SqueezeRiskLevel, t: (m: string) => string) {
       cls: "border-transparent bg-gold/15 text-gold",
     };
   }
-  if (risk === "low") {
-    return {
-      label: t("คลังลึก"),
-      cls: "border-transparent bg-good/15 text-good",
-    };
-  }
+  // A deep pool is the normal case: only risks and thin data earn a label.
+  if (risk === "low") return null;
   return {
     label: t("ข้อมูลน้อย"),
     cls: "border-transparent bg-panel-2 text-dim",
@@ -67,8 +55,7 @@ export function PositionalPoolCard({
 
   return (
     <CollapsibleCard
-      title={t("คลังฮีโร่ 5 เลน & จุดเสี่ยงโดนบีบแบน")}
-      icon={<Layers className="size-4 shrink-0 text-gold" />}
+      title={t("คลังฮีโร่แต่ละเลน")}
       badge={
         highRiskCount > 0 ? (
           <span className="border border-transparent bg-red/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red">
@@ -85,7 +72,7 @@ export function PositionalPoolCard({
             const badge = riskBadge(pool.squeezeRisk, t);
             const short = LANE_SHORT[pool.lane];
             return (
-              <div key={pool.lane} className="flex flex-col justify-between bg-bg p-3">
+              <div key={pool.lane} className="flex flex-col justify-between border-t-2 border-line pt-2.5">
                 <div>
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
@@ -93,9 +80,11 @@ export function PositionalPoolCard({
                       <span className="font-mono text-xs font-bold text-ink">{short?.en ?? pool.lane}</span>
                       <span className="text-[11px] text-dim">{t(short?.th ?? "")}</span>
                     </div>
-                    <span className={`border px-1.5 py-0.5 font-mono text-[10px] font-bold ${badge.cls}`}>
-                      {badge.label}
-                    </span>
+                    {badge && (
+                      <span className={`border px-1.5 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
+                        {badge.label}
+                      </span>
+                    )}
                   </div>
 
                   <div className="mb-2 flex items-baseline justify-between font-mono text-xs tabular-nums">
@@ -186,8 +175,7 @@ export function FlexEffectivenessCard({
 
   return (
     <CollapsibleCard
-      title={t("สถิติตัว Flex")}
-      icon={<Repeat className="size-4 shrink-0 text-blue" />}
+      title={t("ฮีโร่ Flex")}
       badge={
         flexHeroes.length > 0 ? (
           <span className="font-mono text-[11px] text-dim">({flexHeroes.length})</span>
@@ -208,7 +196,7 @@ export function FlexEffectivenessCard({
                 <span className="text-dim">({withFlexGames}g)</span>
               </span>
             </div>
-            <div className="flex items-center justify-between bg-bg px-3 py-2 text-xs">
+            <div className="flex items-center justify-between border-b border-line/50 px-1 py-2 text-xs">
               <span className="text-muted">{t("เกมที่ไม่มีตัว Flex")}</span>
               <span className="font-mono tabular-nums">
                 <strong className="text-ink">{wrText(withoutFlexWins, withoutFlexDecided)}</strong>{" "}
@@ -219,7 +207,7 @@ export function FlexEffectivenessCard({
 
           <ul className={expanded ? "grid max-h-80 grid-cols-1 gap-2 overflow-y-auto pr-1 md:grid-cols-2 xl:grid-cols-3" : "grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3"}>
             {visible.map((fh) => (
-              <li key={fh.hero} className="flex flex-col gap-1.5 bg-bg px-2.5 py-2 text-xs">
+              <li key={fh.hero} className="flex flex-col gap-1.5 text-xs border-t-2 border-line pt-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <div className="size-6 shrink-0 overflow-hidden">
@@ -300,22 +288,21 @@ export function BlindCounterSlotCard({
 
   return (
     <CollapsibleCard
-      title={t("หยิบเปิด vs แก้ทาง & สถิติตามช่องดราฟต์")}
-      icon={<Crosshair className="size-4 shrink-0 text-gold" />}
+      title={t("หยิบเปิดและแก้ทาง")}
     >
-      <div role="tablist" aria-label={t("Blind Pick vs Counter Pick & สถิติตาม Pick Slot")} className="mb-3 grid grid-cols-2 gap-1.5 bg-bg p-1">
+      <div role="tablist" aria-label={t("หยิบเปิดและแก้ทาง")} className="mb-3 flex gap-2 border-b border-line">
         <button
           type="button"
           role="tab"
           aria-selected={tab === "blind"}
           onClick={() => setTab("blind")}
-          className={`flex min-h-8 items-center justify-center gap-1.5 border px-2 font-display text-xs font-bold transition-colors ${
+          className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
             tab === "blind"
-              ? "border-transparent bg-gold/15 text-gold"
+              ? "border-gold text-gold"
               : "border-transparent text-muted hover:text-ink"
           }`}
         >
-          <span>{t("เทียบ Blind vs Counter")}</span>
+          <span>{t("หยิบเปิดเทียบแก้ทาง")}</span>
           <span className="font-mono text-[11px] tabular-nums opacity-85">({advanced.blindCounterHeroes.length})</span>
         </button>
         <button
@@ -323,13 +310,13 @@ export function BlindCounterSlotCard({
           role="tab"
           aria-selected={tab === "slots"}
           onClick={() => setTab("slots")}
-          className={`flex min-h-8 items-center justify-center gap-1.5 border px-2 font-display text-xs font-bold transition-colors ${
+          className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
             tab === "slots"
-              ? "border-transparent bg-blue/15 text-blue"
+              ? "border-blue text-blue"
               : "border-transparent text-muted hover:text-ink"
           }`}
         >
-          <span>{t("ผลงานตาม Pick Slot")}</span>
+          <span>{t("ตามช่องหยิบ")}</span>
         </button>
       </div>
 
@@ -351,7 +338,7 @@ export function BlindCounterSlotCard({
             <p className="text-xs text-dim">{t("ยังไม่มีข้อมูลฮีโร่เพียงพอในโหมดนี้")}</p>
           ) : (
             <>
-              <ul className={expanded ? "max-h-96 space-y-1.5 overflow-y-auto pr-1" : "space-y-1.5"}>
+              <ul className={expanded ? "max-h-96 overflow-y-auto pr-1" : ""}>
                 {visibleBlind.map((h) => {
                   const classBadge =
                     h.classification === "blind_safe"
@@ -362,7 +349,7 @@ export function BlindCounterSlotCard({
                           ? { text: t("เปิดก่อนเสี่ยง"), cls: "border-transparent bg-red/10 text-red" }
                           : { text: t("สมดุล"), cls: "border-transparent bg-panel-2 text-dim" };
                   return (
-                    <li key={h.hero} className="flex flex-wrap items-center justify-between gap-2 bg-bg px-2.5 py-1.5 text-xs">
+                    <li key={h.hero} className="flex flex-wrap items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs">
                       <div className="flex min-w-0 items-center gap-2">
                         <div className="size-6 shrink-0 overflow-hidden">
                           <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
@@ -405,7 +392,7 @@ export function BlindCounterSlotCard({
       ) : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {advanced.draftSlots.map((slot) => (
-            <div key={slot.slot} className="flex flex-col justify-between bg-bg p-2">
+            <div key={slot.slot} className="flex flex-col justify-between border-t-2 border-line pt-2.5">
               <div>
                 <div className="flex items-center justify-between font-mono text-[11px]">
                   <span className={`font-extrabold ${slot.side === "blue" ? "text-blue" : "text-red"}`}>
@@ -449,5 +436,3 @@ export function BlindCounterSlotCard({
   );
 }
 
-// Re-export icons used only in Section headers when imported by ScrimDashboardView if desired
-export { Activity, ShieldAlert, Sparkles };
