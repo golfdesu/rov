@@ -26,7 +26,7 @@ export type SortColumn =
 
 export type SignupRange = "all" | "today" | "3d" | "7d" | "30d" | "custom";
 
-export const INITIAL_VISIBLE_USERS = 50;
+export const INITIAL_VISIBLE_USERS = 20;
 
 export function formatPassTierLabel(tier: string): string {
   if (tier === "pro") return "Pro";
