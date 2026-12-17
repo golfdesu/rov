@@ -451,13 +451,17 @@ export function useDraftSessionSync({
         .then((res) => {
           if (ctrl.signal.aborted) return;
           saveFailuresRef.current = 0;
-          if (removedGamesRef.current === removedGames) removedGamesRef.current = {};
           if (res && typeof res.updatedAt === "number" && res.updatedAt > payload.updatedAt) {
+            // A newer copy won: keep the deletions for the merged save that follows.
             reconcileRef.current(res, false);
           } else {
+            if (removedGamesRef.current === removedGames) removedGamesRef.current = {};
             lastSyncedSnapshotKeyRef.current = syncIdentityKey;
             hasDirtyLocalChangesRef.current = false;
-            syncRef.current = { base: payload.updatedAt, sent: [], games: fingerprintGames(payload.seriesGames) };
+            // The server replaces a version from a clock running ahead with its own; that stored version is the base,
+            // so a later save from another device still counts as newer.
+            const stored = res && typeof res.updatedAt === "number" ? res.updatedAt : payload.updatedAt;
+            syncRef.current = { base: stored, sent: [], games: fingerprintGames(payload.seriesGames) };
             if (storageKey !== null && lastSavedAtRef.current === payload.updatedAt) {
               saveLocalSession(
                 { ...payload, parkedDrafts: unsavedDraftsRef.current, sync: syncRef.current }, storageKey,

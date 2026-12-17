@@ -52,3 +52,50 @@ describe("useDraft prediction loading", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
   });
 });
+
+describe("useDraft session sync", () => {
+  it("takes the server's version as the base when it replaces a clock running ahead", async () => {
+    const puts: Array<Record<string, unknown>> = [];
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith("/predict")) return Promise.resolve(jsonResponse(prediction));
+      if (path.startsWith("/draft/session") && init?.method === "PUT") {
+        const body = JSON.parse(String(init.body));
+        puts.push(body);
+        // The server stores its own, earlier version in place of one from a clock that runs ahead.
+        return Promise.resolve(jsonResponse({ ...body, updatedAt: body.updatedAt - 60_000 }));
+      }
+      if (path.startsWith("/draft/session")) return Promise.resolve(jsonResponse({}));
+      return Promise.resolve(jsonResponse({ heroes: [] }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result } = renderHook(() => useDraft({ persistSession: true, storageKey: "sync-test" }));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    act(() => result.current.setLeague("RPL"));
+    await waitFor(() => expect(puts.length).toBeGreaterThan(0), { timeout: 3000 });
+    const first = puts[puts.length - 1];
+
+    act(() => result.current.setLeague("GCS"));
+    await waitFor(() => expect(puts.length).toBeGreaterThan(puts.indexOf(first) + 1), { timeout: 3000 });
+    expect(puts[puts.length - 1].baseUpdatedAt).toBe((first.updatedAt as number) - 60_000);
+  });
+});
+
+describe("useDraft finished board", () => {
+  it("fills the final win rate again when the same finished board is loaded twice", async () => {
+    vi.stubGlobal("fetch", vi.fn((url: string) =>
+      Promise.resolve(jsonResponse(String(url).startsWith("/predict") ? { ...prediction, board_win_rate_pct: 61 } : { heroes: [] })),
+    ));
+    const names = Array.from({ length: 18 }, (_, i) => `Hero${i}`);
+    const board = {
+      blueBans: names.slice(0, 4), redBans: names.slice(4, 8), bluePicks: names.slice(8, 13), redPicks: names.slice(13, 18),
+    };
+    const { result } = renderHook(() => useDraft({ persistSession: false, storageKey: null }));
+    act(() => result.current.importDraft(board));
+    await waitFor(() => expect(result.current.winHistory[18]).toBe(61));
+
+    act(() => result.current.importDraft(board));
+    await waitFor(() => expect(result.current.winHistory[18]).toBe(61));
+  });
+});

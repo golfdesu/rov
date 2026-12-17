@@ -280,6 +280,11 @@ pub fn read_body(headers: &HeaderMap, bytes: &[u8]) -> Result<Option<Value>, Api
     if !is_json {
         return Ok(Some(Value::String(text)));
     }
+    // Valid JSON is parsed once; the slower Python-compatible scan only runs to explain a body serde_json refused.
+    // Anything serde_json accepts also parses in Python, so the order does not change an answer.
+    if let Ok(v) = serde_json::from_str::<Value>(&text) {
+        return Ok(Some(v));
+    }
     if let Some((msg, pos)) = python_json_error(&text) {
         if msg == TOO_DEEP {
             return Err(ApiError::new(400, json!("There was an error parsing the body")));
@@ -292,11 +297,8 @@ pub fn read_body(headers: &HeaderMap, bytes: &[u8]) -> Result<Option<Value>, Api
             Some(json!({ "error": msg })),
         )]));
     }
-    match serde_json::from_str::<Value>(&text) {
-        Ok(v) => Ok(Some(v)),
-        // NaN and Infinity parse in Python but not in serde_json; pydantic then rejects them as non-finite anyway.
-        Err(_) => Ok(Some(Value::String(text))),
-    }
+    // NaN and Infinity parse in Python but not in serde_json; pydantic then rejects them as non-finite anyway.
+    Ok(Some(Value::String(text)))
 }
 
 /// The field failed; its error is already in `Fields::errors`.

@@ -176,7 +176,10 @@ pub async fn fallback(State(st): State<Arc<AppState>>, req: Request) -> Response
         return ApiError::not_found().into_response();
     }
     let mut resp = serve_dir(&dist, &path, req.headers(), head, true);
-    if resp.status() == StatusCode::OK && !resp.headers().contains_key(header::CACHE_CONTROL) {
+    // A 304 repeats the Cache-Control of the 200 it stands for (RFC 9110 15.4.5), or the copy goes stale early.
+    if matches!(resp.status(), StatusCode::OK | StatusCode::NOT_MODIFIED)
+        && !resp.headers().contains_key(header::CACHE_CONTROL)
+    {
         let ct = resp.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
         if let Some(cc) = cache_control_for(&path, &ct) {
             resp.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static(cc));

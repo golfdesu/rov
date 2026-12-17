@@ -920,7 +920,8 @@ impl UserDatabase {
                 DO UPDATE SET
                     team_name = excluded.team_name,
                     lanes_json = excluded.lanes_json,
-                    updated_at = excluded.updated_at
+                    -- Like the update by id above: two saves within one second still get different versions.
+                    updated_at = MAX(excluded.updated_at, hero_pools.updated_at + 1)
                 RETURNING id, scope, team_name, lanes_json, updated_at
                 ",
                 params![owner_id, scope, tier, clean_name, norm, encoded, now],

@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
@@ -106,6 +106,21 @@ export function Modal({
     const rafId = window.requestAnimationFrame(() => {
       setIsEntered(true);
     });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      activeModalScrollLocks = Math.max(0, activeModalScrollLocks - 1);
+      if (activeModalScrollLocks === 0) {
+        document.body.style.overflow = savedBodyOverflow;
+      }
+      previouslyFocused?.focus();
+    };
+  }, [initialFocusRef]);
+
+  // Keys are handled from a layout effect, so Escape and the focus trap work from the frame the dialog appears:
+  // a passive effect can run later on a busy device, and a key pressed in between would be lost.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.defaultPrevented || (e.key !== "Escape" && e.key !== "Tab")) return;
@@ -136,16 +151,8 @@ export function Modal({
     }
 
     window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener("keydown", onKeyDown);
-      activeModalScrollLocks = Math.max(0, activeModalScrollLocks - 1);
-      if (activeModalScrollLocks === 0) {
-        document.body.style.overflow = savedBodyOverflow;
-      }
-      previouslyFocused?.focus();
-    };
-  }, [initialFocusRef, requestClose]);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [requestClose]);
 
   const show = isEntered && !isClosing && !internalClosing;
   const content = (

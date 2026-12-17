@@ -116,6 +116,20 @@ fn remember<K: std::hash::Hash + Eq, V: Clone>(
     v
 }
 
+/// Like [`remember`], but a miss (`None`) is not kept: unknown names must not push real entries out of the cache.
+fn remember_found<K: std::hash::Hash + Eq, V: Clone>(
+    map: &Mutex<IndexMap<K, Option<V>>>,
+    key: K,
+    max: usize,
+    make: impl FnOnce() -> Option<V>,
+) -> Option<V> {
+    if let Some(v) = map.lock().unwrap_or_else(|p| p.into_inner()).get(&key) {
+        return v.clone();
+    }
+    let v = make()?;
+    remember(map, key, max, || Some(v.clone()))
+}
+
 pub async fn tier_page(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
     blocking(&st, move |st| {
         let data = data(st)?;
@@ -172,7 +186,7 @@ pub async fn hero_counters(
 ) -> ApiResult<Response> {
     blocking(&st, move |st| {
         let data = data(st)?;
-        let cached = remember(&st.seo.counters, hero.clone(), COUNTER_PAGES_MAX, || {
+        let cached = remember_found(&st.seo.counters, hero.clone(), COUNTER_PAGES_MAX, || {
             payloads::hero_counters(data, &hero).map(|v| payload_and_etag(&v))
         });
         let Some((body, etag)) = cached else { return Err(ApiError::new(404, "unknown_hero")) };
@@ -202,4 +216,25 @@ pub async fn sitemap(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
         Ok(with_headers(StatusCode::OK, body, "application/xml; charset=utf-8", CACHE))
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+
+    use indexmap::IndexMap;
+
+    use super::remember_found;
+
+    #[test]
+    fn unknown_names_do_not_push_cached_heroes_out() {
+        let cache: Mutex<IndexMap<String, Option<u32>>> = Mutex::default();
+        assert_eq!(remember_found(&cache, "florentino".into(), 2, || Some(1)), Some(1));
+        for i in 0..10 {
+            assert_eq!(remember_found(&cache, format!("bogus-{i}"), 2, || None), None);
+        }
+        // Still cached: the maker is not called again.
+        assert_eq!(remember_found(&cache, "florentino".into(), 2, || panic!("evicted")), Some(1));
+        assert_eq!(cache.lock().unwrap().len(), 1);
+    }
 }

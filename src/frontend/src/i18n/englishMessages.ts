@@ -905,7 +905,7 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "เกมนี้ถูกบันทึกไว้ในประวัติแมตช์เรียบร้อยแล้ว (หากแก้ไขตัวดราฟต์จะสามารถกดอัปเดตผลได้ หรือเปลี่ยนทีมที่ชนะได้ในหน้าต่างประวัติ)": "Result saved. Edit the draft to update it, or change the winner in History.",
   "บันทึกผลการแข่งขัน + ฮีโร่ที่ทั้ง 2 ทีมเลือกเข้า Global Ban ของแต่ละทีม และเริ่มเกมถัดไป": "Save the result, add picks to each team's Global Bans, and open the next game",
   "ต้องดราฟต์ให้ครบทั้ง 10 ตัวก่อนจึงจะจบเกมได้ (ปัจจุบัน {0}/10)": "Pick all 10 heroes to finish the game ({0}/10)",
-  "บันทึกแล้ว": "Result Saved",
+  "บันทึกแล้ว": "Saved",
   "อัปเดตผล": "Update Result",
   "บันทึกผล": "Save Result",
   "ลองใหม่": "Try Again",

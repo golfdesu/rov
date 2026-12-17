@@ -264,6 +264,8 @@ export function useDraft(options: UseDraftOptions = {}) {
   // Fetch AI recommendations whenever the draft changes.
   // Reuses exact payload cache (0 requests on no-op swaps/undo) and debounces rapid bursts.
   const hasPrediction = state.prediction !== EMPTY_PREDICTION;
+  // A finished board loaded again starts with an empty win-rate history, so it still needs its final point.
+  const hasStepWinRate = state.winHistory[stepIndex] !== undefined;
   useEffect(() => {
     if (pausePredict || !canPredict || conflictingHero) {
       // Predictions just stopped (hints off, a dialog open, a banned hero on the board): a request aborted by
@@ -313,7 +315,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     handledRetryKeyRef.current = predictRetryKey;
 
     if (!isRetry) {
-      if (lastPredictedKeyRef.current === payloadKey && (hasPrediction || !step)) {
+      if (lastPredictedKeyRef.current === payloadKey && (hasPrediction || (!step && hasStepWinRate))) {
         // Back on a board already predicted: a request for the board in between may have been aborted
         // in flight, and an aborted request leaves the spinner on.
         const idleTimer = window.setTimeout(() => setIsLoading(false), 0);
@@ -385,6 +387,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     poolContext,
     predictRetryKey,
     hasPrediction,
+    hasStepWinRate,
   ]);
 
   const retryPredict = useCallback(() => {

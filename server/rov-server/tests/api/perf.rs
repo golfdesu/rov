@@ -37,6 +37,19 @@ fn test_heroes_cache_control_and_etag() {
 }
 
 #[test]
+fn test_static_304_keeps_the_cache_control_of_its_200() {
+    if !repo().join("src/frontend/dist/favicon.svg").is_file() {
+        return;
+    }
+    let mut client = APP.client();
+    let res = client.get("/favicon.svg");
+    assert_eq!((res.status, res.header("cache-control")), (200, Some("public, max-age=86400")));
+    let etag = res.header("etag").unwrap().to_string();
+    let unchanged = client.send("GET", "/favicon.svg", None, &[("If-None-Match", &etag)]);
+    assert_eq!((unchanged.status, unchanged.header("cache-control")), (304, Some("public, max-age=86400")));
+}
+
+#[test]
 fn test_spa_routes_serve_index_html_without_conflicting_with_api() {
     if !repo().join("src/frontend/dist/index.html").is_file() {
         return;

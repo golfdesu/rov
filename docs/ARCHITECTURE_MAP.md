@@ -302,6 +302,7 @@ ROV/
 │   │   ├── src/dispatch.rs          # Calls a UserDatabase method by its Python name with JSON kwargs (tests, rov-cli)
 │   │   ├── tests/accounts.rs        # Stale account pruned at the user cap (from test_security.py)
 │   │   ├── tests/billing_rules.rs   # paid_until backfill, win-back list, prune, practice week and quota (settable clock)
+│   │   ├── tests/hero_pool_rules.rs # Hero pool versions move forward on every save, by id or by team name
 │   │   ├── tests/schema.rs          # SQLite indexes the hot queries need, checked by query plan
 │   │   └── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
 │   ├── rov-server/                  # axum HTTP server: routes, auth, billing, static UI and SEO pages
