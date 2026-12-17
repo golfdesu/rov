@@ -12,6 +12,11 @@ use crate::teams::series_key;
 use crate::util::{Obj, casefold, dumps, get_i64, get_str, one_obj, py_eq, py_str, truthy};
 use crate::{DbError, DbResult, MAX_EPOCH_MS, UserDatabase, entry_recorded_ms, py_strip, safe_json_loads, value_err};
 
+/// How far ahead of the server clock a client version may be. A device with its clock set far ahead would otherwise
+/// store a version that no correctly-clocked device can beat until real time catches up: every later save of the
+/// account would be dropped, and a delete could not fix it.
+pub const MAX_CLOCK_SKEW_MS: i64 = 5 * 60 * 1000;
+
 const USER_STATE_TABLES: [&str; 4] =
     ["user_draft_states", "user_combat_builds", "user_practice_histories", "user_tier_lists"];
 
@@ -55,6 +60,17 @@ fn check_table(table: &str) -> DbResult<()> {
 }
 
 impl UserDatabase {
+    /// The newest version a client may set now (see `MAX_CLOCK_SKEW_MS`).
+    fn version_cap(&self) -> i64 {
+        (self.now_ms() + MAX_CLOCK_SKEW_MS).min(MAX_EPOCH_MS)
+    }
+
+    /// A stored version or clear time as it can be trusted: one above `cap` was written by a fast clock before
+    /// versions were capped and counts as now, so a correct clock can save over it.
+    fn trusted(&self, stored: i64, cap: i64) -> i64 {
+        if stored > cap { self.now_ms() } else { stored }
+    }
+
     fn get_user_json_state(&self, table: &str, user_id: i64) -> DbResult<Option<Obj>> {
         check_table(table)?;
         self.ensure_schema()?;
@@ -73,11 +89,15 @@ impl UserDatabase {
         opts: &DraftSaveOptions,
     ) -> DbResult<Obj> {
         check_table(table)?;
-        let encoded = dumps(&Value::Object(payload.clone()));
+        let cap = self.version_cap();
+        // A version from a clock too far ahead is replaced by the server's own, so the next save from a device
+        // with a correct clock still wins.
+        let skewed = updated_at > cap;
         self.ensure_schema()?;
         let is_draft = table == "user_draft_states";
         let _guard = self.write_lock();
         let row = self.tx(Begin::Lazy, |conn| {
+            let mut updated_at = if skewed { self.now_ms() } else { updated_at };
             let mut previous = None;
             if is_draft || opts.limit_draft_history || opts.base_updated_at.is_some() {
                 conn.execute_batch("BEGIN IMMEDIATE")?;
@@ -86,18 +106,28 @@ impl UserDatabase {
                     &format!("SELECT payload_json, updated_at FROM {table} WHERE user_id = ?"),
                     [user_id],
                 )?;
+                if skewed && let Some(prev) = &previous {
+                    updated_at = updated_at.max(self.trusted(get_i64(prev, "updated_at"), cap) + 1).min(cap);
+                }
                 if let (Some(base), Some(prev)) = (opts.base_updated_at, &previous) {
-                    let stored = get_i64(prev, "updated_at");
-                    if stored > base && !opts.own_versions.contains(&stored) {
+                    let raw = get_i64(prev, "updated_at");
+                    let stored = self.trusted(raw, cap);
+                    if stored > base && !opts.own_versions.contains(&raw) && !opts.own_versions.contains(&stored) {
                         let current = safe_json_loads(&py_str(&prev["payload_json"])).unwrap_or_default();
                         return Err(DbError::DraftStateConflict(Value::Object(current)));
                     }
                 }
-                if opts.limit_draft_history && previous.as_ref().is_none_or(|p| updated_at >= get_i64(p, "updated_at"))
+                if opts.limit_draft_history
+                    && previous.as_ref().is_none_or(|p| updated_at >= self.trusted(get_i64(p, "updated_at"), cap))
                 {
                     self.check_history_capacity(conn, user_id, payload, previous.as_ref())?;
                 }
             }
+            let mut payload = payload.clone();
+            if skewed {
+                payload.insert("updatedAt".into(), updated_at.into());
+            }
+            let encoded = dumps(&Value::Object(payload.clone()));
             let stored = conn.execute(
                 &format!(
                     "
@@ -106,14 +136,14 @@ impl UserDatabase {
                 ON CONFLICT(user_id) DO UPDATE SET
                     payload_json = excluded.payload_json,
                     updated_at = excluded.updated_at
-                WHERE excluded.updated_at >= {table}.updated_at
+                WHERE excluded.updated_at >= {table}.updated_at OR {table}.updated_at > ?4
                 "
                 ),
-                params![user_id, encoded, updated_at],
+                params![user_id, encoded, updated_at, cap],
             )?;
             if is_draft && stored > 0 {
                 let before = previous.as_ref().map(|p| py_str(&p["payload_json"]));
-                self.log_draft_save(conn, user_id, before.as_deref(), &encoded, payload, opts.origin, false)?;
+                self.log_draft_save(conn, user_id, before.as_deref(), &encoded, &payload, opts.origin, false)?;
             }
             Ok(one_obj(conn, &format!("SELECT payload_json FROM {table} WHERE user_id = ?"), [user_id])?)
         })?;
@@ -155,7 +185,7 @@ impl UserDatabase {
         self.tx(Begin::Immediate, |conn| {
             let existing =
                 one_obj(conn, &format!("SELECT payload_json, updated_at FROM {table} WHERE user_id = ?"), [user_id])?;
-            let prev_ts = existing.as_ref().map_or(0, |e| get_i64(e, "updated_at"));
+            let prev_ts = self.trusted(existing.as_ref().map_or(0, |e| get_i64(e, "updated_at")), self.version_cap());
             let tombstone = self.now_ms().max(prev_ts + 1).min(MAX_EPOCH_MS);
             let encoded = dumps(&json!({"updatedAt": tombstone}));
             conn.execute(&upsert_sql(table), params![user_id, encoded, tombstone])?;
@@ -213,6 +243,8 @@ impl UserDatabase {
     }
 
     pub fn save_user_practice_history(&self, user_id: i64, payload: &Obj, updated_at: i64) -> DbResult<Obj> {
+        let cap = self.version_cap();
+        let updated_at = if updated_at > cap { self.now_ms() } else { updated_at };
         self.ensure_schema()?;
         let _guard = self.write_lock();
         self.tx(Begin::Immediate, |conn| {
@@ -222,11 +254,14 @@ impl UserDatabase {
                 [user_id],
             )?;
             let existing = row.as_ref().and_then(|r| safe_json_loads(&py_str(&r["payload_json"])));
-            let existing_updated_at = row.as_ref().map_or(0, |r| get_i64(r, "updated_at"));
+            let existing_updated_at = self.trusted(row.as_ref().map_or(0, |r| get_i64(r, "updated_at")), cap);
             let ex = existing.clone().unwrap_or_default();
-            let existing_cleared_at = int_or_zero(ex.get("clearedAt").filter(|v| truthy(v)));
+            let existing_cleared_at = self.trusted(int_or_zero(ex.get("clearedAt").filter(|v| truthy(v))), cap);
             let effective_cleared_at =
-                existing_cleared_at.max(int_or_zero(payload.get("clearedAt").filter(|v| truthy(v))));
+                existing_cleared_at.max(match int_or_zero(payload.get("clearedAt").filter(|v| truthy(v))) {
+                    c if c > cap => self.now_ms(),
+                    c => c,
+                });
             if let Some(e) = &existing
                 && effective_cleared_at > 0
                 && updated_at < effective_cleared_at
@@ -325,6 +360,7 @@ impl UserDatabase {
         self.tx(Begin::Immediate, |conn| {
             let prev = one_obj(conn, "SELECT updated_at FROM user_practice_histories WHERE user_id = ?", [user_id])?
                 .map_or(0, |r| get_i64(&r, "updated_at"));
+            let prev = self.trusted(prev, self.version_cap());
             let tombstone = self.now_ms().max(prev + 1).min(MAX_EPOCH_MS);
             let cleared = json!({"entries": [], "updatedAt": tombstone, "clearedAt": tombstone, "deletedIds": []});
             conn.execute(&upsert_sql("user_practice_histories"), params![user_id, dumps(&cleared), tombstone])?;

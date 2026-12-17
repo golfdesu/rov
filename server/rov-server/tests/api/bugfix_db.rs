@@ -63,7 +63,13 @@ fn bangkok_date(secs: i64) -> String {
 fn test_fmt_epoch_handles_extreme_timestamps_in_admin_users_report() {
     let app = TestApp::new();
     let uid = create_user(&app, "extreme_ts_user");
-    app.call("save_user_draft_state", json!({"user_id": uid, "payload": {"stepIndex": 0}, "updated_at": i64::MAX}));
+    // Saves can no longer store such a version (it is capped near the server clock), but rows from before can hold one.
+    app.sql()
+        .execute(
+            "INSERT INTO user_draft_states (user_id, payload_json, updated_at) VALUES (?, ?, ?)",
+            (uid, r#"{"stepIndex": 0}"#, i64::MAX),
+        )
+        .unwrap();
     let report = app.call("get_admin_users_report", json!({}));
     let row = report["users"].as_array().unwrap().iter().find(|u| u["username"] == "extreme_ts_user").unwrap().clone();
     assert!(row["last_draft_save_th"].is_null());
@@ -220,8 +226,11 @@ fn test_clear_practice_history_tombstone_is_monotonic() {
         "save_user_practice_history",
         json!({"user_id": uid, "payload": {"entries": [entry], "updatedAt": future}, "updated_at": future}),
     );
+    let saved = app.call("get_user_practice_history", json!({"user_id": uid}))["updatedAt"].as_i64().unwrap();
+    // An hour ahead is past the allowed skew: the server stored its own time instead.
+    assert!(saved < future && saved <= now() * 1000 + rov_db::MAX_CLOCK_SKEW_MS, "{saved}");
     let tomb = app.call("clear_user_practice_history", json!({"user_id": uid})).as_i64().unwrap();
-    assert!(tomb > future);
+    assert!(tomb > saved);
     let stored = app.call("get_user_practice_history", json!({"user_id": uid}));
     assert_eq!(
         (&stored["updatedAt"], &stored["clearedAt"], &stored["entries"]),
@@ -510,4 +519,53 @@ fn test_load_forecast_uses_only_the_last_seven_full_days() {
     assert_eq!(forecast["observed_days"], json!(7));
     let expected = forecast["expected_next_day"].as_f64().unwrap();
     assert!((9.5..=10.5).contains(&expected), "{expected}");
+}
+
+#[test]
+fn test_stored_versions_from_a_fast_clock_no_longer_block_the_account() {
+    // Rows saved before versions were capped can hold a version years ahead; the account must sync again.
+    let app = TestApp::new();
+    let uid = create_user(&app, "legacy_future_clock");
+    let year_2030: i64 = 1_893_456_000_000;
+    let stuck = json!({"updatedAt": year_2030, "blueBans": ["Toro"]}).to_string();
+    let practice = json!({"entries": [], "updatedAt": year_2030, "clearedAt": year_2030, "deletedIds": []}).to_string();
+    {
+        let conn = app.sql();
+        conn.execute(
+            "INSERT INTO user_draft_states (user_id, payload_json, updated_at) VALUES (?, ?, ?)",
+            (uid, &stuck, year_2030),
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO user_practice_histories (user_id, payload_json, updated_at) VALUES (?, ?, ?)",
+            (uid, &practice, year_2030),
+        )
+        .unwrap();
+    }
+    // A correct clock saves the draft session over the stuck version.
+    let t = now() * 1000 + 1000;
+    app.call(
+        "save_user_draft_state",
+        json!({"user_id": uid, "payload": {"updatedAt": t, "blueBans": ["Zip"]}, "updated_at": t, "base_updated_at": year_2030}),
+    );
+    let draft = app.call("get_user_draft_state", json!({"user_id": uid}));
+    assert_eq!(draft["blueBans"], json!(["Zip"]));
+    // A delete then gives a tombstone near the server clock, not past the stuck version.
+    let tomb = app.call("clear_user_draft_state", json!({"user_id": uid})).as_i64().unwrap();
+    assert!(tomb < year_2030 && tomb <= now() * 1000 + rov_db::MAX_CLOCK_SKEW_MS + 1, "{tomb}");
+
+    // A clearedAt in 2030 counts as now: a game recorded from here on is no longer hidden until 2030.
+    let recorded = (chrono::Utc::now() + chrono::Duration::seconds(2)).format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    let entry = json!({
+        "id": "p-now", "signature": "sig-now", "recordedAt": recorded, "gameNumber": 1, "gameCount": 1,
+        "startingSide": "blue", "playerSide": "blue",
+        "bluePicks": ["Valhein", "Krixi", "Thane", "Fennik", "Alice"],
+        "redPicks": ["Violet", "Tulen", "Lumburr", "Nakroth", "Zephys"],
+    });
+    let saved = app.call(
+        "save_user_practice_history",
+        json!({"user_id": uid, "payload": {"entries": [entry], "updatedAt": t + 60_000}, "updated_at": t + 60_000}),
+    );
+    assert_eq!(saved["entries"].as_array().unwrap().len(), 1, "{saved}");
+    assert!(saved["clearedAt"].as_i64().unwrap() < year_2030);
 }

@@ -393,7 +393,8 @@ fn test_practice_merge_older_client_clock_bumps_server_revision() {
         "blue",
         52.0,
     );
-    let t1: i64 = 5_000_000_000_000;
+    // Real clocks: versions more than a few minutes ahead of the server are not trusted.
+    let t1: i64 = chrono::Utc::now().timestamp_millis();
     let first = app.call(
         "save_user_practice_history",
         json!({"user_id": user, "payload": {"entries": [a], "updatedAt": t1}, "updated_at": t1}),
@@ -405,7 +406,7 @@ fn test_practice_merge_older_client_clock_bumps_server_revision() {
     b["signature"] =
         json!("sB|G1|red|Tel'Annas,Yorn,Thane,Tulen,Butterfly|Valhein,Hayate,Toro,Krixi,Zuka|Florentino|Murad");
     b["recordedAt"] = json!("2026-11-22T10:05:00Z");
-    let t0: i64 = 4_000_000_000_000;
+    let t0: i64 = t1 - 3_600_000;
     let merged = app.call(
         "save_user_practice_history",
         json!({"user_id": user, "payload": {"entries": [b], "updatedAt": t0}, "updated_at": t0}),

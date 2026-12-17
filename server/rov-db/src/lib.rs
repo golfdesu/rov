@@ -34,7 +34,7 @@ pub use conn::GameNormalizer;
 pub use conn::UserDatabase;
 pub use history_log::SaveOrigin;
 pub use inbox::CoachBriefAdmission;
-pub use user_state::DraftSaveOptions;
+pub use user_state::{DraftSaveOptions, MAX_CLOCK_SKEW_MS};
 pub use util::Obj;
 
 pub const SESSION_COOKIE_NAME: &str = "rov_session";

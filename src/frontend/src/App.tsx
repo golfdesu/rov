@@ -293,6 +293,24 @@ export function App() {
     };
   }, [isSignedIn, refreshAuthSession]);
 
+  // A signed-out tab still has to notice a sign-in made in another tab, or one restored from the back/forward
+  // cache, or it keeps editing the guest draft under a session cookie that is already valid.
+  useEffect(() => {
+    if (isSignedIn || authLoading) return;
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) void refreshAuthSession(undefined, true, true);
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === AUTH_SYNC_STORAGE_KEY) void refreshAuthSession(undefined, true, true);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [isSignedIn, authLoading, refreshAuthSession]);
+
   const selectTab = (next: Tab) => {
     setTab(next);
     navigateTo(tabPath(next));

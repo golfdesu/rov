@@ -166,10 +166,13 @@ fn test_draft_session_delete_beats_future_client_clock() {
     let put = client.put("/draft/session", json!({"stepIndex": 1, "blueBans": ["Toro"], "updatedAt": future}));
     assert_eq!(put.status, 200);
     assert_eq!(put.json()["blueBans"], json!(["Toro"]));
+    // A clock a day ahead is not trusted: the server stores its own time as the version.
+    let saved_at = put.json()["updatedAt"].as_i64().unwrap();
+    assert!(saved_at < future && saved_at <= now_ms() + rov_db::MAX_CLOCK_SKEW_MS, "{saved_at}");
     let del = client.delete("/draft/session");
     assert_eq!(del.status, 200);
     let deleted_at = del.json()["updatedAt"].as_i64().unwrap();
-    assert!(deleted_at > future);
+    assert!(deleted_at > saved_at);
     let got = client.get("/draft/session");
     assert_eq!(got.status, 200);
     assert_eq!((&got.json()["blueBans"], &got.json()["updatedAt"]), (&json!([]), &json!(deleted_at)));

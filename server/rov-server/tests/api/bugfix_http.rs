@@ -78,6 +78,50 @@ fn test_sync_schemas_reject_updated_at_above_max_epoch_ms() {
 }
 
 #[test]
+fn test_a_fast_device_clock_cannot_block_later_saves_from_other_devices() {
+    let (mut fast, uid) = signed_in(&BACKEND, "fast_clock_owner", None);
+    let mut correct = BACKEND.signed_in(uid).with_fresh_ip();
+    let year_2030: i64 = 1_893_456_000_000;
+    let now_ms = || chrono::Utc::now().timestamp_millis();
+
+    // Draft session: the fast phone saves first, then a device with a correct clock saves over it.
+    let put = send(&mut fast, "PUT", "/draft/session", json!({"blueBans": ["Toro"], "updatedAt": year_2030}));
+    assert_eq!(put.status, 200);
+    let version = put.json()["updatedAt"].as_i64().unwrap();
+    assert!(version <= now_ms() + rov_db::MAX_CLOCK_SKEW_MS, "{version}");
+    let later = json!({"blueBans": ["Zip"], "baseUpdatedAt": version, "updatedAt": now_ms().max(version)});
+    assert_eq!(send(&mut correct, "PUT", "/draft/session", later).status, 200);
+    assert_eq!(correct.get("/draft/session").json()["blueBans"], json!(["Zip"]));
+
+    // Practice history: a clearedAt in 2030 must not hide games recorded now.
+    let entry = |id: &str| {
+        json!({
+            "id": id, "signature": format!("sig-{id}"), "recordedAt": chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+            "gameNumber": 1, "gameCount": 1, "startingSide": "blue", "playerSide": "blue",
+            "bluePicks": ["Valhein", "Krixi", "Thane", "Fennik", "Alice"],
+            "redPicks": ["Violet", "Tulen", "Lumburr", "Nakroth", "Zephys"],
+        })
+    };
+    let cleared = send(
+        &mut fast,
+        "PUT",
+        "/draft/practice-history",
+        json!({"entries": [], "clearedAt": year_2030, "updatedAt": year_2030}),
+    );
+    assert_eq!(cleared.status, 200);
+    std::thread::sleep(std::time::Duration::from_millis(1100)); // the next game is recorded after the clear
+    let saved = send(
+        &mut correct,
+        "PUT",
+        "/draft/practice-history",
+        json!({"entries": [entry("after-clear")], "updatedAt": now_ms()}),
+    );
+    assert_eq!(saved.status, 200);
+    let ids: Vec<Value> = saved.json()["entries"].as_array().unwrap().iter().map(|e| e["id"].clone()).collect();
+    assert_eq!(ids, [json!("after-clear")]);
+}
+
+#[test]
 fn test_combat_and_billing_input_bounds_reject_nan_and_oversized() {
     let (mut client, _) = signed_in(&BACKEND, "input_bounds", Some("pro"));
     for build in [

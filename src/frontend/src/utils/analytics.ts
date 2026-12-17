@@ -8,6 +8,8 @@ let loadScheduled = false;
 let initialized = false;
 let lastIdentifiedId: string | null = null;
 let pendingReset = false;
+// Signed out on this page load: an identity posthog kept in storage from an earlier sign-in must be dropped.
+let pendingGuestCheck = false;
 let pendingIdentify: {
   distinctId: string;
   properties?: Record<string, string | number | boolean | null | undefined>;
@@ -21,14 +23,22 @@ export function isAnalyticsEnabled(): boolean {
   return typeof window !== "undefined" && POSTHOG_KEY.length > 0;
 }
 
+/** Whether posthog still holds an identified user from storage (a sign-in on an earlier page load). */
+function holdsStoredIdentity(ph: PostHog): boolean {
+  return ph.get_property("$user_state") === "identified";
+}
+
 function flushQueuedAnalytics(ph: PostHog): void {
-  if (pendingReset) {
+  const dropStored = pendingGuestCheck && !pendingIdentify && holdsStoredIdentity(ph);
+  pendingGuestCheck = false;
+  if (pendingReset || dropStored) {
     pendingReset = false;
     ph.reset();
   }
   if (pendingIdentify) {
     const next = pendingIdentify;
     pendingIdentify = null;
+    if (holdsStoredIdentity(ph) && ph.get_distinct_id() !== next.distinctId) ph.reset();
     ph.identify(next.distinctId, next.properties);
   }
   while (pendingEvents.length > 0) {
@@ -87,7 +97,11 @@ export function identifyAnalyticsUser(
   }
   lastIdentifiedId = distinctId;
   pendingReset = false;
+  pendingGuestCheck = false;
   if (initialized && posthogInstance) {
+    if (holdsStoredIdentity(posthogInstance) && posthogInstance.get_distinct_id() !== distinctId) {
+      posthogInstance.reset();
+    }
     posthogInstance.identify(distinctId, properties);
     return;
   }
@@ -95,7 +109,16 @@ export function identifyAnalyticsUser(
 }
 
 export function resetAnalyticsUser(): void {
-  if (!isAnalyticsEnabled() || lastIdentifiedId === null) return;
+  if (!isAnalyticsEnabled()) return;
+  if (lastIdentifiedId === null) {
+    // Nobody was identified on this page load, but posthog may still hold an earlier user from storage.
+    if (initialized && posthogInstance) {
+      if (holdsStoredIdentity(posthogInstance)) posthogInstance.reset();
+    } else if (!pendingIdentify) {
+      pendingGuestCheck = true;
+    }
+    return;
+  }
   lastIdentifiedId = null;
   pendingIdentify = null;
   if (initialized && posthogInstance) {
