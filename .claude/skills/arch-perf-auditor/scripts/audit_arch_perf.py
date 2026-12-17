@@ -156,13 +156,12 @@ def audit_fail_closed_and_sync_merge() -> None:
             "redBans": ["Florentino"],
             "playerEstimate": 50.0,
         }
-        first = db.save_user_practice_history(
-            user.id, {"entries": [base_entry], "updatedAt": 5_000_000_000_000}, 5_000_000_000_000
-        )
+        # Real clocks: the server does not trust versions more than a few minutes ahead of its own.
+        t1 = int(time.time() * 1000)
+        t0 = t1 - 3_600_000  # the second device's clock is an hour behind
+        first = db.save_user_practice_history(user.id, {"entries": [base_entry], "updatedAt": t1}, t1)
         second_entry = {**base_entry, "id": "p-2", "signature": "s2|G1|red|...", "recordedAt": "2026-11-22T10:05:00Z"}
-        merged = db.save_user_practice_history(
-            user.id, {"entries": [second_entry], "updatedAt": 4_000_000_000_000}, 4_000_000_000_000
-        )
+        merged = db.save_user_practice_history(user.id, {"entries": [second_entry], "updatedAt": t0}, t0)
         assert {e["id"] for e in merged["entries"]} == {"p-1", "p-2"}, "Practice merge dropped concurrent entry"
         assert merged["updatedAt"] > first["updatedAt"], "Practice merge failed to advance updatedAt monotonically"
         db.close()
