@@ -1,4 +1,5 @@
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button } from "./ui/Button";
 import { useLanguage } from "../i18n/language";
 import { ChevronDown, Info, PlusCircle, Swords, Users, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -362,21 +363,23 @@ export function NewSeriesModal({
 
         {/* Actions */}
         <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-line bg-bg/80 px-5 py-3">
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={() => requestClose()}
-            className="inline-flex min-h-9 items-center border border-line-strong bg-panel px-3.5 font-display text-xs font-semibold text-muted transition-colors hover:border-ink/40 hover:text-ink"
+            className="min-h-9"
           >
             <StableButtonLabel message="ยกเลิก" />
-          </button>
-          <button
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            icon={PlusCircle}
             type="submit"
             disabled={submitting || !!duplicate}
-            className="flex min-h-9 items-center gap-1.5 border border-gold bg-gold px-4 font-display text-xs font-bold tracking-wider text-bg shadow-sm transition-colors hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-9"
           >
-            <PlusCircle className="h-4 w-4 shrink-0" />
             <span><StableButtonLabel message="เริ่มแมตช์ใหม่" /></span>
-          </button>
+          </Button>
         </div>
       </form>
           </>

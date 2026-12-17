@@ -270,7 +270,7 @@ export const TeamColumn = memo(function TeamColumn({
               {teamName}
             </span>
             {isMyTurn && (
-              <span className="shrink-0 animate-fade-in bg-gold px-1.5 py-0.5 font-display text-[10px] font-bold text-bg">
+              <span className="shrink-0 animate-fade-in border border-gold/50 bg-gold/10 px-1.5 py-px font-display text-[10px] font-bold text-gold">
                 {currentStep?.action === "ban" ? "BAN" : "PICK"}
               </span>
             )}

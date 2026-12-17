@@ -1,4 +1,5 @@
 import { StableButtonLabel } from "./StableButtonLabel";
+import { MenuRow } from "./ui/MenuRow";
 import { formatMatchCount } from "../i18n/language";
 import {
   ArchiveRestore,
@@ -26,7 +27,7 @@ import { DraftHistoryTeamList } from "./history/DraftHistoryTeamList";
 import { Modal } from "./Modal";
 import { useDraftHistoryModal, UNKNOWN_UPLOADER, ALL_TOURNAMENTS, type DraftHistoryModalProps } from "../hooks/useDraftHistoryModal";
 
-const historyMenuItemClass = "flex min-h-9 w-full min-w-0 items-center gap-2 px-2.5 py-1.5 text-left font-display text-xs font-semibold hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50";
+const historyMenuItemClass = "min-h-9! px-2.5! py-1.5! text-xs!";
 
 export function DraftHistoryModal({
   games,
@@ -282,8 +283,8 @@ export function DraftHistoryModal({
                 className="absolute top-full right-0 z-30 mt-1 grid w-56 max-w-full min-w-0 gap-0.5 border border-line-strong bg-panel p-1 whitespace-normal shadow-xl"
               >
                 {(onImportGames || showTeamHistory) && (
-                  <button
-                    type="button"
+                  <MenuRow
+                    icon={Download}
                     role="menuitem"
                     disabled={teamBusy}
                     onClick={() => {
@@ -293,12 +294,11 @@ export function DraftHistoryModal({
                     title={t("นำเข้าประวัติจากไฟล์ JSON")}
                     className={historyMenuItemClass}
                   >
-                    <Download className="size-3.5 shrink-0" aria-hidden="true" />
                     <StableButtonLabel message="นำเข้า JSON" />
-                  </button>
+                  </MenuRow>
                 )}
-                <button
-                  type="button"
+                <MenuRow
+                  icon={Upload}
                   role="menuitem"
                   disabled={showTeamHistory ? !teamGames?.length : games.length === 0}
                   onClick={() => {
@@ -308,37 +308,35 @@ export function DraftHistoryModal({
                   title={t("ส่งออกประวัติเป็นไฟล์ JSON")}
                   className={historyMenuItemClass}
                 >
-                  <Upload className="size-3.5 shrink-0" aria-hidden="true" />
                   <StableButtonLabel message="ส่งออก JSON" />
-                </button>
+                </MenuRow>
                 {tournamentChoices.length > 0 && (
-                  <button
-                    type="button"
+                  <MenuRow
+                    icon={Trophy}
                     role="menuitem"
                     disabled={showTeamHistory && teamBusy}
                     onClick={() => { closeManage(); setCreateTournamentOpen(true); }}
                     className={historyMenuItemClass}
                   >
-                    <Trophy className="size-3.5 shrink-0" aria-hidden="true" />
                     <StableButtonLabel message={tournaments.length ? "จัดแมตช์เข้าทัวร์นาเมนต์" : "สร้างทัวร์นาเมนต์"} />
-                  </button>
+                  </MenuRow>
                 )}
                 {hasTrash && (
-                  <button
-                    type="button"
+                  <MenuRow
+                    icon={ArchiveRestore}
                     role="menuitem"
                     onClick={() => { closeManage(); setTrashOpen(true); }}
                     className={historyMenuItemClass}
                   >
-                    <ArchiveRestore className="size-3.5 shrink-0" aria-hidden="true" />
                     <StableButtonLabel message="ถังขยะ" />
-                  </button>
+                  </MenuRow>
                 )}
                 {!showTeamHistory && (
                   <>
                     <div role="separator" className="my-0.5 border-t border-line" />
-                    <button
-                      type="button"
+                    <MenuRow
+                      icon={Trash2}
+                      tone="danger"
                       role="menuitem"
                       aria-disabled={games.length === 0 || hasLockedGames}
                       title={hasLockedGames ? t("มีเกมที่ถูกล็อกอยู่ในระบบ ปลดล็อกก่อนล้างทั้งหมด") : undefined}
@@ -360,11 +358,10 @@ export function DraftHistoryModal({
                           },
                         });
                       }}
-                      className={`${historyMenuItemClass} text-red aria-disabled:cursor-not-allowed aria-disabled:opacity-50`}
+                      className={`${historyMenuItemClass} aria-disabled:cursor-not-allowed aria-disabled:opacity-50`}
                     >
-                      <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
                       <StableButtonLabel message="ล้างทั้งหมด" />
-                    </button>
+                    </MenuRow>
                   </>
                 )}
               </div>

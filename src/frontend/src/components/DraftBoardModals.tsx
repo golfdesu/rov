@@ -507,6 +507,7 @@ export function DraftBoardModals({
           cancelLabel={confirmState.cancelLabel}
           discardAction={confirmState.discardAction}
           tone={confirmState.tone}
+          dangerTextOnly
           onConfirm={confirmState.onConfirm}
           onCancel={onCancelConfirm}
         />

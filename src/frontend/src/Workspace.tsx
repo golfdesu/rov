@@ -223,7 +223,7 @@ export function Workspace({
               <button
                 type="button"
                 onClick={handleOpenPromo}
-                className="hidden min-h-8 items-center gap-1.5 border border-gold/60 bg-gold/15 px-2.5 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold hover:text-bg focus-visible:outline-2 focus-visible:outline-gold sm:inline-flex"
+                className="hidden min-h-8 items-center gap-1.5 border border-gold/50 px-2.5 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-gold sm:inline-flex"
               >
                 <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t("รับ Pro ฟรีถึง {0}", freePromoShortDate)}</span>

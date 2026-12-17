@@ -4,7 +4,7 @@ Dark esports broadcast style for the draft board in `src/frontend/`. Tokens live
 
 ## Principles
 
-- **Broadcast, not dashboard.** Near-black stage, team colors carry identity, and the on-the-clock slot is the only gold element on screen.
+- **Esports broadcast.** A near-black stage keeps the team colors legible. Gold identifies the on-the-clock slot and the primary action.
 - **Blue left, red right.** Blue side content is left-aligned and red side is mirrored, like the in-game draft.
 - **Numbers are mono.** Win rates, pick probabilities and edges use JetBrains Mono with tabular figures, so values don't jump as they update.
 - **Square portraits.** Every hero image is a 1:1 icon (160x160 source), in the grid, team slots, timeline, bans and AI panel.
@@ -22,6 +22,13 @@ Dark esports broadcast style for the draft board in `src/frontend/`. Tokens live
 | `gold` | `#f5c451` | Active step, AI #1 pick, focus ring |
 | `lane-missing` | `#b8a4ff` | Missing-lane markers and heroes that fill those lanes |
 | `good` | `#34d399` | Win rate >= 50%, positive synergy/counter edge |
+
+## Actions and Menus
+
+- Use [Button](src/frontend/src/components/ui/Button.tsx) for labeled actions. Choose `primary` for the single solid gold action in the current view, `secondary` for an outlined gold action, `ghost` for everyday actions with a quiet frame, and `danger` for red action text on a transparent background.
+- Use `size="md"` for standard actions (44px minimum), `size="sm"` for compact controls (32px minimum), and `size="toolbar"` for dense toolbars such as the Draft Board header (32px tall on phones, 28px from `sm`, tight padding). Pass an optional Lucide icon as `icon` and place localized labels in `StableButtonLabel`; widths follow the content, and `StableButtonLabel` with `alternatives` keeps them steady across Thai, English and states. Pass `bold` when a button switches to or from `primary`, so its width does not change. Do not force sizes with `!` overrides or fixed pixel widths.
+- Use [MenuRow](src/frontend/src/components/ui/MenuRow.tsx) for borderless icon rows with optional trailing content. The active page has a gold marker and `aria-current="page"`. Destructive rows use `tone="danger"`.
+- In the Draft Board toolbar, New Match is primary on an empty board and Save Result is primary when a result can be recorded. Keep toolbar widths stable in Thai and English. Keep team colors, draft status, ranks, and lane indicators readable as data.
 
 ## Typography
 

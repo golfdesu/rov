@@ -150,8 +150,8 @@ export const HeroGrid = memo(
   const chip = (active: boolean) =>
     `relative h-7 shrink-0 border px-2 font-display text-[10px] font-semibold tracking-wide transition-colors sm:h-7.5 sm:px-2.5 sm:text-[11px] ${
       active
-        ? "border-ink bg-ink text-bg"
-        : "border-line text-muted hover:border-line-strong hover:text-ink"
+        ? "border-gold/50 bg-gold/10 text-gold"
+        : "border-line-strong text-muted hover:border-gold/50 hover:text-ink"
     }`;
 
   return (
@@ -244,7 +244,7 @@ export const HeroGrid = memo(
                 <LaneIcon lane={k} className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                 <span className="hidden sm:inline">{LANE_SHORT[k].en}</span>
                 {isMissingLane && (
-                  <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${lane === k ? "bg-violet-800" : "bg-lane-missing"}`} />
+                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-lane-missing" />
                 )}
               </button>
             );

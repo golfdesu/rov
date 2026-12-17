@@ -5,6 +5,9 @@ import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import type { GlobalBanState, TournamentRef } from "../types/draft";
 import { resolveSeriesName } from "../utils/draft";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button } from "./ui/Button";
+
+const MOBILE_RESULT_ALTERNATIVES = ["ล็อก", "บันทึก", "บันทึกแล้ว"] as const;
 
 export interface DraftBoardHeaderProps {
   globalBans: GlobalBanState;
@@ -70,6 +73,8 @@ export function DraftBoardHeader({
   conflictMessage,
 }: DraftBoardHeaderProps) {
   const { language, t } = useLanguage();
+  const newMatchPrimary = boardActionCount === 0 && !isDraftComplete && !isCurrentGameLocked;
+  const savePrimary = isDraftComplete && !isResultSaved && !globalBanConflict;
   return (
     <div className="shrink-0 border-b border-line bg-panel/60 px-2 py-1.5 sm:px-3 xl:px-4">
       <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-1.5 sm:flex-nowrap xl:gap-2">
@@ -93,22 +98,24 @@ export function DraftBoardHeader({
           aria-label={t("ตัวควบคุมแมตช์และโหมดดราฟต์")}
           className="flex w-full shrink-0 items-center justify-between gap-1 whitespace-nowrap sm:w-auto sm:justify-end xl:gap-1.5"
         >
-          <button
-            type="button"
+          <Button
+            size="toolbar"
+            bold
+            variant={newMatchPrimary ? "primary" : "ghost"}
+            icon={PlusCircle}
             onClick={() => openNewSeries(globalBans.tournament ?? null)}
             aria-label={t("เริ่มแมตช์ใหม่")}
             title={t("เริ่มแมตช์ใหม่ (แยกประวัติออกจากแมตช์เดิม)")}
-            className="flex h-8 shrink-0 items-center gap-1 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold tracking-wide whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7 sm:gap-1.5 sm:px-2"
           >
-            <PlusCircle className="h-3.5 w-3.5 shrink-0 text-gold" />
             <StableButtonLabel message="แมตช์ใหม่" />
-          </button>
+          </Button>
 
           {/* Direct 1-Tap Swap (or 2-Mode Menu when 10 picks complete), History & Record Result Actions */}
-          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 min-[375px]:gap-1.5">
             <div ref={swapMenuRef} className="relative">
-              <button
-                type="button"
+              <Button
+                size="toolbar"
+                variant={isSwapMenuOpen ? "secondary" : "ghost"}
                 disabled={isCurrentGameLocked}
                 onClick={handleSwapSides}
                 aria-label={t("สลับฝั่งทีม")}
@@ -121,14 +128,10 @@ export function DraftBoardHeader({
                       ? t("สลับฝั่ง ({0} ⇄ {1}) — เลือกสลับเฉพาะทีมหรือสลับพร้อมฮีโร่บนกระดาน", bName, rName)
                       : t("สลับฝั่งทีม ({0} ⇄ {1}) — ฮีโร่ที่แต่ละทีมเคยใช้จะย้ายฝั่งตามทีมไปอัตโนมัติ", bName, rName)
                 }
-                className={`flex h-8 shrink-0 items-center gap-1 border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-35 sm:h-7 sm:gap-1.5 sm:px-2 ${
-                  isSwapMenuOpen
-                    ? "border-gold/70 bg-gold/10 text-gold"
-                    : "border-line-strong bg-panel-2 text-ink hover:border-gold/60 hover:text-gold"
-                }`}
               >
                 <ArrowLeftRight
-                  className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform duration-300 ${
+                  aria-hidden="true"
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform duration-300 ${
                     swapCount % 2 === 1 ? "rotate-180" : "rotate-0"
                   }`}
                 />
@@ -136,7 +139,7 @@ export function DraftBoardHeader({
                 <span className="hidden md:inline"><StableButtonLabel message="สลับฝั่ง" /></span>
                 <ChevronDown
                   aria-hidden="true"
-                  className={`h-3 w-3 shrink-0 text-gold transition-transform ${
+                  className={`h-3 w-3 shrink-0 transition-transform ${
                     !canSwapBoardAndTeams
                       ? "hidden sm:inline invisible"
                       : isSwapMenuOpen
@@ -144,7 +147,7 @@ export function DraftBoardHeader({
                         : ""
                   }`}
                 />
-              </button>
+              </Button>
               {isSwapMenuOpen && (
                 <div
                   role="menu"
@@ -177,57 +180,58 @@ export function DraftBoardHeader({
               )}
             </div>
 
-            <button
-              type="button"
+            <Button
+              size="toolbar"
+              icon={History}
               onClick={() => setIsHistoryModalOpen(true)}
               aria-label={t("ประวัติแมตช์")}
               title={t("ดูประวัติการดราฟต์แยกตามแมตช์ (บันทึกสูงสุด {0} เกมล่าสุด)", personalHistoryLimit ?? MAX_SERIES_GAMES)}
-              className="flex h-8 shrink-0 items-center gap-0.5 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold sm:h-7 sm:gap-1.5 sm:px-2"
             >
-              <History className="h-3.5 w-3.5 shrink-0 text-muted" />
               <span className="hidden pr-0.5 sm:inline"><StableButtonLabel message="ประวัติ" /></span>
               <span
-                className={`min-w-0 text-center font-mono text-[10px] font-bold leading-none tabular-nums sm:min-w-[calc(7ch+0.75rem+2px)] sm:border sm:px-1.5 sm:py-0.5 ${
+                className={`min-w-[3ch] text-center font-mono text-[10px] font-bold leading-none tabular-nums sm:min-w-[calc(7ch+0.75rem+2px)] sm:border sm:px-1.5 sm:py-0.5 ${
                   savedGameCount > 0 ? "text-ink sm:border-ink/40 sm:bg-bg" : "text-muted sm:border-line-strong sm:bg-bg"
                 }`}
               >
                 {savedGameCount}
                 <span className="hidden sm:inline">/{personalHistoryLimit ?? MAX_SERIES_GAMES}</span>
               </span>
-            </button>
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              size="toolbar"
+              icon={Share2}
               disabled={boardActionCount === 0}
               onClick={() => setIsShareModalOpen(true)}
               aria-label={t("แชร์รูปการ์ดดราฟต์")}
               title={t("แชร์รูปการ์ดดราฟต์")}
-              className="flex h-8 shrink-0 items-center gap-1 border border-line-strong bg-panel-2 px-1.5 font-display text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:border-gold/60 hover:text-gold disabled:pointer-events-none disabled:opacity-35 sm:h-7 sm:gap-1.5 sm:px-2"
             >
-              <Share2 className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
-              <span className="lg:hidden"><StableButtonLabel message="แชร์" /></span>
+              <span className="hidden sm:inline lg:hidden"><StableButtonLabel message="แชร์" /></span>
               <span className="hidden lg:inline"><StableButtonLabel message="แชร์รูป" /></span>
-            </button>
+            </Button>
 
             {isCurrentGameLocked && currentSavedGameId ? (
-              <button
-                type="button"
+              <Button
+                size="toolbar"
+                bold
+                variant="secondary"
+                icon={Lock}
                 onClick={() => toggleRecordedGameLock(currentSavedGameId)}
                 aria-label={t("ปลดล็อกเกมนี้")}
                 title={t("เกมนี้ล็อกอยู่ — คลิกเพื่อปลดล็อก")}
-                className="flex h-8 shrink-0 items-center gap-1 border border-gold/60 bg-gold/15 px-1.5 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold hover:text-bg sm:h-7 sm:gap-1.5 sm:px-2"
               >
-                <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="sm:hidden">{t("ล็อก")}</span>
+                <StableButtonLabel message="ล็อก" alternatives={MOBILE_RESULT_ALTERNATIVES} className="inline-grid sm:hidden" />
                 <StableButtonLabel
                   message={lockedMessage}
                   alternatives={resultAlternatives}
                   className="hidden text-center sm:grid"
                 />
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
+              <Button
+                size="toolbar"
+                bold
+                variant={savePrimary ? "primary" : "ghost"}
                 disabled={!globalBanConflict && (!isDraftComplete || isResultSaved)}
                 aria-disabled={globalBanConflict ? true : undefined}
                 aria-describedby={globalBanConflict ? conflictMessageId : undefined}
@@ -246,22 +250,20 @@ export function DraftBoardHeader({
                       ? t("เลือกผู้ชนะเกมนี้")
                       : t("เลือกให้ครบ 10 ตัวก่อนจบเกม ({0}/10)", boardActionCount)
                 )}
-                className={`flex h-8 shrink-0 items-center gap-1 border px-1.5 font-display text-xs font-bold whitespace-nowrap transition-colors disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:opacity-35 sm:h-7 sm:gap-1.5 sm:px-2 ${
-                  isResultSaved
-                    ? "border-line-strong bg-panel-2 text-ink disabled:opacity-75"
-                    : isDraftComplete
-                      ? "border-gold bg-gold text-bg hover:bg-gold/90 disabled:opacity-35"
-                      : "border-line bg-panel text-muted disabled:opacity-60"
-                }`}
+                className={`aria-disabled:cursor-not-allowed aria-disabled:opacity-45 ${isResultSaved ? "disabled:opacity-75!" : ""}`}
               >
-                <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${isResultSaved ? "text-good" : ""}`} aria-hidden="true" />
-                <span className="sm:hidden">{isResultSaved ? t("บันทึกแล้ว") : t("บันทึก")}</span>
+                <CheckCircle2 className={`size-3.5 shrink-0 ${isResultSaved ? "text-good" : ""}`} aria-hidden="true" />
+                <StableButtonLabel
+                  message={isResultSaved ? "บันทึกแล้ว" : "บันทึก"}
+                  alternatives={MOBILE_RESULT_ALTERNATIVES}
+                  className="inline-grid sm:hidden"
+                />
                 <StableButtonLabel
                   message={resultMessage}
                   alternatives={resultAlternatives}
                   className="hidden text-center sm:grid"
                 />
-              </button>
+              </Button>
             )}
           </div>
         </div>

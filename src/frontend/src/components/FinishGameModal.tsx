@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import type { TeamId } from "../types/draft";
 import { Modal } from "./Modal";
+import { Button } from "./ui/Button";
 
 type SaveDestination = "current" | "next" | "newMatch";
 
@@ -95,39 +96,40 @@ export function FinishGameModal({
           <footer className="grid gap-2 border-t border-line bg-bg/60 px-4 py-3 sm:px-5">
             {saveFailed && <p role="alert" className="mb-1 text-xs text-warn">{t("บันทึกผลไม่สำเร็จ ลองอีกครั้ง")}</p>}
             <div className="flex gap-2">
-              <button
-                type="button"
+              <Button
+                variant="primary"
                 onClick={() => save("current")}
-                className="min-h-10 min-w-0 flex-1 border border-gold bg-gold px-2 font-display text-sm font-bold text-bg transition-colors hover:bg-gold/85 focus-visible:outline-2 focus-visible:outline-gold"
+                className="flex-1"
               >
                 {t("บันทึกเกม {0}", gameNumber)}
-              </button>
+              </Button>
               {gameNumber < 7 ? (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   onClick={() => save("next")}
-                  className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 border border-line-strong bg-panel px-2 font-display text-sm font-bold text-ink transition-colors hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
+                  className="flex-1"
                 >
                   <span className="min-w-0">{t("บันทึก → เริ่มเกม {0}", gameNumber + 1)}</span>
-                </button>
+                </Button>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  icon={PlusCircle}
                   onClick={() => save("newMatch")}
-                  className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 border border-line-strong bg-panel px-2 font-display text-sm font-bold text-ink transition-colors hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
+                  className="flex-1"
                 >
-                  <PlusCircle className="size-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0">{t("บันทึก → แมตช์ใหม่")}</span>
-                </button>
+                </Button>
               )}
             </div>
-            <button
-              type="button"
+            <Button
+              size="sm"
+              fullWidth
+              className="min-h-10"
               onClick={() => requestClose()}
-              className="min-h-10 w-full border border-line-strong bg-panel-2 px-3 text-center font-display text-sm font-semibold text-ink transition-colors hover:border-gold/60 focus-visible:outline-2 focus-visible:outline-gold"
             >
               {t("ไว้ทีหลัง")}
-            </button>
+            </Button>
           </footer>
         </>
       )}

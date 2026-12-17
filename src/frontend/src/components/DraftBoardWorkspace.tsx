@@ -26,6 +26,7 @@ import { InlineTeamName } from "./InlineTeamName";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { TeamColumn } from "./TeamColumn";
 import { TeamPoolButton } from "./TeamPoolButton";
+import { Button } from "./ui/Button";
 
 const DraftGamePlanPanel = lazy(() =>
   import("./DraftGamePlanPanel").then((m) => ({ default: m.DraftGamePlanPanel })),
@@ -273,7 +274,7 @@ export function DraftBoardWorkspace({
             onClick={() => setSeriesNavOpen((open) => !open)}
             aria-expanded={seriesNavOpen}
             aria-controls={seriesNavId}
-            className="inline-flex min-h-7 items-center gap-1 border border-gold/65 bg-gold/15 px-2 font-display text-sm font-bold whitespace-nowrap text-gold tabular-nums md:pointer-events-none md:min-h-6"
+            className="inline-flex min-h-7 items-center gap-1 border border-gold/50 bg-gold/10 px-2 font-display text-sm font-bold whitespace-nowrap text-gold tabular-nums focus-visible:outline-2 focus-visible:outline-gold md:pointer-events-none md:min-h-6"
           >
             <span className="inline-grid place-items-center">
               <span
@@ -517,14 +518,9 @@ export function DraftBoardWorkspace({
                     {t("เปิดเพื่อดูฮีโร่แนะนำและโอกาสชนะ")}
                   </p>
                   {onToggleAssistant && (
-                    <button
-                      type="button"
-                      onClick={onToggleAssistant}
-                      className="inline-flex min-h-8 items-center gap-1.5 border border-gold bg-gold px-3 font-display text-xs font-bold text-bg"
-                    >
-                      <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+                    <Button size="sm" variant="secondary" icon={Sparkles} onClick={onToggleAssistant}>
                       <StableButtonLabel message="เปิดตัวช่วย" />
-                    </button>
+                    </Button>
                   )}
                 </div>
               )
@@ -561,14 +557,15 @@ export function DraftBoardWorkspace({
                     <StableButtonLabel message="แผนการเล่น" />
                   </button>
                   {hasUnsavedCompleteDraft && (
-                    <button
-                      type="button"
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon={CheckCircle2}
                       onClick={openFinishOrUpgradeModal}
-                      className="ml-auto inline-flex min-h-8 shrink-0 items-center gap-1 border border-gold bg-gold px-2 font-display text-xs font-bold whitespace-nowrap text-bg transition-colors hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold"
+                      className="ml-auto shrink-0 whitespace-nowrap"
                     >
-                      <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-                      {t("บันทึกเกม {0}", globalBans.gameNumber)}
-                    </button>
+                      <StableButtonLabel message={["บันทึกเกม {0}", globalBans.gameNumber]} />
+                    </Button>
                   )}
                 </div>
               )}

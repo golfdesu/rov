@@ -1,4 +1,5 @@
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button } from "./ui/Button";
 import { useLanguage } from "../i18n/language";
 import { ArrowLeftRight, RotateCcw, X } from "lucide-react";
 import { CANONICAL_LANES, type Hero, type LaneKey } from "../types/draft";
@@ -180,14 +181,14 @@ export function PickLaneModal({
       </div>
       {onReplaceHero && (
         <div className="border-t border-line px-4 py-3">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            icon={ArrowLeftRight}
+            fullWidth
             onClick={onReplaceHero}
-            className="flex min-h-10 w-full items-center justify-center gap-2 border border-gold/50 bg-gold/10 px-3 font-display text-xs font-bold text-gold transition-colors hover:bg-gold hover:text-bg focus-visible:outline-2 focus-visible:outline-gold sm:text-sm"
           >
-            <ArrowLeftRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             <StableButtonLabel message="เปลี่ยนฮีโร่" />
-          </button>
+          </Button>
         </div>
       )}
           </>

@@ -1,4 +1,5 @@
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button } from "./ui/Button";
 import { useLanguage } from "../i18n/language";
 import { ArrowLeftRight, Check, Layers, Search, Trash2, X } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
@@ -490,7 +491,7 @@ export function GlobalBanModal({
               <button
                 type="button"
                 onClick={() => clearCategory(activeCategory)}
-                className="inline-flex min-h-7 shrink-0 items-center border border-red/35 bg-red/10 px-2 font-display text-[11px] font-semibold text-red transition-colors hover:bg-red hover:text-bg"
+                className="inline-flex min-h-7 shrink-0 items-center px-2 font-display text-[11px] font-semibold text-red transition-[filter] hover:brightness-125 focus-visible:outline-2 focus-visible:outline-gold"
               >
                 {t("ล้างหมวดนี้ ({0})", activeList.length)}
               </button>
@@ -679,15 +680,16 @@ export function GlobalBanModal({
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-bg px-3 py-2 sm:px-4 sm:py-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-muted sm:gap-3 sm:text-xs">
           {totalCount > 0 && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="danger"
+              icon={Trash2}
               onClick={() => setConfirmClearAllOpen(true)}
               title={t("ล้างข้อมูลฮีโร่ที่เคยใช้ทั้งหมด")}
-              className="flex h-7 shrink-0 items-center gap-1 border border-red/40 bg-red/10 px-2 font-display text-[11px] font-semibold tracking-wide whitespace-nowrap text-red transition-colors hover:bg-red hover:text-bg sm:h-8 sm:gap-1.5 sm:px-2.5"
+              className="shrink-0 whitespace-nowrap"
             >
-              <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               <span><StableButtonLabel message="ล้างทั้งหมด" /></span>
-            </button>
+            </Button>
           )}
           <span className="inline-flex max-w-full items-center gap-1">
             <span className="max-w-[96px] truncate">{globalBans.teamAName}</span>
@@ -705,13 +707,14 @@ export function GlobalBanModal({
             {t("ร่วม:")} <strong className="text-gold">{globalBans.universalBans.length}</strong>
           </span>
         </div>
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="primary"
           onClick={() => requestClose()}
-          className="ml-auto shrink-0 border border-gold bg-gold px-3 py-1.5 font-display text-xs font-bold tracking-wider whitespace-nowrap text-bg transition-colors hover:bg-gold/90 sm:px-4"
+          className="ml-auto shrink-0 whitespace-nowrap"
         >
           <StableButtonLabel message="เสร็จสิ้น" />
-        </button>
+        </Button>
       </div>
       {confirmClearAllOpen && (
         <ConfirmDialog
@@ -720,6 +723,7 @@ export function GlobalBanModal({
           confirmLabel="ล้างทั้งหมด"
           cancelLabel="ยกเลิก"
           tone="danger"
+          dangerTextOnly
           onCancel={() => setConfirmClearAllOpen(false)}
           onConfirm={() => {
             setConfirmClearAllOpen(false);

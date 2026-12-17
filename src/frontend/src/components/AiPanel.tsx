@@ -282,7 +282,7 @@ export const AiPanel = memo(function AiPanel({
                   key={`unlock-${u.hero_name}`}
                   disabled={!allowLock}
                   onClick={() => onLockHero(u.hero_name)}
-                  className="flex h-7 shrink-0 items-center gap-1 border border-gold/50 bg-gold/10 px-1.5 font-display text-[10px] font-bold text-gold disabled:cursor-not-allowed"
+                  className="flex h-7 shrink-0 items-center gap-1 border border-line-strong px-1.5 font-display text-[10px] font-semibold text-ink transition-colors enabled:hover:border-gold/50 enabled:hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed"
                 >
                   <Flame className="h-3 w-3 shrink-0" />
                   <span className="max-w-[96px] truncate">{displayName(u.hero_name)}</span>
@@ -300,7 +300,7 @@ export const AiPanel = memo(function AiPanel({
       {/* Compact Header with Inline Lane Filter Tabs, Missing Lanes & Unlocked Heroes */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1 xl:px-3.5 xl:py-1.5">
         <div className="flex min-w-0 items-center gap-2">
-          <Sparkles className="h-4 w-4 shrink-0 text-gold" />
+          <Sparkles className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           <h2 className="truncate font-display text-xs font-bold tracking-wider sm:text-base">
             {isBan ? t("AI แนะนำแบน") : t("AI แนะนำพิก")}
             <span className={`ml-1.5 ${sideText}`}>· {currentStep.side.toUpperCase()}</span>
@@ -326,10 +326,10 @@ export const AiPanel = memo(function AiPanel({
                       ? t("แสดงคำแนะนำทุกตำแหน่ง")
                       : t("กรองเฉพาะตำแหน่ง {0}{1}", t(tab.label), isMissing ? t(" (เลนที่ทีมยังขาด)") : "")
                   }
-                  className={`border h-8 sm:h-7 px-2.5 sm:px-1.5 font-mono text-xs sm:text-[10px] font-bold transition-colors touch-manipulation inline-flex items-center justify-center gap-1 shrink-0 ${
+                  className={`border h-8 sm:h-7 px-2.5 sm:px-1.5 font-mono text-xs sm:text-[10px] font-bold transition-colors touch-manipulation inline-flex min-w-6 items-center justify-center gap-1 shrink-0 focus-visible:outline-2 focus-visible:outline-gold ${
                     active
-                      ? "border-ink bg-ink text-bg"
-                      : "border-line bg-bg text-muted hover:border-line-strong hover:text-ink"
+                      ? "border-gold/50 bg-gold/10 text-gold"
+                      : "border-line-strong text-muted hover:border-gold/50 hover:text-ink"
                   }`}
                 >
                   {tab.key !== "ALL" && <LaneIcon lane={tab.key} className="h-3.5 w-3.5 sm:h-3 sm:w-3" />}
@@ -337,7 +337,7 @@ export const AiPanel = memo(function AiPanel({
                     <StableButtonLabel message={tab.label} />
                   </span>
                   {isMissing && (
-                    <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${active ? "bg-violet-800" : "bg-lane-missing"}`} />
+                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-lane-missing" />
                   )}
                 </button>
               );
@@ -348,7 +348,7 @@ export const AiPanel = memo(function AiPanel({
 
       {/* Ban-Unlocked Heroes strip */}
       {banUnlockedHeroes.length > 0 && (
-        <div className="flex shrink-0 flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-line bg-gold/5 px-2.5 py-1 sm:gap-2 xl:px-3.5">
+        <div className="flex shrink-0 flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-line px-2.5 py-1 sm:gap-2 xl:px-3.5">
           <span className="flex shrink-0 items-center gap-1 text-[10px] font-semibold text-gold sm:text-[11px]">
             <Flame className="h-3.5 w-3.5 shrink-0" />
             {t("ตัวหลุดแบน:")}
@@ -362,7 +362,7 @@ export const AiPanel = memo(function AiPanel({
                 disabled={!allowLock}
                 onClick={() => onLockHero(u.hero_name)}
                 title={triggers ? t("เก่งขึ้นเพราะแบน {0}", triggers) : undefined}
-                className="flex min-h-7 shrink-0 items-center gap-1.5 border border-gold/40 bg-panel px-2 py-1 text-left transition-colors enabled:hover:border-gold enabled:hover:bg-panel-2 disabled:cursor-not-allowed"
+                className="flex min-h-7 shrink-0 items-center gap-1.5 border border-line-strong px-2 py-1 text-left transition-colors enabled:hover:border-gold/50 enabled:hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed"
               >
                 <div className="h-4.5 w-4.5 shrink-0 overflow-hidden">
                   <HeroPortrait name={u.hero_name} hero={heroMap.get(u.hero_name)} />

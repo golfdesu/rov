@@ -1,4 +1,6 @@
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button } from "./ui/Button";
+import { MenuRow } from "./ui/MenuRow";
 import { useLanguage } from "../i18n/language";
 import { LanguageSwitch } from "../i18n/LanguageProvider";
 import {
@@ -42,11 +44,6 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   practice: Bot,
   analytics: ChartColumnBig,
 };
-/** One quiet row style for every menu entry: no box, a tint on hover, the icon carries the colour. */
-const ROW =
-  "group flex min-h-11 w-full min-w-0 items-center gap-3 px-3 py-2 text-left font-display text-[13px] font-semibold transition-colors";
-const ROW_IDLE = `${ROW} text-ink hover:bg-panel-2`;
-const ROW_ICON = "size-[18px] shrink-0 text-muted transition-colors group-hover:text-gold";
 
 export interface MobileDrawerTabItem<T extends string> {
   key: T;
@@ -181,26 +178,18 @@ export function MobileNavDrawer<T extends string>({
   }, [requestClose]);
 
   function renderTab(item: MobileDrawerTabItem<T>) {
-    const active = activeTab === item.key;
-    const Icon = TAB_ICONS[item.key] ?? LayoutGrid;
     return (
-      <button
+      <MenuRow
         key={item.key}
-        type="button"
-        aria-current={active ? "page" : undefined}
+        icon={TAB_ICONS[item.key] ?? LayoutGrid}
+        active={activeTab === item.key}
         onClick={() => {
           onSelectTab(item.key);
           requestClose();
         }}
-        className={
-          active
-            ? `${ROW} relative bg-panel-2 text-gold before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:bg-gold`
-            : ROW_IDLE
-        }
       >
-        <Icon className={active ? "size-[18px] shrink-0 text-gold" : ROW_ICON} aria-hidden="true" />
         <span className="min-w-0 truncate">{t(item.label)}</span>
-      </button>
+      </MenuRow>
     );
   }
 
@@ -270,29 +259,20 @@ export function MobileNavDrawer<T extends string>({
             ) : (
               <>
                 <span className="truncate px-1 font-mono text-[11px] text-muted">{t("โหมด Guest · บันทึกในเครื่องนี้")}</span>
-                <button
-                  type="button"
-                  onClick={() => requestClose(onOpenAuth)}
-                  className="flex min-h-11 w-full min-w-0 items-center justify-center gap-2 bg-gold px-3 py-2 font-display text-[13px] font-bold text-bg transition-[filter] hover:brightness-110"
-                >
-                  <LogIn className="size-4 shrink-0" aria-hidden="true" />
+                <Button variant="primary" icon={LogIn} fullWidth onClick={() => requestClose(onOpenAuth)}>
                   <StableButtonLabel message="เข้าสู่ระบบ / สมัครสมาชิก" />
-                </button>
+                </Button>
               </>
             )}
             {plansAction && (
-              <button
-                type="button"
+              <Button
+                variant={authUser ? "primary" : "secondary"}
+                icon={Crown}
+                fullWidth
                 onClick={() => requestClose(plansAction)}
-                className={
-                  authUser
-                    ? "flex min-h-11 w-full min-w-0 items-center justify-center gap-2 bg-gold px-3 py-2 font-display text-[13px] font-bold text-bg transition-[filter] hover:brightness-110"
-                    : "flex min-h-11 w-full min-w-0 items-center justify-center gap-2 border border-gold/50 px-3 py-2 font-display text-[13px] font-semibold text-gold transition-colors hover:bg-gold/10"
-                }
               >
-                <Crown className="size-4 shrink-0" aria-hidden="true" />
                 <StableButtonLabel message="ดูแพ็กเกจ" />
-              </button>
+              </Button>
             )}
           </div>
 
@@ -303,38 +283,37 @@ export function MobileNavDrawer<T extends string>({
                 {analyticsTab && renderTab(analyticsTab)}
               </div>
               {heroPoolsAction && (
-                <button type="button" onClick={() => requestClose(heroPoolsAction)} className={ROW_IDLE}>
-                  <Users className={ROW_ICON} aria-hidden="true" />
+                <MenuRow icon={Users} onClick={() => requestClose(heroPoolsAction)}>
                   <StableButtonLabel message="Hero Pools" />
-                </button>
+                </MenuRow>
               )}
             </nav>
           )}
 
           <div className="flex min-w-0 flex-col border-t border-line pt-3">
-            <button
-              type="button"
+            <MenuRow
+              icon={Mail}
               aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : undefined}
               onClick={() => requestClose(onOpenInbox)}
-              className={ROW_IDLE}
+              trailing={
+                unreadInbox > 0 && (
+                  <span aria-hidden="true" className="min-w-5 shrink-0 rounded-full bg-red px-1 text-center font-mono text-[11px] leading-5 font-bold text-bg">
+                    {unreadInbox}
+                  </span>
+                )
+              }
             >
-              <Mail className={ROW_ICON} aria-hidden="true" />
-              <StableButtonLabel message="กล่องข้อความ" className="inline-grid min-w-0 flex-1 items-center text-left" />
-              {unreadInbox > 0 && (
-                <span aria-hidden="true" className="min-w-5 shrink-0 rounded-full bg-red px-1 text-center font-mono text-[11px] leading-5 font-bold text-bg">
-                  {unreadInbox}
-                </span>
-              )}
-            </button>
-            <button type="button" onClick={() => requestClose(onOpenGuide)} className={ROW_IDLE}>
-              <CirclePlay className={ROW_ICON} aria-hidden="true" />
+              <StableButtonLabel message="กล่องข้อความ" className="inline-grid text-left" />
+            </MenuRow>
+            <MenuRow icon={CirclePlay} onClick={() => requestClose(onOpenGuide)}>
               <StableButtonLabel message="คู่มือการใช้งาน" className="inline-grid text-left" />
-            </button>
+            </MenuRow>
 
             {(canInstall || canInstallIos) && (
               <>
-                <button
-                  type="button"
+                <MenuRow
+                  icon={Download}
+                  iconClassName="text-good"
                   aria-expanded={canInstallIos ? showIosGuide : undefined}
                   onClick={() => {
                     if (canInstall) {
@@ -344,11 +323,9 @@ export function MobileNavDrawer<T extends string>({
                       setShowIosGuide((v) => !v);
                     }
                   }}
-                  className={ROW_IDLE}
                 >
-                  <Download className="size-[18px] shrink-0 text-good" aria-hidden="true" />
                   <StableButtonLabel message="ติดตั้งแอป" className="inline-grid text-left" />
-                </button>
+                </MenuRow>
                 {canInstallIos && showIosGuide && (
                   <div className="mx-3 mb-1 border-l-2 border-gold/60 bg-bg/60 px-3 py-2 text-[11px] leading-relaxed text-ink">
                     <div className="font-display font-semibold text-gold">
@@ -367,30 +344,23 @@ export function MobileNavDrawer<T extends string>({
               </>
             )}
 
-            <button type="button" onClick={() => requestClose(onOpenDonate)} className={ROW_IDLE}>
-              <Coffee className={ROW_ICON} aria-hidden="true" />
+            <MenuRow icon={Coffee} onClick={() => requestClose(onOpenDonate)}>
               <StableButtonLabel message="สนับสนุนผู้พัฒนา" className="inline-grid text-left" />
-            </button>
+            </MenuRow>
 
             {isAdmin && onOpenAdminDashboard && (
-              <button type="button" onClick={() => requestClose(onOpenAdminDashboard)} className={ROW_IDLE}>
-                <BarChart3 className={ROW_ICON} aria-hidden="true" />
+              <MenuRow icon={BarChart3} onClick={() => requestClose(onOpenAdminDashboard)}>
                 <StableButtonLabel message="สถิติระบบ" className="inline-grid text-left" />
-              </button>
+              </MenuRow>
             )}
           </div>
         </div>
 
         {authUser && (
           <div className="shrink-0 border-t border-line px-3 py-2">
-            <button
-              type="button"
-              onClick={() => requestClose(onLogout)}
-              className={`${ROW} text-red hover:bg-red-deep/40`}
-            >
-              <LogOut className="size-[18px] shrink-0" aria-hidden="true" />
+            <MenuRow icon={LogOut} tone="danger" onClick={() => requestClose(onLogout)}>
               <StableButtonLabel message="ออกจากระบบ" />
-            </button>
+            </MenuRow>
           </div>
         )}
       </div>
