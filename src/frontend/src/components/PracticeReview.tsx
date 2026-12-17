@@ -89,7 +89,7 @@ export function PracticeReview({
   return (
     <div className="flex flex-col gap-3">
       {/* Broadcast Post-Draft Verdict Banner */}
-      <section className="bg-panel p-3.5 clip-chamfer sm:p-5">
+      <section className="bg-panel p-3.5 clip-chamfer sm:p-5 surface-raised">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="grid size-10 shrink-0 place-items-center border border-transparent bg-gold/10 text-gold">
@@ -182,7 +182,7 @@ export function PracticeReview({
 
             <button
               type="button"
-              className="inline-flex min-h-8 items-center justify-center gap-1.5 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-50"
+              className="inline-flex min-h-8 items-center justify-center gap-1.5 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-50 glow-gold"
               disabled={quotaExhausted || (playerEstimate === null && !evaluationFailed)}
               onClick={() => onNextGame(nextSide)}
             >
@@ -195,7 +195,7 @@ export function PracticeReview({
 
       {/* Series Summary Card (Bo3/Bo5/Bo7) */}
       {seriesFinished && (
-        <section className="space-y-2.5 bg-panel p-3.5 sm:p-4">
+        <section className="space-y-2.5 bg-panel p-3.5 sm:p-4 surface-raised">
           <h3 className="font-display text-sm font-bold tracking-wide text-gold">{t("ผลประเมินทั้งแมตช์")}</h3>
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
             {Array.from({ length: gameCount }, (_, index) => {
@@ -216,7 +216,7 @@ export function PracticeReview({
       )}
 
       {/* 5-Pick Replay Cards with Hero Portraits */}
-      <section className="space-y-2.5 bg-panel p-3.5 sm:p-4">
+      <section className="space-y-2.5 bg-panel p-3.5 sm:p-4 surface-raised">
         <p className="text-xs text-muted">{t("เลือกจังหวะที่จะลองใหม่ แล้วดราฟต์ต่อจากจุดนั้นกับ AI")}</p>
         <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
           {playerPicks.map((step, pickIdx) => {

@@ -10,7 +10,7 @@ interface AdminKpiCardsProps {
 export function AdminKpiCards({ stats, feedbackReport, estimatedGuests }: AdminKpiCardsProps) {
   return (
     <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="bg-panel p-4">
+      <div className="bg-panel p-4 surface-raised">
         <div className="flex items-center justify-between text-xs text-muted sm:text-sm">
           <span className="font-display font-bold">สมาชิกทั้งหมด</span>
           <Users className="h-4 w-4 text-blue" />
@@ -23,7 +23,7 @@ export function AdminKpiCards({ stats, feedbackReport, estimatedGuests }: AdminK
         </div>
       </div>
 
-      <div className="bg-panel p-4">
+      <div className="bg-panel p-4 surface-raised">
         <div className="flex items-center justify-between text-xs text-muted sm:text-sm">
           <span className="font-display font-bold">กลับมาใช้ซ้ำ (7 วันล่าสุด)</span>
           <Repeat className="h-4 w-4 text-good" />
@@ -45,7 +45,7 @@ export function AdminKpiCards({ stats, feedbackReport, estimatedGuests }: AdminK
         )}
       </div>
 
-      <div className="bg-panel p-4">
+      <div className="bg-panel p-4 surface-raised">
         <div className="flex items-center justify-between text-xs text-muted sm:text-sm">
           <span className="font-display font-bold">คนเข้าเว็บทั้งหมด</span>
           <Globe className="h-4 w-4 text-gold" />
@@ -60,7 +60,7 @@ export function AdminKpiCards({ stats, feedbackReport, estimatedGuests }: AdminK
         </div>
       </div>
 
-      <div className="bg-panel p-4">
+      <div className="bg-panel p-4 surface-raised">
         <div className="flex items-center justify-between text-xs text-muted sm:text-sm">
           <span className="font-display font-bold">Feedback จากผู้ใช้</span>
           <MessageSquare className="h-4 w-4 text-gold" />

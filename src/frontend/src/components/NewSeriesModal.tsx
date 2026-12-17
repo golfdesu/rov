@@ -123,7 +123,7 @@ function TeamPoolCombobox({
           </button>
         )}
         {open && savedPoolTeamNames.length > 0 && (
-          <div className="absolute top-full right-0 left-0 z-30 mt-1 border border-gold/50 bg-panel shadow-lg">
+          <div className="absolute top-full right-0 left-0 z-30 mt-1 border border-gold/50 bg-panel surface-overlay">
             <div className="border-b border-line bg-panel-2 px-2.5 py-1 font-mono text-[10px] font-bold text-gold">
               {t("HERO POOLS · ซิงก์อัตโนมัติ ({0})", filteredPools.length)}
             </div>

@@ -86,7 +86,7 @@ export function TierListToolbar({
   const { t } = useLanguage();
 
   return (
-    <section className="shrink-0 space-y-2 bg-panel p-2.5 sm:p-3">
+    <section className="shrink-0 space-y-2 bg-panel p-2.5 sm:p-3 surface-raised">
       <div className="flex min-w-0 items-center justify-between gap-2 border-b border-line pb-2">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <div
@@ -278,7 +278,7 @@ export function TierListToolbar({
             type="button"
             onClick={onOpenShare}
             disabled={placedCount === 0}
-            className="inline-flex min-h-8 items-center gap-1.5 border border-gold bg-gold px-3 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-45 sm:px-3.5"
+            className="inline-flex min-h-8 items-center gap-1.5 border border-gold bg-gold px-3 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-45 sm:px-3.5 glow-gold"
           >
             <Share2 className="size-3.5" aria-hidden="true" />
             <StableButtonLabel message="แชร์" />

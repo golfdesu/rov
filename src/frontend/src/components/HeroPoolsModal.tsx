@@ -710,7 +710,7 @@ export function HeroPoolsModal({
                 <button
                   type="submit"
                   disabled={busy || !teamName.trim() || isDuplicateName || (selectedId === "new" && atLimit)}
-                  className="min-h-9 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-50"
+                  className="min-h-9 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-50 glow-gold"
                 >
                   <StableButtonLabel message="บันทึก Pool" /> ({totalHeroesCount})
                 </button>
@@ -774,7 +774,7 @@ export function HeroPoolsModal({
                         setUpgradeModalOpen(false);
                         requestClose();
                       }}
-                      className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-5 font-display text-xs font-bold text-bg hover:bg-gold/90"
+                      className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-5 font-display text-xs font-bold text-bg hover:bg-gold/90 glow-gold"
                     >
                       <StableButtonLabel message="ดูแพ็ก" />
                     </a>

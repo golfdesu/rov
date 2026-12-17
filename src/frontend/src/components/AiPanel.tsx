@@ -157,7 +157,7 @@ export const AiPanel = memo(function AiPanel({
     const blueWins = blueWinRate >= 50;
     if (variant === "ribbon") {
       return (
-        <section className="flex shrink-0 items-center justify-between gap-2 bg-panel px-3 py-1.5">
+        <section className="flex shrink-0 items-center justify-between gap-2 bg-panel px-3 py-1.5 surface-raised">
           <div className="flex items-center gap-2">
             <Trophy className={`h-4 w-4 ${blueWins ? "text-blue" : "text-red"}`} />
             <span className="font-display text-xs font-bold tracking-wider text-gold">DRAFT COMPLETE</span>
@@ -169,7 +169,7 @@ export const AiPanel = memo(function AiPanel({
       );
     }
     return (
-      <section className="flex shrink-0 flex-col items-center justify-center gap-2 bg-panel p-4 text-center clip-chamfer sm:flex-row sm:justify-between sm:px-6 sm:py-3">
+      <section className="flex shrink-0 flex-col items-center justify-center gap-2 bg-panel p-4 text-center clip-chamfer sm:flex-row sm:justify-between sm:px-6 sm:py-3 surface-raised">
         <div className="flex items-center gap-3">
           <Trophy className={`h-7 w-7 shrink-0 ${blueWins ? "text-blue" : "text-red"}`} />
           <div className="text-left">
@@ -189,7 +189,7 @@ export const AiPanel = memo(function AiPanel({
 
   if (variant === "ribbon") {
     return (
-      <section className="flex shrink-0 items-center gap-1.5 bg-panel px-2 py-1">
+      <section className="flex shrink-0 items-center gap-1.5 bg-panel px-2 py-1 surface-raised">
         <div className="flex shrink-0 items-center gap-1 pr-1 border-r border-line">
           <Sparkles className="h-3 w-3 text-gold" />
           <span className="font-display text-[10.5px] font-bold tracking-wider">
@@ -296,7 +296,7 @@ export const AiPanel = memo(function AiPanel({
   }
 
   return (
-    <section className="flex min-h-0 flex-col overflow-hidden bg-panel clip-chamfer">
+    <section className="flex min-h-0 flex-col overflow-hidden bg-panel clip-chamfer surface-raised">
       {/* Compact Header with Inline Lane Filter Tabs, Missing Lanes & Unlocked Heroes */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1 xl:px-3.5 xl:py-1.5">
         <div className="flex min-w-0 items-center gap-2">

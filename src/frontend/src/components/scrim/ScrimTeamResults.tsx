@@ -71,7 +71,7 @@ export function ScrimTeamResults({
       {/* Team View Executive KPIs */}
       {showAdvanced ? (
         <section id="scrim-overview" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="bg-panel p-4 clip-chamfer-sm">
+          <div className="bg-panel p-4 clip-chamfer-sm surface-raised">
             <p className="font-mono text-xs text-muted">{t("จำนวนเกมทั้งหมด")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {stats.total}{" "}
@@ -95,7 +95,7 @@ export function ScrimTeamResults({
             </div>
           </div>
 
-          <div className="border-l-[3px] border-l-gold bg-panel p-4 clip-chamfer-sm">
+          <div className="border-l-[3px] border-l-gold bg-panel p-4 clip-chamfer-sm surface-raised">
             <p className="font-mono text-xs text-muted">{t("Win Rate รวม")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-gold">
               {wrPct(stats.wins, stats.decided)}
@@ -118,7 +118,7 @@ export function ScrimTeamResults({
             )}
           </div>
 
-          <div className="bg-panel p-4 clip-chamfer-sm">
+          <div className="bg-panel p-4 clip-chamfer-sm surface-raised">
             <p className="font-mono text-xs text-muted">{t("อัตราชนะแยกฝั่ง")}</p>
             <div className="mt-2 flex items-baseline justify-between gap-3">
               <div>
@@ -174,7 +174,7 @@ export function ScrimTeamResults({
             )}
           </div>
 
-          <div className="bg-panel p-4 clip-chamfer-sm">
+          <div className="bg-panel p-4 clip-chamfer-sm surface-raised">
             <p className="font-mono text-xs text-muted">{t("คลังฮีโร่ที่ใช้")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {stats.uniqueHeroCount} <span className="text-sm font-normal text-dim">{t("ตัวที่ใช้จริง")}</span>

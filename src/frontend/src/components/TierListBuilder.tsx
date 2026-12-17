@@ -289,7 +289,7 @@ function TierListBuilderInner({
           ref={drag.previewRef}
           data-tier-drag-preview
           aria-hidden="true"
-          className="pointer-events-none fixed z-50 -mt-2 size-14 -translate-x-1/2 -translate-y-full border border-gold bg-panel shadow-lg clip-chamfer-sm"
+          className="pointer-events-none fixed z-50 -mt-2 size-14 -translate-x-1/2 -translate-y-full border border-gold bg-panel surface-overlay clip-chamfer-sm"
           style={{ left: drag.preview.x, top: drag.preview.y }}
         >
           <HeroPortrait name={drag.preview.hero} hero={heroMap.get(drag.preview.hero)} alt="" />
@@ -310,7 +310,7 @@ function TierListBuilderInner({
               type="button"
               onClick={handleSaveSharedBoard}
               disabled={collection.lists.length >= MAX_TIER_LISTS}
-              className="min-h-8 border border-gold bg-gold px-2.5 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-45"
+              className="min-h-8 border border-gold bg-gold px-2.5 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-45 glow-gold"
             >
               {t("บันทึกเป็นชุดของฉัน")}
             </button>
@@ -668,7 +668,7 @@ function TierListBuilderInner({
         <div
           role="region"
           aria-label={t("แถบวางฮีโร่ที่เลือก")}
-          className="flex min-w-0 flex-col gap-1.5 border border-gold/60 bg-panel p-2 shadow-lg sm:flex-row sm:items-center sm:gap-2"
+          className="flex min-w-0 flex-col gap-1.5 border border-gold/60 bg-panel p-2 surface-overlay sm:flex-row sm:items-center sm:gap-2"
         >
           <div className="flex min-w-0 items-center gap-2 sm:shrink-0">
             <span className="size-8 shrink-0 overflow-hidden border border-line">

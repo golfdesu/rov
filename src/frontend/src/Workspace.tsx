@@ -184,7 +184,7 @@ export function Workspace({
   return (
     <div className="flex h-dvh max-h-dvh flex-col overflow-hidden bg-bg">
       {/* Unified Top Navigation */}
-      <nav className="shrink-0 border-b border-line bg-panel/90" aria-label={t("โหมด")}>
+      <nav className="relative z-10 shrink-0 border-b border-line bg-panel/90 shadow-[0_10px_24px_-14px_rgb(0_0_0/0.9)]" aria-label={t("โหมด")}>
         <div className="mx-auto flex max-w-[1920px] items-center justify-between gap-2 px-2.5 py-1.5 sm:px-4 lg:py-0">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <a
@@ -338,7 +338,7 @@ export function Workspace({
               <button
                 type="button"
                 onClick={() => selectTab("plans")}
-                className="inline-flex min-h-7 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90"
+                className="inline-flex min-h-7 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90 glow-gold"
               >
                 {t("รับ Pro ฟรีเลย")}
               </button>
@@ -359,7 +359,7 @@ export function Workspace({
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex min-h-7 shrink-0 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90"
+              className="inline-flex min-h-7 shrink-0 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90 glow-gold"
             >
               {t("รีโหลด")}
             </button>

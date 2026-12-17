@@ -152,7 +152,7 @@ export default function TimerSettingsDialog({
             <button
               type="button"
               onClick={() => requestClose()}
-              className="min-h-7 border border-gold bg-gold px-4 py-1 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90"
+              className="min-h-7 border border-gold bg-gold px-4 py-1 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 glow-gold"
             >
               <StableButtonLabel message="เสร็จสิ้น" />
             </button>

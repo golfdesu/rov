@@ -210,7 +210,7 @@ export function MobileNavDrawer<T extends string>({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`flex h-full w-[min(84vw,300px)] flex-col border-l border-line-strong bg-panel shadow-2xl outline-none transition-transform duration-200 ease-out motion-reduce:transition-none ${
+        className={`flex h-full w-[min(84vw,300px)] flex-col border-l border-line-strong bg-panel surface-overlay outline-none transition-transform duration-200 ease-out motion-reduce:transition-none ${
           isVisible ? "translate-x-0" : "translate-x-full"
         }`}
       >

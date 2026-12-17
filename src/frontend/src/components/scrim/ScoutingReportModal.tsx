@@ -127,7 +127,7 @@ export function ScoutingReportModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col border border-line-strong bg-panel shadow-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col border border-line-strong bg-panel surface-overlay">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <FileText className="size-4 shrink-0 text-gold" aria-hidden="true" />
@@ -213,7 +213,7 @@ export function ScoutingReportModal({
             </h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
               {advanced.positionalPools.map((pool) => (
-                <div key={pool.lane} className="bg-panel p-2">
+                <div key={pool.lane} className="bg-panel p-2 surface-raised">
                   <div className="flex items-center justify-between gap-1 font-mono text-[11px]">
                     <span className="inline-flex items-center gap-1 font-bold text-ink">
                       <LaneIcon lane={pool.lane} className="size-3.5 text-gold" />
@@ -243,7 +243,7 @@ export function ScoutingReportModal({
               ) : (
                 <ul className="space-y-1.5">
                   {highRiskLanes.map((p) => (
-                    <li key={p.lane} className="flex items-center justify-between gap-2 bg-panel px-2 py-1.5">
+                    <li key={p.lane} className="flex items-center justify-between gap-2 bg-panel px-2 py-1.5 surface-raised">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
                         <LaneIcon lane={p.lane} className="size-3.5 text-gold" />
                         <span>{LANE_SHORT[p.lane]?.en ?? p.lane}</span>
@@ -374,7 +374,7 @@ export function ScoutingReportModal({
               </h3>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 {topHeroPicks.map((h) => (
-                  <div key={h.hero} className="flex items-center justify-between gap-1.5 bg-panel px-2 py-1 text-[11px]">
+                  <div key={h.hero} className="flex items-center justify-between gap-1.5 bg-panel px-2 py-1 text-[11px] surface-raised">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <div className="size-5 shrink-0 overflow-hidden">
                         <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />

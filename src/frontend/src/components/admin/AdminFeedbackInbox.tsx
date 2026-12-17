@@ -35,7 +35,7 @@ export function AdminFeedbackInbox({
   const { t } = useLanguage();
 
   return (
-    <section className="flex flex-col gap-3.5 bg-panel p-4 sm:p-5">
+    <section className="flex flex-col gap-3.5 bg-panel p-4 sm:p-5 surface-raised">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-5 w-5 text-gold" />
@@ -134,7 +134,7 @@ export function AdminFeedbackInbox({
                     )}
                   </div>
                   {replyId === item.id && (
-                    <div className="min-w-0 bg-panel p-3">
+                    <div className="min-w-0 bg-panel p-3 surface-raised">
                       <AdminInboxComposer
                         key={item.id}
                         reply={{ id: item.id, userId: item.user_id, username: item.username }}

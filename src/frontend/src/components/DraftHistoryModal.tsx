@@ -201,7 +201,7 @@ export function DraftHistoryModal({
               type="button"
               onClick={() => requestClose(() => onOpenNewSeries(selectedTournament, tournaments))}
               title={t("เริ่มแมตช์ใหม่ (แยกประวัติออกจากแมตช์เดิม)")}
-              className="flex h-7 items-center gap-1 border border-gold bg-gold px-2 font-display text-[10px] font-bold tracking-wide whitespace-nowrap text-bg transition-colors hover:bg-gold/90 sm:h-8 sm:gap-1.5 sm:px-2.5 sm:text-[11px] lg:px-3 lg:text-xs"
+              className="flex h-7 items-center gap-1 border border-gold bg-gold px-2 font-display text-[10px] font-bold tracking-wide whitespace-nowrap text-bg transition-colors hover:bg-gold/90 sm:h-8 sm:gap-1.5 sm:px-2.5 sm:text-[11px] lg:px-3 lg:text-xs glow-gold"
             >
               <PlusCircle className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               <span><StableButtonLabel message="แมตช์ใหม่" /></span>
@@ -280,7 +280,7 @@ export function DraftHistoryModal({
                 id={manageMenuId}
                 role="menu"
                 aria-label={t("จัดการ")}
-                className="absolute top-full right-0 z-30 mt-1 grid w-56 max-w-full min-w-0 gap-0.5 border border-line-strong bg-panel p-1 whitespace-normal shadow-xl"
+                className="absolute top-full right-0 z-30 mt-1 grid w-56 max-w-full min-w-0 gap-0.5 border border-line-strong bg-panel p-1 whitespace-normal surface-overlay"
               >
                 {(onImportGames || showTeamHistory) && (
                   <MenuRow

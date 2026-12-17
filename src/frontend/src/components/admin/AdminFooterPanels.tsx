@@ -10,7 +10,7 @@ interface AdminFooterPanelsProps {
 export function AdminFooterPanels({ usersReport, stats, refererRange, onRefererRangeChange }: AdminFooterPanelsProps) {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <section className="flex flex-col gap-3 bg-panel p-4">
+      <section className="flex flex-col gap-3 bg-panel p-4 surface-raised">
         <h2 className="font-display text-sm font-bold tracking-wide text-ink sm:text-base">
           เครื่อง Guest ที่ใช้งานบ่อย (ไม่ได้ล็อกอิน)
         </h2>
@@ -43,7 +43,7 @@ export function AdminFooterPanels({ usersReport, stats, refererRange, onRefererR
       </section>
 
       {stats?.cloudflare && (
-        <section className="flex flex-col gap-3 bg-panel p-4">
+        <section className="flex flex-col gap-3 bg-panel p-4 surface-raised">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-sm font-bold tracking-wide text-ink sm:text-base">
               ช่องทางเข้าเว็บ

@@ -445,7 +445,7 @@ export function DraftBoardModals({
                           if (isAuthenticated) void handleDraftPromo("history_limit", () => requestClose());
                           else requestClose(() => void handleDraftPromo("history_limit"));
                         }}
-                        className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-4 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-60"
+                        className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-4 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-60 glow-gold"
                       >
                         <StableButtonLabel message={promoClaimButton} alternatives={["กำลังรับสิทธิ์…", "รับ Pro ฟรี เก็บได้ 500 เกม", "เข้าสู่ระบบเพื่อรับ Pro ฟรี"]} />
                       </button>
@@ -469,7 +469,7 @@ export function DraftBoardModals({
                     <button
                       type="button"
                       onClick={() => requestClose(() => onOpenAuthModal())}
-                      className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-5 font-display text-xs font-bold text-bg hover:bg-gold/90"
+                      className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-5 font-display text-xs font-bold text-bg hover:bg-gold/90 glow-gold"
                     >
                       <StableButtonLabel message="เข้าสู่ระบบ" />
                     </button>
@@ -480,7 +480,7 @@ export function DraftBoardModals({
                         handleSpaLinkClick(e, "/plans");
                         requestClose();
                       }}
-                      className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-5 font-display text-xs font-bold text-bg hover:bg-gold/90"
+                      className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-5 font-display text-xs font-bold text-bg hover:bg-gold/90 glow-gold"
                     >
                       <StableButtonLabel message="ดูแพ็ก" />
                     </a>

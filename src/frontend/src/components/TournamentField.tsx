@@ -98,7 +98,7 @@ export function TournamentField({
         />
         {open && (
           <ul id={listId} role="listbox" aria-labelledby={`${inputId}-label`}
-            className={`mt-1 max-h-40 overflow-y-auto overscroll-contain border border-line-strong bg-panel ${inlineOptions ? "" : "absolute inset-x-0 top-full z-10 shadow-lg"}`}
+            className={`mt-1 max-h-40 overflow-y-auto overscroll-contain border border-line-strong bg-panel ${inlineOptions ? "" : "absolute inset-x-0 top-full z-10 surface-overlay"}`}
           >
             {matches.map((option) => (
               <li

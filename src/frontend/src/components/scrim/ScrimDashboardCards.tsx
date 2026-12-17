@@ -301,7 +301,7 @@ export function DuosCard({
 export function MethodsReferenceCard() {
   const { t } = useLanguage();
   return (
-    <details className="bg-panel px-4 py-3 font-mono text-xs leading-relaxed text-muted">
+    <details className="bg-panel px-4 py-3 font-mono text-xs leading-relaxed text-muted surface-raised">
       <summary className="flex cursor-pointer items-center gap-2 font-display text-xs font-bold text-ink select-none hover:text-gold sm:text-sm">
         <BookOpen className="size-4 text-gold" />
         <span>{t("คำอธิบายค่าสถิติ")}</span>
@@ -562,7 +562,7 @@ export function ScrimInsightCards({
                 <button
                   type="button"
                   onClick={() => onOpen(item)}
-                  className={`group flex h-full min-h-14 w-full min-w-0 items-center gap-2.5 border border-l-[3px] bg-panel px-3 py-2.5 text-left transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold ${tone.card}`}
+                  className={`group flex h-full min-h-14 w-full min-w-0 items-center gap-2.5 border border-l-[3px] bg-panel px-3 surface-raised py-2.5 text-left transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold ${tone.card}`}
                 >
                   {item.heroes.length > 0 ? (
                     <span className="flex shrink-0 -space-x-2" aria-hidden="true">
@@ -602,7 +602,7 @@ export function KpiStrip({
   label: string;
 }) {
   return (
-    <dl aria-label={label} className="grid grid-cols-2 bg-panel sm:grid-cols-4">
+    <dl aria-label={label} className="grid grid-cols-2 bg-panel sm:grid-cols-4 surface-raised">
       {items.map((item, index) => (
         <div
           key={item.label}

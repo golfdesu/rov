@@ -381,7 +381,7 @@ export function App() {
   if (authLoading) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-bg px-4">
-        <div className="flex items-center gap-3 border border-line bg-panel px-5 py-3.5 shadow-xl clip-chamfer-sm">
+        <div className="flex items-center gap-3 border border-line bg-panel px-5 py-3.5 surface-overlay clip-chamfer-sm">
           <MiniDraftLogo className="h-6 w-6 shrink-0" />
           <div className="flex flex-col gap-0.5">
             <span className="font-display text-xs font-extrabold tracking-widest text-ink">
@@ -771,7 +771,7 @@ export function App() {
               type="button"
               disabled={migrationBusy}
               onClick={() => void handleConfirmMigration()}
-              className="min-h-9 border border-gold bg-gold px-4 py-1.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-9 border border-gold bg-gold px-4 py-1.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-60 glow-gold"
             >
               <StableButtonLabel message={migrationBusy ? "กำลังรวมข้อมูล..." : "รวมเข้าบัญชี"} alternatives={["กำลังรวมข้อมูล...", "รวมเข้าบัญชี"]} />
             </button>

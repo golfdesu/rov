@@ -152,7 +152,7 @@ export function DraftBoardHeader({
                 <div
                   role="menu"
                   aria-label={t("ตัวเลือกสลับฝั่ง")}
-                  className="absolute left-1/2 top-full z-40 mt-1 w-64 max-w-[calc(100vw-1.5rem)] -translate-x-1/2 whitespace-normal border border-line-strong bg-panel p-1 shadow-2xl sm:left-auto sm:right-0 sm:translate-x-0"
+                  className="absolute left-1/2 top-full z-40 mt-1 w-64 max-w-[calc(100vw-1.5rem)] -translate-x-1/2 whitespace-normal border border-line-strong bg-panel p-1 surface-overlay sm:left-auto sm:right-0 sm:translate-x-0"
                 >
                   <button
                     type="button"

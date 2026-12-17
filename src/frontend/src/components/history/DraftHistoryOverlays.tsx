@@ -96,7 +96,7 @@ export function DraftHistoryOverlays({
           <div
             role="status"
             aria-live="polite"
-            className="fixed right-4 bottom-4 left-4 z-[60] flex items-start gap-3 border border-good/60 bg-panel px-4 py-3 shadow-2xl sm:left-auto sm:w-96"
+            className="fixed right-4 bottom-4 left-4 z-[60] flex items-start gap-3 border border-good/60 bg-panel px-4 py-3 surface-overlay sm:left-auto sm:w-96"
           >
             <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-good" aria-hidden="true" />
             <div className="min-w-0 flex-1">

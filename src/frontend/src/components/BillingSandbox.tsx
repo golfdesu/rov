@@ -66,7 +66,7 @@ const tierDetails: Record<Tier, TierDetails> = {
     Icon: Crosshair,
     cardClass: "border-gold/50 from-gold/12 ring-1 ring-gold/25",
     iconClass: "border-transparent bg-gold/15 text-gold",
-    actionClass: "border-gold bg-gold text-bg enabled:hover:bg-gold/90",
+    actionClass: "border-gold bg-gold text-bg enabled:hover:bg-gold/90 glow-gold",
   },
   duo: {
     description: "สำหรับ 2 บัญชี",
@@ -104,7 +104,7 @@ const statusMessages: Record<OrderStatus, string> = {
   closed: "ปิดรายการแล้ว",
 };
 const actionClass = "inline-flex min-h-10 items-center justify-center border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50";
-const primaryAction = `${actionClass} border-gold bg-gold text-bg enabled:hover:bg-gold/90`;
+const primaryAction = `${actionClass} border-gold bg-gold text-bg enabled:hover:bg-gold/90 glow-gold`;
 
 export function BillingSandbox({
   username,
@@ -585,7 +585,7 @@ export function BillingSandbox({
               </p>
             </>
           ) : (
-            <p role="status" className="bg-panel p-4 text-sm text-muted">
+            <p role="status" className="bg-panel p-4 text-sm text-muted surface-raised">
               {t("ซื้อแพ็กได้อีกครั้งหลังหมดอายุ")}
             </p>
           ))}
@@ -595,7 +595,7 @@ export function BillingSandbox({
   }
 
   return (
-    <section aria-labelledby={`${sectionId}-heading`} className="bg-panel">
+    <section aria-labelledby={`${sectionId}-heading`} className="bg-panel surface-raised">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-linear-to-r from-good/10 to-transparent p-4 sm:p-5">
         <div className="flex min-w-0 items-center gap-3">
           <div className="clip-chamfer-sm grid size-10 shrink-0 place-items-center border border-transparent bg-good/10 text-good">

@@ -68,7 +68,7 @@ export function ScrimAllTeamsResults({
           aria-label={t("ภาพรวมทัวร์นาเมนต์")}
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
         >
-          <div className="bg-panel p-4 clip-chamfer-sm">
+          <div className="bg-panel p-4 clip-chamfer-sm surface-raised">
             <p className="font-mono text-xs text-muted">{t("จำนวนเกมทั้งหมด")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {allStats.total}{" "}
@@ -80,7 +80,7 @@ export function ScrimAllTeamsResults({
             </p>
           </div>
 
-          <div className="bg-panel p-4 clip-chamfer-sm">
+          <div className="bg-panel p-4 clip-chamfer-sm surface-raised">
             <p className="font-mono text-xs text-muted">{t("อัตราชนะแยกฝั่ง")}</p>
             <div className="mt-2 flex items-baseline justify-between gap-3">
               <div>
@@ -134,7 +134,7 @@ export function ScrimAllTeamsResults({
             </p>
           </div>
 
-          <div className="bg-panel p-4 clip-chamfer-sm">
+          <div className="bg-panel p-4 clip-chamfer-sm surface-raised">
             <p className="font-mono text-xs text-muted">{t("คลังฮีโร่ที่ใช้")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {allStats.uniqueHeroCount} <span className="text-sm font-normal text-dim">{t("ตัวที่ใช้จริง")}</span>
@@ -151,7 +151,7 @@ export function ScrimAllTeamsResults({
             </p>
           </div>
 
-          <div className="border-l-[3px] border-l-gold bg-panel p-4 clip-chamfer-sm">
+          <div className="border-l-[3px] border-l-gold bg-panel p-4 clip-chamfer-sm surface-raised">
             <p className="font-mono text-xs text-muted">{t("ทีมผลงานเด่นสุด")}</p>
             {(() => {
               const topTeam = allStats.teamRows.find((r) => r.decided >= 2) ?? allStats.teamRows[0];

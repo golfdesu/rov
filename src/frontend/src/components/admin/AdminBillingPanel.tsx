@@ -10,7 +10,7 @@ interface AdminBillingPanelProps {
 
 export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilterChange }: AdminBillingPanelProps) {
   return (
-    <section className="flex flex-col gap-3.5 bg-panel p-4 sm:p-5">
+    <section className="flex flex-col gap-3.5 bg-panel p-4 sm:p-5 surface-raised">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Crown className="h-5 w-5 text-gold" />

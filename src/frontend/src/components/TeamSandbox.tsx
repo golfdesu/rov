@@ -9,7 +9,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { StableButtonLabel } from "./StableButtonLabel";
 
 const controlClass = "inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50";
-const primaryControl = `${controlClass} border-gold bg-gold text-bg enabled:hover:bg-gold/90`;
+const primaryControl = `${controlClass} border-gold bg-gold text-bg enabled:hover:bg-gold/90 glow-gold`;
 const secondaryControl = `${controlClass} border-line-strong text-muted enabled:hover:bg-panel-2 enabled:hover:text-ink`;
 const removalControl = `${controlClass} border-red/35 bg-red/5 text-red/90 enabled:hover:border-red enabled:hover:bg-red/15 enabled:hover:text-red`;
 

@@ -172,7 +172,7 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
                 ["Ban", `${data.ban_pct.toFixed(1)}%`],
                 [t("เกมที่หยิบ"), data.picks.toLocaleString("en-US")],
               ] as const).map(([label, value]) => (
-                <div key={label} className="min-w-0 bg-panel px-3 py-1.5">
+                <div key={label} className="min-w-0 bg-panel px-3 py-1.5 surface-raised">
                   <dt className="text-[11px] text-muted">{label}</dt>
                   <dd className="font-mono text-base font-bold text-ink tabular-nums">{value}</dd>
                 </div>

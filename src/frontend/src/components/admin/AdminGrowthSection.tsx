@@ -244,7 +244,7 @@ function RankedPanel({ ranked }: { ranked: AdminGrowthResponse["ranked"] }) {
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
         {tiles.map((tile) => (
-          <div key={tile.label} className="min-w-0 bg-panel p-2.5">
+          <div key={tile.label} className="min-w-0 bg-panel p-2.5 surface-raised">
             <div className="text-xs font-semibold text-muted">{tile.label}</div>
             <div className="font-mono text-xl font-extrabold text-ink">{fmt(tile.value)}</div>
             <div className="font-mono text-xs text-dim">{tile.note}</div>
@@ -417,7 +417,7 @@ interface AdminGrowthSectionProps {
 export function AdminGrowthSection({ growth, onComposeWinback }: AdminGrowthSectionProps) {
   const { t } = useLanguage();
   return (
-    <section className="grid min-w-0 gap-3.5 bg-panel p-4 sm:p-5">
+    <section className="grid min-w-0 gap-3.5 bg-panel p-4 sm:p-5 surface-raised">
       <div className="flex items-center gap-2">
         <TrendingUp className="h-5 w-5 shrink-0 text-blue" />
         <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">{t("ภาพรวมการเติบโต")}</h2>

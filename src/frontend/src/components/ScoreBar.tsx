@@ -548,7 +548,7 @@ export function ScoreBar({
                 className="hidden sm:inline-grid"
               />
             </button>
-            <span role="status" className={`absolute top-full right-0 z-30 mt-1 w-max max-w-[min(16rem,70vw)] whitespace-normal border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink shadow-lg ${poolNoteVisible ? "" : "sr-only"}`}>
+            <span role="status" className={`absolute top-full right-0 z-30 mt-1 w-max max-w-[min(16rem,70vw)] whitespace-normal border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink surface-overlay ${poolNoteVisible ? "" : "sr-only"}`}>
               {poolNoteVisible && `${poolLabel} · ${poolTitle}`}
             </span>
             </span>

@@ -191,7 +191,7 @@ function RankedHeroPickerContent({
       </div>
       {onDismiss && <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line px-3 py-2.5">
         <span className="font-mono text-xs text-muted" aria-live="polite">{(side === "enemy" ? enemyCount : allyCount)}/{limit}</span>
-        <button type="button" onClick={onDismiss} className="min-h-11 border border-gold bg-gold px-4 text-sm font-bold text-bg">
+        <button type="button" onClick={onDismiss} className="min-h-11 border border-gold bg-gold px-4 text-sm font-bold text-bg glow-gold">
           {t("เสร็จสิ้น")}
         </button>
       </div>}

@@ -168,7 +168,7 @@ export function RankComfortPoolModal({
                 <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border border-transparent bg-gold/10 px-2 py-1.5" aria-live="polite">
                   <p className="min-w-0 text-[11px] text-ink">{t("ครบ {0} ตัวแล้ว · Pro ตั้งได้เลนละ {1} ตัว", limit, RANK_POOL_LANE_LIMIT)}</p>
                   <button type="button" onClick={() => onUpgrade(lanes)}
-                    className="inline-flex min-h-7 shrink-0 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90">
+                    className="inline-flex min-h-7 shrink-0 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90 glow-gold">
                     {t("ดูแพ็กเกจ")}
                   </button>
                 </div>
@@ -221,7 +221,7 @@ export function RankComfortPoolModal({
                     {t("ยกเลิก")}
                   </button>
                 )}
-                <button type="submit" className="min-h-9 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg hover:bg-gold/90">
+                <button type="submit" className="min-h-9 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg hover:bg-gold/90 glow-gold">
                   {t("บันทึก")}
                 </button>
               </div>

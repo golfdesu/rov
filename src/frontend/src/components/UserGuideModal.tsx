@@ -69,7 +69,7 @@ export function UserGuideModal({ onClose }: UserGuideModalProps) {
             <button
               type="button"
               onClick={() => requestClose()}
-              className="min-h-9 border border-gold bg-gold px-4 py-1.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90"
+              className="min-h-9 border border-gold bg-gold px-4 py-1.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 glow-gold"
             >
               <StableButtonLabel message="ปิด" />
             </button>

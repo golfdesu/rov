@@ -317,7 +317,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
   return (
     <main className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-5 overflow-y-auto px-3 py-4 sm:px-6">
       {/* Top Toolbar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 bg-panel px-4 py-3.5">
+      <header className="flex flex-wrap items-center justify-between gap-3 bg-panel px-4 py-3.5 surface-raised">
         <div className="flex min-w-0 items-center gap-3">
           <BarChart3 className="h-6 w-6 shrink-0 text-gold" />
           <div className="min-w-0">
@@ -370,7 +370,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
 
       {growth && <AdminGrowthSection growth={growth} onComposeWinback={handleComposeWinback} />}
 
-      <section ref={composerRef} className="grid min-w-0 scroll-mt-4 gap-3 bg-panel p-4 sm:p-5">
+      <section ref={composerRef} className="grid min-w-0 scroll-mt-4 gap-3 bg-panel p-4 sm:p-5 surface-raised">
         <h2 className="font-display text-base font-bold text-ink">{t("ส่งประกาศหรือข้อความส่วนตัว")}</h2>
         <AdminInboxComposer
           key={composerPreset?.key ?? 0}

@@ -28,7 +28,7 @@ export function CollapsibleCard({
   const Tag = as;
 
   return (
-    <Tag id={id} className={`bg-panel p-4 ${collapsed ? "self-start" : ""} ${className}`.trim()}>
+    <Tag id={id} className={`bg-panel p-4 surface-raised ${collapsed ? "self-start" : ""} ${className}`.trim()}>
       <div className={`flex flex-wrap items-center justify-between gap-2 ${collapsed ? "" : "mb-3"}`}>
         <div className="flex min-w-0 items-center gap-2">
           {icon}

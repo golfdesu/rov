@@ -182,7 +182,7 @@ export function ScrimDashboardView({
         {demoMode ? (
           <section
             aria-label={t("โหมดตัวอย่าง · ดูอย่างเดียว · {0} เกม", sampleTotalCount)}
-            className="flex flex-wrap items-center justify-between gap-3 border-l-[3px] border-l-gold bg-panel px-4 py-3"
+            className="flex flex-wrap items-center justify-between gap-3 border-l-[3px] border-l-gold bg-panel px-4 py-3 surface-raised"
           >
             <div className="min-w-0 space-y-0.5">
               <p className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wide text-gold sm:text-sm">
@@ -240,7 +240,7 @@ export function ScrimDashboardView({
         ) : source === "sample" && (
           <section
             aria-label={t("ข้อมูลตัวอย่าง")}
-            className="flex flex-wrap items-center gap-2 border-l-[3px] border-l-gold bg-panel px-4 py-2.5 text-xs text-muted"
+            className="flex flex-wrap items-center gap-2 border-l-[3px] border-l-gold bg-panel px-4 py-2.5 text-xs text-muted surface-raised"
           >
             <Trophy className="size-4 shrink-0 text-gold" aria-hidden="true" />
             <span>
@@ -250,7 +250,7 @@ export function ScrimDashboardView({
         )}
 
         {(isPaid || demoMode) && (
-          <div className="space-y-2.5 bg-panel p-3">
+          <div className="space-y-2.5 bg-panel p-3 surface-raised">
             <div
               role="group"
               aria-label={t("กรองเกม")}

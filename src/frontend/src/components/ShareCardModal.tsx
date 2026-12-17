@@ -189,7 +189,7 @@ export function ShareCardModal<T>({
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleNativeShare()}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-gold bg-gold px-4 py-2 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-50"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-gold bg-gold px-4 py-2 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-50 glow-gold"
                 >
                   <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <StableButtonLabel message="แชร์รูป" />
@@ -222,7 +222,7 @@ export function ShareCardModal<T>({
                 className={`inline-flex min-h-10 items-center justify-center gap-1.5 border px-4 py-2 font-display text-xs font-bold transition-colors disabled:opacity-50 ${
                   supportsNativeShare
                     ? "border-line-strong bg-panel-2 text-ink hover:border-gold/60 hover:text-gold"
-                    : "border-gold bg-gold text-bg hover:bg-gold/90"
+                    : "border-gold bg-gold text-bg hover:bg-gold/90 glow-gold"
                 }`}
               >
                 {downloadDone ? (

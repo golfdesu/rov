@@ -60,7 +60,7 @@ export function AdminHistoryLog() {
   };
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 bg-panel p-4">
+    <section className="flex min-w-0 flex-col gap-3 bg-panel p-4 surface-raised">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-sm font-bold text-ink sm:text-base">{t("ประวัติการเปลี่ยนแปลงเกม")}</h2>
         <p className={`text-sm ${data?.unknown_7d ? "font-bold text-red" : "text-muted"}`}>

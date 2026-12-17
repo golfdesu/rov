@@ -552,7 +552,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             <StableButtonLabel message={POOL_MODE_CODES[mode].full} alternatives={POOL_FULL_LABELS} className="hidden sm:inline-grid" />
           </button>
           {pool.length === 0 && <span id={poolModeHintId} className="sr-only">{t("เลนนี้ยังไม่มีฮีโร่ถนัด")}</span>}
-          <span role="status" className={`absolute top-full left-0 z-30 mt-1 w-max max-w-[min(16rem,calc(100vw-10.5rem))] whitespace-normal border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink shadow-lg ${poolNoteVisible ? "" : "sr-only"}`}>
+          <span role="status" className={`absolute top-full left-0 z-30 mt-1 w-max max-w-[min(16rem,calc(100vw-10.5rem))] whitespace-normal border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink surface-overlay ${poolNoteVisible ? "" : "sr-only"}`}>
             {poolNoteVisible && `${t(POOL_MODE_CODES[mode].full)} · ${t(POOL_MODE_NOTES[mode])}`}
           </span>
           </span>
@@ -675,7 +675,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                 <span className="shrink-0 bg-bg px-1.5 text-[10px] leading-tight text-muted">{handStatus}</span>
               </header>
               {visible.length === 0 && !pending ? (
-                <div className="flex flex-1 items-center justify-center gap-2 bg-panel px-3 py-2 text-sm text-muted" role="status">
+                <div className="flex flex-1 items-center justify-center gap-2 bg-panel px-3 py-2 text-sm text-muted surface-raised" role="status">
                   <span>{failed ? t("โหลดฮีโร่แนะนำไม่สำเร็จ") : t("ไม่มีฮีโร่ให้แนะนำ")}</span>
                   {failed && <button type="button" onClick={retryPrediction} className="min-h-9 border border-transparent bg-line px-2 text-xs text-ink">{t("ลองอีกครั้ง")}</button>}
                 </div>
@@ -742,7 +742,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             <button
               type="button"
               onClick={() => handleUpgradeAction("toast")}
-              className="min-h-8 shrink-0 border border-gold bg-gold px-2.5 text-xs font-bold text-bg hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold"
+              className="min-h-8 shrink-0 border border-gold bg-gold px-2.5 text-xs font-bold text-bg hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold glow-gold"
             >
               {t("อัปเกรด")}
             </button>

@@ -118,7 +118,7 @@ export function AdminInboxComposer({ reply, preset, onCancel, onSent }: AdminInb
           </button>
         )}
         <button type="submit" disabled={busy || !title.trim() || !body.trim() || (!reply && mode === "personal" && !username.trim())}
-          className="min-h-8 border border-gold bg-gold px-3 text-xs font-bold text-bg disabled:opacity-45">
+          className="min-h-8 border border-gold bg-gold px-3 text-xs font-bold text-bg disabled:opacity-45 glow-gold">
           {t(busy ? "กำลังส่งข้อความ…" : mode === "global" ? "ส่งประกาศถึงทุกคน" : "ส่งข้อความ")}
         </button>
       </div>
