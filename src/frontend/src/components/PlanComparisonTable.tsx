@@ -65,7 +65,7 @@ export function PlanComparisonTable() {
   const { t } = useLanguage();
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className="border border-line bg-panel/70 p-4 sm:p-5">
+    <section aria-labelledby={titleId} className="bg-panel/70 p-4 sm:p-5">
       <h2 id={titleId} className="mb-3 font-display text-sm font-bold tracking-wide text-ink">
         {t("เทียบสิทธิ์แต่ละแพ็ก")}
       </h2>

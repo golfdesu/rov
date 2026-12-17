@@ -109,8 +109,8 @@ export function RankComfortPoolModal({
                   return (
                     <button key={lane} type="button" aria-pressed={isCurrent} onClick={() => { setActiveLane(lane); setSearch(""); }}
                       className={`inline-flex min-h-8 min-w-0 items-center justify-center gap-0.5 border px-1 font-mono text-[11px] font-bold transition-colors sm:gap-1.5 sm:px-2.5 sm:text-xs ${isCurrent
-                        ? "border-gold bg-gold text-bg"
-                        : "border-line bg-bg text-muted hover:border-line-strong hover:text-ink"}`}>
+                        ? "border-transparent bg-gold/15 text-gold"
+                        : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"}`}>
                       <LaneIcon lane={lane} className="hidden size-3.5 shrink-0 sm:inline-block" />
                       <span>{LANE_SHORT[lane]?.en ?? lane}</span>
                       <span className={isCurrent ? "text-bg/80" : "text-gold"}>({count})</span>
@@ -120,7 +120,7 @@ export function RankComfortPoolModal({
               </div>
 
               {activeLaneHeroes.length > 0 && (
-                <div className="flex max-h-20 shrink-0 flex-wrap gap-1 overflow-y-auto border border-line bg-bg/50 p-1.5 sm:max-h-20">
+                <div className="flex max-h-20 shrink-0 flex-wrap gap-1 overflow-y-auto bg-bg/50 p-1.5 sm:max-h-20">
                   {activeLaneHeroes.map((heroName, index) => {
                     // Picks past the account limit (kept from an expired Pro pass) are stored but unused.
                     const unused = index >= limit;
@@ -128,7 +128,7 @@ export function RankComfortPoolModal({
                     return (
                     <button key={heroName} type="button" onClick={() => toggleHero(heroName)}
                       title={removeLabel} aria-label={unused ? `${removeLabel} · ${t("ใช้กับ Pro")}` : removeLabel}
-                      className={`inline-flex min-h-7 items-center gap-1 border bg-panel px-1.5 py-0.5 text-[11px] font-semibold hover:border-red/60 hover:bg-red/10 ${unused ? "border-line text-dim opacity-60" : "border-gold/45 text-ink"}`}>
+                      className={`inline-flex min-h-7 items-center gap-1 border border-transparent bg-line px-1.5 py-0.5 text-[11px] font-semibold hover:bg-red/10 hover:text-red ${unused ? "text-dim opacity-60" : "text-ink"}`}>
                       <span className="size-4 shrink-0 overflow-hidden">
                         <HeroPortrait name={heroName} hero={heroMap.get(heroName)} alt="" />
                       </span>
@@ -154,18 +154,18 @@ export function RankComfortPoolModal({
                       }
                     }}
                     placeholder={t("ค้นหาฮีโร่")} aria-label={t("ค้นหาฮีโร่")}
-                    className="min-h-8 w-full border border-line bg-bg pr-2.5 pl-8 text-base text-ink focus:border-gold focus:outline-none sm:text-xs" />
+                    className="min-h-8 w-full border border-transparent bg-bg pr-2.5 pl-8 text-base text-ink focus:border-gold focus:outline-none sm:text-xs" />
                 </div>
                 {activeLaneHeroes.length > 0 && (
                   <button type="button" onClick={() => setLanes((previous) => ({ ...previous, [activeLane]: [] }))}
-                    className="min-h-8 border border-line px-2 text-[11px] text-muted hover:text-red">
+                    className="min-h-8 border border-transparent bg-line px-2 text-[11px] text-muted hover:text-red">
                     {t("ล้างเลนนี้")}
                   </button>
                 )}
               </div>
 
               {laneFull && (proLimited ? (
-                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border border-gold/40 bg-gold/10 px-2 py-1.5" aria-live="polite">
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border border-transparent bg-gold/10 px-2 py-1.5" aria-live="polite">
                   <p className="min-w-0 text-[11px] text-ink">{t("ครบ {0} ตัวแล้ว · Pro ตั้งได้เลนละ {1} ตัว", limit, RANK_POOL_LANE_LIMIT)}</p>
                   <button type="button" onClick={() => onUpgrade(lanes)}
                     className="inline-flex min-h-7 shrink-0 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90">
@@ -212,12 +212,12 @@ export function RankComfortPoolModal({
               <div className="flex shrink-0 items-center gap-2">
                 {confirmDiscard ? (
                   <button type="button" onClick={() => requestClose()}
-                    className="inline-flex min-h-9 items-center border border-red/50 bg-red/10 px-3.5 font-display text-xs font-semibold text-red hover:bg-red hover:text-bg">
+                    className="inline-flex min-h-9 items-center border border-transparent bg-red/10 px-3.5 font-display text-xs font-semibold text-red hover:bg-red/25">
                     {t("ทิ้งการแก้ไข")}
                   </button>
                 ) : (
                   <button type="button" onClick={attemptClose}
-                    className="inline-flex min-h-9 items-center border border-line-strong bg-panel px-3.5 font-display text-xs font-semibold text-muted hover:text-ink">
+                    className="inline-flex min-h-9 items-center border border-transparent bg-line px-3.5 font-display text-xs font-semibold text-muted hover:text-ink">
                     {t("ยกเลิก")}
                   </button>
                 )}

@@ -144,10 +144,10 @@ export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: Profil
         </a>
         <div className={user.stripe_sandbox_enabled ? "grid grid-cols-1 items-start gap-5 lg:grid-cols-12" : "space-y-4"}>
         <div className={user.stripe_sandbox_enabled ? "space-y-5 lg:col-span-5" : "space-y-4"}>
-        <section className="border border-line bg-panel">
+        <section className="bg-panel">
           <div className="flex items-center justify-between gap-3 border-b border-line bg-linear-to-r from-gold/10 to-transparent p-4 sm:p-5">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="clip-chamfer-sm grid size-10 shrink-0 place-items-center border border-gold/40 bg-gold/10 text-gold">
+              <div className="clip-chamfer-sm grid size-10 shrink-0 place-items-center border border-transparent bg-gold/10 text-gold">
                 <User className="size-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
@@ -161,7 +161,7 @@ export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: Profil
               type="button"
               onClick={copyUsername}
               aria-label={t("คัดลอกชื่อผู้ใช้ @{0}", user.username)}
-              className="inline-flex min-h-8 shrink-0 items-center gap-1.5 border border-line-strong bg-panel-2 px-2.5 font-mono text-[11px] font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold"
+              className="inline-flex min-h-8 shrink-0 items-center gap-1.5 border border-transparent bg-line px-2.5 font-mono text-[11px] font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold"
             >
               {copiedUsername ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <Copy className="size-3.5 text-muted" aria-hidden="true" />}
               <span>{copiedUsername ? t("คัดลอกแล้ว") : t("คัดลอก")}</span>
@@ -186,12 +186,12 @@ export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: Profil
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? "profile-display-name-error" : undefined}
                     onChange={(event) => { setDisplayName(event.target.value); setError(null); }}
-                    className="min-h-10 w-full border border-line-strong bg-bg px-3 text-base text-ink focus:border-gold/60 focus-visible:outline-2 focus-visible:outline-gold"
+                    className="min-h-10 w-full border border-transparent bg-line px-3 text-base text-ink focus:border-gold/60 focus-visible:outline-2 focus-visible:outline-gold"
                   />
                 </label>
                 {error && <div id="profile-display-name-error"><Alert>{t(error)}</Alert></div>}
                 <div className="flex justify-end gap-2">
-                  <button type="button" disabled={saving} onClick={closeEditor} className={`${BUTTON_CLASS} border-line-strong text-ink hover:bg-panel-2 disabled:opacity-50`}>
+                  <button type="button" disabled={saving} onClick={closeEditor} className={`${BUTTON_CLASS} border-transparent bg-line text-ink hover:bg-line-strong disabled:opacity-50`}>
                     <StableButtonLabel message="ยกเลิก" />
                   </button>
                   <button type="submit" disabled={saving || coolingDown} className={`${BUTTON_CLASS} border-gold bg-gold text-bg hover:bg-gold/90 disabled:opacity-50`}>
@@ -216,7 +216,7 @@ export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: Profil
                     setSaved(false);
                     setEditing(true);
                   }}
-                  className={`${BUTTON_CLASS} shrink-0 border-line-strong text-ink enabled:hover:bg-panel-2 disabled:opacity-50`}
+                  className={`${BUTTON_CLASS} shrink-0 border-transparent bg-line text-ink enabled:hover:bg-line-strong disabled:opacity-50`}
                 >
                   <Pencil className="size-3.5" aria-hidden="true" />
                   <StableButtonLabel message="แก้ไข" />

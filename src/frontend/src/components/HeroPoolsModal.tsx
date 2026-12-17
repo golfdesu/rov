@@ -341,7 +341,7 @@ export function HeroPoolsModal({
                   if (first) loadPool(first);
                   else startNew("personal");
                 }}
-                className="min-h-8 border border-line-strong px-2.5 text-xs font-semibold text-muted disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-gold aria-pressed:bg-gold/10 aria-pressed:text-gold"
+                className="min-h-8 border border-transparent bg-line px-2.5 text-xs font-semibold text-muted disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-gold/15 aria-pressed:text-gold"
               >
                 <StableButtonLabel message="Pool ส่วนตัว" /> ({overview?.personal.length ?? 0}/
                 {overview?.personal_limit ?? 2})
@@ -357,7 +357,7 @@ export function HeroPoolsModal({
                     if (first) loadPool(first);
                     else startNew("team");
                   }}
-                  className="min-h-8 border border-line-strong px-2.5 text-xs font-semibold text-muted disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-blue aria-pressed:bg-blue/10 aria-pressed:text-blue"
+                  className="min-h-8 border border-transparent bg-line px-2.5 text-xs font-semibold text-muted disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-blue/15 aria-pressed:text-blue"
                 >
                   <StableButtonLabel message="Pool ร่วมทีม" /> ({overview.team.length}/{overview.team_limit})
                 </button>
@@ -370,7 +370,7 @@ export function HeroPoolsModal({
                   handleSpaLinkClick(e, "/plans");
                   requestClose();
                 }}
-                className="inline-flex min-h-7 items-center border border-gold/40 bg-gold/10 px-2.5 py-1 text-xs font-semibold text-gold transition-colors hover:bg-gold hover:text-bg"
+                className="inline-flex min-h-7 items-center border border-transparent bg-gold/10 px-2.5 py-1 text-xs font-semibold text-gold transition-colors hover:bg-gold/25"
               >
                 {t("Free เพิ่มได้ 2 ทีม · อัปเกรด Pro เพื่อเพิ่มได้ถึง 50 ทีม")}
               </a>
@@ -399,7 +399,7 @@ export function HeroPoolsModal({
                     }
                     startNew(scope);
                   }}
-                  className="inline-flex min-h-7 items-center gap-1 border border-gold/60 bg-gold/10 px-2 text-[11px] font-bold text-gold hover:bg-gold hover:text-bg disabled:opacity-40"
+                  className="inline-flex min-h-7 items-center gap-1 border border-transparent bg-gold/10 px-2 text-[11px] font-bold text-gold hover:bg-gold/25 disabled:opacity-40"
                 >
                   <Plus className="size-3" />
                   <span>{t("เพิ่มทีม")}</span>
@@ -420,8 +420,8 @@ export function HeroPoolsModal({
                           onClick={() => loadPool(pool)}
                           className={`flex min-h-8 items-center justify-between gap-1.5 border px-2.5 py-1 text-left text-xs whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 md:w-full md:py-2 ${
                             active
-                              ? "border-gold bg-gold/10 font-bold text-gold"
-                              : "border-line bg-panel text-ink hover:border-line-strong"
+                              ? "border-transparent bg-gold/10 font-bold text-gold"
+                              : "border-transparent bg-line text-ink hover:bg-line-strong"
                           }`}
                         >
                           <span className="max-w-[110px] truncate font-display md:max-w-none">{pool.team_name}</span>
@@ -448,7 +448,7 @@ export function HeroPoolsModal({
                     setError(null);
                     setLoadAttempt((n) => n + 1);
                   }}
-                  className="min-h-8 border border-gold bg-gold/10 px-3 text-xs font-bold text-gold hover:bg-gold hover:text-bg"
+                  className="min-h-8 border border-transparent bg-gold/10 px-3 text-xs font-bold text-gold hover:bg-gold/25"
                 >
                   {t("ลองอีกครั้ง")}
                 </button>
@@ -458,7 +458,7 @@ export function HeroPoolsModal({
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                   <div className="flex min-w-0 items-center gap-2">
                     <h3 className="truncate font-display text-base font-bold text-ink">{teamName}</h3>
-                    <span className="shrink-0 border border-line bg-bg px-2 py-0.5 font-mono text-[11px] text-muted">
+                    <span className="shrink-0 border border-transparent bg-line px-2 py-0.5 font-mono text-[11px] text-muted">
                       {t("{0} ฮีโร่", totalHeroesCount)}
                     </span>
                   </div>
@@ -470,7 +470,7 @@ export function HeroPoolsModal({
                         onClick={() => void handleCopyToTeam()}
                         title={t("คัดลอกเข้า Pool ร่วมทีม")}
                         aria-label={t("คัดลอกเข้า Pool ร่วมทีม")}
-                        className="inline-flex min-h-9 items-center gap-1.5 border border-line bg-bg px-3 font-display text-xs font-semibold text-muted transition-colors enabled:hover:border-gold/50 enabled:hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50"
+                        className="inline-flex min-h-9 items-center gap-1.5 border border-transparent bg-line px-3 font-display text-xs font-semibold text-muted transition-colors enabled:hover:bg-line-strong enabled:hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50"
                       >
                         <Copy className="size-3.5" aria-hidden="true" />
                         <StableButtonLabel message="คัดลอกเข้าทีม" />
@@ -484,7 +484,7 @@ export function HeroPoolsModal({
                         setNotice(null);
                         setIsEditing(true);
                       }}
-                      className="inline-flex min-h-9 items-center gap-1.5 border border-gold/60 bg-gold/15 px-3 font-display text-xs font-bold text-gold hover:bg-gold hover:text-bg disabled:opacity-50"
+                      className="inline-flex min-h-9 items-center gap-1.5 border border-transparent bg-gold/15 px-3 font-display text-xs font-bold text-gold hover:bg-gold/25 disabled:opacity-50"
                     >
                       <Pencil className="size-3.5" />
                       <StableButtonLabel message="แก้ไข" />
@@ -497,7 +497,7 @@ export function HeroPoolsModal({
                         if (found) setConfirmDelete(found);
                       }}
                       aria-label={t("ลบ Pool")}
-                      className="inline-flex min-h-9 items-center gap-1 border border-red/40 bg-red/10 px-3 text-xs font-semibold text-red hover:bg-red hover:text-ink disabled:opacity-50"
+                      className="inline-flex min-h-9 items-center gap-1 border border-transparent bg-red/10 px-3 text-xs font-semibold text-red hover:bg-red/25 disabled:opacity-50"
                     >
                       <Trash2 className="size-3.5" />
                       <span>{t("ลบ")}</span>
@@ -509,7 +509,7 @@ export function HeroPoolsModal({
                   {POOL_LANES.map((lane) => {
                     const laneHeroes = lanes[lane] ?? [];
                     return (
-                      <div key={lane} className="border border-line bg-bg/50 p-2.5">
+                      <div key={lane} className="bg-bg/50 p-2.5">
                         <div className="mb-1.5 flex items-center gap-1.5 font-mono text-xs font-bold text-ink">
                           <LaneIcon lane={lane} className="size-3.5 text-gold" />
                           <span>{LANE_SHORT[lane]?.en ?? lane}</span>
@@ -522,7 +522,7 @@ export function HeroPoolsModal({
                             {laneHeroes.map((heroName) => (
                               <div
                                 key={heroName}
-                                className="inline-flex items-center gap-1.5 border border-line bg-panel px-1.5 py-1 text-[11px] font-semibold text-ink"
+                                className="inline-flex items-center gap-1.5 bg-panel px-1.5 py-1 text-[11px] font-semibold text-ink"
                               >
                                 <div className="size-5 shrink-0 overflow-hidden border border-line">
                                   <HeroPortrait name={heroName} hero={heroMap.get(heroName)} />
@@ -552,7 +552,7 @@ export function HeroPoolsModal({
                     onChange={(e) => setTeamName(e.target.value)}
                     placeholder={t("เช่น BRU, FS, MY TEAM")}
                     className={`min-h-9 w-full border bg-bg px-2.5 font-display text-base font-bold text-ink focus:outline-none sm:text-sm ${
-                      isDuplicateName ? "border-red focus:border-red" : "border-line-strong focus:border-gold"
+                      isDuplicateName ? "border-red focus:border-red" : "border-transparent focus:border-gold"
                     }`}
                   />
                 </label>
@@ -565,7 +565,7 @@ export function HeroPoolsModal({
                       if (found) setConfirmDelete(found);
                     }}
                     aria-label={t("ลบ Pool")}
-                    className="inline-flex min-h-9 items-center gap-1 border border-red/40 bg-red/10 px-3 text-xs font-semibold text-red hover:bg-red hover:text-bg disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center gap-1 border border-transparent bg-red/10 px-3 text-xs font-semibold text-red hover:bg-red/25 disabled:opacity-50"
                   >
                     <Trash2 className="size-3.5" />
                     <span>{t("ลบ")}</span>
@@ -576,7 +576,7 @@ export function HeroPoolsModal({
               {duplicatePool && (
                 <div
                   role="alert"
-                  className="flex shrink-0 flex-wrap items-center justify-between gap-2 border border-red/40 bg-red/10 px-3 py-2 text-xs text-red"
+                  className="flex shrink-0 flex-wrap items-center justify-between gap-2 border border-transparent bg-red/10 px-3 py-2 text-xs text-red"
                 >
                   <span>
                     {t('มีชื่อทีม "{0}" อยู่แล้วในหมวดนี้ กรุณาเปลี่ยนชื่อก่อนเพิ่มฮีโร่', duplicatePool.team_name)}
@@ -584,7 +584,7 @@ export function HeroPoolsModal({
                   <button
                     type="button"
                     onClick={() => loadPool(duplicatePool, true)}
-                    className="border border-red/50 bg-bg px-2 py-1 font-semibold text-red hover:bg-red hover:text-bg"
+                    className="border border-transparent bg-red/10 px-2 py-1 font-semibold text-red hover:bg-red/20"
                   >
                     {t('เปิดแก้ไข "{0}"', duplicatePool.team_name)}
                   </button>
@@ -603,8 +603,8 @@ export function HeroPoolsModal({
                       onClick={() => setActiveLane(lane)}
                       className={`inline-flex min-h-8 min-w-0 items-center justify-center gap-0.5 border px-1 font-mono text-[11px] font-bold transition-colors sm:gap-1.5 sm:px-2.5 sm:text-xs ${
                         isCurrent
-                          ? "border-gold bg-gold text-bg"
-                          : "border-line bg-bg text-muted hover:border-line-strong hover:text-ink"
+                          ? "border-transparent bg-gold/15 text-gold"
+                          : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
                       }`}
                     >
                       <LaneIcon lane={lane} className="hidden size-3.5 shrink-0 sm:inline-block" />
@@ -617,7 +617,7 @@ export function HeroPoolsModal({
 
               {/* Selected chips strip (stable — avoids jumping grid tiles on click) */}
               {activeLaneHeroes.length > 0 && (
-                <div className="flex max-h-14 shrink-0 flex-wrap gap-1 overflow-y-auto border border-line bg-bg/50 p-1.5 sm:max-h-20">
+                <div className="flex max-h-14 shrink-0 flex-wrap gap-1 overflow-y-auto bg-bg/50 p-1.5 sm:max-h-20">
                   {activeLaneHeroes.map((heroName) => (
                     <button
                       key={heroName}
@@ -625,7 +625,7 @@ export function HeroPoolsModal({
                       disabled={isDuplicateName}
                       onClick={() => toggleHero(heroName)}
                       title={t("คลิกเพื่อลบ {0}", displayName(heroName))}
-                      className="inline-flex min-h-7 items-center gap-1 border border-gold/45 bg-panel px-1.5 py-0.5 text-[11px] font-semibold text-ink hover:border-red/60 hover:bg-red/10 disabled:opacity-40"
+                      className="inline-flex min-h-7 items-center gap-1 border border-transparent bg-line px-1.5 py-0.5 text-[11px] font-semibold text-ink hover:bg-red/10 hover:text-red disabled:opacity-40"
                     >
                       <div className="size-4 shrink-0 overflow-hidden">
                         <HeroPortrait name={heroName} hero={heroMap.get(heroName)} />
@@ -649,7 +649,7 @@ export function HeroPoolsModal({
                       if (e.key === "Enter") e.preventDefault();
                     }}
                     placeholder={t("ค้นหาฮีโร่ในเลนนี้…")}
-                    className="min-h-8 w-full border border-line bg-bg pr-2.5 pl-8 text-base text-ink focus:border-gold focus:outline-none sm:text-xs"
+                    className="min-h-8 w-full border border-transparent bg-bg pr-2.5 pl-8 text-base text-ink focus:border-gold focus:outline-none sm:text-xs"
                   />
                 </div>
                 {activeLaneHeroes.length > 0 && (
@@ -657,7 +657,7 @@ export function HeroPoolsModal({
                     type="button"
                     disabled={isDuplicateName}
                     onClick={() => setLanes((prev) => ({ ...prev, [activeLane]: [] }))}
-                    className="min-h-8 border border-line px-2 text-[11px] text-muted enabled:hover:text-red disabled:cursor-not-allowed disabled:opacity-40"
+                    className="min-h-8 border border-transparent bg-line px-2 text-[11px] text-muted enabled:hover:text-red disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {t("ล้างเลนนี้")}
                   </button>
@@ -702,7 +702,7 @@ export function HeroPoolsModal({
                     type="button"
                     disabled={busy}
                     onClick={handleCancelEdit}
-                    className="inline-flex min-h-9 items-center border border-line-strong bg-panel px-3.5 font-display text-xs font-semibold text-muted hover:text-ink disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center border border-transparent bg-line px-3.5 font-display text-xs font-semibold text-muted hover:text-ink disabled:opacity-50"
                   >
                     <StableButtonLabel message="ยกเลิก" />
                   </button>

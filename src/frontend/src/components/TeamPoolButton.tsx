@@ -16,8 +16,8 @@ export function TeamPoolButton({ name, side, hasPool, onOpen }: {
       aria-label={label}
       title={label}
       className={`inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center gap-0.5 border px-1 font-mono text-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:px-1.5 ${side === "red" ? "flex-row-reverse" : ""} ${hasPool
-        ? "border-gold/60 bg-gold/10 text-gold hover:bg-gold/20"
-        : "border-line-strong bg-panel-2 text-muted hover:border-gold/60 hover:text-gold"}`}
+        ? "border-transparent bg-gold/10 text-gold hover:bg-gold/20"
+        : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-gold"}`}
     >
       <span className="relative shrink-0">
         <Users className="size-3.5" aria-hidden="true" />

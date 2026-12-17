@@ -56,7 +56,7 @@ const tierDetails: Record<Tier, TierDetails> = {
     description: "สำหรับ 1 บัญชี",
     seats: 1,
     badge: "ยอดนิยม",
-    badgeClass: "border-gold/50 bg-gold/15 text-gold",
+    badgeClass: "border-transparent bg-gold/15 text-gold",
     benefits: [
       "ประวัติส่วนตัว 500 เกม",
       "กู้คืนเกมที่ลบได้ภายใน 30 วัน",
@@ -65,7 +65,7 @@ const tierDetails: Record<Tier, TierDetails> = {
     ],
     Icon: Crosshair,
     cardClass: "border-gold/50 from-gold/12 ring-1 ring-gold/25",
-    iconClass: "border-gold/35 bg-gold/15 text-gold",
+    iconClass: "border-transparent bg-gold/15 text-gold",
     actionClass: "border-gold bg-gold text-bg enabled:hover:bg-gold/90",
   },
   duo: {
@@ -78,14 +78,14 @@ const tierDetails: Record<Tier, TierDetails> = {
     ],
     Icon: Users,
     cardClass: "border-good/30 from-good/10",
-    iconClass: "border-good/30 bg-good/10 text-good",
+    iconClass: "border-transparent bg-good/10 text-good",
     actionClass: "border-good bg-good text-bg enabled:hover:bg-good/90",
   },
   team_pro: {
     description: "สำหรับทีมสูงสุด 5 บัญชี",
     seats: 5,
     badge: "คุ้มสุดต่อคน",
-    badgeClass: "border-blue/50 bg-blue/15 text-blue",
+    badgeClass: "border-transparent bg-blue/15 text-blue",
     benefits: [
       "สิทธิ์ Pro ครบทุกฟีเจอร์สูงสุด 5 บัญชี",
       "แชร์ประวัติทีมร่วมกัน 500 เกม + วิเคราะห์สถิติทีม",
@@ -93,7 +93,7 @@ const tierDetails: Record<Tier, TierDetails> = {
     ],
     Icon: UsersRound,
     cardClass: "border-blue/35 from-blue/10",
-    iconClass: "border-blue/30 bg-blue/10 text-blue",
+    iconClass: "border-transparent bg-blue/10 text-blue",
     actionClass: "border-blue bg-blue text-bg enabled:hover:bg-blue/90",
   },
 };
@@ -331,7 +331,7 @@ export function BillingSandbox({
       )}
       {!summary && !error && !guest && <p role="status" className="text-sm text-muted">{t("กำลังโหลด…")}</p>}
       {pending && (
-        <div className="space-y-2 border border-line bg-bg p-3">
+        <div className="space-y-2 bg-bg p-3">
           <p role="status" className="text-sm text-ink">
             {passLabel(pending)} · {t("{0} บาท", pending.amount / 100)} · {t(statusMessages.pending)}
           </p>
@@ -349,7 +349,7 @@ export function BillingSandbox({
             <button
               type="button"
               disabled={busy}
-              className={`${actionClass} border-line-strong text-ink`}
+              className={`${actionClass} border-transparent bg-line text-ink hover:bg-line-strong`}
               onClick={() => void cancel(pending)}
             >
               <StableButtonLabel message="ปิดรายการ" />
@@ -398,12 +398,12 @@ export function BillingSandbox({
           </header>
           {paymentNotice}
           {promoClaimedUntil !== null && (
-            <p role="status" className="border border-good/40 bg-good/10 px-4 py-2.5 text-center text-xs font-semibold text-good sm:text-sm">
+            <p role="status" className="border border-transparent bg-good/10 px-4 py-2.5 text-center text-xs font-semibold text-good sm:text-sm">
               {t("รับสิทธิ์ Pro ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {0}", dateFormat.format(promoClaimedUntil * 1000))}
             </p>
           )}
           {summary?.promo_claimable && summary.promo_expires_at && (
-            <div className="mx-auto flex max-w-2xl flex-col gap-3 border border-gold/50 bg-gold/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mx-auto flex max-w-2xl flex-col gap-3 border border-transparent bg-gold/10 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-2.5">
                 <Gift className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
                 <div className="min-w-0 space-y-0.5">
@@ -427,7 +427,7 @@ export function BillingSandbox({
             </div>
           )}
           {showPromoExpiringAlert && activePass && (
-            <div className="mx-auto max-w-2xl border border-gold/60 bg-gold/15 px-4 py-3 text-center text-xs leading-relaxed text-ink sm:text-sm">
+            <div className="mx-auto max-w-2xl border border-transparent bg-gold/15 px-4 py-3 text-center text-xs leading-relaxed text-ink sm:text-sm">
               <strong className="font-display text-gold">
                 {t("สิทธิ์ Pro ฟรีจะหมดอายุในอีก {0} วัน ({1})", promoDaysLeft, dateFormat.format(activePass.expires_at * 1000))}
               </strong>
@@ -443,20 +443,20 @@ export function BillingSandbox({
                 </p>
               )}
               {activePass?.tier === "pro" && (
-                <p className="mx-auto max-w-2xl border border-line-strong bg-panel px-4 py-2 text-center text-xs text-muted">
+                <p className="mx-auto max-w-2xl border border-transparent bg-line px-4 py-2 text-center text-xs text-muted">
                   {t(
                     "คุณกำลังใช้งานแพ็ก Pro อยู่ — ต่ออายุ Pro ได้หลังหมดอายุ หรืออัปเกรดเป็น Duo/Business ได้ทันทีโดยแปลงวัน Pro ที่เหลือเป็นวันโบนัส",
                   )}
                 </p>
               )}
               <fieldset
-                className="relative mx-auto grid w-full max-w-sm grid-cols-3 border border-line-strong bg-bg/75 p-1"
+                className="relative mx-auto grid w-full max-w-sm grid-cols-3 bg-bg/75 p-1"
                 disabled={busy}
               >
                 <legend className="sr-only">{t("ระยะเวลาแพ็ก")}</legend>
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] border border-gold/35 bg-gold/10 transition-transform duration-200 motion-reduce:transition-none ${duration === 7 ? "" : duration === 30 ? "translate-x-full" : "translate-x-[200%]"}`}
+                  className={`pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] bg-gold/15 transition-transform duration-200 motion-reduce:transition-none ${duration === 7 ? "" : duration === 30 ? "translate-x-full" : "translate-x-[200%]"}`}
                 />
                 {passDurations.map((days) => (
                   <label key={days} className="relative min-w-0 cursor-pointer">
@@ -470,7 +470,7 @@ export function BillingSandbox({
                     <span className="flex min-h-10 items-center justify-center gap-1.5 px-2 text-sm font-semibold text-muted hover:text-ink peer-checked:text-gold peer-focus-visible:outline-2 peer-focus-visible:outline-gold peer-disabled:opacity-50">
                       <span>{t("{0} วัน", days)}</span>
                       {days === 90 && maxSavingsPct > 0 && (
-                        <span className="border border-good/40 bg-good/15 px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold text-good">
+                        <span className="border border-transparent bg-good/15 px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold text-good">
                           -{maxSavingsPct}%
                         </span>
                       )}
@@ -511,7 +511,7 @@ export function BillingSandbox({
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1">
                           {isCurrentTier && (
-                            <span className="border border-good/50 bg-good/15 px-2 py-0.5 font-display text-[11px] font-bold tracking-wide whitespace-nowrap text-good">
+                            <span className="border border-transparent bg-good/15 px-2 py-0.5 font-display text-[11px] font-bold tracking-wide whitespace-nowrap text-good">
                               {t("ใช้อยู่")}
                             </span>
                           )}
@@ -541,7 +541,7 @@ export function BillingSandbox({
                         <button
                           type="button"
                           disabled
-                          className={`${actionClass} mt-3 w-full cursor-not-allowed border-line-strong bg-panel-2 text-muted opacity-80`}
+                          className={`${actionClass} mt-3 w-full cursor-not-allowed border-transparent bg-line text-muted opacity-80`}
                         >
                           <span>{t("แพ็กเกจปัจจุบัน")}</span>
                         </button>
@@ -585,7 +585,7 @@ export function BillingSandbox({
               </p>
             </>
           ) : (
-            <p role="status" className="border border-line bg-panel p-4 text-sm text-muted">
+            <p role="status" className="bg-panel p-4 text-sm text-muted">
               {t("ซื้อแพ็กได้อีกครั้งหลังหมดอายุ")}
             </p>
           ))}
@@ -595,10 +595,10 @@ export function BillingSandbox({
   }
 
   return (
-    <section aria-labelledby={`${sectionId}-heading`} className="border border-line bg-panel">
+    <section aria-labelledby={`${sectionId}-heading`} className="bg-panel">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-linear-to-r from-good/10 to-transparent p-4 sm:p-5">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="clip-chamfer-sm grid size-10 shrink-0 place-items-center border border-good/35 bg-good/10 text-good">
+          <div className="clip-chamfer-sm grid size-10 shrink-0 place-items-center border border-transparent bg-good/10 text-good">
             <CreditCard className="size-5" aria-hidden="true" />
           </div>
           <h2 id={`${sectionId}-heading`} className="font-display text-lg font-bold text-ink">
@@ -606,7 +606,7 @@ export function BillingSandbox({
           </h2>
         </div>
         {!livemode && (
-          <span className="border border-line-strong bg-panel-2 px-2 py-0.5 font-mono text-[11px] text-muted">
+          <span className="border border-transparent bg-line px-2 py-0.5 font-mono text-[11px] text-muted">
             {t("โหมดทดสอบ")}
           </span>
         )}
@@ -642,7 +642,7 @@ export function BillingSandbox({
         </div>
       )}
       {showPromoExpiringAlert && activePass && (
-        <div className="space-y-1.5 border border-gold/60 bg-gold/15 p-3 text-xs leading-relaxed text-ink">
+        <div className="space-y-1.5 border border-transparent bg-gold/15 p-3 text-xs leading-relaxed text-ink">
           <p className="font-display font-bold text-gold">
             {t("สิทธิ์ Pro ฟรีจะหมดอายุในอีก {0} วัน ({1})", promoDaysLeft, dateFormat.format(activePass.expires_at * 1000))}
           </p>
@@ -656,7 +656,7 @@ export function BillingSandbox({
         </p>
       )}
       {summary?.promo_claimable && summary.promo_expires_at && (
-        <div className="space-y-2.5 border border-gold/50 bg-gold/10 p-3.5">
+        <div className="space-y-2.5 border border-transparent bg-gold/10 p-3.5">
           <div className="flex items-start gap-2.5">
             <Gift className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
             <div className="min-w-0 flex-1 space-y-1">
@@ -683,7 +683,7 @@ export function BillingSandbox({
         <a
           href="/plans"
           onClick={(e) => handleSpaLinkClick(e, "/plans")}
-          className={`${actionClass} w-full gap-2 border-purple-400/60 bg-purple-500/12 text-purple-300 hover:border-purple-400 hover:bg-purple-500/20 sm:w-auto`}
+          className={`${actionClass} w-full gap-2 border-transparent bg-purple-500/12 text-purple-300 hover:bg-purple-500/20 sm:w-auto`}
         >
           <span>{t("ดูหน้าแพ็กเกจ")}</span>
           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
@@ -693,7 +693,7 @@ export function BillingSandbox({
         <a
           href="/plans"
           onClick={(e) => handleSpaLinkClick(e, "/plans")}
-          className={`${actionClass} w-full gap-2 border-gold/60 text-gold hover:bg-gold/10 sm:w-auto`}
+          className={`${actionClass} w-full gap-2 border-transparent bg-gold/15 text-gold hover:bg-gold/25 sm:w-auto`}
         >
           <StableButtonLabel message={activePass ? "จัดการ / เปลี่ยนแพ็ก" : "ดูแพ็ก"} alternatives={["จัดการ / เปลี่ยนแพ็ก", "ดูแพ็ก"]} />
           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
@@ -712,7 +712,7 @@ export function BillingSandbox({
               <li key={order.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-xs text-muted">
                 <span className="font-mono tabular-nums">{passLabel(order)} · {t("{0} บาท", order.amount / 100)}</span>
                 <span className="flex items-center gap-1.5 font-mono tabular-nums">
-                  <span className={`border px-1.5 py-0.5 text-[10px] font-semibold ${order.status === "paid" ? "border-good/40 bg-good/10 text-good" : "border-line bg-bg text-dim"}`}>
+                  <span className={`border px-1.5 py-0.5 text-[10px] font-semibold ${order.status === "paid" ? "border-transparent bg-good/10 text-good" : "border-transparent bg-line text-dim"}`}>
                     {t(statusMessages[order.status])}
                   </span>
                   {order.paid_at && <span>{dateFormat.format(order.paid_at * 1000)}</span>}
@@ -724,7 +724,7 @@ export function BillingSandbox({
             <button
               type="button"
               onClick={() => setShowAllOrders((prev) => !prev)}
-              className="mt-2 inline-flex min-h-7 items-center border border-line-strong bg-panel-2 px-2.5 text-xs font-semibold text-ink hover:border-gold/50 hover:text-gold"
+              className="mt-2 inline-flex min-h-7 items-center border border-transparent bg-line px-2.5 text-xs font-semibold text-ink hover:bg-line-strong hover:text-gold"
             >
               {showAllOrders ? t("ย่อรายการ") : t("ดูทั้งหมด ({0})", completedOrders.length)}
             </button>
