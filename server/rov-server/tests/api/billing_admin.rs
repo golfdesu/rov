@@ -39,6 +39,50 @@ fn admin_sandbox(promo_until: Option<i64>) -> Sandbox {
 }
 
 #[test]
+fn per_user_pass_gift_claim() {
+    let sb = Sandbox::new();
+    let mut client = sb.client();
+    let other = new_user(&sb.app, "gift_other", None);
+    let mut other_client = sb.app.signed_in(other);
+    let gift = sb.app.call(
+        "create_pass_gift",
+        json!({
+            "target_username": USERNAME, "tier": "pro", "days": 7,
+            "reason": "private compensation", "created_by_user_id": other,
+        }),
+    );
+    let body = json!({"gift_id": gift["id"]});
+    assert_eq!(
+        client.get("/billing").json()["gift"],
+        json!({
+            "id": gift["id"], "tier": "pro", "days": 7, "claim_by": gift["claim_by"],
+        })
+    );
+    assert!(other_client.get("/billing").json()["gift"].is_null());
+    let wrong = other_client.send_json("POST", "/billing/gift/claim", &body, &[ORIGIN]);
+    assert_eq!((wrong.status, wrong.json()["detail"].clone()), (404, json!("gift_not_found")));
+    assert_eq!(sb.app.client().send_json("POST", "/billing/gift/claim", &body, &[ORIGIN]).status, 401);
+    assert_eq!(
+        client.send_json("POST", "/billing/gift/claim", &body, &[ORIGIN, ("X-Expected-User", "gift_other")]).status,
+        409
+    );
+    assert_eq!(client.get("/auth/me").json()["user"]["is_paid"], false);
+    let claimed = client.send_json("POST", "/billing/gift/claim", &body, &[ORIGIN]);
+    assert_eq!(claimed.status, 200);
+    assert_eq!(claimed.json()["tier"], "pro");
+    assert_eq!(claimed.json()["source"], "manual");
+    let me = client.get("/auth/me").json();
+    assert_eq!(me["user"]["is_paid"], true);
+    assert_eq!(me["user"]["pass_source"], "manual");
+    let summary = client.get("/billing").json();
+    assert!(summary["gift"].is_null());
+    assert_eq!(summary["active_pass"]["expires_at"], claimed.json()["expires_at"]);
+    assert_eq!(summary["orders"], json!([]));
+    let dup = client.send_json("POST", "/billing/gift/claim", &body, &[ORIGIN]);
+    assert_eq!((dup.status, dup.json()["detail"].clone()), (409, json!("gift_already_claimed")));
+}
+
+#[test]
 fn test_live_billing_mode_uses_https_production_origins_and_rejects_test_events() {
     // Which settings turn live billing on is a unit test in rov-server/src/config.rs.
     let stripe = StripeStandIn::new("rk_live_fixture");

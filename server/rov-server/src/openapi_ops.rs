@@ -72,7 +72,7 @@ fn d_split_half() -> Value {
 fn d_rpl_2026_winter() -> Value {
     json!("rpl-2026-winter")
 }
-pub static OPS: [Op; 79] = [
+pub static OPS: [Op; 80] = [
     Op {
         method: "get",
         path: "/health",
@@ -332,6 +332,16 @@ pub static OPS: [Op; 79] = [
         func: "claim_free_pro_promo",
         params: &[SESSION],
         body: Some(&EXPECTED_USER_REQ),
+        resp: Resp::Model(&BILLING_PASS),
+        status: 200,
+        doc: None,
+    },
+    Op {
+        method: "post",
+        path: "/billing/gift/claim",
+        func: "claim_pass_gift",
+        params: &[EXPECTED, SESSION],
+        body: Some(&GIFT_CLAIM_REQ),
         resp: Resp::Model(&BILLING_PASS),
         status: 200,
         doc: None,

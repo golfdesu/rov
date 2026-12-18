@@ -54,6 +54,25 @@ pub static EXPECTED_USER_REQ: Model = Model {
     after: None,
 };
 
+pub static GIFT_CLAIM_REQ: Model = Model {
+    name: "GiftClaimRequest",
+    fields: &[field("gift_id", Ty::Ref(&SQLITE_ID))],
+    extra: Extra::Ignore,
+    after: None,
+};
+
+pub static PASS_GIFT: Model = Model {
+    name: "PassGift",
+    fields: &[
+        field("id", Ty::Ref(&SQLITE_ID)),
+        field("tier", Ty::StrLit(&["pro"])),
+        field("days", Ty::Int(IntC { strict: false, gt: None, ge: Some(1), lt: None, le: Some(90) })),
+        field("claim_by", Ty::Ref(&INT)),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
 pub static TEAM_INVITE_REQ: Model = Model {
     name: "TeamInviteRequest",
     fields: &[field(

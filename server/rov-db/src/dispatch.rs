@@ -193,7 +193,7 @@ pub fn call(
             }))
         }
         "get_billing_snapshot" => {
-            let (active, orders, status, promo) = db.get_billing_snapshot(a.i("user_id"), a.oi("promo_until"))?;
+            let (active, orders, status, promo, _) = db.get_billing_snapshot(a.i("user_id"), a.oi("promo_until"))?;
             plain(json!([obj_out(active), objs(orders), pass_json(status), promo]))
         }
         "billing_summary" => {
@@ -220,6 +220,15 @@ pub fn call(
             a.oi("limit").unwrap_or(20),
         )?)),
         "grant_pass" => plain(db.grant_pass(a.i("user_id"), &a.s("tier"), a.i("days"))?),
+        "create_pass_gift" => plain(db.create_pass_gift(
+            a.oi("created_by_user_id"),
+            a.oi("target_user_id"),
+            a.os("target_username").as_deref(),
+            &a.s("tier"),
+            a.oi("days").unwrap_or_default(),
+            a.os("reason").as_deref(),
+        )?),
+        "claim_pass_gift" => plain(db.claim_pass_gift(a.i("user_id"), a.i("gift_id"))?),
         "revoke_pass" => plain(db.revoke_pass(a.i("user_id"))?),
         "user_pass_status" => plain(pass_json(db.user_pass_status(a.i("user_id"))?)),
         "practice_history_limit" => plain(db.practice_history_limit(a.i("user_id"))?),

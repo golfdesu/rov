@@ -64,6 +64,7 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/sitemap.xml", get(seo::sitemap))
         .route("/billing", get(billing::billing_summary))
         .route("/billing/promo/claim", post(billing::claim_promo))
+        .route("/billing/gift/claim", post(billing::claim_gift))
         .route("/billing/checkout", post(billing::start_checkout))
         .route("/billing/orders/{order_id}/cancel", post(billing::cancel_checkout))
         .route("/billing/webhook", post(billing::billing_webhook))

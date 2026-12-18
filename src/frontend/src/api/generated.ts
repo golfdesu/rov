@@ -363,6 +363,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/gift/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim Pass Gift */
+        post: operations["claim_pass_gift_billing_gift_claim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/hero-pools": {
         parameters: {
             query?: never;
@@ -1785,6 +1802,7 @@ export interface components {
         /** BillingSummary */
         BillingSummary: {
             active_pass: components["schemas"]["BillingPass"] | null;
+            gift: components["schemas"]["PassGift"] | null;
             /**
              * Is Owner Account
              * @default false
@@ -2748,6 +2766,11 @@ export interface components {
             /** Timing Advice */
             timing_advice: string;
         };
+        /** GiftClaimRequest */
+        GiftClaimRequest: {
+            /** Gift Id */
+            gift_id: number;
+        };
         /** GlobalBanListsSchema */
         GlobalBanListsSchema: {
             /** Teamaused */
@@ -3164,6 +3187,20 @@ export interface components {
              * @enum {string}
              */
             page: "draft" | "practice" | "rank" | "tier" | "analytics" | "plans" | "profile";
+        };
+        /** PassGift */
+        PassGift: {
+            /** Claim By */
+            claim_by: number;
+            /** Days */
+            days: number;
+            /** Id */
+            id: number;
+            /**
+             * Tier
+             * @constant
+             */
+            tier: "pro";
         };
         /** PracticeHistoryEntrySchema */
         PracticeHistoryEntrySchema: {
@@ -4479,6 +4516,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckoutResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    claim_pass_gift_billing_gift_claim_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-expected-user"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftClaimRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingPass"];
                 };
             };
             /** @description Validation Error */

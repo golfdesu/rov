@@ -730,6 +730,12 @@
      },
      {
       "type": "index",
+      "name": "idx_pass_gifts_user",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
+     },
+     {
+      "type": "index",
       "name": "idx_pricing_survey_client",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE UNIQUE INDEX idx_pricing_survey_client\n                        ON pricing_survey_responses(client_id) WHERE client_id IS NOT NULL"
@@ -988,6 +994,12 @@
      },
      {
       "type": "table",
+      "name": "pass_gifts",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+     },
+     {
+      "type": "table",
       "name": "predict_quota_daily",
       "tbl_name": "predict_quota_daily",
       "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
@@ -1156,6 +1168,7 @@
      "inbox_messages": [],
      "inbox_reads": [],
      "page_visits_daily": [],
+     "pass_gifts": [],
      "predict_quota_daily": [],
      "pricing_survey_responses": [],
      "promo_claims": [],
@@ -1548,6 +1561,12 @@
      },
      {
       "type": "index",
+      "name": "idx_pass_gifts_user",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
+     },
+     {
+      "type": "index",
       "name": "idx_pricing_survey_client",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE UNIQUE INDEX idx_pricing_survey_client\n                        ON pricing_survey_responses(client_id) WHERE client_id IS NOT NULL"
@@ -1806,6 +1825,12 @@
      },
      {
       "type": "table",
+      "name": "pass_gifts",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+     },
+     {
+      "type": "table",
       "name": "predict_quota_daily",
       "tbl_name": "predict_quota_daily",
       "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
@@ -1919,6 +1944,7 @@
      "inbox_messages": [],
      "inbox_reads": [],
      "page_visits_daily": [],
+     "pass_gifts": [],
      "predict_quota_daily": [],
      "pricing_survey_responses": [],
      "promo_claims": [],
@@ -3479,6 +3505,12 @@
      },
      {
       "type": "index",
+      "name": "idx_pass_gifts_user",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
+     },
+     {
+      "type": "index",
       "name": "idx_pricing_survey_client",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE UNIQUE INDEX idx_pricing_survey_client\n                        ON pricing_survey_responses(client_id) WHERE client_id IS NOT NULL"
@@ -3734,6 +3766,12 @@
       "name": "page_visits_daily",
       "tbl_name": "page_visits_daily",
       "sql": "CREATE TABLE page_visits_daily (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        page TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        user_key INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (client_id, visit_date, page, user_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "pass_gifts",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -3996,6 +4034,7 @@
       }
      ],
      "page_visits_daily": [],
+     "pass_gifts": [],
      "predict_quota_daily": [],
      "pricing_survey_responses": [
       {
@@ -6199,6 +6238,12 @@
      },
      {
       "type": "index",
+      "name": "idx_pass_gifts_user",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
+     },
+     {
+      "type": "index",
       "name": "idx_pricing_survey_client",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE UNIQUE INDEX idx_pricing_survey_client\n                        ON pricing_survey_responses(client_id) WHERE client_id IS NOT NULL"
@@ -6454,6 +6499,12 @@
       "name": "page_visits_daily",
       "tbl_name": "page_visits_daily",
       "sql": "CREATE TABLE page_visits_daily (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        page TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        user_key INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (client_id, visit_date, page, user_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "pass_gifts",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -6781,6 +6832,7 @@
      ],
      "inbox_reads": [],
      "page_visits_daily": [],
+     "pass_gifts": [],
      "predict_quota_daily": [],
      "pricing_survey_responses": [],
      "promo_claims": [],
@@ -9062,6 +9114,12 @@
      },
      {
       "type": "index",
+      "name": "idx_pass_gifts_user",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
+     },
+     {
+      "type": "index",
       "name": "idx_pricing_survey_client",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE UNIQUE INDEX idx_pricing_survey_client\n                        ON pricing_survey_responses(client_id) WHERE client_id IS NOT NULL"
@@ -9317,6 +9375,12 @@
       "name": "page_visits_daily",
       "tbl_name": "page_visits_daily",
       "sql": "CREATE TABLE page_visits_daily (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        page TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        user_key INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (client_id, visit_date, page, user_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "pass_gifts",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -9735,6 +9799,7 @@
      "inbox_messages": [],
      "inbox_reads": [],
      "page_visits_daily": [],
+     "pass_gifts": [],
      "predict_quota_daily": [],
      "pricing_survey_responses": [],
      "promo_claims": [],
@@ -12747,6 +12812,12 @@
      },
      {
       "type": "index",
+      "name": "idx_pass_gifts_user",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
+     },
+     {
+      "type": "index",
       "name": "idx_pricing_survey_client",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE UNIQUE INDEX idx_pricing_survey_client\n                        ON pricing_survey_responses(client_id) WHERE client_id IS NOT NULL"
@@ -13002,6 +13073,12 @@
       "name": "page_visits_daily",
       "tbl_name": "page_visits_daily",
       "sql": "CREATE TABLE page_visits_daily (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        page TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        user_key INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (client_id, visit_date, page, user_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "pass_gifts",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -13327,6 +13404,7 @@
        "user_key": 0
       }
      ],
+     "pass_gifts": [],
      "predict_quota_daily": [],
      "pricing_survey_responses": [
       {
@@ -16650,6 +16728,12 @@
      },
      {
       "type": "index",
+      "name": "idx_pass_gifts_user",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
+     },
+     {
+      "type": "index",
       "name": "idx_pricing_survey_client",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE UNIQUE INDEX idx_pricing_survey_client\n                        ON pricing_survey_responses(client_id) WHERE client_id IS NOT NULL"
@@ -16905,6 +16989,12 @@
       "name": "page_visits_daily",
       "tbl_name": "page_visits_daily",
       "sql": "CREATE TABLE page_visits_daily (\n                        client_id TEXT NOT NULL,\n                        visit_date TEXT NOT NULL,\n                        page TEXT NOT NULL,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        user_key INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (client_id, visit_date, page, user_key)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "pass_gifts",
+      "tbl_name": "pass_gifts",
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -17596,6 +17686,7 @@
      "inbox_messages": [],
      "inbox_reads": [],
      "page_visits_daily": [],
+     "pass_gifts": [],
      "predict_quota_daily": [],
      "pricing_survey_responses": [
       {

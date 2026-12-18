@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Check, CreditCard, Crosshair, Gift, Users, Users
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, getJson, postJson } from "../api/client";
 import { claimFreeProPromo, getFreeProPromoError } from "../api/billing";
+import type { components } from "../api/generated";
 import { useLanguage } from "../i18n/language";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { handleSpaLinkClick, navigateTo } from "../utils/navigation";
@@ -36,6 +37,7 @@ interface BillingSummary {
   promo_claimable?: boolean;
   promo_expires_at?: number | null;
   is_owner_account?: boolean;
+  gift: components["schemas"]["PassGift"] | null;
 }
 
 interface TierDetails {
@@ -125,7 +127,7 @@ export function BillingSandbox({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [summary, setSummary] = useState<BillingSummary | null>(null);
   const [duration, setDuration] = useState<PrepaidPass["days"]>(30);
-  const [processing, setProcessing] = useState<Tier | "cancel" | "promo" | null>(null);
+  const [processing, setProcessing] = useState<Tier | "cancel" | "promo" | "gift" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [promoClaimedUntil, setPromoClaimedUntil] = useState<number | null>(null);
   const [refresh, setRefresh] = useState(0);
@@ -311,6 +313,51 @@ export function BillingSandbox({
     }
   }
 
+  async function claimGift(giftId: number) {
+    setProcessing("gift");
+    setError(null);
+    setPromoClaimedUntil(null);
+    try {
+      const claimed = await postJson<components["schemas"]["BillingPass"]>("/billing/gift/claim", { gift_id: giftId });
+      setPromoClaimedUntil(claimed.expires_at);
+      setSummary((prev) => prev?.gift?.id === giftId ? { ...prev, gift: null } : prev);
+      window.dispatchEvent(new Event("activepasschange"));
+    } catch (err) {
+      const detail = err instanceof ApiError ? err.detail : null;
+      const message = detail === "gift_expired" || detail === "gift_not_found"
+        ? "หมดเวลารับสิทธิ์ Pro ฟรีแล้ว"
+        : detail === "gift_already_claimed"
+          ? "บัญชีนี้รับสิทธิ์ Pro ฟรีไปแล้ว"
+          : detail === "group_member" || detail === "higher_tier_active"
+            ? "บัญชีนี้มีแพ็กที่ใช้งานอยู่แล้ว"
+            : "รับสิทธิ์ไม่สำเร็จ ลองอีกครั้ง";
+      setError(message);
+    } finally {
+      setRefresh((value) => value + 1);
+      setProcessing(null);
+    }
+  }
+
+  const gift = summary?.gift;
+  const giftCard = gift && (
+    <div className={view === "plans"
+      ? "mx-auto flex max-w-2xl flex-col gap-3 border border-gold/50 bg-gold/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+      : "space-y-2.5 border border-gold/50 bg-gold/10 p-3.5"}>
+      <div className="flex items-start gap-2.5">
+        <Gift className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="font-display text-sm font-bold text-gold">{t("รับ Pro ฟรี {0} วัน", gift.days)}</p>
+          <p className="text-xs leading-relaxed text-ink">
+            {t("ของขวัญจากทีมงาน กดรับภายใน {0} สิทธิ์เริ่มนับทันทีที่กดรับ", dateFormat.format(gift.claim_by * 1000))}
+          </p>
+        </div>
+      </div>
+      <button type="button" disabled={busy} className={`${primaryAction} w-full shrink-0 sm:w-auto`} onClick={() => void claimGift(gift.id)}>
+        <span>{processing === "gift" ? t("กำลังรับสิทธิ์…") : t("รับสิทธิ์")}</span>
+      </button>
+    </div>
+  );
+
   function passLabel(pass: PrepaidPass) {
     return t("{0} · {1} วัน", tierNames[pass.tier], pass.days);
   }
@@ -402,6 +449,7 @@ export function BillingSandbox({
               {t("รับสิทธิ์ Pro ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {0}", dateFormat.format(promoClaimedUntil * 1000))}
             </p>
           )}
+          {giftCard}
           {summary?.promo_claimable && summary.promo_expires_at && (
             <div className="mx-auto flex max-w-2xl flex-col gap-3 border border-transparent bg-gold/10 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-2.5">
@@ -655,6 +703,7 @@ export function BillingSandbox({
           {t("รับสิทธิ์ Pro ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {0}", dateFormat.format(promoClaimedUntil * 1000))}
         </p>
       )}
+      {giftCard}
       {summary?.promo_claimable && summary.promo_expires_at && (
         <div className="space-y-2.5 border border-transparent bg-gold/10 p-3.5">
           <div className="flex items-start gap-2.5">

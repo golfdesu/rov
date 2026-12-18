@@ -291,7 +291,7 @@ pub async fn billing_summary(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiRe
         let user = required_user(st, &ctx)?;
         verify_expected_user(Some(&user), &ctx)?;
         let promo_until = promo_until(st);
-        let (active, orders, pass_status, claimable) = st.db.get_billing_snapshot(user.id, promo_until)?;
+        let (active, orders, pass_status, claimable, gift) = st.db.get_billing_snapshot(user.id, promo_until)?;
         let current = match active {
             Some(mut pass) => {
                 pass.insert("source".into(), pass_status.map_or(Value::Null, |p| Value::String(p.source)));
@@ -317,6 +317,7 @@ pub async fn billing_summary(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiRe
             "promo_claimable": claimable,
             "promo_expires_at": if claimable { json!(promo_until) } else { Value::Null },
             "is_owner_account": st.config.is_admin_username(&user.username),
+            "gift": gift,
         })))
     })
     .await
@@ -333,6 +334,31 @@ pub async fn claim_promo(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
         match st.db.claim_free_pro_promo(user.id, promo_until(st)) {
             Ok(pass) => model::dump(&BILLING_PASS, &Value::Object(pass)).map(PyJson::ok).ok_or_else(internal),
             Err(DbError::Value(reason)) => Err(ApiError::new(if reason == "promo_ended" { 410 } else { 409 }, reason)),
+            Err(e) => Err(e.into()),
+        }
+    })
+    .await
+}
+
+pub async fn claim_gift(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+    blocking(&st, move |st| {
+        let raw = read_body(&ctx.headers, &body)?;
+        require_billing(st)?;
+        let user = required_user(st, &ctx)?;
+        verify_expected_user(Some(&user), &ctx)?;
+        let p = model::body(&GIFT_CLAIM_REQ, raw)?;
+        too_many_checkouts(st, &user)?;
+        let gift_id = p["gift_id"].as_i64().unwrap_or_default();
+        match st.db.claim_pass_gift(user.id, gift_id) {
+            Ok(pass) => model::dump(&BILLING_PASS, &Value::Object(pass)).map(PyJson::ok).ok_or_else(internal),
+            Err(DbError::Value(reason)) => {
+                let status = match reason.as_str() {
+                    "gift_not_found" => 404,
+                    "gift_expired" => 410,
+                    _ => 409,
+                };
+                Err(ApiError::new(status, reason))
+            }
             Err(e) => Err(e.into()),
         }
     })

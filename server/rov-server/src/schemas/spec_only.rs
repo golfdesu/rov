@@ -152,6 +152,7 @@ pub static BILLING_SUMMARY: Model = Model {
             null,
         ),
         opt("is_owner_account", Ty::Bool, f_false),
+        field("gift", Ty::Opt(&Ty::Model(&PASS_GIFT))),
     ],
     extra: Extra::Ignore,
     after: None,
