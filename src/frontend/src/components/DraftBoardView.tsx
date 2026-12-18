@@ -4,7 +4,8 @@ import { Gift, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useState } from "react";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { navigateTo } from "../utils/navigation";
-import { DraftSavedToast, type DraftSavedOffer } from "./DraftSavedToast";
+import type { DraftSavedOffer } from "./DraftSavedToast";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { type TelemetryMetricKey, trackTelemetryEvent } from "../utils/telemetry";
 import { Alert } from "./Alert";
 import { DraftBoardHeader } from "./DraftBoardHeader";
@@ -14,6 +15,9 @@ import { ScoreBar } from "./ScoreBar";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { useDraftBoardTurn, FREE_PRO_DRAFT_NUDGE_KEY, type DraftBoardViewProps } from "../hooks/useDraftBoardTurn";
 import { useDraftBoardSeries, RESULT_MESSAGES } from "../hooks/useDraftBoardSeries";
+
+// Shown only after a save, so it stays out of the entry bundle.
+const DraftSavedToast = lazy(() => import("./DraftSavedToast").then((m) => ({ default: m.DraftSavedToast })));
 
 /** The day (local YYYY-MM-DD) a Guest or Free account last saw the upgrade step after saving a game. */
 const DRAFT_SAVED_OFFER_DAY_KEY = "minidraft_draft_saved_offer_day_v1";
@@ -461,6 +465,7 @@ export function DraftBoardView({
         assistantEnabled={assistantEnabled}
         showGamePlan={showGamePlan}
         canShowGamePlan={canShowGamePlan}
+        isPaidUser={isPaidUser}
         onOpenAuthModal={onOpenAuthModal}
         setIsGamePlanOpen={setIsGamePlanOpen}
         hasUnsavedCompleteDraft={hasUnsavedCompleteDraft}
@@ -495,15 +500,19 @@ export function DraftBoardView({
       />
 
       {savedToast && (
-        <DraftSavedToast
-          key={savedToast.key}
-          gameNumber={savedToast.gameNumber}
-          used={seriesGames.length}
-          limit={effectiveHistoryLimit}
-          offer={savedToast.offer}
-          onAction={handleSavedToastAction}
-          onClose={closeSavedToast}
-        />
+        <ErrorBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <DraftSavedToast
+              key={savedToast.key}
+              gameNumber={savedToast.gameNumber}
+              used={seriesGames.length}
+              limit={effectiveHistoryLimit}
+              offer={savedToast.offer}
+              onAction={handleSavedToastAction}
+              onClose={closeSavedToast}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
     </div>
   );

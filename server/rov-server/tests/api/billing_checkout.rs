@@ -593,3 +593,24 @@ fn test_free_history_limit_change_preserves_games_saved_under_old_limit() {
     want.push(json!("new-game"));
     assert_eq!(saved_ids(&mut client), want);
 }
+
+#[test]
+fn test_downgraded_history_allows_renaming_an_existing_game() {
+    let sb = Sandbox::new();
+    let mut client = sb.client();
+    sb.pay(sb.user, "pro", 30, 5900, "cs_test_pro", "pi_pro");
+    let mut games: Vec<Value> = (0..8)
+        .map(|n| merged(&draft_game(&n.to_string()), json!({"seriesName": "", "blueTeamName": format!("Team {n}")})))
+        .collect();
+    assert_eq!(client.put("/draft/session", json!({"seriesGames": games, "updatedAt": 1})).status, 200);
+    sb.expire_pass(sb.user, now());
+    games[0]["blueTeamName"] = json!("Renamed team");
+    let renamed = client.put("/draft/session", json!({"seriesGames": games, "updatedAt": 2}));
+    assert_eq!(renamed.status, 200, "{}", renamed.text());
+    assert_eq!(renamed.json()["seriesGames"][0]["blueTeamName"], "Renamed team");
+    games[0]["id"] = json!("new-game");
+    games[0]["blueTeamName"] = json!("New team");
+    let replaced = client.put("/draft/session", json!({"seriesGames": games, "updatedAt": 3}));
+    assert_eq!(replaced.status, 422);
+    assert_eq!(replaced.json()["detail"], "history_full");
+}

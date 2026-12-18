@@ -1,15 +1,14 @@
 import { useLanguage } from "../i18n/language";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Flame, Link2, Loader2, Shield, Sparkles, Swords, Trophy, Zap } from "lucide-react";
-import { lazy, memo, Suspense, useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey, PredictQuota } from "../types/draft";
 import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, missingLaneKeys } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
-
-const PredictQuotaLock = lazy(() => import("./PredictQuotaLock"));
+import { PredictQuotaCounter, PredictQuotaNotice } from "./PredictQuotaNotice";
 
 const LANE_FILTER_TABS = [
   { key: "ALL", short: "ALL", label: "ALL" },
@@ -162,13 +161,9 @@ export const AiPanel = memo(function AiPanel({
   ]);
 
   if (quotaBlocked && quota) {
-    return <Suspense fallback={null}><PredictQuotaLock quota={quota} onSignIn={onSignIn} /></Suspense>;
+    return <PredictQuotaNotice quota={quota} onSignIn={onSignIn} />;
   }
-  const quotaCounter = quota && (
-    <p className="min-w-0 shrink-0 px-2 py-0.5 text-[10px] text-muted">
-      {t(quota.scope === "week" ? "AI ฟรีสัปดาห์นี้ เหลือประมาณ {0} ดราฟต์" : "AI ฟรีวันนี้ เหลือประมาณ {0} ดราฟต์", Math.max(0, Math.floor((quota.limit - quota.used) / 18)))}
-    </p>
-  );
+  const quotaCounter = quota && <PredictQuotaCounter quota={quota} />;
 
   if (!currentStep) {
     const blueWins = blueWinRate >= 50;

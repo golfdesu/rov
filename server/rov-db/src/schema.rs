@@ -38,7 +38,8 @@ const CREATE_SCRIPT: &str = r#"
                     CREATE TABLE IF NOT EXISTS user_draft_states (
                         user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
                         payload_json TEXT NOT NULL,
-                        updated_at INTEGER NOT NULL
+                        updated_at INTEGER NOT NULL,
+                        client_updated_at INTEGER
                     );
 
                     CREATE TABLE IF NOT EXISTS user_combat_builds (
@@ -169,6 +170,14 @@ const CREATE_SCRIPT: &str = r#"
 
                     CREATE INDEX IF NOT EXISTS idx_user_usage_daily_date
                         ON user_usage_daily(usage_date);
+
+                    CREATE TABLE IF NOT EXISTS predict_quota_daily (
+                        actor TEXT NOT NULL,
+                        usage_date TEXT NOT NULL,
+                        predict_count INTEGER NOT NULL DEFAULT 0,
+                        practice_predict_count INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY (actor, usage_date)
+                    );
 
                     CREATE TABLE IF NOT EXISTS game_plan_quota (
                         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -352,6 +361,9 @@ fn migrate(conn: &Connection) -> DbResult<()> {
     }
     if !cols.contains("email") {
         conn.execute("ALTER TABLE users ADD COLUMN email TEXT", [])?;
+    }
+    if !columns(conn, "user_draft_states")?.contains("client_updated_at") {
+        conn.execute("ALTER TABLE user_draft_states ADD COLUMN client_updated_at INTEGER", [])?;
     }
     for column in ["display_name_is_custom", "display_name_change_count", "display_name_changed_at"] {
         if !cols.contains(column) {

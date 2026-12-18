@@ -18,6 +18,7 @@ mod common;
 mod history_log;
 mod inbox_game_plan;
 mod perf;
+mod predict_quota;
 mod predictor_golden;
 mod security;
 mod stripe;

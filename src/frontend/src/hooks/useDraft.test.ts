@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useDraft } from "./useDraft";
 import { browserStorage } from "../utils/storage";
+import * as analytics from "../utils/analytics";
 
 const prediction = {
   recommendations: [],
@@ -20,10 +21,18 @@ function jsonResponse(body: unknown) {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
 }
 
+function quotaResponse(reset_at: number) {
+  return new Response(JSON.stringify({ detail: "predict_quota_exhausted", used: 360, limit: 360, reset_at, scope: "week" }), { status: 403 });
+}
+
 afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
   browserStorage.removeItem("minidraft_pricing_survey_client_id_v1");
+  browserStorage.removeItem("pool-first");
+  browserStorage.removeItem("pool-next");
 });
 
 describe("useDraft prediction loading", () => {
@@ -111,6 +120,44 @@ describe("useDraft prediction loading", () => {
     expect(calls()).toHaveLength(1);
   });
 
+  it("waits for new pool context after the board scope changes or remounts", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn((url: string, _init?: RequestInit) =>
+      Promise.resolve(jsonResponse(url === "/predict" ? prediction : { heroes: [] })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const calls = () => fetchMock.mock.calls.filter(([url]) => url === "/predict");
+    const { result, rerender } = renderHook(({ storageKey, enabled }) => useDraft({
+      persistSession: false, storageKey, enabled, waitForPoolContext: true,
+    }), { initialProps: { storageKey: "pool-first", enabled: true } });
+    const setPool = (hero: string) => result.current.setPoolContext({
+      allyPool: [hero], enemyPool: [hero], poolMode: "low", allyPoolLanes: {}, enemyPoolLanes: {},
+    });
+    act(() => setPool("Mina"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(calls()).toHaveLength(1);
+    rerender({ storageKey: "pool-next", enabled: true });
+    act(() => result.current.setLeague("RPL"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(calls()).toHaveLength(1);
+    act(() => setPool("Florentino"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(calls()).toHaveLength(2);
+    expect(String(calls()[1][1]?.body)).toContain("Florentino");
+    expect(String(calls()[1][1]?.body)).not.toContain("Mina");
+
+    rerender({ storageKey: "pool-next", enabled: false });
+    act(() => result.current.setPoolContext(null));
+    rerender({ storageKey: "pool-next", enabled: true });
+    act(() => result.current.setLeague("GCS"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(calls()).toHaveLength(2);
+    act(() => setPool("Mina"));
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(calls()).toHaveLength(3);
+    expect(String(calls()[2][1]?.body)).toContain("Mina");
+  });
+
   it("exposes prediction quota exhaustion and does not retry the rejected board", async () => {
     const quota = { used: 360, limit: 360, reset_at: Math.floor(Date.now() / 1000) + 3600, scope: "week" };
     const fetchMock = vi.fn((url: string) => Promise.resolve(
@@ -129,6 +176,79 @@ describe("useDraft prediction loading", () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 250)); });
     expect(calls()).toHaveLength(1);
     expect(result.current.predictQuotaBlocked).toBe(true);
+  });
+
+  it("backs off repeated quota resets when the device clock is ahead", async () => {
+    vi.useFakeTimers();
+    const resetAt = Math.floor(Date.now() / 1000) - 60;
+    const fetchMock = vi.fn((url: string) => Promise.resolve(
+      url === "/predict" ? quotaResponse(resetAt) : jsonResponse({ heroes: [] }),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    const calls = () => fetchMock.mock.calls.filter(([url]) => url === "/predict");
+    const { result } = renderHook(() => useDraft({ persistSession: false, storageKey: null }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(result.current.predictQuotaBlocked).toBe(true);
+    expect(calls()).toHaveLength(1);
+
+    for (const [delay, count] of [[30_000, 2], [60_000, 3], [120_000, 4]]) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(delay - 1); });
+      expect(calls()).toHaveLength(count - 1);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(calls()).toHaveLength(count);
+    }
+  });
+
+  it("shows a neutral win rate on a quota-locked board and when revisiting it", async () => {
+    let allowed = true;
+    const resetAt = Math.floor(Date.now() / 1000) + 3600;
+    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(
+      url !== "/predict" ? jsonResponse({ heroes: [] })
+        : allowed ? jsonResponse({ ...prediction, board_win_rate_pct: 67 }) : quotaResponse(resetAt),
+    )));
+    const { result } = renderHook(() => useDraft({ persistSession: false, storageKey: null }));
+    act(() => result.current.lockHero("Florentino"));
+    await waitFor(() => expect(result.current.blueWinRate).toBe(67));
+    allowed = false;
+    act(() => result.current.lockHero("Mina"));
+    await waitFor(() => expect(result.current.predictQuotaBlocked).toBe(true));
+    expect(result.current.blueWinRate).toBe(50);
+    act(() => result.current.undo());
+    await waitFor(() => expect(result.current.predictQuotaBlocked).toBe(false));
+    expect(result.current.blueWinRate).toBe(67);
+    act(() => result.current.redo());
+    await waitFor(() => expect(result.current.predictQuotaBlocked).toBe(true));
+    expect(result.current.blueWinRate).toBe(50);
+  });
+
+  it("records quota CTA impressions once per lock transition", async () => {
+    let allowed = false;
+    const resetAt = Math.floor(Date.now() / 1000) + 3600;
+    const capture = vi.spyOn(analytics, "captureAnalyticsEvent").mockImplementation(() => {});
+    const fetchMock = vi.fn((url: string) => Promise.resolve(
+      url !== "/predict" ? jsonResponse({ heroes: [] })
+        : allowed ? jsonResponse(prediction) : quotaResponse(resetAt),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    const impressions = () => capture.mock.calls.filter(([name]) => name === "plans_cta_shown");
+    const calls = () => fetchMock.mock.calls.filter(([url]) => url === "/predict");
+    const { result } = renderHook(() => useDraft({ persistSession: false, storageKey: null }));
+    await waitFor(() => expect(result.current.predictQuotaBlocked).toBe(true));
+    expect(impressions()).toHaveLength(1);
+
+    act(() => result.current.setLeague("RPL"));
+    await waitFor(() => expect(calls()).toHaveLength(2));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(impressions()).toHaveLength(1);
+
+    allowed = true;
+    act(() => result.current.setLeague("GCS"));
+    await waitFor(() => expect(result.current.predictQuotaBlocked).toBe(false));
+    allowed = false;
+    act(() => result.current.setLeague("AOG"));
+    await waitFor(() => expect(result.current.predictQuotaBlocked).toBe(true));
+    expect(impressions()).toHaveLength(2);
   });
 
   it("uses the practice prediction path and sends the client id", async () => {

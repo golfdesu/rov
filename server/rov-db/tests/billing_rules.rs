@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use rov_db::{FixedTokens, TestClock, UserDatabase};
+use serde_json::{Value, json};
 
 const DAY: i64 = 86_400;
 
@@ -31,6 +32,101 @@ fn pay(db: &UserDatabase, user_id: i64, tier: &str, days: i64) {
 
 fn user(db: &UserDatabase, name: &str) -> i64 {
     db.register_user(name, "secret1234", None).unwrap().id
+}
+
+#[test]
+fn buying_pro_after_a_duo_expires_releases_the_stale_seat() {
+    let path = temp_db("stale-duo-seat");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let alice = user(&db, "alice_owner");
+    let bob = user(&db, "bob_member");
+    let next = user(&db, "new_member");
+    pay(&db, alice, "duo", 30);
+    db.invite_team_member(alice, "bob_member").unwrap();
+    db.respond_to_team_invite(bob, alice, true).unwrap();
+    assert!(
+        db.reserve_billing_order(bob, "pro", 30, 5900, "http://localhost:3000")
+            .unwrap_err()
+            .to_string()
+            .contains("group_member")
+    );
+    clock.set((now + 31 * DAY) as f64);
+    pay(&db, bob, "pro", 90);
+    let own = db.user_pass_status(bob).unwrap().unwrap();
+    pay(&db, alice, "duo", 30);
+    let renewed = db.user_pass_status(bob).unwrap().unwrap();
+    assert_eq!((renewed.tier, renewed.source, renewed.expires_at), ("pro".into(), "paid".into(), own.expires_at));
+    let (active, _) = db.billing_summary(bob).unwrap();
+    assert_eq!(active.unwrap()["tier"], "pro");
+    db.reserve_billing_order(bob, "duo", 30, 5900, "http://localhost:3000").unwrap();
+    db.invite_team_member(alice, "new_member").unwrap();
+    db.respond_to_team_invite(next, alice, true).unwrap();
+}
+
+#[test]
+fn quick_draft_saves_from_a_fast_clock_recognize_their_own_versions() {
+    let path = temp_db("fast-quick-draft");
+    let clock = Arc::new(TestClock::new(now() as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let uid = user(&db, "fast_clock_quick");
+    let fast = db.now_ms() + 86_400_000;
+    let base = 1000;
+    let save = |hero: &str, version, base, sent: &[i64]| {
+        let value = json!({"blueBans": [hero], "updatedAt": version});
+        db.save_user_draft_state(
+            uid,
+            value.as_object().unwrap(),
+            version,
+            &rov_db::DraftSaveOptions { base_updated_at: Some(base), own_versions: sent, ..Default::default() },
+        )
+    };
+    save("Keera", base, 0, &[]).unwrap();
+    let first = save("Aoi", fast, base, &[fast]).unwrap();
+    let stored = first["updatedAt"].as_i64().unwrap();
+    assert!(stored < fast);
+    let second = save("Yena", fast + 1, base, &[fast, fast + 1]).unwrap();
+    assert_eq!(second["blueBans"], json!(["Yena"]));
+    let version = second["updatedAt"].as_i64().unwrap();
+    assert!(version > stored && version < fast);
+    assert!(matches!(save("Aoi", fast, base, &[fast]), Err(rov_db::DbError::DraftStateConflict(_))));
+    save("Toro", version + 1, version, &[]).unwrap();
+    assert!(matches!(
+        save("Tulen", fast + 2, base, &[fast, fast + 1, fast + 2]),
+        Err(rov_db::DbError::DraftStateConflict(_))
+    ));
+    assert_eq!(db.get_user_draft_state(uid).unwrap().unwrap()["blueBans"], json!(["Toro"]));
+}
+
+#[test]
+fn downgraded_history_allows_renaming_an_existing_game() {
+    let path = temp_db("downgraded-history-rename");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let uid = user(&db, "rename_history");
+    pay(&db, uid, "pro", 30);
+    let mut games: Vec<Value> = (0..8).map(|n| json!({
+        "id": n.to_string(), "seriesName": "", "blueTeamName": format!("Team {n}"), "redTeamName": "RED", "gameNumber": 1
+    })).collect();
+    let save = |games: &[Value], version| {
+        let value = json!({"seriesGames": games, "updatedAt": version});
+        db.save_user_draft_state(
+            uid,
+            value.as_object().unwrap(),
+            version,
+            &rov_db::DraftSaveOptions { limit_draft_history: true, ..Default::default() },
+        )
+    };
+    save(&games, 1).unwrap();
+    clock.set((now + 31 * DAY) as f64);
+    games[0]["blueTeamName"] = json!("Renamed team");
+    let renamed = save(&games, 2).unwrap();
+    assert_eq!(renamed["seriesGames"][0]["blueTeamName"], "Renamed team");
+    games[0]["id"] = json!("new-game");
+    games[0]["blueTeamName"] = json!("New team");
+    assert!(save(&games, 3).unwrap_err().to_string().contains("history_full"));
 }
 
 #[test]
@@ -300,4 +396,34 @@ fn predict_weekly_usage_ignores_old_counters_and_resets_on_monday() {
     assert_eq!(quota.reset_at, bangkok(2026, 12, 21, 0));
     clock.set(bangkok(2026, 12, 21, 0) as f64);
     assert_eq!(db.predict_quota(Some(uid), None, false).unwrap().used, 0);
+}
+
+#[test]
+fn concurrent_predict_quota_transactions_cannot_charge_past_limit() {
+    let path = temp_db("predict-quota-atomic");
+    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 19, 12) as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let uid = user(&db, "quota_atomic");
+    let other = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    other.ensure_schema().unwrap();
+    rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute(
+            "INSERT INTO user_usage_daily (user_id, usage_date, predict_count) VALUES (?, '2026-12-19', 359)",
+            [uid],
+        )
+        .unwrap();
+    let barrier = std::sync::Barrier::new(2);
+    let charge = |db: &UserDatabase| {
+        barrier.wait();
+        db.record_predict_telemetry_checked(Some(uid), None, 1, false, true, true).unwrap().unwrap().1
+    };
+    let mut charged = std::thread::scope(|scope| {
+        let first = scope.spawn(|| charge(&db));
+        let second = charge(&other);
+        [first.join().unwrap(), second]
+    });
+    charged.sort();
+    assert_eq!(charged, [false, true]);
+    assert_eq!(db.predict_quota(Some(uid), None, false).unwrap().used, 360);
 }

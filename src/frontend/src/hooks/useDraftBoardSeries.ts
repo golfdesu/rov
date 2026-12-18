@@ -116,8 +116,13 @@ export function useDraftBoardSeries({
   } = draft;
 
 
+  // The draft hook outlives this view when switching tabs. Each mounted board must provide its pool context.
+  useEffect(() => () => setPoolContext(null), [setPoolContext]);
   useEffect(() => {
-    if (!poolContextReady) return;
+    if (!poolContextReady) {
+      setPoolContext(null);
+      return;
+    }
     setPoolContext({
       allyPool: Array.from(activeAllyPoolHeroes),
       enemyPool: Array.from(activeEnemyPoolHeroes),

@@ -5,6 +5,7 @@ import { isStaleChunkError, tryRecoverFromStaleChunk } from "../utils/chunkRecov
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  fallback?: ReactNode;
   /** Changing this key clears a caught error, e.g. when switching tabs */
   resetKey?: string;
 }
@@ -28,12 +29,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
+    if (this.props.fallback !== undefined) return;
     if (isStaleChunkError(error) && tryRecoverFromStaleChunk()) return;
     console.error("UI error:", error, info.componentStack);
   }
 
   override render() {
     if (!this.state.error) return this.props.children;
+    if (this.props.fallback !== undefined) return this.props.fallback;
     const { t } = this.context as ContextType<typeof LanguageContext>;
     const staleChunk = isStaleChunkError(this.state.error);
     return (

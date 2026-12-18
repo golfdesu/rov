@@ -1,4 +1,5 @@
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import { commitGuestDraftMigration, DRAFT_STORAGE_PREFIX, readPendingGuestDraft } from "./appStorage";
 import { parseImportedDraftGames } from "./draftImport";
 import { mergeGuestIntoAccountSession, normalizeSessionPayload } from "./draftSession";
 
@@ -12,6 +13,8 @@ const importedGame = {
   redBans: [],
   pickLanes: { Arthur: "DS_Lane", Alice: "Roam" },
 };
+
+afterEach(() => vi.unstubAllGlobals());
 
 test("draft imports preserve canonical picks and discard unmatched lane assignments", () => {
   expect(parseImportedDraftGames({ seriesGames: [importedGame] })).toMatchObject({
@@ -37,4 +40,24 @@ test("guest migration uses the guest board and keeps account history at capacity
   expect(merged.bluePicks).toEqual(["Mortos"]);
   expect(merged.seriesGames.map((game) => game.id)).toEqual(["game-1"]);
   expect(merged.updatedAt).toBeGreaterThan(account.updatedAt);
+});
+
+test("guest migration retains games that do not fit in a full account", () => {
+  const result = parseImportedDraftGames([importedGame]);
+  if (!result.ok) throw new Error(result.error);
+  const account = normalizeSessionPayload({ seriesGames: result.games });
+  const guest = normalizeSessionPayload({ seriesGames: [{ ...result.games[0]!, id: "guest-game" }] });
+  const key = `${DRAFT_STORAGE_PREFIX}:guest`;
+  const storage = new Map([[key, JSON.stringify(guest)]]);
+  vi.stubGlobal("window", { localStorage: {
+    getItem: (k: string) => storage.get(k) ?? null,
+    setItem: (k: string, v: string) => storage.set(k, v),
+    removeItem: (k: string) => storage.delete(k),
+  } });
+  const merged = mergeGuestIntoAccountSession(guest, account, 1);
+  expect(commitGuestDraftMigration("account", merged, key)).toBe(true);
+  expect(readPendingGuestDraft()?.parsed.seriesGames?.map((game) => game.id)).toEqual(["guest-game"]);
+  const withRoom = mergeGuestIntoAccountSession(guest, account, 2);
+  expect(commitGuestDraftMigration("account", withRoom, key)).toBe(false);
+  expect(readPendingGuestDraft()).toBeNull();
 });

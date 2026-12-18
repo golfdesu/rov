@@ -93,6 +93,7 @@ impl UserDatabase {
         // A version from a clock too far ahead is replaced by the server's own, so the next save from a device
         // with a correct clock still wins.
         let skewed = updated_at > cap;
+        let client_updated_at = skewed.then_some(updated_at);
         self.ensure_schema()?;
         let is_draft = table == "user_draft_states";
         let _guard = self.write_lock();
@@ -101,9 +102,10 @@ impl UserDatabase {
             let mut previous = None;
             if is_draft || opts.limit_draft_history || opts.base_updated_at.is_some() {
                 conn.execute_batch("BEGIN IMMEDIATE")?;
+                let extra_column = if is_draft { ", client_updated_at" } else { "" };
                 previous = one_obj(
                     conn,
-                    &format!("SELECT payload_json, updated_at FROM {table} WHERE user_id = ?"),
+                    &format!("SELECT payload_json, updated_at{extra_column} FROM {table} WHERE user_id = ?"),
                     [user_id],
                 )?;
                 if skewed && let Some(prev) = &previous {
@@ -112,7 +114,16 @@ impl UserDatabase {
                 if let (Some(base), Some(prev)) = (opts.base_updated_at, &previous) {
                     let raw = get_i64(prev, "updated_at");
                     let stored = self.trusted(raw, cap);
-                    if stored > base && !opts.own_versions.contains(&raw) && !opts.own_versions.contains(&stored) {
+                    // An aborted browser request may know only the original client version of its own skewed save.
+                    let own_skewed = prev
+                        .get("client_updated_at")
+                        .and_then(Value::as_i64)
+                        .is_some_and(|v| opts.own_versions.contains(&v));
+                    if stored > base
+                        && !own_skewed
+                        && !opts.own_versions.contains(&raw)
+                        && !opts.own_versions.contains(&stored)
+                    {
                         let current = safe_json_loads(&py_str(&prev["payload_json"])).unwrap_or_default();
                         return Err(DbError::DraftStateConflict(Value::Object(current)));
                     }
@@ -142,6 +153,14 @@ impl UserDatabase {
                 params![user_id, encoded, updated_at, cap],
             )?;
             if is_draft && stored > 0 {
+                if skewed
+                    || previous.as_ref().and_then(|p| p.get("client_updated_at")).and_then(Value::as_i64).is_some()
+                {
+                    conn.execute(
+                        "UPDATE user_draft_states SET client_updated_at = ? WHERE user_id = ?",
+                        params![client_updated_at, user_id],
+                    )?;
+                }
                 let before = previous.as_ref().map(|p| py_str(&p["payload_json"]));
                 self.log_draft_save(conn, user_id, before.as_deref(), &encoded, &payload, opts.origin, false)?;
             }
@@ -171,7 +190,15 @@ impl UserDatabase {
         };
         let stored_games = stored.get("seriesGames").and_then(Value::as_array).cloned().unwrap_or_default();
         let known: HashSet<_> = stored_games.iter().map(slot).collect();
-        if games.len() > stored_games.len() || games.iter().any(|g| !known.contains(&slot(g))) {
+        let identity = |g: &Value| {
+            let id = g.get("id")?.as_str()?.trim();
+            (!id.is_empty()).then(|| (id.to_string(), dumps(g.get("gameNumber").unwrap_or(&json!(1)))))
+        };
+        // Legacy series may be identified by display names; editing those names preserves the game's stable id.
+        let known_ids: HashSet<_> = stored_games.iter().filter_map(identity).collect();
+        if games.len() > stored_games.len()
+            || games.iter().any(|g| !known.contains(&slot(g)) && !identity(g).is_some_and(|id| known_ids.contains(&id)))
+        {
             return value_err("history_full");
         }
         Ok(())
@@ -189,6 +216,9 @@ impl UserDatabase {
             let tombstone = self.now_ms().max(prev_ts + 1).min(MAX_EPOCH_MS);
             let encoded = dumps(&json!({"updatedAt": tombstone}));
             conn.execute(&upsert_sql(table), params![user_id, encoded, tombstone])?;
+            if table == "user_draft_states" {
+                conn.execute("UPDATE user_draft_states SET client_updated_at = NULL WHERE user_id = ?", [user_id])?;
+            }
             if table == "user_draft_states"
                 && let Some(e) = &existing
             {

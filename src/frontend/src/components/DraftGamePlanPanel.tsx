@@ -60,6 +60,7 @@ interface DraftGamePlanPanelProps {
   blueName?: string;
   redName?: string;
   onSignIn?: () => void;
+  isPaidUser: boolean;
 }
 
 const PHASE_LABEL: Record<Phase, string> = {
@@ -168,13 +169,12 @@ function MacroSection({
 }
 
 export function DraftGamePlanPanel({
-  bluePicks, redPicks, blueBans, redBans, pickLanes, heroMap, blueName, redName, onSignIn,
+  bluePicks, redPicks, blueBans, redBans, pickLanes, heroMap, blueName, redName, onSignIn, isPaidUser,
 }: DraftGamePlanPanelProps) {
   const { language, t } = useLanguage();
   const titleId = useId();
   const [side, setSide] = useState<Side>("blue");
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ key: string; plan: GamePlan | null } | null>(null);
+  const [results, setResults] = useState(() => new Map<string, GamePlan | null>());
   const [feedback, setFeedback] = useState<{ key: string; rating: "up" | "down" } | null>(null);
   const lanes = Object.entries(pickLanes)
     .filter(([hero]) => bluePicks.includes(hero) || redPicks.includes(hero))
@@ -188,19 +188,21 @@ export function DraftGamePlanPanel({
     perspective: side,
     lang: language,
   });
-  const requestKey = `${attempt}:${request}`;
-  const active = result?.key === requestKey ? result : null;
-  const plan = active?.plan;
+  const requestKey = `${isPaidUser}:${request}`;
+  const plan = results.get(requestKey);
+  const loading = plan === undefined;
   const activeFeedback = feedback?.key === requestKey ? feedback.rating : null;
   const locked = plan?.locked ?? null;
   const offer = locked === "sign_in" && onSignIn ? "sign_in" : "plans";
   const shownOffer = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!locked || shownOffer.current === requestKey) return;
-    shownOffer.current = requestKey;
+    // Loading another perspective is still part of the same lock.
+    if (!plan || shownOffer.current === locked) return;
+    shownOffer.current = locked;
+    if (!locked) return;
     captureAnalyticsEvent("plans_cta_shown", { source: "game_plan", reason: locked, offer });
-  }, [locked, offer, requestKey]);
+  }, [locked, offer, plan]);
 
   const openOffer = () => {
     captureAnalyticsEvent("plans_cta_clicked", { source: "game_plan", reason: locked, offer });
@@ -222,19 +224,19 @@ export function DraftGamePlanPanel({
   };
 
   useEffect(() => {
+    if (!loading) return;
     const controller = new AbortController();
+    const storeResult = (value: GamePlan | null) => {
+      if (!controller.signal.aborted) setResults((previous) => new Map(previous).set(requestKey, value));
+    };
     void postJson<GamePlan>("/draft/game-plan", JSON.parse(request), controller.signal)
-      .then((value) => {
-        if (!controller.signal.aborted) setResult({ key: requestKey, plan: value });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setResult({ key: requestKey, plan: null });
-      });
+      .then(storeResult)
+      .catch(() => storeResult(null));
     return () => controller.abort();
-  }, [request, requestKey]);
+  }, [loading, request, requestKey]);
 
   return (
-    <section aria-labelledby={titleId} aria-busy={active === null}
+    <section aria-labelledby={titleId} aria-busy={loading}
       className="flex min-h-0 min-w-0 flex-1 flex-col border border-line bg-panel">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-line px-2.5 py-2 sm:px-3">
         <h2 id={titleId} className="inline-flex items-center gap-1.5 font-display text-base font-bold text-ink">
@@ -267,12 +269,16 @@ export function DraftGamePlanPanel({
         </div>
       </header>
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:p-3">
-        {active === null ? (
+        {loading ? (
           <p role="status" className="py-5 text-center text-sm text-muted">{t("กำลังเตรียมแผนการเล่น…")}</p>
         ) : !plan ? (
           <div role="status" className="flex flex-col items-center gap-2 py-5 text-sm text-muted">
             <p>{t("โหลดแผนการเล่นไม่สำเร็จ")}</p>
-            <button type="button" onClick={() => setAttempt((value) => value + 1)}
+            <button type="button" onClick={() => setResults((previous) => {
+              const next = new Map(previous);
+              next.delete(requestKey);
+              return next;
+            })}
               className="min-h-8 border border-line-strong px-3 text-ink">{t("ลองอีกครั้ง")}</button>
           </div>
         ) : (

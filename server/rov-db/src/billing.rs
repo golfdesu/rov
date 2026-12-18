@@ -7,11 +7,12 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::conn::Begin;
+use crate::telemetry::predict_quota_actor;
 use crate::util::{Obj, all_obj, exists, get_i64, get_str, one_obj, scalar_i64};
 use crate::{
     DbResult, FREE_HISTORY_LIMIT, FREE_PRACTICE_HISTORY_LIMIT, FREE_WEEKLY_GAME_PLAN_LIMIT, FREE_WEEKLY_PRACTICE_LIMIT,
     PAID_HISTORY_LIMIT, PAID_PRACTICE_HISTORY_LIMIT, PRACTICE_WEEKLY_QUOTA_START_DATE, UserDatabase,
-    billing_purchase_block, group_capacity, pass_tier_name, thailand_tz, value_err,
+    billing_purchase_block, pass_tier_name, thailand_tz, value_err,
 };
 
 const DAY: i64 = 24 * 60 * 60;
@@ -147,6 +148,7 @@ impl UserDatabase {
                 ",
                 params![user_id, expires_at],
             )?;
+            conn.execute("DELETE FROM team_memberships WHERE user_id = ?", [user_id])?;
             let mut out = Obj::new();
             out.insert("tier".into(), "pro".into());
             out.insert("expires_at".into(), expires_at.into());
@@ -233,9 +235,15 @@ impl UserDatabase {
             } else {
                 "SELECT COALESCE(SUM(predict_count), 0) FROM user_usage_daily WHERE user_id = ? AND usage_date >= ?"
             };
-            let used = scalar_i64(conn, sql, params![uid, start])?;
+            let extra_sql = if practice {
+                "SELECT COALESCE(SUM(practice_predict_count), 0) FROM predict_quota_daily WHERE actor = ? AND usage_date >= ?"
+            } else {
+                "SELECT COALESCE(SUM(predict_count), 0) FROM predict_quota_daily WHERE actor = ? AND usage_date >= ?"
+            };
+            let used = scalar_i64(conn, sql, params![uid, start])?
+                + scalar_i64(conn, extra_sql, params![predict_quota_actor(user_id, client_id), start])?;
             let limit = if practice {
-                20 * Self::weekly_used(conn, uid, &practice_weekly_window(now).0)? + 20
+                20 * (Self::weekly_used(conn, uid, &practice_weekly_window(now).0)? + 1) + 20
             } else {
                 FREE_WEEKLY_PREDICT_LIMIT
             };
@@ -246,6 +254,10 @@ impl UserDatabase {
                 conn,
                 "SELECT COALESCE(SUM(predict_count), 0) FROM daily_visits WHERE client_id = ? AND visit_date = ?",
                 params![client_id, today],
+            )? + scalar_i64(
+                conn,
+                "SELECT COALESCE(SUM(predict_count + practice_predict_count), 0) FROM predict_quota_daily WHERE actor = ? AND usage_date = ?",
+                params![predict_quota_actor(user_id, client_id), today],
             )?;
             Ok(PredictQuota { used, limit: GUEST_DAILY_PREDICT_LIMIT, reset_at, scope: "day" })
         }
@@ -429,11 +441,9 @@ impl UserDatabase {
             // paid_until says until when, not for which tier: kept, it would report the free tier as bought.
             conn.execute("UPDATE billing_passes SET paid_until = NULL WHERE user_id = ?", [user_id])?;
         }
-        if group_capacity(&new_tier).is_some() {
-            // The user now runs their own group. A leftover seat in someone else's (its pass had lapsed when this
-            // pass was bought or granted) would keep that group full once its owner renews.
-            conn.execute("DELETE FROM team_memberships WHERE user_id = ?", [user_id])?;
-        }
+        // A pass bought or granted while a former group's pass was inactive replaces the leftover seat.
+        // Active members cannot reserve a checkout or receive a grant; a pending purchase can still settle.
+        conn.execute("DELETE FROM team_memberships WHERE user_id = ?", [user_id])?;
         Ok((new_tier, expires_at))
     }
 

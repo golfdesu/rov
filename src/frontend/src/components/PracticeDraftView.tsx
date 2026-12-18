@@ -1,8 +1,9 @@
 import { Bot, RotateCcw, Undo2 } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { consumePracticeQuota } from "../api/billing";
 import { ApiError } from "../api/client";
 import { useDraft } from "../hooks/useDraft";
+import { usePracticeBotTurn } from "../hooks/usePracticeBotTurn";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { CANONICAL_DRAFT_STEPS, type LaneKey } from "../types/draft";
@@ -39,14 +40,11 @@ import { StableButtonLabel } from "./StableButtonLabel";
 import { BUTTON_CLASS, type Side } from "./practiceShared";
 import { PracticeHeaderBar } from "./practice/PracticeHeaderBar";
 import { PracticeQuotaBanner } from "./PracticeQuotaBanner";
+import { PredictQuotaNotice } from "./PredictQuotaNotice";
 import { PracticeReview } from "./PracticeReview";
 import { TeamColumn } from "./TeamColumn";
 
-const PredictQuotaLock = lazy(() => import("./PredictQuotaLock"));
-
 const EMPTY_MISSING_LANES: string[] = [];
-
-const AI_MIN_THINK_MS = 1000;
 
 interface PracticeDraftViewProps {
   scope: string;
@@ -204,7 +202,6 @@ function PracticeRound({
     null,
   );
   const [laneResetKey, setLaneResetKey] = useState(0);
-  const aiTurnStartedAt = useRef(0);
   const startedGamesRef = useRef(new Set<string>());
   const completedGamesRef = useRef(new Set<string>());
   const consumedGamesRef = useRef(new Set<string>());
@@ -256,30 +253,11 @@ function PracticeRound({
       : 100 - finalBlueEstimate
     : null;
   const evaluationFailed = !isLoading && (Boolean(draft.error) || draft.predictQuotaBlocked);
-  const aiCandidates = useMemo(
-    () => recommendations.filter(({ hero_name }) => draft.heroMap.has(hero_name) && !unavailableHeroes.has(hero_name)).slice(0, 3),
-    [draft.heroMap, recommendations, unavailableHeroes],
-  );
+  const bot = usePracticeBotTurn(draft, aiTurn, quotaBlockedNewGame);
   const hintedRanks = useMemo(
     () => new Map(showHints ? recommendations.slice(0, 10).map((hero) => [hero.hero_name, hero.rank]) : []),
     [recommendations, showHints],
   );
-
-  useEffect(() => {
-    if (aiTurn) aiTurnStartedAt.current = performance.now();
-  }, [aiTurn, currentStepIndex, gameNumber]);
-
-  useEffect(() => {
-    if (draft.predictQuotaBlocked || quotaBlockedNewGame || !aiTurn || isLoading || !draft.heroMap.size || aiCandidates.length === 0) return;
-    const remainingThinkTime = Math.max(0, Math.ceil(AI_MIN_THINK_MS - (performance.now() - aiTurnStartedAt.current)));
-    const timer = window.setTimeout(() => {
-      const roll = Math.random();
-      const candidateIndex = roll < 0.65 ? 0 : roll < 0.9 ? 1 : 2;
-      const choice = aiCandidates[Math.min(candidateIndex, aiCandidates.length - 1)];
-      lockHero(choice.hero_name, currentStepIndex);
-    }, remainingThinkTime);
-    return () => window.clearTimeout(timer);
-  }, [aiCandidates, aiTurn, currentStepIndex, draft.heroMap.size, gameNumber, isLoading, lockHero, quotaBlockedNewGame, draft.predictQuotaBlocked]);
 
   useEffect(() => {
     const reachedChargeStep =
@@ -336,7 +314,7 @@ function PracticeRound({
   ]);
 
   const aiError: Message | null =
-    !draft.predictQuotaBlocked && aiTurn && !isLoading && aiCandidates.length === 0
+    !draft.predictQuotaBlocked && aiTurn && !isLoading && !bot.hasCandidate
       ? draft.error ?? (hasPrediction && !draft.isHeroesLoading ? "AI เลือกฮีโร่ไม่สำเร็จ ลองกดใหม่อีกครั้ง" : null)
       : null;
   const turnText = !currentStep
@@ -634,7 +612,7 @@ function PracticeRound({
           />
         )}
         {draft.predictQuotaBlocked && draft.predictQuota && (
-          <Suspense fallback={null}><PredictQuotaLock quota={draft.predictQuota} onSignIn={onOpenAuthModal} /></Suspense>
+          <PredictQuotaNotice quota={draft.predictQuota} onSignIn={onOpenAuthModal} practice />
         )}
         {aiError && (
           <div className="shrink-0">
@@ -644,7 +622,7 @@ function PracticeRound({
                 type="button"
                 className={`${BUTTON_CLASS} border-red/50 bg-red/15 text-ink hover:bg-red hover:text-bg`}
                 onClick={() => {
-                  aiTurnStartedAt.current = performance.now();
+                  bot.restartThinking();
                   draft.retryPredict();
                 }}
               >

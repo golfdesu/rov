@@ -665,7 +665,8 @@ impl UserDatabase {
         conn.execute(
             "
             INSERT INTO user_draft_states (user_id, payload_json, updated_at) VALUES (?, ?, ?)
-            ON CONFLICT(user_id) DO UPDATE SET payload_json = excluded.payload_json, updated_at = excluded.updated_at
+            ON CONFLICT(user_id) DO UPDATE SET payload_json = excluded.payload_json, updated_at = excluded.updated_at,
+                client_updated_at = NULL
             ",
             params![user_id, dumps(&Value::Object(new_state)), version],
         )?;

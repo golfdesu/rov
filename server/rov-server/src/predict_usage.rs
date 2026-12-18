@@ -57,16 +57,18 @@ impl Default for PredictUsageCache {
 }
 
 impl PredictUsageCache {
-    /// Serialize a client's boards and, for guests, their shared IP guard. Lock stripes in order so
-    /// unrelated actors can compute concurrently and clients changing IPs cannot race their quota.
+    /// Serialize bookkeeping for a client and its shared IP guard. Lock stripes in order so a
+    /// client changing IPs cannot race the quota, and release both before computing the answer.
     pub(crate) fn with_board<T, E>(
         &self,
-        actor: &str,
-        ip: Option<&str>,
+        identity: (&str, Option<&str>),
         practice: bool,
         request: &Value,
-        run: impl FnOnce(bool) -> Result<(T, bool), E>,
+        check: impl FnOnce(bool) -> Result<(), E>,
+        compute: impl FnOnce() -> Result<T, E>,
+        record: impl FnOnce(bool, T) -> Result<(T, bool), E>,
     ) -> Result<T, E> {
+        let (actor, ip) = identity;
         let stripe = |key: &str| {
             let mut hash = DefaultHasher::new();
             key.hash(&mut hash);
@@ -74,21 +76,33 @@ impl PredictUsageCache {
         };
         let actor_stripe = stripe(actor);
         let ip_stripe = ip.map_or(actor_stripe, stripe);
-        let _first = self.actors[actor_stripe.min(ip_stripe)].lock().unwrap_or_else(|p| p.into_inner());
-        let _second = (actor_stripe != ip_stripe)
-            .then(|| self.actors[actor_stripe.max(ip_stripe)].lock().unwrap_or_else(|p| p.into_inner()));
-
+        let lock = || {
+            let first = self.actors[actor_stripe.min(ip_stripe)].lock().unwrap_or_else(|p| p.into_inner());
+            let second = (actor_stripe != ip_stripe)
+                .then(|| self.actors[actor_stripe.max(ip_stripe)].lock().unwrap_or_else(|p| p.into_inner()));
+            (first, second)
+        };
         let mut hash = Sha256::new();
         hash.update(actor.as_bytes());
         hash.update([u8::from(practice)]);
         hash.update(cache_key(request).as_bytes());
         let key: Key = hash.finalize().into();
-        let counted = {
+        let already_counted = || {
             let mut entries = self.entries.lock().unwrap_or_else(|p| p.into_inner());
             entries.prune(Instant::now());
             entries.counted.contains(&key)
         };
-        let (result, recorded) = run(counted)?;
+        let counted = {
+            let _guards = lock();
+            let counted = already_counted();
+            check(counted)?;
+            counted
+        };
+        let result = compute()?;
+        let _guards = lock();
+        // A concurrent request can have charged the same board while this one was computing.
+        let counted = counted || already_counted();
+        let (result, recorded) = record(counted, result)?;
         if recorded && !counted {
             let mut entries = self.entries.lock().unwrap_or_else(|p| p.into_inner());
             if entries.counted.len() >= CAPACITY {
@@ -100,21 +114,13 @@ impl PredictUsageCache {
         Ok(result)
     }
 
-    pub(crate) fn ip_used(&self, ip: &str, reset_at: i64, reserve: bool) -> i64 {
+    pub(crate) fn ip_used(&self, ip: &str, reset_at: i64) -> i64 {
         let mut ips = self.ips.lock().unwrap_or_else(|p| p.into_inner());
         if ips.reset_at != reset_at {
             ips.reset_at = reset_at;
             ips.counts.clear();
         }
-        // Never evict a live counter: a flood of distinct IPs cannot reset exhausted addresses.
-        if ips.counts.len() >= IP_CAPACITY && !ips.counts.contains_key(ip) {
-            return GUEST_IP_LIMIT;
-        }
-        if reserve {
-            *ips.counts.entry(ip.to_owned()).or_default()
-        } else {
-            ips.counts.get(ip).copied().unwrap_or_default()
-        }
+        ips.counts.get(ip).copied().unwrap_or_default()
     }
 
     pub(crate) fn count_ip(&self, ip: &str, reset_at: i64) -> i64 {
@@ -124,12 +130,32 @@ impl PredictUsageCache {
             ips.counts.clear();
         }
         if ips.counts.len() >= IP_CAPACITY && !ips.counts.contains_key(ip) {
-            return GUEST_IP_LIMIT;
+            // Keep existing counters while allowing untracked addresses through.
+            return 0;
         }
         let used = ips.counts.entry(ip.to_owned()).or_default();
         *used += 1;
         *used
     }
+}
+
+/// IPv6 privacy addresses within one /64 share the guard. Treat IPv4-mapped addresses as IPv4.
+pub(crate) fn ip_key(ip: &str) -> String {
+    match ip.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V6(addr)) => addr.to_ipv4_mapped().map_or_else(
+            || std::net::Ipv6Addr::from(u128::from(addr) & (u128::MAX << 64)).to_string(),
+            |v4| v4.to_string(),
+        ),
+        Ok(addr) => addr.to_string(),
+        Err(_) => ip.to_owned(),
+    }
+}
+
+/// A persistent quota identity for clients that omit a valid header, without storing the raw address.
+pub(crate) fn no_client_key(ip: &str) -> String {
+    let digest = Sha256::digest(ip.as_bytes());
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    format!("noclient:{hex}")
 }
 
 #[cfg(test)]
@@ -140,24 +166,103 @@ mod tests {
     #[test]
     fn expired_boards_and_failed_writes_can_be_counted_again() {
         let cache = PredictUsageCache::default();
+        let identity = ("user:1", None);
         let board = json!({"ally_bans": ["Florentino"]});
-        assert!(cache.with_board::<(), _>("user:1", None, false, &board, |_| Err("write failed")).is_err());
-        cache.with_board("user:1", None, false, &board, |_| Ok::<_, ()>(((), true))).unwrap();
+        assert!(cache.with_board(identity, false, &board, |_| Ok(()), || Ok(()), |_, _| Err("write failed")).is_err());
+        let charge = |counted: bool, (): ()| Ok::<_, ()>(((), !counted));
+        cache.with_board(identity, false, &board, |_| Ok(()), || Ok(()), charge).unwrap();
         cache
-            .with_board::<(), ()>("user:1", None, false, &board, |counted| {
-                assert!(counted);
-                Ok(((), false))
-            })
+            .with_board(
+                identity,
+                false,
+                &board,
+                |counted| {
+                    assert!(counted);
+                    Ok(())
+                },
+                || Ok(()),
+                charge,
+            )
             .unwrap();
         cache.entries.lock().unwrap().prune(Instant::now() + WINDOW);
-        let mut recorded = false;
         cache
-            .with_board("user:1", None, false, &board, |counted| {
-                assert!(!counted);
-                recorded = true;
-                Ok::<_, ()>(((), true))
-            })
+            .with_board(
+                identity,
+                false,
+                &board,
+                |counted| {
+                    assert!(!counted);
+                    Ok(())
+                },
+                || Ok(()),
+                charge,
+            )
             .unwrap();
-        assert!(recorded);
+    }
+
+    #[test]
+    fn shared_ip_computes_concurrently_and_duplicate_boards_charge_once() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::mpsc;
+        let cache = PredictUsageCache::default();
+        let board = json!({"ally_bans": ["Florentino"]});
+        let charges = AtomicUsize::new(0);
+        let (first_tx, first_rx) = mpsc::channel();
+        let (second_tx, second_rx) = mpsc::channel();
+        let run = |entered: mpsc::Sender<()>, other: mpsc::Receiver<()>| {
+            cache
+                .with_board(
+                    ("client:guest", Some("test-ip")),
+                    false,
+                    &board,
+                    |counted| {
+                        assert!(!counted);
+                        Ok(())
+                    },
+                    || {
+                        entered.send(()).unwrap();
+                        other.recv_timeout(Duration::from_secs(5)).expect("compute must run outside stripes");
+                        Ok(())
+                    },
+                    |counted, ()| {
+                        if !counted {
+                            charges.fetch_add(1, Ordering::Relaxed);
+                        }
+                        Ok::<_, ()>(((), !counted))
+                    },
+                )
+                .unwrap();
+        };
+        std::thread::scope(|scope| {
+            let first = scope.spawn(|| run(first_tx, second_rx));
+            run(second_tx, first_rx);
+            first.join().unwrap();
+        });
+        assert_eq!(charges.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn ip_guard_only_tracks_charges_and_fails_open_at_capacity() {
+        let cache = PredictUsageCache::default();
+        assert_eq!(cache.ip_used("not-charged", 1), 0);
+        assert!(cache.ips.lock().unwrap().counts.is_empty());
+        for n in 0..IP_CAPACITY {
+            assert_eq!(cache.count_ip(&n.to_string(), 1), 1);
+        }
+        assert_eq!(cache.ip_used("new", 1), 0);
+        assert_eq!(cache.count_ip("new", 1), 0);
+        assert_eq!(cache.ips.lock().unwrap().counts.len(), IP_CAPACITY);
+        assert_eq!(cache.count_ip("1", 1), 2);
+        assert_eq!(cache.ip_used("1", 1), 2);
+        assert_eq!(cache.ip_used("1", 2), 0);
+        assert_eq!(cache.count_ip("new", 2), 1);
+    }
+
+    #[test]
+    fn ipv6_keys_share_a_prefix_but_ipv4_keys_keep_the_address() {
+        assert_eq!(ip_key("2001:db8:1:2:3:4:5:6"), ip_key("2001:db8:1:2:ffff::"));
+        assert_ne!(ip_key("2001:db8:1:2::"), ip_key("2001:db8:1:3::"));
+        assert_eq!(ip_key("::ffff:192.0.2.1"), "192.0.2.1");
+        assert_ne!(ip_key("192.0.2.1"), ip_key("192.0.2.2"));
     }
 }

@@ -13,6 +13,7 @@ const AuthLanding = lazy(() =>
 const AuthModal = lazy(() =>
   import("./components/AuthModal").then((m) => ({ default: m.AuthModal })),
 );
+const GuestMigrationNotice = lazy(() => import("./components/GuestMigrationNotice"));
 const DonateModal = lazy(() =>
   import("./components/DonateModal").then((m) => ({ default: m.DonateModal })),
 );
@@ -118,6 +119,7 @@ export function App() {
   const [surveyError, setSurveyError] = useState<Message | null>(null);
   const [pendingMigration, setPendingMigration] = useState<{ user: AuthUser; draft: PendingGuestDraft } | null>(null);
   const [migrationBusy, setMigrationBusy] = useState(false);
+  const [migrationNoticeFor, setMigrationNoticeFor] = useState<string | null>(null);
   const [migrationError, setMigrationError] = useState<Message | null>(null);
   const migrationTitleId = useId();
 
@@ -438,7 +440,8 @@ export function App() {
         ...merged, baseUpdatedAt: remoteNormalized.updatedAt,
       });
 
-      commitGuestDraftMigration(user.username, normalizeSessionPayload(saved ?? merged), draft.rawKey);
+      const remaining = commitGuestDraftMigration(user.username, normalizeSessionPayload(saved ?? merged), draft.rawKey);
+      setMigrationNoticeFor(remaining ? user.username : null);
       setPendingMigration(null);
       finalizeAuthenticatedUser(user);
     } catch (err) {
@@ -615,6 +618,11 @@ export function App() {
         onOpenMobileDrawer={() => setMobileDrawerOpen(true)}
         onSaveDisplayName={handleSaveDisplayName}
       />
+      {migrationNoticeFor && migrationNoticeFor === authUser?.username && (
+        <Suspense fallback={null}>
+          <GuestMigrationNotice onClose={() => setMigrationNoticeFor(null)} />
+        </Suspense>
+      )}
       {mobileDrawerOpen && (
         <Suspense fallback={null}>
           <MobileNavDrawer

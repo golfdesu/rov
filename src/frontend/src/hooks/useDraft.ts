@@ -56,6 +56,8 @@ export { fetchHeroCatalogOnce } from "./useHeroCatalog";
 
 // Fetch a wider candidate pool so lane-filling and per-lane filtered heroes always have 5+ candidates
 const CANDIDATE_POOL = 50;
+const QUOTA_RETRY_MIN_MS = 30_000;
+const QUOTA_RETRY_MAX_MS = 300_000;
 
 function findGlobalBanConflicts(draft: DraftState, globalBans: GlobalBanState) {
   const conflicts: { hero: string; slot: DraftSlot }[] = [];
@@ -112,11 +114,13 @@ export function useDraft(options: UseDraftOptions = {}) {
   const [predictError, setPredictError] = useState<Message | null>(null);
   const [predictQuota, setPredictQuota] = useState<PredictQuota | null>(null);
   const [predictQuotaBlocked, setPredictQuotaBlocked] = useState(false);
-  const rejectedBoardsRef = useRef(new Map<string, PredictQuota>());
+  const rejectedBoardsRef = useRef(new Map<string, { quota: PredictQuota; retryAt: number }>());
+  const quotaRetryRef = useRef<{ resetAt: number; delay: number } | null>(null);
   const [syncError, setSyncError] = useState<Message | null>(null);
   const [predictRetryKey, setPredictRetryKey] = useState(0);
   const [pausePredict, setPausePredict] = useState(false);
-  const [poolContextReady, setPoolContextReady] = useState(!waitForPoolContext);
+  const [poolContextScope, setPoolContextScope] = useState<string | null | undefined>(undefined);
+  const poolContextReady = !waitForPoolContext || poolContextScope === storageKey;
   const [poolContext, setPoolContextState] = useState<PredictPoolContext>({
     allyPool: [],
     enemyPool: [],
@@ -125,8 +129,12 @@ export function useDraft(options: UseDraftOptions = {}) {
     enemyPoolLanes: {},
   });
   const poolContextKeyRef = useRef<string>('[[],[],"off",{},{}]');
-  const setPoolContext = useCallback((next: PredictPoolContext) => {
-    setPoolContextReady(true);
+  const setPoolContext = useCallback((next: PredictPoolContext | null) => {
+    if (!next) {
+      setPoolContextScope(undefined);
+      return;
+    }
+    setPoolContextScope(storageKey);
     const allySorted = next.poolMode === "off" ? [] : [...new Set(next.allyPool)].sort();
     const enemySorted = next.poolMode === "off" ? [] : [...new Set(next.enemyPool)].sort();
     const allyPoolLanes = next.poolMode === "off" ? {} : normalizePoolLanes(next.allyPoolLanes);
@@ -141,7 +149,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       allyPoolLanes,
       enemyPoolLanes,
     });
-  }, []);
+  }, [storageKey]);
   const predictCacheRef = useRef<Map<string, DraftPredictionResponse>>(new Map());
   const activePredictRequestRef = useRef<AbortController | null>(null);
   const lastPredictedKeyRef = useRef<string | null>(null);
@@ -331,12 +339,14 @@ export function useDraft(options: UseDraftOptions = {}) {
     handledRetryKeyRef.current = predictRetryKey;
 
     const rejected = rejectedBoardsRef.current.get(payloadKey);
-    if (rejected && !predictUnlimited && rejected.reset_at * 1000 > Date.now()) {
+    if (rejected && !predictUnlimited && rejected.retryAt > Date.now()) {
       const timer = window.setTimeout(() => {
         setPredictQuotaBlocked(true);
-        setPredictQuota((latest) => latest ?? rejected);
+        setPredictQuota((latest) => latest ?? rejected.quota);
         setIsLoading(false);
         setPredictError(null);
+        lastPredictedKeyRef.current = null;
+        dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: DEFAULT_WIN_RATE });
       }, 0);
       return () => window.clearTimeout(timer);
     }
@@ -389,16 +399,15 @@ export function useDraft(options: UseDraftOptions = {}) {
           setPredictQuota(quota);
           setPredictQuotaBlocked(true);
           lastPredictedKeyRef.current = null;
-          dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: null });
-          if (!rejectedBoardsRef.current.has(payloadKey)) {
-            const reason = quota.scope === "day" ? "sign_in" : "quota";
-            captureAnalyticsEvent("plans_cta_shown", {source: "predict_quota", reason, offer: reason === "sign_in" ? "sign_in" : "plans"});
-          }
+          dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: DEFAULT_WIN_RATE });
           if (rejectedBoardsRef.current.size >= 64) {
             const first = rejectedBoardsRef.current.keys().next().value;
             if (first !== undefined) rejectedBoardsRef.current.delete(first);
           }
-          rejectedBoardsRef.current.set(payloadKey, quota);
+          rejectedBoardsRef.current.set(payloadKey, {
+            quota,
+            retryAt: Math.max(quota.reset_at * 1000, Date.now() + QUOTA_RETRY_MIN_MS),
+          });
           return;
         }
         setPredictQuotaBlocked(false);
@@ -438,9 +447,26 @@ export function useDraft(options: UseDraftOptions = {}) {
     predictUnlimited,
   ]);
 
+  const quotaLockScope = predictQuotaBlocked && !predictUnlimited ? predictQuota?.scope : undefined;
   useEffect(() => {
-    if (!predictQuotaBlocked || !predictQuota || predictUnlimited) return;
-    const timer = window.setTimeout(() => setPredictRetryKey((key) => key + 1), Math.max(0, predictQuota.reset_at * 1000 - Date.now()));
+    if (!quotaLockScope) return;
+    const reason = quotaLockScope === "day" ? "sign_in" : "quota";
+    captureAnalyticsEvent("plans_cta_shown", { source: "predict_quota", reason, offer: reason === "sign_in" ? "sign_in" : "plans" });
+  }, [quotaLockScope]);
+
+  useEffect(() => {
+    if (!predictQuotaBlocked || !predictQuota || predictUnlimited) {
+      quotaRetryRef.current = null;
+      return;
+    }
+    const resetAt = predictQuota.reset_at;
+    const retry = quotaRetryRef.current;
+    const delay = retry?.resetAt === resetAt ? retry.delay : QUOTA_RETRY_MIN_MS;
+    const timer = window.setTimeout(() => {
+      quotaRetryRef.current = { resetAt, delay: Math.min(delay * 2, QUOTA_RETRY_MAX_MS) };
+      rejectedBoardsRef.current.clear();
+      setPredictRetryKey((key) => key + 1);
+    }, Math.max(delay, resetAt * 1000 - Date.now()));
     return () => window.clearTimeout(timer);
   }, [predictQuotaBlocked, predictQuota, predictUnlimited]);
 
