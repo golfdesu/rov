@@ -89,7 +89,6 @@ export const AiPanel = memo(function AiPanel({
 }: AiPanelProps) {
   const { language, t } = useLanguage();
   const confidenceLabel = t("ความมั่นใจของ AI");
-  const reservePoolRow = Boolean(allyPoolHeroes?.size || enemyPoolHeroes?.size);
   const [laneFilterState, setLaneFilterState] = useState<{ step: number | undefined; lane: LaneFilter }>({
     step: currentStep?.step,
     lane: "ALL",
@@ -318,11 +317,11 @@ export const AiPanel = memo(function AiPanel({
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1 lg:flex-nowrap xl:px-3.5 xl:py-1.5">
         <div className="flex min-w-0 items-center gap-2 lg:flex-1">
           <Sparkles className="h-4 w-4 shrink-0 text-gold" />
-          <h2 className="truncate font-display text-xs font-bold tracking-wider sm:text-base lg:shrink-0 lg:overflow-visible">
+          <h2 className="truncate font-display text-xs font-bold tracking-wider sm:text-base xl:shrink-0 xl:overflow-visible">
             {isBan ? t("AI แนะนำแบน") : t("AI แนะนำพิก")}
             <span className={`ml-1.5 ${sideText}`}>· {currentStep.side.toUpperCase()}</span>
           </h2>
-          <span className="hidden truncate text-[11px] text-dim sm:inline">{t("% = ความมั่นใจของ AI")}</span>
+          <span className="hidden min-w-0 truncate text-[11px] text-dim sm:inline">{t("% = ความมั่นใจของ AI")}</span>
           {isLoading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted" />}
         </div>
 
@@ -406,13 +405,13 @@ export const AiPanel = memo(function AiPanel({
       >
         {isLoading && shown.length === 0 &&
           Array.from({ length: 5 }).map((_, i) => (
-            <li key={i} className="flex h-[60px] items-center gap-3 px-3 lg:h-[145px] lg:flex-col lg:justify-center">
+            <li key={i} className="flex h-[60px] items-center gap-3 px-3 lg:h-[112px] lg:flex-col lg:justify-center xl:h-[145px]">
               <div className="h-11 w-11 animate-pulse bg-panel-2" />
               <div className="h-3.5 w-24 animate-pulse bg-panel-2" />
             </li>
           ))}
         {!isLoading && shown.length === 0 && (
-          <li className="col-span-5 flex h-[60px] items-center justify-center p-4 font-mono text-xs text-muted lg:h-[145px]">
+          <li className="col-span-5 flex h-[60px] items-center justify-center p-4 font-mono text-xs text-muted lg:h-[112px] xl:h-[145px]">
             {t("ไม่มีคำแนะนำสำหรับตำแหน่งนี้")}
           </li>
         )}
@@ -477,6 +476,22 @@ export const AiPanel = memo(function AiPanel({
                     >
                       #{rec.rank}
                     </span>
+                    {/* Pool tag sits on the portrait, so cards keep one height whether a pool is on or not. */}
+                    {!isBan && allyPoolHeroes?.has(rec.hero_name) ? (
+                      <span
+                        title={`POOL${allyPoolName ? ` · ${allyPoolName}` : ""}`}
+                        className="absolute inset-x-0 bottom-0 bg-gold text-center font-mono text-[8px] font-bold leading-[11px] text-bg"
+                      >
+                        POOL
+                      </span>
+                    ) : isBan && enemyPoolHeroes?.has(rec.hero_name) ? (
+                      <span
+                        title={`ENEMY POOL${enemyPoolName ? ` · ${enemyPoolName}` : ""}`}
+                        className="absolute inset-x-0 bottom-0 bg-red text-center font-mono text-[8px] font-bold leading-[11px] text-bg"
+                      >
+                        POOL
+                      </span>
+                    ) : null}
                   </div>
 
                   {/* Name + Lane */}
@@ -496,18 +511,6 @@ export const AiPanel = memo(function AiPanel({
                   </div>
 
                   {/* Full-width Trigger Badge */}
-                  {!isBan && allyPoolHeroes?.has(rec.hero_name) ? (
-                    <span className="h-[14px] w-full shrink-0 truncate border border-gold/60 bg-gold/10 px-1 text-center font-mono text-[8.5px] font-bold text-gold leading-[12px]">
-                      POOL{allyPoolName ? ` · ${allyPoolName}` : ""}
-                    </span>
-                  ) : isBan && enemyPoolHeroes?.has(rec.hero_name) ? (
-                    <span className="h-[14px] w-full shrink-0 truncate border border-red/60 bg-red/10 px-1 text-center font-mono text-[8.5px] font-bold text-red leading-[12px]">
-                      ENEMY POOL{enemyPoolName ? ` · ${enemyPoolName}` : ""}
-                    </span>
-                  ) : reservePoolRow ? (
-                    // Keeps the row while any pool is on, so cards with and without a pool badge are the same height.
-                    <span aria-hidden="true" className="block h-[14px] w-full shrink-0" />
-                  ) : null}
                   {triggerNames.length > 0 ? (
                     <div className="w-full min-w-0" title={triggerTitle}>
                       <span

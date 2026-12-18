@@ -586,7 +586,7 @@ fn test_ranked_predict_gates_pro_matchup_tips_for_free_vs_paid() {
 #[test]
 fn test_practice_weekly_quota_blocks_free_accounts_and_unlocks_on_paid() {
     // The week's start date and the pre-launch Monday rule are tested with a set clock in rov-db billing_rules.rs.
-    let sb = Sandbox::new();
+    let sb = quota_sandbox();
     let mut client = sb.client();
     for used in 1..=FREE_WEEKLY_PRACTICE_LIMIT {
         let r = client.post("/practice/start", json!({}));
@@ -602,17 +602,26 @@ fn test_practice_weekly_quota_blocks_free_accounts_and_unlocks_on_paid() {
     assert_eq!(user["practice_weekly_limit"], json!(FREE_WEEKLY_PRACTICE_LIMIT));
     assert_eq!(user["practice_weekly_used"], json!(FREE_WEEKLY_PRACTICE_LIMIT));
     // Next Monday 00:00 in Bangkok (1970-01-01 was a Thursday).
-    let day = (now() + 7 * 3600).div_euclid(86400);
+    let day = (quota_now() + 7 * 3600).div_euclid(86400);
     let monday = day + 7 - (day + 3).rem_euclid(7);
     assert_eq!(user["practice_weekly_reset_at"], json!(monday * 86400 - 7 * 3600));
 
-    assert_eq!(checkout(&mut client, "pro", 7, json!({})).status, 200);
-    assert_eq!(completed(&mut client, &paid(&sb.session("cs_test_example0"), "pi_quota_pro7")).status, 204);
+    // A granted pass: the Stripe stand-in signs webhooks with the real clock, not this test's.
+    sb.app.db().grant_pass(sb.user, "pro", 7).unwrap();
     let user = client.get("/auth/me").json()["user"].clone();
     assert!(user["is_paid"] == true && user["practice_weekly_limit"].is_null());
     let start = client.post("/practice/start", json!({}));
     assert_eq!(start.status, 200);
     assert!(start.json()["limit"].is_null());
+}
+
+/// Usage limits start on `rov_db::QUOTA_START_DATE`; quota tests run on a clock at or after it.
+fn quota_now() -> i64 {
+    now().max(1_797_915_600) // 2026-12-22 12:00 Bangkok
+}
+
+fn quota_sandbox() -> Sandbox {
+    Sandbox::with_clock(|_| {}, std::sync::Arc::new(rov_db::TestClock::new(quota_now() as f64)))
 }
 
 fn finished_draft(red_roam: &str, perspective: &str) -> Value {
@@ -635,7 +644,7 @@ fn assert_preview(plan: &Value, locked: &str) {
 
 #[test]
 fn test_game_plan_weekly_quota_gates_free_accounts_and_lifts_on_paid() {
-    let sb = Sandbox::new();
+    let sb = quota_sandbox();
     assert_preview(&sb.app.client().post("/draft/game-plan", finished_draft("Helen", "blue")).json(), "sign_in");
 
     let mut client = sb.client();
@@ -646,7 +655,7 @@ fn test_game_plan_weekly_quota_gates_free_accounts_and_lifts_on_paid() {
     // The other side of the same draft is not charged again.
     assert_eq!(client.post("/draft/game-plan", finished_draft("Helen", "red")).json()["quota"]["used"], json!(1));
 
-    let (week, _) = rov_db::practice_weekly_window(now());
+    let (week, _) = rov_db::practice_weekly_window(quota_now());
     let conn = sb.app.sql();
     for n in 2..=20 {
         conn.execute(
@@ -664,8 +673,8 @@ fn test_game_plan_weekly_quota_gates_free_accounts_and_lifts_on_paid() {
     let me = users["users"].as_array().unwrap().iter().find(|u| u["id"] == json!(sb.user)).unwrap().clone();
     assert_eq!(me["game_plan_weekly_used"], json!(20));
 
-    assert_eq!(checkout(&mut client, "pro", 7, json!({})).status, 200);
-    assert_eq!(completed(&mut client, &paid(&sb.session("cs_test_example0"), "pi_plan_pro7")).status, 204);
+    // A granted pass: the Stripe stand-in signs webhooks with the real clock, not this test's.
+    sb.app.db().grant_pass(sb.user, "pro", 7).unwrap();
     let full = client.post("/draft/game-plan", finished_draft("Thane", "blue")).json();
     assert!(full["locked"].is_null() && full["quota"].is_null() && !full["lanes"].as_array().unwrap().is_empty());
 }

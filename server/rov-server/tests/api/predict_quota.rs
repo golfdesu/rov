@@ -9,8 +9,59 @@ fn prediction_board(hero: &str) -> Value {
 }
 
 fn predict_quota_sandbox() -> Sandbox {
-    // Saturday 2026-12-19, after the prediction telemetry cutover.
-    Sandbox::with_clock(|_| {}, std::sync::Arc::new(rov_db::TestClock::new(1797656400.0)))
+    // Tuesday 2026-12-22 12:00 Bangkok, after the usage limits start (Monday 2026-12-21).
+    Sandbox::with_clock(|_| {}, std::sync::Arc::new(rov_db::TestClock::new(1797915600.0)))
+}
+
+/// Before `QUOTA_START_DATE` nothing is charged or locked: guests go past 36 a day, Free accounts past their weekly
+/// AI suggestions, and guests get the full Game Plan; usage statistics are still recorded.
+#[test]
+fn test_no_usage_limits_before_the_start_date() {
+    // Sunday 2026-12-20 12:00 Bangkok.
+    let sb = Sandbox::with_clock(|_| {}, std::sync::Arc::new(rov_db::TestClock::new(1797742800.0)));
+    assert!(!rov_db::quotas_active(sb.app.db().now()));
+    let mut guest = sb.app.client().header("X-Client-Id", "early_guest");
+    // 60 distinct boards, past the 36-a-day guest limit.
+    for n in 0..60 {
+        let side = if n < 30 { "red" } else { "blue" };
+        let board = json!({"mode": "ban", "side": side, "phase": 1, "enemy_bans": ["Florentino"], "top_k": n % 30 + 1});
+        let res = guest.post("/predict", board);
+        assert_eq!(res.status, 200, "{}", res.text());
+        assert!(res.json().get("quota").is_none());
+    }
+    let blue = ["Airi", "Nakroth", "Krixi", "Violet", "Lumburr"];
+    let red = ["Maloch", "Kriknak", "Aleister", "Hayate", "Helen"];
+    let lanes = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
+    let pick_lanes: serde_json::Map<String, Value> =
+        blue.iter().chain(&red).zip(lanes.iter().chain(&lanes)).map(|(h, l)| ((*h).to_string(), json!(l))).collect();
+    let plan = guest
+        .post(
+            "/draft/game-plan",
+            json!({"blue_picks": blue, "red_picks": red, "pick_lanes": pick_lanes, "perspective": "blue"}),
+        )
+        .json();
+    assert!(plan["locked"].is_null() && !plan["lanes"].as_array().unwrap().is_empty());
+    let db = sb.app.sql();
+    let (today, _) = rov_db::predict_daily_window(sb.app.db().now());
+    db.execute(
+        "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, last_seen_at) VALUES (?, ?, 5000, 0)",
+        rusqlite::params![sb.user, today],
+    )
+    .unwrap();
+    let mut client = sb.client();
+    let res = client.post("/predict", prediction_board("Omen"));
+    assert_eq!(res.status, 200);
+    assert!(res.json().get("quota").is_none());
+    let me = client.get("/auth/me").json()["user"].clone();
+    assert!(me["predict_weekly_limit"].is_null() && me["practice_weekly_limit"].is_null());
+    let counted: i64 = db
+        .query_row(
+            "SELECT predict_count FROM user_usage_daily WHERE user_id = ? AND usage_date = ?",
+            rusqlite::params![sb.user, today],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(counted, 5001);
 }
 
 #[test]
@@ -73,20 +124,20 @@ fn test_guest_predict_quota_combines_practice_and_draft() {
     let mut guest = sb.app.client().header("X-Client-Id", "guest_quota");
     let (today, _) = rov_db::predict_daily_window(sb.app.db().now());
     sb.app.sql().execute(
-        "INSERT INTO daily_visits (client_id, visit_date, first_seen_date, created_at, predict_count) VALUES ('guest_quota', ?, ?, 0, 53)",
+        "INSERT INTO daily_visits (client_id, visit_date, first_seen_date, created_at, predict_count) VALUES ('guest_quota', ?, ?, 0, 35)",
         rusqlite::params![today, today],
     ).unwrap();
     let answer = guest.post("/practice/predict", prediction_board("Florentino"));
     assert_eq!(answer.status, 200, "{}", answer.text());
-    assert_eq!(answer.json()["quota"]["used"], 54);
-    assert_eq!(answer.json()["quota"]["limit"], 54);
+    assert_eq!(answer.json()["quota"]["used"], 36);
+    assert_eq!(answer.json()["quota"]["limit"], 36);
     assert_eq!(
         sb.app
             .sql()
             .query_row("SELECT predict_count FROM daily_visits WHERE client_id = 'guest_quota'", [], |r| r
                 .get::<_, i64>(0))
             .unwrap(),
-        53
+        35
     );
     let blocked = guest.post("/predict", prediction_board("Omen"));
     assert_eq!(blocked.status, 403);
@@ -148,11 +199,11 @@ fn test_guest_predict_ip_guard() {
 }
 
 #[test]
-fn test_guest_without_valid_client_id_shares_54_call_prefix_quota() {
+fn test_guest_without_valid_client_id_shares_36_call_prefix_quota() {
     let sb = predict_quota_sandbox();
     let mut guest = sb.app.client().header("CF-Connecting-IP", "2001:db8:2:3::a");
     let mut invalid = sb.app.client().header("X-Client-Id", "bad!").header("CF-Connecting-IP", "2001:db8:2:3::b");
-    for n in 1..=27 {
+    for n in 1..=18 {
         let mut board = prediction_board("Florentino");
         board["top_k"] = json!(n);
         assert_eq!(guest.post("/predict", board.clone()).json()["quota"]["used"], 2 * n - 1);
@@ -160,8 +211,8 @@ fn test_guest_without_valid_client_id_shares_54_call_prefix_quota() {
     }
     let blocked = invalid.post("/predict", prediction_board("Omen"));
     assert_eq!(blocked.status, 403);
-    assert_eq!(blocked.json()["limit"], 54);
-    assert_eq!(blocked.json()["used"], 54);
+    assert_eq!(blocked.json()["limit"], 36);
+    assert_eq!(blocked.json()["used"], 36);
     let allowed = sb
         .app
         .client()
@@ -180,7 +231,7 @@ fn test_excluded_predict_activity_charges_quota_without_reporting_stats() {
             c.admin_usernames = vec!["quota_owner".into()];
             c.test_usernames = vec!["quota_demo".into()];
         },
-        std::sync::Arc::new(rov_db::TestClock::new(1797656400.0)),
+        std::sync::Arc::new(rov_db::TestClock::new(1797915600.0)),
     );
     let owner = new_user(&sb.app, "quota_owner", None);
     let demo = new_user(&sb.app, "quota_demo", None);

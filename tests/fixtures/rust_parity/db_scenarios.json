@@ -2633,10 +2633,10 @@
      "draft_history_limit": 7,
      "practice_history_limit": 100,
      "practice_weekly_used": 0,
-     "practice_weekly_limit": 35,
+     "practice_weekly_limit": null,
      "practice_weekly_reset_at": 1765126800,
      "predict_weekly_used": 0,
-     "predict_weekly_limit": 360,
+     "predict_weekly_limit": null,
      "predict_weekly_reset_at": 1765126800
     },
     {
@@ -2848,12 +2848,12 @@
     100,
     {
      "used": 1,
-     "limit": 35,
+     "limit": null,
      "reset_at": 1765126800
     },
     {
      "used": 1,
-     "limit": 35,
+     "limit": null,
      "reset_at": 1765126800
     },
     {

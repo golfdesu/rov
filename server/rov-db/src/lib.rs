@@ -30,7 +30,7 @@ use sha2::{Digest, Sha256};
 pub use admin_reports::UsageDelta;
 pub use billing::{
     AuthUserContext, BillingSnapshot, PassStatus, PredictQuota, practice_weekly_window, predict_daily_window,
-    predict_weekly_window,
+    predict_weekly_window, quotas_active,
 };
 pub use clock::{Clock, FixedTokens, SystemClock, SystemTokens, TestClock, TokenSource};
 pub use conn::GameNormalizer;
@@ -63,9 +63,12 @@ pub const FREE_WEEKLY_PRACTICE_LIMIT: i64 = 35;
 /// Distinct finished drafts a Free account can open the full Game Plan for each Bangkok week.
 pub const FREE_WEEKLY_GAME_PLAN_LIMIT: i64 = 20;
 pub const FREE_WEEKLY_PREDICT_LIMIT: i64 = 360;
-pub const GUEST_DAILY_PREDICT_LIMIT: i64 = 54;
-pub const PREDICT_QUOTA_START_DATE: &str = "2026-12-19";
-pub const PRACTICE_WEEKLY_QUOTA_START_DATE: &str = "2026-12-15";
+pub const GUEST_DAILY_PREDICT_LIMIT: i64 = 36;
+/// Bangkok date every Free and Guest usage limit starts on: AI suggestions, Draft vs AI, Game Plan and the guest
+/// daily and IP caps. Before it nothing is charged or locked; usage statistics are still recorded.
+pub const QUOTA_START_DATE: &str = "2026-12-21";
+pub const PREDICT_QUOTA_START_DATE: &str = QUOTA_START_DATE;
+pub const PRACTICE_WEEKLY_QUOTA_START_DATE: &str = QUOTA_START_DATE;
 pub const FREE_HERO_POOL_LIMIT: i64 = 2;
 pub const PAID_HERO_POOL_LIMIT: i64 = 50;
 pub const TEAM_HERO_POOL_LIMIT: i64 = 50;

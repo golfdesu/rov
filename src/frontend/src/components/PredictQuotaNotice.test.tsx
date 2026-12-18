@@ -12,7 +12,7 @@ it("contains a failed lazy quota panel and leaves the board usable", async () =>
   const t = createTranslator("en", await loadEnglishMessages());
   render(
     <LanguageContext.Provider value={{ language: "en", setLanguage: () => {}, t }}>
-      <PredictQuotaNotice quota={{ used: 54, limit: 54, scope: "day", reset_at: 1800000000 }} />
+      <PredictQuotaNotice quota={{ used: 36, limit: 36, scope: "day", reset_at: 1800000000 }} />
       <button type="button">Lock hero</button>
     </LanguageContext.Provider>,
     { onCaughtError },
