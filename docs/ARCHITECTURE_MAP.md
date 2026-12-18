@@ -362,6 +362,7 @@ ROV/
 │   │   ├── tests/api/billing_team.rs # Hero pool limits and sharing; Business team history tournaments, renames, series edits, batch copies
 │   │   ├── tests/api/billing_admin.rs # Live mode, free Pro promo, owner billing and growth reports, practice limits, 7-day pass, /plans prices
 │   │   ├── tests/api/bugfix_http.rs # Regressions over HTTP: validation bounds, stale writes, ranked gating, telemetry, OAuth state
+│   │   ├── tests/api/predict_quota.rs # AI suggestion quota: Free weekly and practice limits, per-board dedupe, guest daily and IP limits, concurrency
 │   │   ├── tests/api/bugfix_db.rs   # Database regressions: pass precedence, orders, promos, saved state, usage caps, visits, admin reports
 │   │   ├── tests/api/inbox_game_plan.rs # Inbox broadcasts/replies/read state, pass and invite notices, game plan
 │   │   ├── tests/api/security.rs    # Path traversal, media containment, combat input bounds, body cap, CSRF, CSP, multi-IP lockout, CORS, updatedAt bounds
