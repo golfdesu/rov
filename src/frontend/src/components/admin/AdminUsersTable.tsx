@@ -67,7 +67,7 @@ export function AdminUsersTable({
   );
 
   return (
-    <section className="flex flex-col gap-3.5 bg-panel p-4 surface-raised">
+    <section className="flex flex-col gap-3.5 bg-panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <h2 className="font-display text-[15px] font-bold text-ink">

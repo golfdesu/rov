@@ -226,29 +226,13 @@
   }
 }
 
-/* Depth: raised cards catch a faint top light and a hairline edge; floating layers cast a shadow. */
-@utility surface-raised {
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 48px);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.06),
-    inset 0 0 0 1px rgb(255 255 255 / 0.045),
-    0 1px 2px 0 rgb(0 0 0 / 0.35),
-    0 10px 24px -14px rgb(0 0 0 / 0.7);
-}
-
+/* Floating layers (dialogs, menus, popovers, toasts) cast a shadow; cards and buttons stay flat. */
 @utility surface-overlay {
   box-shadow:
     inset 0 1px 0 0 rgb(255 255 255 / 0.07),
     0 0 0 1px rgb(0 0 0 / 0.45),
     0 4px 10px -2px rgb(0 0 0 / 0.45),
     0 18px 40px -10px rgb(0 0 0 / 0.75);
-}
-
-@utility glow-gold {
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16), transparent);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.25),
-    0 6px 16px -6px color-mix(in oklab, var(--color-gold) 55%, transparent);
 }
 
 @utility clip-chamfer {

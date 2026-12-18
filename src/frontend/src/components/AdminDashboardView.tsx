@@ -369,7 +369,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
 
       {growth && <AdminGrowthSection growth={growth} onComposeWinback={handleComposeWinback} />}
 
-      <section ref={composerRef} className="grid min-w-0 scroll-mt-4 gap-3 bg-panel p-4 sm:p-5 surface-raised">
+      <section ref={composerRef} className="grid min-w-0 scroll-mt-4 gap-3 bg-panel p-4 sm:p-5">
         <h2 className="font-display text-base font-bold text-ink">{t("ส่งประกาศหรือข้อความส่วนตัว")}</h2>
         <AdminInboxComposer
           key={composerPreset?.key ?? 0}

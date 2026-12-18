@@ -33,7 +33,7 @@ export function ConfirmDialog({
   const titleId = useId();
   const isDanger = tone === "danger";
   const confirmTone = !isDanger
-    ? "border border-gold bg-gold text-bg hover:bg-gold/90 glow-gold"
+    ? "border border-gold bg-gold text-bg hover:bg-gold/90"
     : dangerTextOnly
       ? "text-red hover:brightness-125"
       : "border border-red bg-red text-ink hover:bg-red/90";

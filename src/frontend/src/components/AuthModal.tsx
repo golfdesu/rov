@@ -334,7 +334,7 @@ function AuthForm({
           <button
             type="submit"
             disabled={submitting}
-            className="mt-0.5 flex h-11 w-full items-center justify-center gap-2 rounded-md bg-gold px-4 font-display text-sm font-bold text-bg transition-colors hover:bg-[#f8d27a] active:bg-[#e9b73f] disabled:opacity-50 glow-gold"
+            className="mt-0.5 flex h-11 w-full items-center justify-center gap-2 rounded-md bg-gold px-4 font-display text-sm font-bold text-bg transition-colors hover:bg-[#f8d27a] active:bg-[#e9b73f] disabled:opacity-50"
           >
             {mode === "login" ? <LogIn className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
             <span><StableButtonLabel message={submitting ? "กำลังดำเนินการ…" : mode === "login" ? "เข้าสู่ระบบ" : "สร้างบัญชี"} alternatives={["กำลังดำเนินการ…", "เข้าสู่ระบบ", "สร้างบัญชี"]} /></span>
@@ -527,7 +527,7 @@ export function AuthLanding({
                 <button
                   type="button"
                   onClick={() => loginCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gold bg-gold px-4 py-2.5 font-display text-[13px] font-bold text-bg transition-colors hover:bg-[#f8d27a] lg:hidden glow-gold"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gold bg-gold px-4 py-2.5 font-display text-[13px] font-bold text-bg transition-colors hover:bg-[#f8d27a] lg:hidden"
                 >
                   <LogIn className="h-4 w-4 shrink-0" />
                   <span><StableButtonLabel message="เข้าสู่ระบบ" /></span>

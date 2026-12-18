@@ -338,7 +338,7 @@ export function Workspace({
               <button
                 type="button"
                 onClick={() => selectTab("plans")}
-                className="inline-flex min-h-7 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90 glow-gold"
+                className="inline-flex min-h-7 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90"
               >
                 {t("รับ Pro ฟรีเลย")}
               </button>
@@ -359,7 +359,7 @@ export function Workspace({
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex min-h-7 shrink-0 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90 glow-gold"
+              className="inline-flex min-h-7 shrink-0 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90"
             >
               {t("รีโหลด")}
             </button>

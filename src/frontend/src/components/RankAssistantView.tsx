@@ -666,14 +666,14 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             })}
           </div>
 
-          <section className="flex min-h-0 min-w-0 flex-col lg:bg-panel lg:p-2.5 lg:surface-raised" aria-label={t("ฮีโร่แนะนำ")} aria-busy={pending}>
+          <section className="flex min-h-0 min-w-0 flex-col lg:bg-panel lg:p-2.5" aria-label={t("ฮีโร่แนะนำ")} aria-busy={pending}>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
               <header className="flex min-h-6 min-w-0 shrink-0 items-baseline justify-between gap-1.5 border-b border-line pb-1 lg:pb-1.5">
                 <h2 className="min-w-0 font-display text-[13px] font-bold leading-tight text-ink lg:text-[15px]">{t("แนะนำหยิบตอนนี้")}</h2>
                 <span className="shrink-0 text-[11px] leading-tight text-muted">{handStatus}</span>
               </header>
               {visible.length === 0 && !pending ? (
-                <div className="flex flex-1 items-center justify-center gap-2 bg-panel px-3 py-2 text-sm text-muted surface-raised" role="status">
+                <div className="flex flex-1 items-center justify-center gap-2 bg-panel px-3 py-2 text-sm text-muted" role="status">
                   <span>{failed ? t("โหลดฮีโร่แนะนำไม่สำเร็จ") : t("ไม่มีฮีโร่ให้แนะนำ")}</span>
                   {failed && <button type="button" onClick={retryPrediction} className={buttonClassName({ size: "sm" })}>{t("ลองอีกครั้ง")}</button>}
                 </div>
@@ -740,7 +740,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             <button
               type="button"
               onClick={() => handleUpgradeAction("toast")}
-              className="min-h-8 shrink-0 border border-gold bg-gold px-2.5 text-xs font-bold text-bg hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold glow-gold"
+              className="min-h-8 shrink-0 border border-gold bg-gold px-2.5 text-xs font-bold text-bg hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold"
             >
               {t("อัปเกรด")}
             </button>

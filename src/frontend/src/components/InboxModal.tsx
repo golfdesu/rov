@@ -227,7 +227,7 @@ export function AnnouncementPopupModal({ message, onDismiss, onOpenInbox }: Anno
             <button
               type="button"
               onClick={() => close()}
-              className="min-h-9 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/85 sm:text-sm glow-gold"
+              className="min-h-9 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/85 sm:text-sm"
             >
               {t("รับทราบ")}
             </button>

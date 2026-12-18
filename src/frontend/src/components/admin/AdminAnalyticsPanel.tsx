@@ -56,7 +56,7 @@ function ConfidenceIntervalBar({
   const hi = Math.max(lo, Math.min(100, ci[1]));
   const pt = Math.max(0, Math.min(100, ratePct));
   return (
-    <div className="flex flex-col gap-1.5 bg-panel p-2.5 font-mono text-xs sm:text-sm surface-raised">
+    <div className="flex flex-col gap-1.5 bg-panel p-2.5 font-mono text-xs sm:text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-bold text-ink">{label}</span>
         <span className="text-muted">
@@ -174,7 +174,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
       : null;
 
   return (
-    <section className="flex flex-col gap-4 bg-panel p-4 sm:p-5 surface-raised">
+    <section className="flex flex-col gap-4 bg-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h2 className="font-display text-[15px] font-bold text-ink">
@@ -398,7 +398,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
             </div>
 
             {btyd && (
-              <div className="flex flex-col gap-2 bg-panel p-3 font-mono text-xs sm:text-sm surface-raised">
+              <div className="flex flex-col gap-2 bg-panel p-3 font-mono text-xs sm:text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="font-bold text-ink">
                     คาดว่ายังไม่เลิกใช้: <strong className="text-good">{btyd.expected_alive_clients}</strong> /{" "}
@@ -438,7 +438,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
             )}
 
             <div className="grid grid-cols-1 gap-2 font-mono text-xs sm:grid-cols-2 sm:text-sm">
-              <div className="bg-panel p-2.5 surface-raised">
+              <div className="bg-panel p-2.5">
                 <div className="text-xs text-dim">สมาชิก vs คนไม่ล็อกอิน</div>
                 <div className="mt-0.5 font-extrabold text-blue">
                   กลับมาบ่อยกว่า {analytics.member_vs_guest_retention.relative_risk} เท่า
@@ -448,7 +448,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
                   {analytics.member_vs_guest_retention.guest.rate_pct}%
                 </div>
               </div>
-              <div className="bg-panel p-2.5 surface-raised">
+              <div className="bg-panel p-2.5">
                 <div className="text-xs text-dim">ยอดใช้งานกระจุกตัวสูง</div>
                 <div className="mt-0.5 font-extrabold text-gold">
                   Top 10% สร้าง {analytics.usage_distribution.top_10pct_share_pct}% เกม

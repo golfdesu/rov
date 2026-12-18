@@ -171,7 +171,7 @@ export function CreateTournamentDialog({ series, tournaments, onCreate, onClose 
               <button type="button" className="min-h-9 px-3 text-sm text-muted" disabled={busy} onClick={() => requestClose()}>
                 <StableButtonLabel message="ยกเลิก" />
               </button>
-              <button type="submit" disabled={busy || !tournament || selected.length === 0} className="min-h-9 border border-gold bg-gold px-3 text-sm font-bold text-bg disabled:opacity-50 glow-gold">
+              <button type="submit" disabled={busy || !tournament || selected.length === 0} className="min-h-9 border border-gold bg-gold px-3 text-sm font-bold text-bg disabled:opacity-50">
                 <StableButtonLabel
                   message={busy ? "กำลังบันทึก…" : existingTournament ? "เพิ่มเข้าทัวร์นาเมนต์" : "สร้างทัวร์นาเมนต์"}
                   alternatives={["กำลังบันทึก…", "สร้างทัวร์นาเมนต์", "เพิ่มเข้าทัวร์นาเมนต์"]}

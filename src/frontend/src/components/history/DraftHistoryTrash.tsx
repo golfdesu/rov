@@ -130,7 +130,7 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
               <a
                 href="/plans"
                 onClick={(event) => handleSpaLinkClick(event, "/plans")}
-                className="inline-flex min-h-8 items-center border border-gold bg-gold px-3 font-display text-xs font-bold text-bg hover:bg-gold/90 glow-gold"
+                className="inline-flex min-h-8 items-center border border-gold bg-gold px-3 font-display text-xs font-bold text-bg hover:bg-gold/90"
               >
                 <StableButtonLabel message="ดูแพ็ก" />
               </a>
@@ -222,7 +222,7 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
                 type="button"
                 disabled={busy || chosen.length === 0}
                 onClick={() => void restore(chosen)}
-                className="min-h-8 border border-gold bg-gold px-3.5 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-40 glow-gold"
+                className="min-h-8 border border-gold bg-gold px-3.5 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-40"
               >
                 {t("กู้คืนที่เลือก ({0})", chosen.length)}
               </button>

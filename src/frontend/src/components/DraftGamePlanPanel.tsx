@@ -225,7 +225,7 @@ export function DraftGamePlanPanel({
 
   return (
     <section aria-labelledby={titleId} aria-busy={active === null}
-      className="flex min-h-0 min-w-0 flex-1 flex-col bg-panel surface-raised">
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-panel">
       <header className="flex shrink-0 flex-wrap items-end justify-between gap-x-3 gap-y-1 border-b border-line px-2.5 pt-2 sm:px-3">
         <h2 id={titleId} className="inline-flex items-baseline gap-2 pb-2 font-display text-[15px] font-bold text-ink">
           {t("แผนการเล่น")}

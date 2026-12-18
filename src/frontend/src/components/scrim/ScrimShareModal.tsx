@@ -188,7 +188,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleNativeShare()}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-gold bg-gold px-4 py-2 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-50 glow-gold"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-gold bg-gold px-4 py-2 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-50"
                 >
                   <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <StableButtonLabel message="แชร์เลย" />
@@ -221,7 +221,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                 className={`inline-flex min-h-10 items-center justify-center gap-1.5 border px-4 py-2 font-display text-xs font-bold transition-colors disabled:opacity-50 ${
                   supportsNativeShare
                     ? "border-transparent bg-panel-2 text-ink hover:bg-panel-2 hover:text-gold"
-                    : "border-gold bg-gold text-bg hover:bg-gold/90 glow-gold"
+                    : "border-gold bg-gold text-bg hover:bg-gold/90"
                 }`}
               >
                 {downloadDone ? (

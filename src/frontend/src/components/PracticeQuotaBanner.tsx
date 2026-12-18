@@ -43,7 +43,7 @@ export function PracticeQuotaBanner({
           <button
             type="button"
             onClick={onOpenPlans}
-            className="inline-flex min-h-8 shrink-0 items-center justify-center border border-gold bg-gold px-3.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 glow-gold"
+            className="inline-flex min-h-8 shrink-0 items-center justify-center border border-gold bg-gold px-3.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90"
           >
             <StableButtonLabel message="ซื้อแพ็ก Pro" />
           </button>
@@ -53,7 +53,7 @@ export function PracticeQuotaBanner({
           <button
             type="button"
             onClick={onOpenAuthModal}
-            className="inline-flex min-h-8 shrink-0 items-center justify-center border border-gold bg-gold px-3.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 glow-gold"
+            className="inline-flex min-h-8 shrink-0 items-center justify-center border border-gold bg-gold px-3.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90"
           >
             <StableButtonLabel message="เข้าสู่ระบบฟรี" />
           </button>

@@ -93,7 +93,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
   if (!team && !received.length && !error) return null;
 
   return (
-    <section id="team-setup" className="bg-panel surface-raised" aria-labelledby={titleId}>
+    <section id="team-setup" className="bg-panel" aria-labelledby={titleId}>
       <header className="border-b border-line/60 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">

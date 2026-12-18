@@ -144,7 +144,7 @@ export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: Profil
         </a>
         <div className={user.stripe_sandbox_enabled ? "grid grid-cols-1 items-start gap-5 lg:grid-cols-12" : "space-y-4"}>
         <div className={user.stripe_sandbox_enabled ? "space-y-5 lg:col-span-5" : "space-y-4"}>
-        <section className="bg-panel surface-raised">
+        <section className="bg-panel">
           <div className="flex items-center justify-between gap-3 border-b border-line bg-linear-to-r from-gold/10 to-transparent p-4 sm:p-5">
             <div className="flex min-w-0 items-center gap-3">
               <div className="clip-chamfer-sm grid size-10 shrink-0 place-items-center border border-transparent bg-gold/10 text-gold">
@@ -194,7 +194,7 @@ export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: Profil
                   <button type="button" disabled={saving} onClick={closeEditor} className={`${BUTTON_CLASS} border-transparent bg-line text-ink hover:bg-line-strong disabled:opacity-50`}>
                     <StableButtonLabel message="ยกเลิก" />
                   </button>
-                  <button type="submit" disabled={saving || coolingDown} className={`${BUTTON_CLASS} border-gold bg-gold text-bg hover:bg-gold/90 disabled:opacity-50 glow-gold`}>
+                  <button type="submit" disabled={saving || coolingDown} className={`${BUTTON_CLASS} border-gold bg-gold text-bg hover:bg-gold/90 disabled:opacity-50`}>
                     <StableButtonLabel message={saving ? "กำลังบันทึก…" : "บันทึก"} alternatives={["บันทึก", "กำลังบันทึก…"]} />
                   </button>
                 </div>

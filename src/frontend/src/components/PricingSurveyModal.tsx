@@ -157,7 +157,7 @@ export function PricingSurveyModal({
                         onOpenPromoProfile();
                       });
                     }}
-                    className="inline-flex min-h-9 w-full items-center justify-between gap-2 border border-gold bg-gold px-3 py-1.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm glow-gold"
+                    className="inline-flex min-h-9 w-full items-center justify-between gap-2 border border-gold bg-gold px-3 py-1.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
                   >
                     <StableButtonLabel
                       message={isAuthenticated ? "ไปรับ Pro ฟรีที่หน้าโปรไฟล์" : "เข้าสู่ระบบเพื่อรับ Pro ฟรี"}
@@ -235,7 +235,7 @@ export function PricingSurveyModal({
                 <button
                   type="submit"
                   disabled={locked || trimmedLength < 2}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-gold bg-gold px-3 py-2 font-display text-sm font-bold text-bg transition-colors hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-50 glow-gold"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-gold bg-gold px-3 py-2 font-display text-sm font-bold text-bg transition-colors hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Send className="h-4 w-4 shrink-0" />
                   <span><StableButtonLabel message="ส่ง Feedback" /></span>

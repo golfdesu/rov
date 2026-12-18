@@ -132,7 +132,7 @@ export function RenameHistoryItemDialog(props: HistoryNameEditor & { onClose: ()
             <button type="button" className="min-h-10 min-w-0 border border-line-strong bg-panel px-3 text-sm font-semibold text-ink hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold" disabled={busy} onClick={() => requestClose()}>
               <StableButtonLabel message="ยกเลิก" />
             </button>
-            <button type="submit" disabled={busy || !valid || !changed} className="min-h-10 min-w-0 border border-gold bg-gold px-3 text-sm font-bold text-bg hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50 glow-gold">
+            <button type="submit" disabled={busy || !valid || !changed} className="min-h-10 min-w-0 border border-gold bg-gold px-3 text-sm font-bold text-bg hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50">
               <StableButtonLabel message={busy ? "กำลังบันทึก…" : saveLabel} alternatives={["กำลังบันทึก…", saveLabel]} />
             </button>
           </footer>

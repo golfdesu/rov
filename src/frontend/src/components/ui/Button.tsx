@@ -10,7 +10,7 @@ const BASE =
 const VARIANTS: Record<ButtonVariant, string> = {
   // The one action a screen wants most: solid gold, dark text. Use at most one per screen.
   // Every variant keeps a 1px border so switching variants never changes the button size.
-  primary: "border border-transparent bg-gold text-bg glow-gold hover:brightness-110",
+  primary: "border border-transparent bg-gold text-bg hover:brightness-110",
   // A second, still important action next to a primary one: gold text on a gold tint, no frame.
   secondary: "border border-transparent bg-gold/15 text-gold hover:bg-gold/25",
   // Everyday actions: a quiet fill, no frame; gold text on hover.

@@ -260,7 +260,7 @@ export function DraftBoardWorkspace({
           </div>
         )}
 
-        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 bg-panel px-2 py-0.5 md:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] md:gap-x-3 md:px-3 surface-raised">
+        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 bg-panel px-2 py-0.5 md:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] md:gap-x-3 md:px-3">
           <div className="flex min-w-0 items-center gap-1.5 text-blue">
             {showBoardPoolButtons && (
               <TeamPoolButton name={bName} side="blue" hasPool={bluePoolHeroes.size > 0} onOpen={() => openBoardPool(bName)} />
@@ -511,7 +511,7 @@ export function DraftBoardWorkspace({
               </div>
             ) : (
               mobileView === "ai" && (
-                <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-panel px-4 py-8 text-center md:hidden surface-raised">
+                <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-panel px-4 py-8 text-center md:hidden">
                   <Sparkles className="size-7 text-dim" aria-hidden="true" />
                   <p className="font-display text-sm font-bold text-ink">{t("ปิดตัวช่วยอยู่")}</p>
                   <p className="max-w-xs text-xs text-muted">

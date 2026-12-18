@@ -310,7 +310,7 @@ function TierListBuilderInner({
               type="button"
               onClick={handleSaveSharedBoard}
               disabled={collection.lists.length >= MAX_TIER_LISTS}
-              className="min-h-8 border border-gold bg-gold px-2.5 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-45 glow-gold"
+              className="min-h-8 border border-gold bg-gold px-2.5 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-45"
             >
               {t("บันทึกเป็นชุดของฉัน")}
             </button>

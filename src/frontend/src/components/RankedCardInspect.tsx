@@ -210,7 +210,7 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
                     <p id={itemsHeadingId} className="text-[11px] font-semibold text-gold">{t("ไอเทมแก้ทาง")}</p>
                     <ul className="grid min-w-0 gap-1.5" aria-labelledby={itemsHeadingId}>
                       {activeItems.map((item) => (
-                        <li key={`${item.item_name}-${item.against_hero}`} className="bg-panel px-2.5 py-1.5 text-xs surface-raised">
+                        <li key={`${item.item_name}-${item.against_hero}`} className="bg-panel px-2.5 py-1.5 text-xs">
                           <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
                             <span className="font-semibold text-gold">{item.item_name}</span>
                             <span className="text-[11px] text-muted">{t("แก้ทาง {0}", displayName(item.against_hero))}</span>
@@ -245,7 +245,7 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
                         close();
                         onUpgrade();
                       }}
-                      className="inline-flex min-h-9 items-center gap-1.5 border border-gold bg-gold px-3 text-xs font-bold text-bg shadow-md hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold glow-gold"
+                      className="inline-flex min-h-9 items-center gap-1.5 border border-gold bg-gold px-3 text-xs font-bold text-bg shadow-md hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold"
                     >
                       <Lock className="size-3" aria-hidden="true" />
                       {t("ปลดล็อก Pro (เริ่ม 19 บ./7 วัน)")}
@@ -260,7 +260,7 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
               className="inline-flex min-h-11 items-center gap-1.5 border border-transparent bg-line px-3 text-sm font-semibold text-ink hover:bg-line-strong disabled:opacity-45">
               <EyeOff className="size-4" aria-hidden="true" />{t("ซ่อนตัวนี้ในเกมนี้")}
             </button>
-            <button ref={closeButtonRef} type="button" onClick={() => close()} className="min-h-11 border border-gold bg-gold px-4 text-sm font-bold text-bg glow-gold">{t("ปิด")}</button>
+            <button ref={closeButtonRef} type="button" onClick={() => close()} className="min-h-11 border border-gold bg-gold px-4 text-sm font-bold text-bg">{t("ปิด")}</button>
           </footer>
         </>
       )}

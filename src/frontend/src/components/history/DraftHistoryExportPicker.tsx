@@ -167,7 +167,7 @@ export function DraftHistoryExportPicker({
                 type="button"
                 disabled={selectedExportGames.length === 0}
                 onClick={onConfirm}
-                className="inline-flex min-h-8 items-center gap-1.5 border border-gold bg-gold px-3.5 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-40 glow-gold"
+                className="inline-flex min-h-8 items-center gap-1.5 border border-gold bg-gold px-3.5 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-40"
               >
                 <Upload className="size-3.5" aria-hidden="true" />
                 <span>
