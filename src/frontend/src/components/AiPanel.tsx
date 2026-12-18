@@ -89,6 +89,7 @@ export const AiPanel = memo(function AiPanel({
 }: AiPanelProps) {
   const { language, t } = useLanguage();
   const confidenceLabel = t("ความมั่นใจของ AI");
+  const reservePoolRow = Boolean(allyPoolHeroes?.size || enemyPoolHeroes?.size);
   const [laneFilterState, setLaneFilterState] = useState<{ step: number | undefined; lane: LaneFilter }>({
     step: currentStep?.step,
     lane: "ALL",
@@ -314,10 +315,10 @@ export const AiPanel = memo(function AiPanel({
     <section className="flex min-h-0 flex-col overflow-hidden bg-panel clip-chamfer">
       {quotaCounter}
       {/* Compact Header with Inline Lane Filter Tabs, Missing Lanes & Unlocked Heroes */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1 xl:px-3.5 xl:py-1.5">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1 lg:flex-nowrap xl:px-3.5 xl:py-1.5">
+        <div className="flex min-w-0 items-center gap-2 lg:flex-1">
           <Sparkles className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-          <h2 className="truncate font-display text-xs font-bold tracking-wider sm:text-base">
+          <h2 className="truncate font-display text-xs font-bold tracking-wider sm:text-base lg:shrink-0 lg:overflow-visible">
             {isBan ? t("AI แนะนำแบน") : t("AI แนะนำพิก")}
             <span className={`ml-1.5 ${sideText}`}>· {currentStep.side.toUpperCase()}</span>
           </h2>
@@ -325,9 +326,9 @@ export const AiPanel = memo(function AiPanel({
           {isLoading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted" />}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 lg:shrink-0 lg:flex-nowrap">
           {/* Interactive Lane Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-1" role="group" aria-label={t("กรองตำแหน่งที่แนะนำ")}>
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-1 lg:flex-nowrap" role="group" aria-label={t("กรองตำแหน่งที่แนะนำ")}>
             {LANE_FILTER_TABS.map((tab) => {
               const active = selectedLane === tab.key;
               const isMissing = !isBan && tab.key !== "ALL" && missing.size < 5 && missing.has(tab.key);
@@ -363,8 +364,12 @@ export const AiPanel = memo(function AiPanel({
       </div>
 
       {/* Ban-Unlocked Heroes strip */}
+      {/* On desktop the strip keeps its row while empty, so the panel does not change height between steps. */}
+      {banUnlockedHeroes.length === 0 && (
+        <div aria-hidden="true" className="hidden h-[37px] shrink-0 border-b border-line lg:block" />
+      )}
       {banUnlockedHeroes.length > 0 && (
-        <div className="flex shrink-0 flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-line px-2.5 py-1 sm:gap-2 xl:px-3.5">
+        <div className="flex shrink-0 flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-line px-2.5 py-1 sm:gap-2 lg:h-[37px] xl:px-3.5">
           <span className="flex shrink-0 items-center gap-1 text-[10px] font-semibold text-gold sm:text-[11px]">
             <Flame className="h-3.5 w-3.5 shrink-0" />
             {t("ตัวหลุดแบน:")}
@@ -401,13 +406,13 @@ export const AiPanel = memo(function AiPanel({
       >
         {isLoading && shown.length === 0 &&
           Array.from({ length: 5 }).map((_, i) => (
-            <li key={i} className="flex h-[60px] items-center gap-3 px-3 lg:h-[128px] lg:flex-col lg:justify-center">
+            <li key={i} className="flex h-[60px] items-center gap-3 px-3 lg:h-[145px] lg:flex-col lg:justify-center">
               <div className="h-11 w-11 animate-pulse bg-panel-2" />
               <div className="h-3.5 w-24 animate-pulse bg-panel-2" />
             </li>
           ))}
         {!isLoading && shown.length === 0 && (
-          <li className="col-span-5 flex h-[60px] items-center justify-center p-4 font-mono text-xs text-muted lg:h-[128px]">
+          <li className="col-span-5 flex h-[60px] items-center justify-center p-4 font-mono text-xs text-muted lg:h-[145px]">
             {t("ไม่มีคำแนะนำสำหรับตำแหน่งนี้")}
           </li>
         )}
@@ -480,8 +485,8 @@ export const AiPanel = memo(function AiPanel({
                       {displayName(rec.hero_name)}
                     </span>
                     <span
-                      className={`shrink-0 font-mono text-[9px] font-bold ${
-                        fillsLane ? "border border-lane-missing/45 bg-lane-missing/10 px-1 text-lane-missing" : "text-muted"
+                      className={`shrink-0 border px-1 font-mono text-[9px] font-bold ${
+                        fillsLane ? "border-lane-missing/45 bg-lane-missing/10 text-lane-missing" : "border-transparent text-muted"
                       }`}
                       title={fillsLane ? t("เติมเลนที่ยังขาด: {0}", LANE_SHORT[lane]?.th ?? lane) : undefined}
                     >
@@ -491,27 +496,29 @@ export const AiPanel = memo(function AiPanel({
                   </div>
 
                   {/* Full-width Trigger Badge */}
-                  {!isBan && allyPoolHeroes?.has(rec.hero_name) && (
-                    <span className="w-full truncate border border-transparent bg-gold/10 px-1 py-0.2 text-center font-mono text-[8.5px] font-bold text-gold">
+                  {!isBan && allyPoolHeroes?.has(rec.hero_name) ? (
+                    <span className="h-[14px] w-full shrink-0 truncate border border-transparent bg-gold/10 px-1 text-center font-mono text-[8.5px] font-bold text-gold leading-[12px]">
                       POOL{allyPoolName ? ` · ${allyPoolName}` : ""}
                     </span>
-                  )}
-                  {isBan && enemyPoolHeroes?.has(rec.hero_name) && (
-                    <span className="w-full truncate border border-transparent bg-red/10 px-1 py-0.2 text-center font-mono text-[8.5px] font-bold text-red">
+                  ) : isBan && enemyPoolHeroes?.has(rec.hero_name) ? (
+                    <span className="h-[14px] w-full shrink-0 truncate border border-transparent bg-red/10 px-1 text-center font-mono text-[8.5px] font-bold text-red leading-[12px]">
                       ENEMY POOL{enemyPoolName ? ` · ${enemyPoolName}` : ""}
                     </span>
-                  )}
+                  ) : reservePoolRow ? (
+                    // Keeps the row while any pool is on, so cards with and without a pool badge are the same height.
+                    <span aria-hidden="true" className="block h-[14px] w-full shrink-0" />
+                  ) : null}
                   {triggerNames.length > 0 ? (
                     <div className="w-full min-w-0" title={triggerTitle}>
                       <span
-                        className={`flex w-full items-center justify-center gap-1 border px-1 py-0.5 font-mono text-[9px] leading-tight ${triggerBadgeClass}`}
+                        className={`flex h-[18px] w-full items-center justify-center gap-1 border px-1 font-mono text-[9px] leading-tight ${triggerBadgeClass}`}
                       >
                         <TriggerIcon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{triggerBadgeText}</span>
                       </span>
                     </div>
                   ) : (
-                    <div className="w-full truncate text-center font-mono text-[10px] text-dim">{rec.primary_role}</div>
+                    <div className="h-[18px] w-full truncate text-center font-mono text-[10px] leading-[18px] text-dim">{rec.primary_role}</div>
                   )}
 
                   {/* Probability Bar */}

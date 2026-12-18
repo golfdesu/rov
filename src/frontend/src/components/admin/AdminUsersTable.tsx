@@ -240,6 +240,20 @@ export function AdminUsersTable({
                       {u.draft_step_index > 0 && (
                         <div className="text-xs text-dim">ถึงตัวที่ {u.draft_step_index}</div>
                       )}
+                      {(u.game_plan_weekly_used ?? 0) > 0 && (
+                        <div
+                          title="Game Plan สัปดาห์นี้ (บัญชีฟรีนับเฉพาะดราฟต์ที่ไม่ซ้ำ)"
+                          className={`text-xs tabular-nums ${
+                            !(u.pass_source || u.pass_tier) && (u.game_plan_weekly_used ?? 0) >= FREE_WEEKLY_GAME_PLAN_LIMIT
+                              ? "font-bold text-red"
+                              : "text-muted"
+                          }`}
+                        >
+                          {u.pass_source || u.pass_tier
+                            ? `Plan ${u.game_plan_weekly_used}`
+                            : `Plan ${u.game_plan_weekly_used}/${FREE_WEEKLY_GAME_PLAN_LIMIT}`}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 text-right whitespace-nowrap">
                       <span className={u.practice_games > 0 ? "font-bold text-gold" : "text-dim"}>
@@ -264,23 +278,6 @@ export function AdminUsersTable({
                           </span>
                         );
                       })()}
-                      <div className={`text-xs tabular-nums ${!(u.pass_source || u.pass_tier) && (u.predict_weekly_used ?? 0) >= FREE_WEEKLY_PREDICT_LIMIT ? "font-bold text-red" : "text-muted"}`}>
-                        AI {u.predict_weekly_used ?? 0}{u.pass_source || u.pass_tier ? "" : `/${FREE_WEEKLY_PREDICT_LIMIT}`}
-                      </div>
-                      {(u.game_plan_weekly_used ?? 0) > 0 && (
-                        <div
-                          title="Game Plan สัปดาห์นี้ (บัญชีฟรีนับเฉพาะดราฟต์ที่ไม่ซ้ำ)"
-                          className={`text-xs tabular-nums ${
-                            !(u.pass_source || u.pass_tier) && (u.game_plan_weekly_used ?? 0) >= FREE_WEEKLY_GAME_PLAN_LIMIT
-                              ? "font-bold text-red"
-                              : "text-muted"
-                          }`}
-                        >
-                          {u.pass_source || u.pass_tier
-                            ? `Plan ${u.game_plan_weekly_used}`
-                            : `Plan ${u.game_plan_weekly_used}/${FREE_WEEKLY_GAME_PLAN_LIMIT}`}
-                        </div>
-                      )}
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <span className={(u.rank_games ?? 0) > 0 ? "font-bold text-gold" : "text-dim"}>
@@ -291,6 +288,9 @@ export function AdminUsersTable({
                       <span className={u.predict_calls > 0 ? "font-bold text-ink" : "text-dim"}>
                         {u.predict_calls.toLocaleString()}
                       </span>
+                      <div className={`text-xs tabular-nums ${!(u.pass_source || u.pass_tier) && (u.predict_weekly_used ?? 0) >= FREE_WEEKLY_PREDICT_LIMIT ? "font-bold text-red" : "text-muted"}`}>
+                        AI {u.predict_weekly_used ?? 0}{u.pass_source || u.pass_tier ? "" : `/${FREE_WEEKLY_PREDICT_LIMIT}`}
+                      </div>
                       {u.draft_save_calls > 0 && (
                         <div className="text-xs text-dim">เซฟ {u.draft_save_calls}</div>
                       )}
