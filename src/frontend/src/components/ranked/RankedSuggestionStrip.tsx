@@ -165,7 +165,7 @@ export function RankedSuggestionStrip({
                   <Lock className="size-2.5" aria-hidden="true" />Pro
                 </span>
               ) : (
-                signal && <span title={signal} className={`max-w-14 truncate bg-bg/95 px-1 text-[9px] font-bold leading-tight ${hero.is_flex_pick && !comfortPick ? "text-blue" : "text-gold"}`}>{signal}</span>
+                signal && <span title={signal} className={`max-w-14 truncate bg-bg/95 px-0.5 text-[9px] font-bold leading-tight ${hero.is_flex_pick && !comfortPick ? "text-blue" : "text-gold"}`}>{signal}</span>
               )}
             </div>
             {!locked && (
