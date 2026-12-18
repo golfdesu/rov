@@ -89,6 +89,7 @@ export const AiPanel = memo(function AiPanel({
 }: AiPanelProps) {
   const { language, t } = useLanguage();
   const confidenceLabel = t("ความมั่นใจของ AI");
+  const reservePoolRow = Boolean(allyPoolHeroes?.size || enemyPoolHeroes?.size);
   const [laneFilterState, setLaneFilterState] = useState<{ step: number | undefined; lane: LaneFilter }>({
     step: currentStep?.step,
     lane: "ALL",
@@ -495,16 +496,18 @@ export const AiPanel = memo(function AiPanel({
                   </div>
 
                   {/* Full-width Trigger Badge */}
-                  {!isBan && allyPoolHeroes?.has(rec.hero_name) && (
-                    <span className="w-full truncate border border-gold/60 bg-gold/10 px-1 py-0.2 text-center font-mono text-[8.5px] font-bold text-gold">
+                  {!isBan && allyPoolHeroes?.has(rec.hero_name) ? (
+                    <span className="h-[14px] w-full shrink-0 truncate border border-gold/60 bg-gold/10 px-1 text-center font-mono text-[8.5px] font-bold text-gold leading-[12px]">
                       POOL{allyPoolName ? ` · ${allyPoolName}` : ""}
                     </span>
-                  )}
-                  {isBan && enemyPoolHeroes?.has(rec.hero_name) && (
-                    <span className="w-full truncate border border-red/60 bg-red/10 px-1 py-0.2 text-center font-mono text-[8.5px] font-bold text-red">
+                  ) : isBan && enemyPoolHeroes?.has(rec.hero_name) ? (
+                    <span className="h-[14px] w-full shrink-0 truncate border border-red/60 bg-red/10 px-1 text-center font-mono text-[8.5px] font-bold text-red leading-[12px]">
                       ENEMY POOL{enemyPoolName ? ` · ${enemyPoolName}` : ""}
                     </span>
-                  )}
+                  ) : reservePoolRow ? (
+                    // Keeps the row while any pool is on, so cards with and without a pool badge are the same height.
+                    <span aria-hidden="true" className="block h-[14px] w-full shrink-0" />
+                  ) : null}
                   {triggerNames.length > 0 ? (
                     <div className="w-full min-w-0" title={triggerTitle}>
                       <span
