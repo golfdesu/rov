@@ -10,17 +10,18 @@
 - [x] **Section 5.3:** Support CLI `server/rov-cli/src/subscription.rs` for passes and orders
 - [x] **Section 7:** Draft History JSON Export & Import (`DraftHistoryModal.tsx`)
 - [x] **Section 8:** Draft Board Assistant (Assistant active across all tiers)
-- [x] **Section 9:** Interactive Draft Comparison (side-by-side 2-candidate branching)
+- [ ] **Section 9:** Interactive Draft Comparison (side-by-side 2-candidate branching) *(shelved 2026-12-15; see Section 9)*
 - [x] **Section 10:** Hero Pools & Team-Name Auto-Sync (personal & shared team pools)
 - [x] **Section 11:** Scrim Analytics & A4 PDF Scouting Report (`ScrimDashboardView.tsx`)
 - [ ] **Section 12:** Screenshot Draft Import *(on hold — awaiting in-game Ban/Pick screenshot dataset; see `docs/archive/screenshot_draft_import/`)*
-- [ ] **Section 13:** Future Product & Growth Backlog (`5 / 21` completed — see below)
+- [ ] **Section 13:** Future Product & Growth Backlog (`10 / 24` done, one of them removed — see below)
 - [ ] **Section 14:** Vietnam (AOG) & Taiwan (GCS) Expansion (International Stripe Payments & `vi` / `zh-TW` Localization)
 - [ ] **Section 15:** Automated Pro VOD Telemetry & Macro Extraction (Top Scoreboard OCR, Early `0:00–2:30` Minimap Rotation & Synthetic Detector)
 - [x] **Section 16:** Next SOTA Model Retrain Checklist (Tune Recency Half-Life `45–60d` vs `90d` & Recency-Weighted `lane_probs` — Release-masked refit: `60d` won, Val Loss `2.75513`, Top-5 `63.34%` + Stage-2 Full Refit)
 - [ ] **Section 17:** Monetization & Conversion Optimization Backlog (Promo Win-Back, 7-Day Entry Pass, Core-Loop Soft Paywalls, Counter-Item Cheat Sheet)
 - [ ] **Section 18:** Reworked-Hero Meta Reset (Preyta first; extend `src/ml/hero_releases.py` release-date masking to kit reworks)
-- [ ] **Section 19:** Move the Backend to Rust (future; combat duel simulator first)
+- [x] **Section 19:** Move the Backend to Rust (done 2026-12-16: the Rust workspace in `server/` serves everything; the Python backend is removed)
+- [ ] **Section 20:** Design 2.0 (site-wide frameless redesign on the `design-2.0` branch; one release planned for about mid-January 2027)
 
 ---
 
@@ -217,7 +218,7 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 
 ### Quick Wins & Growth
 - [x] **Mobile PWA:** Add web app manifest, home-screen install prompt, icons, and offline-shell caching for the 60%+ mobile audience.
-- [ ] **Shareable Draft Image / Match Card:** 1-click PNG export of the completed 18-slot draft board, estimated win rate, and subtle `minidraft.app` watermark to drive organic discovery when shared in Discord, LINE, Facebook, or TikTok.
+- [x] **Shareable Draft Image / Match Card:** *(done: `src/frontend/src/utils/draftShareCard.ts`)* 1-click PNG export of the completed 18-slot draft board, estimated win rate, and subtle `minidraft.app` watermark to drive organic discovery when shared in Discord, LINE, Facebook, or TikTok.
 - [x] **Series Share Card (development):** Export up to seven saved games from Personal or Team Draft History as one PNG with per-game sides, drafts, and results. Team History exports hide identifying names by default.
 - [ ] **Shareable Draft vs AI Score / Grade Card:** 1-click PNG summary card showing Draft vs AI grade/win-rate score with subtle MiniDraft attribution to turn high Practice-mode engagement (>2x Draft Board completions) into a social sharing loop.
 - [x] **In-App Updates & Direct Message Inbox (dev):** The desktop bell and mobile menu show unread messages without opening Feedback at startup. The inbox loads once per active account or guest session and shows the latest 30 visible messages. Guests see broadcasts and keep read state in their browser. Members also receive private messages and sync read state across devices. The admin dashboard sends broadcasts or messages by username, lists recent sends, and replies to member feedback with a quote and reply status. The backend serves `GET /inbox`, `POST /inbox/read`, and owner-only `GET` and `POST /admin/inbox/messages`.
@@ -228,14 +229,14 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 - [ ] **Referral Program:** Invite friends via referral links to grant +7 free Pro days to both the referrer and invitee upon signup/verification.
 
 ### Draft Intelligence & Coach Analytics
-- [ ] **Live Ranked Pick Assistant (dev preview):** The `/rank` playmat displays three recommended hero cards above two rows with fixed lane slots. The player's chosen lane is reserved in the allied row. The preview reuses saved Hero Pools and supports local comfort picks by lane.
+- [x] **Live Ranked Pick Assistant (live at `/rank`):** The `/rank` playmat displays three recommended hero cards above two rows with fixed lane slots. The player's chosen lane is reserved in the allied row. The preview reuses saved Hero Pools and supports local comfort picks by lane.
   - **Inputs:** Choose the lane you plan to play and enter up to five opponents and four allies already picked, in any order. Three options appear as soon as a lane is selected. Ally picks can surface combinations or help fill missing damage or engage. Both 6-ban and 10-ban lobbies can use the flow with zero ban entries.
   - **First and early picks:** Prioritize heroes with few unfavorable matchups and low risk of being heavily countered by plausible picks that the opponent can still make. With zero known opponents, rank entirely on early-pick safety for the selected lane.
   - **Later and last picks:** As more opponents are entered, give their known matchups more weight and recommend heroes that can handle the revealed lineup. Consider plausible lane assignments for flex picks. With all five opponents known, evaluate the full opposing lineup. Exclude entered enemy heroes from the recommendations.
   - **Unavailable hero:** Let the player tap a suggested hero to hide it for the current match if it was banned or picked. Surface the next option immediately.
   - **Recommendation details:** Show one short reason per hero, such as a safe early pick or a favorable matchup against a revealed opponent.
   - **Mobile test target:** Aim for about five seconds on the same phone, measured from switching out of RoV through reading the advice, returning to the game, and locking the pick. A physical-phone test remains pending. Measure zero, partial, and full entry separately. The previous full 10-ban prototype is available as an [archived reference](archive/ranked_10_ban_mode/RANKED_MODE_BACKUP.md).
-  - **Follow-up:** Generate a personalized pre-queue cheat sheet with lane defaults, backup heroes, and matchups from the player's saved comfort picks.
+- [ ] **Ranked Pre-Queue Cheat Sheet:** Generate a personalized pre-queue cheat sheet with lane defaults, backup heroes, and matchups from the player's saved comfort picks (the open follow-up of the Ranked Pick Assistant).
 - [x] **Post-Draft Game Plan, Phase 1 (dev):** Finishing step 18 opens the Game Plan in place of the hero grid so teams can read it before saving. Blue and Red views show separate plans. Undo restores the hero grid. `POST /draft/game-plan` runs locally on the backend using the hero skill catalog and the existing 130-hero draft graph. It covers early, mid, and late tempo, teamfight approach, up to two synergy combos, lane matchups, and counterplay or item advice.
 - [x] ~~**Optional Pro Coach Brief, Phase 2 (dev):**~~ Removed on 2026-12-17: the UI stopped calling it, and the route, quota tables and Gemini settings are gone from the server.
 - [ ] **Team Comp Radar / Win Condition Bar:** Side-by-side indicators on the Draft Board for early/mid/late power curve, engage, waveclear, physical vs magic damage split, and CC density.
@@ -336,7 +337,10 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 
 ---
 
-## 19. Move the Backend to Rust (Future, Noted 2026-12-12) [ ]
+## 19. Move the Backend to Rust (Noted 2026-12-12, Done 2026-12-16) [x]
+
+> [!NOTE]
+> **Done 2026-12-16:** the whole backend moved to the Rust workspace in `server/` (`rov-server`, `rov-core`, `rov-db`, `rov-cli`), and the Python backend was removed. Training (`src/ml/`) stays in Python. The notes below are kept as the record of how the move was planned.
 
 > **Decision:** The owner wants the backend in Rust in the future. No start date, scope or framework is chosen yet. Each step below needs its own approved plan.
 
@@ -355,3 +359,16 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
    - Production for comparison: the busiest second in the request log (from 2026-12-12 on) had 7 predictions, and the busiest day (2026-11-25) had 8,881.
    - **Telemetry writes are not batched, on purpose.** Without them the server handles 4-7% more predictions per second (about 0.5 ms each, not the 10 ms noted here before), and draft saves are not faster (p95 13 ms without, 11 ms with). Batching would add a background thread and lose counts in a crash. Look again if `database is locked` shows up in production.
    - Speed is no reason to move to Rust at today's traffic.
+
+---
+
+## 20. Design 2.0 (Planned Release about Mid-January 2027) [ ]
+
+> **Decision (2026-12-17):** the site-wide redesign ships as one release, not piecemeal. It lives on the local `design-2.0` branch; `main` stays deployable for hotfixes, and `main` is merged into `design-2.0` from time to time. Rules live in `DESIGN.md`.
+
+1. **Done on the branch (2026-12-17..18):**
+   - Shared `ui/Button`, `ui/MenuRow` and `ui/Tabs`; one solid gold action per view.
+   - Frameless pages: decorative borders removed across the Draft Board, Scrim Analytics, Rank Assistant, Tier List, Practice Draft, Profile, Plans, Hero Pools, admin and dialogs; slots, hero cards and focus rings keep their frames.
+   - Scrim Analytics, Hero Counter and admin read like a stats site: the headline number leads, no boxes inside cards, underlined in-card tabs, plain one-language headings.
+   - Flat cards and buttons (no gradient light or glow); only dialogs, menus, popovers and toasts cast a shadow. New `bg` `#060a12` and `panel` `#0d1526`.
+2. **Before release:** merge `main`, run the full gate, check the live-site flows with the demo account, and pair the release with a reason to visit (for example a new Pro feature from Section 17).
