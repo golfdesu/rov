@@ -231,6 +231,28 @@ fn practice_week_starts_2026_12_15_and_resets_on_mondays() {
     );
 }
 
+/// A Free account opens the full Game Plan for 21 different drafts a week; reopening one is free, the 22nd is
+/// refused, and Monday starts a new week (older weeks are pruned).
+#[test]
+fn game_plan_quota_counts_distinct_drafts_and_resets_on_monday() {
+    let path = temp_db("game-plan-quota");
+    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 16, 12) as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let uid = user(&db, "plan_reader");
+    let reset = bangkok(2026, 12, 21, 0);
+    for n in 1..=rov_db::FREE_WEEKLY_GAME_PLAN_LIMIT {
+        assert_eq!(db.consume_game_plan_quota(uid, &format!("draft{n}")).unwrap(), (n, 21, reset, true));
+    }
+    assert_eq!(db.consume_game_plan_quota(uid, "draft3").unwrap(), (21, 21, reset, true));
+    assert_eq!(db.consume_game_plan_quota(uid, "draft22").unwrap(), (21, 21, reset, false));
+
+    clock.set(bangkok(2026, 12, 21, 1) as f64);
+    assert_eq!(db.consume_game_plan_quota(uid, "draft22").unwrap(), (1, 21, bangkok(2026, 12, 28, 0), true));
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    let rows: i64 = conn.query_row("SELECT COUNT(*) FROM game_plan_quota", [], |r| r.get(0)).unwrap();
+    assert_eq!(rows, 1);
+}
+
 /// Games before the quota started (Monday 2026-12-14) never count; a free account gets 35 a week, a paid one
 /// has no limit.
 #[test]

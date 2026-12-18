@@ -7,9 +7,9 @@ use serde_json::Value;
 use crate::conn::Begin;
 use crate::util::{Obj, all_obj, exists, get_i64, get_str, one_obj, scalar_i64};
 use crate::{
-    DbResult, FREE_HISTORY_LIMIT, FREE_PRACTICE_HISTORY_LIMIT, FREE_WEEKLY_PRACTICE_LIMIT, PAID_HISTORY_LIMIT,
-    PAID_PRACTICE_HISTORY_LIMIT, PRACTICE_WEEKLY_QUOTA_START_DATE, UserDatabase, billing_purchase_block,
-    group_capacity, pass_tier_name, thailand_tz, value_err,
+    DbResult, FREE_HISTORY_LIMIT, FREE_PRACTICE_HISTORY_LIMIT, FREE_WEEKLY_GAME_PLAN_LIMIT, FREE_WEEKLY_PRACTICE_LIMIT,
+    PAID_HISTORY_LIMIT, PAID_PRACTICE_HISTORY_LIMIT, PRACTICE_WEEKLY_QUOTA_START_DATE, UserDatabase,
+    billing_purchase_block, group_capacity, pass_tier_name, thailand_tz, value_err,
 };
 
 const DAY: i64 = 24 * 60 * 60;
@@ -608,6 +608,42 @@ impl UserDatabase {
                 params![user_id, today, now],
             )?;
             Ok((used + 1, (!is_paid).then_some(FREE_WEEKLY_PRACTICE_LIMIT), next_monday))
+        })
+    }
+
+    /// Charge a Free account's weekly Game Plan quota for one finished draft (`draft_key`); reopening a draft
+    /// already charged this week is free. Returns (used, limit, reset_at, allowed); older weeks are pruned.
+    pub fn consume_game_plan_quota(&self, user_id: i64, draft_key: &str) -> DbResult<(i64, i64, i64, bool)> {
+        self.ensure_schema()?;
+        let now = self.now();
+        let (week, next_monday) = practice_weekly_window(now);
+        let _guard = self.write_lock();
+        self.tx(Begin::Immediate, |conn| {
+            conn.execute("DELETE FROM game_plan_quota WHERE user_id = ? AND week_start < ?", params![user_id, week])?;
+            let count = |conn: &Connection| {
+                scalar_i64(
+                    conn,
+                    "SELECT COUNT(*) FROM game_plan_quota WHERE user_id = ? AND week_start = ?",
+                    params![user_id, week],
+                )
+            };
+            let seen = exists(
+                conn,
+                "SELECT 1 FROM game_plan_quota WHERE user_id = ? AND week_start = ? AND draft_key = ?",
+                params![user_id, week, draft_key],
+            )?;
+            let used = count(conn)?;
+            if seen {
+                return Ok((used, FREE_WEEKLY_GAME_PLAN_LIMIT, next_monday, true));
+            }
+            if used >= FREE_WEEKLY_GAME_PLAN_LIMIT {
+                return Ok((used, FREE_WEEKLY_GAME_PLAN_LIMIT, next_monday, false));
+            }
+            conn.execute(
+                "INSERT INTO game_plan_quota (user_id, week_start, draft_key, created_at) VALUES (?, ?, ?, ?)",
+                params![user_id, week, draft_key, now],
+            )?;
+            Ok((used + 1, FREE_WEEKLY_GAME_PLAN_LIMIT, next_monday, true))
         })
     }
 

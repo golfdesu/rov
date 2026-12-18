@@ -410,7 +410,7 @@ impl UserDatabase {
         let (week_start, _) = practice_weekly_window(now);
         let now_dt = thailand_tz().timestamp_opt(now, 0).unwrap();
         let (rows, guests) = self.deferred_tx(|conn| {
-            let rows = all_obj(conn, USERS_REPORT_SQL, params![week_start, now, now, now])?;
+            let rows = all_obj(conn, USERS_REPORT_SQL, params![week_start, week_start, now, now, now])?;
             let guests = all_obj(
                 conn,
                 "
@@ -473,6 +473,7 @@ impl UserDatabase {
                     "draft_step_index": get_i64(r, "draft_step_index"),
                     "last_draft_save_th": fmt_epoch(get_i64(r, "draft_updated_at"), true),
                     "practice_games": get_i64(r, "practice_games"), "practice_weekly_used": get_i64(r, "practice_weekly_used"),
+                    "game_plan_weekly_used": get_i64(r, "game_plan_weekly_used"),
                     "rank_games": get_i64(r, "rank_games"),
                     "last_practice_save_th": fmt_epoch(get_i64(r, "practice_updated_at"), true),
                     "predict_calls": get_i64(r, "predict_calls"), "draft_save_calls": get_i64(r, "draft_save_calls"),
@@ -519,6 +520,12 @@ const USERS_REPORT_SQL: &str = r#"
                         COALESCE(SUM(CASE WHEN usage_date >= ? THEN practice_quota_count ELSE 0 END), 0) AS practice_weekly_used,
                         COALESCE(SUM(rank_game_count), 0) AS rank_games
                     FROM user_usage_daily
+                    GROUP BY user_id
+                ),
+                game_plan_agg AS (
+                    SELECT user_id, COUNT(*) AS game_plan_weekly_used
+                    FROM game_plan_quota
+                    WHERE week_start = ?
                     GROUP BY user_id
                 ),
                 session_agg AS (
@@ -573,6 +580,7 @@ const USERS_REPORT_SQL: &str = r#"
                         COALESCE(json_array_length(json_extract(ph.payload_json, '$.entries')), 0)
                             + COALESCE(ua.practice_completed, 0) AS practice_games,
                         COALESCE(ua.practice_weekly_used, 0) AS practice_weekly_used,
+                        COALESCE(gpa.game_plan_weekly_used, 0) AS game_plan_weekly_used,
                         COALESCE(ph.updated_at, 0) AS practice_updated_at,
                         COALESCE(ua.predict_calls, 0) AS predict_calls,
                         COALESCE(ua.draft_save_calls, 0) AS draft_save_calls,
@@ -590,6 +598,7 @@ const USERS_REPORT_SQL: &str = r#"
                     FROM users u
                     LEFT JOIN visit_agg va ON va.user_id = u.id
                     LEFT JOIN usage_agg ua ON ua.user_id = u.id
+                    LEFT JOIN game_plan_agg gpa ON gpa.user_id = u.id
                     LEFT JOIN session_agg sa ON sa.user_id = u.id
                     LEFT JOIN oauth_agg oa ON oa.user_id = u.id
                     LEFT JOIN user_draft_states ds ON ds.user_id = u.id

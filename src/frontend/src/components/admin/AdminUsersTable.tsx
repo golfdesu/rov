@@ -1,5 +1,6 @@
 import { ArrowUpDown, Search, Sparkles } from "lucide-react";
 import type { AdminUserActivityItem, AdminUsersResponse, UserBtydScore } from "../../types/auth";
+import { FREE_WEEKLY_GAME_PLAN_LIMIT } from "../../utils/gamePlanQuota";
 import { FREE_WEEKLY_PRACTICE_LIMIT } from "../../utils/practiceHistory";
 import {
   formatPassTierLabel,
@@ -264,6 +265,20 @@ export function AdminUsersTable({
                           </span>
                         );
                       })()}
+                      {(u.game_plan_weekly_used ?? 0) > 0 && (
+                        <div
+                          title="Game Plan สัปดาห์นี้ (บัญชีฟรีนับเฉพาะดราฟต์ที่ไม่ซ้ำ)"
+                          className={`text-xs tabular-nums ${
+                            !(u.pass_source || u.pass_tier) && (u.game_plan_weekly_used ?? 0) >= FREE_WEEKLY_GAME_PLAN_LIMIT
+                              ? "font-bold text-red"
+                              : "text-muted"
+                          }`}
+                        >
+                          {u.pass_source || u.pass_tier
+                            ? `Plan ${u.game_plan_weekly_used}`
+                            : `Plan ${u.game_plan_weekly_used}/${FREE_WEEKLY_GAME_PLAN_LIMIT}`}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <span className={(u.rank_games ?? 0) > 0 ? "font-bold text-gold" : "text-dim"}>

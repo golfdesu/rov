@@ -1435,6 +1435,11 @@ export interface components {
             email?: string | null;
             /** First Visit */
             first_visit?: string | null;
+            /**
+             * Game Plan Weekly Used
+             * @default 0
+             */
+            game_plan_weekly_used: number;
             /** Id */
             id: number;
             /** Last Draft Save Th */
@@ -2624,6 +2629,15 @@ export interface components {
              */
             status: "advantage" | "caution" | "even";
         };
+        /** GamePlanQuota */
+        GamePlanQuota: {
+            /** Limit */
+            limit: number;
+            /** Reset At */
+            reset_at: number;
+            /** Used */
+            used: number;
+        };
         /** GamePlanRequest */
         GamePlanRequest: {
             /** Blue Bans */
@@ -2684,6 +2698,11 @@ export interface components {
             enemy_archetype: "wombo_combo" | "dive_mobility" | "poke_siege" | "hyper_sustain" | "balanced";
             /** Lanes */
             lanes: components["schemas"]["GamePlanLane"][];
+            /**
+             * Locked
+             * @description Set when only the free preview is returned: sign in, or the weekly Free quota is used up
+             */
+            locked?: ("sign_in" | "quota") | null;
             /** Mid Late Macro */
             mid_late_macro?: components["schemas"]["GamePlanLateMacroCall"][];
             /**
@@ -2691,6 +2710,8 @@ export interface components {
              * @enum {string}
              */
             perspective: "blue" | "red";
+            /** @description Free accounts' weekly Game Plan quota */
+            quota?: components["schemas"]["GamePlanQuota"] | null;
             /** Teamfight Plan */
             teamfight_plan: string;
             /** Tempo */

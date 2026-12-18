@@ -44,6 +44,17 @@ pub fn is_paid(st: &AppState, user: Option<&AuthUser>) -> ApiResult<bool> {
     Ok(has_paid_access(st, &user.username, ctx.pass_status.is_some()))
 }
 
+/// One finished draft for the weekly Game Plan quota: both sides' picks, order-free, so switching the side or
+/// reopening the plan is not charged again.
+fn game_plan_key(req: &rov_core::game_plan::types::GamePlanRequest) -> String {
+    let side = |picks: &[String]| {
+        let mut v: Vec<String> = picks.iter().map(|p| canon_hero_key(p)).collect();
+        v.sort();
+        v.join(",")
+    };
+    format!("{}|{}", side(&req.blue_picks), side(&req.red_picks))
+}
+
 pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
@@ -53,10 +64,41 @@ pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -
             return Err(ApiError::new(429, "Too many requests"));
         }
         let tables = st.plan_tables()?;
-        let req = from_value(&payload)?;
-        let plan = rov_core::game_plan::plan::build_game_plan(&req, &st.predictor, &tables.facts, &tables.knowledge)
-            .map_err(|_| ApiError::new(422, "Invalid hero or lane in the finalized draft"))?;
-        Ok(PyJson::ok(to_value(&plan)?))
+        let req: rov_core::game_plan::types::GamePlanRequest = from_value(&payload)?;
+        let mut plan =
+            rov_core::game_plan::plan::build_game_plan(&req, &st.predictor, &tables.facts, &tables.knowledge)
+                .map_err(|_| ApiError::new(422, "Invalid hero or lane in the finalized draft"))?;
+        let mut locked = None;
+        let mut quota = None;
+        if !is_paid(st, user.as_ref())? {
+            match &user {
+                None => locked = Some("sign_in"),
+                Some(u) => {
+                    let (used, limit, reset_at, allowed) = st.db.consume_game_plan_quota(u.id, &game_plan_key(&req))?;
+                    quota = Some(json!({"used": used, "limit": limit, "reset_at": reset_at}));
+                    if !allowed {
+                        locked = Some("quota");
+                    }
+                }
+            }
+        }
+        if locked.is_some() {
+            // Free preview: tempo and archetypes; the macro calls, teamfight plan, combos, lanes and alerts are Pro.
+            plan.teamfight_plan.clear();
+            plan.combos.clear();
+            plan.lanes.clear();
+            plan.alerts.clear();
+            plan.early_macro.clear();
+            plan.mid_late_macro.clear();
+        }
+        let mut out = to_value(&plan)?;
+        if let Some(locked) = locked {
+            out["locked"] = json!(locked);
+        }
+        if let Some(quota) = quota {
+            out["quota"] = quota;
+        }
+        Ok(PyJson::ok(out))
     })
     .await
 }

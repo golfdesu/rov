@@ -850,6 +850,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_game_plan_quota_1",
+      "tbl_name": "game_plan_quota",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_hero_pools_1",
       "tbl_name": "hero_pools",
       "sql": null
@@ -937,6 +943,12 @@
       "name": "deleted_games",
       "tbl_name": "deleted_games",
       "sql": "CREATE TABLE deleted_games (\n                id INTEGER PRIMARY KEY,\n                deleted_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                tier TEXT,\n                author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                source_id TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_json TEXT NOT NULL,\n                restored_at INTEGER\n            )"
+     },
+     {
+      "type": "table",
+      "name": "game_plan_quota",
+      "tbl_name": "game_plan_quota",
+      "sql": "CREATE TABLE game_plan_quota (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        week_start TEXT NOT NULL,\n                        draft_key TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, week_start, draft_key)\n                    )"
      },
      {
       "type": "table",
@@ -1126,6 +1138,7 @@
      "billing_passes": [],
      "daily_visits": [],
      "deleted_games": [],
+     "game_plan_quota": [],
      "hero_pools": [],
      "history_events": [],
      "inbox_messages": [],
@@ -1642,6 +1655,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_game_plan_quota_1",
+      "tbl_name": "game_plan_quota",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_hero_pools_1",
       "tbl_name": "hero_pools",
       "sql": null
@@ -1729,6 +1748,12 @@
       "name": "deleted_games",
       "tbl_name": "deleted_games",
       "sql": "CREATE TABLE deleted_games (\n                id INTEGER PRIMARY KEY,\n                deleted_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                tier TEXT,\n                author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                source_id TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_json TEXT NOT NULL,\n                restored_at INTEGER\n            )"
+     },
+     {
+      "type": "table",
+      "name": "game_plan_quota",
+      "tbl_name": "game_plan_quota",
+      "sql": "CREATE TABLE game_plan_quota (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        week_start TEXT NOT NULL,\n                        draft_key TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, week_start, draft_key)\n                    )"
      },
      {
       "type": "table",
@@ -1863,6 +1888,7 @@
      "billing_passes": [],
      "daily_visits": [],
      "deleted_games": [],
+     "game_plan_quota": [],
      "hero_pools": [],
      "history_events": [],
      "inbox_messages": [],
@@ -3538,6 +3564,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_game_plan_quota_1",
+      "tbl_name": "game_plan_quota",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_hero_pools_1",
       "tbl_name": "hero_pools",
       "sql": null
@@ -3625,6 +3657,12 @@
       "name": "deleted_games",
       "tbl_name": "deleted_games",
       "sql": "CREATE TABLE deleted_games (\n                id INTEGER PRIMARY KEY,\n                deleted_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                tier TEXT,\n                author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                source_id TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_json TEXT NOT NULL,\n                restored_at INTEGER\n            )"
+     },
+     {
+      "type": "table",
+      "name": "game_plan_quota",
+      "tbl_name": "game_plan_quota",
+      "sql": "CREATE TABLE game_plan_quota (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        week_start TEXT NOT NULL,\n                        draft_key TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, week_start, draft_key)\n                    )"
      },
      {
       "type": "table",
@@ -3805,6 +3843,7 @@
      ],
      "daily_visits": [],
      "deleted_games": [],
+     "game_plan_quota": [],
      "hero_pools": [],
      "history_events": [],
      "inbox_messages": [
@@ -6230,6 +6269,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_game_plan_quota_1",
+      "tbl_name": "game_plan_quota",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_hero_pools_1",
       "tbl_name": "hero_pools",
       "sql": null
@@ -6317,6 +6362,12 @@
       "name": "deleted_games",
       "tbl_name": "deleted_games",
       "sql": "CREATE TABLE deleted_games (\n                id INTEGER PRIMARY KEY,\n                deleted_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                tier TEXT,\n                author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                source_id TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_json TEXT NOT NULL,\n                restored_at INTEGER\n            )"
+     },
+     {
+      "type": "table",
+      "name": "game_plan_quota",
+      "tbl_name": "game_plan_quota",
+      "sql": "CREATE TABLE game_plan_quota (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        week_start TEXT NOT NULL,\n                        draft_key TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, week_start, draft_key)\n                    )"
      },
      {
       "type": "table",
@@ -6483,6 +6534,7 @@
        "restored_at": 1765000000250
       }
      ],
+     "game_plan_quota": [],
      "hero_pools": [
       {
        "id": 1,
@@ -9066,6 +9118,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_game_plan_quota_1",
+      "tbl_name": "game_plan_quota",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_hero_pools_1",
       "tbl_name": "hero_pools",
       "sql": null
@@ -9153,6 +9211,12 @@
       "name": "deleted_games",
       "tbl_name": "deleted_games",
       "sql": "CREATE TABLE deleted_games (\n                id INTEGER PRIMARY KEY,\n                deleted_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                tier TEXT,\n                author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                source_id TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_json TEXT NOT NULL,\n                restored_at INTEGER\n            )"
+     },
+     {
+      "type": "table",
+      "name": "game_plan_quota",
+      "tbl_name": "game_plan_quota",
+      "sql": "CREATE TABLE game_plan_quota (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        week_start TEXT NOT NULL,\n                        draft_key TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, week_start, draft_key)\n                    )"
      },
      {
       "type": "table",
@@ -9408,6 +9472,7 @@
        "restored_at": null
       }
      ],
+     "game_plan_quota": [],
      "hero_pools": [],
      "history_events": [
       {
@@ -11511,6 +11576,7 @@
        "last_draft_save_th": "2025-12-06 12:46:40",
        "practice_games": 101,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 100,
        "last_practice_save_th": "2025-12-06 12:46:40",
        "predict_calls": 3,
@@ -11538,6 +11604,7 @@
        "last_draft_save_th": null,
        "practice_games": 0,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -11565,6 +11632,7 @@
        "last_draft_save_th": null,
        "practice_games": 0,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -11592,6 +11660,7 @@
        "last_draft_save_th": null,
        "practice_games": 0,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -11619,6 +11688,7 @@
        "last_draft_save_th": null,
        "practice_games": 0,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12117,6 +12187,7 @@
        "last_draft_save_th": "2025-12-06 12:46:40",
        "practice_games": 101,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 100,
        "last_practice_save_th": "2025-12-06 12:46:40",
        "predict_calls": 3,
@@ -12144,6 +12215,7 @@
        "last_draft_save_th": null,
        "practice_games": 0,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 1,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12171,6 +12243,7 @@
        "last_draft_save_th": null,
        "practice_games": 0,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12198,6 +12271,7 @@
        "last_draft_save_th": null,
        "practice_games": 0,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12225,6 +12299,7 @@
        "last_draft_save_th": null,
        "practice_games": 0,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12293,6 +12368,7 @@
        "last_draft_save_th": "2025-12-06 12:46:40",
        "practice_games": 101,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 100,
        "last_practice_save_th": "2025-12-06 12:46:40",
        "predict_calls": 3,
@@ -12320,6 +12396,7 @@
        "last_draft_save_th": null,
        "practice_games": 0,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 1,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12347,6 +12424,7 @@
        "last_draft_save_th": null,
        "practice_games": 0,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12374,6 +12452,7 @@
        "last_draft_save_th": null,
        "practice_games": 0,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12401,6 +12480,7 @@
        "last_draft_save_th": null,
        "practice_games": 0,
        "practice_weekly_used": 0,
+       "game_plan_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12694,6 +12774,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_game_plan_quota_1",
+      "tbl_name": "game_plan_quota",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_hero_pools_1",
       "tbl_name": "hero_pools",
       "sql": null
@@ -12781,6 +12867,12 @@
       "name": "deleted_games",
       "tbl_name": "deleted_games",
       "sql": "CREATE TABLE deleted_games (\n                id INTEGER PRIMARY KEY,\n                deleted_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                tier TEXT,\n                author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                source_id TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_json TEXT NOT NULL,\n                restored_at INTEGER\n            )"
+     },
+     {
+      "type": "table",
+      "name": "game_plan_quota",
+      "tbl_name": "game_plan_quota",
+      "sql": "CREATE TABLE game_plan_quota (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        week_start TEXT NOT NULL,\n                        draft_key TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, week_start, draft_key)\n                    )"
      },
      {
       "type": "table",
@@ -13047,6 +13139,7 @@
       }
      ],
      "deleted_games": [],
+     "game_plan_quota": [],
      "hero_pools": [],
      "history_events": [
       {
@@ -16568,6 +16661,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_game_plan_quota_1",
+      "tbl_name": "game_plan_quota",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_hero_pools_1",
       "tbl_name": "hero_pools",
       "sql": null
@@ -16655,6 +16754,12 @@
       "name": "deleted_games",
       "tbl_name": "deleted_games",
       "sql": "CREATE TABLE deleted_games (\n                id INTEGER PRIMARY KEY,\n                deleted_at INTEGER NOT NULL,\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                tier TEXT,\n                author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                source_id TEXT NOT NULL,\n                cause TEXT NOT NULL,\n                game_json TEXT NOT NULL,\n                restored_at INTEGER\n            )"
+     },
+     {
+      "type": "table",
+      "name": "game_plan_quota",
+      "tbl_name": "game_plan_quota",
+      "sql": "CREATE TABLE game_plan_quota (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        week_start TEXT NOT NULL,\n                        draft_key TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        PRIMARY KEY (user_id, week_start, draft_key)\n                    )"
      },
      {
       "type": "table",
@@ -17348,6 +17453,7 @@
       }
      ],
      "deleted_games": [],
+     "game_plan_quota": [],
      "hero_pools": [],
      "history_events": [
       {
