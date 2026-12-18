@@ -301,8 +301,20 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 
 > **Baseline Context (2026-12-08 Admin DB & PostHog Audit, excluding owner accounts):** 1,280 external users (`579` MAU / `218` WAU), `68%` mobile/tablet traffic, `22.4%` pricing-survey willingness (`124 / 553`), `2` paid external orders (`628 THB` total), `5` closed/unpaid checkouts (`2` closed after claiming/holding the Free Pro promo and `3` closed without paying -> `40%` paid conversion among non-promo checkouts), `7.4%` monthly `tab_plans` reach (`58 / 785`), and `62` active users whose Free Pro promo expired on `2026-12-07`.
 
+> **Update (2026-12-18 10:12, admin reports on an online copy of the live DB, excluding the three owner accounts):**
+> - **Members:** `1,392` (up from `1,280`).
+> - **Paid:** `10` paid orders from `10` users, `900 THB` in total; `569 THB` of it is one order from `2025-11-25`, so December brought about `330 THB`. `8` paid passes are active (`7` Pro, `1` Business).
+> - **30-day funnel:** `2,591` devices -> `839` active members -> `19` checkout users -> `10` paid; `255` Plans views.
+> - **Expired Free Pro promo:** `128` users; `38` came back after expiry, `27` were active in the last 7 days, `3` paid, `24` are win-back targets.
+> - **What the numbers say:**
+>   1. The `19 THB` 7-day pass is what sells: a `19 THB` order arrived almost every day since 2026-12-10.
+>   2. Plans views halved: `47` in the last 7 days against `104` the week before (`22`–`26` a day on 2026-12-09..10, `5`–`11` a day since). Nothing currently sends people to the Plans page.
+>   3. Daily devices are flat at about `66`–`90`; sign-ups slowed from `11`–`19` a day to `8`–`9` in the last three days.
+>   4. Ranked (`/rank`) is the second most used page after the Draft Board: `135` devices and `333` games in 7 days, so it can carry a paywall.
+> - The mobile share (`68%`) is from PostHog and was not re-measured. The last 7 days include the unfinished 2026-12-18.
+
 1. **Promo Win-Back & Abandoned-Checkout Inbox Campaign:**
-   - Send targeted in-app Inbox outreach to active post-promo users (`62` active in the last 7 days) and users with closed/unpaid PromptPay checkouts, highlighting newly locked Pro benefits and a direct renewal CTA.
+   - Send targeted in-app Inbox outreach to active post-promo users (`27` active in the last 7 days and `24` win-back targets as of 2026-12-18; `62` on 2026-12-08) and users with closed/unpaid PromptPay checkouts, highlighting newly locked Pro benefits and a direct renewal CTA.
 2. **[x] Entry-Level Pass (`Pro 7-day = 19 THB`) & Stripe Checkout UX (local):**
    - Added a low-friction 7-day Pro entry pass (`19 THB`) alongside 30-day (`59 THB`) and 90-day (`139 THB`) passes to lower first-payment resistance for mobile and student players.
    - Polished Stripe PromptPay Checkout with `locale: "th"` and automatic `customer_email` prefill for OAuth accounts (while keeping manual email input for username/password accounts without a stored email).
