@@ -233,7 +233,7 @@ export function PracticeReview({
               <button
                 key={step.step}
                 type="button"
-                className="group flex min-h-14 items-center justify-between gap-3 border border-transparent bg-line p-2 text-left transition-colors hover:bg-line-strong hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold"
+                className="group flex min-h-14 items-center justify-between gap-3 border border-transparent bg-line p-2 text-left transition-colors hover:bg-line-strong focus-visible:outline-2 focus-visible:outline-gold"
                 onClick={() => draft.importDraft(history[step.step])}
               >
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">

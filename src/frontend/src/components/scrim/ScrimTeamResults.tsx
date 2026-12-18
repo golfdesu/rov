@@ -85,7 +85,7 @@ export function ScrimTeamResults({
                   className="bg-bg px-1.5 py-0.5 text-[11px] text-ink"
                   title={t("ดัชนีความต่อเนื่องฟอร์มล่าสุด {0}% (ให้น้ำหนักแมตช์ใหม่มากสุด)", stats.ewmaCurrentPct.toFixed(1))}
                 >
-                  {t("ฟอร์มช่วงหลัง:")}{" "}
+                  {t("ฟอร์มล่าสุด")}:{" "}
                   <strong className={stats.ewmaCurrentPct >= 50 ? "text-good" : "text-red"}>
                     {stats.ewmaCurrentPct.toFixed(1)}%
                   </strong>

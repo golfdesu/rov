@@ -316,7 +316,7 @@ export function DraftHistoryPersonalList({
                                         className={`flex h-7 w-7 items-center justify-center border transition-colors lg:h-8 lg:w-8 ${
                                           isGameLocked
                                             ? "border-transparent bg-gold/15 text-gold hover:bg-gold/25"
-                                            : "border-transparent bg-line text-dim hover:bg-line-strong hover:text-gold"
+                                            : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-gold"
                                         }`}
                                       >
                                         {isGameLocked ? <Lock className="h-3.5 w-3.5 lg:h-4 lg:w-4" /> : <Unlock className="h-3.5 w-3.5 lg:h-4 lg:w-4" />}
@@ -365,7 +365,7 @@ export function DraftHistoryPersonalList({
                                       }
                                       title={t(isGameLocked ? "ปลดล็อกเกมนี้ก่อนลบ" : "ลบเกมนี้")}
                                       aria-label={t("ลบเกมที่ {0}", g.gameNumber)}
-                                      className="flex h-7 w-7 items-center justify-center border border-transparent bg-line text-dim transition-colors enabled:hover:bg-line-strong enabled:hover:text-red disabled:pointer-events-none disabled:opacity-35 lg:h-8 lg:w-8"
+                                      className="flex h-7 w-7 items-center justify-center border border-transparent bg-line text-muted transition-colors enabled:hover:bg-line-strong enabled:hover:text-red disabled:pointer-events-none disabled:opacity-35 lg:h-8 lg:w-8"
                                     >
                                       <Trash2 className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
                                     </button>

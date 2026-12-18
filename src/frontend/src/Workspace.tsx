@@ -346,7 +346,7 @@ export function Workspace({
                 type="button"
                 onClick={onDismissWillingNudge}
                 aria-label={t("ปิด")}
-                className="inline-flex h-7 w-7 items-center justify-center border border-transparent bg-line text-dim hover:text-ink"
+                className="inline-flex h-7 w-7 items-center justify-center border border-transparent bg-line text-muted hover:text-ink"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

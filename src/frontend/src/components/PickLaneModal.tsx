@@ -99,7 +99,7 @@ export function PickLaneModal({
               ? "cursor-not-allowed border-line/60 bg-bg/40 text-dim opacity-55"
               : !currentLane
                 ? "border-transparent bg-gold/15 text-gold"
-                : "border-line bg-bg/60 text-ink hover:bg-line-strong hover:bg-panel-2"
+                : "border-line bg-bg/60 text-ink hover:bg-line-strong"
           }`}
         >
           <div className="flex items-center gap-2.5">
@@ -148,7 +148,7 @@ export function PickLaneModal({
                     ? "border-gold bg-gold/20 text-gold"
                     : isTaken
                       ? "cursor-not-allowed border-line/60 bg-bg/40 text-dim opacity-55"
-                      : "border-line bg-bg/80 text-ink hover:bg-line-strong hover:bg-panel-2"
+                      : "border-line bg-bg/80 text-ink hover:bg-line-strong"
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">

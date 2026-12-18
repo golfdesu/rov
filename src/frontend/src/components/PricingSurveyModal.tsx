@@ -248,7 +248,7 @@ export function PricingSurveyModal({
                     setClosing(true);
                     requestClose(onAcknowledge);
                   }}
-                  className="inline-flex min-h-10 items-center justify-center border border-transparent bg-line px-3 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                  className="inline-flex min-h-10 items-center justify-center border border-transparent bg-line px-3 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
                 >
                   <StableButtonLabel message="รับทราบ / ปิด" />
                 </button>

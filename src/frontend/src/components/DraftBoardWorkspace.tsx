@@ -647,7 +647,7 @@ export function DraftBoardWorkspace({
                           <button
                             type="button"
                             onClick={() => setSlotEditor({ slot: editingSlot, view: "lane" })}
-                            className="min-h-7 border border-transparent bg-panel-2 px-2.5 font-display text-[11px] font-bold text-ink transition-colors hover:bg-panel-2 hover:text-gold"
+                            className="min-h-7 border border-transparent bg-line px-2.5 font-display text-[11px] font-bold text-ink transition-colors hover:bg-line-strong hover:text-gold"
                           >
                             <StableButtonLabel message="เปลี่ยนเลน" />
                           </button>

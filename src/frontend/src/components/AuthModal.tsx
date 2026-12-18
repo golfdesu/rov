@@ -204,7 +204,7 @@ function AuthForm({
                 setShowCredentials(true);
                 requestAnimationFrame(() => usernameRef?.current?.focus());
               }}
-              className="flex min-h-10 w-full items-center justify-center gap-2.5 rounded-md border border-transparent bg-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-line-strong hover:bg-panel-2 lg:min-h-11 lg:text-[15px]"
+              className="flex min-h-10 w-full items-center justify-center gap-2.5 rounded-md border border-transparent bg-line px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-line-strong lg:min-h-11 lg:text-[15px]"
             >
               <User className="h-4 w-4 shrink-0 text-gold" />
               <span><StableButtonLabel message="ใช้ Username / Password" /></span>
@@ -352,7 +352,7 @@ function AuthForm({
         <button
           type="button"
           onClick={onSecondaryAction}
-          className="group flex w-full items-center justify-between gap-3 rounded-md border border-transparent bg-line px-3.5 py-2.5 text-left transition-colors hover:bg-line-strong hover:bg-panel"
+          className="group flex w-full items-center justify-between gap-3 rounded-md border border-transparent bg-line px-3.5 py-2.5 text-left transition-colors hover:bg-line-strong"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center bg-bg text-ink">

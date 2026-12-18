@@ -107,7 +107,7 @@ export function AdminFeedbackInbox({
                     </span>
                   )}
                   {item.page_context && (
-                    <span className="border border-transparent bg-line px-1.5 py-0.5 text-[11px] text-dim">
+                    <span className="border border-transparent bg-line px-1.5 py-0.5 text-[11px] text-muted">
                       {item.page_context}
                     </span>
                   )}

@@ -200,7 +200,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleCopy()}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-transparent bg-panel-2-2 px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-panel-2 hover:text-gold disabled:opacity-50"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-transparent bg-line px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold disabled:opacity-50"
                 >
                   {copyStatus === "copied" ? (
                     <Check className="h-4 w-4 shrink-0 text-good" aria-hidden="true" />
@@ -220,7 +220,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                 onClick={handleDownload}
                 className={`inline-flex min-h-10 items-center justify-center gap-1.5 border px-4 py-2 font-display text-xs font-bold transition-colors disabled:opacity-50 ${
                   supportsNativeShare
-                    ? "border-transparent bg-panel-2 text-ink hover:bg-panel-2 hover:text-gold"
+                    ? "border-transparent bg-line text-ink hover:bg-line-strong hover:text-gold"
                     : "border-gold bg-gold text-bg hover:bg-gold/90"
                 }`}
               >

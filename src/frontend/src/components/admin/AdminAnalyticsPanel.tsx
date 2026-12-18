@@ -196,7 +196,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
                   ? "border-transparent bg-good/15 text-good"
                   : analytics.experiment_guardrails?.latency_sla.status === "warn"
                     ? "border-transparent bg-red/15 text-red"
-                    : "border-transparent bg-line text-dim"
+                    : "border-transparent bg-line text-muted"
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5" />

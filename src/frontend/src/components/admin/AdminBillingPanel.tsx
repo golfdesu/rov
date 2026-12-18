@@ -230,7 +230,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                             ? "border-transparent bg-good/15 text-good"
                             : order.status === "pending"
                               ? "border-transparent bg-gold/15 text-gold"
-                              : "border-transparent bg-line text-dim"
+                              : "border-transparent bg-line text-muted"
                         }`}
                       >
                         {order.status === "paid" ? "จ่ายสำเร็จ" : order.status === "pending" ? "รอชำระ" : "ปิดรายการ"}

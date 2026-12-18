@@ -712,7 +712,7 @@ export function BillingSandbox({
               <li key={order.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-xs text-muted">
                 <span className="font-mono tabular-nums">{passLabel(order)} · {t("{0} บาท", order.amount / 100)}</span>
                 <span className="flex items-center gap-1.5 font-mono tabular-nums">
-                  <span className={`border px-1.5 py-0.5 text-[10px] font-semibold ${order.status === "paid" ? "border-transparent bg-good/10 text-good" : "border-transparent bg-line text-dim"}`}>
+                  <span className={`border px-1.5 py-0.5 text-[10px] font-semibold ${order.status === "paid" ? "border-transparent bg-good/10 text-good" : "border-transparent bg-line text-muted"}`}>
                     {t(statusMessages[order.status])}
                   </span>
                   {order.paid_at && <span>{dateFormat.format(order.paid_at * 1000)}</span>}

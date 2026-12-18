@@ -148,7 +148,7 @@ export function ScoutingReportModal({
               type="button"
               disabled={printing}
               onClick={() => void handlePrintPdf()}
-              className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-panel-2 px-3 font-display text-xs font-bold text-ink hover:bg-panel-2 hover:text-gold disabled:opacity-60"
+              className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-line px-3 font-display text-xs font-bold text-ink hover:bg-line-strong hover:text-gold disabled:opacity-60"
             >
               <Printer className="size-3.5" />
               <span>{t(printing ? "กำลังเตรียม PDF…" : "พิมพ์ / บันทึก PDF")}</span>

@@ -300,29 +300,29 @@ export function MethodsReferenceCard() {
       </summary>
       <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line pt-3 md:grid-cols-2">
         <div>
-          <strong className="text-ink">1. {t("ช่วงอัตราชนะ & โอกาสปิดแมตช์")}:</strong>{" "}
+          <strong className="text-ink">1. {t("ช่วงอัตราชนะและโอกาสปิดแมตช์")}:</strong>{" "}
           {t("ประเมินช่วงอัตราชนะที่น่าเชื่อถือเมื่อจำนวนเกมยังน้อย และคำนวณโอกาสชนะแมตช์ Bo5/Bo7 แบบสลับฝั่ง Blue/Red")}
         </div>
         <div>
-          <strong className="text-ink">2. {t("อัตราชนะถ่วงน้ำหนัก & เทียบคาดการณ์ AI")}:</strong>{" "}
+          <strong className="text-ink">2. {t("อัตราชนะถ่วงน้ำหนักและเทียบคาดการณ์ AI")}:</strong>{" "}
           {t("ลดความเพี้ยนของฮีโร่ที่เพิ่งเล่นไม่กี่เกมให้เทียบกับค่าเฉลี่ยทีมได้ยุติธรรมขึ้น และเทียบจำนวนเกมที่ชนะจริงกับค่าที่ AI คาดการณ์ไว้")}
         </div>
         <div>
-          <strong className="text-ink">3. {t("คู่คอมโบ & การชนเลนตรง")}:</strong>{" "}
+          <strong className="text-ink">3. {t("คู่คอมโบและการชนเลน")}:</strong>{" "}
           {t("วัดว่าฮีโร่ที่หยิบคู่กันหรือชนเลนกันช่วยเพิ่มโอกาสชนะได้มากกว่าปกติแค่ไหน พร้อมจับคู่ฮีโร่ที่มักโดนแบนเพื่อป้องกันแผน")}
         </div>
         <div>
-          <strong className="text-ink">4. {t("ความกว้างคลังฮีโร่ & ฟอร์มช่วงหลัง")}:</strong>{" "}
+          <strong className="text-ink">4. {t("คลังฮีโร่ที่ใช้และฟอร์มล่าสุด")}:</strong>{" "}
           {t("นับจำนวนฮีโร่ตัวหลักที่ทีมหมุนใช้งานจริงในระบบ Global Ban พร้อมดูอาการล้าช่วงท้ายแมตช์ (G1–G7) และแนวโน้มฟอร์มล่าสุด")}
         </div>
         <div>
-          <strong className="text-ink">{t("5. คลังฮีโร่รายเลน, ตัว Flex & หยิบเปิด/แก้ทาง:")}</strong>{" "}
+          <strong className="text-ink">5. {t("คลังฮีโร่แต่ละเลน, ฮีโร่ Flex, หยิบเปิดและแก้ทาง")}:</strong>{" "}
           {t(
             "เช็กความลึกของคลังฮีโร่ทั้ง 5 เลนเพื่อเตือนจุดเสี่ยงโดนบีบแบน แยกผลงานตอนหยิบเปิด (P1–P3) กับหยิบปิด (P4–P5) และดูผลของการใช้ตัว Flex",
           )}
         </div>
         <div>
-          <strong className="text-ink">{t("6. สามประสาน, แผนคอมพ์ทีม & เทียบช่วงเวลา:")}</strong>{" "}
+          <strong className="text-ink">6. {t("แกนสามตัว, สไตล์คอมพ์ และเทียบฟอร์มตามช่วงเวลา")}:</strong>{" "}
           {t("วิเคราะห์แกน 3 ตัว (ป่า+เมจ+โรม), แบ่งสไตล์คอมพ์ทีมจากบทบาทฮีโร่, ดูความหลากหลายช่วงเปิดดราฟต์ และเทียบเมต้าข้ามช่วงเวลา")}
         </div>
         <div className="md:col-span-2">
@@ -457,32 +457,47 @@ export function EwmaSparkline({
 
       {showChart && (
         <>
-          <svg viewBox={`0 0 ${w} ${h}`} className="h-20 w-full overflow-visible">
-            <line
-              x1={padLeft}
-              y1={y50}
-              x2={w - padRight}
-              y2={y50}
-              stroke="currentColor"
-              strokeDasharray="3 3"
-              className="text-dim/40"
-            />
-            <polyline fill="none" stroke="var(--color-gold)" strokeWidth="2" points={poly} />
-            {points.map((p, i) => (
-              <circle
-                key={p.idx}
-                cx={toX(i)}
-                cy={toY(p.ewmaPct)}
-                r={i === points.length - 1 ? 3.5 : 2.2}
-                fill={p.win ? "var(--color-good)" : "var(--color-red)"}
-              >
-                <title>{`${p.label} · ${p.win ? t("ชนะ") : t("แพ้")} (${p.ewmaPct.toFixed(1)}%)`}</title>
-              </circle>
-            ))}
-            <text x={w - 2} y={y50 + 3} textAnchor="end" className="fill-dim font-mono text-[9px]">
+          <div className="relative mx-auto w-full max-w-3xl">
+            <svg viewBox={`0 0 ${w} ${h}`} className="block aspect-[320/86] h-auto w-full overflow-visible">
+              <line
+                x1={padLeft}
+                y1={y50}
+                x2={w - padRight}
+                y2={y50}
+                stroke="currentColor"
+                strokeDasharray="3 3"
+                vectorEffect="non-scaling-stroke"
+                className="text-dim/40"
+              />
+              <polyline
+                fill="none"
+                stroke="var(--color-gold)"
+                strokeWidth="2"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+                points={poly}
+              />
+              {points.map((p, i) => (
+                <path
+                  key={p.idx}
+                  d={`M${toX(i).toFixed(1)} ${toY(p.ewmaPct).toFixed(1)}h0`}
+                  stroke={p.win ? "var(--color-good)" : "var(--color-red)"}
+                  strokeWidth={i === points.length - 1 ? 8 : 5}
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                >
+                  <title>{`${p.label} · ${p.win ? t("ชนะ") : t("แพ้")} (${p.ewmaPct.toFixed(1)}%)`}</title>
+                </path>
+              ))}
+            </svg>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 -translate-y-1/2 font-mono text-[10px] leading-none text-dim"
+              style={{ top: `${((y50 / h) * 100).toFixed(2)}%` }}
+            >
               50%
-            </text>
-          </svg>
+            </span>
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-x-2 font-mono text-[10px] text-dim">
             <span>

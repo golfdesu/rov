@@ -455,7 +455,7 @@ export function GlobalBanModal({
                 </div>
                 <span
                   className={`ml-0.5 flex h-5 min-w-5 shrink-0 items-center justify-center px-1 font-mono text-[10px] font-bold sm:ml-2 sm:h-6 sm:min-w-6 sm:px-1.5 sm:text-xs ${
-                    count > 0 ? cat.badgeClass : "border border-transparent bg-line text-dim"
+                    count > 0 ? cat.badgeClass : "border border-transparent bg-line text-muted"
                   }`}
                 >
                   {count}
@@ -621,7 +621,7 @@ export function GlobalBanModal({
                         ? currentCat.ringClass
                         : isOnActiveBoard
                           ? "cursor-not-allowed border-line/40 bg-bg/20 opacity-40"
-                          : "border-line/70 bg-bg/40 hover:bg-line-strong hover:bg-panel-2"
+                          : "border-line/70 bg-bg/40 hover:bg-line-strong"
                     }`}
                   >
                     <div className="relative aspect-square w-full overflow-hidden">

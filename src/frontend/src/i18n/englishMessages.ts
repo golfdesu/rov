@@ -2677,4 +2677,10 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "อัตราชนะ ฟอร์ม คอมโบ และคู่แข่งของทีม": "Your team's win rate, form, combos and opponents",
   "แต่ละเลน": "Lane by lane",
   "สิ่งที่ต้องระวัง": "Watch out for",
+  "ช่วงอัตราชนะและโอกาสปิดแมตช์": "Win rate range and series odds",
+  "อัตราชนะถ่วงน้ำหนักและเทียบคาดการณ์ AI": "Weighted win rate and AI forecast",
+  "คู่คอมโบและการชนเลน": "Combos and lane matchups",
+  "คลังฮีโร่ที่ใช้และฟอร์มล่าสุด": "Heroes used and recent form",
+  "คลังฮีโร่แต่ละเลน, ฮีโร่ Flex, หยิบเปิดและแก้ทาง": "Hero pool by lane, Flex heroes, blind and counter picks",
+  "แกนสามตัว, สไตล์คอมพ์ และเทียบฟอร์มตามช่วงเวลา": "Three-hero cores, composition styles and form over time",
 };
