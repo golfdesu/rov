@@ -245,7 +245,7 @@ export function useScrimDashboard({
       let activeTeam: Team | null = null;
       try {
         const fetchedTeam = (await getTeam(ctrl.signal)).team;
-        activeTeam = fetchedTeam?.tier === "team_pro" ? fetchedTeam : null;
+        activeTeam = fetchedTeam?.tier === "business" ? fetchedTeam : null;
         if (ctrl.signal.aborted) return;
         if (!activeTeam) {
           setTeamHistory({ team: null, games: [], status: "ready" });

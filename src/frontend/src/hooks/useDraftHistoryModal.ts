@@ -284,7 +284,7 @@ export function useDraftHistoryModal({
     const ctrl = new AbortController();
     getTeam(ctrl.signal)
       .then(({ team }) => {
-        if (!ctrl.signal.aborted) setTeam(team?.tier === "team_pro" ? team : null);
+        if (!ctrl.signal.aborted) setTeam(team?.tier === "business" ? team : null);
       })
       .catch(() => {
         // Keep previously loaded team state on transient network failure.

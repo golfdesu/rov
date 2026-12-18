@@ -120,7 +120,7 @@ fn group_pass_gifts_activate_extend_and_upgrade_using_grant_rules() {
     let clock = Arc::new(TestClock::new(now as f64));
     let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
     let gift = |uid, tier| db.create_pass_gift(None, Some(uid), None, tier, 7, None).unwrap()["id"].as_i64().unwrap();
-    for (tier, name) in [("duo", "gift_duo"), ("team_pro", "gift_business")] {
+    for (tier, name) in [("duo", "gift_duo"), ("business", "gift_business")] {
         let uid = user(&db, name);
         for total in [7, 14] {
             let claimed = db.claim_pass_gift(uid, gift(uid, tier)).unwrap();
@@ -128,7 +128,7 @@ fn group_pass_gifts_activate_extend_and_upgrade_using_grant_rules() {
             assert_eq!(claimed["source"], "manual");
             assert_eq!(claimed["expires_at"], now + total * DAY);
         }
-        if tier == "team_pro" {
+        if tier == "business" {
             assert_eq!(
                 db.create_pass_gift(None, Some(uid), None, "duo", 7, None).unwrap_err().to_string(),
                 "recipient_has_higher_tier"
@@ -137,15 +137,15 @@ fn group_pass_gifts_activate_extend_and_upgrade_using_grant_rules() {
             db.invite_team_member(uid, "business_gift_member").unwrap();
             db.respond_to_team_invite(member, uid, true).unwrap();
             assert_eq!(
-                db.create_pass_gift(None, Some(member), None, "team_pro", 7, None).unwrap_err().to_string(),
+                db.create_pass_gift(None, Some(member), None, "business", 7, None).unwrap_err().to_string(),
                 "recipient_group_member"
             );
         }
     }
     for (from, to, remaining, bonus, name) in [
         ("pro", "duo", 7, 3, "pro_to_duo"),
-        ("pro", "team_pro", 7, 2, "pro_to_business"),
-        ("duo", "team_pro", 30, 10, "duo_to_business"),
+        ("pro", "business", 7, 2, "pro_to_business"),
+        ("duo", "business", 30, 10, "duo_to_business"),
     ] {
         let uid = user(&db, name);
         pay(&db, uid, from, remaining);
@@ -191,7 +191,7 @@ fn migrates_pro_only_pass_gifts_and_preserves_existing_rows() {
     let upgraded = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
     upgraded.ensure_schema().unwrap();
     assert_eq!(upgraded.pending_pass_gift(uid, now).unwrap().unwrap()["id"], 1);
-    let business = upgraded.create_pass_gift(Some(3), Some(uid), None, "team_pro", 7, None).unwrap();
+    let business = upgraded.create_pass_gift(Some(3), Some(uid), None, "business", 7, None).unwrap();
     assert_eq!(business["id"], 2);
     upgraded.close();
     let reopened = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
@@ -205,7 +205,127 @@ fn migrates_pro_only_pass_gifts_and_preserves_existing_rows() {
     assert_eq!(row, (1, uid, "pro".into(), 7, "original gift".into(), 3, now, now + 30 * DAY, None));
     assert_eq!(reopened.claim_pass_gift(uid, 1).unwrap()["tier"], "pro");
     assert_eq!(reopened.pending_pass_gift(uid, now).unwrap().unwrap()["id"], 2);
-    assert_eq!(reopened.claim_pass_gift(uid, 2).unwrap()["tier"], "team_pro");
+    assert_eq!(reopened.claim_pass_gift(uid, 2).unwrap()["tier"], "business");
+}
+
+#[test]
+fn migrates_legacy_business_tier_and_settles_pending_payment() {
+    let path = temp_db("business-tier-migration");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let owner = user(&db, "migration_owner");
+    let member = user(&db, "migration_member");
+    let invited = user(&db, "migration_invited");
+    let recipient = user(&db, "migration_gift");
+    let buyer = user(&db, "migration_buyer");
+    db.close();
+
+    // Recreate the immediately preceding schema, including the three-tier gift constraint.
+    let tables = [
+        "billing_passes",
+        "billing_orders",
+        "pass_gifts",
+        "team_memberships",
+        "team_invites",
+        "team_history",
+        "hero_pools",
+    ];
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch("PRAGMA writable_schema = ON").unwrap();
+        for table in tables {
+            conn.execute("UPDATE sqlite_master SET sql = replace(sql, 'business', 'team_pro') WHERE name = ?", [table])
+                .unwrap();
+        }
+    }
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    conn.execute(
+        "INSERT INTO billing_passes VALUES (?, 'team_pro', ?, ?)",
+        rusqlite::params![owner, now + 90 * DAY, now + 30 * DAY],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO billing_orders VALUES ('paid-order', ?, 'team_pro', 30, 23900, 'http://localhost:3000', ?, 'paid', 'cs_paid', 'pi_paid', ?)",
+        rusqlite::params![owner, now - DAY, now - DAY],
+    ).unwrap();
+    conn.execute(
+        "INSERT INTO billing_orders VALUES ('pending-order', ?, 'team_pro', 90, 56900, 'http://localhost:3000', ?, 'pending', 'cs_pending', NULL, NULL)",
+        rusqlite::params![buyer, now],
+    ).unwrap();
+    conn.execute(
+        "INSERT INTO pass_gifts VALUES (2, ?, 'team_pro', 7, 'unclaimed', ?, ?, ?, NULL)",
+        rusqlite::params![recipient, owner, now, now + 30 * DAY],
+    )
+    .unwrap();
+    conn.execute("INSERT INTO team_memberships VALUES (?, ?, 'team_pro')", (member, owner)).unwrap();
+    conn.execute("INSERT INTO team_invites VALUES (?, ?, 'team_pro', ?)", (owner, invited, now + 90 * DAY)).unwrap();
+    let game = json!({"team_tier":"team_pro", "nested":[{"tier":"team_pro", "name":"team_pro"}]});
+    conn.execute(
+        "INSERT INTO team_history VALUES (13, ?, 'team_pro', ?, 'source', ?)",
+        (owner, member, game.to_string()),
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO hero_pools VALUES (7, ?, 'team', 'team_pro', 'My team', 'my team', '{}', ?)",
+        (owner, now),
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO deleted_games VALUES (19, ?, ?, 'team', 'team_pro', ?, 'source', 'delete_game', ?, NULL)",
+        (now, owner, member, game.to_string()),
+    )
+    .unwrap();
+    // Compare every column on every migrated row, including IDs, paid time, amounts and constraints.
+    let snapshot = |conn: &rusqlite::Connection, table: &str| {
+        let mut stmt = conn.prepare(&format!("SELECT * FROM {table} ORDER BY rowid")).unwrap();
+        let count = stmt.column_count();
+        stmt.query_map([], |row| {
+            (0..count).map(|i| row.get::<_, rusqlite::types::Value>(i)).collect::<Result<Vec<_>, _>>()
+        })
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap()
+    };
+    let all_tables = tables.into_iter().chain(["deleted_games"]).collect::<Vec<_>>();
+    let mut expected: Vec<_> = all_tables.iter().map(|table| snapshot(&conn, table)).collect();
+    for rows in &mut expected {
+        for row in rows {
+            for value in row {
+                if let rusqlite::types::Value::Text(text) = value {
+                    if text == "team_pro" {
+                        *text = "business".to_string();
+                    } else if text == &game.to_string() {
+                        *text = json!({"team_tier":"business", "nested":[{"tier":"business", "name":"team_pro"}]})
+                            .to_string();
+                    }
+                }
+            }
+        }
+    }
+    drop(conn);
+
+    for _ in 0..2 {
+        let upgraded = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+        upgraded.ensure_schema().unwrap();
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        for (table, rows) in all_tables.iter().zip(&expected) {
+            assert_eq!(&snapshot(&conn, table), rows, "{table}");
+            let sql: String =
+                conn.query_row("SELECT sql FROM sqlite_master WHERE name = ?", [table], |r| r.get(0)).unwrap();
+            assert!(!sql.contains("team_pro"));
+        }
+        assert_eq!(conn.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0)).unwrap(), "ok");
+        assert!(!conn.prepare("PRAGMA foreign_key_check").unwrap().exists([]).unwrap());
+        upgraded.close();
+    }
+    let upgraded = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    upgraded.settle_billing_order("pending-order", "cs_pending", 56900, Some("pi_pending")).unwrap();
+    upgraded.settle_billing_order("pending-order", "cs_pending", 56900, Some("pi_pending")).unwrap();
+    let status = upgraded.user_pass_status(buyer).unwrap().unwrap();
+    assert_eq!(status.tier, "business");
+    assert_eq!(status.expires_at, now + 90 * DAY);
+    assert_eq!(upgraded.claim_pass_gift(recipient, 2).unwrap()["tier"], "business");
 }
 
 #[test]

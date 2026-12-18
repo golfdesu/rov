@@ -151,7 +151,7 @@ fn checkout_session(
     let tier_name = match text("tier").as_str() {
         "pro" => "Pro",
         "duo" => "Duo",
-        "team_pro" => "Business",
+        "business" => "Business",
         _ => return Err(BillErr::Internal),
     };
     let mode_prefix = if livemode { "live" } else { "sandbox" };
@@ -370,7 +370,7 @@ pub async fn start_checkout(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byt
         let raw = read_body(&ctx.headers, &body)?;
         require_billing(st)?;
         let user = required_user(st, &ctx)?;
-        let p = model::body(&CHECKOUT_REQ, raw)?;
+        let p = tier_body(&CHECKOUT_REQ, raw)?;
         let origin = request_origin(st, &ctx)?;
         verify_expected(Some(&user), p["expected_username"].as_str())?;
         too_many_checkouts(st, &user)?;

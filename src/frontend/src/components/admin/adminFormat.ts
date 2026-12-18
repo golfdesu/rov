@@ -31,7 +31,7 @@ export const INITIAL_VISIBLE_USERS = 20;
 export function formatPassTierLabel(tier: string): string {
   if (tier === "pro") return "Pro";
   if (tier === "duo") return "Duo";
-  if (tier === "team_pro") return "Business";
+  if (tier === "business") return "Business";
   return tier;
 }
 

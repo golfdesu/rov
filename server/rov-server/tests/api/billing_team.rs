@@ -30,7 +30,7 @@ fn history(client: &mut Client) -> BTreeMap<String, Value> {
 
 /// A Business owner (the sandbox user) with one accepted member.
 fn business(sb: &Sandbox, session: &str, member_name: &str) -> i64 {
-    sb.pay(sb.user, "team_pro", 30, 23900, session, &session.replace("cs_test", "pi"));
+    sb.pay(sb.user, "business", 30, 23900, session, &session.replace("cs_test", "pi"));
     let member = new_user(&sb.app, member_name, Some("Member"));
     invite_and_accept(&sb.app, sb.user, member, member_name);
     member
@@ -89,7 +89,7 @@ fn test_hero_pools_limits_and_team_sharing() {
     // Business gives 50 shared team pools across the owner and accepted members.
     let team_owner = new_user(&sb.app, "team_pool_owner", Some("Team Owner"));
     let team_member = new_user(&sb.app, "team_pool_member", Some("Team Member"));
-    sb.pay(team_owner, "team_pro", 30, 23900, "cs_test_team_pool", "pi_team_pool");
+    sb.pay(team_owner, "business", 30, 23900, "cs_test_team_pool", "pi_team_pool");
     invite_and_accept(&sb.app, team_owner, team_member, "team_pool_member");
     sb.sign_in(&mut client, team_owner);
     assert_eq!(
@@ -98,7 +98,7 @@ fn test_hero_pools_limits_and_team_sharing() {
     );
     let overview = client.get("/billing/hero-pools").json();
     assert_eq!((&overview["personal_limit"], &overview["team_limit"]), (&json!(50), &json!(50)));
-    assert_eq!(overview["team_tier"], "team_pro");
+    assert_eq!(overview["team_tier"], "business");
     let shared =
         put_pool(&mut client, json!({"scope": "team", "team_name": "Team A", "lanes": {"DS_Lane": ["Florentino"]}}));
     assert_eq!(shared.status, 200);
@@ -169,7 +169,7 @@ fn test_tournament_assignment_preserves_series_identity_and_team_permissions() {
     assert!(personal[0]["seriesId"].is_null() && personal[0]["tournament"].is_null());
     assert!(personal[2]["seriesId"] == second["seriesId"] && personal[2]["tournament"] == cup);
 
-    let team = json!({"owner_id": owner, "tier": "team_pro"});
+    let team = json!({"owner_id": owner, "tier": "business"});
     let ids: Vec<Value> = personal.as_array().unwrap().iter().map(|g| g["id"].clone()).collect();
     assert_eq!(
         post(&mut client, "/billing/team/history/batch", &merged(&team, json!({"source_ids": ids}))).status,
@@ -252,7 +252,7 @@ fn test_team_history_rename_keeps_group_identity_and_scope() {
         &draft_game("other-rename-game"),
         json!({"seriesName": "Final", "seriesId": "other-match", "tournament": cup}),
     );
-    let team = json!({"owner_id": owner, "tier": "team_pro"});
+    let team = json!({"owner_id": owner, "tier": "business"});
     assert_eq!(client.put("/draft/session", json!({"seriesGames": [legacy, rematch]})).status, 200);
     let personal = client.get("/draft/session").json()["seriesGames"].clone();
     let add = |c: &mut Client, game: &Value| {
@@ -323,7 +323,7 @@ fn test_team_history_series_edit_keeps_side_mapping_and_legacy_identity() {
     let owner = sb.user;
     let member = business(&sb, "cs_test_series_edit", "series_editor");
     let mut client = sb.client();
-    let group = json!({"owner_id": owner, "tier": "team_pro"});
+    let group = json!({"owner_id": owner, "tier": "business"});
     let g1 = merged(
         &draft_game("legacy-side-g1"),
         json!({"seriesName": "", "blueTeamName": "Owls", "redTeamName": "Falcons", "blueSideTeam": "A", "winner": "A"}),
@@ -425,8 +425,8 @@ fn test_draft_sync_keeps_legacy_duplicate_heroes_without_sharing_invalid_games()
     assert_eq!(reloaded["seriesGames"][0]["seriesTitle"], "Renamed scrim");
     assert!(reloaded["blueBans"] == json!(["Zip"]) && reloaded["globalBans"]["gameNumber"] == 2);
 
-    sb.pay(owner, "team_pro", 30, 23900, "cs_test_legacy_draft", "pi_legacy_draft");
-    let team = json!({"owner_id": owner, "tier": "team_pro"});
+    sb.pay(owner, "business", 30, 23900, "cs_test_legacy_draft", "pi_legacy_draft");
+    let team = json!({"owner_id": owner, "tier": "business"});
     let batch = merged(&team, json!({"source_ids": [edited["id"], legacy["id"]]}));
     let rejected = post(&mut client, "/billing/team/history/batch", &batch);
     assert!(rejected.status == 422 && rejected.json()["detail"] == "invalid_team_game");
@@ -439,14 +439,14 @@ fn test_draft_sync_keeps_legacy_duplicate_heroes_without_sharing_invalid_games()
 fn test_team_history_batch_series_copy_idempotent_and_atomic() {
     let sb = Sandbox::new();
     let owner = sb.user;
-    sb.pay(owner, "team_pro", 30, 23900, "cs_test_batch", "pi_batch");
+    sb.pay(owner, "business", 30, 23900, "cs_test_batch", "pi_batch");
     let mut client = sb.client();
     let g: Vec<Value> =
         (1..=6).map(|n| merged(&draft_game(&format!("series-g{n}")), json!({"gameNumber": n}))).collect();
     let id = |n: usize| g[n - 1]["id"].clone();
     assert_eq!(client.put("/draft/session", json!({"seriesGames": g[..4], "updatedAt": 1})).status, 200);
     let batch = |c: &mut Client, ids: Value, games: Option<Value>| {
-        let mut body = json!({"owner_id": owner, "tier": "team_pro", "source_ids": ids});
+        let mut body = json!({"owner_id": owner, "tier": "business", "source_ids": ids});
         if let Some(games) = games {
             body["games"] = games;
         }
@@ -480,7 +480,7 @@ fn test_team_history_batch_series_copy_idempotent_and_atomic() {
     let ids: Vec<Value> = filler.iter().map(|x| x["id"].clone()).collect();
     sb.app.call(
         "save_team_games",
-        json!({"user_id": owner, "owner_id": owner, "tier": "team_pro", "game_ids": ids, "games": filler}),
+        json!({"user_id": owner, "owner_id": owner, "tier": "business", "game_ids": ids, "games": filler}),
     );
     assert_eq!(client.put("/draft/session", json!({"seriesGames": g, "updatedAt": 2})).status, 200);
     let full = batch(&mut client, json!([id(5), id(6)]), None);

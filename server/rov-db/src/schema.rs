@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
-use crate::DbResult;
+use crate::{DbResult, LEGACY_BUSINESS_TIER};
 
 const CREATE_SCRIPT: &str = r#"
                     CREATE TABLE IF NOT EXISTS users (
@@ -212,14 +212,14 @@ const CREATE_SCRIPT: &str = r#"
                     CREATE TABLE IF NOT EXISTS team_memberships (
                         user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
                         owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),
+                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),
                         CHECK(user_id <> owner_id)
                     );
                     CREATE INDEX IF NOT EXISTS idx_team_members_owner ON team_memberships(owner_id, tier);
                     CREATE TABLE IF NOT EXISTS team_invites (
                         owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),
+                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),
                         expires_at INTEGER NOT NULL,
                         PRIMARY KEY(owner_id, user_id),
                         CHECK(user_id <> owner_id)
@@ -228,7 +228,7 @@ const CREATE_SCRIPT: &str = r#"
                     CREATE TABLE IF NOT EXISTS team_history (
                         id INTEGER PRIMARY KEY,
                         owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),
+                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),
                         author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
                         source_id TEXT NOT NULL,
                         game_json TEXT NOT NULL,
@@ -239,7 +239,7 @@ const CREATE_SCRIPT: &str = r#"
                         id INTEGER PRIMARY KEY,
                         owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                         scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),
-                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),
+                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'business')),
                         team_name TEXT NOT NULL,
                         normalized_name TEXT NOT NULL,
                         lanes_json TEXT NOT NULL,
@@ -293,7 +293,7 @@ pub(crate) const BILLING_TABLES: [(&str, &str); 2] = [
         "billing_passes",
         r#"
         user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),
+        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),
         expires_at INTEGER NOT NULL
     "#,
     ),
@@ -302,7 +302,7 @@ pub(crate) const BILLING_TABLES: [(&str, &str); 2] = [
         r#"
         id TEXT PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),
+        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),
         days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),
         amount INTEGER NOT NULL CHECK(amount > 0),
         return_origin TEXT NOT NULL,
@@ -339,10 +339,11 @@ pub(crate) fn create_and_migrate(conn: &Connection) -> DbResult<()> {
 }
 
 fn migrate(conn: &Connection) -> DbResult<()> {
-    ensure_billing_schema(conn)?;
     for statement in HISTORY_LOG_SCHEMA {
         conn.execute(statement, [])?;
     }
+    ensure_billing_schema(conn)?;
+    migrate_business_tier(conn)?;
     let inbox_cols = columns(conn, "inbox_messages")?;
     for column in ["title_th", "body_th", "dedupe_key"] {
         if !inbox_cols.contains(column) {
@@ -450,24 +451,97 @@ fn rebuild_page_visits_with_user_key(conn: &Connection) -> DbResult<()> {
     Ok(())
 }
 
+/// Return the table's current definition, if it already exists.
+fn table_sql(conn: &Connection, table: &str) -> DbResult<Option<String>> {
+    Ok(conn
+        .query_row("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", [table], |r| r.get(0))
+        .optional()?)
+}
+
+/// The tier tables have no inbound foreign keys. Preserve their IDs, other columns, and explicit
+/// indexes while replacing the CHECK constraint inside the enclosing schema transaction.
+fn rebuild_tier_table(conn: &Connection, table: &str, definition: &str) -> DbResult<()> {
+    let indexes: Vec<String> = conn
+        .prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL")?
+        .query_map([table], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
+    conn.execute(&format!("CREATE TABLE {table}_new {definition}"), [])?;
+    let cols: Vec<String> = conn
+        .prepare(&format!("PRAGMA table_info({table}_new)"))?
+        .query_map([], |r| r.get("name"))?
+        .collect::<Result<_, _>>()?;
+    let values = cols
+        .iter()
+        .map(|col| if col == "tier" { "CASE WHEN tier = ? THEN 'business' ELSE tier END" } else { col.as_str() })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let cols = cols.join(", ");
+    conn.execute(&format!("INSERT INTO {table}_new ({cols}) SELECT {values} FROM {table}"), [LEGACY_BUSINESS_TIER])?;
+    conn.execute_batch(&format!("DROP TABLE {table}; ALTER TABLE {table}_new RENAME TO {table};"))?;
+    for index in indexes {
+        conn.execute(&index.replace(LEGACY_BUSINESS_TIER, "business"), [])?;
+    }
+    Ok(())
+}
+
+/// Migrate shared group data and archived deletions. Only tier-valued JSON properties change;
+/// names, notes, hero tier labels, and other user-entered content retain their original value.
+fn migrate_business_tier(conn: &Connection) -> DbResult<()> {
+    for table in ["team_memberships", "team_invites", "team_history", "hero_pools"] {
+        if let Some(sql) = table_sql(conn, table)?
+            && sql.contains(LEGACY_BUSINESS_TIER)
+        {
+            let definition = &sql[sql.find('(').expect("tier table has a definition")..];
+            rebuild_tier_table(conn, table, &definition.replace(LEGACY_BUSINESS_TIER, "business"))?;
+        }
+    }
+    conn.execute("UPDATE deleted_games SET tier = 'business' WHERE tier = ?", [LEGACY_BUSINESS_TIER])?;
+    for (table, column) in [
+        ("user_draft_states", "payload_json"),
+        ("user_combat_builds", "payload_json"),
+        ("user_practice_histories", "payload_json"),
+        ("user_tier_lists", "payload_json"),
+        ("user_ranked_pools", "lanes_json"),
+        ("team_history", "game_json"),
+        ("hero_pools", "lanes_json"),
+        ("history_events", "games_json"),
+        ("deleted_games", "game_json"),
+    ] {
+        let paths: Vec<(i64, String)> = conn
+            .prepare(&format!(
+                "SELECT t.rowid, j.fullkey FROM {table} t, json_tree(
+                CASE WHEN instr(t.{column}, ?) > 0 AND json_valid(t.{column}) THEN t.{column} END
+             ) j WHERE j.key IN ('tier', 'team_tier', 'pass_tier', 'plan_tier') AND j.value = ?"
+            ))?
+            .query_map([LEGACY_BUSINESS_TIER; 2], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        for (id, path) in paths {
+            conn.execute(
+                &format!("UPDATE {table} SET {column} = json_set({column}, ?, 'business') WHERE rowid = ?"),
+                params![path, id],
+            )?;
+        }
+    }
+    Ok(())
+}
+
 fn ensure_billing_schema(conn: &Connection) -> DbResult<()> {
     for (table, definition) in BILLING_TABLES {
-        let source: Option<String> = conn
-            .query_row("SELECT sql FROM sqlite_master WHERE name = ?", [table], |r| r.get(0))
-            .map(Some)
-            .or_else(|e| if e == rusqlite::Error::QueryReturnedNoRows { Ok(None) } else { Err(e) })?;
-        match source {
+        match table_sql(conn, table)? {
             None => {
                 conn.execute(&format!("CREATE TABLE {table} ({definition})"), [])?;
             }
-            Some(sql) if !sql.contains("'duo'") || (table == "billing_orders" && !sql.contains("7, 30, 90")) => {
-                conn.execute(&format!("ALTER TABLE {table} RENAME TO {table}_previous"), [])?;
-                conn.execute(&format!("CREATE TABLE {table} ({definition})"), [])?;
-                let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})"))?;
-                let cols: Vec<String> = stmt.query_map([], |r| r.get("name"))?.collect::<Result<_, _>>()?;
-                let cols = cols.join(", ");
-                conn.execute(&format!("INSERT INTO {table} ({cols}) SELECT {cols} FROM {table}_previous"), [])?;
-                conn.execute(&format!("DROP TABLE {table}_previous"), [])?;
+            Some(sql)
+                if !sql.contains("'duo'")
+                    || sql.contains(LEGACY_BUSINESS_TIER)
+                    || (table == "billing_orders" && !sql.contains("7, 30, 90")) =>
+            {
+                let paid_until = if table == "billing_passes" && columns(conn, table)?.contains("paid_until") {
+                    ", paid_until INTEGER"
+                } else {
+                    ""
+                };
+                rebuild_tier_table(conn, table, &format!("({definition}{paid_until})"))?;
             }
             Some(_) => {}
         }
@@ -497,7 +571,7 @@ fn ensure_pass_gifts_schema(conn: &Connection) -> DbResult<()> {
     const DEFINITION: &str = "(
             id INTEGER PRIMARY KEY,
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),
+            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),
             days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),
             reason TEXT CHECK (length(reason) <= 200),
             created_by_user_id INTEGER,
@@ -505,21 +579,12 @@ fn ensure_pass_gifts_schema(conn: &Connection) -> DbResult<()> {
             claim_by INTEGER NOT NULL,
             claimed_at INTEGER
         )";
-    let source: Option<String> = conn
-        .query_row("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'pass_gifts'", [], |r| r.get(0))
-        .optional()?;
-    match source {
+    match table_sql(conn, "pass_gifts")? {
         None => {
             conn.execute(&format!("CREATE TABLE pass_gifts {DEFINITION}"), [])?;
         }
-        Some(sql) if sql.contains("CHECK (tier = 'pro')") => {
-            conn.execute(&format!("CREATE TABLE pass_gifts_new {DEFINITION}"), [])?;
-            conn.execute_batch(
-                "INSERT INTO pass_gifts_new (id, user_id, tier, days, reason, created_by_user_id, created_at, claim_by, claimed_at)
-                 SELECT id, user_id, tier, days, reason, created_by_user_id, created_at, claim_by, claimed_at FROM pass_gifts;
-                 DROP TABLE pass_gifts;
-                 ALTER TABLE pass_gifts_new RENAME TO pass_gifts;",
-            )?;
+        Some(sql) if !sql.contains("'business'") => {
+            rebuild_tier_table(conn, "pass_gifts", DEFINITION)?;
         }
         Some(_) => {}
     }

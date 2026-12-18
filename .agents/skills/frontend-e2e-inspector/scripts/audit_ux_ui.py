@@ -273,7 +273,7 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
     member = db.register_user("series_card_member", "audit-password")
     with db.connect() as conn:
         conn.execute(
-            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'team_pro', ?)",
+            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'business', ?)",
             (owner.id, int(time.time()) + 86400),
         )
     db.invite_team_member(owner.id, member.username)
@@ -302,7 +302,7 @@ def _audit_series_share(browser: Browser, base_url: str, draft: dict) -> None:
                 game[f"blue{slot}"], game[f"red{slot}"] = saved[f"red{slot}"], saved[f"blue{slot}"]
         games.append(game)
 
-    assert db.save_team_games(owner.id, owner.id, "team_pro", [game["id"] for game in games], games)["copied"] == 7
+    assert db.save_team_games(owner.id, owner.id, "business", [game["id"] for game in games], games)["copied"] == 7
     revision = int(time.time() * 1000)
     db.save_user_draft_state(member.id, {"seriesGames": games, "updatedAt": revision}, revision)
     token = db.create_session(member.id)
@@ -1145,7 +1145,7 @@ def _audit_lane_sync(browser, base_url: str) -> None:
     member = db.register_user("lane_sync_member", "audit-password")
     with db.connect() as conn:
         conn.execute(
-            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'team_pro', ?)",
+            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'business', ?)",
             (owner.id, int(time.time()) + 86400),
         )
     db.invite_team_member(owner.id, member.username)
@@ -1256,7 +1256,7 @@ def _audit_lane_sync(browser, base_url: str) -> None:
     assert count == 10, f"share image from history names {count} lanes"
 
     # A teammate has no Hero Pool, opens the game from team history and reloads.
-    db.save_team_game(owner.id, owner.id, "team_pro", game["id"])
+    db.save_team_game(owner.id, owner.id, "business", game["id"])
     _, mate = open_page(member)
     assert (shown := analytics(mate, "team:*")) == expected, f"teammate analytics: {shown}"
     mate.goto(base_url, wait_until="domcontentloaded")
@@ -1507,7 +1507,7 @@ def _audit_team_errors(browser, base_url: str) -> None:
     user = db.register_user("team_error_user", "audit-password")
     with db.connect() as conn:
         conn.execute(
-            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'team_pro', ?)",
+            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'business', ?)",
             (user.id, int(time.time()) + 86400),
         )
     team_url = f"{base_url}/billing/team"
@@ -1521,7 +1521,7 @@ def _audit_team_errors(browser, base_url: str) -> None:
                 headers={"Origin": "http://localhost:8000"},
                 data={
                     "owner_id": user.id,
-                    "tier": "team_pro",
+                    "tier": "business",
                     "source_id": "team-error-game",
                     "game": {
                         "id": "team-error-game",
@@ -1588,7 +1588,7 @@ def _audit_business_guide(browser, base_url: str) -> None:
     people = {
         name: db.register_user(f"guide_{name}", "audit-password") for name in ("free", "pro", "duo", "owner", "member")
     }
-    for name, tier in (("pro", "pro"), ("duo", "duo"), ("owner", "team_pro")):
+    for name, tier in (("pro", "pro"), ("duo", "duo"), ("owner", "business")):
         db.grant_pass(people[name].id, tier, 30)
     owner, member = people["owner"], people["member"]
 
@@ -1664,7 +1664,7 @@ def _audit_business_guide(browser, base_url: str) -> None:
             headers=origin,
             data={
                 "owner_id": owner.id,
-                "tier": "team_pro",
+                "tier": "business",
                 "source_id": "guide-game",
                 "game": {
                     "id": "guide-game",

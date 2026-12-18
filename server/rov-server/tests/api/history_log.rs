@@ -240,11 +240,11 @@ fn test_team_history_changes_are_logged_for_the_owner_with_the_actor() {
     let site = Site::plain();
     let member = site.app.register("log_member");
     let stored = site.stored_game(1);
-    site.give_pass(site.user_id, "team_pro");
+    site.give_pass(site.user_id, "business");
     site.join_team(site.user_id, &member);
     let row_id = site.app.call(
         "save_team_game",
-        json!({"user_id": member["id"], "owner_id": site.user_id, "tier": "team_pro", "game_id": "S1-1", "game": stored}),
+        json!({"user_id": member["id"], "owner_id": site.user_id, "tier": "business", "game_id": "S1-1", "game": stored}),
     );
     site.app.call("delete_team_game", json!({"user_id": member["id"], "game_id": row_id}));
     let items = history(&site.app, json!({"username": "log_user"}))["items"].as_array().unwrap().clone();
@@ -468,7 +468,7 @@ fn test_restore_respects_the_free_limit() {
 #[test]
 fn test_team_trash_follows_the_delete_permissions() {
     let site = Site::paid();
-    site.give_pass(site.user_id, "team_pro");
+    site.give_pass(site.user_id, "business");
     let mut client = site.client();
     let stored = [site.stored_game(1), site.stored_game(2)];
     let mut ids = std::collections::HashMap::new();
@@ -479,7 +479,7 @@ fn test_team_trash_follows_the_delete_permissions() {
             let number = if name == "member_one" { 1 } else { 2 };
             let row_id = site.app.call(
                 "save_team_game",
-                json!({"user_id": account["id"], "owner_id": site.user_id, "tier": "team_pro",
+                json!({"user_id": account["id"], "owner_id": site.user_id, "tier": "business",
                        "game_id": format!("S1-{number}"), "game": stored[number as usize - 1]}),
             );
             site.app.call("delete_team_game", json!({"user_id": account["id"], "game_id": row_id}));

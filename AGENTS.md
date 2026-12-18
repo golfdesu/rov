@@ -46,7 +46,7 @@ Items marked (enforced) fail `verify` automatically.
 13. **Training data**: `data/matches_draft_full.json` (4,448 games, 2024–2026) is archival. Never train production on 2024 data. `data/matches_training.json` (2,739 games, 2025-08-01..2026; 70.4% true pick order) is auto-loaded by `src/ml/train_sota_model.py`; regenerate only via `python src/ml/build_training_dataset.py --min-year 2025 --min-date 2025-08-01`.
 14. **Data provenance**: hero level stats, skills (`data/hero_skills_full.json`, 534) and items (`data/items.json`, 114) come from owner-captured in-game screenshots (`heroes/*/skill/`, `heroes/*/status/`, `item/*/`), not web scrapers; say so truthfully and never alter numbers without screenshot evidence.
 15. **Billing, owner, secrets, VM**:
-    - Live PromptPay tiers `Pro` / `Duo` / `Business`: always say `Business`, never `Team Pro` (`team_pro` stays only as the legacy DB/API enum). Free Pro promo `free_pro_1796576400` (Dec 7, 2026).
+    - Live PromptPay tiers `Pro` / `Duo` / `Business`: always say `Business`, never `Team Pro`. Business is `business` in code, data and API; `team_pro` is accepted only as a temporary input alias until 2027-01-01. Free Pro promo `free_pro_1796576400` (Dec 7, 2026).
     - Owner accounts `@chayanin5392` (admin) and `@golfdesu` (test): their orders and feedback are not customers.
     - Auth/state: SQLite via `server/rov-db` (`data/rov_app.db`, prod `/app/db/rov_app.db`); secrets stay in gitignored `.env` / `.secrets/` (`test_no_secrets_in_tracked_files`).
     - VM `~/rov` on `20.2.210.230` uses `git sparse-checkout --no-cone` (`23` paths, listed in `scripts/deploy_prod.py`; `src/ml/` never ships). Never disable it, copy non-prod files there, or `git pull` for non-prod commits.

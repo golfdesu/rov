@@ -18,7 +18,7 @@ export interface HeroPoolOverview {
   personal_limit: number;
   team_limit: number;
   is_paid: boolean;
-  team_tier: "duo" | "team_pro" | null;
+  team_tier: "duo" | "business" | null;
 }
 
 export const POOL_LANES: readonly LaneKey[] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];

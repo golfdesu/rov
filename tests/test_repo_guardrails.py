@@ -15,7 +15,7 @@ LEGACY_THAI_MARKDOWN = {"docs/changelog/2026-10-11.md", "docs/changelog/2026-10-
 
 THAI = re.compile(r"[฀-๿]")
 QUOTED = re.compile(r"`[^`\n]*`|\"[^\"\n]*\"|“[^”\n]*”|'[^'\n]*'")
-TEAM_PRO = re.compile(r"\bteam pro\b", re.IGNORECASE)
+RETIRED_TIER_LABEL = re.compile(r"\bteam pro\b", re.IGNORECASE)
 
 
 def _tracked(*patterns: str) -> list[str]:
@@ -25,7 +25,7 @@ def _tracked(*patterns: str) -> list[str]:
     return [line for line in out.stdout.splitlines() if line]
 
 
-def test_business_tier_is_never_called_team_pro():
+def test_business_tier_uses_current_display_name():
     files = [
         f
         for f in _tracked("*.ts", "*.tsx", "*.py", "*.md", "*.json", "*.html")
@@ -37,11 +37,11 @@ def test_business_tier_is_never_called_team_pro():
         if not path.is_file():
             continue
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-            if TEAM_PRO.search(line):
+            if RETIRED_TIER_LABEL.search(line):
                 hits.append(f"{rel}:{lineno}: {line.strip()[:120]}")
     assert not hits, (
         "Use 'Business' for the paid team tier in UI, docs, and replies "
-        "(the `team_pro` enum value stays in SQLite/API only).\n" + "\n".join(hits)
+        "(the enum value is `business`).\n" + "\n".join(hits)
     )
 
 

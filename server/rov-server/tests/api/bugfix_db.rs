@@ -85,22 +85,22 @@ fn test_claim_promo_source_and_team_pass_precedence() {
     assert_eq!((&promo["tier"], &promo["source"]), (&json!("pro"), &json!("promo_free")));
     let conn = app.sql();
     conn.execute(
-        "INSERT INTO billing_passes(user_id, tier, expires_at) VALUES (?, 'team_pro', ?)",
+        "INSERT INTO billing_passes(user_id, tier, expires_at) VALUES (?, 'business', ?)",
         (owner_id, t + 86400 * 30),
     )
     .unwrap();
     conn.execute(
-        "INSERT INTO team_memberships(owner_id, user_id, tier) VALUES (?, ?, 'team_pro')",
+        "INSERT INTO team_memberships(owner_id, user_id, tier) VALUES (?, ?, 'business')",
         (owner_id, member_id),
     )
     .unwrap();
     let snap = app.call("get_billing_snapshot", json!({"user_id": member_id, "promo_until": null}));
     let active = &snap[0];
-    assert!(active["tier"] == "team_pro" && active["is_owner"] == json!(0));
-    assert_eq!(head2(&snap[2]), (json!("team_pro"), json!("team_member")));
-    assert_eq!(head2(&status(&app, member_id)), (json!("team_pro"), json!("team_member")));
+    assert!(active["tier"] == "business" && active["is_owner"] == json!(0));
+    assert_eq!(head2(&snap[2]), (json!("business"), json!("team_member")));
+    assert_eq!(head2(&status(&app, member_id)), (json!("business"), json!("team_member")));
     // The owner keeps the manual source rather than being counted as a team member.
-    assert_eq!(head2(&status(&app, owner_id)), (json!("team_pro"), json!("manual")));
+    assert_eq!(head2(&status(&app, owner_id)), (json!("business"), json!("manual")));
 }
 
 #[test]
@@ -158,7 +158,7 @@ fn test_settlement_never_fails_when_a_higher_pass_appears_after_checkout() {
     // An owner grants Business by hand while PromptPay is pending.
     app.sql()
         .execute(
-            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'team_pro', ?)",
+            "INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'business', ?)",
             (user_id, now() + 3 * 86400),
         )
         .unwrap();
@@ -167,7 +167,7 @@ fn test_settlement_never_fails_when_a_higher_pass_appears_after_checkout() {
     let (active, orders) = (&summary[0], summary[1].as_array().unwrap());
     let paid = orders.iter().find(|o| o["id"] == id.as_str()).unwrap();
     assert_eq!(paid["status"], "paid");
-    assert_eq!(active["tier"], "team_pro");
+    assert_eq!(active["tier"], "business");
     // At least what was paid for.
     assert_eq!(active["expires_at"].as_i64().unwrap(), paid["paid_at"].as_i64().unwrap() + 30 * 86400);
 }

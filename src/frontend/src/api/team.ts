@@ -4,7 +4,7 @@ import type { components } from "./generated";
 
 export const teamPath = "/billing/team";
 export type GroupTier = components["schemas"]["TeamInvitation"]["tier"];
-export const groupName: Record<GroupTier, string> = { duo: "Duo", team_pro: "Business" };
+export const groupName: Record<GroupTier, string> = { duo: "Duo", business: "Business" };
 
 export type Team = components["schemas"]["TeamDetails"];
 export type TeamOverview = components["schemas"]["TeamOverview"];

@@ -104,7 +104,7 @@ pub async fn save_team_history(State(st): State<Arc<AppState>>, ctx: Ctx, body: 
         let raw = read_body(&ctx.headers, &body)?;
         require_billing(st)?;
         let user = team_user(st, &ctx, true)?;
-        let p = model::body(&TEAM_GAME_REQ, raw)?;
+        let p = tier_body(&TEAM_GAME_REQ, raw)?;
         st.db
             .save_team_game(
                 user.id,
@@ -124,7 +124,7 @@ pub async fn save_team_history_batch(State(st): State<Arc<AppState>>, ctx: Ctx, 
         let raw = read_body(&ctx.headers, &body)?;
         require_billing(st)?;
         let user = team_user(st, &ctx, true)?;
-        let p = model::body(&TEAM_SERIES_COPY_REQ, raw)?;
+        let p = tier_body(&TEAM_SERIES_COPY_REQ, raw)?;
         let ids: Vec<String> =
             p["source_ids"].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(String::from)).collect();
         let games = p["games"].as_array().filter(|g| !g.is_empty()).map(Vec::as_slice);

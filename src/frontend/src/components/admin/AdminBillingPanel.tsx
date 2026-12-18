@@ -53,7 +53,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
             <span className="text-sm font-normal text-muted">คน</span>
           </div>
           <div className="mt-1 font-mono text-xs text-dim">
-            {`Pro ${billing.active_paid_by_tier.pro ?? 0} · Duo ${billing.active_paid_by_tier.duo ?? 0} · Business ${billing.active_paid_by_tier.team_pro ?? 0}`}
+            {`Pro ${billing.active_paid_by_tier.pro ?? 0} · Duo ${billing.active_paid_by_tier.duo ?? 0} · Business ${billing.active_paid_by_tier.business ?? 0}`}
           </div>
           <div className="mt-0.5 font-mono text-[11px] text-dim/90">
             {`ยอดชำระรวม ${billing.total_revenue_thb.toLocaleString()} บาท (${billing.total_paid_orders.toLocaleString()} ออเดอร์)`}
@@ -83,7 +83,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
             <span className="text-sm font-normal text-muted">คน</span>
           </div>
           <div className="mt-1 font-mono text-xs text-dim">
-            {`Pro ${billing.active_by_tier.pro ?? 0} · Duo ${billing.active_by_tier.duo ?? 0} · Business ${billing.active_by_tier.team_pro ?? 0}`}
+            {`Pro ${billing.active_by_tier.pro ?? 0} · Duo ${billing.active_by_tier.duo ?? 0} · Business ${billing.active_by_tier.business ?? 0}`}
           </div>
           <div className="mt-0.5 font-mono text-[11px] text-dim/90">
             {`สมาชิกทีม (Duo/Business) ${(billing.active_team_members ?? 0).toLocaleString()} คน`}

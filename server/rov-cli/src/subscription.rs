@@ -33,12 +33,12 @@ const USAGE: &str = "usage: rov-cli subscription inspect <username>
        rov-cli subscription reconcile-order <order id> --payment-intent pi_... [--dry-run]
        (every command: [--db PATH] [--json])";
 
-/// `PASS_TIER_NAME`: the customer-facing tier names (`team_pro` is shown as Business).
+/// Customer-facing tier names.
 fn tier_name(tier: &str) -> &str {
     match tier {
         "pro" => "Pro",
         "duo" => "Duo",
-        "team_pro" => "Business",
+        "business" => "Business",
         other => other,
     }
 }
@@ -165,8 +165,8 @@ fn parse(argv: &[String]) -> Result<Args, String> {
             }
         }
         "grant" => {
-            if !["pro", "duo", "business", "team_pro"].contains(&need("tier")?.as_str()) {
-                return Err("--tier must be pro, duo, business or team_pro".into());
+            if !["pro", "duo", "business"].contains(&rov_db::normalize_tier(need("tier")?)) {
+                return Err("--tier must be pro, duo or business".into());
             }
             bounded(need("days")?, 1, MAX_GRANT_DAYS).map_err(|e| format!("--days {e}"))?;
         }
@@ -322,10 +322,7 @@ fn change_pass(db: &UserDatabase, args: &Args) -> Result<Map<String, Value>, Fai
     details.insert("reason".into(), json!(args.opts["reason"]));
     details.insert("before".into(), own_pass(db, &acct));
     if args.command == "grant" {
-        let tier = match args.opts["tier"].as_str() {
-            "business" => "team_pro",
-            other => other,
-        };
+        let tier = rov_db::normalize_tier(&args.opts["tier"]);
         let days = bounded(&args.opts["days"], 1, MAX_GRANT_DAYS).unwrap_or(1);
         db.grant_pass(user_id, tier, days)?;
         details.insert("tier".into(), json!(tier));

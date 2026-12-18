@@ -13,8 +13,8 @@ pub const PRICE_SATANG: [(&str, i64, i64); 7] = [
     ("pro", 90, 13900),
     ("duo", 30, 10900),
     ("duo", 90, 25900),
-    ("team_pro", 30, 23900),
-    ("team_pro", 90, 56900),
+    ("business", 30, 23900),
+    ("business", 90, 56900),
 ];
 
 pub fn price(tier: &str, days: i64) -> Option<i64> {
@@ -28,6 +28,16 @@ static TOURNAMENT_TY: Ty = Ty::Model(&TOURNAMENT_REF);
 static ANY_STR: Ty = Ty::Str(str_c(None, None));
 static TEAMS_TY: Ty = Ty::Model(&HISTORY_SERIES_TEAMS);
 
+/// Accept the temporary legacy input tier before validating against the canonical API schema.
+pub fn tier_body(model: &Model, mut raw: Option<Value>) -> Result<Value, crate::error::ApiError> {
+    if let Some(tier) = raw.as_mut().and_then(|value| value.get_mut("tier"))
+        && let Some(name) = tier.as_str()
+    {
+        *tier = Value::String(rov_db::normalize_tier(name).to_owned());
+    }
+    crate::model::body(model, raw)
+}
+
 fn package_supported(m: &mut Map<String, Value>, _input: &Map<String, Value>) -> Result<(), String> {
     match price(m["tier"].as_str().unwrap_or_default(), m["days"].as_i64().unwrap_or(0)) {
         Some(_) => Ok(()),
@@ -38,7 +48,7 @@ fn package_supported(m: &mut Map<String, Value>, _input: &Map<String, Value>) ->
 pub static CHECKOUT_REQ: Model = Model {
     name: "CheckoutRequest",
     fields: &[
-        field("tier", Ty::StrLit(&["pro", "duo", "team_pro"])),
+        field("tier", Ty::StrLit(&["pro", "duo", "business"])),
         field("days", Ty::IntLit(&[7, 30, 90])),
         field("expected_username", Ty::Str(str_c(Some(3), Some(32)))),
     ],
@@ -94,7 +104,7 @@ pub static TEAM_GAME_REQ: Model = Model {
     name: "TeamGameRequest",
     fields: &[
         field("owner_id", Ty::Ref(&SQLITE_ID)),
-        field("tier", Ty::StrLit(&["duo", "team_pro"])),
+        field("tier", Ty::StrLit(&["duo", "business"])),
         field("source_id", Ty::Str(str_c(Some(1), Some(128)))),
         opt("game", Ty::Opt(&RECORDED_TY), null),
     ],
@@ -122,7 +132,7 @@ pub static TEAM_SERIES_COPY_REQ: Model = Model {
     name: "TeamSeriesCopyRequest",
     fields: &[
         field("owner_id", Ty::Ref(&SQLITE_ID)),
-        field("tier", Ty::StrLit(&["duo", "team_pro"])),
+        field("tier", Ty::StrLit(&["duo", "business"])),
         field("source_ids", Ty::After(&SOURCE_IDS_RAW, unique_source_ids)),
         opt("games", Ty::Opt(&RECORDED_LIST), null),
     ],
@@ -213,7 +223,7 @@ pub static HERO_POOL_UPSERT_REQ: Model = Model {
     after: None,
 };
 
-static TIER: Ty = Ty::StrLit(&["pro", "duo", "team_pro"]);
+static TIER: Ty = Ty::StrLit(&["pro", "duo", "business"]);
 static INT: Ty = Ty::Int(int_c(false, None, None));
 static PASS_SOURCE: Ty = Ty::StrLit(&["paid", "promo_free", "team_member", "manual"]);
 static STR: Ty = Ty::Str(str_c(None, None));
@@ -270,7 +280,7 @@ pub static TEAM_INVITATION: Model = Model {
     fields: &[
         field("owner_id", Ty::Ref(&INT)),
         field("owner_username", Ty::Ref(&STR)),
-        field("tier", Ty::StrLit(&["duo", "team_pro"])),
+        field("tier", Ty::StrLit(&["duo", "business"])),
     ],
     extra: Extra::Ignore,
     after: None,
@@ -282,7 +292,7 @@ pub static TEAM_DETAILS: Model = Model {
     fields: &[
         field("owner_id", Ty::Ref(&INT)),
         field("owner_username", Ty::Ref(&STR)),
-        field("tier", Ty::StrLit(&["duo", "team_pro"])),
+        field("tier", Ty::StrLit(&["duo", "business"])),
         field("expires_at", Ty::Ref(&INT)),
         field("is_owner", Ty::Bool),
         field("capacity", Ty::Ref(&INT)),
@@ -328,7 +338,7 @@ pub static HERO_POOL_ITEM: Model = Model {
     after: None,
 };
 
-static GROUP_TIER: Ty = Ty::StrLit(&["duo", "team_pro"]);
+static GROUP_TIER: Ty = Ty::StrLit(&["duo", "business"]);
 pub static HERO_POOL_OVERVIEW: Model = Model {
     name: "HeroPoolOverview",
     fields: &[
