@@ -3198,9 +3198,9 @@ export interface components {
             id: number;
             /**
              * Tier
-             * @constant
+             * @enum {string}
              */
-            tier: "pro";
+            tier: "pro" | "duo" | "team_pro";
         };
         /** PracticeHistoryEntrySchema */
         PracticeHistoryEntrySchema: {

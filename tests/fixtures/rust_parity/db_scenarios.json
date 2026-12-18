@@ -996,7 +996,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -1827,7 +1827,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -3771,7 +3771,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -6504,7 +6504,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -9380,7 +9380,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -13078,7 +13078,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -16994,7 +16994,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier = 'pro'),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",

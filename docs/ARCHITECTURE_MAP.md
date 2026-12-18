@@ -169,7 +169,7 @@ ROV/
 │   │       ├── GlobalBanModal.tsx   # Bo1-Bo7 Team A/B used heroes & Universal Ban manager
 │   │       ├── GuestMigrationNotice.tsx # Lazy toast after sign-in when a full account history left guest games in guest storage
 │   │       ├── AuthModal.tsx        # Login/Register + Google/Discord OAuth 2.0 PKCE modal & landing
-│   │       ├── BillingSandbox.tsx   # Profile checkout, claims for personal Pro gifts, recent orders, and plans preview
+│   │       ├── BillingSandbox.tsx   # Profile checkout, claims for personal pass gifts, recent orders, and plans preview
 │   │       ├── BillingSandbox.test.tsx # Gift claim flows on Profile and Plans
 │   │       ├── PlanComparisonTable.tsx # What each plan includes (plans page)
 │   │       ├── BusinessSetupGuide.tsx # Three first steps for the owner of a Business team (inside TeamSandbox)
@@ -296,7 +296,7 @@ ROV/
 │   │   ├── src/schema.rs            # CREATE script and migrations (SQL copied from db.py and history_log.py)
 │   │   ├── src/accounts.rs          # Registration, display names, OAuth users, login, sessions, user cap
 │   │   ├── src/billing.rs           # Free Pro promo, PromptPay orders, pass status, history/practice limits
-│   │   ├── src/gifts.rs             # Per-account Pro gift creation, pending lookup and atomic claim
+│   │   ├── src/gifts.rs             # Per-account pass gift creation, pending lookup and atomic claim
 │   │   ├── src/inbox.rs             # Pricing survey, feedback, inbox, pass reminders
 │   │   ├── src/teams.rs             # Duo/Business teams, team history, hero pools, Ranked comfort pool
 │   │   ├── src/history_log.rs       # Saved-game change log, deleted-game trash and restore

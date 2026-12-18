@@ -2713,7 +2713,10 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "เข้าสู่ระบบฟรี ใช้ได้ประมาณ {0} ดราฟต์ต่อสัปดาห์": "Sign in for free, about {0} drafts per week",
   "คำแนะนำ AI ตามโควตาฝึกดราฟต์รายสัปดาห์ · Pro ไม่จำกัด": "AI suggestions follow your weekly practice quota · Pro is unlimited",
   "ประวัติในบัญชีเต็ม เกมที่ยังย้ายไม่ได้ยังอยู่ในโหมด Guest": "Account history is full. Unmoved games remain in Guest mode.",
-  "รับ Pro ฟรี {0} วัน": "Claim {0} days of free Pro",
   "ของขวัญจากทีมงาน กดรับภายใน {0} สิทธิ์เริ่มนับทันทีที่กดรับ": "A gift from the team. Claim by {0}. Your pass starts as soon as you claim.",
   "รับสิทธิ์": "Claim",
+  "รับ {0} ฟรี {1} วัน": "Claim {1} days of free {0}",
+  "รับสิทธิ์ {0} ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {1}": "Free {0} claimed successfully. Available until {1}",
+  "หมดเวลารับของขวัญแล้ว": "The gift claim window has ended",
+  "บัญชีนี้รับของขวัญนี้ไปแล้ว": "This account has already claimed this gift",
 };
