@@ -385,9 +385,12 @@ pub fn call(
                 a.obj("events").iter().map(|(k, v)| (k.clone(), v.as_i64().unwrap_or(0))).collect();
             plain(db.record_site_events(&events)?)
         }
-        "record_predict_telemetry" => {
-            plain(db.record_predict_telemetry(a.oi("user_id"), a.os("client_id").as_deref(), a.i("elapsed_ms"))?)
-        }
+        "record_predict_telemetry" => plain(db.record_predict_telemetry(
+            a.oi("user_id"),
+            a.os("client_id").as_deref(),
+            a.i("elapsed_ms"),
+            false,
+        )?),
         "record_user_usage" => {
             let d = |k: &str| a.oi(k).unwrap_or(0);
             let delta = UsageDelta {

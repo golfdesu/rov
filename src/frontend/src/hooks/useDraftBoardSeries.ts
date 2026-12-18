@@ -76,6 +76,7 @@ export function useDraftBoardSeries({
   redPool,
   activeAllyPool,
   activeEnemyPool,
+  poolContextReady,
   activeAllyPoolHeroes,
   activeEnemyPoolHeroes,
   userLockedSizeRef,
@@ -116,6 +117,7 @@ export function useDraftBoardSeries({
 
 
   useEffect(() => {
+    if (!poolContextReady) return;
     setPoolContext({
       allyPool: Array.from(activeAllyPoolHeroes),
       enemyPool: Array.from(activeEnemyPoolHeroes),
@@ -123,7 +125,7 @@ export function useDraftBoardSeries({
       allyPoolLanes: activeAllyPool?.lanes,
       enemyPoolLanes: activeEnemyPool?.lanes,
     });
-  }, [activeAllyPool, activeEnemyPool, activeAllyPoolHeroes, activeEnemyPoolHeroes, poolMode, setPoolContext]);
+  }, [activeAllyPool, activeEnemyPool, activeAllyPoolHeroes, activeEnemyPoolHeroes, poolMode, poolContextReady, setPoolContext]);
   const seriesScore = useMemo(
     () => getSeriesScore(seriesGames, currentSeriesGroup),
     [seriesGames, currentSeriesGroup],

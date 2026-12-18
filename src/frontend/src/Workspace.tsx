@@ -177,6 +177,7 @@ export function Workspace({
   const draft = useDraft({
     storageKey: `${DRAFT_STORAGE_PREFIX}:${scope}`,
     persistSession: isAuthenticated,
+    waitForPoolContext: true,
     enabled: tab === "draft" && assistantEnabled,
     personalHistoryLimit: authUser?.draft_history_limit ?? (sandboxBilling && !authUser ? 3 : undefined),
   });

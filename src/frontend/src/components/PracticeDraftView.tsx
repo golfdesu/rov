@@ -210,6 +210,7 @@ function PracticeRound({
   const aiTeam = playerTeam === "A" ? "B" : "A";
   const draft = useDraft({
     persistSession: false,
+    predictPath: "/practice/predict",
     trackHistorySaves: false,
     storageKey: practiceDraftStorageKey(scope),
     predictionTeam: showHints ? undefined : aiTeam,

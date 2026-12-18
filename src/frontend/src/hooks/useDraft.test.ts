@@ -2,6 +2,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useDraft } from "./useDraft";
+import { browserStorage } from "../utils/storage";
 
 const prediction = {
   recommendations: [],
@@ -21,9 +22,108 @@ function jsonResponse(body: unknown) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
+  browserStorage.removeItem("minidraft_pricing_survey_client_id_v1");
 });
 
 describe("useDraft prediction loading", () => {
+  it("sends only the hydrated board after a slow initial session read", async () => {
+    vi.useFakeTimers();
+    let resolveSession!: (response: Response) => void;
+    const session = new Promise<Response>((resolve) => { resolveSession = resolve; });
+    const fetchMock = vi.fn((url: string, _init?: RequestInit) => {
+      if (url === "/draft/session") return session;
+      return Promise.resolve(jsonResponse(url === "/predict" ? prediction : { heroes: [] }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const calls = () => fetchMock.mock.calls.filter(([url]) => url === "/predict");
+    renderHook(() => useDraft({ persistSession: true, storageKey: null }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(calls()).toHaveLength(0);
+    await act(async () => {
+      resolveSession(jsonResponse({ updatedAt: 1000, league: "RPL" }));
+    });
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(calls()).toHaveLength(1);
+    expect(JSON.parse(String(calls()[0][1]?.body)).league).toBe("RPL");
+  });
+
+  it("keeps the local board usable during a stalled session read and does not repeat an equivalent request", async () => {
+    vi.useFakeTimers();
+    let resolveSession!: (response: Response) => void;
+    let resolvePredict!: (response: Response) => void;
+    const session = new Promise<Response>((resolve) => { resolveSession = resolve; });
+    const answer = new Promise<Response>((resolve) => { resolvePredict = resolve; });
+    const fetchMock = vi.fn((url: string, _init?: RequestInit) => {
+      if (url === "/draft/session") return session;
+      if (url === "/predict") return answer;
+      return Promise.resolve(jsonResponse({ heroes: [] }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const calls = () => fetchMock.mock.calls.filter(([url]) => url === "/predict");
+    const { result } = renderHook(() => useDraft({ persistSession: true, storageKey: null }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(calls()).toHaveLength(1);
+    await act(async () => {
+      resolveSession(jsonResponse({ updatedAt: 1000, league: "GLOBAL" }));
+    });
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(calls()).toHaveLength(1);
+    expect(calls()[0][1]?.signal?.aborted).toBe(false);
+    await act(async () => { resolvePredict(jsonResponse(prediction)); });
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it("waits for initial hydration and pool context before sending one prediction", async () => {
+    vi.useFakeTimers();
+    let resolveSession!: (response: Response) => void;
+    const session = new Promise<Response>((resolve) => { resolveSession = resolve; });
+    const fetchMock = vi.fn((url: string) => {
+      if (url === "/draft/session") return session;
+      if (url === "/predict") return Promise.resolve(jsonResponse(prediction));
+      return Promise.resolve(jsonResponse({ heroes: [] }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const calls = () => fetchMock.mock.calls.filter(([url]) => url === "/predict");
+    const { result } = renderHook(() => useDraft({ persistSession: true, storageKey: null, waitForPoolContext: true }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+    expect(calls()).toHaveLength(0);
+    await act(async () => {
+      resolveSession(jsonResponse({ updatedAt: 1000, league: "GLOBAL" }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+    expect(calls()).toHaveLength(0);
+    act(() => result.current.setPoolContext({ allyPool: [], enemyPool: [], poolMode: "low", allyPoolLanes: {}, enemyPoolLanes: {} }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+    expect(calls()).toHaveLength(1);
+    expect(result.current.isLoading).toBe(false);
+    act(() => result.current.setPoolContext({ allyPool: [], enemyPool: [], poolMode: "high", allyPoolLanes: {}, enemyPoolLanes: {} }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+    expect(calls()).toHaveLength(1);
+  });
+
+  it("uses the practice prediction path and sends the client id", async () => {
+    browserStorage.setItem("minidraft_pricing_survey_client_id_v1", "test_client_id");
+    const fetchMock = vi.fn((url: string, _init?: RequestInit) =>
+      Promise.resolve(jsonResponse(url === "/practice/predict" ? prediction : { heroes: [] })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    renderHook(() => useDraft({ persistSession: false, storageKey: null, predictPath: "/practice/predict" }));
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === "/practice/predict")).toHaveLength(1));
+    expect(fetchMock.mock.calls.some(([url]) => url === "/predict")).toBe(false);
+    const [, init] = fetchMock.mock.calls.find(([url]) => url === "/practice/predict")!;
+    expect(init?.headers).toMatchObject({ "X-Client-Id": "test_client_id" });
+  });
+
   it("clears the spinner when the board returns to one already predicted while a request is in flight", async () => {
     let held = false;
     const fetchMock = vi.fn((url: string, init?: RequestInit) => {

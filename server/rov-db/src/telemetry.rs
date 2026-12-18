@@ -14,6 +14,10 @@ use crate::{DbResult, PAGE_VISIT_RETENTION_DAYS, UserDatabase, thailand_tz};
 
 static CLIENT_ID_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new("^[a-zA-Z0-9_-]{8,64}$").unwrap());
 
+pub fn valid_predict_client_id(client_id: &str) -> Option<&str> {
+    Some(crate::py_strip(client_id)).filter(|c| CLIENT_ID_RE.is_match(c))
+}
+
 const SITE_EVENT_SQL: &str = "
                 INSERT INTO site_events_daily (event_date, metric_key, count)
                 VALUES (?, ?, ?)
@@ -242,6 +246,7 @@ impl UserDatabase {
         user_id: Option<i64>,
         client_id: Option<&str>,
         elapsed_ms: i64,
+        practice: bool,
     ) -> DbResult<()> {
         self.ensure_schema()?;
         let now = self.now();
@@ -253,13 +258,15 @@ impl UserDatabase {
             100..500 => "lat_100_500ms",
             _ => "lat_gt_500ms",
         };
-        let events = [
-            (if user_id.is_some() { "predict_member" } else { "predict_guest" }, 1),
-            ("predict_lat_count", 1),
-            ("predict_lat_sum_ms", lat),
-            (bucket, 1),
-        ];
-        let valid_cid = client_id.map(crate::py_strip).filter(|c| CLIENT_ID_RE.is_match(c));
+        let metric = if practice {
+            "predict_practice"
+        } else if user_id.is_some() {
+            "predict_member"
+        } else {
+            "predict_guest"
+        };
+        let events = [(metric, 1), ("predict_lat_count", 1), ("predict_lat_sum_ms", lat), (bucket, 1)];
+        let valid_cid = client_id.and_then(valid_predict_client_id);
         let _guard = self.write_lock();
         self.deferred_tx(|conn| {
             for (key, delta) in events {
@@ -268,15 +275,16 @@ impl UserDatabase {
             if let Some(uid) = user_id {
                 conn.execute(
                     "
-                    INSERT INTO user_usage_daily (user_id, usage_date, predict_count, draft_save_count, last_seen_at)
-                    VALUES (?, ?, 1, 0, ?)
+                    INSERT INTO user_usage_daily (user_id, usage_date, predict_count, practice_predict_count, last_seen_at)
+                    VALUES (?, ?, ?, ?, ?)
                     ON CONFLICT(user_id, usage_date) DO UPDATE SET
-                        predict_count = user_usage_daily.predict_count + 1,
+                        predict_count = user_usage_daily.predict_count + excluded.predict_count,
+                        practice_predict_count = user_usage_daily.practice_predict_count + excluded.practice_predict_count,
                         last_seen_at = MAX(user_usage_daily.last_seen_at, excluded.last_seen_at)
                     ",
-                    params![uid, today, now],
+                    params![uid, today, i64::from(!practice), i64::from(practice), now],
                 )?;
-            } else if let Some(cid) = valid_cid {
+            } else if !practice && let Some(cid) = valid_cid {
                 conn.execute(
                     "
                     INSERT INTO daily_visits

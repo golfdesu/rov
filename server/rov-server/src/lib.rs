@@ -8,6 +8,7 @@ pub mod error;
 pub mod model;
 pub mod openapi;
 mod openapi_ops;
+mod predict_usage;
 pub mod ratelimit;
 pub mod request_log;
 pub mod routes;
@@ -126,6 +127,7 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/draft/lanes", post(predict::saved_game_lanes))
         .route("/predict/ranked", post(predict::predict_ranked))
         .route("/predict", post(predict::predict))
+        .route("/practice/predict", post(predict::predict_practice))
         .route("/combat/catalog", get(combat::combat_catalog))
         .route("/combat/stats", post(combat::combat_stats))
         .route("/combat/duel", post(combat::combat_duel))

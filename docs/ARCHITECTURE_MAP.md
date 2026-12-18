@@ -103,7 +103,7 @@ ROV/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from `rov-server --openapi` via `npm run gen:api` (do not edit)
 │   │   │   └── billing.ts, team.ts, ranked.ts, tierLists.ts, heroCounters.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
-│   │   ├── hooks/                   # useDraft (board state, /predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useTierListSync (subscriber-only custom Tier List multi-board sync), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics)
+│   │   ├── hooks/                   # useDraft (board state, /predict and /practice/predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useTierListSync (subscriber-only custom Tier List multi-board sync), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics)
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
@@ -314,7 +314,8 @@ ROV/
 │   │   ├── src/stripe.rs            # Stripe Checkout calls (form encoding, one retry, error classes) and webhook signatures
 │   │   ├── src/security.rs          # Lockdown, origin checks, security headers, body size limit, client IP (api_security.py)
 │   │   ├── src/ratelimit.rs         # Sliding-window RateLimiter (db.RateLimiter)
-│   │   ├── src/answer_cache.rs      # LRU of /predict (512) and /predict/ranked (256) answers keyed by the validated request
+│   │   ├── src/answer_cache.rs      # LRU of draft/practice (512) and ranked (256) answers keyed by the validated request
+│   │   ├── src/predict_usage.rs     # 30-minute actor and request deduplication for prediction telemetry (50,000 entries)
 │   │   ├── src/request_log.rs       # Daily request log without IPs, cookies or bodies (request_log.py)
 │   │   ├── src/ctx.rs               # Ctx extractor: headers, peer address, log slot
 │   │   ├── src/auth.rs              # Session cookie, current-user helpers, AuthUserSchema
@@ -337,7 +338,7 @@ ROV/
 │   │   ├── src/routes/auth.rs       # /auth/me, profile, register, login, logout, /inbox, /inbox/read
 │   │   ├── src/routes/sync.rs       # /draft/session (+ trash), /draft/practice-history, /draft/ranked-pool, /tier-lists
 │   │   ├── src/routes/combat.rs     # Combat lab (dev only), /combat/builds, hero/item screenshots, /analytics/sample
-│   │   ├── src/routes/predict.rs    # /predict, /predict/ranked (free-tier locking), /draft/game-plan, /draft/lanes
+│   │   ├── src/routes/predict.rs    # /predict, /practice/predict, /predict/ranked (free-tier locking), /draft/game-plan, /draft/lanes
 │   │   ├── src/routes/oauth.rs      # Google and Discord sign-in: PKCE redirects, signed state cookie, RS256 ID token checks
 │   │   ├── src/routes/seo.rs        # /tier, /counter/{slug}, /sitemap.xml pages and /heroes/{hero}/counters, /tier/stats JSON
 │   │   ├── src/routes/billing.rs    # /billing, promo claim, checkout, cancel, Stripe webhook, /practice/start

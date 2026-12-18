@@ -33,6 +33,7 @@ pub use clock::{Clock, FixedTokens, SystemClock, SystemTokens, TestClock, TokenS
 pub use conn::GameNormalizer;
 pub use conn::UserDatabase;
 pub use history_log::SaveOrigin;
+pub use telemetry::valid_predict_client_id;
 pub use user_state::{DraftSaveOptions, MAX_CLOCK_SKEW_MS};
 pub use util::Obj;
 

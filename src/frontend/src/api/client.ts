@@ -77,7 +77,7 @@ export async function postJson<T>(url: string, payload: unknown, signal?: AbortS
   const headers = url.startsWith("/billing/team") || checkedSession
     ? buildSyncHeaders(url, { "Content-Type": "application/json" })
     : { "Content-Type": "application/json" };
-  if (url.startsWith("/predict")) {
+  if (url.startsWith("/predict") || url === "/practice/predict") {
     const cid = getStoredClientId();
     if (cid) headers["X-Client-Id"] = cid;
   }

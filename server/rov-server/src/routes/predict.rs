@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use axum::body::Bytes;
 use axum::extract::State;
-use rov_db::AuthUser;
+use rov_db::{AuthUser, valid_predict_client_id};
 use serde_json::{Value, json};
 
 use crate::auth::{has_paid_access, optional_user};
@@ -203,6 +203,14 @@ fn key_set(v: &Value) -> BTreeSet<String> {
 }
 
 pub async fn predict(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+    predict_draft(st, ctx, body, false).await
+}
+
+pub async fn predict_practice(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+    predict_draft(st, ctx, body, true).await
+}
+
+async fn predict_draft(st: Arc<AppState>, ctx: Ctx, body: Bytes, practice: bool) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
         let mut req = model::body(&DRAFT_STATE_REQ, read_body(&ctx.headers, &body)?)?;
@@ -234,25 +242,21 @@ pub async fn predict(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> 
             to_value(&answer)
         })?;
         let elapsed_ms = st.config.fixed_predict_elapsed_ms.unwrap_or(started.elapsed().as_millis() as i64);
-        let active = [
-            "ally_bans",
-            "enemy_bans",
-            "ally_picks",
-            "enemy_picks",
-            "global_bans",
-            "blue_global_bans",
-            "red_global_bans",
-        ]
-        .iter()
-        .any(|k| req[*k].as_array().is_some_and(|a| !a.is_empty()));
+        let active = ["ally_bans", "enemy_bans", "ally_picks", "enemy_picks"]
+            .iter()
+            .any(|k| req[*k].as_array().is_some_and(|a| !a.is_empty()));
         if active {
-            let client_id = ctx.header("x-client-id").map(String::from);
-            if !st.is_admin_activity(user.as_ref(), client_id.as_deref()) {
-                let (uid, cid) = match &user {
-                    Some(u) => (Some(u.id), None),
-                    None => (None, client_id.as_deref()),
+            let client_id = ctx.header("x-client-id").and_then(valid_predict_client_id);
+            if !st.is_admin_activity(user.as_ref(), client_id) {
+                let uid = user.as_ref().map(|u| u.id);
+                let actor = match (uid, client_id) {
+                    (Some(id), _) => format!("user:{id}"),
+                    (None, Some(cid)) => format!("client:{cid}"),
+                    (None, None) => format!("ip:{}", ctx.client_ip(&st.config)),
                 };
-                st.db.record_predict_telemetry(uid, cid, elapsed_ms)?;
+                st.predict_usage.record_once(&actor, practice, &req, || {
+                    st.db.record_predict_telemetry(uid, client_id, elapsed_ms, practice)
+                })?;
             }
         }
         if prod {

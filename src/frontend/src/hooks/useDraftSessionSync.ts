@@ -28,6 +28,7 @@ import { type DraftSyncState, fingerprintGames, isLessComplete, mergeSeriesGames
 
 const RETRY_BASE_MS = 2000;
 const RETRY_MAX_MS = 60_000;
+const INITIAL_PREDICT_WAIT_MS = 1000;
 const MAX_SENT_VERSIONS = 20;
 const HISTORY_FULL: Message = "ประวัติส่วนตัวเต็มแล้ว ลบเกมเดิมก่อนบันทึก";
 
@@ -111,6 +112,7 @@ export function useDraftSessionSync({
   const inflightSessionSaveRef = useRef<Promise<void> | null>(null);
   const clearingSessionRef = useRef<boolean>(false);
   const [syncTick, setSyncTick] = useState(0);
+  const [initialPredictionReady, setInitialPredictionReady] = useState(!persistSession);
 
   // Sessions stored before sync state existed are assumed to match the version they were stamped with.
   const syncRef = useRef<DraftSyncState | null>(null);
@@ -247,9 +249,13 @@ export function useDraftSessionSync({
   useEffect(() => {
     if (!persistSession) {
       hasCompletedInitialSyncRef.current = true;
+      setInitialPredictionReady(true);
       return;
     }
     hasCompletedInitialSyncRef.current = false;
+    setInitialPredictionReady(false);
+    // Prefer the hydrated board, but keep the local board usable if the session read is slow.
+    const predictTimer = window.setTimeout(() => setInitialPredictionReady(true), INITIAL_PREDICT_WAIT_MS);
     let controller: AbortController | null = null;
     let retryTimer: number | undefined;
     let failures = 0;
@@ -267,6 +273,8 @@ export function useDraftSessionSync({
         if (isFirstLoad) {
           hasCompletedInitialSyncRef.current = true;
           reconcileRef.current(remote, true);
+          window.clearTimeout(predictTimer);
+          setInitialPredictionReady(true);
           setSyncError(null);
         } else if (
           !hasDirtyLocalChangesRef.current && !inflightSessionSaveRef.current && !clearingSessionRef.current &&
@@ -276,6 +284,8 @@ export function useDraftSessionSync({
         }
       } catch (err) {
         if (current.signal.aborted || isAbortError(err) || !isFirstLoad) return;
+        window.clearTimeout(predictTimer);
+        setInitialPredictionReady(true);
         console.warn("Could not fetch /draft/session from server, using local storage:", err);
         if (hasDirtyLocalChangesRef.current) setSyncError(networkMessage(err));
         if (!isRetryable(err)) return;
@@ -295,6 +305,7 @@ export function useDraftSessionSync({
     return () => {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("online", refresh);
+      window.clearTimeout(predictTimer);
       window.clearTimeout(retryTimer);
       window.clearTimeout(saveRetryTimerRef.current);
       controller?.abort();
@@ -512,5 +523,5 @@ export function useDraftSessionSync({
     setSyncError,
   ]);
 
-  return { applyRemoteSession, applyRestoredGames, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef };
+  return { applyRemoteSession, applyRestoredGames, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef, initialPredictionReady };
 }

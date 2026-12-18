@@ -387,7 +387,7 @@ fn migrate(conn: &Connection) -> DbResult<()> {
         conn.execute("ALTER TABLE daily_visits ADD COLUMN device_type TEXT", [])?;
     }
     let usage_cols = columns(conn, "user_usage_daily")?;
-    for column in ["practice_complete_count", "rank_game_count", "practice_quota_count"] {
+    for column in ["practice_complete_count", "rank_game_count", "practice_quota_count", "practice_predict_count"] {
         if !usage_cols.contains(column) {
             conn.execute(&format!("ALTER TABLE user_usage_daily ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0"), [])?;
         }

@@ -76,6 +76,8 @@ export interface UseDraftOptions {
   predictionTeam?: TeamId;
   personalHistoryLimit?: number;
   trackHistorySaves?: boolean;
+  predictPath?: "/predict" | "/practice/predict";
+  waitForPoolContext?: boolean;
 }
 
 export function useDraft(options: UseDraftOptions = {}) {
@@ -86,6 +88,8 @@ export function useDraft(options: UseDraftOptions = {}) {
     predictionTeam,
     personalHistoryLimit,
     trackHistorySaves = true,
+    predictPath = "/predict",
+    waitForPoolContext = false,
   } = options;
 
   const catalog = useHeroCatalog();
@@ -105,6 +109,7 @@ export function useDraft(options: UseDraftOptions = {}) {
   const [syncError, setSyncError] = useState<Message | null>(null);
   const [predictRetryKey, setPredictRetryKey] = useState(0);
   const [pausePredict, setPausePredict] = useState(false);
+  const [poolContextReady, setPoolContextReady] = useState(!waitForPoolContext);
   const [poolContext, setPoolContextState] = useState<PredictPoolContext>({
     allyPool: [],
     enemyPool: [],
@@ -114,6 +119,7 @@ export function useDraft(options: UseDraftOptions = {}) {
   });
   const poolContextKeyRef = useRef<string>('[[],[],"off",{},{}]');
   const setPoolContext = useCallback((next: PredictPoolContext) => {
+    setPoolContextReady(true);
     const allySorted = next.poolMode === "off" ? [] : [...new Set(next.allyPool)].sort();
     const enemySorted = next.poolMode === "off" ? [] : [...new Set(next.enemyPool)].sort();
     const allyPoolLanes = next.poolMode === "off" ? {} : normalizePoolLanes(next.allyPoolLanes);
@@ -250,9 +256,9 @@ export function useDraft(options: UseDraftOptions = {}) {
       poolContext,
     ],
   );
-  const predictPayloadKey = useMemo(() => JSON.stringify(predictPayload), [predictPayload]);
+  const predictPayloadKey = useMemo(() => JSON.stringify([predictPath, predictPayload]), [predictPath, predictPayload]);
 
-  const { applyRemoteSession, applyRestoredGames, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef } =
+  const { applyRemoteSession, applyRestoredGames, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef, initialPredictionReady } =
     useDraftSessionSync({
       persistSession, storageKey, initialSession, personalHistoryLimit,
       state, activePickLanes, globalBans, engine, league, fromTeamHistory, seriesGames, unsavedDraftsRef,
@@ -265,9 +271,9 @@ export function useDraft(options: UseDraftOptions = {}) {
   // Reuses exact payload cache (0 requests on no-op swaps/undo) and debounces rapid bursts.
   const hasPrediction = state.prediction !== EMPTY_PREDICTION;
   // A finished board loaded again starts with an empty win-rate history, so it still needs its final point.
-  const hasStepWinRate = state.winHistory[stepIndex] !== undefined;
+  const hasStepWinRate = !currentStep && state.winHistory[stepIndex] !== undefined;
   useEffect(() => {
-    if (pausePredict || !canPredict || conflictingHero) {
+    if (pausePredict || !canPredict || conflictingHero || !initialPredictionReady || !poolContextReady) {
       // Predictions just stopped (hints off, a dialog open, a banned hero on the board): a request aborted by
       // the cleanup of the previous run leaves the spinner on.
       const idleTimer = window.setTimeout(() => setIsLoading(false), 0);
@@ -275,6 +281,8 @@ export function useDraft(options: UseDraftOptions = {}) {
     }
     const step = getCurrentDraftStep(stepIndex);
     const payloadKey = predictPayloadKey;
+    // Equivalent payloads can be recreated by hydration or pool loading. Depend on their serialized contents.
+    const [path, payload] = JSON.parse(payloadKey) as [string, ReturnType<typeof buildPredictPayload>];
 
     function applyPrediction(data: DraftPredictionResponse) {
       lastPredictedKeyRef.current = payloadKey;
@@ -293,7 +301,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       }
 
       const missing = data.missing_ally_lanes ?? [];
-      const poolLaneMap = poolContext.poolMode === "off" ? undefined : buildPoolHeroLaneMap(poolContext.allyPoolLanes);
+      const poolLaneMap = buildPoolHeroLaneMap(payload.ally_pool_lanes);
       const prediction: PredictionState = {
         recommendations:
           step.action === "pick" ? prioritizeMissingLanes(data.recommendations, missing, poolLaneMap) : data.recommendations,
@@ -344,7 +352,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       setIsLoading(true);
       setPredictError(null);
       try {
-        const data = await postJson<DraftPredictionResponse>("/predict", predictPayload, ctrl.signal);
+        const data = await postJson<DraftPredictionResponse>(path, payload, ctrl.signal);
         if (ctrl.signal.aborted) return;
         const cache = predictCacheRef.current;
         if (cache.size >= 64) {
@@ -382,9 +390,9 @@ export function useDraft(options: UseDraftOptions = {}) {
     pausePredict,
     conflictingHero,
     stepIndex,
-    predictPayload,
     predictPayloadKey,
-    poolContext,
+    initialPredictionReady,
+    poolContextReady,
     predictRetryKey,
     hasPrediction,
     hasStepWinRate,

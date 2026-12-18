@@ -1068,7 +1068,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -1873,7 +1873,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -3782,7 +3782,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -4015,7 +4015,8 @@
        "last_seen_at": 1765000000,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 2
+       "practice_quota_count": 2,
+       "practice_predict_count": 0
       },
       {
        "user_id": 1,
@@ -4025,7 +4026,8 @@
        "last_seen_at": 1765000000,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 1
+       "practice_quota_count": 1,
+       "practice_predict_count": 0
       }
      ],
      "users": [
@@ -6487,7 +6489,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -9336,7 +9338,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -12992,7 +12994,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -13434,7 +13436,8 @@
        "last_seen_at": 1765000000,
        "practice_complete_count": 100,
        "rank_game_count": 100,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 4,
@@ -13444,7 +13447,8 @@
        "last_seen_at": 1765176400,
        "practice_complete_count": 0,
        "rank_game_count": 1,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       }
      ],
      "users": [
@@ -16879,7 +16883,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -18157,7 +18161,8 @@
        "last_seen_at": 1765086400,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18167,7 +18172,8 @@
        "last_seen_at": 1765172800,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 3,
@@ -18177,7 +18183,8 @@
        "last_seen_at": 1765172800,
        "practice_complete_count": 1,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18187,7 +18194,8 @@
        "last_seen_at": 1765259200,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18197,7 +18205,8 @@
        "last_seen_at": 1765345600,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18207,7 +18216,8 @@
        "last_seen_at": 1765518400,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 3,
@@ -18217,7 +18227,8 @@
        "last_seen_at": 1765518400,
        "practice_complete_count": 1,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18227,7 +18238,8 @@
        "last_seen_at": 1765604800,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18237,7 +18249,8 @@
        "last_seen_at": 1765691200,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18247,7 +18260,8 @@
        "last_seen_at": 1765777600,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18257,7 +18271,8 @@
        "last_seen_at": 1765950400,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       }
      ],
      "users": [
