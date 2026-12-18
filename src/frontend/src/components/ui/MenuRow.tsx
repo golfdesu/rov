@@ -2,13 +2,21 @@ import type { LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 const ROW =
-  "group flex min-h-11 w-full min-w-0 items-center gap-3 px-3 py-2 text-left font-display text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50";
+  "group flex w-full min-w-0 items-center text-left font-display font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50";
+
+const SIZES = {
+  // Menus and drawers: 44px rows.
+  md: { row: "min-h-11 gap-3 px-3 py-2 text-[13px]", icon: "size-[18px]" },
+  // Dense menus inside a dialog, such as the match history Manage menu: 36px rows.
+  compact: { row: "min-h-9 gap-2.5 px-2.5 py-1.5 text-xs", icon: "size-4" },
+} as const;
 
 interface MenuRowProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon: LucideIcon;
   /** The page this row leads to is open: gold bar, gold text, `aria-current="page"`. */
   active?: boolean;
   tone?: "default" | "danger";
+  size?: keyof typeof SIZES;
   /** Overrides the icon colour, for an icon that carries meaning (such as green for install). */
   iconClassName?: string;
   /** Shown at the right end, such as an unread count. */
@@ -21,6 +29,7 @@ export function MenuRow({
   icon: Icon,
   active = false,
   tone = "default",
+  size = "md",
   iconClassName,
   trailing,
   type = "button",
@@ -40,10 +49,10 @@ export function MenuRow({
     <button
       type={type === "submit" ? "submit" : type === "reset" ? "reset" : "button"}
       aria-current={active ? "page" : undefined}
-      className={`${ROW} ${look} ${className}`}
+      className={`${ROW} ${SIZES[size].row} ${look} ${className}`}
       {...rest}
     >
-      <Icon className={`size-[18px] shrink-0 ${iconColor}`} aria-hidden="true" />
+      <Icon className={`${SIZES[size].icon} shrink-0 ${iconColor}`} aria-hidden="true" />
       <span className="flex min-w-0 flex-1 items-center">{children}</span>
       {trailing}
     </button>

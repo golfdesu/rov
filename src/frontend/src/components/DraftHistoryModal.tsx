@@ -27,7 +27,6 @@ import { DraftHistoryTeamList } from "./history/DraftHistoryTeamList";
 import { Modal } from "./Modal";
 import { useDraftHistoryModal, UNKNOWN_UPLOADER, ALL_TOURNAMENTS, type DraftHistoryModalProps } from "../hooks/useDraftHistoryModal";
 
-const historyMenuItemClass = "min-h-9! px-2.5! py-1.5! text-xs!";
 
 export function DraftHistoryModal({
   games,
@@ -292,7 +291,7 @@ export function DraftHistoryModal({
                       importInputRef.current?.click();
                     }}
                     title={t("นำเข้าประวัติจากไฟล์ JSON")}
-                    className={historyMenuItemClass}
+                    size="compact"
                   >
                     <StableButtonLabel message="นำเข้า JSON" />
                   </MenuRow>
@@ -306,7 +305,7 @@ export function DraftHistoryModal({
                     openExportPicker();
                   }}
                   title={t("ส่งออกประวัติเป็นไฟล์ JSON")}
-                  className={historyMenuItemClass}
+                  size="compact"
                 >
                   <StableButtonLabel message="ส่งออก JSON" />
                 </MenuRow>
@@ -316,7 +315,7 @@ export function DraftHistoryModal({
                     role="menuitem"
                     disabled={showTeamHistory && teamBusy}
                     onClick={() => { closeManage(); setCreateTournamentOpen(true); }}
-                    className={historyMenuItemClass}
+                    size="compact"
                   >
                     <StableButtonLabel message={tournaments.length ? "จัดแมตช์เข้าทัวร์นาเมนต์" : "สร้างทัวร์นาเมนต์"} />
                   </MenuRow>
@@ -326,7 +325,7 @@ export function DraftHistoryModal({
                     icon={ArchiveRestore}
                     role="menuitem"
                     onClick={() => { closeManage(); setTrashOpen(true); }}
-                    className={historyMenuItemClass}
+                    size="compact"
                   >
                     <StableButtonLabel message="ถังขยะ" />
                   </MenuRow>
@@ -358,7 +357,8 @@ export function DraftHistoryModal({
                           },
                         });
                       }}
-                      className={`${historyMenuItemClass} aria-disabled:cursor-not-allowed aria-disabled:opacity-50`}
+                      size="compact"
+                      className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                     >
                       <StableButtonLabel message="ล้างทั้งหมด" />
                     </MenuRow>

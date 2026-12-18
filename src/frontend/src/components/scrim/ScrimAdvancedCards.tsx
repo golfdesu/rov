@@ -8,6 +8,7 @@ import { HeroPortrait } from "../HeroPortrait";
 import { LaneIcon } from "../LaneIcon";
 import { wrText } from "./scrimCardFormat";
 import { CardExpandButton, CollapsibleCard } from "./ScrimCardShell";
+import { Tabs } from "../ui/Tabs";
 
 export { CollapsibleCard } from "./ScrimCardShell";
 export { CompArchetypeCard, TrioSynergyCard } from "./ScrimCompositionCards";
@@ -290,35 +291,17 @@ export function BlindCounterSlotCard({
     <CollapsibleCard
       title={t("หยิบเปิดและแก้ทาง")}
     >
-      <div role="tablist" aria-label={t("หยิบเปิดและแก้ทาง")} className="mb-3 flex gap-2 border-b border-line">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "blind"}
-          onClick={() => setTab("blind")}
-          className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
-            tab === "blind"
-              ? "border-gold text-gold"
-              : "border-transparent text-muted hover:text-ink"
-          }`}
-        >
-          <span>{t("หยิบเปิดเทียบแก้ทาง")}</span>
-          <span className="font-mono text-[11px] tabular-nums opacity-85">({advanced.blindCounterHeroes.length})</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "slots"}
-          onClick={() => setTab("slots")}
-          className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
-            tab === "slots"
-              ? "border-blue text-blue"
-              : "border-transparent text-muted hover:text-ink"
-          }`}
-        >
-          <span>{t("ตามช่องหยิบ")}</span>
-        </button>
-      </div>
+      <Tabs
+        size="sm"
+        label={t("หยิบเปิดและแก้ทาง")}
+        value={tab}
+        onChange={setTab}
+        className="mb-3"
+        items={[
+          { key: "blind", label: <><span>{t("หยิบเปิดเทียบแก้ทาง")}</span><span className="font-mono text-[11px] tabular-nums opacity-85">({advanced.blindCounterHeroes.length})</span></> },
+          { key: "slots", tone: "blue", label: t("ตามช่องหยิบ") },
+        ]}
+      />
 
       {tab === "blind" ? (
         <>

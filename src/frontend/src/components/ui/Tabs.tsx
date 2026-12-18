@@ -1,9 +1,27 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 
+export type TabTone = "gold" | "blue" | "red" | "good";
+
 export interface TabItem<K extends string> {
   key: K;
   label: ReactNode;
+  /** Color of the selected tab's text and underline; gold by default. In-card tabs use it for data colors. */
+  tone?: TabTone;
 }
+
+const TONE: Record<TabTone, string> = {
+  gold: "text-gold after:bg-gold",
+  blue: "text-blue after:bg-blue",
+  red: "text-red after:bg-red",
+  good: "text-good after:bg-good",
+};
+
+const SIZE = {
+  // Page-level tabs, like the top navigation.
+  md: "min-h-11 px-3 text-xs sm:px-4 sm:text-[13px]",
+  // Tabs that switch a view inside one card.
+  sm: "min-h-9 gap-1.5 px-2.5 text-xs",
+} as const;
 
 interface TabsProps<K extends string> {
   items: readonly TabItem<K>[];
@@ -11,15 +29,16 @@ interface TabsProps<K extends string> {
   onChange: (key: K) => void;
   /** Accessible name of the tab list. */
   label: string;
+  size?: keyof typeof SIZE;
   className?: string;
 }
 
 /**
- * Underlined tabs that switch views inside one page, like the top navigation:
- * the selected tab has gold text and a gold underline. Arrow keys, Home and End move
- * between tabs. Scrolls sideways when the labels do not fit. See DESIGN.md "Page Layout".
+ * Underlined tabs that switch views inside one page or one card: the selected tab has
+ * colored text and a 2px underline (gold unless the item sets a tone). Arrow keys, Home
+ * and End move between tabs. Scrolls sideways when the labels do not fit. See DESIGN.md "Page Layout".
  */
-export function Tabs<K extends string>({ items, value, onChange, label, className = "" }: TabsProps<K>) {
+export function Tabs<K extends string>({ items, value, onChange, label, size = "md", className = "" }: TabsProps<K>) {
   const listRef = useRef<HTMLDivElement>(null);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -55,9 +74,9 @@ export function Tabs<K extends string>({ items, value, onChange, label, classNam
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.key)}
-            className={`relative min-h-11 shrink-0 px-3 font-display text-xs font-bold tracking-wide whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold sm:px-4 sm:text-[13px] ${
+            className={`relative inline-flex shrink-0 items-center justify-center font-display font-bold tracking-wide whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold ${SIZE[size]} ${
               selected
-                ? "text-gold after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-gold"
+                ? `after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 ${TONE[item.tone ?? "gold"]}`
                 : "text-muted hover:text-ink"
             }`}
           >

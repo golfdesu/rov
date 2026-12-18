@@ -19,6 +19,7 @@ import {
 } from "./ScrimDashboardCards";
 import { fmtSignedPct, wrPct } from "./scrimPresentation";
 import { ScrimTeamOverview } from "./ScrimTeamOverview";
+import { Tabs } from "../ui/Tabs";
 
 type ScrimTeamResultsProps = Pick<
   ScrimDashboardResultsProps,
@@ -524,44 +525,17 @@ export function ScrimTeamResults({
                   title={t("เจอฮีโร่ฝั่งตรงข้าม")}
                   headerRight={<span className="text-xs text-dim">{t("เทียบ Win Rate เฉลี่ยทีม")}</span>}
                 >
-                  <div
-                    role="tablist"
-                    aria-label={t("เจอฮีโร่ฝั่งตรงข้าม")}
-                    className="mb-3 flex gap-2 border-b border-line"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={isToughTab}
-                      onClick={() => setEnemyTab("tough")}
-                      className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
-                        isToughTab
-                          ? "border-red text-red"
-                          : "border-transparent text-muted hover:text-ink"
-                      }`}
-                    >
-                      <span>{t("ฮีโร่ที่แพ้ทาง")}</span>
-                      <span className="font-mono text-[11px] tabular-nums opacity-85">
-                        ({stats.toughestEnemies.length})
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={!isToughTab}
-                      onClick={() => setEnemyTab("favorable")}
-                      className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
-                        !isToughTab
-                          ? "border-good text-good"
-                          : "border-transparent text-muted hover:text-ink"
-                      }`}
-                    >
-                      <span>{t("รับมือได้ดี")}</span>
-                      <span className="font-mono text-[11px] tabular-nums opacity-85">
-                        ({stats.favorableEnemies.length})
-                      </span>
-                    </button>
-                  </div>
+                  <Tabs
+                    size="sm"
+                    label={t("เจอฮีโร่ฝั่งตรงข้าม")}
+                    value={isToughTab ? "tough" : "favorable"}
+                    onChange={setEnemyTab}
+                    className="mb-3"
+                    items={[
+                      { key: "tough", tone: "red", label: <><span>{t("ฮีโร่ที่แพ้ทาง")}</span><span className="font-mono text-[11px] tabular-nums opacity-85"> ({stats.toughestEnemies.length}) </span></> },
+                      { key: "favorable", tone: "good", label: <><span>{t("รับมือได้ดี")}</span><span className="font-mono text-[11px] tabular-nums opacity-85"> ({stats.favorableEnemies.length}) </span></> },
+                    ]}
+                  />
                   {activeEnemies.length === 0 ? (
                     <p className="text-xs text-dim">
                       {t(isToughTab ? "ยังไม่มีฮีโร่ฝั่งตรงข้ามที่แพ้ทางชัดเจน" : "ยังไม่มีฮีโร่ฝั่งตรงข้ามที่ชนะทางชัดเจน")}

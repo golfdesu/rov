@@ -250,7 +250,8 @@ export function DraftBoardHeader({
                       ? t("เลือกผู้ชนะเกมนี้")
                       : t("เลือกให้ครบ 10 ตัวก่อนจบเกม ({0}/10)", boardActionCount)
                 )}
-                className={`aria-disabled:cursor-not-allowed aria-disabled:opacity-45 ${isResultSaved ? "disabled:opacity-75!" : ""}`}
+                settled={isResultSaved}
+                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-45"
               >
                 <CheckCircle2 className={`size-3.5 shrink-0 ${isResultSaved ? "text-good" : ""}`} aria-hidden="true" />
                 <StableButtonLabel

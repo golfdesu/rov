@@ -5,7 +5,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "md" | "sm" | "toolbar";
 
 const BASE =
-  "inline-flex min-w-0 items-center justify-center font-display transition-[background-color,border-color,color,filter] focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-w-0 items-center justify-center font-display transition-[background-color,border-color,color,filter] focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   // The one action a screen wants most: solid gold, dark text. Use at most one per screen.
@@ -33,6 +33,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   fullWidth?: boolean;
   /** Bold label in every variant, so a button that switches to or from `primary` keeps its width. */
   bold?: boolean;
+  /** A finished action (such as a saved result): disabled but still readable, not faded out. */
+  settled?: boolean;
   children: ReactNode;
 }
 
@@ -42,12 +44,13 @@ interface ButtonStyle {
   size?: ButtonSize;
   fullWidth?: boolean;
   bold?: boolean;
+  settled?: boolean;
 }
 
 /** The class list of a shared button, for elements that must stay links (`<a href>`). Prefer `Button` or `ButtonLink`. */
-export function buttonClassName({ variant = "ghost", size = "md", fullWidth = false, bold = false }: ButtonStyle = {}): string {
+export function buttonClassName({ variant = "ghost", size = "md", fullWidth = false, bold = false, settled = false }: ButtonStyle = {}): string {
   const weight = bold || variant === "primary" ? "font-bold" : "font-semibold";
-  return `${BASE} ${SIZES[size].button} ${weight} ${VARIANTS[variant]} ${fullWidth ? "w-full" : ""}`;
+  return `${BASE} ${settled ? "disabled:opacity-75" : "disabled:opacity-50"} ${SIZES[size].button} ${weight} ${VARIANTS[variant]} ${fullWidth ? "w-full" : ""}`;
 }
 
 export function Button({
@@ -56,6 +59,7 @@ export function Button({
   icon: Icon,
   fullWidth = false,
   bold = false,
+  settled = false,
   type = "button",
   className = "",
   children,
@@ -64,7 +68,7 @@ export function Button({
   return (
     <button
       type={type === "submit" ? "submit" : type === "reset" ? "reset" : "button"}
-      className={`${buttonClassName({ variant, size, fullWidth, bold })} ${className}`}
+      className={`${buttonClassName({ variant, size, fullWidth, bold, settled })} ${className}`}
       {...rest}
     >
       {Icon && <Icon className={`${SIZES[size].icon} shrink-0`} aria-hidden="true" />}
@@ -73,7 +77,7 @@ export function Button({
   );
 }
 
-interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement>, ButtonStyle {
+interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement>, Omit<ButtonStyle, "settled"> {
   href: string;
   icon?: LucideIcon;
   children: ReactNode;

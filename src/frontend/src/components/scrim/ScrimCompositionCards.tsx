@@ -6,6 +6,7 @@ import { COMP_ARCHETYPE_LABELS, type ScrimAdvancedStats } from "../../utils/scri
 import { HeroPortrait } from "../HeroPortrait";
 import { wrText } from "./scrimCardFormat";
 import { CardExpandButton, CollapsibleCard } from "./ScrimCardShell";
+import { Tabs } from "../ui/Tabs";
 
 export function CompArchetypeCard({
   advanced,
@@ -34,34 +35,17 @@ export function CompArchetypeCard({
     <CollapsibleCard
       title={t("สไตล์คอมพ์")}
     >
-      <div role="tablist" aria-label={t("สไตล์คอมพ์")} className="mb-3 flex gap-2 border-b border-line">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "archetype"}
-          onClick={() => setTab("archetype")}
-          className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
-            tab === "archetype"
-              ? "border-gold text-gold"
-              : "border-transparent text-muted hover:text-ink"
-          }`}
-        >
-          <span>{t("สไตล์และคู่ชน")}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "openings"}
-          onClick={() => setTab("openings")}
-          className={`-mb-px flex min-w-0 min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
-            tab === "openings"
-              ? "border-blue text-blue"
-              : "border-transparent text-muted hover:text-ink"
-          }`}
-        >
-          <span>{t("คู่เปิดดราฟต์")}</span>
-        </button>
-      </div>
+      <Tabs
+        size="sm"
+        label={t("สไตล์คอมพ์")}
+        value={tab}
+        onChange={setTab}
+        className="mb-3"
+        items={[
+          { key: "archetype", label: t("สไตล์และคู่ชน") },
+          { key: "openings", tone: "blue", label: t("คู่เปิดดราฟต์") },
+        ]}
+      />
 
       {tab === "archetype" ? (
         archetypeStats.length === 0 ? (
@@ -207,36 +191,17 @@ export function TrioSynergyCard({
         list.length > 0 ? <span className="font-mono text-[11px] text-dim">({list.length})</span> : undefined
       }
     >
-      <div role="tablist" aria-label={t("แกนสามตัว")} className="mb-3 flex gap-2 border-b border-line">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "core"}
-          onClick={() => setTab("core")}
-          className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
-            tab === "core"
-              ? "border-gold text-gold"
-              : "border-transparent text-muted hover:text-ink"
-          }`}
-        >
-          <span>{t("ป่า + เมจ + โรม")}</span>
-          <span className="font-mono text-[11px] tabular-nums opacity-85">({advanced.trioSummary.coreAxisTrios.length})</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "all"}
-          onClick={() => setTab("all")}
-          className={`-mb-px flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2.5 font-display text-xs font-bold transition-colors ${
-            tab === "all"
-              ? "border-good text-good"
-              : "border-transparent text-muted hover:text-ink"
-          }`}
-        >
-          <span>{t("คอมโบ 3 ตัวทั้งหมด")}</span>
-          <span className="font-mono text-[11px] tabular-nums opacity-85">({advanced.trioSummary.allTrios.length})</span>
-        </button>
-      </div>
+      <Tabs
+        size="sm"
+        label={t("แกนสามตัว")}
+        value={tab}
+        onChange={setTab}
+        className="mb-3"
+        items={[
+          { key: "core", label: <><span>{t("ป่า + เมจ + โรม")}</span><span className="font-mono text-[11px] tabular-nums opacity-85">({advanced.trioSummary.coreAxisTrios.length})</span></> },
+          { key: "all", tone: "good", label: <><span>{t("คอมโบ 3 ตัวทั้งหมด")}</span><span className="font-mono text-[11px] tabular-nums opacity-85">({advanced.trioSummary.allTrios.length})</span></> },
+        ]}
+      />
 
       {list.length === 0 ? (
         <p className="text-xs text-dim">
