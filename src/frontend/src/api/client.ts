@@ -4,12 +4,14 @@ import { getStoredClientId } from "../utils/telemetry";
 export class ApiError extends Error {
   readonly status: number;
   readonly detail: unknown;
+  readonly body: unknown;
 
-  constructor(status: number, message: string, detail?: unknown) {
+  constructor(status: number, message: string, detail?: unknown, body?: unknown) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.detail = detail;
+    this.body = body;
   }
 }
 
@@ -61,7 +63,7 @@ async function parseResponse<T>(res: Response, checkedSyncAuth: boolean): Promis
       sessionMismatchHandler?.(res.status);
     }
     const message = typeof detail === "string" ? detail : detail ? JSON.stringify(detail) : text || res.statusText;
-    throw new ApiError(res.status, `Server returned ${res.status}: ${message}`, detail);
+    throw new ApiError(res.status, `Server returned ${res.status}: ${message}`, detail, body);
   }
   return body as T;
 }
@@ -77,7 +79,7 @@ export async function postJson<T>(url: string, payload: unknown, signal?: AbortS
   const headers = url.startsWith("/billing/team") || checkedSession
     ? buildSyncHeaders(url, { "Content-Type": "application/json" })
     : { "Content-Type": "application/json" };
-  if (url.startsWith("/predict")) {
+  if (url.startsWith("/predict") || url === "/practice/predict") {
     const cid = getStoredClientId();
     if (cid) headers["X-Client-Id"] = cid;
   }

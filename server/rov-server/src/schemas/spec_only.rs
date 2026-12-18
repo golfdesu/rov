@@ -115,6 +115,21 @@ pub static AUTH_USER_SCHEMA: Model = Model {
             Ty::Opt(&Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
             null,
         ),
+        opt(
+            "predict_weekly_used",
+            Ty::Opt(&Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
+            null,
+        ),
+        opt(
+            "predict_weekly_limit",
+            Ty::Opt(&Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
+            null,
+        ),
+        opt(
+            "predict_weekly_reset_at",
+            Ty::Opt(&Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
+            null,
+        ),
         opt("is_paid", Ty::Bool, f_false),
         opt("pass_tier", Ty::Opt(&Ty::StrLit(&["pro", "duo", "team_pro"])), null),
         opt("pass_source", Ty::Opt(&Ty::StrLit(&["paid", "promo_free", "team_member", "manual"])), null),
@@ -163,9 +178,22 @@ pub static DAILY_VISIT_RESPONSE: Model = Model {
     after: None,
 };
 
+pub static PREDICT_QUOTA: Model = Model {
+    name: "PredictQuota",
+    fields: &[
+        field("used", Ty::Int(int_c(false, None, None))),
+        field("limit", Ty::Int(int_c(false, None, None))),
+        field("reset_at", Ty::Int(int_c(false, None, None))),
+        field("scope", Ty::StrLit(&["week", "day"])),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
 pub static DRAFT_PREDICTION_RESPONSE: Model = Model {
     name: "DraftPredictionResponse",
     fields: &[
+        opt("quota", Ty::Model(&PREDICT_QUOTA), null),
         field("architecture", Ty::Str(str_c(None, None))),
         field("mode", Ty::StrLit(&["pick", "ban"])),
         field("side", Ty::StrLit(&["blue", "red"])),

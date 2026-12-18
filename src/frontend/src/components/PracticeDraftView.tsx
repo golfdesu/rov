@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { consumePracticeQuota } from "../api/billing";
 import { ApiError } from "../api/client";
 import { useDraft } from "../hooks/useDraft";
+import { usePracticeBotTurn } from "../hooks/usePracticeBotTurn";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { CANONICAL_DRAFT_STEPS, type LaneKey } from "../types/draft";
@@ -39,12 +40,11 @@ import { StableButtonLabel } from "./StableButtonLabel";
 import { BUTTON_CLASS, type Side } from "./practiceShared";
 import { PracticeHeaderBar } from "./practice/PracticeHeaderBar";
 import { PracticeQuotaBanner } from "./PracticeQuotaBanner";
+import { PredictQuotaNotice } from "./PredictQuotaNotice";
 import { PracticeReview } from "./PracticeReview";
 import { TeamColumn } from "./TeamColumn";
 
 const EMPTY_MISSING_LANES: string[] = [];
-
-const AI_MIN_THINK_MS = 1000;
 
 interface PracticeDraftViewProps {
   scope: string;
@@ -202,7 +202,6 @@ function PracticeRound({
     null,
   );
   const [laneResetKey, setLaneResetKey] = useState(0);
-  const aiTurnStartedAt = useRef(0);
   const startedGamesRef = useRef(new Set<string>());
   const completedGamesRef = useRef(new Set<string>());
   const consumedGamesRef = useRef(new Set<string>());
@@ -210,6 +209,8 @@ function PracticeRound({
   const aiTeam = playerTeam === "A" ? "B" : "A";
   const draft = useDraft({
     persistSession: false,
+    predictPath: "/practice/predict",
+    predictUnlimited: Boolean(authUser?.is_paid),
     trackHistorySaves: false,
     storageKey: practiceDraftStorageKey(scope),
     predictionTeam: showHints ? undefined : aiTeam,
@@ -251,31 +252,12 @@ function PracticeRound({
       ? finalBlueEstimate
       : 100 - finalBlueEstimate
     : null;
-  const evaluationFailed = !isLoading && Boolean(draft.error);
-  const aiCandidates = useMemo(
-    () => recommendations.filter(({ hero_name }) => draft.heroMap.has(hero_name) && !unavailableHeroes.has(hero_name)).slice(0, 3),
-    [draft.heroMap, recommendations, unavailableHeroes],
-  );
+  const evaluationFailed = !isLoading && (Boolean(draft.error) || draft.predictQuotaBlocked);
+  const bot = usePracticeBotTurn(draft, aiTurn, quotaBlockedNewGame);
   const hintedRanks = useMemo(
     () => new Map(showHints ? recommendations.slice(0, 10).map((hero) => [hero.hero_name, hero.rank]) : []),
     [recommendations, showHints],
   );
-
-  useEffect(() => {
-    if (aiTurn) aiTurnStartedAt.current = performance.now();
-  }, [aiTurn, currentStepIndex, gameNumber]);
-
-  useEffect(() => {
-    if (quotaBlockedNewGame || !aiTurn || isLoading || !draft.heroMap.size || aiCandidates.length === 0) return;
-    const remainingThinkTime = Math.max(0, Math.ceil(AI_MIN_THINK_MS - (performance.now() - aiTurnStartedAt.current)));
-    const timer = window.setTimeout(() => {
-      const roll = Math.random();
-      const candidateIndex = roll < 0.65 ? 0 : roll < 0.9 ? 1 : 2;
-      const choice = aiCandidates[Math.min(candidateIndex, aiCandidates.length - 1)];
-      lockHero(choice.hero_name, currentStepIndex);
-    }, remainingThinkTime);
-    return () => window.clearTimeout(timer);
-  }, [aiCandidates, aiTurn, currentStepIndex, draft.heroMap.size, gameNumber, isLoading, lockHero, quotaBlockedNewGame]);
 
   useEffect(() => {
     const reachedChargeStep =
@@ -332,7 +314,7 @@ function PracticeRound({
   ]);
 
   const aiError: Message | null =
-    aiTurn && !isLoading && aiCandidates.length === 0
+    !draft.predictQuotaBlocked && aiTurn && !isLoading && !bot.hasCandidate
       ? draft.error ?? (hasPrediction && !draft.isHeroesLoading ? "AI เลือกฮีโร่ไม่สำเร็จ ลองกดใหม่อีกครั้ง" : null)
       : null;
   const turnText = !currentStep
@@ -629,6 +611,9 @@ function PracticeRound({
             onOpenPlans={onOpenPlans}
           />
         )}
+        {draft.predictQuotaBlocked && draft.predictQuota && (
+          <PredictQuotaNotice quota={draft.predictQuota} onSignIn={onOpenAuthModal} practice />
+        )}
         {aiError && (
           <div className="shrink-0">
             <Alert className="flex flex-wrap items-center justify-between gap-2">
@@ -637,7 +622,7 @@ function PracticeRound({
                 type="button"
                 className={`${BUTTON_CLASS} border-transparent bg-red/15 text-ink hover:bg-red/25`}
                 onClick={() => {
-                  aiTurnStartedAt.current = performance.now();
+                  bot.restartThinking();
                   draft.retryPredict();
                 }}
               >
@@ -703,7 +688,7 @@ function PracticeRound({
                       showHints ? "md:col-span-7" : "md:col-span-12"
                     }`}
                   >
-                    {aiTurn && !quotaBlockedNewGame && (
+                    {aiTurn && !quotaBlockedNewGame && !draft.predictQuotaBlocked && (
                       <div
                         role="status"
                         className="flex shrink-0 items-center justify-center gap-2 border border-transparent bg-line px-3 py-1.5 font-mono text-xs font-semibold text-gold"

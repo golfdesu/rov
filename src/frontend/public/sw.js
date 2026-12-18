@@ -56,12 +56,15 @@ self.addEventListener("install", (event) => {
 const LEGACY_CLIENTS_KEY = "/__minidraft-legacy-clients__";
 const reportedClients = new Set();
 let legacyClients = null;
+let legacySweep = null;
+let legacySweepRemaining = 0;
 
 async function loadLegacyClients() {
   if (legacyClients) return legacyClients;
   const cache = await caches.open(STATIC_CACHE);
   const stored = await cache.match(LEGACY_CLIENTS_KEY);
-  legacyClients = new Set(stored ? await stored.json().catch(() => []) : []);
+  const ids = stored ? await stored.json().catch(() => []) : [];
+  legacyClients ??= new Set(ids);
   return legacyClients;
 }
 
@@ -82,6 +85,22 @@ async function reloadLegacyClient(client, force) {
 async function sweepHiddenLegacyClients() {
   const windows = await self.clients.matchAll({ type: "window" });
   await Promise.all(windows.map((client) => reloadLegacyClient(client, false)));
+}
+
+function extendLegacySweep(legacy) {
+  legacySweepRemaining = 8;
+  legacySweep ??= (async () => {
+    try {
+      while (legacySweepRemaining > 0 && legacy.size > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 15000));
+        await sweepHiddenLegacyClients();
+        legacySweepRemaining -= 1;
+      }
+    } finally {
+      legacySweep = null;
+    }
+  })();
+  return legacySweep;
 }
 
 self.addEventListener("activate", (event) => {
@@ -106,10 +125,7 @@ self.addEventListener("message", (event) => {
     (async () => {
       const legacy = await loadLegacyClients();
       if (legacy.delete(event.source.id)) await saveLegacyClients();
-      for (let i = 0; i < 8 && legacy.size > 0; i += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 15000));
-        await sweepHiddenLegacyClients();
-      }
+      if (legacy.size > 0) await extendLegacySweep(legacy);
     })(),
   );
 });

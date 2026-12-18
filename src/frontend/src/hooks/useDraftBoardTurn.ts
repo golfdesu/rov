@@ -41,6 +41,7 @@ import type {
 } from "../types/draftBoard";
 
 const MODALS_PRELOAD_DELAY_MS = 1000;
+const INITIAL_POOL_WAIT_MS = 1000;
 
 const EMPTY_RECOMMENDED_RANKS = new Map<string, number>();
 
@@ -163,6 +164,7 @@ export function useDraftBoardTurn({
   const [boardPoolTeam, setBoardPoolTeam] = useState<string | null>(null);
   const isPoolsModalOpen = activeDraftTool === "pools" || boardPoolTeam !== null;
   const [heroPoolOverview, setHeroPoolOverview] = useState<HeroPoolOverview | null>(null);
+  const [initialPoolLoaded, setInitialPoolLoaded] = useState(false);
   const [poolRevision, setPoolRevision] = useState(0);
   const lastPoolRefreshAtRef = useRef(0);
   const [timerSettingsOpen, setTimerSettingsOpen] = useState(false);
@@ -407,6 +409,7 @@ export function useDraftBoardTurn({
   useEffect(() => {
     if (!teamHistoryUsername) return;
     const ctrl = new AbortController();
+    const readyTimer = window.setTimeout(() => setInitialPoolLoaded(true), INITIAL_POOL_WAIT_MS);
     getHeroPools(ctrl.signal)
       .then((data) => {
         if (!ctrl.signal.aborted) {
@@ -416,8 +419,15 @@ export function useDraftBoardTurn({
       })
       .catch(() => {
         // Keep previously loaded Hero Pools on transient network failures.
+      })
+      .finally(() => {
+        window.clearTimeout(readyTimer);
+        if (!ctrl.signal.aborted) setInitialPoolLoaded(true);
       });
-    return () => ctrl.abort();
+    return () => {
+      window.clearTimeout(readyTimer);
+      ctrl.abort();
+    };
   }, [teamHistoryUsername, poolRevision]);
 
   useEffect(() => {
@@ -635,6 +645,7 @@ export function useDraftBoardTurn({
     savedPoolTeamNames,
     activeAllyPool,
     activeEnemyPool,
+    poolContextReady: !teamHistoryUsername || initialPoolLoaded,
     activeAllyPoolHeroes,
     activeEnemyPoolHeroes,
     effectivePoolHeroLanes,

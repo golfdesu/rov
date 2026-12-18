@@ -4200,6 +4200,78 @@
     }
    }
   },
+  "/practice/predict": {
+   "post": {
+    "operationId": "predict_practice_practice_predict_post",
+    "summary": "Predict Practice",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "X-Client-Id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Client-Id"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DraftStateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftPredictionResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   }
+  },
   "/combat/catalog": {
    "get": {
     "operationId": "combat_catalog_combat_catalog_get",
@@ -5150,6 +5222,11 @@
       "title": "Game Plan Weekly Used",
       "default": 0
      },
+     "predict_weekly_used": {
+      "type": "integer",
+      "title": "Predict Weekly Used",
+      "default": 0
+     },
      "rank_games": {
       "type": "integer",
       "title": "Rank Games",
@@ -5816,6 +5893,39 @@
        }
       ],
       "title": "Practice Weekly Reset At"
+     },
+     "predict_weekly_used": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Predict Weekly Used"
+     },
+     "predict_weekly_limit": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Predict Weekly Limit"
+     },
+     "predict_weekly_reset_at": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Predict Weekly Reset At"
      },
      "is_paid": {
       "type": "boolean",
@@ -7125,6 +7235,9 @@
    },
    "DraftPredictionResponse": {
     "properties": {
+     "quota": {
+      "$ref": "#/components/schemas/PredictQuota"
+     },
      "architecture": {
       "type": "string",
       "title": "Architecture"
@@ -9984,6 +10097,38 @@
     "required": [
      "used",
      "reset_at"
+    ]
+   },
+   "PredictQuota": {
+    "properties": {
+     "used": {
+      "type": "integer",
+      "title": "Used"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "reset_at": {
+      "type": "integer",
+      "title": "Reset At"
+     },
+     "scope": {
+      "enum": [
+       "week",
+       "day"
+      ],
+      "type": "string",
+      "title": "Scope"
+     }
+    },
+    "title": "PredictQuota",
+    "type": "object",
+    "required": [
+     "used",
+     "limit",
+     "reset_at",
+     "scope"
     ]
    },
    "PricingSurveyRequest": {

@@ -193,13 +193,19 @@ export function readLocalUserDraft(username: string): DraftSessionPayload | null
   }
 }
 
-export function commitGuestDraftMigration(username: string, merged: DraftSessionPayload, rawKey: string): void {
+/** Returns whether any guest games still need to be migrated. */
+export function commitGuestDraftMigration(username: string, merged: DraftSessionPayload, rawKey: string): boolean {
   try {
     browserStorage.setItem(`${DRAFT_STORAGE_PREFIX}:user:${username}`, JSON.stringify(merged));
+    const guestRaw = browserStorage.getItem(rawKey);
+    const guestGames = guestRaw ? (JSON.parse(guestRaw) as Partial<DraftSessionPayload>).seriesGames : [];
+    const savedIds = new Set(merged.seriesGames.map((game) => game.id.trim()).filter(Boolean));
+    if (guestGames?.some((game) => !savedIds.has(game.id?.trim()))) return true;
     browserStorage.removeItem(rawKey);
   } catch {
     // Ignore storage quota or serialization errors
   }
+  return false;
 }
 
 export function formatOAuthError(code: string | null): string | null {

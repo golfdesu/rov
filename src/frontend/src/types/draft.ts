@@ -46,7 +46,15 @@ export interface HeroRecommendation {
   trigger_reason?: "counter" | "combo" | "ban_unlock" | "protect" | null;
 }
 
+export interface PredictQuota {
+  used: number;
+  limit: number;
+  reset_at: number;
+  scope: "week" | "day";
+}
+
 export interface DraftPredictionResponse {
+  quota?: PredictQuota;
   architecture: string;
   mode: "pick" | "ban";
   side: "blue" | "red";

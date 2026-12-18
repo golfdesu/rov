@@ -1,15 +1,18 @@
 //! Free Pro promo, PromptPay orders, pass status and history/practice limits (port of `userdb/billing.py`).
 
+use crate::{FREE_WEEKLY_PREDICT_LIMIT, GUEST_DAILY_PREDICT_LIMIT, PREDICT_QUOTA_START_DATE};
 use chrono::{Datelike, Duration, TimeZone};
 use rusqlite::{Connection, named_params, params};
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::conn::Begin;
+use crate::telemetry::predict_quota_actor;
 use crate::util::{Obj, all_obj, exists, get_i64, get_str, one_obj, scalar_i64};
 use crate::{
     DbResult, FREE_HISTORY_LIMIT, FREE_PRACTICE_HISTORY_LIMIT, FREE_WEEKLY_GAME_PLAN_LIMIT, FREE_WEEKLY_PRACTICE_LIMIT,
     PAID_HISTORY_LIMIT, PAID_PRACTICE_HISTORY_LIMIT, PRACTICE_WEEKLY_QUOTA_START_DATE, UserDatabase,
-    billing_purchase_block, group_capacity, pass_tier_name, thailand_tz, value_err,
+    billing_purchase_block, pass_tier_name, thailand_tz, value_err,
 };
 
 const DAY: i64 = 24 * 60 * 60;
@@ -24,18 +27,37 @@ pub struct PassStatus {
 
 /// Bangkok week containing `now`: (start date, next Monday midnight as a Unix timestamp).
 pub fn practice_weekly_window(now: i64) -> (String, i64) {
+    weekly_window(now, PRACTICE_WEEKLY_QUOTA_START_DATE)
+}
+
+pub fn predict_weekly_window(now: i64) -> (String, i64) {
+    weekly_window(now, PREDICT_QUOTA_START_DATE)
+}
+
+fn weekly_window(now: i64, earliest: &str) -> (String, i64) {
     let tz = thailand_tz();
     let local = tz.timestamp_opt(now, 0).unwrap();
     let midnight = local.date_naive().and_hms_opt(0, 0, 0).unwrap();
     let monday = midnight - Duration::days(i64::from(local.weekday().num_days_from_monday()));
     let next_monday = tz.from_local_datetime(&(monday + Duration::days(7))).unwrap().timestamp();
     let start = monday.format("%Y-%m-%d").to_string();
-    let start = if start.as_str() >= PRACTICE_WEEKLY_QUOTA_START_DATE {
-        start
-    } else {
-        PRACTICE_WEEKLY_QUOTA_START_DATE.into()
-    };
+    let start = if start.as_str() >= earliest { start } else { earliest.into() };
     (start, next_monday)
+}
+
+pub fn predict_daily_window(now: i64) -> (String, i64) {
+    let tz = thailand_tz();
+    let local = tz.timestamp_opt(now, 0).unwrap();
+    let tomorrow = local.date_naive().succ_opt().unwrap().and_hms_opt(0, 0, 0).unwrap();
+    (bangkok_date(now), tz.from_local_datetime(&tomorrow).unwrap().timestamp())
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct PredictQuota {
+    pub used: i64,
+    pub limit: i64,
+    pub reset_at: i64,
+    pub scope: &'static str,
 }
 
 pub(crate) fn bangkok_date(now: i64) -> String {
@@ -87,6 +109,9 @@ pub struct AuthUserContext {
     pub practice_weekly_used: Option<i64>,
     pub practice_weekly_limit: Option<i64>,
     pub practice_weekly_reset_at: Option<i64>,
+    pub predict_weekly_used: Option<i64>,
+    pub predict_weekly_limit: Option<i64>,
+    pub predict_weekly_reset_at: Option<i64>,
 }
 
 /// Active pass row (team or own), recent orders, pass status and promo eligibility.
@@ -123,6 +148,7 @@ impl UserDatabase {
                 ",
                 params![user_id, expires_at],
             )?;
+            conn.execute("DELETE FROM team_memberships WHERE user_id = ?", [user_id])?;
             let mut out = Obj::new();
             out.insert("tier".into(), "pro".into());
             out.insert("expires_at".into(), expires_at.into());
@@ -163,6 +189,9 @@ impl UserDatabase {
                 practice_weekly_used: None,
                 practice_weekly_limit: None,
                 practice_weekly_reset_at: None,
+                predict_weekly_used: None,
+                predict_weekly_limit: None,
+                predict_weekly_reset_at: None,
             };
             if include_survey {
                 ctx.survey_choice = Self::survey_choice(conn, user_id)?;
@@ -177,6 +206,10 @@ impl UserDatabase {
                 ctx.practice_weekly_used = Some(Self::weekly_used(conn, user_id, &start_date)?);
                 ctx.practice_weekly_limit = (!is_paid).then_some(FREE_WEEKLY_PRACTICE_LIMIT);
                 ctx.practice_weekly_reset_at = Some(next_monday);
+                let quota = Self::predict_quota_in(conn, Some(user_id), None, false, now)?;
+                ctx.predict_weekly_used = Some(quota.used);
+                ctx.predict_weekly_limit = (!is_paid).then_some(quota.limit);
+                ctx.predict_weekly_reset_at = Some(quota.reset_at);
                 if let Some(until) = promo_until
                     && now < until
                     && !is_paid
@@ -186,6 +219,58 @@ impl UserDatabase {
             }
             Ok(ctx)
         })
+    }
+
+    pub(crate) fn predict_quota_in(
+        conn: &Connection,
+        user_id: Option<i64>,
+        client_id: Option<&str>,
+        practice: bool,
+        now: i64,
+    ) -> DbResult<PredictQuota> {
+        if let Some(uid) = user_id {
+            let (start, reset_at) = predict_weekly_window(now);
+            let sql = if practice {
+                "SELECT COALESCE(SUM(practice_predict_count), 0) FROM user_usage_daily WHERE user_id = ? AND usage_date >= ?"
+            } else {
+                "SELECT COALESCE(SUM(predict_count), 0) FROM user_usage_daily WHERE user_id = ? AND usage_date >= ?"
+            };
+            let extra_sql = if practice {
+                "SELECT COALESCE(SUM(practice_predict_count), 0) FROM predict_quota_daily WHERE actor = ? AND usage_date >= ?"
+            } else {
+                "SELECT COALESCE(SUM(predict_count), 0) FROM predict_quota_daily WHERE actor = ? AND usage_date >= ?"
+            };
+            let used = scalar_i64(conn, sql, params![uid, start])?
+                + scalar_i64(conn, extra_sql, params![predict_quota_actor(user_id, client_id), start])?;
+            let limit = if practice {
+                20 * (Self::weekly_used(conn, uid, &practice_weekly_window(now).0)? + 1) + 20
+            } else {
+                FREE_WEEKLY_PREDICT_LIMIT
+            };
+            Ok(PredictQuota { used, limit, reset_at, scope: "week" })
+        } else {
+            let (today, reset_at) = predict_daily_window(now);
+            let used = scalar_i64(
+                conn,
+                "SELECT COALESCE(SUM(predict_count), 0) FROM daily_visits WHERE client_id = ? AND visit_date = ?",
+                params![client_id, today],
+            )? + scalar_i64(
+                conn,
+                "SELECT COALESCE(SUM(predict_count + practice_predict_count), 0) FROM predict_quota_daily WHERE actor = ? AND usage_date = ?",
+                params![predict_quota_actor(user_id, client_id), today],
+            )?;
+            Ok(PredictQuota { used, limit: GUEST_DAILY_PREDICT_LIMIT, reset_at, scope: "day" })
+        }
+    }
+
+    pub fn predict_quota(
+        &self,
+        user_id: Option<i64>,
+        client_id: Option<&str>,
+        practice: bool,
+    ) -> DbResult<PredictQuota> {
+        self.ensure_schema()?;
+        self.deferred_tx(|conn| Self::predict_quota_in(conn, user_id, client_id, practice, self.now()))
     }
 
     fn promo_claimed(conn: &Connection, user_id: i64, until: i64) -> rusqlite::Result<bool> {
@@ -356,11 +441,9 @@ impl UserDatabase {
             // paid_until says until when, not for which tier: kept, it would report the free tier as bought.
             conn.execute("UPDATE billing_passes SET paid_until = NULL WHERE user_id = ?", [user_id])?;
         }
-        if group_capacity(&new_tier).is_some() {
-            // The user now runs their own group. A leftover seat in someone else's (its pass had lapsed when this
-            // pass was bought or granted) would keep that group full once its owner renews.
-            conn.execute("DELETE FROM team_memberships WHERE user_id = ?", [user_id])?;
-        }
+        // A pass bought or granted while a former group's pass was inactive replaces the leftover seat.
+        // Active members cannot reserve a checkout or receive a grant; a pending purchase can still settle.
+        conn.execute("DELETE FROM team_memberships WHERE user_id = ?", [user_id])?;
         Ok((new_tier, expires_at))
     }
 

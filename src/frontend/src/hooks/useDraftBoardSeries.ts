@@ -76,6 +76,7 @@ export function useDraftBoardSeries({
   redPool,
   activeAllyPool,
   activeEnemyPool,
+  poolContextReady,
   activeAllyPoolHeroes,
   activeEnemyPoolHeroes,
   userLockedSizeRef,
@@ -115,7 +116,13 @@ export function useDraftBoardSeries({
   } = draft;
 
 
+  // The draft hook outlives this view when switching tabs. Each mounted board must provide its pool context.
+  useEffect(() => () => setPoolContext(null), [setPoolContext]);
   useEffect(() => {
+    if (!poolContextReady) {
+      setPoolContext(null);
+      return;
+    }
     setPoolContext({
       allyPool: Array.from(activeAllyPoolHeroes),
       enemyPool: Array.from(activeEnemyPoolHeroes),
@@ -123,7 +130,7 @@ export function useDraftBoardSeries({
       allyPoolLanes: activeAllyPool?.lanes,
       enemyPoolLanes: activeEnemyPool?.lanes,
     });
-  }, [activeAllyPool, activeEnemyPool, activeAllyPoolHeroes, activeEnemyPoolHeroes, poolMode, setPoolContext]);
+  }, [activeAllyPool, activeEnemyPool, activeAllyPoolHeroes, activeEnemyPoolHeroes, poolMode, poolContextReady, setPoolContext]);
   const seriesScore = useMemo(
     () => getSeriesScore(seriesGames, currentSeriesGroup),
     [seriesGames, currentSeriesGroup],

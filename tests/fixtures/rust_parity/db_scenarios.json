@@ -874,6 +874,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_predict_quota_daily_1",
+      "tbl_name": "predict_quota_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_promo_claims_1",
       "tbl_name": "promo_claims",
       "sql": null
@@ -982,6 +988,12 @@
      },
      {
       "type": "table",
+      "name": "predict_quota_daily",
+      "tbl_name": "predict_quota_daily",
+      "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+     },
+     {
+      "type": "table",
       "name": "pricing_survey_responses",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
@@ -1032,7 +1044,7 @@
       "type": "table",
       "name": "user_draft_states",
       "tbl_name": "user_draft_states",
-      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        client_updated_at INTEGER\n                    )"
      },
      {
       "type": "table",
@@ -1068,7 +1080,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -1144,6 +1156,7 @@
      "inbox_messages": [],
      "inbox_reads": [],
      "page_visits_daily": [],
+     "predict_quota_daily": [],
      "pricing_survey_responses": [],
      "promo_claims": [],
      "site_events_daily": [],
@@ -1679,6 +1692,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_predict_quota_daily_1",
+      "tbl_name": "predict_quota_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_promo_claims_1",
       "tbl_name": "promo_claims",
       "sql": null
@@ -1787,6 +1806,12 @@
      },
      {
       "type": "table",
+      "name": "predict_quota_daily",
+      "tbl_name": "predict_quota_daily",
+      "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+     },
+     {
+      "type": "table",
       "name": "pricing_survey_responses",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
@@ -1837,7 +1862,7 @@
       "type": "table",
       "name": "user_draft_states",
       "tbl_name": "user_draft_states",
-      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        client_updated_at INTEGER\n                    )"
      },
      {
       "type": "table",
@@ -1873,7 +1898,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -1894,6 +1919,7 @@
      "inbox_messages": [],
      "inbox_reads": [],
      "page_visits_daily": [],
+     "predict_quota_daily": [],
      "pricing_survey_responses": [],
      "promo_claims": [],
      "site_events_daily": [],
@@ -2595,7 +2621,10 @@
      "practice_history_limit": 1000,
      "practice_weekly_used": 0,
      "practice_weekly_limit": null,
-     "practice_weekly_reset_at": 1765126800
+     "practice_weekly_reset_at": 1765126800,
+     "predict_weekly_used": 0,
+     "predict_weekly_limit": null,
+     "predict_weekly_reset_at": 1765126800
     },
     {
      "survey_choice": null,
@@ -2605,7 +2634,10 @@
      "practice_history_limit": 100,
      "practice_weekly_used": 0,
      "practice_weekly_limit": 35,
-     "practice_weekly_reset_at": 1765126800
+     "practice_weekly_reset_at": 1765126800,
+     "predict_weekly_used": 0,
+     "predict_weekly_limit": 360,
+     "predict_weekly_reset_at": 1765126800
     },
     {
      "survey_choice": null,
@@ -2615,7 +2647,10 @@
      "practice_history_limit": null,
      "practice_weekly_used": null,
      "practice_weekly_limit": null,
-     "practice_weekly_reset_at": null
+     "practice_weekly_reset_at": null,
+     "predict_weekly_used": null,
+     "predict_weekly_limit": null,
+     "predict_weekly_reset_at": null
     },
     {
      "id": "0405060708090a0b0c0d0e0f10111213",
@@ -3588,6 +3623,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_predict_quota_daily_1",
+      "tbl_name": "predict_quota_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_promo_claims_1",
       "tbl_name": "promo_claims",
       "sql": null
@@ -3696,6 +3737,12 @@
      },
      {
       "type": "table",
+      "name": "predict_quota_daily",
+      "tbl_name": "predict_quota_daily",
+      "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+     },
+     {
+      "type": "table",
       "name": "pricing_survey_responses",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
@@ -3746,7 +3793,7 @@
       "type": "table",
       "name": "user_draft_states",
       "tbl_name": "user_draft_states",
-      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        client_updated_at INTEGER\n                    )"
      },
      {
       "type": "table",
@@ -3782,7 +3829,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -3949,6 +3996,7 @@
       }
      ],
      "page_visits_daily": [],
+     "predict_quota_daily": [],
      "pricing_survey_responses": [
       {
        "id": 1,
@@ -4015,7 +4063,8 @@
        "last_seen_at": 1765000000,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 2
+       "practice_quota_count": 2,
+       "practice_predict_count": 0
       },
       {
        "user_id": 1,
@@ -4025,7 +4074,8 @@
        "last_seen_at": 1765000000,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 1
+       "practice_quota_count": 1,
+       "practice_predict_count": 0
       }
      ],
      "users": [
@@ -6293,6 +6343,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_predict_quota_daily_1",
+      "tbl_name": "predict_quota_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_promo_claims_1",
       "tbl_name": "promo_claims",
       "sql": null
@@ -6401,6 +6457,12 @@
      },
      {
       "type": "table",
+      "name": "predict_quota_daily",
+      "tbl_name": "predict_quota_daily",
+      "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+     },
+     {
+      "type": "table",
       "name": "pricing_survey_responses",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
@@ -6451,7 +6513,7 @@
       "type": "table",
       "name": "user_draft_states",
       "tbl_name": "user_draft_states",
-      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        client_updated_at INTEGER\n                    )"
      },
      {
       "type": "table",
@@ -6487,7 +6549,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -6719,6 +6781,7 @@
      ],
      "inbox_reads": [],
      "page_visits_daily": [],
+     "predict_quota_daily": [],
      "pricing_survey_responses": [],
      "promo_claims": [],
      "site_events_daily": [],
@@ -6763,7 +6826,8 @@
       {
        "user_id": 2,
        "payload_json": "{\"stepIndex\": 3, \"bluePicks\": [\"Lu Bu\"], \"seriesGames\": [{\"id\": \"g1\", \"gameNumber\": 1, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"blueWinRate\": 50.0}, {\"id\": \"g2\", \"gameNumber\": 2, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"blueWinRate\": 50.0, \"tournament\": {\"id\": \"t1\", \"name\": \"Cup\"}}], \"updatedAt\": 1000}",
-       "updated_at": 1000
+       "updated_at": 1000,
+       "client_updated_at": null
       }
      ],
      "user_feedback": [],
@@ -9142,6 +9206,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_predict_quota_daily_1",
+      "tbl_name": "predict_quota_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_promo_claims_1",
       "tbl_name": "promo_claims",
       "sql": null
@@ -9250,6 +9320,12 @@
      },
      {
       "type": "table",
+      "name": "predict_quota_daily",
+      "tbl_name": "predict_quota_daily",
+      "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+     },
+     {
+      "type": "table",
       "name": "pricing_survey_responses",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
@@ -9300,7 +9376,7 @@
       "type": "table",
       "name": "user_draft_states",
       "tbl_name": "user_draft_states",
-      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        client_updated_at INTEGER\n                    )"
      },
      {
       "type": "table",
@@ -9336,7 +9412,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -9659,6 +9735,7 @@
      "inbox_messages": [],
      "inbox_reads": [],
      "page_visits_daily": [],
+     "predict_quota_daily": [],
      "pricing_survey_responses": [],
      "promo_claims": [],
      "site_events_daily": [],
@@ -9676,7 +9753,8 @@
       {
        "user_id": 1,
        "payload_json": "{\"updatedAt\": 1765000000252}",
-       "updated_at": 1765000000252
+       "updated_at": 1765000000252,
+       "client_updated_at": null
       }
      ],
      "user_feedback": [],
@@ -11577,6 +11655,7 @@
        "practice_games": 101,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 100,
        "last_practice_save_th": "2025-12-06 12:46:40",
        "predict_calls": 3,
@@ -11605,6 +11684,7 @@
        "practice_games": 0,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -11633,6 +11713,7 @@
        "practice_games": 0,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -11661,6 +11742,7 @@
        "practice_games": 0,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -11689,6 +11771,7 @@
        "practice_games": 0,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12188,6 +12271,7 @@
        "practice_games": 101,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 100,
        "last_practice_save_th": "2025-12-06 12:46:40",
        "predict_calls": 3,
@@ -12216,6 +12300,7 @@
        "practice_games": 0,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 1,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12244,6 +12329,7 @@
        "practice_games": 0,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12272,6 +12358,7 @@
        "practice_games": 0,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12300,6 +12387,7 @@
        "practice_games": 0,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12369,6 +12457,7 @@
        "practice_games": 101,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 100,
        "last_practice_save_th": "2025-12-06 12:46:40",
        "predict_calls": 3,
@@ -12397,6 +12486,7 @@
        "practice_games": 0,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 1,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12425,6 +12515,7 @@
        "practice_games": 0,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12453,6 +12544,7 @@
        "practice_games": 0,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12481,6 +12573,7 @@
        "practice_games": 0,
        "practice_weekly_used": 0,
        "game_plan_weekly_used": 0,
+       "predict_weekly_used": 0,
        "rank_games": 0,
        "last_practice_save_th": null,
        "predict_calls": 0,
@@ -12798,6 +12891,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_predict_quota_daily_1",
+      "tbl_name": "predict_quota_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_promo_claims_1",
       "tbl_name": "promo_claims",
       "sql": null
@@ -12906,6 +13005,12 @@
      },
      {
       "type": "table",
+      "name": "predict_quota_daily",
+      "tbl_name": "predict_quota_daily",
+      "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+     },
+     {
+      "type": "table",
       "name": "pricing_survey_responses",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
@@ -12956,7 +13061,7 @@
       "type": "table",
       "name": "user_draft_states",
       "tbl_name": "user_draft_states",
-      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        client_updated_at INTEGER\n                    )"
      },
      {
       "type": "table",
@@ -12992,7 +13097,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -13222,6 +13327,7 @@
        "user_key": 0
       }
      ],
+     "predict_quota_daily": [],
      "pricing_survey_responses": [
       {
        "id": 1,
@@ -13359,7 +13465,8 @@
       {
        "user_id": 3,
        "payload_json": "{\"stepIndex\": 3, \"bluePicks\": [\"Lu Bu\"], \"seriesGames\": [{\"id\": \"g1\", \"gameNumber\": 1, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"blueWinRate\": 50.0}, {\"id\": \"g2\", \"gameNumber\": 2, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"blueWinRate\": 50.0}], \"updatedAt\": 1765000000000}",
-       "updated_at": 1765000000000
+       "updated_at": 1765000000000,
+       "client_updated_at": null
       }
      ],
      "user_feedback": [
@@ -13434,7 +13541,8 @@
        "last_seen_at": 1765000000,
        "practice_complete_count": 100,
        "rank_game_count": 100,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 4,
@@ -13444,7 +13552,8 @@
        "last_seen_at": 1765176400,
        "practice_complete_count": 0,
        "rank_game_count": 1,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       }
      ],
      "users": [
@@ -16685,6 +16794,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_predict_quota_daily_1",
+      "tbl_name": "predict_quota_daily",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_promo_claims_1",
       "tbl_name": "promo_claims",
       "sql": null
@@ -16793,6 +16908,12 @@
      },
      {
       "type": "table",
+      "name": "predict_quota_daily",
+      "tbl_name": "predict_quota_daily",
+      "sql": "CREATE TABLE predict_quota_daily (\n                        actor TEXT NOT NULL,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (actor, usage_date)\n                    )"
+     },
+     {
+      "type": "table",
       "name": "pricing_survey_responses",
       "tbl_name": "pricing_survey_responses",
       "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
@@ -16843,7 +16964,7 @@
       "type": "table",
       "name": "user_draft_states",
       "tbl_name": "user_draft_states",
-      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
+      "sql": "CREATE TABLE user_draft_states (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        payload_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        client_updated_at INTEGER\n                    )"
      },
      {
       "type": "table",
@@ -16879,7 +17000,7 @@
       "type": "table",
       "name": "user_usage_daily",
       "tbl_name": "user_usage_daily",
-      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
+      "sql": "CREATE TABLE user_usage_daily (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        usage_date TEXT NOT NULL,\n                        predict_count INTEGER NOT NULL DEFAULT 0,\n                        draft_save_count INTEGER NOT NULL DEFAULT 0,\n                        last_seen_at INTEGER NOT NULL DEFAULT 0, practice_complete_count INTEGER NOT NULL DEFAULT 0, rank_game_count INTEGER NOT NULL DEFAULT 0, practice_quota_count INTEGER NOT NULL DEFAULT 0, practice_predict_count INTEGER NOT NULL DEFAULT 0,\n                        PRIMARY KEY (user_id, usage_date)\n                    )"
      },
      {
       "type": "table",
@@ -17475,6 +17596,7 @@
      "inbox_messages": [],
      "inbox_reads": [],
      "page_visits_daily": [],
+     "predict_quota_daily": [],
      "pricing_survey_responses": [
       {
        "id": 1,
@@ -18131,7 +18253,8 @@
       {
        "user_id": 2,
        "payload_json": "{\"stepIndex\": 3, \"bluePicks\": [\"Lu Bu\"], \"seriesGames\": [{\"id\": \"g1\", \"gameNumber\": 1, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"blueWinRate\": 50.0}, {\"id\": \"g2\", \"gameNumber\": 2, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"blueWinRate\": 50.0}], \"updatedAt\": 1765000000000}",
-       "updated_at": 1765000000000
+       "updated_at": 1765000000000,
+       "client_updated_at": null
       }
      ],
      "user_feedback": [],
@@ -18157,7 +18280,8 @@
        "last_seen_at": 1765086400,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18167,7 +18291,8 @@
        "last_seen_at": 1765172800,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 3,
@@ -18177,7 +18302,8 @@
        "last_seen_at": 1765172800,
        "practice_complete_count": 1,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18187,7 +18313,8 @@
        "last_seen_at": 1765259200,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18197,7 +18324,8 @@
        "last_seen_at": 1765345600,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18207,7 +18335,8 @@
        "last_seen_at": 1765518400,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 3,
@@ -18217,7 +18346,8 @@
        "last_seen_at": 1765518400,
        "practice_complete_count": 1,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18227,7 +18357,8 @@
        "last_seen_at": 1765604800,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18237,7 +18368,8 @@
        "last_seen_at": 1765691200,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18247,7 +18379,8 @@
        "last_seen_at": 1765777600,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       },
       {
        "user_id": 2,
@@ -18257,7 +18390,8 @@
        "last_seen_at": 1765950400,
        "practice_complete_count": 0,
        "rank_game_count": 0,
-       "practice_quota_count": 0
+       "practice_quota_count": 0,
+       "practice_predict_count": 0
       }
      ],
      "users": [

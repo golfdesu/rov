@@ -294,6 +294,37 @@ fn test_stale_draft_session_write_is_refused_and_returns_the_stored_version() {
     assert_eq!(save_draft(&mut c, "Tulen", 9000, json!({"sentVersions": many})).status, 422);
 }
 
+#[test]
+fn test_quick_draft_saves_from_a_fast_clock_recognize_their_own_versions() {
+    let (mut c, uid) = signed_in(&BACKEND, "fast_clock_quick", None);
+    let base = 1000;
+    let fast = chrono::Utc::now().timestamp_millis() + 86_400_000;
+    assert_eq!(save_draft(&mut c, "Keera", base, json!({"baseUpdatedAt": 0})).status, 200);
+    let first = save_draft(&mut c, "Aoi", fast, json!({"baseUpdatedAt": base, "sentVersions": [fast]}));
+    assert_eq!(first.status, 200);
+    let stored = first.json()["updatedAt"].as_i64().unwrap();
+    assert!(stored < fast);
+    // The first response may be aborted after the server commits, so this request knows only its original version.
+    let second = save_draft(&mut c, "Yena", fast + 1, json!({"baseUpdatedAt": base, "sentVersions": [fast, fast + 1]}));
+    assert_eq!(second.status, 200, "{}", second.text());
+    assert_eq!(second.json()["blueBans"], json!(["Yena"]));
+    let version = second.json()["updatedAt"].as_i64().unwrap();
+    assert!(version > stored && version < fast);
+    let late = save_draft(&mut c, "Aoi", fast, json!({"baseUpdatedAt": base, "sentVersions": [fast]}));
+    assert_eq!(late.status, 409);
+    // A genuine save from another device still invalidates the fast device's unacknowledged versions.
+    let mut other = BACKEND.signed_in(uid).with_fresh_ip();
+    assert_eq!(save_draft(&mut other, "Toro", version + 1, json!({"baseUpdatedAt": version})).status, 200);
+    let conflict = save_draft(
+        &mut c,
+        "Tulen",
+        fast + 2,
+        json!({"baseUpdatedAt": base, "sentVersions": [fast, fast + 1, fast + 2]}),
+    );
+    assert_eq!(conflict.status, 409);
+    assert_eq!(other.get("/draft/session").json()["blueBans"], json!(["Toro"]));
+}
+
 // --- Ranked Assistant gating ---
 
 fn ranked_payload() -> Value {

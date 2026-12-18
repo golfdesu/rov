@@ -24,14 +24,24 @@ pub struct Sandbox {
 
 impl Sandbox {
     pub fn with(change: impl FnOnce(&mut rov_server::config::Config)) -> Self {
+        Self::with_clock(change, std::sync::Arc::new(rov_db::SystemClock))
+    }
+
+    pub fn with_clock(
+        change: impl FnOnce(&mut rov_server::config::Config),
+        clock: std::sync::Arc<dyn rov_db::Clock>,
+    ) -> Self {
         let stripe = StripeStandIn::new("sk_test_fixture");
         let url = stripe.url.clone();
-        let app = TestApp::with(move |c| {
-            c.stripe_secret_key = "sk_test_fixture".into();
-            c.stripe_webhook_secret = WEBHOOK_SECRET.into();
-            c.stripe_api_base = url;
-            change(c);
-        });
+        let app = TestApp::with_clock(
+            move |c| {
+                c.stripe_secret_key = "sk_test_fixture".into();
+                c.stripe_webhook_secret = WEBHOOK_SECRET.into();
+                c.stripe_api_base = url;
+                change(c);
+            },
+            clock,
+        );
         let user = new_user(&app, USERNAME, Some("Billing Tester"));
         Self { app, stripe, user }
     }
@@ -582,4 +592,25 @@ fn test_free_history_limit_change_preserves_games_saved_under_old_limit() {
     let mut want = ids(&edited[..6]);
     want.push(json!("new-game"));
     assert_eq!(saved_ids(&mut client), want);
+}
+
+#[test]
+fn test_downgraded_history_allows_renaming_an_existing_game() {
+    let sb = Sandbox::new();
+    let mut client = sb.client();
+    sb.pay(sb.user, "pro", 30, 5900, "cs_test_pro", "pi_pro");
+    let mut games: Vec<Value> = (0..8)
+        .map(|n| merged(&draft_game(&n.to_string()), json!({"seriesName": "", "blueTeamName": format!("Team {n}")})))
+        .collect();
+    assert_eq!(client.put("/draft/session", json!({"seriesGames": games, "updatedAt": 1})).status, 200);
+    sb.expire_pass(sb.user, now());
+    games[0]["blueTeamName"] = json!("Renamed team");
+    let renamed = client.put("/draft/session", json!({"seriesGames": games, "updatedAt": 2}));
+    assert_eq!(renamed.status, 200, "{}", renamed.text());
+    assert_eq!(renamed.json()["seriesGames"][0]["blueTeamName"], "Renamed team");
+    games[0]["id"] = json!("new-game");
+    games[0]["blueTeamName"] = json!("New team");
+    let replaced = client.put("/draft/session", json!({"seriesGames": games, "updatedAt": 3}));
+    assert_eq!(replaced.status, 422);
+    assert_eq!(replaced.json()["detail"], "history_full");
 }

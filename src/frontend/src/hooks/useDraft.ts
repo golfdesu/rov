@@ -4,6 +4,7 @@ import { ApiError, isAbortError, postJson } from "../api/client";
 import {
   CANONICAL_DRAFT_STEPS,
   type DraftPredictionResponse,
+  type PredictQuota,
   type GlobalBanState,
   type LaneKey,
   type LeagueCode,
@@ -36,6 +37,7 @@ import {
   resolveSeriesKey,
   unavailableSet,
 } from "../utils/draft";
+import { captureAnalyticsEvent } from "../utils/analytics";
 import { displayName } from "../utils/heroNames";
 import {
   SESSION_STORAGE_KEY,
@@ -54,6 +56,8 @@ export { fetchHeroCatalogOnce } from "./useHeroCatalog";
 
 // Fetch a wider candidate pool so lane-filling and per-lane filtered heroes always have 5+ candidates
 const CANDIDATE_POOL = 50;
+const QUOTA_RETRY_MIN_MS = 30_000;
+const QUOTA_RETRY_MAX_MS = 300_000;
 
 function findGlobalBanConflicts(draft: DraftState, globalBans: GlobalBanState) {
   const conflicts: { hero: string; slot: DraftSlot }[] = [];
@@ -76,6 +80,9 @@ export interface UseDraftOptions {
   predictionTeam?: TeamId;
   personalHistoryLimit?: number;
   trackHistorySaves?: boolean;
+  predictPath?: "/predict" | "/practice/predict";
+  waitForPoolContext?: boolean;
+  predictUnlimited?: boolean;
 }
 
 export function useDraft(options: UseDraftOptions = {}) {
@@ -86,6 +93,9 @@ export function useDraft(options: UseDraftOptions = {}) {
     predictionTeam,
     personalHistoryLimit,
     trackHistorySaves = true,
+    predictPath = "/predict",
+    waitForPoolContext = false,
+    predictUnlimited = false,
   } = options;
 
   const catalog = useHeroCatalog();
@@ -102,9 +112,15 @@ export function useDraft(options: UseDraftOptions = {}) {
   );
   const [isLoading, setIsLoading] = useState(false);
   const [predictError, setPredictError] = useState<Message | null>(null);
+  const [predictQuota, setPredictQuota] = useState<PredictQuota | null>(null);
+  const [predictQuotaBlocked, setPredictQuotaBlocked] = useState(false);
+  const rejectedBoardsRef = useRef(new Map<string, { quota: PredictQuota; retryAt: number }>());
+  const quotaRetryRef = useRef<{ resetAt: number; delay: number } | null>(null);
   const [syncError, setSyncError] = useState<Message | null>(null);
   const [predictRetryKey, setPredictRetryKey] = useState(0);
   const [pausePredict, setPausePredict] = useState(false);
+  const [poolContextScope, setPoolContextScope] = useState<string | null | undefined>(undefined);
+  const poolContextReady = !waitForPoolContext || poolContextScope === storageKey;
   const [poolContext, setPoolContextState] = useState<PredictPoolContext>({
     allyPool: [],
     enemyPool: [],
@@ -113,7 +129,12 @@ export function useDraft(options: UseDraftOptions = {}) {
     enemyPoolLanes: {},
   });
   const poolContextKeyRef = useRef<string>('[[],[],"off",{},{}]');
-  const setPoolContext = useCallback((next: PredictPoolContext) => {
+  const setPoolContext = useCallback((next: PredictPoolContext | null) => {
+    if (!next) {
+      setPoolContextScope(undefined);
+      return;
+    }
+    setPoolContextScope(storageKey);
     const allySorted = next.poolMode === "off" ? [] : [...new Set(next.allyPool)].sort();
     const enemySorted = next.poolMode === "off" ? [] : [...new Set(next.enemyPool)].sort();
     const allyPoolLanes = next.poolMode === "off" ? {} : normalizePoolLanes(next.allyPoolLanes);
@@ -128,7 +149,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       allyPoolLanes,
       enemyPoolLanes,
     });
-  }, []);
+  }, [storageKey]);
   const predictCacheRef = useRef<Map<string, DraftPredictionResponse>>(new Map());
   const activePredictRequestRef = useRef<AbortController | null>(null);
   const lastPredictedKeyRef = useRef<string | null>(null);
@@ -250,9 +271,9 @@ export function useDraft(options: UseDraftOptions = {}) {
       poolContext,
     ],
   );
-  const predictPayloadKey = useMemo(() => JSON.stringify(predictPayload), [predictPayload]);
+  const predictPayloadKey = useMemo(() => JSON.stringify([predictPath, predictPayload]), [predictPath, predictPayload]);
 
-  const { applyRemoteSession, applyRestoredGames, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef } =
+  const { applyRemoteSession, applyRestoredGames, clearingSessionRef, inflightSessionSaveRef, isHydratingRemoteRef, lastSavedAtRef, initialPredictionReady } =
     useDraftSessionSync({
       persistSession, storageKey, initialSession, personalHistoryLimit,
       state, activePickLanes, globalBans, engine, league, fromTeamHistory, seriesGames, unsavedDraftsRef,
@@ -265,9 +286,9 @@ export function useDraft(options: UseDraftOptions = {}) {
   // Reuses exact payload cache (0 requests on no-op swaps/undo) and debounces rapid bursts.
   const hasPrediction = state.prediction !== EMPTY_PREDICTION;
   // A finished board loaded again starts with an empty win-rate history, so it still needs its final point.
-  const hasStepWinRate = state.winHistory[stepIndex] !== undefined;
+  const hasStepWinRate = !currentStep && state.winHistory[stepIndex] !== undefined;
   useEffect(() => {
-    if (pausePredict || !canPredict || conflictingHero) {
+    if (pausePredict || !canPredict || conflictingHero || !initialPredictionReady || !poolContextReady) {
       // Predictions just stopped (hints off, a dialog open, a banned hero on the board): a request aborted by
       // the cleanup of the previous run leaves the spinner on.
       const idleTimer = window.setTimeout(() => setIsLoading(false), 0);
@@ -275,8 +296,11 @@ export function useDraft(options: UseDraftOptions = {}) {
     }
     const step = getCurrentDraftStep(stepIndex);
     const payloadKey = predictPayloadKey;
+    // Equivalent payloads can be recreated by hydration or pool loading. Depend on their serialized contents.
+    const [path, payload] = JSON.parse(payloadKey) as [string, ReturnType<typeof buildPredictPayload>];
 
     function applyPrediction(data: DraftPredictionResponse) {
+      setPredictQuotaBlocked(false);
       lastPredictedKeyRef.current = payloadKey;
       const autoLanes = { ...data.blue_pick_lanes, ...data.red_pick_lanes };
       if (!step) {
@@ -293,7 +317,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       }
 
       const missing = data.missing_ally_lanes ?? [];
-      const poolLaneMap = poolContext.poolMode === "off" ? undefined : buildPoolHeroLaneMap(poolContext.allyPoolLanes);
+      const poolLaneMap = buildPoolHeroLaneMap(payload.ally_pool_lanes);
       const prediction: PredictionState = {
         recommendations:
           step.action === "pick" ? prioritizeMissingLanes(data.recommendations, missing, poolLaneMap) : data.recommendations,
@@ -314,6 +338,18 @@ export function useDraft(options: UseDraftOptions = {}) {
     const isRetry = predictRetryKey !== handledRetryKeyRef.current;
     handledRetryKeyRef.current = predictRetryKey;
 
+    const rejected = rejectedBoardsRef.current.get(payloadKey);
+    if (rejected && !predictUnlimited && rejected.retryAt > Date.now()) {
+      const timer = window.setTimeout(() => {
+        setPredictQuotaBlocked(true);
+        setPredictQuota((latest) => latest ?? rejected.quota);
+        setIsLoading(false);
+        setPredictError(null);
+        lastPredictedKeyRef.current = null;
+        dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: DEFAULT_WIN_RATE });
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
     if (!isRetry) {
       if (lastPredictedKeyRef.current === payloadKey && (hasPrediction || (!step && hasStepWinRate))) {
         // Back on a board already predicted: a request for the board in between may have been aborted
@@ -344,7 +380,7 @@ export function useDraft(options: UseDraftOptions = {}) {
       setIsLoading(true);
       setPredictError(null);
       try {
-        const data = await postJson<DraftPredictionResponse>("/predict", predictPayload, ctrl.signal);
+        const data = await postJson<DraftPredictionResponse>(path, payload, ctrl.signal);
         if (ctrl.signal.aborted) return;
         const cache = predictCacheRef.current;
         if (cache.size >= 64) {
@@ -352,9 +388,29 @@ export function useDraft(options: UseDraftOptions = {}) {
           if (oldestKey !== undefined) cache.delete(oldestKey);
         }
         cache.set(payloadKey, data);
+        rejectedBoardsRef.current.delete(payloadKey);
+        setPredictQuota(data.quota ?? null);
         applyPrediction(data);
       } catch (err) {
-        if (isAbortError(err)) return;
+        if (ctrl.signal.aborted || isAbortError(err)) return;
+        if (err instanceof ApiError && err.status === 403 && err.detail === "predict_quota_exhausted") {
+          const { used, limit, reset_at, scope } = err.body as PredictQuota;
+          const quota = { used, limit, reset_at, scope };
+          setPredictQuota(quota);
+          setPredictQuotaBlocked(true);
+          lastPredictedKeyRef.current = null;
+          dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: DEFAULT_WIN_RATE });
+          if (rejectedBoardsRef.current.size >= 64) {
+            const first = rejectedBoardsRef.current.keys().next().value;
+            if (first !== undefined) rejectedBoardsRef.current.delete(first);
+          }
+          rejectedBoardsRef.current.set(payloadKey, {
+            quota,
+            retryAt: Math.max(quota.reset_at * 1000, Date.now() + QUOTA_RETRY_MIN_MS),
+          });
+          return;
+        }
+        setPredictQuotaBlocked(false);
         console.error("Predict error:", err);
         lastPredictedKeyRef.current = null;
         const msg =
@@ -382,13 +438,37 @@ export function useDraft(options: UseDraftOptions = {}) {
     pausePredict,
     conflictingHero,
     stepIndex,
-    predictPayload,
     predictPayloadKey,
-    poolContext,
+    initialPredictionReady,
+    poolContextReady,
     predictRetryKey,
     hasPrediction,
     hasStepWinRate,
+    predictUnlimited,
   ]);
+
+  const quotaLockScope = predictQuotaBlocked && !predictUnlimited ? predictQuota?.scope : undefined;
+  useEffect(() => {
+    if (!quotaLockScope) return;
+    const reason = quotaLockScope === "day" ? "sign_in" : "quota";
+    captureAnalyticsEvent("plans_cta_shown", { source: "predict_quota", reason, offer: reason === "sign_in" ? "sign_in" : "plans" });
+  }, [quotaLockScope]);
+
+  useEffect(() => {
+    if (!predictQuotaBlocked || !predictQuota || predictUnlimited) {
+      quotaRetryRef.current = null;
+      return;
+    }
+    const resetAt = predictQuota.reset_at;
+    const retry = quotaRetryRef.current;
+    const delay = retry?.resetAt === resetAt ? retry.delay : QUOTA_RETRY_MIN_MS;
+    const timer = window.setTimeout(() => {
+      quotaRetryRef.current = { resetAt, delay: Math.min(delay * 2, QUOTA_RETRY_MAX_MS) };
+      rejectedBoardsRef.current.clear();
+      setPredictRetryKey((key) => key + 1);
+    }, Math.max(delay, resetAt * 1000 - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [predictQuotaBlocked, predictQuota, predictUnlimited]);
 
   const retryPredict = useCallback(() => {
     setPredictError(null);
@@ -608,6 +688,8 @@ export function useDraft(options: UseDraftOptions = {}) {
     league,
     setLeague,
     ...state.prediction,
+    predictQuota: predictUnlimited ? null : predictQuota,
+    predictQuotaBlocked: !predictUnlimited && predictQuotaBlocked,
     hasPrediction: state.prediction !== EMPTY_PREDICTION,
     blueWinRate: state.blueWinRate,
     winHistory: state.winHistory,

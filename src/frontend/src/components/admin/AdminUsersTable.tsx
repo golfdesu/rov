@@ -1,6 +1,6 @@
 import { ArrowUpDown, Search } from "lucide-react";
 import type { AdminUserActivityItem, AdminUsersResponse, UserBtydScore } from "../../types/auth";
-import { FREE_WEEKLY_GAME_PLAN_LIMIT } from "../../utils/gamePlanQuota";
+import { FREE_WEEKLY_GAME_PLAN_LIMIT, FREE_WEEKLY_PREDICT_LIMIT } from "../../utils/gamePlanQuota";
 import { FREE_WEEKLY_PRACTICE_LIMIT } from "../../utils/practiceHistory";
 import {
   formatPassTierLabel,
@@ -264,6 +264,9 @@ export function AdminUsersTable({
                           </span>
                         );
                       })()}
+                      <div className={`text-xs tabular-nums ${!(u.pass_source || u.pass_tier) && (u.predict_weekly_used ?? 0) >= FREE_WEEKLY_PREDICT_LIMIT ? "font-bold text-red" : "text-muted"}`}>
+                        AI {u.predict_weekly_used ?? 0}{u.pass_source || u.pass_tier ? "" : `/${FREE_WEEKLY_PREDICT_LIMIT}`}
+                      </div>
                       {(u.game_plan_weekly_used ?? 0) > 0 && (
                         <div
                           title="Game Plan สัปดาห์นี้ (บัญชีฟรีนับเฉพาะดราฟต์ที่ไม่ซ้ำ)"

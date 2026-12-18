@@ -5,6 +5,7 @@ import { lazy, Suspense, useCallback, useState } from "react";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { navigateTo } from "../utils/navigation";
 import type { DraftSavedOffer } from "./DraftSavedToast";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { type TelemetryMetricKey, trackTelemetryEvent } from "../utils/telemetry";
 import { Alert } from "./Alert";
 import { DraftBoardHeader } from "./DraftBoardHeader";
@@ -463,6 +464,7 @@ export function DraftBoardView({
         assistantEnabled={assistantEnabled}
         showGamePlan={showGamePlan}
         canShowGamePlan={canShowGamePlan}
+        isPaidUser={isPaidUser}
         onOpenAuthModal={onOpenAuthModal}
         setIsGamePlanOpen={setIsGamePlanOpen}
         hasUnsavedCompleteDraft={hasUnsavedCompleteDraft}
@@ -497,17 +499,19 @@ export function DraftBoardView({
       />
 
       {savedToast && (
-        <Suspense fallback={null}>
-          <DraftSavedToast
-            key={savedToast.key}
-            gameNumber={savedToast.gameNumber}
-            used={seriesGames.length}
-            limit={effectiveHistoryLimit}
-            offer={savedToast.offer}
-            onAction={handleSavedToastAction}
-            onClose={closeSavedToast}
-          />
-        </Suspense>
+        <ErrorBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <DraftSavedToast
+              key={savedToast.key}
+              gameNumber={savedToast.gameNumber}
+              used={seriesGames.length}
+              limit={effectiveHistoryLimit}
+              offer={savedToast.offer}
+              onAction={handleSavedToastAction}
+              onClose={closeSavedToast}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
     </div>
   );

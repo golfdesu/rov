@@ -14,6 +14,18 @@ use crate::{DbResult, PAGE_VISIT_RETENTION_DAYS, UserDatabase, thailand_tz};
 
 static CLIENT_ID_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new("^[a-zA-Z0-9_-]{8,64}$").unwrap());
 
+pub fn valid_predict_client_id(client_id: &str) -> Option<&str> {
+    Some(crate::py_strip(client_id)).filter(|c| CLIENT_ID_RE.is_match(c))
+}
+
+/// Quota-only counters use the account or the server-validated guest identity.
+pub(crate) fn predict_quota_actor(user_id: Option<i64>, client_id: Option<&str>) -> Option<String> {
+    match user_id {
+        Some(uid) => Some(format!("user:{uid}")),
+        None => client_id.map(|cid| format!("client:{cid}")),
+    }
+}
+
 const SITE_EVENT_SQL: &str = "
                 INSERT INTO site_events_daily (event_date, metric_key, count)
                 VALUES (?, ?, ?)
@@ -242,7 +254,21 @@ impl UserDatabase {
         user_id: Option<i64>,
         client_id: Option<&str>,
         elapsed_ms: i64,
+        practice: bool,
     ) -> DbResult<()> {
+        self.record_predict_telemetry_checked(user_id, client_id, elapsed_ms, practice, false, true).map(|_| ())
+    }
+
+    /// Recheck and charge in one transaction. The caller serializes dedupe and guest IP accounting.
+    pub fn record_predict_telemetry_checked(
+        &self,
+        user_id: Option<i64>,
+        client_id: Option<&str>,
+        elapsed_ms: i64,
+        practice: bool,
+        limited: bool,
+        report_stats: bool,
+    ) -> DbResult<Option<(crate::PredictQuota, bool)>> {
         self.ensure_schema()?;
         let now = self.now();
         let today = th_format(now, "%Y-%m-%d");
@@ -253,30 +279,41 @@ impl UserDatabase {
             100..500 => "lat_100_500ms",
             _ => "lat_gt_500ms",
         };
-        let events = [
-            (if user_id.is_some() { "predict_member" } else { "predict_guest" }, 1),
-            ("predict_lat_count", 1),
-            ("predict_lat_sum_ms", lat),
-            (bucket, 1),
-        ];
-        let valid_cid = client_id.map(crate::py_strip).filter(|c| CLIENT_ID_RE.is_match(c));
+        let metric = if practice {
+            "predict_practice"
+        } else if user_id.is_some() {
+            "predict_member"
+        } else {
+            "predict_guest"
+        };
+        let events = [(metric, 1), ("predict_lat_count", 1), ("predict_lat_sum_ms", lat), (bucket, 1)];
+        let valid_cid = client_id.and_then(valid_predict_client_id);
         let _guard = self.write_lock();
-        self.deferred_tx(|conn| {
-            for (key, delta) in events {
-                conn.execute(SITE_EVENT_SQL, params![today, key, delta])?;
+        self.tx(Begin::Immediate, |conn| {
+            if limited {
+                let quota = Self::predict_quota_in(conn, user_id, client_id, practice, now)?;
+                if quota.used >= quota.limit {
+                    return Ok(Some((quota, false)));
+                }
             }
-            if let Some(uid) = user_id {
+            if report_stats {
+                for (key, delta) in events {
+                    conn.execute(SITE_EVENT_SQL, params![today, key, delta])?;
+                }
+            }
+            if report_stats && let Some(uid) = user_id {
                 conn.execute(
                     "
-                    INSERT INTO user_usage_daily (user_id, usage_date, predict_count, draft_save_count, last_seen_at)
-                    VALUES (?, ?, 1, 0, ?)
+                    INSERT INTO user_usage_daily (user_id, usage_date, predict_count, practice_predict_count, last_seen_at)
+                    VALUES (?, ?, ?, ?, ?)
                     ON CONFLICT(user_id, usage_date) DO UPDATE SET
-                        predict_count = user_usage_daily.predict_count + 1,
+                        predict_count = user_usage_daily.predict_count + excluded.predict_count,
+                        practice_predict_count = user_usage_daily.practice_predict_count + excluded.practice_predict_count,
                         last_seen_at = MAX(user_usage_daily.last_seen_at, excluded.last_seen_at)
                     ",
-                    params![uid, today, now],
+                    params![uid, today, i64::from(!practice), i64::from(practice), now],
                 )?;
-            } else if let Some(cid) = valid_cid {
+            } else if report_stats && !practice && let Some(cid) = valid_cid {
                 conn.execute(
                     "
                     INSERT INTO daily_visits
@@ -291,8 +328,23 @@ impl UserDatabase {
                     ",
                     params![cid, today, cid, today, now],
                 )?;
+            } else if limited && let Some(actor) = predict_quota_actor(user_id, client_id) {
+                // Quota charges which do not belong in member or visit statistics (guest practice,
+                // missing client ID and owner testing) are kept separately from those reports.
+                conn.execute(
+                    "INSERT INTO predict_quota_daily (actor, usage_date, predict_count, practice_predict_count)
+                     VALUES (?, ?, ?, ?)
+                     ON CONFLICT(actor, usage_date) DO UPDATE SET
+                         predict_count = predict_quota_daily.predict_count + excluded.predict_count,
+                         practice_predict_count = predict_quota_daily.practice_predict_count + excluded.practice_predict_count",
+                    params![actor, today, i64::from(!practice), i64::from(practice)],
+                )?;
             }
-            Ok(())
+            if limited {
+                Ok(Some((Self::predict_quota_in(conn, user_id, client_id, practice, now)?, true)))
+            } else {
+                Ok(None)
+            }
         })
     }
 }

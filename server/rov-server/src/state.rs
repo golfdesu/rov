@@ -79,6 +79,8 @@ pub struct AppState {
     /// Recent `/predict` and `/predict/ranked` answers by request.
     pub predict_cache: crate::answer_cache::AnswerCache,
     pub ranked_cache: crate::answer_cache::AnswerCache,
+    /// Recently counted boards, scoped to an actor and prediction route.
+    pub(crate) predict_usage: crate::predict_usage::PredictUsageCache,
     /// Browsers the owner accounts signed in on: client id -> (checked at, used by an owner).
     pub admin_clients: std::sync::Mutex<indexmap::IndexMap<String, (std::time::Instant, bool)>>,
     /// Cloudflare traffic numbers for `/admin/stats`.
@@ -170,6 +172,7 @@ impl AppState {
             plan_tables: std::sync::OnceLock::new(),
             predict_cache: crate::answer_cache::AnswerCache::new(crate::answer_cache::PREDICT_CAPACITY),
             ranked_cache: crate::answer_cache::AnswerCache::new(crate::answer_cache::RANKED_CAPACITY),
+            predict_usage: Default::default(),
             admin_clients: std::sync::Mutex::new(indexmap::IndexMap::new()),
             cf_stats: Arc::new(std::sync::Mutex::new(CfStats::default())),
             seo: Default::default(),

@@ -980,6 +980,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/practice/predict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Predict Practice */
+        post: operations["predict_practice_practice_predict_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/practice/start": {
         parameters: {
             query?: never;
@@ -1474,6 +1491,11 @@ export interface components {
              */
             predict_calls: number;
             /**
+             * Predict Weekly Used
+             * @default 0
+             */
+            predict_weekly_used: number;
+            /**
              * Rank Games
              * @default 0
              */
@@ -1685,6 +1707,12 @@ export interface components {
             practice_weekly_reset_at?: number | null;
             /** Practice Weekly Used */
             practice_weekly_used?: number | null;
+            /** Predict Weekly Limit */
+            predict_weekly_limit?: number | null;
+            /** Predict Weekly Reset At */
+            predict_weekly_reset_at?: number | null;
+            /** Predict Weekly Used */
+            predict_weekly_used?: number | null;
             /**
              * Stripe Livemode
              * @default false
@@ -2229,6 +2257,7 @@ export interface components {
             mode: "pick" | "ban";
             /** Phase */
             phase: number;
+            quota?: components["schemas"]["PredictQuota"];
             /** Recommendations */
             recommendations: components["schemas"]["HeroRecommendation"][];
             /**
@@ -3211,6 +3240,20 @@ export interface components {
             limit?: number | null;
             /** Reset At */
             reset_at: number;
+            /** Used */
+            used: number;
+        };
+        /** PredictQuota */
+        PredictQuota: {
+            /** Limit */
+            limit: number;
+            /** Reset At */
+            reset_at: number;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "week" | "day";
             /** Used */
             used: number;
         };
@@ -5936,6 +5979,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    predict_practice_practice_predict_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Client-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftStateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftPredictionResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

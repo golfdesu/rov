@@ -301,10 +301,97 @@ fn test_predict_telemetry_skips_empty_board() {
     // An empty board (no bans, picks or global bans) adds no usage.
     assert_eq!(client.post("/predict", json!({"mode": "ban", "side": "blue", "phase": 1})).status, 200);
     assert_eq!(count(), 0);
+    // Heroes carried over from previous games do not make the current board active.
+    let global_only = json!({
+        "mode": "ban", "side": "blue", "phase": 1,
+        "global_bans": ["Florentino"], "blue_global_bans": ["Omen"], "red_global_bans": ["Toro"]
+    });
+    assert_eq!(client.post("/predict", global_only.clone()).status, 200);
+    assert_eq!(client.post("/practice/predict", global_only).status, 200);
+    assert_eq!(count(), 0);
+    let practice_count: i64 = app
+        .sql()
+        .query_row(
+            "SELECT COALESCE(SUM(practice_predict_count), 0) FROM user_usage_daily WHERE user_id = ?",
+            [uid],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(practice_count, 0);
     // A board with at least one hero counts.
     assert_eq!(
         client.post("/predict", json!({"mode": "ban", "side": "red", "phase": 1, "enemy_bans": ["Florentino"]})).status,
         200
     );
     assert_eq!(count(), 1);
+}
+
+#[test]
+fn test_predict_telemetry_deduplicates_by_actor_and_route() {
+    let app = TestApp::new();
+    let alice = app.register("predict_alice")["id"].as_i64().unwrap();
+    let bob = app.register("predict_bob")["id"].as_i64().unwrap();
+    let board = json!({"mode": "ban", "side": "red", "phase": 1, "enemy_bans": ["Florentino"]});
+    let mut client = app.signed_in(alice).header("X-Client-Id", "device_alice");
+    let mut other_device = app.signed_in(alice).header("X-Client-Id", "other_device");
+    let mut other_user = app.signed_in(bob).header("X-Client-Id", "device_alice");
+    let counts = |uid| -> (i64, i64) {
+        app.sql()
+            .query_row(
+                "SELECT COALESCE(SUM(predict_count), 0), COALESCE(SUM(practice_predict_count), 0)
+             FROM user_usage_daily WHERE user_id = ?",
+                [uid],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap()
+    };
+
+    let practice = client.post("/practice/predict", board.clone());
+    assert_eq!(practice.status, 200);
+    assert_eq!(counts(alice), (0, 1));
+    assert_eq!(other_device.post("/practice/predict", board.clone()).status, 200);
+    assert_eq!(counts(alice), (0, 1));
+
+    let draft = client.post("/predict", board.clone());
+    assert_eq!(draft.status, 200);
+    assert_eq!(practice.json(), draft.json());
+    assert_eq!(client.post("/predict", board.clone()).status, 200);
+    // Omitted defaults, reordered fields, and a different device still describe the same request.
+    assert_eq!(
+        other_device.post("/predict", json!({"enemy_bans": ["Florentino"], "side": "red", "mode": "ban"})).status,
+        200
+    );
+    assert_eq!(counts(alice), (1, 1));
+    assert_eq!(other_user.post("/predict", board.clone()).status, 200);
+    assert_eq!(counts(bob), (1, 0));
+
+    let mut next = board.clone();
+    next["enemy_bans"] = json!(["Omen"]);
+    assert_eq!(client.post("/predict", next).status, 200);
+    assert_eq!(counts(alice), (2, 1));
+
+    let mut guest = app.client().header("X-Client-Id", "guest_device");
+    for _ in 0..2 {
+        assert_eq!(guest.post("/practice/predict", board.clone()).status, 200);
+        assert_eq!(guest.post("/predict", board.clone()).status, 200);
+    }
+    let guest_count: i64 = app
+        .sql()
+        .query_row("SELECT predict_count FROM daily_visits WHERE client_id = 'guest_device'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(guest_count, 1);
+    // Invalid and missing client IDs share the IP fallback actor.
+    let mut invalid = app.client().header("X-Client-Id", "bad!");
+    assert_eq!(invalid.post("/predict", board.clone()).status, 200);
+    assert_eq!(app.client().post("/predict", board).status, 200);
+    let event_count = |metric| -> i64 {
+        app.sql()
+            .query_row("SELECT COALESCE(SUM(count), 0) FROM site_events_daily WHERE metric_key = ?", [metric], |r| {
+                r.get(0)
+            })
+            .unwrap()
+    };
+    assert_eq!(event_count("predict_member"), 3);
+    assert_eq!(event_count("predict_guest"), 2);
+    assert_eq!(event_count("predict_practice"), 2);
 }

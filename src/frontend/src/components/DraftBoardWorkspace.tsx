@@ -75,6 +75,7 @@ export interface DraftBoardWorkspaceProps {
   assistantEnabled: boolean;
   showGamePlan: boolean;
   canShowGamePlan: boolean;
+  isPaidUser: boolean;
   onOpenAuthModal?: () => void;
   setIsGamePlanOpen: (open: boolean) => void;
   hasUnsavedCompleteDraft: boolean;
@@ -140,6 +141,7 @@ export function DraftBoardWorkspace({
   assistantEnabled,
   showGamePlan,
   canShowGamePlan,
+  isPaidUser,
   onOpenAuthModal,
   setIsGamePlanOpen,
   hasUnsavedCompleteDraft,
@@ -463,6 +465,9 @@ export function DraftBoardWorkspace({
               >
                 <AiPanel
                   variant="ribbon"
+                  quota={draft.predictQuota}
+                  quotaBlocked={draft.predictQuotaBlocked}
+                  onSignIn={onOpenAuthModal}
                   recommendations={recommendations}
                   banUnlockedHeroes={banUnlockedHeroes}
                   missingAllyLanes={missingAllyLanes}
@@ -493,6 +498,9 @@ export function DraftBoardWorkspace({
               >
                 <AiPanel
                   variant="full"
+                  quota={draft.predictQuota}
+                  quotaBlocked={draft.predictQuotaBlocked}
+                  onSignIn={onOpenAuthModal}
                   recommendations={recommendations}
                   banUnlockedHeroes={banUnlockedHeroes}
                   missingAllyLanes={missingAllyLanes}
@@ -583,6 +591,7 @@ export function DraftBoardWorkspace({
                     blueName={bName}
                     redName={rName}
                     onSignIn={onOpenAuthModal}
+                    isPaidUser={isPaidUser}
                   />
                 </Suspense>
               ) : <HeroGrid
