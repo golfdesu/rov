@@ -300,7 +300,7 @@ function PageUsagePanel({ usage }: { usage: NonNullable<AdminGrowthResponse["pag
   );
 }
 
-type PromoFilter = "targets" | "all" | "converted";
+type PromoFilter = "targets" | "not_messaged" | "all" | "converted";
 
 function PromoWinbackPanel({
   promo,
@@ -315,13 +315,16 @@ function PromoWinbackPanel({
     () =>
       promo.users.filter((u) => {
         if (filter === "converted") return u.paid || u.has_active_pass;
-        if (filter === "targets") return !u.paid && !u.has_active_pass && u.days_since_active !== null && u.days_since_active < 7;
+        const target = !u.paid && !u.has_active_pass && u.days_since_active !== null && u.days_since_active < 7;
+        if (filter === "targets") return target;
+        if (filter === "not_messaged") return target && u.promo_messages === 0;
         return true;
       }),
     [promo.users, filter],
   );
   const filters: [PromoFilter, string][] = [
     ["targets", t("ควรติดต่อ ({0})", promo.win_back_targets)],
+    ["not_messaged", t("ยังไม่เคยส่ง ({0})", promo.win_back_not_messaged)],
     ["converted", t("ซื้อแล้ว ({0})", promo.converted_paid)],
     ["all", t("ทั้งหมด ({0})", promo.total)],
   ];
@@ -352,13 +355,14 @@ function PromoWinbackPanel({
         <p className="py-3 text-center text-xs text-dim">{t("ไม่มีรายชื่อในกลุ่มนี้")}</p>
       ) : (
         <div className="max-h-80 min-w-0 overflow-auto">
-          <table className="w-full min-w-[560px] text-xs">
+          <table className="w-full min-w-[660px] text-xs">
             <thead className="sticky top-0 bg-panel text-muted">
               <tr className="text-left">
                 <th className="px-2 py-1.5 font-display font-bold">{t("ผู้ใช้")}</th>
                 <th className="px-2 py-1.5 font-display font-bold">{t("หมดอายุ")}</th>
                 <th className="px-2 py-1.5 font-display font-bold">{t("ใช้ล่าสุด")}</th>
                 <th className="px-2 py-1.5 font-display font-bold">{t("สถานะ")}</th>
+                <th className="px-2 py-1.5 font-display font-bold">{t("ส่งข้อความล่าสุด")}</th>
                 <th className="px-2 py-1.5" />
               </tr>
             </thead>
@@ -385,6 +389,13 @@ function PromoWinbackPanel({
                     ) : (
                       <span className="text-dim">{t("ไม่กลับมาหลังหมด")}</span>
                     )}
+                  </td>
+                  <td className="px-2 py-1.5 font-mono text-muted">
+                    {u.last_promo_message_th
+                      ? u.promo_messages > 1
+                        ? t("{0} ({1} ครั้ง)", u.last_promo_message_th, u.promo_messages)
+                        : u.last_promo_message_th
+                      : <span className="text-dim">{t("ยังไม่เคย")}</span>}
                   </td>
                   <td className="px-2 py-1.5 text-right">
                     {!u.paid && !u.has_active_pass && (

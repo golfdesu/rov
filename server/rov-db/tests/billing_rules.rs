@@ -128,6 +128,52 @@ fn win_back_list_skips_team_seats_and_payments_made_before_the_promo() {
     assert_eq!((promo["converted_paid"].as_i64(), promo["win_back_targets"].as_i64()), (Some(1), Some(1)));
 }
 
+/// The win-back list counts only promo messages the owner sent by hand, not automatic reminders or other
+/// categories, and reports the date of the latest one.
+#[test]
+fn growth_report_counts_hand_sent_promo_messages() {
+    let path = temp_db("growth-promo-messages");
+    let now = now();
+    let clock = Arc::new(TestClock::new((now - 20 * DAY) as f64));
+    let db = open(&path, 10, &clock);
+    let owner = user(&db, "owner");
+    let names = ["messaged", "reminded_only", "never"];
+    let uid: BTreeMap<&str, i64> = names.iter().map(|n| (*n, user(&db, n))).collect();
+    for name in names {
+        db.claim_free_pro_promo(uid[name], Some(now - 10 * DAY)).unwrap();
+    }
+    clock.set((now - 3 * DAY) as f64);
+    let send = |from: Option<i64>, category: &str, to: i64| {
+        db.create_inbox_message(from, category, "t", "b", Some(to), None, None).unwrap();
+    };
+    send(Some(owner), "promo", uid["messaged"]);
+    clock.set((now - DAY) as f64);
+    send(Some(owner), "promo", uid["messaged"]);
+    send(Some(owner), "update", uid["reminded_only"]);
+    send(None, "promo", uid["reminded_only"]);
+    clock.set(now as f64);
+    for name in names {
+        db.record_daily_visit(&format!("browser_{name}"), Some(uid[name]), None, None).unwrap();
+    }
+    let report = db.get_admin_growth_report(&["owner"], rov_db::ADMIN_GROWTH_WINDOW_DAYS).unwrap();
+    let promo = &report["promo_expired"];
+    let got: BTreeMap<String, (i64, Option<String>)> = promo["users"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|u| {
+            let last = u["last_promo_message_th"].as_str().map(String::from);
+            (u["username"].as_str().unwrap().to_string(), (u["promo_messages"].as_i64().unwrap(), last))
+        })
+        .collect();
+    let day_before =
+        report["trend"].as_array().unwrap().iter().rev().nth(1).unwrap()["date"].as_str().unwrap().to_string();
+    assert_eq!(got["messaged"], (2, Some(day_before)));
+    assert_eq!(got["reminded_only"], (0, None));
+    assert_eq!(got["never"], (0, None));
+    assert_eq!((promo["win_back_targets"].as_i64(), promo["win_back_not_messaged"].as_i64()), (Some(3), Some(2)));
+}
+
 /// A full site prunes abandoned accounts, but never one holding a pass, a promo claim or a saved pool.
 #[test]
 fn full_server_prune_keeps_accounts_with_passes_promos_or_pools() {
