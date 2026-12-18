@@ -65,7 +65,7 @@ pub static PASS_GIFT: Model = Model {
     name: "PassGift",
     fields: &[
         field("id", Ty::Ref(&SQLITE_ID)),
-        field("tier", Ty::StrLit(&["pro"])),
+        field("tier", Ty::Ref(&TIER)),
         field("days", Ty::Int(IntC { strict: false, gt: None, ge: Some(1), lt: None, le: Some(90) })),
         field("claim_by", Ty::Ref(&INT)),
     ],

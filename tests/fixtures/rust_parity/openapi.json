@@ -9980,7 +9980,11 @@
       "title": "Id"
      },
      "tier": {
-      "const": "pro",
+      "enum": [
+       "pro",
+       "duo",
+       "team_pro"
+      ],
       "type": "string",
       "title": "Tier"
      },

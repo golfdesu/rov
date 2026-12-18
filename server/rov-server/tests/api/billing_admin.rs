@@ -83,6 +83,30 @@ fn per_user_pass_gift_claim() {
 }
 
 #[test]
+fn business_pass_gift_extends_an_active_business_pass() {
+    let sb = Sandbox::new();
+    let mut client = sb.client();
+    sb.app.db().grant_pass(sb.user, "team_pro", 30).unwrap();
+    let before = client.get("/billing").json()["active_pass"]["expires_at"].as_i64().unwrap();
+    let gift = sb.app.call(
+        "create_pass_gift",
+        json!({
+            "target_username": USERNAME, "tier": "team_pro", "days": 7,
+        }),
+    );
+    assert_eq!(client.get("/billing").json()["gift"]["tier"], "team_pro");
+    let claimed = client.send_json("POST", "/billing/gift/claim", &json!({"gift_id": gift["id"]}), &[ORIGIN]);
+    assert_eq!(claimed.status, 200);
+    assert_eq!(claimed.json()["tier"], "team_pro");
+    assert_eq!(claimed.json()["source"], "manual");
+    assert_eq!(claimed.json()["expires_at"], before + 7 * 86_400);
+    assert!(client.get("/billing").json()["gift"].is_null());
+    let me = client.get("/auth/me").json();
+    assert_eq!(me["user"]["pass_tier"], "team_pro");
+    assert_eq!(me["user"]["is_paid"], true);
+}
+
+#[test]
 fn test_live_billing_mode_uses_https_production_origins_and_rejects_test_events() {
     // Which settings turn live billing on is a unit test in rov-server/src/config.rs.
     let stripe = StripeStandIn::new("rk_live_fixture");

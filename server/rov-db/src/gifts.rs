@@ -3,6 +3,7 @@
 use rusqlite::{Connection, params};
 use serde_json::json;
 
+use crate::billing::extended_pass;
 use crate::conn::Begin;
 use crate::util::{get_i64, get_str, one_obj};
 use crate::{DbResult, Obj, UserDatabase, normalize_username, pass_tier_name, value_err};
@@ -22,7 +23,7 @@ impl UserDatabase {
         if target_user_id.is_some() == target_username.is_some() {
             return value_err("Specify a single recipient");
         }
-        if pass_tier_name(tier).is_none() || tier != "pro" || !(1..=90).contains(&days) {
+        if pass_tier_name(tier).is_none() || !(1..=90).contains(&days) {
             return value_err("Invalid gift tier or duration");
         }
         if reason.is_some_and(|r| r.chars().count() > 200) {
@@ -39,6 +40,15 @@ impl UserDatabase {
             let Some(target) = target else { return value_err("gift_recipient_not_found") };
             let user_id = get_i64(&target, "id");
             let now = self.now();
+            if let Some(pass) = Self::user_pass_status_in(conn, user_id, now)? {
+                if pass.source == "team_member" {
+                    return value_err("recipient_group_member");
+                }
+                let (new_tier, _, _) = extended_pass(Some(&pass.tier), pass.expires_at, tier, days, now);
+                if new_tier != tier {
+                    return value_err("recipient_has_higher_tier");
+                }
+            }
             let claim_by = now + CLAIM_WINDOW;
             conn.execute(
                 "INSERT INTO pass_gifts (user_id, tier, days, reason, created_by_user_id, created_at, claim_by)

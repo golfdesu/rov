@@ -47,7 +47,7 @@ fn pass_gifts_are_private_expiring_and_claimable_once() {
         (Some(recipient), Some("gift_recipient"), "pro", 7, None),
         (Some(99999), None, "pro", 7, None),
         (None, Some("missing_user"), "pro", 7, None),
-        (Some(recipient), None, "duo", 7, None),
+        (Some(recipient), None, "unknown", 7, None),
         (Some(recipient), None, "pro", 0, None),
         (Some(recipient), None, "pro", 91, None),
     ] {
@@ -90,22 +90,122 @@ fn pass_gifts_extend_pro_without_extending_paid_time_and_respect_group_passes() 
     let pro = user(&db, "gift_pro");
     let owner = user(&db, "gift_owner");
     let member = user(&db, "gift_member");
+    let gift = |uid| db.create_pass_gift(None, Some(uid), None, "pro", 7, None).unwrap()["id"].as_i64().unwrap();
+    let owner_gift = gift(owner);
+    let member_gift = gift(member);
     pay(&db, pro, "pro", 7);
     db.grant_pass(owner, "duo", 30).unwrap();
     db.invite_team_member(owner, "gift_member").unwrap();
     db.respond_to_team_invite(member, owner, true).unwrap();
-    let gift = |uid| db.create_pass_gift(None, Some(uid), None, "pro", 7, None).unwrap()["id"].as_i64().unwrap();
     let pro_gift = gift(pro);
     assert_eq!(db.claim_pass_gift(pro, pro_gift).unwrap()["expires_at"], now + 14 * DAY);
     assert_eq!(db.user_pass_status(pro).unwrap().unwrap().source, "paid");
     clock.set((now + 7 * DAY) as f64);
     assert_eq!(db.user_pass_status(pro).unwrap().unwrap().source, "manual");
-    for (uid, code) in [(owner, "higher_tier_active"), (member, "group_member")] {
-        let id = gift(uid);
+    for (uid, id, code, create_code) in [
+        (owner, owner_gift, "higher_tier_active", "recipient_has_higher_tier"),
+        (member, member_gift, "group_member", "recipient_group_member"),
+    ] {
+        assert_eq!(db.create_pass_gift(None, Some(uid), None, "pro", 7, None).unwrap_err().to_string(), create_code);
         assert_eq!(db.claim_pass_gift(uid, id).unwrap_err().to_string(), code);
         assert_eq!(db.pending_pass_gift(uid, db.now()).unwrap().unwrap()["id"], id);
         assert_eq!(db.user_pass_status(uid).unwrap().unwrap().tier, "duo");
     }
+}
+
+#[test]
+fn group_pass_gifts_activate_extend_and_upgrade_using_grant_rules() {
+    let path = temp_db("group-pass-gifts");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let gift = |uid, tier| db.create_pass_gift(None, Some(uid), None, tier, 7, None).unwrap()["id"].as_i64().unwrap();
+    for (tier, name) in [("duo", "gift_duo"), ("team_pro", "gift_business")] {
+        let uid = user(&db, name);
+        for total in [7, 14] {
+            let claimed = db.claim_pass_gift(uid, gift(uid, tier)).unwrap();
+            assert_eq!(claimed["tier"], tier);
+            assert_eq!(claimed["source"], "manual");
+            assert_eq!(claimed["expires_at"], now + total * DAY);
+        }
+        if tier == "team_pro" {
+            assert_eq!(
+                db.create_pass_gift(None, Some(uid), None, "duo", 7, None).unwrap_err().to_string(),
+                "recipient_has_higher_tier"
+            );
+            let member = user(&db, "business_gift_member");
+            db.invite_team_member(uid, "business_gift_member").unwrap();
+            db.respond_to_team_invite(member, uid, true).unwrap();
+            assert_eq!(
+                db.create_pass_gift(None, Some(member), None, "team_pro", 7, None).unwrap_err().to_string(),
+                "recipient_group_member"
+            );
+        }
+    }
+    for (from, to, remaining, bonus, name) in [
+        ("pro", "duo", 7, 3, "pro_to_duo"),
+        ("pro", "team_pro", 7, 2, "pro_to_business"),
+        ("duo", "team_pro", 30, 10, "duo_to_business"),
+    ] {
+        let uid = user(&db, name);
+        pay(&db, uid, from, remaining);
+        let claimed = db.claim_pass_gift(uid, gift(uid, to)).unwrap();
+        assert_eq!(claimed["tier"], to);
+        assert_eq!(claimed["source"], "manual");
+        assert_eq!(claimed["expires_at"], now + (7 + bonus) * DAY);
+    }
+}
+
+#[test]
+fn migrates_pro_only_pass_gifts_and_preserves_existing_rows() {
+    let path = temp_db("gift-tier-migration");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let uid = user(&db, "migration_recipient");
+    db.close();
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "DROP TABLE pass_gifts;
+             CREATE TABLE pass_gifts (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                tier TEXT NOT NULL CHECK (tier = 'pro'),
+                days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),
+                reason TEXT CHECK (length(reason) <= 200),
+                created_by_user_id INTEGER,
+                created_at INTEGER NOT NULL,
+                claim_by INTEGER NOT NULL,
+                claimed_at INTEGER
+             );
+             CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id);",
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO pass_gifts VALUES (1, ?, 'pro', 7, 'original gift', 3, ?, ?, NULL)",
+            rusqlite::params![uid, now, now + 30 * DAY],
+        )
+        .unwrap();
+    }
+    let upgraded = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    upgraded.ensure_schema().unwrap();
+    assert_eq!(upgraded.pending_pass_gift(uid, now).unwrap().unwrap()["id"], 1);
+    let business = upgraded.create_pass_gift(Some(3), Some(uid), None, "team_pro", 7, None).unwrap();
+    assert_eq!(business["id"], 2);
+    upgraded.close();
+    let reopened = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    reopened.ensure_schema().unwrap();
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    let row: (i64, i64, String, i64, String, i64, i64, i64, Option<i64>) = conn
+        .query_row("SELECT * FROM pass_gifts WHERE id = 1", [], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?))
+        })
+        .unwrap();
+    assert_eq!(row, (1, uid, "pro".into(), 7, "original gift".into(), 3, now, now + 30 * DAY, None));
+    assert_eq!(reopened.claim_pass_gift(uid, 1).unwrap()["tier"], "pro");
+    assert_eq!(reopened.pending_pass_gift(uid, now).unwrap().unwrap()["id"], 2);
+    assert_eq!(reopened.claim_pass_gift(uid, 2).unwrap()["tier"], "team_pro");
 }
 
 #[test]

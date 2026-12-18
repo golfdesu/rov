@@ -129,7 +129,7 @@ export function BillingSandbox({
   const [duration, setDuration] = useState<PrepaidPass["days"]>(30);
   const [processing, setProcessing] = useState<Tier | "cancel" | "promo" | "gift" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [promoClaimedUntil, setPromoClaimedUntil] = useState<number | null>(null);
+  const [claimReceipt, setClaimReceipt] = useState<{ expiresAt: number; giftTier: Tier | null } | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [showAllOrders, setShowAllOrders] = useState(false);
   const [nowMs] = useState(Date.now);
@@ -301,10 +301,10 @@ export function BillingSandbox({
   async function claimPromo() {
     setProcessing("promo");
     setError(null);
-    setPromoClaimedUntil(null);
+    setClaimReceipt(null);
     try {
       const claimed = await claimFreeProPromo(username);
-      setPromoClaimedUntil(claimed.expires_at);
+      setClaimReceipt({ expiresAt: claimed.expires_at, giftTier: null });
     } catch (err) {
       setError(getFreeProPromoError(err).message);
     } finally {
@@ -316,18 +316,18 @@ export function BillingSandbox({
   async function claimGift(giftId: number) {
     setProcessing("gift");
     setError(null);
-    setPromoClaimedUntil(null);
+    setClaimReceipt(null);
     try {
       const claimed = await postJson<components["schemas"]["BillingPass"]>("/billing/gift/claim", { gift_id: giftId });
-      setPromoClaimedUntil(claimed.expires_at);
+      setClaimReceipt({ expiresAt: claimed.expires_at, giftTier: claimed.tier });
       setSummary((prev) => prev?.gift?.id === giftId ? { ...prev, gift: null } : prev);
       window.dispatchEvent(new Event("activepasschange"));
     } catch (err) {
       const detail = err instanceof ApiError ? err.detail : null;
       const message = detail === "gift_expired" || detail === "gift_not_found"
-        ? "หมดเวลารับสิทธิ์ Pro ฟรีแล้ว"
+        ? "หมดเวลารับของขวัญแล้ว"
         : detail === "gift_already_claimed"
-          ? "บัญชีนี้รับสิทธิ์ Pro ฟรีไปแล้ว"
+          ? "บัญชีนี้รับของขวัญนี้ไปแล้ว"
           : detail === "group_member" || detail === "higher_tier_active"
             ? "บัญชีนี้มีแพ็กที่ใช้งานอยู่แล้ว"
             : "รับสิทธิ์ไม่สำเร็จ ลองอีกครั้ง";
@@ -338,6 +338,9 @@ export function BillingSandbox({
     }
   }
 
+  const claimSuccess = claimReceipt && (claimReceipt.giftTier
+    ? t("รับสิทธิ์ {0} ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {1}", tierNames[claimReceipt.giftTier], dateFormat.format(claimReceipt.expiresAt * 1000))
+    : t("รับสิทธิ์ Pro ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {0}", dateFormat.format(claimReceipt.expiresAt * 1000)));
   const gift = summary?.gift;
   const giftCard = gift && (
     <div className={view === "plans"
@@ -346,7 +349,7 @@ export function BillingSandbox({
       <div className="flex items-start gap-2.5">
         <Gift className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="font-display text-sm font-bold text-gold">{t("รับ Pro ฟรี {0} วัน", gift.days)}</p>
+          <p className="font-display text-sm font-bold text-gold">{t("รับ {0} ฟรี {1} วัน", tierNames[gift.tier], gift.days)}</p>
           <p className="text-xs leading-relaxed text-ink">
             {t("ของขวัญจากทีมงาน กดรับภายใน {0} สิทธิ์เริ่มนับทันทีที่กดรับ", dateFormat.format(gift.claim_by * 1000))}
           </p>
@@ -444,9 +447,9 @@ export function BillingSandbox({
             </p>
           </header>
           {paymentNotice}
-          {promoClaimedUntil !== null && (
+          {claimSuccess && (
             <p role="status" className="border border-good/40 bg-good/10 px-4 py-2.5 text-center text-xs font-semibold text-good sm:text-sm">
-              {t("รับสิทธิ์ Pro ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {0}", dateFormat.format(promoClaimedUntil * 1000))}
+              {claimSuccess}
             </p>
           )}
           {giftCard}
@@ -698,9 +701,9 @@ export function BillingSandbox({
         </div>
       )}
       {paymentNotice}
-      {promoClaimedUntil !== null && (
+      {claimSuccess && (
         <p role="status" className="text-xs font-semibold text-good">
-          {t("รับสิทธิ์ Pro ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {0}", dateFormat.format(promoClaimedUntil * 1000))}
+          {claimSuccess}
         </p>
       )}
       {giftCard}

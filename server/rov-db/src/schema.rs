@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::DbResult;
 
@@ -489,20 +489,41 @@ fn ensure_billing_schema(conn: &Connection) -> DbResult<()> {
     if !columns(conn, "billing_passes")?.contains("paid_until") {
         add_paid_until(conn)?;
     }
-    conn.execute_batch(
-        "CREATE TABLE IF NOT EXISTS pass_gifts (
+    ensure_pass_gifts_schema(conn)?;
+    Ok(())
+}
+
+fn ensure_pass_gifts_schema(conn: &Connection) -> DbResult<()> {
+    const DEFINITION: &str = "(
             id INTEGER PRIMARY KEY,
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            tier TEXT NOT NULL CHECK (tier = 'pro'),
+            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),
             days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),
             reason TEXT CHECK (length(reason) <= 200),
             created_by_user_id INTEGER,
             created_at INTEGER NOT NULL,
             claim_by INTEGER NOT NULL,
             claimed_at INTEGER
-        );
-        CREATE INDEX IF NOT EXISTS idx_pass_gifts_user ON pass_gifts(user_id, created_at, id);",
-    )?;
+        )";
+    let source: Option<String> = conn
+        .query_row("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'pass_gifts'", [], |r| r.get(0))
+        .optional()?;
+    match source {
+        None => {
+            conn.execute(&format!("CREATE TABLE pass_gifts {DEFINITION}"), [])?;
+        }
+        Some(sql) if sql.contains("CHECK (tier = 'pro')") => {
+            conn.execute(&format!("CREATE TABLE pass_gifts_new {DEFINITION}"), [])?;
+            conn.execute_batch(
+                "INSERT INTO pass_gifts_new (id, user_id, tier, days, reason, created_by_user_id, created_at, claim_by, claimed_at)
+                 SELECT id, user_id, tier, days, reason, created_by_user_id, created_at, claim_by, claimed_at FROM pass_gifts;
+                 DROP TABLE pass_gifts;
+                 ALTER TABLE pass_gifts_new RENAME TO pass_gifts;",
+            )?;
+        }
+        Some(_) => {}
+    }
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)", [])?;
     Ok(())
 }
 
