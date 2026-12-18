@@ -311,7 +311,7 @@ export async function renderScrimShareCard(data: ScrimShareCardData): Promise<Bl
   if (!ctx) throw new Error("Canvas 2D unavailable");
 
   const background = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
-  background.addColorStop(0, "#070b14");
+  background.addColorStop(0, "#060a12");
   background.addColorStop(0.5, "#0d1526");
   background.addColorStop(1, "#080d18");
   ctx.fillStyle = background;

@@ -7,8 +7,8 @@ html[data-tier-resume] #prerender .tier-resume { display: block; }
 #prerender .tier-resume progress { width: 8rem; accent-color: var(--gold); }
 #prerender {
   color-scheme: dark;
-  --bg: #070b14;
-  --panel: #0c1322;
+  --bg: #060a12;
+  --panel: #0d1526;
   --panel-2: #111a2e;
   --line: #1c2740;
   --ink: #e8edf7;

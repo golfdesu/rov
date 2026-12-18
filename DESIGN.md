@@ -13,8 +13,8 @@ Dark esports broadcast style for the draft board in `src/frontend/`. Tokens live
 
 | Token | Value | Use |
 | :--- | :--- | :--- |
-| `bg` | `#070b14` | Page background (with faint blue/red corner glows) |
-| `panel` / `panel-2` | `#0c1322` / `#111a2e` | Cards, slots / bars, chips |
+| `bg` | `#060a12` | Page background (with faint blue/red corner glows) |
+| `panel` / `panel-2` | `#0d1526` / `#111a2e` | Cards, slots / bars, chips |
 | `line` / `line-strong` | `#1c2740` / `#2a3858` | Borders, dividers |
 | `ink` / `muted` / `dim` | `#e8edf7` / `#94a3c4` / `#7383a5` | Primary, secondary, tertiary text (WCAG AA `>= 4.5:1`) |
 | `blue` / `blue-deep` | `#3b9eff` / `#0b3a73` | Blue side |

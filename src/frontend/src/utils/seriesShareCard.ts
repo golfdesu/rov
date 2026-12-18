@@ -59,7 +59,7 @@ function drawBackground(ctx: CanvasRenderingContext2D, height: number) {
   chamferPath(ctx, 0, 0, W, height, 28);
   ctx.clip();
   const background = ctx.createLinearGradient(0, 0, W, height);
-  background.addColorStop(0, "#070b14");
+  background.addColorStop(0, "#060a12");
   background.addColorStop(0.5, "#0d1526");
   background.addColorStop(1, "#080d18");
   ctx.fillStyle = background;

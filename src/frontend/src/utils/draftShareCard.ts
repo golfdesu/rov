@@ -154,7 +154,7 @@ export async function renderDraftShareCard(data: DraftShareCardData): Promise<Bl
   };
 
   const background = ctx.createLinearGradient(0, 0, W, H);
-  background.addColorStop(0, "#070b14");
+  background.addColorStop(0, "#060a12");
   background.addColorStop(0.5, "#0d1526");
   background.addColorStop(1, "#080d18");
   ctx.save();
