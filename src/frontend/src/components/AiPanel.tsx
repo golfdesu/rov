@@ -1,13 +1,15 @@
 import { useLanguage } from "../i18n/language";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Flame, Link2, Loader2, Shield, Sparkles, Swords, Trophy, Zap } from "lucide-react";
-import { memo, useMemo, useState } from "react";
-import type { DraftStep, Hero, HeroRecommendation, LaneKey } from "../types/draft";
+import { lazy, memo, Suspense, useMemo, useState } from "react";
+import type { DraftStep, Hero, HeroRecommendation, LaneKey, PredictQuota } from "../types/draft";
 import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, missingLaneKeys } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
+
+const PredictQuotaLock = lazy(() => import("./PredictQuotaLock"));
 
 const LANE_FILTER_TABS = [
   { key: "ALL", short: "ALL", label: "ALL" },
@@ -38,6 +40,9 @@ interface AiPanelProps {
   enemyPoolName?: string;
   enemyPoolHeroes?: Set<string>;
   filterByAllyPool?: boolean;
+  quota?: PredictQuota | null;
+  quotaBlocked?: boolean;
+  onSignIn?: () => void;
 }
 
 function Sparkline({ values }: { values: number[] }) {
@@ -79,6 +84,9 @@ export const AiPanel = memo(function AiPanel({
   enemyPoolName,
   enemyPoolHeroes,
   filterByAllyPool = false,
+  quota,
+  quotaBlocked,
+  onSignIn,
 }: AiPanelProps) {
   const { language, t } = useLanguage();
   const confidenceLabel = t("ความมั่นใจของ AI");
@@ -153,6 +161,15 @@ export const AiPanel = memo(function AiPanel({
     heroMap,
   ]);
 
+  if (quotaBlocked && quota) {
+    return <Suspense fallback={null}><PredictQuotaLock quota={quota} onSignIn={onSignIn} /></Suspense>;
+  }
+  const quotaCounter = quota && (
+    <p className="min-w-0 shrink-0 px-2 py-0.5 text-[10px] text-muted">
+      {t(quota.scope === "week" ? "AI ฟรีสัปดาห์นี้ เหลือประมาณ {0} ดราฟต์" : "AI ฟรีวันนี้ เหลือประมาณ {0} ดราฟต์", Math.max(0, Math.floor((quota.limit - quota.used) / 18)))}
+    </p>
+  );
+
   if (!currentStep) {
     const blueWins = blueWinRate >= 50;
     if (variant === "ribbon") {
@@ -189,7 +206,9 @@ export const AiPanel = memo(function AiPanel({
 
   if (variant === "ribbon") {
     return (
-      <section className="flex shrink-0 items-center gap-1.5 border border-line bg-panel px-2 py-1">
+      <section className="min-w-0 shrink-0 border border-line bg-panel">
+      {quotaCounter}
+      <div className="flex min-w-0 items-center gap-1.5 px-2 py-1">
         <div className="flex shrink-0 items-center gap-1 pr-1 border-r border-line">
           <Sparkles className="h-3 w-3 text-gold" />
           <span className="font-display text-[10.5px] font-bold tracking-wider">
@@ -291,12 +310,14 @@ export const AiPanel = memo(function AiPanel({
             </>
           )}
         </div>
+      </div>
       </section>
     );
   }
 
   return (
     <section className="flex min-h-0 flex-col overflow-hidden border border-line bg-panel clip-chamfer">
+      {quotaCounter}
       {/* Compact Header with Inline Lane Filter Tabs, Missing Lanes & Unlocked Heroes */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1 xl:px-3.5 xl:py-1.5">
         <div className="flex min-w-0 items-center gap-2">

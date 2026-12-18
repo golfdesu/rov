@@ -1491,6 +1491,11 @@ export interface components {
              */
             predict_calls: number;
             /**
+             * Predict Weekly Used
+             * @default 0
+             */
+            predict_weekly_used: number;
+            /**
              * Rank Games
              * @default 0
              */
@@ -1702,6 +1707,12 @@ export interface components {
             practice_weekly_reset_at?: number | null;
             /** Practice Weekly Used */
             practice_weekly_used?: number | null;
+            /** Predict Weekly Limit */
+            predict_weekly_limit?: number | null;
+            /** Predict Weekly Reset At */
+            predict_weekly_reset_at?: number | null;
+            /** Predict Weekly Used */
+            predict_weekly_used?: number | null;
             /**
              * Stripe Livemode
              * @default false
@@ -2246,6 +2257,7 @@ export interface components {
             mode: "pick" | "ban";
             /** Phase */
             phase: number;
+            quota?: components["schemas"]["PredictQuota"];
             /** Recommendations */
             recommendations: components["schemas"]["HeroRecommendation"][];
             /**
@@ -3228,6 +3240,20 @@ export interface components {
             limit?: number | null;
             /** Reset At */
             reset_at: number;
+            /** Used */
+            used: number;
+        };
+        /** PredictQuota */
+        PredictQuota: {
+            /** Limit */
+            limit: number;
+            /** Reset At */
+            reset_at: number;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "week" | "day";
             /** Used */
             used: number;
         };

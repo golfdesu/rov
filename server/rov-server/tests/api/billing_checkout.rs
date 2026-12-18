@@ -24,14 +24,24 @@ pub struct Sandbox {
 
 impl Sandbox {
     pub fn with(change: impl FnOnce(&mut rov_server::config::Config)) -> Self {
+        Self::with_clock(change, std::sync::Arc::new(rov_db::SystemClock))
+    }
+
+    pub fn with_clock(
+        change: impl FnOnce(&mut rov_server::config::Config),
+        clock: std::sync::Arc<dyn rov_db::Clock>,
+    ) -> Self {
         let stripe = StripeStandIn::new("sk_test_fixture");
         let url = stripe.url.clone();
-        let app = TestApp::with(move |c| {
-            c.stripe_secret_key = "sk_test_fixture".into();
-            c.stripe_webhook_secret = WEBHOOK_SECRET.into();
-            c.stripe_api_base = url;
-            change(c);
-        });
+        let app = TestApp::with_clock(
+            move |c| {
+                c.stripe_secret_key = "sk_test_fixture".into();
+                c.stripe_webhook_secret = WEBHOOK_SECRET.into();
+                c.stripe_api_base = url;
+                change(c);
+            },
+            clock,
+        );
         let user = new_user(&app, USERNAME, Some("Billing Tester"));
         Self { app, stripe, user }
     }

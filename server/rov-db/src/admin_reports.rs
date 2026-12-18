@@ -8,7 +8,7 @@ use rov_core::pyfloat::{py_round, py_sum};
 use rusqlite::{params, params_from_iter};
 use serde_json::{Value, json};
 
-use crate::billing::practice_weekly_window;
+use crate::billing::{practice_weekly_window, predict_weekly_window};
 use crate::conn::Begin;
 use crate::owner::exclude_owner_activity;
 use crate::util::{Obj, all_obj, get_i64, py_str, truthy};
@@ -410,7 +410,11 @@ impl UserDatabase {
         let (week_start, _) = practice_weekly_window(now);
         let now_dt = thailand_tz().timestamp_opt(now, 0).unwrap();
         let (rows, guests) = self.deferred_tx(|conn| {
-            let rows = all_obj(conn, USERS_REPORT_SQL, params![week_start, week_start, now, now, now])?;
+            let rows = all_obj(
+                conn,
+                USERS_REPORT_SQL,
+                params![week_start, predict_weekly_window(now).0, week_start, now, now, now],
+            )?;
             let guests = all_obj(
                 conn,
                 "
@@ -474,6 +478,7 @@ impl UserDatabase {
                     "last_draft_save_th": fmt_epoch(get_i64(r, "draft_updated_at"), true),
                     "practice_games": get_i64(r, "practice_games"), "practice_weekly_used": get_i64(r, "practice_weekly_used"),
                     "game_plan_weekly_used": get_i64(r, "game_plan_weekly_used"),
+                    "predict_weekly_used": get_i64(r, "predict_weekly_used"),
                     "rank_games": get_i64(r, "rank_games"),
                     "last_practice_save_th": fmt_epoch(get_i64(r, "practice_updated_at"), true),
                     "predict_calls": get_i64(r, "predict_calls"), "draft_save_calls": get_i64(r, "draft_save_calls"),
@@ -518,6 +523,7 @@ const USERS_REPORT_SQL: &str = r#"
                         COALESCE(SUM(draft_save_count), 0) AS draft_save_calls,
                         COALESCE(SUM(practice_complete_count), 0) AS practice_completed,
                         COALESCE(SUM(CASE WHEN usage_date >= ? THEN practice_quota_count ELSE 0 END), 0) AS practice_weekly_used,
+                        COALESCE(SUM(CASE WHEN usage_date >= ? THEN predict_count ELSE 0 END), 0) AS predict_weekly_used,
                         COALESCE(SUM(rank_game_count), 0) AS rank_games
                     FROM user_usage_daily
                     GROUP BY user_id
@@ -581,6 +587,7 @@ const USERS_REPORT_SQL: &str = r#"
                             + COALESCE(ua.practice_completed, 0) AS practice_games,
                         COALESCE(ua.practice_weekly_used, 0) AS practice_weekly_used,
                         COALESCE(gpa.game_plan_weekly_used, 0) AS game_plan_weekly_used,
+                        COALESCE(ua.predict_weekly_used, 0) AS predict_weekly_used,
                         COALESCE(ph.updated_at, 0) AS practice_updated_at,
                         COALESCE(ua.predict_calls, 0) AS predict_calls,
                         COALESCE(ua.draft_save_calls, 0) AS draft_save_calls,

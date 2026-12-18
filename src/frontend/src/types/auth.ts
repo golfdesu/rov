@@ -15,6 +15,9 @@ export interface AuthUser {
   practice_weekly_used?: number | null;
   practice_weekly_limit?: number | null;
   practice_weekly_reset_at?: number | null;
+  predict_weekly_used?: number | null;
+  predict_weekly_limit?: number | null;
+  predict_weekly_reset_at?: number | null;
   is_paid?: boolean;
   pass_tier?: "pro" | "duo" | "team_pro" | null;
   pass_source?: "paid" | "promo_free" | "team_member" | "manual" | null;
@@ -203,6 +206,7 @@ export interface AdminUserActivityItem {
   practice_games: number;
   practice_weekly_used?: number;
   game_plan_weekly_used?: number;
+  predict_weekly_used?: number;
   rank_games?: number;
   last_practice_save_th?: string | null;
   predict_calls: number;

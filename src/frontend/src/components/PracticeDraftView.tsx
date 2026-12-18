@@ -1,5 +1,5 @@
 import { Bot, RotateCcw, Undo2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { consumePracticeQuota } from "../api/billing";
 import { ApiError } from "../api/client";
 import { useDraft } from "../hooks/useDraft";
@@ -41,6 +41,8 @@ import { PracticeHeaderBar } from "./practice/PracticeHeaderBar";
 import { PracticeQuotaBanner } from "./PracticeQuotaBanner";
 import { PracticeReview } from "./PracticeReview";
 import { TeamColumn } from "./TeamColumn";
+
+const PredictQuotaLock = lazy(() => import("./PredictQuotaLock"));
 
 const EMPTY_MISSING_LANES: string[] = [];
 
@@ -211,6 +213,7 @@ function PracticeRound({
   const draft = useDraft({
     persistSession: false,
     predictPath: "/practice/predict",
+    predictUnlimited: Boolean(authUser?.is_paid),
     trackHistorySaves: false,
     storageKey: practiceDraftStorageKey(scope),
     predictionTeam: showHints ? undefined : aiTeam,
@@ -252,7 +255,7 @@ function PracticeRound({
       ? finalBlueEstimate
       : 100 - finalBlueEstimate
     : null;
-  const evaluationFailed = !isLoading && Boolean(draft.error);
+  const evaluationFailed = !isLoading && (Boolean(draft.error) || draft.predictQuotaBlocked);
   const aiCandidates = useMemo(
     () => recommendations.filter(({ hero_name }) => draft.heroMap.has(hero_name) && !unavailableHeroes.has(hero_name)).slice(0, 3),
     [draft.heroMap, recommendations, unavailableHeroes],
@@ -267,7 +270,7 @@ function PracticeRound({
   }, [aiTurn, currentStepIndex, gameNumber]);
 
   useEffect(() => {
-    if (quotaBlockedNewGame || !aiTurn || isLoading || !draft.heroMap.size || aiCandidates.length === 0) return;
+    if (draft.predictQuotaBlocked || quotaBlockedNewGame || !aiTurn || isLoading || !draft.heroMap.size || aiCandidates.length === 0) return;
     const remainingThinkTime = Math.max(0, Math.ceil(AI_MIN_THINK_MS - (performance.now() - aiTurnStartedAt.current)));
     const timer = window.setTimeout(() => {
       const roll = Math.random();
@@ -276,7 +279,7 @@ function PracticeRound({
       lockHero(choice.hero_name, currentStepIndex);
     }, remainingThinkTime);
     return () => window.clearTimeout(timer);
-  }, [aiCandidates, aiTurn, currentStepIndex, draft.heroMap.size, gameNumber, isLoading, lockHero, quotaBlockedNewGame]);
+  }, [aiCandidates, aiTurn, currentStepIndex, draft.heroMap.size, gameNumber, isLoading, lockHero, quotaBlockedNewGame, draft.predictQuotaBlocked]);
 
   useEffect(() => {
     const reachedChargeStep =
@@ -333,7 +336,7 @@ function PracticeRound({
   ]);
 
   const aiError: Message | null =
-    aiTurn && !isLoading && aiCandidates.length === 0
+    !draft.predictQuotaBlocked && aiTurn && !isLoading && aiCandidates.length === 0
       ? draft.error ?? (hasPrediction && !draft.isHeroesLoading ? "AI เลือกฮีโร่ไม่สำเร็จ ลองกดใหม่อีกครั้ง" : null)
       : null;
   const turnText = !currentStep
@@ -630,6 +633,9 @@ function PracticeRound({
             onOpenPlans={onOpenPlans}
           />
         )}
+        {draft.predictQuotaBlocked && draft.predictQuota && (
+          <Suspense fallback={null}><PredictQuotaLock quota={draft.predictQuota} onSignIn={onOpenAuthModal} /></Suspense>
+        )}
         {aiError && (
           <div className="shrink-0">
             <Alert className="flex flex-wrap items-center justify-between gap-2">
@@ -704,7 +710,7 @@ function PracticeRound({
                       showHints ? "md:col-span-7" : "md:col-span-12"
                     }`}
                   >
-                    {aiTurn && !quotaBlockedNewGame && (
+                    {aiTurn && !quotaBlockedNewGame && !draft.predictQuotaBlocked && (
                       <div
                         role="status"
                         className="flex shrink-0 items-center justify-center gap-2 border border-line-strong bg-panel-2 px-3 py-1.5 font-mono text-xs font-semibold text-gold"

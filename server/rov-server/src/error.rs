@@ -29,13 +29,24 @@ pub struct ApiError {
     pub status: StatusCode,
     pub detail: Value,
     pub headers: Vec<(HeaderName, HeaderValue)>,
+    pub extra: Option<Box<Value>>,
 }
 
 pub type ApiResult<T> = Result<T, ApiError>;
 
 impl ApiError {
     pub fn new(status: u16, detail: impl Into<Value>) -> Self {
-        ApiError { status: StatusCode::from_u16(status).unwrap(), detail: detail.into(), headers: Vec::new() }
+        ApiError {
+            status: StatusCode::from_u16(status).unwrap(),
+            detail: detail.into(),
+            headers: Vec::new(),
+            extra: Default::default(),
+        }
+    }
+
+    pub fn with_extra(mut self, extra: Value) -> Self {
+        self.extra = Some(Box::new(extra));
+        self
     }
 
     pub fn not_found() -> Self {
@@ -52,7 +63,13 @@ impl ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        let mut r = PyJson(self.status, json!({ "detail": self.detail })).into_response();
+        let mut body = json!({ "detail": self.detail });
+        if let Some(extra) = self.extra
+            && let Value::Object(fields) = *extra
+        {
+            body.as_object_mut().unwrap().extend(fields);
+        }
+        let mut r = PyJson(self.status, body).into_response();
         let h: &mut HeaderMap = r.headers_mut();
         for (k, v) in self.headers {
             h.insert(k, v);

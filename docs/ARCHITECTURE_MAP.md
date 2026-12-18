@@ -158,6 +158,7 @@ ROV/
 │   │       ├── admin/               # Owner dashboard panels: AdminKpiCards, AdminBillingPanel, AdminFeedbackInbox, AdminUsersTable, AdminAnalyticsPanel, AdminFooterPanels, AdminHistoryLog, AdminGrowthSection, adminFormat
 │   │       ├── history/             # Draft history modal parts: DraftHistoryPersonalList, DraftHistoryTeamList, DraftHistoryTrash, DraftHistoryExportPicker, DraftHistoryOverlays, DraftHistoryFooter, DraftHistoryPreviews
 │   │       ├── AiPanel.tsx          # Top-K AI recommendations, synergy/counter badges & opponent forecasts
+│   │       ├── PredictQuotaLock.tsx # Lazy-loaded AI quota notice and sign-in or plans CTA
 │   │       ├── HeroGrid.tsx         # 130-hero filterable grid with Global Ban & rank overlays
 │   │       ├── TeamColumn.tsx       # Team pick/ban slots (full & compact variants), timeout & conflict outlines
 │   │       ├── TeamGlobalBanSummary.tsx # On-board Global Ban list and Hero Pool lane summary under a team column
@@ -315,7 +316,7 @@ ROV/
 │   │   ├── src/security.rs          # Lockdown, origin checks, security headers, body size limit, client IP (api_security.py)
 │   │   ├── src/ratelimit.rs         # Sliding-window RateLimiter (db.RateLimiter)
 │   │   ├── src/answer_cache.rs      # LRU of draft/practice (512) and ranked (256) answers keyed by the validated request
-│   │   ├── src/predict_usage.rs     # 30-minute actor and request deduplication for prediction telemetry (50,000 entries)
+│   │   ├── src/predict_usage.rs     # 30-minute actor and request deduplication, striped actor locks and bounded guest IP quotas
 │   │   ├── src/request_log.rs       # Daily request log without IPs, cookies or bodies (request_log.py)
 │   │   ├── src/ctx.rs               # Ctx extractor: headers, peer address, log slot
 │   │   ├── src/auth.rs              # Session cookie, current-user helpers, AuthUserSchema

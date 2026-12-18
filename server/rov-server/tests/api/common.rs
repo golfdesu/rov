@@ -23,7 +23,7 @@ use axum::extract::ConnectInfo;
 use axum::http::{HeaderMap, Request};
 use http_body_util::BodyExt;
 use rov_core::predictor::Predictor;
-use rov_db::{SystemClock, SystemTokens, UserDatabase};
+use rov_db::{Clock, SystemClock, SystemTokens, UserDatabase};
 use rov_server::config::Config;
 use rov_server::state::AppState;
 use serde_json::Value;
@@ -65,6 +65,10 @@ impl TestApp {
 
     /// A development app with these config changes (production: `c.env = "production".into()`).
     pub fn with(change: impl FnOnce(&mut Config)) -> Self {
+        Self::with_clock(change, Arc::new(SystemClock))
+    }
+
+    pub fn with_clock(change: impl FnOnce(&mut Config), clock: Arc<dyn Clock>) -> Self {
         let dir = std::env::temp_dir().join(format!(
             "rov_api_{}_{}",
             std::process::id(),
@@ -72,7 +76,7 @@ impl TestApp {
         ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        Self::at(dir, change)
+        Self::at_with_clock(dir, change, clock)
     }
 
     /// The app a module's read-only tests share (the Python `shared_backend`): `static APP: LazyLock<TestApp> =
@@ -86,6 +90,10 @@ impl TestApp {
 
     /// An app on an existing directory (`app.db` in it): a restart keeps the database.
     pub fn at(dir: PathBuf, change: impl FnOnce(&mut Config)) -> Self {
+        Self::at_with_clock(dir, change, Arc::new(SystemClock))
+    }
+
+    fn at_with_clock(dir: PathBuf, change: impl FnOnce(&mut Config), clock: Arc<dyn Clock>) -> Self {
         let db_path = dir.join("app.db");
         let mut c = Config::from_env(&repo());
         c.env = "development".into();
@@ -107,12 +115,7 @@ impl TestApp {
             f.clear();
         }
         change(&mut c);
-        let db = UserDatabase::with_sources(
-            &db_path,
-            rov_db::MAX_USERS_DEFAULT,
-            Arc::new(SystemClock),
-            Arc::new(SystemTokens),
-        );
+        let db = UserDatabase::with_sources(&db_path, rov_db::MAX_USERS_DEFAULT, clock, Arc::new(SystemTokens));
         let st = Arc::new(AppState::with_predictor(c, db, PREDICTOR.clone()).unwrap());
         let router = rov_server::build_app(st.clone());
         Self { st, router, dir }

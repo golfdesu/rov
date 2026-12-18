@@ -188,6 +188,8 @@ pub fn call(
                 "draft_history_limit": c.draft_history_limit, "practice_history_limit": c.practice_history_limit,
                 "practice_weekly_used": c.practice_weekly_used, "practice_weekly_limit": c.practice_weekly_limit,
                 "practice_weekly_reset_at": c.practice_weekly_reset_at,
+                "predict_weekly_used": c.predict_weekly_used, "predict_weekly_limit": c.predict_weekly_limit,
+                "predict_weekly_reset_at": c.predict_weekly_reset_at,
             }))
         }
         "get_billing_snapshot" => {

@@ -4,6 +4,7 @@ import { ApiError, isAbortError, postJson } from "../api/client";
 import {
   CANONICAL_DRAFT_STEPS,
   type DraftPredictionResponse,
+  type PredictQuota,
   type GlobalBanState,
   type LaneKey,
   type LeagueCode,
@@ -36,6 +37,7 @@ import {
   resolveSeriesKey,
   unavailableSet,
 } from "../utils/draft";
+import { captureAnalyticsEvent } from "../utils/analytics";
 import { displayName } from "../utils/heroNames";
 import {
   SESSION_STORAGE_KEY,
@@ -78,6 +80,7 @@ export interface UseDraftOptions {
   trackHistorySaves?: boolean;
   predictPath?: "/predict" | "/practice/predict";
   waitForPoolContext?: boolean;
+  predictUnlimited?: boolean;
 }
 
 export function useDraft(options: UseDraftOptions = {}) {
@@ -90,6 +93,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     trackHistorySaves = true,
     predictPath = "/predict",
     waitForPoolContext = false,
+    predictUnlimited = false,
   } = options;
 
   const catalog = useHeroCatalog();
@@ -106,6 +110,9 @@ export function useDraft(options: UseDraftOptions = {}) {
   );
   const [isLoading, setIsLoading] = useState(false);
   const [predictError, setPredictError] = useState<Message | null>(null);
+  const [predictQuota, setPredictQuota] = useState<PredictQuota | null>(null);
+  const [predictQuotaBlocked, setPredictQuotaBlocked] = useState(false);
+  const rejectedBoardsRef = useRef(new Map<string, PredictQuota>());
   const [syncError, setSyncError] = useState<Message | null>(null);
   const [predictRetryKey, setPredictRetryKey] = useState(0);
   const [pausePredict, setPausePredict] = useState(false);
@@ -285,6 +292,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     const [path, payload] = JSON.parse(payloadKey) as [string, ReturnType<typeof buildPredictPayload>];
 
     function applyPrediction(data: DraftPredictionResponse) {
+      setPredictQuotaBlocked(false);
       lastPredictedKeyRef.current = payloadKey;
       const autoLanes = { ...data.blue_pick_lanes, ...data.red_pick_lanes };
       if (!step) {
@@ -322,6 +330,16 @@ export function useDraft(options: UseDraftOptions = {}) {
     const isRetry = predictRetryKey !== handledRetryKeyRef.current;
     handledRetryKeyRef.current = predictRetryKey;
 
+    const rejected = rejectedBoardsRef.current.get(payloadKey);
+    if (rejected && !predictUnlimited && rejected.reset_at * 1000 > Date.now()) {
+      const timer = window.setTimeout(() => {
+        setPredictQuotaBlocked(true);
+        setPredictQuota((latest) => latest ?? rejected);
+        setIsLoading(false);
+        setPredictError(null);
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
     if (!isRetry) {
       if (lastPredictedKeyRef.current === payloadKey && (hasPrediction || (!step && hasStepWinRate))) {
         // Back on a board already predicted: a request for the board in between may have been aborted
@@ -360,9 +378,30 @@ export function useDraft(options: UseDraftOptions = {}) {
           if (oldestKey !== undefined) cache.delete(oldestKey);
         }
         cache.set(payloadKey, data);
+        rejectedBoardsRef.current.delete(payloadKey);
+        setPredictQuota(data.quota ?? null);
         applyPrediction(data);
       } catch (err) {
-        if (isAbortError(err)) return;
+        if (ctrl.signal.aborted || isAbortError(err)) return;
+        if (err instanceof ApiError && err.status === 403 && err.detail === "predict_quota_exhausted") {
+          const { used, limit, reset_at, scope } = err.body as PredictQuota;
+          const quota = { used, limit, reset_at, scope };
+          setPredictQuota(quota);
+          setPredictQuotaBlocked(true);
+          lastPredictedKeyRef.current = null;
+          dispatch({ type: "predicted", stepIndex, prediction: EMPTY_PREDICTION, blueWinRate: null });
+          if (!rejectedBoardsRef.current.has(payloadKey)) {
+            const reason = quota.scope === "day" ? "sign_in" : "quota";
+            captureAnalyticsEvent("plans_cta_shown", {source: "predict_quota", reason, offer: reason === "sign_in" ? "sign_in" : "plans"});
+          }
+          if (rejectedBoardsRef.current.size >= 64) {
+            const first = rejectedBoardsRef.current.keys().next().value;
+            if (first !== undefined) rejectedBoardsRef.current.delete(first);
+          }
+          rejectedBoardsRef.current.set(payloadKey, quota);
+          return;
+        }
+        setPredictQuotaBlocked(false);
         console.error("Predict error:", err);
         lastPredictedKeyRef.current = null;
         const msg =
@@ -396,7 +435,14 @@ export function useDraft(options: UseDraftOptions = {}) {
     predictRetryKey,
     hasPrediction,
     hasStepWinRate,
+    predictUnlimited,
   ]);
+
+  useEffect(() => {
+    if (!predictQuotaBlocked || !predictQuota || predictUnlimited) return;
+    const timer = window.setTimeout(() => setPredictRetryKey((key) => key + 1), Math.max(0, predictQuota.reset_at * 1000 - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [predictQuotaBlocked, predictQuota, predictUnlimited]);
 
   const retryPredict = useCallback(() => {
     setPredictError(null);
@@ -616,6 +662,8 @@ export function useDraft(options: UseDraftOptions = {}) {
     league,
     setLeague,
     ...state.prediction,
+    predictQuota: predictUnlimited ? null : predictQuota,
+    predictQuotaBlocked: !predictUnlimited && predictQuotaBlocked,
     hasPrediction: state.prediction !== EMPTY_PREDICTION,
     blueWinRate: state.blueWinRate,
     winHistory: state.winHistory,

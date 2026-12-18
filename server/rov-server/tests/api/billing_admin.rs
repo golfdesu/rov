@@ -642,13 +642,13 @@ fn test_game_plan_weekly_quota_gates_free_accounts_and_lifts_on_paid() {
     let first = client.post("/draft/game-plan", finished_draft("Helen", "blue")).json();
     assert!(first["locked"].is_null() && !first["lanes"].as_array().unwrap().is_empty());
     assert_eq!(first["quota"]["used"], json!(1));
-    assert_eq!(first["quota"]["limit"], json!(21));
+    assert_eq!(first["quota"]["limit"], json!(20));
     // The other side of the same draft is not charged again.
     assert_eq!(client.post("/draft/game-plan", finished_draft("Helen", "red")).json()["quota"]["used"], json!(1));
 
     let (week, _) = rov_db::practice_weekly_window(now());
     let conn = sb.app.sql();
-    for n in 2..=21 {
+    for n in 2..=20 {
         conn.execute(
             "INSERT INTO game_plan_quota (user_id, week_start, draft_key, created_at) VALUES (?, ?, ?, 0)",
             rusqlite::params![sb.user, week, format!("other{n}")],
@@ -658,11 +658,11 @@ fn test_game_plan_weekly_quota_gates_free_accounts_and_lifts_on_paid() {
     let blocked = client.post("/draft/game-plan", finished_draft("Thane", "blue"));
     assert_eq!(blocked.status, 200);
     assert_preview(&blocked.json(), "quota");
-    assert_eq!(blocked.json()["quota"]["used"], json!(21));
+    assert_eq!(blocked.json()["quota"]["used"], json!(20));
     assert!(client.post("/draft/game-plan", finished_draft("Helen", "blue")).json()["locked"].is_null());
     let users = sb.app.call("get_admin_users_report", json!({}));
     let me = users["users"].as_array().unwrap().iter().find(|u| u["id"] == json!(sb.user)).unwrap().clone();
-    assert_eq!(me["game_plan_weekly_used"], json!(21));
+    assert_eq!(me["game_plan_weekly_used"], json!(20));
 
     assert_eq!(checkout(&mut client, "pro", 7, json!({})).status, 200);
     assert_eq!(completed(&mut client, &paid(&sb.session("cs_test_example0"), "pi_plan_pro7")).status, 204);
@@ -691,4 +691,128 @@ fn test_plans_page_prices_match_backend_catalog() {
         .collect();
     assert_eq!(charged.len(), 7);
     assert_eq!(shown, charged);
+}
+
+fn prediction_board(hero: &str) -> Value {
+    json!({"mode": "ban", "side": "red", "phase": 1, "enemy_bans": [hero]})
+}
+
+fn predict_quota_sandbox() -> Sandbox {
+    // Saturday 2026-12-19, after the prediction telemetry cutover.
+    Sandbox::with_clock(|_| {}, std::sync::Arc::new(rov_db::TestClock::new(1797656400.0)))
+}
+
+#[test]
+fn test_predict_weekly_quota_and_dedupe() {
+    let sb = predict_quota_sandbox();
+    let mut client = sb.client();
+    let db = sb.app.sql();
+    let (today, _) = rov_db::predict_daily_window(sb.app.db().now());
+    db.execute(
+        "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, last_seen_at) VALUES (?, ?, 359, 0)",
+        rusqlite::params![sb.user, today],
+    )
+    .unwrap();
+    let board = prediction_board("Florentino");
+    let answer = client.post("/predict", board.clone());
+    assert_eq!(answer.status, 200, "{}", answer.text());
+    assert_eq!(answer.json()["quota"]["used"], 360);
+    assert_eq!(client.get("/auth/me").json()["user"]["predict_weekly_used"], 360);
+    assert_eq!(client.post("/predict", prediction_board("not-a-hero")).status, 422);
+    let blocked = client.post("/predict", prediction_board("Omen"));
+    assert_eq!(blocked.status, 403, "{}", blocked.text());
+    assert_eq!(blocked.json()["detail"], "predict_quota_exhausted");
+    assert_eq!(blocked.json()["scope"], "week");
+    assert_eq!(blocked.json()["used"], 360);
+    assert_eq!(client.post("/predict", board).json()["quota"]["used"], 360);
+    assert_eq!(client.post("/predict", json!({})).json()["quota"]["used"], 360);
+    sb.pay(sb.user, "pro", 7, 19, "cs_test_quota", "pi_quota");
+    let paid = client.post("/predict", prediction_board("Omen"));
+    assert_eq!(paid.status, 200);
+    assert!(paid.json().get("quota").is_none());
+    assert!(client.get("/auth/me").json()["user"]["predict_weekly_limit"].is_null());
+}
+
+#[test]
+fn test_practice_predict_weekly_quota() {
+    let sb = predict_quota_sandbox();
+    let mut client = sb.client();
+    let (today, _) = rov_db::predict_daily_window(sb.app.db().now());
+    sb.app.sql().execute(
+        "INSERT INTO user_usage_daily (user_id, usage_date, practice_quota_count, practice_predict_count, last_seen_at) VALUES (?, ?, 2, 59, 0)",
+        rusqlite::params![sb.user, today],
+    ).unwrap();
+    let answer = client.post("/practice/predict", prediction_board("Florentino"));
+    assert_eq!(answer.status, 200, "{}", answer.text());
+    assert_eq!(answer.json()["quota"]["limit"], 60);
+    assert_eq!(answer.json()["quota"]["used"], 60);
+    let blocked = client.post("/practice/predict", prediction_board("Omen"));
+    assert_eq!(blocked.status, 403);
+    assert_eq!(blocked.json()["detail"], "predict_quota_exhausted");
+    sb.app.db().consume_practice_weekly_quota(sb.user, false).unwrap();
+    assert_eq!(client.post("/practice/predict", prediction_board("Omen")).json()["quota"]["used"], 61);
+    assert_eq!(client.post("/predict", prediction_board("Omen")).json()["quota"]["used"], 1);
+}
+
+#[test]
+fn test_guest_predict_quota_combines_practice_and_draft() {
+    let sb = predict_quota_sandbox();
+    let mut guest = sb.app.client().header("X-Client-Id", "guest_quota");
+    let (today, _) = rov_db::predict_daily_window(sb.app.db().now());
+    sb.app.sql().execute(
+        "INSERT INTO daily_visits (client_id, visit_date, first_seen_date, created_at, predict_count) VALUES ('guest_quota', ?, ?, 0, 53)",
+        rusqlite::params![today, today],
+    ).unwrap();
+    let answer = guest.post("/practice/predict", prediction_board("Florentino"));
+    assert_eq!(answer.status, 200, "{}", answer.text());
+    assert_eq!(answer.json()["quota"]["used"], 54);
+    assert_eq!(answer.json()["quota"]["limit"], 54);
+    let blocked = guest.post("/predict", prediction_board("Omen"));
+    assert_eq!(blocked.status, 403);
+    assert_eq!(blocked.json()["detail"], "predict_quota_exhausted");
+    assert_eq!(blocked.json()["scope"], "day");
+    assert_eq!(blocked.json()["sign_in"], true);
+    assert_eq!(guest.post("/practice/predict", prediction_board("Florentino")).status, 200);
+    assert_eq!(guest.post("/predict", json!({})).status, 200);
+}
+
+#[test]
+fn test_guest_predict_ip_guard() {
+    let sb = predict_quota_sandbox();
+    // Each distinct client shares the same peer IP. The prediction answer itself is cached.
+    for n in 0..270 {
+        let mut client = sb.app.client().header("X-Client-Id", &format!("guest_ip_{n}"));
+        assert_eq!(client.post("/predict", prediction_board("Florentino")).status, 200);
+    }
+    let blocked = sb.app.client().post("/practice/predict", prediction_board("Omen"));
+    assert_eq!(blocked.status, 403);
+    assert_eq!(blocked.json()["limit"], 270);
+    assert_eq!(blocked.json()["used"], 270);
+    assert_eq!(
+        sb.app.client().header("X-Client-Id", "guest_ip_0").post("/predict", prediction_board("Florentino")).status,
+        200
+    );
+}
+
+#[test]
+fn test_predict_quota_concurrent_requests_only_charge_one() {
+    let sb = predict_quota_sandbox();
+    let (today, _) = rov_db::predict_daily_window(sb.app.db().now());
+    sb.app
+        .sql()
+        .execute(
+            "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, last_seen_at) VALUES (?, ?, 359, 0)",
+            rusqlite::params![sb.user, today],
+        )
+        .unwrap();
+    let mut first = sb.client();
+    let mut second = sb.client();
+    let mut statuses = std::thread::scope(|scope| {
+        let request = scope.spawn(|| first.post("/predict", prediction_board("Florentino")).status);
+        let other = second.post("/predict", prediction_board("Omen")).status;
+        [request.join().unwrap(), other]
+    });
+    statuses.sort();
+    assert_eq!(statuses, [200, 403]);
+    assert_eq!(sb.app.db().predict_quota(Some(sb.user), None, false).unwrap().used, 360);
 }

@@ -108,7 +108,7 @@ export function PracticeReview({
                 <p className={`font-mono text-xs font-semibold tabular-nums sm:text-sm ${playerFavoured ? "text-good" : "text-muted"}`}>
                   {t("โอกาสชนะฝั่งคุณ {0}%", playerEstimate.toFixed(1))}
                 </p>
-              ) : evaluationFailed ? (
+              ) : draft.predictQuotaBlocked ? null : evaluationFailed ? (
                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-red">
                   <span>{t("ยังประเมินดราฟต์ไม่ได้")}</span>
                   <button type="button" className={`${BUTTON_CLASS} border-line-strong bg-bg text-ink`} onClick={draft.retryPredict}>

@@ -2661,4 +2661,10 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "บัญชีฟรีดูแผนเต็มได้สัปดาห์ละ {0} เกม": "Free accounts get the full plan for {0} games a week",
   "แผนเต็มมีมาโคร วิธีเล่นทีมไฟต์ คู่คอมโบ เทียบเลน และไอเทมแก้ทาง": "The full plan adds macro calls, teamfight plan, combos, lane matchups and counter items",
   "แผนการเล่นฟรีสัปดาห์นี้ {0}/{1} เกม · Pro ไม่จำกัด": "Free game plans this week: {0}/{1} · unlimited with Pro",
+  "ใช้คำแนะนำ AI ฟรีครบสัปดาห์นี้แล้ว": "Free AI suggestions used up this week",
+  "ใช้คำแนะนำ AI ครบสำหรับวันนี้แล้ว": "AI suggestions used up today",
+  "รีเซ็ตวันจันทร์ · Pro ไม่จำกัด เริ่ม 19 บ./7 วัน": "Resets Monday · Pro is unlimited, from 19 THB / 7d",
+  "เข้าสู่ระบบฟรี ใช้ได้ประมาณ 20 ดราฟต์ต่อสัปดาห์": "Sign in for free, about 20 drafts per week",
+  "AI ฟรีสัปดาห์นี้ เหลือประมาณ {0} ดราฟต์": "About {0} drafts of free AI left this week",
+  "AI ฟรีวันนี้ เหลือประมาณ {0} ดราฟต์": "About {0} drafts of free AI left today",
 };

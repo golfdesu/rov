@@ -111,6 +111,26 @@ describe("useDraft prediction loading", () => {
     expect(calls()).toHaveLength(1);
   });
 
+  it("exposes prediction quota exhaustion and does not retry the rejected board", async () => {
+    const quota = { used: 360, limit: 360, reset_at: Math.floor(Date.now() / 1000) + 3600, scope: "week" };
+    const fetchMock = vi.fn((url: string) => Promise.resolve(
+      url === "/predict"
+        ? new Response(JSON.stringify({ detail: "predict_quota_exhausted", ...quota }), { status: 403 })
+        : jsonResponse({ heroes: [] }),
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    const calls = () => fetchMock.mock.calls.filter(([url]) => url === "/predict");
+    const { result } = renderHook(() => useDraft({ persistSession: false, storageKey: null }));
+    await waitFor(() => expect(result.current.predictQuotaBlocked).toBe(true));
+    expect(result.current.predictQuota).toMatchObject(quota);
+    expect(result.current.error).toBeNull();
+    expect(result.current.isLoading).toBe(false);
+    act(() => result.current.retryPredict());
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 250)); });
+    expect(calls()).toHaveLength(1);
+    expect(result.current.predictQuotaBlocked).toBe(true);
+  });
+
   it("uses the practice prediction path and sends the client id", async () => {
     browserStorage.setItem("minidraft_pricing_survey_client_id_v1", "test_client_id");
     const fetchMock = vi.fn((url: string, _init?: RequestInit) =>

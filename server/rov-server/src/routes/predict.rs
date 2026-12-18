@@ -3,9 +3,10 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use crate::predict_usage::GUEST_IP_LIMIT;
 use axum::body::Bytes;
 use axum::extract::State;
-use rov_db::{AuthUser, valid_predict_client_id};
+use rov_db::{AuthUser, PredictQuota, predict_daily_window, valid_predict_client_id};
 use serde_json::{Value, json};
 
 use crate::auth::{has_paid_access, optional_user};
@@ -232,37 +233,126 @@ async fn predict_draft(st: Arc<AppState>, ctx: Ctx, body: Bytes, practice: bool)
             }
         }
         let started = std::time::Instant::now();
-        let mut result = st.predict_cache.get_or_compute(&req, || {
-            let parsed = from_value(&req)?;
-            let answer = st.predictor.predict(&parsed).map_err(|e| {
-                let detail =
-                    if prod { "Invalid draft request or unknown hero name".to_string() } else { e.to_string() };
-                ApiError::new(422, detail)
-            })?;
-            to_value(&answer)
-        })?;
-        let elapsed_ms = st.config.fixed_predict_elapsed_ms.unwrap_or(started.elapsed().as_millis() as i64);
+        let parsed: rov_core::predictor::types::DraftStateRequest = from_value(&req)?;
+        let compute = || {
+            st.predict_cache.get_or_compute(&req, || {
+                let answer = st.predictor.predict(&parsed).map_err(|e| {
+                    let detail =
+                        if prod { "Invalid draft request or unknown hero name".to_string() } else { e.to_string() };
+                    ApiError::new(422, detail)
+                })?;
+                to_value(&answer)
+            })
+        };
         let active = ["ally_bans", "enemy_bans", "ally_picks", "enemy_picks"]
             .iter()
             .any(|k| req[*k].as_array().is_some_and(|a| !a.is_empty()));
-        if active {
-            let client_id = ctx.header("x-client-id").and_then(valid_predict_client_id);
-            if !st.is_admin_activity(user.as_ref(), client_id) {
-                let uid = user.as_ref().map(|u| u.id);
-                let actor = match (uid, client_id) {
-                    (Some(id), _) => format!("user:{id}"),
-                    (None, Some(cid)) => format!("client:{cid}"),
-                    (None, None) => format!("ip:{}", ctx.client_ip(&st.config)),
-                };
-                st.predict_usage.record_once(&actor, practice, &req, || {
-                    st.db.record_predict_telemetry(uid, client_id, elapsed_ms, practice)
-                })?;
+        let client_id = ctx.header("x-client-id").and_then(valid_predict_client_id);
+        let uid = user.as_ref().map(|u| u.id);
+        let ip = ctx.client_ip(&st.config);
+        let actor = match (uid, client_id) {
+            (Some(id), _) => format!("user:{id}"),
+            (None, Some(cid)) => format!("client:{cid}"),
+            (None, None) => format!("ip:{ip}"),
+        };
+        let limited = !is_paid(st, user.as_ref())?;
+        let guest_ip = (limited && uid.is_none()).then_some(ip.as_str());
+        let record = active && (limited || !st.is_admin_activity(user.as_ref(), client_id));
+        let current_quota = |charge| -> ApiResult<Option<PredictQuota>> {
+            if !limited {
+                return Ok(None);
             }
-        }
+            let quota = st.db.predict_quota(uid, client_id, practice)?;
+            if let Some(ip) = guest_ip {
+                let (_, reset_at) = predict_daily_window(st.db.now());
+                let used = st.predict_usage.ip_used(ip, reset_at, charge);
+                if client_id.is_none() || used >= GUEST_IP_LIMIT {
+                    return Ok(Some(PredictQuota { used, limit: GUEST_IP_LIMIT, reset_at, scope: "day" }));
+                }
+            }
+            Ok(Some(quota))
+        };
+        let mut result = st.predict_usage.with_board(&actor, guest_ip, practice, &req, |counted| {
+            let charge = record && !counted;
+            let mut quota = current_quota(charge)?;
+            if charge
+                && let Some(q) = &quota
+                && q.used >= q.limit
+            {
+                validate_predict_names(st, &parsed, prod)?;
+                return Err(predict_quota_error(q));
+            }
+            let mut answer = compute()?;
+            if charge {
+                let elapsed_ms = st.config.fixed_predict_elapsed_ms.unwrap_or(started.elapsed().as_millis() as i64);
+                if let Some((q, allowed)) =
+                    st.db.record_predict_telemetry_checked(uid, client_id, elapsed_ms, practice, limited)?
+                {
+                    if !allowed {
+                        return Err(predict_quota_error(&q));
+                    }
+                    quota = Some(q);
+                }
+                if let Some(ip) = guest_ip {
+                    let (_, reset_at) = predict_daily_window(st.db.now());
+                    let used = st.predict_usage.count_ip(ip, reset_at);
+                    if client_id.is_none() || used >= GUEST_IP_LIMIT {
+                        quota = Some(PredictQuota { used, limit: GUEST_IP_LIMIT, reset_at, scope: "day" });
+                    }
+                }
+            }
+            if let Some(q) = quota {
+                answer["quota"] = to_value(&q)?;
+            }
+            Ok((answer, charge))
+        })?;
         if prod {
             result["architecture"] = json!("RoV Draft AI");
         }
         Ok(PyJson::ok(result))
     })
     .await
+}
+
+fn predict_quota_error(quota: &PredictQuota) -> ApiError {
+    let mut detail = json!({"used": quota.used, "limit": quota.limit,
+        "scope": quota.scope, "reset_at": quota.reset_at});
+    if quota.scope == "day" {
+        detail["sign_in"] = json!(true);
+    }
+    ApiError::new(403, "predict_quota_exhausted").with_extra(detail)
+}
+
+/// The request schema checks shape and duplicates. At the quota boundary, check catalog names without
+/// running the model so malformed requests still get their validation error.
+fn validate_predict_names(
+    st: &AppState,
+    req: &rov_core::predictor::types::DraftStateRequest,
+    prod: bool,
+) -> ApiResult<()> {
+    let predictor = &st.predictor;
+    let invalid =
+        |e: String| ApiError::new(422, if prod { "Invalid draft request or unknown hero name".into() } else { e });
+    let ally = predictor.resolve_heroes(&req.ally_picks).map_err(|e| invalid(e.to_string()))?;
+    let enemy = predictor.resolve_heroes(&req.enemy_picks).map_err(|e| invalid(e.to_string()))?;
+    for names in [
+        &req.ally_bans,
+        &req.enemy_bans,
+        &req.global_bans,
+        &req.blue_global_bans,
+        &req.red_global_bans,
+        &req.series_winning_heroes,
+    ] {
+        predictor.resolve_heroes(names).map_err(|e| invalid(e.to_string()))?;
+    }
+    predictor.resolve_pick_lanes(&req.ally_pick_lanes, &ally).map_err(|e| invalid(e.to_string()))?;
+    predictor.resolve_pick_lanes(&req.enemy_pick_lanes, &enemy).map_err(|e| invalid(e.to_string()))?;
+    for names in req.ally_pool_lanes.values().chain(req.enemy_pool_lanes.values()) {
+        predictor.resolve_heroes(names).map_err(|e| invalid(e.to_string()))?;
+    }
+    if req.pool_mode.as_deref() != Some("off") {
+        let pool = if req.mode == "pick" { &req.ally_pool } else { &req.enemy_pool };
+        predictor.resolve_heroes(pool).map_err(|e| invalid(e.to_string()))?;
+    }
+    Ok(())
 }

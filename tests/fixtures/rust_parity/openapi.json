@@ -5222,6 +5222,11 @@
       "title": "Game Plan Weekly Used",
       "default": 0
      },
+     "predict_weekly_used": {
+      "type": "integer",
+      "title": "Predict Weekly Used",
+      "default": 0
+     },
      "rank_games": {
       "type": "integer",
       "title": "Rank Games",
@@ -5888,6 +5893,39 @@
        }
       ],
       "title": "Practice Weekly Reset At"
+     },
+     "predict_weekly_used": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Predict Weekly Used"
+     },
+     "predict_weekly_limit": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Predict Weekly Limit"
+     },
+     "predict_weekly_reset_at": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Predict Weekly Reset At"
      },
      "is_paid": {
       "type": "boolean",
@@ -7197,6 +7235,9 @@
    },
    "DraftPredictionResponse": {
     "properties": {
+     "quota": {
+      "$ref": "#/components/schemas/PredictQuota"
+     },
      "architecture": {
       "type": "string",
       "title": "Architecture"
@@ -10056,6 +10097,38 @@
     "required": [
      "used",
      "reset_at"
+    ]
+   },
+   "PredictQuota": {
+    "properties": {
+     "used": {
+      "type": "integer",
+      "title": "Used"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "reset_at": {
+      "type": "integer",
+      "title": "Reset At"
+     },
+     "scope": {
+      "enum": [
+       "week",
+       "day"
+      ],
+      "type": "string",
+      "title": "Scope"
+     }
+    },
+    "title": "PredictQuota",
+    "type": "object",
+    "required": [
+     "used",
+     "limit",
+     "reset_at",
+     "scope"
     ]
    },
    "PricingSurveyRequest": {

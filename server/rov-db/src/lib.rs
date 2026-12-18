@@ -28,7 +28,10 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 pub use admin_reports::UsageDelta;
-pub use billing::{AuthUserContext, BillingSnapshot, PassStatus, practice_weekly_window};
+pub use billing::{
+    AuthUserContext, BillingSnapshot, PassStatus, PredictQuota, practice_weekly_window, predict_daily_window,
+    predict_weekly_window,
+};
 pub use clock::{Clock, FixedTokens, SystemClock, SystemTokens, TestClock, TokenSource};
 pub use conn::GameNormalizer;
 pub use conn::UserDatabase;
@@ -58,7 +61,10 @@ pub const FREE_PRACTICE_HISTORY_LIMIT: i64 = 100;
 pub const PAID_PRACTICE_HISTORY_LIMIT: i64 = 1000;
 pub const FREE_WEEKLY_PRACTICE_LIMIT: i64 = 35;
 /// Distinct finished drafts a Free account can open the full Game Plan for each Bangkok week.
-pub const FREE_WEEKLY_GAME_PLAN_LIMIT: i64 = 21;
+pub const FREE_WEEKLY_GAME_PLAN_LIMIT: i64 = 20;
+pub const FREE_WEEKLY_PREDICT_LIMIT: i64 = 360;
+pub const GUEST_DAILY_PREDICT_LIMIT: i64 = 54;
+pub const PREDICT_QUOTA_START_DATE: &str = "2026-12-19";
 pub const PRACTICE_WEEKLY_QUOTA_START_DATE: &str = "2026-12-15";
 pub const FREE_HERO_POOL_LIMIT: i64 = 2;
 pub const PAID_HERO_POOL_LIMIT: i64 = 50;

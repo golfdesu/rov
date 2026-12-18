@@ -204,6 +204,7 @@ pub static ADMIN_USER_ACTIVITY: Model = Model {
         opt("practice_games", Ty::Int(int_c(false, None, None)), zero),
         opt("practice_weekly_used", Ty::Int(int_c(false, None, None)), zero),
         opt("game_plan_weekly_used", Ty::Int(int_c(false, None, None)), zero),
+        opt("predict_weekly_used", Ty::Int(int_c(false, None, None)), zero),
         opt("rank_games", Ty::Int(int_c(false, None, None)), zero),
         opt("last_practice_save_th", Ty::Opt(&STR), null),
         opt("predict_calls", Ty::Int(int_c(false, None, None)), zero),

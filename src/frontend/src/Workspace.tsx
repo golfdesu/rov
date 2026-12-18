@@ -178,6 +178,7 @@ export function Workspace({
     storageKey: `${DRAFT_STORAGE_PREFIX}:${scope}`,
     persistSession: isAuthenticated,
     waitForPoolContext: true,
+    predictUnlimited: Boolean(authUser?.is_paid),
     enabled: tab === "draft" && assistantEnabled,
     personalHistoryLimit: authUser?.draft_history_limit ?? (sandboxBilling && !authUser ? 3 : undefined),
   });

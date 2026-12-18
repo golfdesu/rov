@@ -462,6 +462,9 @@ export function DraftBoardWorkspace({
               >
                 <AiPanel
                   variant="ribbon"
+                  quota={draft.predictQuota}
+                  quotaBlocked={draft.predictQuotaBlocked}
+                  onSignIn={onOpenAuthModal}
                   recommendations={recommendations}
                   banUnlockedHeroes={banUnlockedHeroes}
                   missingAllyLanes={missingAllyLanes}
@@ -492,6 +495,9 @@ export function DraftBoardWorkspace({
               >
                 <AiPanel
                   variant="full"
+                  quota={draft.predictQuota}
+                  quotaBlocked={draft.predictQuotaBlocked}
+                  onSignIn={onOpenAuthModal}
                   recommendations={recommendations}
                   banUnlockedHeroes={banUnlockedHeroes}
                   missingAllyLanes={missingAllyLanes}

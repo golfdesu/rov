@@ -248,6 +248,18 @@ impl UserDatabase {
         elapsed_ms: i64,
         practice: bool,
     ) -> DbResult<()> {
+        self.record_predict_telemetry_checked(user_id, client_id, elapsed_ms, practice, false).map(|_| ())
+    }
+
+    /// Recheck and charge in one transaction. The caller serializes dedupe and guest IP accounting.
+    pub fn record_predict_telemetry_checked(
+        &self,
+        user_id: Option<i64>,
+        client_id: Option<&str>,
+        elapsed_ms: i64,
+        practice: bool,
+        limited: bool,
+    ) -> DbResult<Option<(crate::PredictQuota, bool)>> {
         self.ensure_schema()?;
         let now = self.now();
         let today = th_format(now, "%Y-%m-%d");
@@ -268,7 +280,13 @@ impl UserDatabase {
         let events = [(metric, 1), ("predict_lat_count", 1), ("predict_lat_sum_ms", lat), (bucket, 1)];
         let valid_cid = client_id.and_then(valid_predict_client_id);
         let _guard = self.write_lock();
-        self.deferred_tx(|conn| {
+        self.tx(Begin::Immediate, |conn| {
+            if limited && (user_id.is_some() || valid_cid.is_some()) {
+                let quota = Self::predict_quota_in(conn, user_id, valid_cid, practice, now)?;
+                if quota.used >= quota.limit {
+                    return Ok(Some((quota, false)));
+                }
+            }
             for (key, delta) in events {
                 conn.execute(SITE_EVENT_SQL, params![today, key, delta])?;
             }
@@ -284,7 +302,7 @@ impl UserDatabase {
                     ",
                     params![uid, today, i64::from(!practice), i64::from(practice), now],
                 )?;
-            } else if !practice && let Some(cid) = valid_cid {
+            } else if (limited || !practice) && let Some(cid) = valid_cid {
                 conn.execute(
                     "
                     INSERT INTO daily_visits
@@ -300,7 +318,11 @@ impl UserDatabase {
                     params![cid, today, cid, today, now],
                 )?;
             }
-            Ok(())
+            if limited {
+                Ok(Some((Self::predict_quota_in(conn, user_id, valid_cid, practice, now)?, true)))
+            } else {
+                Ok(None)
+            }
         })
     }
 }
