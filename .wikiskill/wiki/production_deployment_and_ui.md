@@ -11,7 +11,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
   - `deploy-caddy-1`: TLS reverse proxy with security headers.
   - `rov-cloudflared`: Cloudflare Tunnel ingress.
 - **Production vs Dev Feature Scope**:
-  - Production (`VITE_DRAFT_ONLY=true`) serves the Draft Board, Draft vs AI (`/practice`), Ranked Pick Assistant (`/rank`), Tier List (`/tier`, added 2026-12-14 and not deployed yet), Scrim Analytics (`/analytics`), billing (`/plans`), profile, inbox, and the owner dashboard (`/admin`). The deployment ledger records the running commit and its verification.
+  - Production (`VITE_DRAFT_ONLY=true`) serves the Draft Board, Draft vs AI (`/practice`), Ranked Pick Assistant (`/rank`), Tier List (`/tier`, live since the 2026-12-15 release `3d5fc31`), Scrim Analytics (`/analytics`), billing (`/plans`), profile, inbox, and the owner dashboard (`/admin`). The deployment ledger records the running commit and its verification.
   - **Dev-Only Exclusions**: `MetaLab.tsx` and `CombatLab.tsx` (`/combat/*`) stay hidden in production builds.
 - **SQLite Persistence (`deploy_rov_db_data` -> `/app/db/rov_app.db`)**:
   - **NEVER** delete, truncate, or overwrite `deploy_rov_db_data` or `deploy/.env`.
@@ -114,7 +114,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
    - Every connection (`server/rov-db/src/conn.rs`) sets `PRAGMA synchronous=NORMAL`, `temp_store=MEMORY`, `busy_timeout=5000` and `cache_size=-16000`; the schema and migrations are byte-for-byte the former Python ones, so the production database opens unchanged.
    - Seven missing indexes cover `billing_orders`, `billing_passes`, `daily_visits(user_id, visit_date)`, `users(created_at)`, `pricing_survey_responses`, and `team_invites`; redundant prefix `idx_hero_pools_owner` was dropped; `get_admin_users_report()` sorts over a CTE without duplicate `json_extract()`; `/auth/me` and `/billing` consolidate DB reads via `get_auth_user_context()` and `get_billing_snapshot()` (`<= 2` connections per request).
    - **Live Ranked Comfort Pool Isolation (`user_ranked_pools`, `GET/PUT /draft/ranked-pool`):** `user_ranked_pools` stores per-user Ranked Assistant comfort picks (`position`, `mode`, `lanes_json`, `updated_at`) isolated from tournament `hero_pools`, active in production and protected with `X-Expected-User` + `Cache-Control: no-store`.
-- **Tier List and hero pages (`/tier`, `/counter/{slug}`, `/sitemap.xml`; not deployed yet):**
+- **Tier List and hero pages (`/tier`, `/counter/{slug}`, `/sitemap.xml`; live since 2026-12-15):**
   - People and search engines share one URL per page. `server/rov-server/src/routes/seo.rs` serves the app's own `index.html`; `server/rov-core/src/seo/pages.rs` replaces its title, description, canonical and Open Graph tags and adds the page content in `#prerender`; `server/rov-core/src/seo/mod.rs` computes the facts. The app removes `#prerender` once its own view is ready, so it must keep showing the same facts and the same `h1` and title. The HTML names the hashed bundles, so it is sent with `Cache-Control: no-cache`. No new sparse-checkout path. `/meta`, `/counter` and old hero names redirect with 301. `sw.js` never stores these pages as the offline shell (`PRERENDERED_PATH`).
   - Matchups are ranked by real results in `matches_training.json`, not the model's counter table, which puts heroes with a losing record on top. A pairing needs 10 games and a winning record. A page needs 5 opponents with 10 games each to be indexable; the others carry `noindex` and stay out of the sitemap.
   - In the app, `TierListView.tsx` shows `/tier` from `GET /heroes`, and `HeroCounterPage.tsx` shows `/counter/{slug}` from `GET /heroes/{hero}/counters`. Heroes and top bar tabs are real links. `_audit_seo_pages` and `_audit_tier_list` fail when the app and the server disagree.
@@ -161,7 +161,7 @@ What is deployed right now (commit, bundle, backup, model) is the newest entry i
 | **Subscription / RG** | Azure for Students (`~100 USD` credit), Resource Group `rov-draft-rg`, Region `East Asia` |
 | **VM Size & CPU** | `Standard_B2als_v2` (`2` vCPU `AMD EPYC 7763`, `3,856 MiB` / `4 GiB` RAM, ~`0.0526 USD/hr`) |
 | **OS Disk & IP** | `30 GB` (`29G` `/dev/root`, `Premium_LRS`), Static Public IP `20.2.210.230` (`rov-draft-vm-ip`) |
-| **Live Host Usage** | Load `0.23, 0.18, 0.18` \| RAM `1,117 MiB` used / `2,739 MiB` available (`Swap: 0`) \| Disk `9.0G / 29G` (`33%`) |
+| **Live Host Usage** (2026-12-18 03:24 UTC) | Load `0.12, 0.13, 0.10` \| RAM `1,330 MiB` used / `2,525 MiB` available (`Swap: 0`) \| Disk `9.2G / 29G` (`33%`) |
 | **Container Footprint** | `deploy-app-1` (`1.83%` CPU, `379.3 MiB`), `deploy-caddy-1` (`0.00%` CPU, `60.36 MiB`), `rov-cloudflared` (`1.02%` CPU, `26.16 MiB`) |
 
 ### Production VM Sparse-Checkout Invariant (NEVER Pull Non-Production Files)
@@ -203,7 +203,7 @@ Reference runbook for checking `rov-draft-vm` sizing, live resource utilization,
 | **Subscription / RG** | Azure for Students (`~100 USD` credit), Resource Group `rov-draft-rg`, Region `East Asia` |
 | **VM Size & CPU** | `Standard_B2als_v2` (`2` vCPU `AMD EPYC 7763`, `3,856 MiB` / `4 GiB` RAM, ~`0.0526 USD/hr`) |
 | **OS Disk & IP** | `30 GB` (`29G` `/dev/root`, `Premium_LRS`), Static Public IP `20.2.210.230` (`rov-draft-vm-ip`) |
-| **Live Host Usage** | Load `0.23, 0.18, 0.18` \| RAM `1,117 MiB` used / `2,739 MiB` available (`Swap: 0`) \| Disk `9.0G / 29G` (`33%`) |
+| **Live Host Usage** (2026-12-18 03:24 UTC) | Load `0.12, 0.13, 0.10` \| RAM `1,330 MiB` used / `2,525 MiB` available (`Swap: 0`) \| Disk `9.2G / 29G` (`33%`) |
 | **Container Footprint** | `deploy-app-1` (`1.83%` CPU, `379.3 MiB`), `deploy-caddy-1` (`0.00%` CPU, `60.36 MiB`), `rov-cloudflared` (`1.02%` CPU, `26.16 MiB`) |
 
 #### PowerShell Read-Only VM Diagnostics (Run from Windows)
@@ -224,7 +224,7 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 - **Check daily burn & item breakdown:** `Cost Management + Billing` -> `Cost Management` -> `Cost analysis` -> set `Group by: Meter` or `Service name` (splits `Virtual Machines`, `Storage` disk, and `Public IP / Bandwidth`).
 - **Set budget alerts:** `Cost Management` -> `Budgets` -> `Add` (email alerts at 50%, 80%, 90% of credit).
 - **Check live CPU/RAM metrics:** `Virtual machines` -> `rov-draft-vm` -> `Monitoring` -> `Metrics` (`Percentage CPU`, `Available Memory Bytes`, `CPU Credits Remaining`).
-- **Sizing guidance for this stack:** Keep at least `2 GiB` RAM (avoid `1 GiB` SKUs because `docker compose build` + PyTorch CPU can OOM); `Standard_B2als_v2` (`4 GiB`) leaves `~2.7 GiB` headroom. If cutting disk cost, `Premium_LRS` can be switched to `StandardSSD_LRS` while VM is deallocated.
+- **Sizing guidance for this stack:** The image has no Python or PyTorch: `rov-server` runs ONNX Runtime and uses about `375–400 MiB`. On 2026-12-18 the whole host used about `1,330 MiB` (app `~375`, `dockerd` `~300` after several image loads, kernel `~120`, journald `~85`, containerd `~50`, Azure agent `~57`, Caddy and cloudflared `~60`). `2 GiB` is comfortable; `1 GiB` SKUs (B2ats_v2, B1s) would need trimming and swap. Build images with `ship_release.py --build-on local`; a VM build needs 1–3 GB. Resizing only works within the same temp-disk class: `B2als_v2` has no temp disk, so Azure refuses a direct move to `B1ms` (needs a new VM from a disk snapshot), while `B2ats_v2` is a direct resize. Azure listed `B2als_v2` at `38.40 USD`, `B1ms` at `21.32 USD` (retiring soon) and `B2ats_v2` at `9.56 USD` a month. If cutting disk cost, `Premium_LRS` can be switched to `StandardSSD_LRS` while VM is deallocated.
 - **Full cleanup when retiring:** Delete the entire `rov-draft-rg` Resource Group (`az group delete --name rov-draft-rg --yes --no-wait`) so no orphaned Public IP or Disk keeps consuming credits.
 
 ### Production Safety & Cutover Rules
