@@ -1,7 +1,10 @@
 import { browserStorage } from "../utils/storage";
 import { translateMessage } from "../i18n/language";
 import { X } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
+import { captureAnalyticsEvent } from "../utils/analytics";
+import { navigateTo } from "../utils/navigation";
+import type { DraftSavedOffer } from "./DraftSavedToast";
 import { type TelemetryMetricKey, trackTelemetryEvent } from "../utils/telemetry";
 import { Alert } from "./Alert";
 import { DraftBoardHeader } from "./DraftBoardHeader";
@@ -13,7 +16,12 @@ import { buttonClassName } from "./ui/Button";
 import { useDraftBoardTurn, FREE_PRO_DRAFT_NUDGE_KEY, type DraftBoardViewProps } from "../hooks/useDraftBoardTurn";
 import { useDraftBoardSeries, RESULT_MESSAGES } from "../hooks/useDraftBoardSeries";
 
+/** The day (local YYYY-MM-DD) a Guest or Free account last saw the upgrade step after saving a game. */
+const DRAFT_SAVED_OFFER_DAY_KEY = "minidraft_draft_saved_offer_day_v1";
+
 const loadBoardModals = () => import("./DraftBoardModals");
+// Shown only after a save, so it stays out of the entry bundle.
+const DraftSavedToast = lazy(() => import("./DraftSavedToast").then((m) => ({ default: m.DraftSavedToast })));
 const DraftBoardModals = lazy(() => loadBoardModals().then((m) => ({ default: m.DraftBoardModals })));
 
 export function DraftBoardView({
@@ -179,6 +187,34 @@ export function DraftBoardView({
     shareCardData,
     promptNewMatchAfterGame7,
   } = useDraftBoardSeries({ draft, isActiveTab, disableShortcuts, assistantEnabled }, turn);
+
+  const [savedToast, setSavedToast] = useState<{ key: number; gameNumber: number; offer: DraftSavedOffer } | null>(null);
+  const closeSavedToast = useCallback(() => setSavedToast(null), []);
+  const handleGameSaved = (gameNumber: number) => {
+    let offer: DraftSavedOffer = null;
+    if (sandboxBilling && !isPaidUser && !isFreePromoActive && personalHistoryLimit !== undefined) {
+      const today = new Date().toLocaleDateString("en-CA");
+      let shownToday = true;
+      try {
+        shownToday = browserStorage.getItem(DRAFT_SAVED_OFFER_DAY_KEY) === today;
+        if (!shownToday) browserStorage.setItem(DRAFT_SAVED_OFFER_DAY_KEY, today);
+      } catch {
+        // Storage may be blocked; skip the offer rather than repeat it on every save.
+      }
+      if (!shownToday) {
+        offer = isAuthenticated || !onOpenAuthModal ? "plans" : "sign_in";
+        captureAnalyticsEvent("plans_cta_shown", { source: "draft_saved", offer, signed_in: isAuthenticated });
+      }
+    }
+    setSavedToast((prev) => ({ key: (prev?.key ?? 0) + 1, gameNumber, offer }));
+  };
+  const handleSavedToastAction = () => {
+    const offer = savedToast?.offer;
+    captureAnalyticsEvent("plans_cta_clicked", { source: "draft_saved", offer, signed_in: isAuthenticated });
+    setSavedToast(null);
+    if (offer === "sign_in" && onOpenAuthModal) onOpenAuthModal();
+    else navigateTo("/plans");
+  };
 
   const showHistoryPromoNudge = isFreePromoActive && !promoNudgeDismissed &&
     (isDraftComplete || seriesGames.length >= 2);
@@ -383,6 +419,7 @@ export function DraftBoardView({
             setLateHeroMap={setLateHeroMap}
             confirmState={confirmState}
             onCancelConfirm={() => setConfirmState(null)}
+            onGameSaved={handleGameSaved}
           />
         </Suspense>
       )}
@@ -457,6 +494,20 @@ export function DraftBoardView({
         heroesCount={heroes.length}
         usedBoardCount={bUsed.length + rUsed.length}
       />
+
+      {savedToast && (
+        <Suspense fallback={null}>
+          <DraftSavedToast
+            key={savedToast.key}
+            gameNumber={savedToast.gameNumber}
+            used={seriesGames.length}
+            limit={effectiveHistoryLimit}
+            offer={savedToast.offer}
+            onAction={handleSavedToastAction}
+            onClose={closeSavedToast}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

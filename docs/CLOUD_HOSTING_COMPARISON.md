@@ -13,8 +13,8 @@
 | **SKU & Hardware** | `Standard_B2als_v2` (2 vCPU `AMD EPYC 7763`, 4 GiB RAM) |
 | **Storage & Network** | `30 GB Premium_LRS` SSD + Static Public IP (`20.2.210.230`) |
 | **Estimated Monthly Cost** | ~`38.40 USD/mo` compute (`~0.0526 USD/hr`) + Disk/IP/Egress = **`~45–50 USD/mo` (~1,550–1,750 THB)** |
-| **Actual App Footprint** | RAM `~1.1 GB` used (`FastAPI + PyTorch CPU + Caddy + SQLite`), Disk `~9.0 GB`, Load `~0.2` |
-| **Minimum Viable Spec** | `>= 2 GB RAM` (with 2 GB swap) or **`4 GB RAM`** recommended so `docker compose build` + PyTorch CPU do not OOM |
+| **Actual App Footprint** | RAM `~1.3 GB` used on the whole host (2026-12-18; Rust `rov-server` with ONNX Runtime `~0.4 GB`, plus Docker, Caddy, cloudflared and the OS), Disk `~9.2 GB`, Load `~0.1` |
+| **Minimum Viable Spec** | **`2 GB RAM`** is comfortable; `1 GB` is possible only with trimming and swap. Images are built on the owner's PC (`ship_release.py --build-on local`), so the host never needs build memory |
 
 ---
 
@@ -59,13 +59,13 @@ All non-Thai providers below are priced for their **Singapore** datacenter (appr
   2. **Singapore Capacity Shortage:** Free-tier accounts frequently hit `"Out of host capacity"` when creating ARM instances in Singapore.
   3. **7-Day Idle Reclamation Policy:** Pure Free Tier accounts will automatically have instances stopped/reclaimed if **CPU < 20% AND Network < 20% AND Memory < 20%** (95th percentile over 7 days).
   4. **PAYG Bypass (Recommended Trick):** Upgrading the account to **Pay-As-You-Go (PAYG)** with a valid credit card **exempts you from idle reclamation** and gives much higher priority for ARM capacity, while remaining **`0 USD`** as long as usage stays strictly inside the Always Free limits (2 OCPU / 12 GB RAM / 200 GB storage).
-  5. **Architecture:** Ampere A1 is **ARM64** (`aarch64`). Docker images must be built for `linux/arm64` (supported by Python, PyTorch CPU wheels, Caddy, and SQLite).
+  5. **Architecture:** Ampere A1 is **ARM64** (`aarch64`). Docker images must be built for `linux/arm64` (supported by Rust, ONNX Runtime, Caddy and SQLite).
 
 #### 2. Google Cloud Platform (GCP) Always Free — **Not Suitable for `minidraft.app`**
 - **Free Quota:** 1x `e2-micro` (2 shared vCPU, **1 GB RAM**, 30 GB Standard PD, 1 GB egress/month).
 - **Why It Fails Here:**
   1. **US Regions Only:** Valid only in `us-west1`, `us-central1`, `us-east1` (high latency to Thailand).
-  2. **1 GB RAM Limit:** Insufficient for PyTorch CPU + FastAPI + Docker builds without frequent OOM crashes.
+  2. **1 GB RAM Limit:** Below the `~1.3 GB` the host uses today; it would need trimming and swap, and could not build images.
 
 ---
 

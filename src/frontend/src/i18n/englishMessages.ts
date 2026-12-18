@@ -2683,4 +2683,8 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "คลังฮีโร่ที่ใช้และฟอร์มล่าสุด": "Heroes used and recent form",
   "คลังฮีโร่แต่ละเลน, ฮีโร่ Flex, หยิบเปิดและแก้ทาง": "Hero pool by lane, Flex heroes, blind and counter picks",
   "แกนสามตัว, สไตล์คอมพ์ และเทียบฟอร์มตามช่วงเวลา": "Three-hero cores, composition styles and form over time",
+  "บันทึกเกม {0} แล้ว": "Game {0} saved",
+  "ใช้ไป {0}/{1} เกม": "{0}/{1} games used",
+  "เข้าสู่ระบบฟรี เก็บได้ 7 เกมและซิงก์ข้ามเครื่อง": "Log in free to keep 7 games, synced across devices",
+  "Pro เก็บได้ 500 เกม เริ่ม 19 บ./7 วัน": "Pro keeps 500 games, from 19 THB / 7d",
 };

@@ -1,7 +1,7 @@
 # MiniDraft Product & Monetization Roadmap
 
 > [!NOTE]
-> **Status:** Pro, Duo, and Business (`team_pro`) live PromptPay billing, Hero Pools, Scrim Analytics (+ A4 PDF Scouting Report), Draft History JSON Export/Import, and the Draft Board Assistant are **live in production on `minidraft.app`** (alongside the time-limited Free Pro launch promo). Remaining items below track unbuilt monetization controls, deep draft tools, and the 2026-11-27 product & growth backlog.
+> **Status:** Pro, Duo, and Business (`team_pro`) live PromptPay billing, Hero Pools, Scrim Analytics (+ A4 PDF Scouting Report), Draft History JSON Export/Import, and the Draft Board Assistant are **live in production on `minidraft.app`** (the time-limited Free Pro launch promo has ended). Remaining items below track unbuilt monetization controls, deep draft tools, and the 2026-11-27 product & growth backlog.
 
 ## Progress Overview
 
@@ -10,17 +10,18 @@
 - [x] **Section 5.3:** Support CLI `server/rov-cli/src/subscription.rs` for passes and orders
 - [x] **Section 7:** Draft History JSON Export & Import (`DraftHistoryModal.tsx`)
 - [x] **Section 8:** Draft Board Assistant (Assistant active across all tiers)
-- [x] **Section 9:** Interactive Draft Comparison (side-by-side 2-candidate branching)
+- [ ] **Section 9:** Interactive Draft Comparison (side-by-side 2-candidate branching) *(shelved 2026-12-15; see Section 9)*
 - [x] **Section 10:** Hero Pools & Team-Name Auto-Sync (personal & shared team pools)
 - [x] **Section 11:** Scrim Analytics & A4 PDF Scouting Report (`ScrimDashboardView.tsx`)
 - [ ] **Section 12:** Screenshot Draft Import *(on hold — awaiting in-game Ban/Pick screenshot dataset; see `docs/archive/screenshot_draft_import/`)*
-- [ ] **Section 13:** Future Product & Growth Backlog (`5 / 21` completed — see below)
+- [ ] **Section 13:** Future Product & Growth Backlog (`10 / 24` done, one of them removed — see below)
 - [ ] **Section 14:** Vietnam (AOG) & Taiwan (GCS) Expansion (International Stripe Payments & `vi` / `zh-TW` Localization)
 - [ ] **Section 15:** Automated Pro VOD Telemetry & Macro Extraction (Top Scoreboard OCR, Early `0:00–2:30` Minimap Rotation & Synthetic Detector)
 - [x] **Section 16:** Next SOTA Model Retrain Checklist (Tune Recency Half-Life `45–60d` vs `90d` & Recency-Weighted `lane_probs` — Release-masked refit: `60d` won, Val Loss `2.75513`, Top-5 `63.34%` + Stage-2 Full Refit)
 - [ ] **Section 17:** Monetization & Conversion Optimization Backlog (Promo Win-Back, 7-Day Entry Pass, Core-Loop Soft Paywalls, Counter-Item Cheat Sheet)
 - [ ] **Section 18:** Reworked-Hero Meta Reset (Preyta first; extend `src/ml/hero_releases.py` release-date masking to kit reworks)
-- [ ] **Section 19:** Move the Backend to Rust (future; combat duel simulator first)
+- [x] **Section 19:** Move the Backend to Rust (done 2026-12-16: the Rust workspace in `server/` serves everything; the Python backend is removed)
+- [ ] **Section 20:** Design 2.0 (site-wide frameless redesign on the `design-2.0` branch; one release planned for about mid-January 2027)
 
 ---
 
@@ -217,7 +218,7 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 
 ### Quick Wins & Growth
 - [x] **Mobile PWA:** Add web app manifest, home-screen install prompt, icons, and offline-shell caching for the 60%+ mobile audience.
-- [ ] **Shareable Draft Image / Match Card:** 1-click PNG export of the completed 18-slot draft board, estimated win rate, and subtle `minidraft.app` watermark to drive organic discovery when shared in Discord, LINE, Facebook, or TikTok.
+- [x] **Shareable Draft Image / Match Card:** *(done: `src/frontend/src/utils/draftShareCard.ts`)* 1-click PNG export of the completed 18-slot draft board, estimated win rate, and subtle `minidraft.app` watermark to drive organic discovery when shared in Discord, LINE, Facebook, or TikTok.
 - [x] **Series Share Card (development):** Export up to seven saved games from Personal or Team Draft History as one PNG with per-game sides, drafts, and results. Team History exports hide identifying names by default.
 - [ ] **Shareable Draft vs AI Score / Grade Card:** 1-click PNG summary card showing Draft vs AI grade/win-rate score with subtle MiniDraft attribution to turn high Practice-mode engagement (>2x Draft Board completions) into a social sharing loop.
 - [x] **In-App Updates & Direct Message Inbox (dev):** The desktop bell and mobile menu show unread messages without opening Feedback at startup. The inbox loads once per active account or guest session and shows the latest 30 visible messages. Guests see broadcasts and keep read state in their browser. Members also receive private messages and sync read state across devices. The admin dashboard sends broadcasts or messages by username, lists recent sends, and replies to member feedback with a quote and reply status. The backend serves `GET /inbox`, `POST /inbox/read`, and owner-only `GET` and `POST /admin/inbox/messages`.
@@ -228,15 +229,15 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 - [ ] **Referral Program:** Invite friends via referral links to grant +7 free Pro days to both the referrer and invitee upon signup/verification.
 
 ### Draft Intelligence & Coach Analytics
-- [ ] **Live Ranked Pick Assistant (dev preview):** The `/rank` playmat displays three recommended hero cards above two rows with fixed lane slots. The player's chosen lane is reserved in the allied row. The preview reuses saved Hero Pools and supports local comfort picks by lane.
+- [x] **Live Ranked Pick Assistant (live at `/rank`):** The `/rank` playmat displays three recommended hero cards above two rows with fixed lane slots. The player's chosen lane is reserved in the allied row. The preview reuses saved Hero Pools and supports local comfort picks by lane.
   - **Inputs:** Choose the lane you plan to play and enter up to five opponents and four allies already picked, in any order. Three options appear as soon as a lane is selected. Ally picks can surface combinations or help fill missing damage or engage. Both 6-ban and 10-ban lobbies can use the flow with zero ban entries.
   - **First and early picks:** Prioritize heroes with few unfavorable matchups and low risk of being heavily countered by plausible picks that the opponent can still make. With zero known opponents, rank entirely on early-pick safety for the selected lane.
   - **Later and last picks:** As more opponents are entered, give their known matchups more weight and recommend heroes that can handle the revealed lineup. Consider plausible lane assignments for flex picks. With all five opponents known, evaluate the full opposing lineup. Exclude entered enemy heroes from the recommendations.
   - **Unavailable hero:** Let the player tap a suggested hero to hide it for the current match if it was banned or picked. Surface the next option immediately.
   - **Recommendation details:** Show one short reason per hero, such as a safe early pick or a favorable matchup against a revealed opponent.
   - **Mobile test target:** Aim for about five seconds on the same phone, measured from switching out of RoV through reading the advice, returning to the game, and locking the pick. A physical-phone test remains pending. Measure zero, partial, and full entry separately. The previous full 10-ban prototype is available as an [archived reference](archive/ranked_10_ban_mode/RANKED_MODE_BACKUP.md).
-  - **Follow-up:** Generate a personalized pre-queue cheat sheet with lane defaults, backup heroes, and matchups from the player's saved comfort picks.
-- [x] **Post-Draft Game Plan, Phase 1 (dev):** Finishing step 18 opens the Game Plan in place of the hero grid so teams can read it before saving. Blue and Red views show separate plans. Undo restores the hero grid. `POST /draft/game-plan` runs locally on the backend using the hero skill catalog and the existing 130-hero draft graph. It covers early, mid, and late tempo, teamfight approach, up to two synergy combos, lane matchups, and counterplay or item advice.
+- [ ] **Ranked Pre-Queue Cheat Sheet:** Generate a personalized pre-queue cheat sheet with lane defaults, backup heroes, and matchups from the player's saved comfort picks (the open follow-up of the Ranked Pick Assistant).
+- [x] **Post-Draft Game Plan, Phase 1:** When all 18 steps are filled, the hero grid stays and two tabs appear above it, "Heroes" and "Game Plan", next to "Save game". The Game Plan opens only when the user picks its tab and shows tempo by phase, lane-by-lane edges and things to watch out for, with separate Blue and Red views. A new game, or editing a slot, returns to the hero grid (`useDraftBoardSeries.ts`, `DraftGamePlanPanel.tsx`). Free for every tier.
 - [x] ~~**Optional Pro Coach Brief, Phase 2 (dev):**~~ Removed on 2026-12-17: the UI stopped calling it, and the route, quota tables and Gemini settings are gone from the server.
 - [ ] **Team Comp Radar / Win Condition Bar:** Side-by-side indicators on the Draft Board for early/mid/late power curve, engage, waveclear, physical vs magic damage split, and CC density.
 - [ ] **Ban Priority & "If We Don't Pick Now" Alert:** Warn when high-contest or flex heroes are likely to be stolen in the opponent's immediate next turn.
@@ -300,15 +301,27 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 
 > **Baseline Context (2026-12-08 Admin DB & PostHog Audit, excluding owner accounts):** 1,280 external users (`579` MAU / `218` WAU), `68%` mobile/tablet traffic, `22.4%` pricing-survey willingness (`124 / 553`), `2` paid external orders (`628 THB` total), `5` closed/unpaid checkouts (`2` closed after claiming/holding the Free Pro promo and `3` closed without paying -> `40%` paid conversion among non-promo checkouts), `7.4%` monthly `tab_plans` reach (`58 / 785`), and `62` active users whose Free Pro promo expired on `2026-12-07`.
 
+> **Update (2026-12-18 10:12, admin reports on an online copy of the live DB, excluding the three owner accounts):**
+> - **Members:** `1,392` (up from `1,280`).
+> - **Paid:** `10` paid orders from `10` users, `900 THB` in total; `569 THB` of it is one order from `2025-11-25`, so December brought about `330 THB`. `8` paid passes are active (`7` Pro, `1` Business).
+> - **30-day funnel:** `2,591` devices -> `839` active members -> `19` checkout users -> `10` paid; `255` Plans views.
+> - **Expired Free Pro promo:** `128` users; `38` came back after expiry, `27` were active in the last 7 days, `3` paid, `24` are win-back targets.
+> - **What the numbers say:**
+>   1. The `19 THB` 7-day pass is what sells: a `19 THB` order arrived almost every day since 2026-12-10.
+>   2. Plans views halved: `47` in the last 7 days against `104` the week before (`22`–`26` a day on 2026-12-09..10, `5`–`11` a day since). The 2026-12-09..10 peak most likely came from the win-back message sent on 2026-12-09; since then views are back to the earlier `5`–`17` a day. Upgrade links already exist in Ranked (locked cards), full history, Hero Pool limits, the Draft vs AI quota and the Scrim Analytics sample; the finished Draft Board has none.
+>   3. Daily devices are flat at about `66`–`90`; sign-ups slowed from `11`–`19` a day to `8`–`9` in the last three days.
+>   4. Ranked (`/rank`) is the second most used page after the Draft Board: `135` devices and `333` games in 7 days, so it can carry a paywall.
+> - The mobile share (`68%`) is from PostHog and was not re-measured. The last 7 days include the unfinished 2026-12-18.
+
 1. **Promo Win-Back & Abandoned-Checkout Inbox Campaign:**
-   - Send targeted in-app Inbox outreach to active post-promo users (`62` active in the last 7 days) and users with closed/unpaid PromptPay checkouts, highlighting newly locked Pro benefits and a direct renewal CTA.
+   - Send targeted in-app Inbox outreach to active post-promo users (`27` active in the last 7 days and `24` win-back targets as of 2026-12-18; `62` on 2026-12-08) and users with closed/unpaid PromptPay checkouts, highlighting newly locked Pro benefits and a direct renewal CTA.
 2. **[x] Entry-Level Pass (`Pro 7-day = 19 THB`) & Stripe Checkout UX (local):**
    - Added a low-friction 7-day Pro entry pass (`19 THB`) alongside 30-day (`59 THB`) and 90-day (`139 THB`) passes to lower first-payment resistance for mobile and student players.
    - Polished Stripe PromptPay Checkout with `locale: "th"` and automatic `customer_email` prefill for OAuth accounts (while keeping manual email input for username/password accounts without a stored email).
 3. **Core-Loop Soft Paywalls & Contextual Upgrade Triggers:**
    - Align paid value metrics with the highest-engagement loops rather than low-usage storage caps:
-     - **Ranked Helper (`/rank`) Pro Packaging:** Free keeps a daily match allowance (e.g., 3–5 games/day) or Top-3 hero names; Pro unlocks unlimited Ranked Helper, Top-5 with per-enemy matchup reasoning, full 5-lane saved Ranked Hero Pools, and Counter-Item advice.
-     - **Draft Board & Draft vs AI Soft Paywalls:** Free keeps Top-3 AI recommendations and overall win probability; Pro unlocks Top 5–10 recommendations, Opponent Forecast, Practice Review error analysis, and Pro Coach Brief (with a brief Free Game Plan teaser or 1 free weekly trial).
+     - **[x] Ranked Helper (`/rank`) Pro Packaging (live, `server/rov-server/src/routes/predict.rs`):** Free accounts see the top 3 hero names without power curves, counter items or per-enemy matchups; the picks past the top 3 are locked cards that open an upgrade toast linking to Plans; free accounts keep 5 comfort picks per lane (Pro 10) and 2 hidden heroes before results lock. Still open: a daily free game allowance (e.g., 3–5 games/day).
+     - **Draft Board & Draft vs AI Soft Paywalls:** Free keeps Top-3 AI recommendations and overall win probability; Pro unlocks Top 5–10 recommendations, Opponent Forecast and Practice Review error analysis. Today the Draft Board AI is the same for every tier; Pro limits there are history capacity, Hero Pools and the weekly Draft vs AI quota.
      - **Contextual Upgrade Modals:** Trigger inline blurred-preview upgrade prompts directly when Free users tap locked high-intent features instead of relying on passive `#plans` navigation.
 4. **Counter-Item & Lv.4/10/15 Matchup Cheat Sheet (Pro):**
    - Surface existing Combat Engine datasets (`data/counter_item_flips.csv` — 235 single-item 1v1 reversals; `data/mechanical_matchups_130x130.csv` — 16,770 Lv.4/10/15 matchups) as concise 3-second readable cards inside Ranked Helper (`/rank`) and Post-Draft Game Plan, directly addressing paying Business customer feedback (*"tell us how to play the matchup"*).
@@ -336,7 +349,10 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 
 ---
 
-## 19. Move the Backend to Rust (Future, Noted 2026-12-12) [ ]
+## 19. Move the Backend to Rust (Noted 2026-12-12, Done 2026-12-16) [x]
+
+> [!NOTE]
+> **Done 2026-12-16:** the whole backend moved to the Rust workspace in `server/` (`rov-server`, `rov-core`, `rov-db`, `rov-cli`), and the Python backend was removed. Training (`src/ml/`) stays in Python. The notes below are kept as the record of how the move was planned.
 
 > **Decision:** The owner wants the backend in Rust in the future. No start date, scope or framework is chosen yet. Each step below needs its own approved plan.
 
@@ -355,3 +371,16 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
    - Production for comparison: the busiest second in the request log (from 2026-12-12 on) had 7 predictions, and the busiest day (2026-11-25) had 8,881.
    - **Telemetry writes are not batched, on purpose.** Without them the server handles 4-7% more predictions per second (about 0.5 ms each, not the 10 ms noted here before), and draft saves are not faster (p95 13 ms without, 11 ms with). Batching would add a background thread and lose counts in a crash. Look again if `database is locked` shows up in production.
    - Speed is no reason to move to Rust at today's traffic.
+
+---
+
+## 20. Design 2.0 (Planned Release about Mid-January 2027) [ ]
+
+> **Decision (2026-12-17):** the site-wide redesign ships as one release, not piecemeal. It lives on the local `design-2.0` branch; `main` stays deployable for hotfixes, and `main` is merged into `design-2.0` from time to time. Rules live in `DESIGN.md`.
+
+1. **Done on the branch (2026-12-17..18):**
+   - Shared `ui/Button`, `ui/MenuRow` and `ui/Tabs`; one solid gold action per view.
+   - Frameless pages: decorative borders removed across the Draft Board, Scrim Analytics, Rank Assistant, Tier List, Practice Draft, Profile, Plans, Hero Pools, admin and dialogs; slots, hero cards and focus rings keep their frames.
+   - Scrim Analytics, Hero Counter and admin read like a stats site: the headline number leads, no boxes inside cards, underlined in-card tabs, plain one-language headings.
+   - Flat cards and buttons (no gradient light or glow); only dialogs, menus, popovers and toasts cast a shadow. New `bg` `#060a12` and `panel` `#0d1526`.
+2. **Before release:** merge `main`, run the full gate, check the live-site flows with the demo account, and pair the release with a reason to visit (for example a new Pro feature from Section 17).
