@@ -5,6 +5,7 @@ import { getHeroPools, getPoolHeroSet } from "../api/heroPools";
 import { teamPath, type Team, type TeamGame } from "../api/team";
 import { useLanguage } from "../i18n/language";
 import { navigateTo } from "../utils/navigation";
+import { buttonClassName } from "./ui/Button";
 import { browserStorage } from "../utils/storage";
 
 type GuideState = "open" | "dismissed" | "done";
@@ -16,7 +17,7 @@ interface BusinessSetupGuideProps {
   onOpenHeroPools: () => void;
 }
 
-const stepControl = "inline-flex min-h-9 w-full shrink-0 items-center justify-center border border-line-strong bg-panel px-3 text-xs font-semibold text-ink hover:border-gold/60 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold sm:w-auto";
+const stepControl = `${buttonClassName({ size: "sm" })} w-full shrink-0 sm:w-auto`;
 
 function readState(key: string): GuideState {
   try {
@@ -109,7 +110,7 @@ export function BusinessSetupGuide({ team, onInvite, onOpenHeroPools }: Business
   ];
 
   return (
-    <section data-business-guide aria-labelledby={titleId} className="border border-blue/40 bg-blue/10">
+    <section data-business-guide aria-labelledby={titleId} className="bg-blue/[0.07]">
       <div className="flex items-center justify-between gap-2 py-1.5 pr-1.5 pl-3.5">
         <h3 id={titleId} className="min-w-0 font-display text-sm font-bold text-blue">{t("เริ่มใช้ Business")}</h3>
         <div className="flex shrink-0 items-center gap-1">
@@ -126,14 +127,14 @@ export function BusinessSetupGuide({ team, onInvite, onOpenHeroPools }: Business
           </button>
         </div>
       </div>
-      <ol className="divide-y divide-blue/20 border-t border-blue/20">
+      <ol className="divide-y divide-line/50 border-t border-line/50">
         {steps.map((step, index) => (
           <li key={step.title} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3 sm:flex-nowrap">
             <span
               aria-hidden="true"
-              className={`grid size-6 shrink-0 place-items-center border font-mono text-xs font-bold ${step.done
-                ? "border-good/50 bg-good/15 text-good"
-                : "border-gold/50 text-gold"}`}
+              className={`grid size-6 shrink-0 place-items-center font-mono text-xs font-bold ${step.done
+                ? "bg-good/15 text-good"
+                : "bg-gold/15 text-gold"}`}
             >
               {step.done ? <Check className="size-4" /> : index + 1}
             </span>

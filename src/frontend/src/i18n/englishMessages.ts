@@ -2675,4 +2675,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "จุดแข็งและจุดอ่อนของ {0}": "Strengths and weaknesses of {0}",
   "สิ่งที่น่าสนใจในทัวร์นาเมนต์": "Tournament highlights",
   "อัตราชนะ ฟอร์ม คอมโบ และคู่แข่งของทีม": "Your team's win rate, form, combos and opponents",
+  "แต่ละเลน": "Lane by lane",
+  "สิ่งที่ต้องระวัง": "Watch out for",
 };

@@ -71,7 +71,7 @@ export function HeroPickerModal({
         <button
           type="button"
           onClick={onClose}
-          className="rounded p-1 text-dim transition-colors hover:bg-panel-2 hover:text-ink"
+          className="grid size-8 place-items-center text-dim transition-colors hover:bg-line hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
           aria-label={t("ปิด")}
         >
           <X size={18} />
@@ -89,7 +89,7 @@ export function HeroPickerModal({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("ค้นหาชื่อฮีโร่ (เช่น Valhein, มอร์ตอส, มูราด...)")}
             aria-label={t("ค้นหาฮีโร่")}
-            className="min-h-8 w-full rounded border border-line bg-bg py-1.5 pl-9 pr-8 text-xs font-medium text-ink placeholder-dim outline-none transition-colors focus:border-gold"
+            className="min-h-8 w-full border border-transparent bg-bg py-1.5 pl-9 pr-8 text-xs font-medium text-ink placeholder-dim outline-none transition-colors focus:border-gold"
           />
           {query && (
             <button
@@ -111,10 +111,10 @@ export function HeroPickerModal({
           <button
             type="button"
             onClick={() => setRole(null)}
-            className={`min-h-6 rounded px-2.5 py-1 text-[11px] font-medium transition-all ${
+            className={`min-h-8 px-2.5 py-1 text-[11px] font-medium transition-colors ${
               role === null
-                ? "border border-gold bg-gold/15 font-bold text-gold shadow-sm"
-                : "border border-line/60 bg-bg/50 text-muted hover:border-line hover:text-ink"
+                ? "border border-transparent bg-gold/15 font-bold text-gold"
+                : "border border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
             }`}
           >
             <StableButtonLabel message="ทั้งหมด" />
@@ -124,10 +124,10 @@ export function HeroPickerModal({
               key={r}
               type="button"
               onClick={() => setRole(role === r ? null : r)}
-              className={`min-h-6 rounded px-2.5 py-1 text-[11px] font-medium transition-all ${
+              className={`min-h-8 px-2.5 py-1 text-[11px] font-medium transition-colors ${
                 role === r
-                  ? "border border-gold bg-gold/15 font-bold text-gold shadow-sm"
-                  : "border border-line/60 bg-bg/50 text-muted hover:border-line hover:text-ink"
+                  ? "border border-transparent bg-gold/15 font-bold text-gold"
+                  : "border border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
               }`}
             >
               <StableButtonLabel message={ROLE_LABELS[r]} />
@@ -167,13 +167,13 @@ export function HeroPickerModal({
                   onClick={() => {
                     if (onSelect(h.name) !== false) onClose();
                   }}
-                  className={`group relative flex flex-col items-center rounded-lg border p-1.5 transition-all disabled:cursor-not-allowed disabled:opacity-55 ${
+                  className={`group relative flex flex-col items-center border p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
                     isSelected
-                      ? "border-gold bg-gold/15 ring-2 ring-gold shadow-md shadow-gold/20"
-                      : "border-line/70 bg-bg/40 hover:border-gold/60 hover:bg-panel-2 hover:shadow"
+                      ? "border-gold bg-gold/15"
+                      : "border-transparent bg-bg/40 hover:border-gold/60 hover:bg-panel-2"
                   }`}
                 >
-                  <div className="aspect-square w-full overflow-hidden rounded clip-chamfer-sm">
+                  <div className="aspect-square w-full overflow-hidden clip-chamfer-sm">
                     <HeroPortrait
                       name={h.name}
                       hero={heroMap.get(h.name)}

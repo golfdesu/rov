@@ -1,4 +1,4 @@
-import { Check, Mail, UserRound, UserRoundPlus, UsersRound } from "lucide-react";
+import { Check, UserRound, UserRoundPlus } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { ApiError, postJson } from "../api/client";
 import { getTeam, groupName, teamErrorMessage, teamPath, type TeamOverview } from "../api/team";
@@ -7,11 +7,11 @@ import { Alert } from "./Alert";
 import { BusinessSetupGuide } from "./BusinessSetupGuide";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { buttonClassName } from "./ui/Button";
 
-const controlClass = "inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50";
-const primaryControl = `${controlClass} border-gold bg-gold text-bg enabled:hover:bg-gold/90 glow-gold`;
-const secondaryControl = `${controlClass} border-line-strong text-muted enabled:hover:bg-panel-2 enabled:hover:text-ink`;
-const removalControl = `${controlClass} border-red/35 bg-red/5 text-red/90 enabled:hover:border-red enabled:hover:bg-red/15 enabled:hover:text-red`;
+const primaryControl = `${buttonClassName({ variant: "primary" })} shrink-0`;
+const secondaryControl = `${buttonClassName({ size: "sm" })} shrink-0`;
+const removalControl = `${buttonClassName({ variant: "danger", size: "sm" })} shrink-0`;
 
 interface TeamSandboxProps {
   currentUsername: string;
@@ -93,13 +93,10 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
   if (!team && !received.length && !error) return null;
 
   return (
-    <section id="team-setup" className="border border-line-strong bg-panel" aria-labelledby={titleId}>
-      <header className="border-b border-line bg-linear-to-r from-blue/10 to-transparent p-4 sm:p-5">
+    <section id="team-setup" className="bg-panel surface-raised" aria-labelledby={titleId}>
+      <header className="border-b border-line/60 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="clip-chamfer-sm grid size-10 shrink-0 place-items-center border border-blue/35 bg-blue/10 text-blue">
-              {team ? <UsersRound className="size-5" aria-hidden="true" /> : <Mail className="size-5" aria-hidden="true" />}
-            </div>
             <div className="min-w-0">
               <h2 id={titleId} className="font-display text-lg leading-tight font-bold text-ink">
                 {t(!team && received.length ? "คำเชิญเข้าทีม" : "จัดการทีม")}
@@ -133,7 +130,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
       <div className="space-y-4 p-4 sm:space-y-5 sm:p-5">
         {error && <Alert>{t(error)}</Alert>}
         {notice && (
-          <p role="status" className="flex items-center gap-2 border border-good/25 bg-good/10 px-3 py-2 text-sm text-good">
+          <p role="status" className="flex items-center gap-2 bg-good/10 px-3 py-2 text-sm text-good">
             <Check className="size-4 shrink-0" aria-hidden="true" />{t(notice)}
           </p>
         )}
@@ -142,7 +139,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
             {team && <h3 className="text-sm font-semibold text-ink">{t("คำเชิญเข้าทีม")}</h3>}
             <ul aria-label={t("คำเชิญเข้าทีม")} className="space-y-2">
               {received.map((invite) => (
-                <li key={invite.owner_id} className="space-y-3 border border-gold/30 bg-gold/5 p-3 text-sm">
+                <li key={invite.owner_id} className="space-y-3 bg-gold/[0.07] p-3 text-sm">
                   <p className="font-semibold break-words text-ink">{t("@{0} เชิญเข้า {1}", invite.owner_username, groupName[invite.tier])}</p>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={primaryControl} disabled={busy || Boolean(team)} onClick={() => void update(`accept/${invite.owner_id}`, {}, "เข้าร่วมทีมแล้ว")}>
@@ -164,7 +161,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
           <BusinessSetupGuide team={team} onInvite={() => inviteRef.current?.focus()} onOpenHeroPools={onOpenHeroPools} />
         )}
         {team?.is_owner && team.tier === "duo" && team.members.length === 1 && (
-          <p className="border border-blue/40 bg-blue/10 p-3.5 text-xs text-ink/90">
+          <p className="bg-blue/[0.07] p-3.5 text-xs text-ink/90">
             {t("ชวนเพื่อนหรือโค้ช: ให้เพื่อนเข้าสู่ระบบ 1 ครั้ง แล้วคัดลอก @username จากหน้าโปรไฟล์มาให้คุณกรอกเชิญด้านล่าง")}
           </p>
         )}
@@ -174,7 +171,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
               <span className="mb-1.5 block">{t("ชื่อผู้ใช้ที่จะเชิญ")}</span>
               <input
                 ref={inviteRef}
-                className="min-h-10 w-full border border-line-strong bg-bg px-2.5 text-base font-normal text-ink placeholder:text-dim focus:border-gold/60"
+                className="min-h-11 w-full border border-transparent bg-panel-2 px-2.5 text-base font-normal text-ink placeholder:text-dim focus:border-gold/60"
                 autoCapitalize="none"
                 spellCheck={false}
                 maxLength={33}
@@ -191,18 +188,18 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
             </button>
           </form>
         ) : (
-          <p className="border border-line bg-bg/60 px-3 py-2 text-xs text-muted">
+          <p className="text-xs text-muted">
             {t("ที่นั่งเต็มแล้ว ({0}/{1}) — ยกเลิกคำเชิญหรือนำสมาชิกออกก่อนเชิญเพิ่ม", seatsUsed, team.capacity)}
           </p>
         ))}
         {team && (
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-ink">{t("สมาชิกทีม")}</h3>
-            <ul aria-label={t("สมาชิกทีม")} className="divide-y divide-line border border-line bg-bg/55">
+            <ul aria-label={t("สมาชิกทีม")} className="divide-y divide-line/50 border-y border-line/50">
               {team.members.map((member) => (
-                <li key={member.id} className="flex min-h-12 items-center justify-between gap-2 px-2.5 py-1.5">
+                <li key={member.id} className="flex min-h-12 items-center justify-between gap-2 py-1.5">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="grid size-8 shrink-0 place-items-center border border-line bg-panel-2 text-muted" aria-hidden="true">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-panel-2 text-muted" aria-hidden="true">
                       <UserRound className="size-4" />
                     </span>
                     <div className="min-w-0">
@@ -236,9 +233,9 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
         {team?.is_owner && team.sent.length > 0 && (
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-ink">{t("คำเชิญที่ส่ง")}</h3>
-            <ul aria-label={t("คำเชิญที่ส่ง")} className="divide-y divide-line border border-line bg-bg/55">
+            <ul aria-label={t("คำเชิญที่ส่ง")} className="divide-y divide-line/50 border-y border-line/50">
               {team.sent.map((invite) => (
-                <li key={invite.id} className="flex min-h-12 flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 text-sm text-gold">
+                <li key={invite.id} className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-1.5 text-sm text-gold">
                   <span className="min-w-0 break-all">{t("รอ @{0} ตอบรับ", invite.username)}</span>
                   <button type="button" className={secondaryControl} disabled={busy} onClick={() => void update(`revoke/${invite.id}`, {})}>
                     <StableButtonLabel message="ยกเลิกคำเชิญ" />

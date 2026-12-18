@@ -159,26 +159,26 @@ export function RankedSuggestionStrip({
             className="absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold" />
           <div className="pointer-events-none relative z-20 flex min-w-0 items-start justify-between gap-0.5 p-1.5">
             <div className="flex min-w-0 flex-wrap items-center gap-0.5">
-              <span className={`shrink-0 border px-1 py-0.5 font-mono text-[10px] font-extrabold leading-none ${featured ? "border-gold bg-gold text-bg" : "border-line-strong bg-bg/90 text-ink"}`}>#{index + 1}</span>
+              <span className={`shrink-0 px-1 py-0.5 font-mono text-[10px] font-extrabold leading-none ${featured ? "bg-gold text-bg" : "bg-bg/90 text-ink"}`}>#{index + 1}</span>
               {locked ? (
-                <span className="inline-flex items-center gap-0.5 whitespace-nowrap border border-gold/55 bg-bg/95 px-1 py-0.5 text-[9px] font-bold leading-none text-gold">
+                <span className="inline-flex items-center gap-0.5 whitespace-nowrap bg-bg/95 px-1 py-0.5 text-[9px] font-bold leading-none text-gold">
                   <Lock className="size-2.5" aria-hidden="true" />Pro
                 </span>
               ) : (
-                signal && <span title={signal} className={`max-w-14 truncate border bg-bg/95 px-0.5 text-[9px] font-bold leading-tight ${hero.is_flex_pick && !comfortPick ? "border-blue/60 text-blue" : "border-gold/45 text-gold"}`}>{signal}</span>
+                signal && <span title={signal} className={`max-w-14 truncate bg-bg/95 px-1 text-[9px] font-bold leading-tight ${hero.is_flex_pick && !comfortPick ? "text-blue" : "text-gold"}`}>{signal}</span>
               )}
             </div>
             {!locked && (
               <button type="button" disabled={hiddenCount >= maxHidden} onClick={() => onHide(hero.hero_name)}
                 aria-label={t("ซ่อน {0} ในเกมนี้", name)} title={t("ซ่อน {0} ในเกมนี้", name)}
-                className="pointer-events-auto grid size-8 shrink-0 place-items-center border border-line-strong bg-bg/85 text-ink hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-45">
+                className="pointer-events-auto grid size-8 shrink-0 place-items-center bg-bg/85 text-ink hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-45">
                 <EyeOff className="size-4" aria-hidden="true" />
               </button>
             )}
           </div>
           {locked ? (
             <div className="pointer-events-none relative z-10 flex flex-1 flex-col items-center justify-center gap-1.5 px-2 pb-3 text-center">
-              <span className="grid size-8 place-items-center border border-gold/55 bg-bg/90 text-gold shadow-[0_0_16px_rgba(245,196,81,0.18)] clip-chamfer-sm">
+              <span className="grid size-8 place-items-center bg-gold/15 text-gold shadow-[0_0_16px_rgba(245,196,81,0.18)] clip-chamfer-sm">
                 <Lock className="size-4" aria-hidden="true" />
               </span>
               <span className="font-display text-xs font-bold text-gold sm:text-sm">{t("สำหรับ Pro")}</span>

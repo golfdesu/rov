@@ -1,6 +1,6 @@
 import { browserStorage } from "../utils/storage";
 import { translateMessage } from "../i18n/language";
-import { Gift, X } from "lucide-react";
+import { X } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { type TelemetryMetricKey, trackTelemetryEvent } from "../utils/telemetry";
 import { Alert } from "./Alert";
@@ -9,6 +9,7 @@ import { DraftBoardMobileNav } from "./DraftBoardMobileNav";
 import { DraftBoardWorkspace } from "./DraftBoardWorkspace";
 import { ScoreBar } from "./ScoreBar";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { buttonClassName } from "./ui/Button";
 import { useDraftBoardTurn, FREE_PRO_DRAFT_NUDGE_KEY, type DraftBoardViewProps } from "../hooks/useDraftBoardTurn";
 import { useDraftBoardSeries, RESULT_MESSAGES } from "../hooks/useDraftBoardSeries";
 
@@ -193,8 +194,7 @@ export function DraftBoardView({
   const historyPromo = showHistoryPromoNudge || promoClaimNotice ? (
     <div className="space-y-2 border-b border-line px-3 py-2 sm:px-4">
       {showHistoryPromoNudge && (
-        <aside aria-label={t("แจกสิทธิ์ Pro ฟรี")} className="flex min-w-0 items-start gap-2 border border-gold/30 bg-gold/5 p-2">
-          <Gift className="mt-1 size-4 shrink-0 text-gold" aria-hidden="true" />
+        <aside aria-label={t("แจกสิทธิ์ Pro ฟรี")} className="flex min-w-0 items-start gap-2 bg-gold/[0.07] py-2 pr-2 pl-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             <p className="min-w-0 flex-1 basis-44 text-xs text-ink">
               {isAuthenticated
@@ -207,7 +207,7 @@ export function DraftBoardView({
               onClick={() => void handleDraftPromo("draft_history", () => {
                 if (!isAuthenticated) setIsHistoryModalOpen(false);
               })}
-              className="min-h-8 max-w-full border border-gold/60 bg-gold/10 px-2 font-display text-xs font-bold text-gold hover:bg-gold/20 disabled:opacity-60"
+              className={`${buttonClassName({ variant: "secondary", size: "sm", bold: true })} max-w-full`}
             >
               <StableButtonLabel message={promoClaimButton} alternatives={["กำลังรับสิทธิ์…", "รับ Pro ฟรี เก็บได้ 500 เกม", "เข้าสู่ระบบเพื่อรับ Pro ฟรี"]} />
             </button>
@@ -219,7 +219,7 @@ export function DraftBoardView({
               setPromoNudgeDismissed(true);
               try { browserStorage.setItem(FREE_PRO_DRAFT_NUDGE_KEY, "1"); } catch { /* Session dismissal still applies. */ }
             }}
-            className="inline-flex size-8 shrink-0 items-center justify-center text-muted hover:bg-panel-2 hover:text-ink"
+            className="inline-flex size-8 shrink-0 items-center justify-center text-muted hover:bg-line hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
           >
             <X size={16} aria-hidden="true" />
           </button>
