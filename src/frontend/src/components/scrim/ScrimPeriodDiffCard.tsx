@@ -196,7 +196,7 @@ export function PeriodDiffCard({
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div>
+            <div className="border-t-2 border-line pt-2.5">
               <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-good">
                 <TrendingUp className="size-3.5" />
                 <span>{t("ฮีโร่ที่ความนิยมพุ่งขึ้น")}</span>
@@ -233,7 +233,7 @@ export function PeriodDiffCard({
               )}
             </div>
 
-            <div>
+            <div className="border-t-2 border-line pt-2.5">
               <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-red">
                 <TrendingDown className="size-3.5" />
                 <span>{t("ฮีโร่ที่ความนิยมลดลง")}</span>

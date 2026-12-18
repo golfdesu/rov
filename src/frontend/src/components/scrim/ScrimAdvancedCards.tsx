@@ -124,10 +124,10 @@ export function PositionalPoolCard({
                 ) : (
                   <div>
                     <ul
-                      className={`space-y-1 border-t border-line/70 pt-2 ${expandedLanes.has(pool.lane) ? "max-h-64 overflow-y-auto pr-1" : ""}`}
+                      className={`divide-y divide-line/50 border-t border-line/70 pt-2 ${expandedLanes.has(pool.lane) ? "max-h-64 overflow-y-auto pr-1" : ""}`}
                     >
                       {(expandedLanes.has(pool.lane) ? pool.topHeroes : pool.topHeroes.slice(0, 3)).map((h) => (
-                        <li key={`${pool.lane}-${h.hero}`} className="flex items-center justify-between gap-1.5 text-[11px]">
+                        <li key={`${pool.lane}-${h.hero}`} className="flex items-center justify-between gap-1.5 py-1 text-[11px]">
                           <div className="flex min-w-0 items-center gap-1.5">
                             <div className="size-5 shrink-0 overflow-hidden">
                               <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
@@ -189,8 +189,8 @@ export function FlexEffectivenessCard({
         </p>
       ) : (
         <>
-          <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="flex items-center justify-between border border-transparent bg-blue/10 px-3 py-2 text-xs">
+          <div className="mb-3 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+            <div className="flex items-center justify-between border-b border-line/50 px-1 py-2 text-xs">
               <span className="font-semibold text-ink">{t("เกมที่มีตัว Flex ร่วมทีม")}</span>
               <span className="font-mono tabular-nums">
                 <strong className="text-blue">{wrText(withFlexWins, withFlexDecided)}</strong>{" "}
@@ -350,8 +350,7 @@ export function BlindCounterSlotCard({
                           </strong>{" "}
                           <span className="text-[10px] text-dim">({h.p1Games}g)</span>
                         </span>
-                        <span className="text-dim">|</span>
-                        <span className="text-muted">
+                        <span className="border-l border-line/50 pl-2.5 text-muted">
                           P4–5:{" "}
                           <strong className={h.p2WrPct === null ? "text-dim" : h.p2WrPct >= 50 ? "text-good" : "text-red"}>
                             {h.p2WrPct !== null ? `${h.p2WrPct.toFixed(0)}%` : "—"}
@@ -392,10 +391,10 @@ export function BlindCounterSlotCard({
               </div>
               <div>
                 <div
-                  className={`mt-2 space-y-1 border-t border-line/70 pt-1.5 ${expandedSlots.has(slot.slot) ? "max-h-40 overflow-y-auto pr-1" : ""}`}
+                  className={`mt-2 divide-y divide-line/50 border-t border-line/70 pt-1.5 ${expandedSlots.has(slot.slot) ? "max-h-40 overflow-y-auto pr-1" : ""}`}
                 >
                   {(expandedSlots.has(slot.slot) ? slot.topHeroes : slot.topHeroes.slice(0, 2)).map((th) => (
-                    <div key={`${slot.slot}-${th.hero}`} className="flex items-center gap-1 text-[10px]">
+                    <div key={`${slot.slot}-${th.hero}`} className="flex items-center gap-1 py-0.5 text-[10px]">
                       <div className="size-4 shrink-0 overflow-hidden">
                         <HeroPortrait name={th.hero} hero={heroMap.get(th.hero)} />
                       </div>

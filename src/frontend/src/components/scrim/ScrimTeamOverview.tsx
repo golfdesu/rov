@@ -141,7 +141,7 @@ export function ScrimTeamOverview({
                   <th className="px-2.5 py-1.5">{t("ตัวที่เจอบ่อย")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line/60">
+              <tbody className="divide-y divide-line/50">
                 {stats.opponentRows.map((row) => {
                   const decided = row.wins + row.losses;
                   const active = opponentFilter.toLowerCase() === row.opponent.toLowerCase();

@@ -56,7 +56,7 @@ function ConfidenceIntervalBar({
   const hi = Math.max(lo, Math.min(100, ci[1]));
   const pt = Math.max(0, Math.min(100, ratePct));
   return (
-    <div className="flex flex-col gap-1.5 bg-panel p-2.5 font-mono text-xs sm:text-sm">
+    <div className="flex flex-col gap-1.5 border-b border-line/50 pb-2.5 font-mono text-xs sm:text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-bold text-ink">{label}</span>
         <span className="text-muted">
@@ -276,7 +276,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
               { label: t("กดเข้าแบบ Guest"), value: analytics.feature_usage.funnel?.auth_skip_guest ?? 0 },
             ]}
           />
-          <div className="mt-2 text-xs text-dim">
+          <div className="mt-2 border-t border-line/50 pt-2 text-xs text-dim">
             มือถือ {analytics.feature_usage.devices.mobile} / คอม {analytics.feature_usage.devices.desktop} · ลีก:{" "}
             {Object.entries(analytics.feature_usage.leagues)
               .map(([k, v]) => `${k}:${v}`)
@@ -309,7 +309,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
 
             {analytics.markov_retention.matrix_3x3 ? (
               <div className="overflow-x-auto">
-              <table className="w-full min-w-[320px] border-collapse border border-line font-mono text-xs sm:text-sm">
+              <table className="w-full min-w-[320px] border-collapse font-mono text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-line bg-panel text-muted">
                     <th className="px-2.5 py-2 text-left">กลุ่มผู้ใช้เดิม</th>
@@ -318,7 +318,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
                     <th className="px-2.5 py-2 text-right text-dim">เงียบหายไป</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line">
+                <tbody className="divide-y divide-line/50">
                   {analytics.markov_retention.matrix_3x3.map((row) => (
                     <tr key={row.from_state} className="bg-panel/40">
                       <td className="px-2.5 py-2 font-bold text-ink">
@@ -398,7 +398,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
             </div>
 
             {btyd && (
-              <div className="flex flex-col gap-2 bg-panel p-3 font-mono text-xs sm:text-sm">
+              <div className="flex flex-col gap-2 border-b border-line/50 pb-3 font-mono text-xs sm:text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="font-bold text-ink">
                     คาดว่ายังไม่เลิกใช้: <strong className="text-good">{btyd.expected_alive_clients}</strong> /{" "}
@@ -437,8 +437,8 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-2 font-mono text-xs sm:grid-cols-2 sm:text-sm">
-              <div className="bg-panel p-2.5">
+            <div className="grid grid-cols-1 gap-x-4 gap-y-2 font-mono text-xs sm:grid-cols-2 sm:text-sm">
+              <div className="border-t border-line/50 pt-2">
                 <div className="text-xs text-dim">สมาชิก vs คนไม่ล็อกอิน</div>
                 <div className="mt-0.5 font-extrabold text-blue">
                   กลับมาบ่อยกว่า {analytics.member_vs_guest_retention.relative_risk} เท่า
@@ -448,7 +448,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
                   {analytics.member_vs_guest_retention.guest.rate_pct}%
                 </div>
               </div>
-              <div className="bg-panel p-2.5">
+              <div className="border-t border-line/50 pt-2">
                 <div className="text-xs text-dim">ยอดใช้งานกระจุกตัวสูง</div>
                 <div className="mt-0.5 font-extrabold text-gold">
                   Top 10% สร้าง {analytics.usage_distribution.top_10pct_share_pct}% เกม
@@ -515,7 +515,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
                     <th className="px-2.5 py-2 text-right">ต่างกัน</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line">
+                <tbody className="divide-y divide-line/50">
                   {(analytics.behavioral_signals ?? []).map((sig) => {
                     let statusText = "ยังไม่ชัด (คนตอบน้อย)";
                     let statusClass = "text-dim";
@@ -557,20 +557,20 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
         <summary className="flex cursor-pointer items-center gap-2 font-display text-xs font-bold text-ink select-none hover:text-gold sm:text-sm">
           <span>วิธีคำนวณ</span>
         </summary>
-        <div className="mt-2.5 grid grid-cols-1 gap-3 border-t border-line pt-2.5 md:grid-cols-2">
-          <div>
+        <div className="mt-2.5 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
+          <div className="border-t border-line/50 pt-3">
             <strong className="text-ink">1. BTYD P(Alive) &amp; Gamma-Poisson (Fader, Hardie &amp; Lee 2005, 2009):</strong>{" "}
             ใช้ความถี่การเข้า, วันที่ล่าสุด และอายุบัญชี คำนวณโอกาสที่ผู้ใช้ยังไม่เลิกใช้แบบ Non-contractual
           </div>
-          <div>
+          <div className="border-t border-line/50 pt-3">
             <strong className="text-ink">2. Markov Retention (Pfeifer &amp; Carraway 2000):</strong>{" "}
             ตาราง 3×3 คำนวณโอกาสย้ายสถานะรายวัน (เข้าใหม่ / แอคทีฟ / หายไป) และคาดการณ์จำนวนวันที่เข้าใน 14 วัน
           </div>
-          <div>
+          <div className="border-t border-line/50 pt-3">
             <strong className="text-ink">3. Kaplan–Meier Survival (Kaplan &amp; Meier 1958):</strong>{" "}
             เส้นอัตราอยู่รอดที่หักลบคนที่เพิ่งเข้ามาใหม่ไม่ให้ตัวหารเพี้ยน พร้อมช่วงความเชื่อมั่น 95% Greenwood
           </div>
-          <div>
+          <div className="border-t border-line/50 pt-3">
             <strong className="text-ink">4. Wilson (1927), Katz (1978), Kohavi (2020) &amp; Sifa (2015):</strong>{" "}
             ช่วงความเชื่อมั่นสำหรับ sample เล็ก, การคำนวณ Power กันด่วนสรุป และอันดับพฤติกรรมที่สัมพันธ์กับ WTP
           </div>

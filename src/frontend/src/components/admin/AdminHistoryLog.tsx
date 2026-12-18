@@ -95,7 +95,7 @@ export function AdminHistoryLog() {
               <th className="px-3 py-2">{t("อุปกรณ์")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-line/50">
             {data?.items.map((event) => (
               <tr key={event.id} className={event.cause === "unknown" ? "bg-red/10" : undefined}>
                 <td className="px-3 py-2 whitespace-nowrap text-muted">{dates.format(new Date(event.created_at))}</td>

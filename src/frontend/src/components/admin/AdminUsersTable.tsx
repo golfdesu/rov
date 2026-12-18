@@ -186,7 +186,7 @@ export function AdminUsersTable({
               <th className="px-3 py-2.5 text-right">{sortHeaderBtn("created_at", "สมัครเมื่อ")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-line/50">
             {visibleUsers.length === 0 ? (
               <tr>
                 <td colSpan={12} className="px-4 py-8 text-center text-dim">

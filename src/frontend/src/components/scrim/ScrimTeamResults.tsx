@@ -71,7 +71,7 @@ export function ScrimTeamResults({
       {/* Team View Executive KPIs */}
       {showAdvanced ? (
         <section id="scrim-overview" className="grid grid-cols-1 gap-x-8 gap-y-4 border-b border-line pb-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="min-w-0">
+          <div className="min-w-0 border-t border-line/50 pt-3">
             <p className="text-xs font-semibold text-muted">{t("จำนวนเกมทั้งหมด")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {stats.total}{" "}
@@ -95,7 +95,7 @@ export function ScrimTeamResults({
             </div>
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 border-t border-line/50 pt-3">
             <p className="text-xs font-semibold text-muted">{t("อัตราชนะรวม")}</p>
             <p className="mt-1 font-display text-5xl leading-none font-extrabold tabular-nums text-gold">
               {wrPct(stats.wins, stats.decided)}
@@ -118,7 +118,7 @@ export function ScrimTeamResults({
             )}
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 border-t border-line/50 pt-3">
             <p className="text-xs font-semibold text-muted">{t("อัตราชนะแยกฝั่ง")}</p>
             <div className="mt-2 flex items-baseline justify-between gap-3">
               <div>
@@ -174,7 +174,7 @@ export function ScrimTeamResults({
             )}
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 border-t border-line/50 pt-3">
             <p className="text-xs font-semibold text-muted">{t("คลังฮีโร่ที่ใช้")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {stats.uniqueHeroCount} <span className="text-sm font-normal text-dim">{t("ตัวที่ใช้จริง")}</span>
@@ -251,7 +251,7 @@ export function ScrimTeamResults({
             >
               <div className="space-y-3">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
+                  <div className="border-t-2 border-line pt-2.5">
                     <p className="mb-2 text-xs font-semibold text-red">{t("โดนคู่แข่งแบนใส่บ่อยสุด")}</p>
                     <ul
                       className={
@@ -281,7 +281,7 @@ export function ScrimTeamResults({
                       )}
                     </ul>
                   </div>
-                  <div>
+                  <div className="border-t-2 border-line pt-2.5">
                     <p className="mb-2 text-xs font-semibold text-muted">{t("ตัวที่ทีมเราแบนทิ้งบ่อยสุด")}</p>
                     <ul
                       className={
@@ -333,8 +333,8 @@ export function ScrimTeamResults({
                     <div
                       className={
                         isCardExpanded("protectiveBans")
-                          ? "flex max-h-64 flex-wrap gap-2 overflow-y-auto pr-1"
-                          : "flex flex-wrap gap-2"
+                          ? "grid max-h-64 grid-cols-1 gap-x-6 overflow-y-auto pr-1 sm:grid-cols-2"
+                          : "grid grid-cols-1 gap-x-6 sm:grid-cols-2"
                       }
                     >
                       {(isCardExpanded("protectiveBans")
@@ -344,7 +344,7 @@ export function ScrimTeamResults({
                         <div
                           key={`${pb.pickedHero}-${pb.bannedHero}`}
                           title={t("บ่อยกว่าปกติ {0} เท่า", pb.banLift.toFixed(1))}
-                          className="inline-flex max-w-full flex-wrap items-center gap-1.5 bg-line/40 px-2 py-1 text-xs"
+                          className="inline-flex max-w-full flex-wrap items-center gap-1.5 border-b border-line/50 py-1.5 text-xs"
                         >
                           <div className="size-6 shrink-0 overflow-hidden">
                             <HeroPortrait name={pb.pickedHero} hero={heroMap.get(pb.pickedHero)} />
@@ -409,7 +409,7 @@ export function ScrimTeamResults({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line/60">
+                <tbody className="divide-y divide-line/50">
                   {filteredHeroRows.map((row) => {
                     const topLane =
                       laneFilter === "ALL"
@@ -598,7 +598,7 @@ export function ScrimTeamResults({
             ) : (
               <>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
+                  <div className="border-t-2 border-line pt-2.5">
                     <p className="mb-1.5 text-xs font-semibold text-good">{t("คู่เลนที่ได้เปรียบ")}</p>
                     <ul
                       className={
@@ -634,7 +634,7 @@ export function ScrimTeamResults({
                       )}
                     </ul>
                   </div>
-                  <div>
+                  <div className="border-t-2 border-line pt-2.5">
                     <p className="mb-1.5 text-xs font-semibold text-red">{t("คู่เลนที่เสียเปรียบ")}</p>
                     <ul
                       className={

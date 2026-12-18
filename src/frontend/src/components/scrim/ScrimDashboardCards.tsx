@@ -141,7 +141,7 @@ export function PhasePickCard({
         ).map(([label, colorClass, rows, getCount, prefix]) => {
           const visibleRows = expanded ? rows : rows.slice(0, previewLimit);
           return (
-            <div key={prefix}>
+            <div key={prefix} className="border-t-2 border-line pt-2.5">
               <p className={`mb-2 text-xs font-semibold ${colorClass}`}>{t(label)}</p>
               <ul className={expanded ? `${expandedHeightClass} overflow-y-auto pr-1` : ""}>
                 {visibleRows.map((h) => (
@@ -298,34 +298,34 @@ export function MethodsReferenceCard() {
       <summary className="min-h-8 cursor-pointer font-display text-sm font-bold text-ink select-none hover:text-gold">
         <span>{t("คำอธิบายค่าสถิติ")}</span>
       </summary>
-      <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line pt-3 md:grid-cols-2">
-        <div>
+      <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
+        <div className="border-t border-line/50 pt-3">
           <strong className="text-ink">1. {t("ช่วงอัตราชนะและโอกาสปิดแมตช์")}:</strong>{" "}
           {t("ประเมินช่วงอัตราชนะที่น่าเชื่อถือเมื่อจำนวนเกมยังน้อย และคำนวณโอกาสชนะแมตช์ Bo5/Bo7 แบบสลับฝั่ง Blue/Red")}
         </div>
-        <div>
+        <div className="border-t border-line/50 pt-3">
           <strong className="text-ink">2. {t("อัตราชนะถ่วงน้ำหนักและเทียบคาดการณ์ AI")}:</strong>{" "}
           {t("ลดความเพี้ยนของฮีโร่ที่เพิ่งเล่นไม่กี่เกมให้เทียบกับค่าเฉลี่ยทีมได้ยุติธรรมขึ้น และเทียบจำนวนเกมที่ชนะจริงกับค่าที่ AI คาดการณ์ไว้")}
         </div>
-        <div>
+        <div className="border-t border-line/50 pt-3">
           <strong className="text-ink">3. {t("คู่คอมโบและการชนเลน")}:</strong>{" "}
           {t("วัดว่าฮีโร่ที่หยิบคู่กันหรือชนเลนกันช่วยเพิ่มโอกาสชนะได้มากกว่าปกติแค่ไหน พร้อมจับคู่ฮีโร่ที่มักโดนแบนเพื่อป้องกันแผน")}
         </div>
-        <div>
+        <div className="border-t border-line/50 pt-3">
           <strong className="text-ink">4. {t("คลังฮีโร่ที่ใช้และฟอร์มล่าสุด")}:</strong>{" "}
           {t("นับจำนวนฮีโร่ตัวหลักที่ทีมหมุนใช้งานจริงในระบบ Global Ban พร้อมดูอาการล้าช่วงท้ายแมตช์ (G1–G7) และแนวโน้มฟอร์มล่าสุด")}
         </div>
-        <div>
+        <div className="border-t border-line/50 pt-3">
           <strong className="text-ink">5. {t("คลังฮีโร่แต่ละเลน, ฮีโร่ Flex, หยิบเปิดและแก้ทาง")}:</strong>{" "}
           {t(
             "เช็กความลึกของคลังฮีโร่ทั้ง 5 เลนเพื่อเตือนจุดเสี่ยงโดนบีบแบน แยกผลงานตอนหยิบเปิด (P1–P3) กับหยิบปิด (P4–P5) และดูผลของการใช้ตัว Flex",
           )}
         </div>
-        <div>
+        <div className="border-t border-line/50 pt-3">
           <strong className="text-ink">6. {t("แกนสามตัว, สไตล์คอมพ์ และเทียบฟอร์มตามช่วงเวลา")}:</strong>{" "}
           {t("วิเคราะห์แกน 3 ตัว (ป่า+เมจ+โรม), แบ่งสไตล์คอมพ์ทีมจากบทบาทฮีโร่, ดูความหลากหลายช่วงเปิดดราฟต์ และเทียบเมต้าข้ามช่วงเวลา")}
         </div>
-        <div className="md:col-span-2">
+        <div className="border-t border-line/50 pt-3 md:col-span-2">
           <strong className="text-ink">{t("7. จำนวนเกมที่แนะนำ:")}</strong>{" "}
           {t(
             "20+ เกมสำหรับดูภาพรวมเบื้องต้น · 40+ เกมสำหรับจัดลำดับแบน/หยิบและฟอร์มทีม · 100+ เกมสำหรับสถิติคอมโบ คู่เลน และสเกาต์คู่แข่ง",
@@ -394,7 +394,7 @@ export function EwmaSparkline({
   const { t } = useLanguage();
   if (points.length < 2 || currentPct === null) {
     return (
-      <div className="flex h-28 items-center justify-center border border-dashed border-line bg-bg/60 text-xs text-dim">
+      <div className="flex h-28 items-center justify-center border border-dashed border-line bg-bg/60 px-3 text-center text-xs text-dim">
         {t("ต้องมีเกมที่ลงผลชนะอย่างน้อย 2 เกมเพื่อสร้างกราฟแนวโน้มฟอร์ม")}
       </div>
     );
@@ -441,9 +441,10 @@ export function EwmaSparkline({
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1" aria-label={t("ผล {0} เกมล่าสุด", recent10.length)}>
+      <div role="list" className="flex flex-wrap items-center gap-1" aria-label={t("ผล {0} เกมล่าสุด", recent10.length)}>
         {recent10.map((p) => (
           <span
+            role="listitem"
             key={`wl-${p.idx}`}
             title={`${p.label} · ${p.win ? t("ชนะ") : t("แพ้")}`}
             className={`grid size-6 place-items-center border font-mono text-[11px] font-extrabold ${
@@ -457,7 +458,7 @@ export function EwmaSparkline({
 
       {showChart && (
         <>
-          <div className="relative mx-auto w-full max-w-3xl">
+          <div className="relative mx-auto w-full max-w-2xl">
             <svg viewBox={`0 0 ${w} ${h}`} className="block aspect-[320/86] h-auto w-full overflow-visible">
               <line
                 x1={padLeft}
@@ -482,7 +483,7 @@ export function EwmaSparkline({
                   key={p.idx}
                   d={`M${toX(i).toFixed(1)} ${toY(p.ewmaPct).toFixed(1)}h0`}
                   stroke={p.win ? "var(--color-good)" : "var(--color-red)"}
-                  strokeWidth={i === points.length - 1 ? 8 : 5}
+                  strokeWidth={i === points.length - 1 ? 7 : points.length > 35 ? 3 : 5}
                   strokeLinecap="round"
                   vectorEffect="non-scaling-stroke"
                 >
@@ -492,14 +493,17 @@ export function EwmaSparkline({
             </svg>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute right-0 -translate-y-1/2 font-mono text-[10px] leading-none text-dim"
-              style={{ top: `${((y50 / h) * 100).toFixed(2)}%` }}
+              className="pointer-events-none absolute ml-1.5 -translate-y-1/2 font-mono text-[10px] leading-none text-dim"
+              style={{
+                left: `${(((w - padRight) / w) * 100).toFixed(2)}%`,
+                top: `${((y50 / h) * 100).toFixed(2)}%`,
+              }}
             >
               50%
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-x-2 font-mono text-[10px] text-dim">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-line/50 pt-1.5 font-mono text-[10px] text-dim">
             <span>
               {t("จุดเขียว = ชนะ · จุดแดง = แพ้")} ({points.length} {t("เกม")})
             </span>
@@ -560,7 +564,7 @@ export function ScrimInsightCards({
       ) : (
         <ul className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
           {insights.map((item) => (
-            <li key={item.id} className="min-w-0 border-b border-line/60">
+            <li key={item.id} className="min-w-0 border-b border-line/50">
               <button
                 type="button"
                 onClick={() => onOpen(item)}
@@ -609,7 +613,7 @@ export function KpiStrip({
   return (
     <dl aria-label={label} className="flex flex-wrap items-end gap-x-10 gap-y-3 border-b border-line pb-4">
       {lead && (
-        <div className="min-w-0">
+        <div className="min-w-0 sm:border-r sm:border-line/50 sm:pr-10">
           <dt className="text-xs font-semibold text-muted">{lead.label}</dt>
           <dd className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             <span className={`font-display text-5xl leading-none font-extrabold tabular-nums ${lead.valueClass ?? "text-ink"}`}>

@@ -18,7 +18,7 @@ export function AdminKpiCards({ stats, feedbackReport, estimatedGuests }: AdminK
   const feedbackTotal = feedbackReport ? feedbackReport.member_total + feedbackReport.guest_total : stats.feedback?.total ?? 0;
   return (
     <dl aria-label="ตัวเลขหลัก" className="flex flex-wrap items-start gap-x-12 gap-y-5 border-b border-line pb-5">
-      <div className="min-w-0">
+      <div className="min-w-0 sm:border-r sm:border-line/50 sm:pr-12">
         <dt className={LABEL}>สมาชิกทั้งหมด</dt>
         <dd>
           <span className="block font-display text-5xl leading-none font-extrabold text-ink tabular-nums">

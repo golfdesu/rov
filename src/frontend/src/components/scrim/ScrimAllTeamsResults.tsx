@@ -68,7 +68,7 @@ export function ScrimAllTeamsResults({
           aria-label={t("ภาพรวมทัวร์นาเมนต์")}
           className="grid grid-cols-1 gap-x-8 gap-y-4 border-b border-line pb-4 sm:grid-cols-2 xl:grid-cols-4"
         >
-          <div className="min-w-0">
+          <div className="min-w-0 border-t border-line/50 pt-3">
             <p className="text-xs font-semibold text-muted">{t("จำนวนเกมทั้งหมด")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {allStats.total}{" "}
@@ -80,7 +80,7 @@ export function ScrimAllTeamsResults({
             </p>
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 border-t border-line/50 pt-3">
             <p className="text-xs font-semibold text-muted">{t("อัตราชนะแยกฝั่ง")}</p>
             <div className="mt-2 flex items-baseline justify-between gap-3">
               <div>
@@ -134,7 +134,7 @@ export function ScrimAllTeamsResults({
             </p>
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 border-t border-line/50 pt-3">
             <p className="text-xs font-semibold text-muted">{t("คลังฮีโร่ที่ใช้")}</p>
             <p className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink">
               {allStats.uniqueHeroCount} <span className="text-sm font-normal text-dim">{t("ตัวที่ใช้จริง")}</span>
@@ -151,7 +151,7 @@ export function ScrimAllTeamsResults({
             </p>
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 border-t border-line/50 pt-3">
             <p className="text-xs font-semibold text-muted">{t("ทีมผลงานเด่นสุด")}</p>
             {(() => {
               const topTeam = allStats.teamRows.find((r) => r.decided >= 2) ?? allStats.teamRows[0];
@@ -270,7 +270,7 @@ export function ScrimAllTeamsResults({
                       <th className="px-2.5 py-1.5 text-right">WR%</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line/60">
+                  <tbody className="divide-y divide-line/50">
                     {allStats.teamRows.map((row) => (
                       <tr key={row.team} className="transition-colors hover:bg-line">
                         <td className="px-2.5 py-1">
@@ -324,7 +324,7 @@ export function ScrimAllTeamsResults({
             >
               <div className="space-y-3">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
+                  <div className="border-t-2 border-line pt-2.5">
                     <p className="mb-2 text-xs font-semibold text-red">{t("ฮีโร่ที่ถูกแบนบ่อย")}</p>
                     <ul
                       className={
@@ -352,7 +352,7 @@ export function ScrimAllTeamsResults({
                       ))}
                     </ul>
                   </div>
-                  <div>
+                  <div className="border-t-2 border-line pt-2.5">
                     <p className="mb-2 text-xs font-semibold text-gold">{t("Contest Rate สูงสุด")}</p>
                     <ul
                       className={
@@ -428,7 +428,7 @@ export function ScrimAllTeamsResults({
                     <th className="whitespace-nowrap px-3 py-2 text-right">{t("หยิบ P1")}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line/60">
+                <tbody className="divide-y divide-line/50">
                   {filteredAllHeroRows.map((row) => {
                     const topLane =
                       laneFilter === "ALL"

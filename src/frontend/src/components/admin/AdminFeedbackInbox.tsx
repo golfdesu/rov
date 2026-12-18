@@ -83,7 +83,7 @@ export function AdminFeedbackInbox({
           {t(loading ? "กำลังโหลดข้อความ…" : "ไม่มีข้อความตามตัวกรองนี้")}
         </div>
       ) : (
-        <div className="max-h-96 divide-y divide-line overflow-y-auto">
+        <div className="max-h-96 divide-y divide-line/50 overflow-y-auto">
           {filteredFeedbacks.map((item) => (
             <div key={item.id} className="flex flex-col gap-1.5 px-4 py-3 hover:bg-panel-2/40">
               <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">

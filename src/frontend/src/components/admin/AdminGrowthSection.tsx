@@ -121,7 +121,7 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
           readout={(d) => t("{0} · รวม {1} · ซ้ำ {2} · ใหม่ {3}", shortDate(d.date), fmt(d.dau), fmt(d.returning_clients), fmt(d.new_clients))}
         />
       </div>
-      <div className="grid min-w-0 content-start gap-2">
+      <div className="grid min-w-0 content-start gap-2 border-t border-line/50 pt-3 lg:border-t-0 lg:pt-0 lg:border-l lg:pl-4">
         <h3 className="font-display text-sm font-bold text-ink">{t("สมัครสมาชิกใหม่ต่อวัน")}</h3>
         <p className="font-mono text-xs text-dim">
           {t("รวม {0} วัน: {1} คน", trend.length, fmt(trend.reduce((s, d) => s + d.signups, 0)))}
@@ -139,7 +139,7 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
         <div className="max-h-72 min-w-0 overflow-auto">
           <table className="w-full min-w-[700px] text-right font-mono text-xs">
             <thead className="sticky top-0 bg-panel text-muted">
-              <tr>
+              <tr className="border-b border-line">
                 {[
                   t("วันที่"),
                   t("เครื่อง"),
@@ -159,7 +159,7 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-line text-ink">
+            <tbody className="divide-y divide-line/50 text-ink">
               {[...trend].reverse().map((d) => (
                 <tr key={d.date}>
                   <td className="px-2 py-1 text-left">{d.date}</td>
@@ -200,9 +200,9 @@ function FunnelPanel({ funnel }: { funnel: AdminGrowthResponse["funnel"] }) {
       <div className="flex items-center gap-2">
         <h3 className="font-display text-sm font-bold text-ink">{t("เส้นทางสู่การจ่ายเงิน ({0} วัน)", funnel.window_days)}</h3>
       </div>
-      <ol className="grid min-w-0 gap-2">
+      <ol className="grid min-w-0 gap-2 divide-y divide-line/50">
         {steps.map((step, i) => (
-          <li key={step.label} className="grid min-w-0 gap-1">
+          <li key={step.label} className="grid min-w-0 gap-1 py-1.5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
               <span className="font-semibold text-ink">{step.label}</span>
               <span className="font-mono text-muted">
@@ -240,9 +240,9 @@ function RankedPanel({ ranked }: { ranked: AdminGrowthResponse["ranked"] }) {
       <div className="flex items-center gap-2">
         <h3 className="font-display text-sm font-bold text-ink">{t("ตัวช่วยลงแร้งก์")}</h3>
       </div>
-      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+      <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-1">
         {tiles.map((tile) => (
-          <div key={tile.label} className="min-w-0 bg-panel p-2.5">
+          <div key={tile.label} className="min-w-0 border-t border-line/50 pt-2">
             <div className="text-xs font-semibold text-muted">{tile.label}</div>
             <div className="font-mono text-xl font-extrabold text-ink">{fmt(tile.value)}</div>
             <div className="font-mono text-xs text-dim">{tile.note}</div>
@@ -351,7 +351,7 @@ function PromoWinbackPanel({
         <div className="max-h-80 min-w-0 overflow-auto">
           <table className="w-full min-w-[560px] text-xs">
             <thead className="sticky top-0 bg-panel text-muted">
-              <tr className="text-left">
+              <tr className="border-b border-line text-left">
                 <th className="px-2 py-1.5 font-display font-bold">{t("ผู้ใช้")}</th>
                 <th className="px-2 py-1.5 font-display font-bold">{t("หมดอายุ")}</th>
                 <th className="px-2 py-1.5 font-display font-bold">{t("ใช้ล่าสุด")}</th>
@@ -359,7 +359,7 @@ function PromoWinbackPanel({
                 <th className="px-2 py-1.5" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-line/50">
               {rows.map((u) => (
                 <tr key={u.user_id}>
                   <td className="max-w-[220px] px-2 py-1.5">

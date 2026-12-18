@@ -25,7 +25,7 @@ export function AdminFooterPanels({ usersReport, stats, refererRange, onRefererR
                 <th className="px-3 py-2 text-right">ล่าสุด</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-line/50">
               {(usersReport?.top_guest_clients ?? []).map((g) => (
                 <tr key={g.client_id} className="hover:bg-panel-2/40">
                   <td className="max-w-[200px] truncate px-3 py-2 text-ink">{g.client_id}</td>

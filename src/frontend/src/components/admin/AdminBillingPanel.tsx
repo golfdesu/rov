@@ -103,7 +103,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
               <th className="px-3 py-2 text-right text-xs font-bold">หมดอายุ (เวลาไทย)</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-line/50">
             {(() => {
               const list = (billing.active_passes ?? []).filter((item) => {
                 if (passSourceFilter === "admin_test") return Boolean(item.is_admin);
@@ -210,7 +210,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                   <th className="px-2.5 py-1.5 text-right font-bold">ชำระเมื่อ (เวลาไทย)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="divide-y divide-line/50">
                 {(billing.recent_orders ?? []).map((order) => (
                   <tr key={order.id} className="hover:bg-panel-2/40">
                     <td className="px-2.5 py-1.5">
