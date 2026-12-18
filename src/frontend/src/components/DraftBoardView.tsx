@@ -463,6 +463,7 @@ export function DraftBoardView({
         assistantEnabled={assistantEnabled}
         showGamePlan={showGamePlan}
         canShowGamePlan={canShowGamePlan}
+        onOpenAuthModal={onOpenAuthModal}
         setIsGamePlanOpen={setIsGamePlanOpen}
         hasUnsavedCompleteDraft={hasUnsavedCompleteDraft}
         openFinishOrUpgradeModal={openFinishOrUpgradeModal}

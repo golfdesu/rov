@@ -75,6 +75,7 @@ export interface DraftBoardWorkspaceProps {
   assistantEnabled: boolean;
   showGamePlan: boolean;
   canShowGamePlan: boolean;
+  onOpenAuthModal?: () => void;
   setIsGamePlanOpen: (open: boolean) => void;
   hasUnsavedCompleteDraft: boolean;
   openFinishOrUpgradeModal: () => void;
@@ -139,6 +140,7 @@ export function DraftBoardWorkspace({
   assistantEnabled,
   showGamePlan,
   canShowGamePlan,
+  onOpenAuthModal,
   setIsGamePlanOpen,
   hasUnsavedCompleteDraft,
   openFinishOrUpgradeModal,
@@ -580,6 +582,7 @@ export function DraftBoardWorkspace({
                     heroMap={heroMap}
                     blueName={bName}
                     redName={rName}
+                    onSignIn={onOpenAuthModal}
                   />
                 </Suspense>
               ) : <HeroGrid

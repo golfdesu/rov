@@ -112,6 +112,7 @@ ROV/
 │   │   │   ├── draftImport.ts       # History JSON import parser (loaded with the history window)
 │   │   │   ├── draftLanes.ts        # Lane keys and labels, Hero Pool lanes & the lane a recommendation fills
 │   │   │   ├── draftSync.ts         # Sync marker, unfinished-board check & three-way merge of saved games
+│   │   │   ├── gamePlanQuota.ts     # Free accounts' weekly Game Plan limit (mirrors rov-db FREE_WEEKLY_GAME_PLAN_LIMIT)
 │   │   │   ├── appStorage.ts        # Guest/account draft storage, announcement state, OAuth error copy & auth sync
 │   │   │   ├── storage.ts           # browserStorage: the only allowed localStorage access (oxlint enforced)
 │   │   │   ├── emptyDefaults.ts     # Frozen EMPTY_LIST / EMPTY_RECORD for optional prop defaults (oxlint no-object-type-as-default-prop)

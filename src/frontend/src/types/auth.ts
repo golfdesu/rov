@@ -202,6 +202,7 @@ export interface AdminUserActivityItem {
   last_draft_save_th?: string | null;
   practice_games: number;
   practice_weekly_used?: number;
+  game_plan_weekly_used?: number;
   rank_games?: number;
   last_practice_save_th?: string | null;
   predict_calls: number;

@@ -170,6 +170,14 @@ const CREATE_SCRIPT: &str = r#"
                     CREATE INDEX IF NOT EXISTS idx_user_usage_daily_date
                         ON user_usage_daily(usage_date);
 
+                    CREATE TABLE IF NOT EXISTS game_plan_quota (
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        week_start TEXT NOT NULL,
+                        draft_key TEXT NOT NULL,
+                        created_at INTEGER NOT NULL,
+                        PRIMARY KEY (user_id, week_start, draft_key)
+                    );
+
                     CREATE TABLE IF NOT EXISTS site_events_daily (
                         event_date TEXT NOT NULL,
                         metric_key TEXT NOT NULL,

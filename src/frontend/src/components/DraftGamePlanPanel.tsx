@@ -1,10 +1,13 @@
-import { useEffect, useId, useState } from "react";
+import { Lock } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { postJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { EMPTY_GLOBAL_BANS, LANE_SHORT } from "../utils/draft";
+import { FREE_WEEKLY_GAME_PLAN_LIMIT } from "../utils/gamePlanQuota";
 import { displayName } from "../utils/heroNames";
+import { navigateTo } from "../utils/navigation";
 import { HeroPortrait } from "./HeroPortrait";
 import { Button } from "./ui/Button";
 
@@ -43,6 +46,9 @@ interface GamePlan {
   alerts: { kind: AlertKind; heroes: string[] }[];
   early_macro?: MacroCall[];
   mid_late_macro?: MacroCall[];
+  /** Only the free preview came back: sign in first, or the weekly Free quota is used up. */
+  locked?: "sign_in" | "quota" | null;
+  quota?: { used: number; limit: number; reset_at: number } | null;
 }
 
 interface DraftGamePlanPanelProps {
@@ -54,6 +60,7 @@ interface DraftGamePlanPanelProps {
   heroMap: Map<string, Hero>;
   blueName?: string;
   redName?: string;
+  onSignIn?: () => void;
 }
 
 const PHASE_LABEL: Record<Phase, string> = {
@@ -173,7 +180,7 @@ function MacroSection({
 }
 
 export function DraftGamePlanPanel({
-  bluePicks, redPicks, blueBans, redBans, pickLanes, heroMap, blueName, redName,
+  bluePicks, redPicks, blueBans, redBans, pickLanes, heroMap, blueName, redName, onSignIn,
 }: DraftGamePlanPanelProps) {
   const { language, t } = useLanguage();
   const titleId = useId();
@@ -197,6 +204,21 @@ export function DraftGamePlanPanel({
   const active = result?.key === requestKey ? result : null;
   const plan = active?.plan;
   const activeFeedback = feedback?.key === requestKey ? feedback.rating : null;
+  const locked = plan?.locked ?? null;
+  const offer = locked === "sign_in" && onSignIn ? "sign_in" : "plans";
+  const shownOffer = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!locked || shownOffer.current === requestKey) return;
+    shownOffer.current = requestKey;
+    captureAnalyticsEvent("plans_cta_shown", { source: "game_plan", reason: locked, offer });
+  }, [locked, offer, requestKey]);
+
+  const openOffer = () => {
+    captureAnalyticsEvent("plans_cta_clicked", { source: "game_plan", reason: locked, offer });
+    if (offer === "sign_in" && onSignIn) onSignIn();
+    else navigateTo("/plans");
+  };
 
   const submitFeedback = (rating: "up" | "down") => {
     if (!plan) return;
@@ -279,6 +301,24 @@ export function DraftGamePlanPanel({
               </div>
               <p>{plan.timing_advice}</p>
             </div>
+            {locked && (
+              <div className={SECTION}>
+                <h3 className={`inline-flex items-center gap-1.5 ${SECTION_TITLE}`}>
+                  <Lock className="size-4 shrink-0 text-gold" aria-hidden="true" />
+                  {locked === "quota" ? t("ใช้แผนการเล่นฟรีครบสัปดาห์นี้แล้ว") : t("เข้าสู่ระบบเพื่อดูแผนเต็ม")}
+                </h3>
+                <p className="text-muted">
+                  {locked === "quota"
+                    ? t("ครบ {0} เกมแล้ว รีเซ็ตวันจันทร์ · Pro ดูแผนเต็มได้ไม่จำกัด เริ่ม 19 บ./7 วัน",
+                      plan.quota?.limit ?? FREE_WEEKLY_GAME_PLAN_LIMIT)
+                    : t("บัญชีฟรีดูแผนเต็มได้สัปดาห์ละ {0} เกม", FREE_WEEKLY_GAME_PLAN_LIMIT)}
+                </p>
+                <p className="text-xs text-dim">{t("แผนเต็มมีมาโคร วิธีเล่นทีมไฟต์ คู่คอมโบ เทียบเลน และไอเทมแก้ทาง")}</p>
+                <Button variant="primary" size="sm" className="justify-self-start" onClick={openOffer}>
+                  {offer === "sign_in" ? t("เข้าสู่ระบบ") : t("ดูแพ็ก")}
+                </Button>
+              </div>
+            )}
             <MacroSection title={t("มาโครต้นเกม (Lv 1–4)")} calls={plan.early_macro} heroMap={heroMap} t={t} />
             <MacroSection title={t("มาโครกลาง–ท้ายเกม")} calls={plan.mid_late_macro} heroMap={heroMap} t={t} />
             <div className={SECTION}>
@@ -287,7 +327,7 @@ export function DraftGamePlanPanel({
                 <span>{t("ทีมเรา · {0}", t(STYLE[plan.ally_archetype]))}</span>
                 <span>{t("อีกฝั่ง · {0}", t(STYLE[plan.enemy_archetype]))}</span>
               </div>
-              <p>{plan.teamfight_plan}</p>
+              {plan.teamfight_plan && <p>{plan.teamfight_plan}</p>}
             </div>
             {plan.combos.length > 0 && (
               <div className={SECTION}>
@@ -306,7 +346,7 @@ export function DraftGamePlanPanel({
                 </ul>
               </div>
             )}
-            <div className={SECTION}>
+            {plan.lanes.length > 0 && <div className={SECTION}>
               <h3 className={SECTION_TITLE}>{t("แต่ละเลน")}</h3>
               <ul className="grid gap-1">
                 {plan.lanes.map(({ lane, ally, enemy, edge }) => (
@@ -323,7 +363,7 @@ export function DraftGamePlanPanel({
                   </li>
                 ))}
               </ul>
-            </div>
+            </div>}
             {plan.alerts.length > 0 && (
               <div className={SECTION}>
                 <h3 className={SECTION_TITLE}>{t("สิ่งที่ต้องระวัง")}</h3>
@@ -341,7 +381,12 @@ export function DraftGamePlanPanel({
                 </ul>
               </div>
             )}
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-xs">
+            {plan.quota && !locked && (
+              <p className="text-xs text-dim">
+                {t("แผนการเล่นฟรีสัปดาห์นี้ {0}/{1} เกม · Pro ไม่จำกัด", plan.quota.used, plan.quota.limit)}
+              </p>
+            )}
+            {!locked && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-xs">
               <span className="text-muted">{t("แผนการเล่นนี้ตรงไหม?")}</span>
               {activeFeedback ? (
                 <span role="status" className="font-semibold text-good">{t("ขอบคุณสำหรับฟีดแบ็ก")}</span>
@@ -351,7 +396,7 @@ export function DraftGamePlanPanel({
                   <Button size="sm" onClick={() => submitFeedback("down")}>{t("ยังไม่ตรง")}</Button>
                 </div>
               )}
-            </div>
+            </div>}
           </div>
         )}
       </div>

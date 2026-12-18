@@ -56,6 +56,8 @@ pub const PAID_HISTORY_LIMIT: i64 = 500;
 pub const FREE_PRACTICE_HISTORY_LIMIT: i64 = 100;
 pub const PAID_PRACTICE_HISTORY_LIMIT: i64 = 1000;
 pub const FREE_WEEKLY_PRACTICE_LIMIT: i64 = 35;
+/// Distinct finished drafts a Free account can open the full Game Plan for each Bangkok week.
+pub const FREE_WEEKLY_GAME_PLAN_LIMIT: i64 = 21;
 pub const PRACTICE_WEEKLY_QUOTA_START_DATE: &str = "2026-12-15";
 pub const FREE_HERO_POOL_LIMIT: i64 = 2;
 pub const PAID_HERO_POOL_LIMIT: i64 = 50;

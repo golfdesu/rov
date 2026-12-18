@@ -299,6 +299,17 @@ pub static GAME_PLAN_MACRO_CALL: Model = Model {
     after: None,
 };
 
+pub static GAME_PLAN_QUOTA: Model = Model {
+    name: "GamePlanQuota",
+    fields: &[
+        field("used", Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
+        field("limit", Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
+        field("reset_at", Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
 pub static GAME_PLAN_TEMPO: Model = Model {
     name: "GamePlanTempo",
     fields: &[
@@ -329,6 +340,9 @@ pub static GAME_PLAN_VIEW_RESPONSE: Model = Model {
         field("alerts", Ty::List { item: &Ty::Model(&GAME_PLAN_ALERT), min: None, max: None }),
         opt("early_macro", Ty::List { item: &Ty::Model(&GAME_PLAN_MACRO_CALL), min: None, max: None }, null),
         opt("mid_late_macro", Ty::List { item: &Ty::Model(&GAME_PLAN_LATE_MACRO_CALL), min: None, max: None }, null),
+        opt("locked", Ty::Opt(&Ty::StrLit(&["sign_in", "quota"])), null)
+            .doc("Set when only the free preview is returned: sign in, or the weekly Free quota is used up"),
+        opt("quota", Ty::Opt(&Ty::Model(&GAME_PLAN_QUOTA)), null).doc("Free accounts' weekly Game Plan quota"),
     ],
     extra: Extra::Ignore,
     after: None,

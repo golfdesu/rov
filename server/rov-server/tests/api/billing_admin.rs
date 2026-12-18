@@ -615,6 +615,61 @@ fn test_practice_weekly_quota_blocks_free_accounts_and_unlocks_on_paid() {
     assert!(start.json()["limit"].is_null());
 }
 
+fn finished_draft(red_roam: &str, perspective: &str) -> Value {
+    let blue = ["Airi", "Nakroth", "Krixi", "Violet", "Lumburr"];
+    let red = ["Maloch", "Kriknak", "Aleister", "Hayate", red_roam];
+    let lanes = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
+    let pick_lanes: serde_json::Map<String, Value> =
+        blue.iter().chain(&red).zip(lanes.iter().chain(&lanes)).map(|(h, l)| ((*h).to_string(), json!(l))).collect();
+    json!({"blue_picks": blue, "red_picks": red, "pick_lanes": pick_lanes, "perspective": perspective})
+}
+
+fn assert_preview(plan: &Value, locked: &str) {
+    assert_eq!(plan["locked"], json!(locked));
+    assert!(!plan["tempo"].as_array().unwrap().is_empty() && plan["timing_advice"].as_str().is_some());
+    for key in ["lanes", "alerts", "combos", "early_macro", "mid_late_macro"] {
+        assert_eq!(plan[key], json!([]), "{key}");
+    }
+    assert_eq!(plan["teamfight_plan"], json!(""));
+}
+
+#[test]
+fn test_game_plan_weekly_quota_gates_free_accounts_and_lifts_on_paid() {
+    let sb = Sandbox::new();
+    assert_preview(&sb.app.client().post("/draft/game-plan", finished_draft("Helen", "blue")).json(), "sign_in");
+
+    let mut client = sb.client();
+    let first = client.post("/draft/game-plan", finished_draft("Helen", "blue")).json();
+    assert!(first["locked"].is_null() && !first["lanes"].as_array().unwrap().is_empty());
+    assert_eq!(first["quota"]["used"], json!(1));
+    assert_eq!(first["quota"]["limit"], json!(21));
+    // The other side of the same draft is not charged again.
+    assert_eq!(client.post("/draft/game-plan", finished_draft("Helen", "red")).json()["quota"]["used"], json!(1));
+
+    let (week, _) = rov_db::practice_weekly_window(now());
+    let conn = sb.app.sql();
+    for n in 2..=21 {
+        conn.execute(
+            "INSERT INTO game_plan_quota (user_id, week_start, draft_key, created_at) VALUES (?, ?, ?, 0)",
+            rusqlite::params![sb.user, week, format!("other{n}")],
+        )
+        .unwrap();
+    }
+    let blocked = client.post("/draft/game-plan", finished_draft("Thane", "blue"));
+    assert_eq!(blocked.status, 200);
+    assert_preview(&blocked.json(), "quota");
+    assert_eq!(blocked.json()["quota"]["used"], json!(21));
+    assert!(client.post("/draft/game-plan", finished_draft("Helen", "blue")).json()["locked"].is_null());
+    let users = sb.app.call("get_admin_users_report", json!({}));
+    let me = users["users"].as_array().unwrap().iter().find(|u| u["id"] == json!(sb.user)).unwrap().clone();
+    assert_eq!(me["game_plan_weekly_used"], json!(21));
+
+    assert_eq!(checkout(&mut client, "pro", 7, json!({})).status, 200);
+    assert_eq!(completed(&mut client, &paid(&sb.session("cs_test_example0"), "pi_plan_pro7")).status, 204);
+    let full = client.post("/draft/game-plan", finished_draft("Thane", "blue")).json();
+    assert!(full["locked"].is_null() && full["quota"].is_null() && !full["lanes"].as_array().unwrap().is_empty());
+}
+
 #[test]
 fn test_plans_page_prices_match_backend_catalog() {
     // The fixed prices shown on /plans (guests, owner) must equal what checkout charges.
