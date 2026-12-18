@@ -17,7 +17,7 @@ describe("predict quota copy", () => {
     for (const remaining of [1, 17]) {
       expect(predictQuotaRemainingText(t, quota("week", 360, 360 - remaining)))
         .toBe("Fewer than 1 draft of free AI left this week");
-      expect(predictQuotaRemainingText(t, quota("day", 54, 54 - remaining)))
+      expect(predictQuotaRemainingText(t, quota("day", 36, 36 - remaining)))
         .toBe("Fewer than 1 draft of free AI left today");
     }
     expect(predictQuotaRemainingText(t, quota("week", 360, 342))).toBe("About 1 drafts of free AI left this week");
@@ -44,7 +44,7 @@ describe("predict quota copy", () => {
     expect(screen.queryByText(/Resets Monday/)).toBeNull();
     rerender(
       <LanguageContext.Provider value={context}>
-        <PredictQuotaLock quota={quota("day", 54, 54)} practice />
+        <PredictQuotaLock quota={quota("day", 36, 36)} practice />
       </LanguageContext.Provider>,
     );
     expect(screen.getByText("Sign in for free to get AI suggestions in practice")).toBeTruthy();

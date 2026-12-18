@@ -71,7 +71,7 @@ pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -
                 .map_err(|_| ApiError::new(422, "Invalid hero or lane in the finalized draft"))?;
         let mut locked = None;
         let mut quota = None;
-        if !is_paid(st, user.as_ref())? {
+        if rov_db::quotas_active(st.db.now()) && !is_paid(st, user.as_ref())? {
             match &user {
                 None => locked = Some("sign_in"),
                 Some(u) => {
@@ -257,7 +257,7 @@ async fn predict_draft(st: Arc<AppState>, ctx: Ctx, body: Bytes, practice: bool)
             (None, Some(cid)) => format!("client:{cid}"),
             (None, None) => unreachable!(),
         };
-        let limited = !is_paid(st, user.as_ref())?;
+        let limited = rov_db::quotas_active(st.db.now()) && !is_paid(st, user.as_ref())?;
         let guest_ip = (limited && uid.is_none()).then_some(ip.as_str());
         let report_stats = active && !st.is_admin_activity(user.as_ref(), client_id);
         let record = active && (limited || report_stats);

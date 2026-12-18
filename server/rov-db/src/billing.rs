@@ -30,6 +30,11 @@ pub fn practice_weekly_window(now: i64) -> (String, i64) {
     weekly_window(now, PRACTICE_WEEKLY_QUOTA_START_DATE)
 }
 
+/// Whether usage limits apply at `now` (from `QUOTA_START_DATE`, Bangkok time).
+pub fn quotas_active(now: i64) -> bool {
+    bangkok_date(now).as_str() >= crate::QUOTA_START_DATE
+}
+
 pub fn predict_weekly_window(now: i64) -> (String, i64) {
     weekly_window(now, PREDICT_QUOTA_START_DATE)
 }
@@ -204,11 +209,12 @@ impl UserDatabase {
                     Some(if is_paid { PAID_PRACTICE_HISTORY_LIMIT } else { FREE_PRACTICE_HISTORY_LIMIT });
                 let (start_date, next_monday) = practice_weekly_window(now);
                 ctx.practice_weekly_used = Some(Self::weekly_used(conn, user_id, &start_date)?);
-                ctx.practice_weekly_limit = (!is_paid).then_some(FREE_WEEKLY_PRACTICE_LIMIT);
+                let limited = !is_paid && quotas_active(now);
+                ctx.practice_weekly_limit = limited.then_some(FREE_WEEKLY_PRACTICE_LIMIT);
                 ctx.practice_weekly_reset_at = Some(next_monday);
                 let quota = Self::predict_quota_in(conn, Some(user_id), None, false, now)?;
                 ctx.predict_weekly_used = Some(quota.used);
-                ctx.predict_weekly_limit = (!is_paid).then_some(quota.limit);
+                ctx.predict_weekly_limit = limited.then_some(quota.limit);
                 ctx.predict_weekly_reset_at = Some(quota.reset_at);
                 if let Some(until) = promo_until
                     && now < until
@@ -675,7 +681,7 @@ impl UserDatabase {
         let today = bangkok_date(now);
         let _guard = self.write_lock();
         self.tx(Begin::Immediate, |conn| {
-            let is_paid = is_admin || Self::is_paid_user(conn, user_id, now)?;
+            let is_paid = is_admin || Self::is_paid_user(conn, user_id, now)? || !quotas_active(now);
             let used = Self::weekly_used(conn, user_id, &start_date)?;
             if !is_paid && used >= FREE_WEEKLY_PRACTICE_LIMIT {
                 return value_err("practice_quota_exhausted");

@@ -316,14 +316,16 @@ fn bangkok(y: i32, m: u32, d: u32, h: u32) -> i64 {
 }
 
 #[test]
-fn practice_week_starts_2026_12_15_and_resets_on_mondays() {
+fn quota_week_starts_monday_2026_12_21_and_resets_on_mondays() {
+    assert!(!rov_db::quotas_active(bangkok(2026, 12, 20, 23)));
+    assert!(rov_db::quotas_active(bangkok(2026, 12, 21, 0)));
     assert_eq!(
-        rov_db::practice_weekly_window(bangkok(2026, 12, 15, 10)),
-        ("2026-12-15".to_string(), bangkok(2026, 12, 21, 0))
+        rov_db::practice_weekly_window(bangkok(2026, 12, 21, 10)),
+        ("2026-12-21".to_string(), bangkok(2026, 12, 28, 0))
     );
     assert_eq!(
-        rov_db::practice_weekly_window(bangkok(2026, 12, 22, 12)),
-        ("2026-12-21".to_string(), bangkok(2026, 12, 28, 0))
+        rov_db::practice_weekly_window(bangkok(2026, 12, 29, 12)),
+        ("2026-12-28".to_string(), bangkok(2027, 1, 4, 0))
     );
 }
 
@@ -332,43 +334,44 @@ fn practice_week_starts_2026_12_15_and_resets_on_mondays() {
 #[test]
 fn game_plan_quota_counts_distinct_drafts_and_resets_on_monday() {
     let path = temp_db("game-plan-quota");
-    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 16, 12) as f64));
+    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 23, 12) as f64));
     let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
     let uid = user(&db, "plan_reader");
-    let reset = bangkok(2026, 12, 21, 0);
+    let reset = bangkok(2026, 12, 28, 0);
     for n in 1..=rov_db::FREE_WEEKLY_GAME_PLAN_LIMIT {
         assert_eq!(db.consume_game_plan_quota(uid, &format!("draft{n}")).unwrap(), (n, 20, reset, true));
     }
     assert_eq!(db.consume_game_plan_quota(uid, "draft3").unwrap(), (20, 20, reset, true));
     assert_eq!(db.consume_game_plan_quota(uid, "draft21").unwrap(), (20, 20, reset, false));
 
-    clock.set(bangkok(2026, 12, 21, 1) as f64);
-    assert_eq!(db.consume_game_plan_quota(uid, "draft21").unwrap(), (1, 20, bangkok(2026, 12, 28, 0), true));
+    clock.set(bangkok(2026, 12, 28, 1) as f64);
+    assert_eq!(db.consume_game_plan_quota(uid, "draft21").unwrap(), (1, 20, bangkok(2027, 1, 4, 0), true));
     let conn = rusqlite::Connection::open(&path).unwrap();
     let rows: i64 = conn.query_row("SELECT COUNT(*) FROM game_plan_quota", [], |r| r.get(0)).unwrap();
     assert_eq!(rows, 1);
 }
 
-/// Games before the quota started (Monday 2026-12-14) never count; a free account gets 35 a week, a paid one
-/// has no limit.
+/// Before the quota starts (Monday 2026-12-21) nothing is limited and those games never count; then a free
+/// account gets 35 a week and a paid one has no limit.
 #[test]
 fn practice_quota_counts_from_its_start_date_and_lifts_with_a_pass() {
     let path = temp_db("practice-quota");
-    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 14, 12) as f64));
+    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 20, 12) as f64));
     let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
     let uid = user(&db, "weekly_player");
-    db.consume_practice_weekly_quota(uid, false).unwrap();
+    assert_eq!(db.consume_practice_weekly_quota(uid, false).unwrap().1, None);
     let conn = rusqlite::Connection::open(&path).unwrap();
     conn.execute(
-        "UPDATE user_usage_daily SET practice_quota_count = 25 WHERE user_id = ? AND usage_date = '2026-12-14'",
+        "UPDATE user_usage_daily SET practice_quota_count = 40 WHERE user_id = ? AND usage_date = '2026-12-20'",
         [uid],
     )
     .unwrap();
+    assert_eq!(db.consume_practice_weekly_quota(uid, false).unwrap().1, None);
 
-    clock.set(bangkok(2026, 12, 15, 12) as f64);
+    clock.set(bangkok(2026, 12, 21, 12) as f64);
     for used in 1..=rov_db::FREE_WEEKLY_PRACTICE_LIMIT {
         let (n, limit, reset) = db.consume_practice_weekly_quota(uid, false).unwrap();
-        assert_eq!((n, limit, reset), (used, Some(35), bangkok(2026, 12, 21, 0)));
+        assert_eq!((n, limit, reset), (used, Some(35), bangkok(2026, 12, 28, 0)));
     }
     let blocked = db.consume_practice_weekly_quota(uid, false).unwrap_err();
     assert!(blocked.to_string().contains("practice_quota_exhausted"), "{blocked}");
@@ -379,11 +382,11 @@ fn practice_quota_counts_from_its_start_date_and_lifts_with_a_pass() {
 #[test]
 fn predict_weekly_usage_ignores_old_counters_and_resets_on_monday() {
     let path = temp_db("predict-quota");
-    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 19, 12) as f64));
+    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 22, 12) as f64));
     let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
     let uid = user(&db, "predict_reader");
     let conn = rusqlite::Connection::open(&path).unwrap();
-    for (date, used) in [("2026-12-12", 500), ("2026-12-18", 500), ("2026-12-19", 359)] {
+    for (date, used) in [("2026-12-12", 500), ("2026-12-20", 500), ("2026-12-22", 359)] {
         conn.execute(
             "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, last_seen_at) VALUES (?, ?, ?, 0)",
             rusqlite::params![uid, date, used],
@@ -393,15 +396,15 @@ fn predict_weekly_usage_ignores_old_counters_and_resets_on_monday() {
     let quota = db.predict_quota(Some(uid), None, false).unwrap();
     assert_eq!(quota.used, 359);
     assert_eq!(quota.limit, 360);
-    assert_eq!(quota.reset_at, bangkok(2026, 12, 21, 0));
-    clock.set(bangkok(2026, 12, 21, 0) as f64);
+    assert_eq!(quota.reset_at, bangkok(2026, 12, 28, 0));
+    clock.set(bangkok(2026, 12, 28, 0) as f64);
     assert_eq!(db.predict_quota(Some(uid), None, false).unwrap().used, 0);
 }
 
 #[test]
 fn concurrent_predict_quota_transactions_cannot_charge_past_limit() {
     let path = temp_db("predict-quota-atomic");
-    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 19, 12) as f64));
+    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 22, 12) as f64));
     let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
     let uid = user(&db, "quota_atomic");
     let other = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
@@ -409,7 +412,7 @@ fn concurrent_predict_quota_transactions_cannot_charge_past_limit() {
     rusqlite::Connection::open(&path)
         .unwrap()
         .execute(
-            "INSERT INTO user_usage_daily (user_id, usage_date, predict_count) VALUES (?, '2026-12-19', 359)",
+            "INSERT INTO user_usage_daily (user_id, usage_date, predict_count) VALUES (?, '2026-12-22', 359)",
             [uid],
         )
         .unwrap();
