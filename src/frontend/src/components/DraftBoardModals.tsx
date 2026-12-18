@@ -96,6 +96,7 @@ export interface DraftBoardModalsProps {
   setLateHeroMap: Dispatch<SetStateAction<LateHeroMap>>;
   confirmState: BoardConfirm | null;
   onCancelConfirm: () => void;
+  onGameSaved: (gameNumber: number) => void;
 }
 
 /** Every dialog of the draft board. Loaded after the board, which mounts it only while one is open. */
@@ -155,6 +156,7 @@ export function DraftBoardModals({
   setLateHeroMap,
   confirmState,
   onCancelConfirm,
+  onGameSaved,
 }: DraftBoardModalsProps) {
   const { t } = useLanguage();
   const historyUpgradeTitleId = useId();
@@ -375,6 +377,7 @@ export function DraftBoardModals({
             onSave={(winner, destination) => {
               const saved = recordGameToSeries({ winner, advance: destination === "next" });
               if (saved) {
+                onGameSaved(globalBans.gameNumber);
                 setTimerEnabled(false);
                 setIsFinishGameModalOpen(false);
                 if (destination === "newMatch") setNewSeriesContext({ tournament: globalBans.tournament ?? null });

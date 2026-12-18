@@ -2647,4 +2647,8 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "พิกต้น {0}%": "Safe first {0}%",
   "ออกจากทีมใช่ไหม? คุณจะเข้าดูประวัติและ Hero Pool ของทีมไม่ได้": "Leave the team? You will lose access to the team's history and Hero Pool.",
   "ผู้ใช้นี้อยู่ในทีมอื่นแล้ว": "This user is already in another team.",
+  "บันทึกเกม {0} แล้ว": "Game {0} saved",
+  "ใช้ไป {0}/{1} เกม": "{0}/{1} games used",
+  "เข้าสู่ระบบฟรี เก็บได้ 7 เกมและซิงก์ข้ามเครื่อง": "Log in free to keep 7 games, synced across devices",
+  "Pro เก็บได้ 500 เกม เริ่ม 19 บ./7 วัน": "Pro keeps 500 games, from 19 THB / 7d",
 };
