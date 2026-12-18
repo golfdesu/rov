@@ -1,4 +1,4 @@
-import { MessageSquare, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { SentInboxMessage } from "../../types/inbox";
@@ -38,8 +38,7 @@ export function AdminFeedbackInbox({
     <section className="flex flex-col gap-3.5 bg-panel p-4 sm:p-5 surface-raised">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <MessageSquare className="h-5 w-5 text-gold" />
-          <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">
+          <h2 className="font-display text-[15px] font-bold text-ink">
             {t("ความคิดเห็นจากผู้ใช้")} ({filteredFeedbacks.length.toLocaleString()} / {feedbackReport.total.toLocaleString()})
           </h2>
         </div>
@@ -80,11 +79,11 @@ export function AdminFeedbackInbox({
       </div>
 
       {filteredFeedbacks.length === 0 ? (
-        <div className="bg-bg/50 px-4 py-8 text-center font-mono text-xs text-dim sm:text-sm">
+        <div className="px-4 py-8 text-center font-mono text-xs text-dim sm:text-sm">
           {t(loading ? "กำลังโหลดข้อความ…" : "ไม่มีข้อความตามตัวกรองนี้")}
         </div>
       ) : (
-        <div className="max-h-96 divide-y divide-line overflow-y-auto bg-bg/50">
+        <div className="max-h-96 divide-y divide-line overflow-y-auto">
           {filteredFeedbacks.map((item) => (
             <div key={item.id} className="flex flex-col gap-1.5 px-4 py-3 hover:bg-panel-2/40">
               <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">

@@ -1,4 +1,4 @@
-import { ArrowUpDown, Search, Sparkles } from "lucide-react";
+import { ArrowUpDown, Search } from "lucide-react";
 import type { AdminUserActivityItem, AdminUsersResponse, UserBtydScore } from "../../types/auth";
 import { FREE_WEEKLY_PRACTICE_LIMIT } from "../../utils/practiceHistory";
 import {
@@ -70,8 +70,7 @@ export function AdminUsersTable({
     <section className="flex flex-col gap-3.5 bg-panel p-4 surface-raised">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-gold" />
-          <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">
+          <h2 className="font-display text-[15px] font-bold text-ink">
             อันดับการใช้งานรายบัญชี ({filteredUsers.length.toLocaleString()} / {usersReport?.total_users ?? 0})
           </h2>
         </div>
@@ -169,7 +168,7 @@ export function AdminUsersTable({
         </label>
       </div>
 
-      <div className="overflow-x-auto bg-bg/50">
+      <div className="overflow-x-auto">
         <table className="w-full min-w-[1040px] border-collapse text-left font-mono text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-line bg-panel-2/70">

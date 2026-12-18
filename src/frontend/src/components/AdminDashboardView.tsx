@@ -1,4 +1,4 @@
-import { ArrowLeft, BarChart3, RefreshCw } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, deleteJson, getJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
@@ -317,14 +317,13 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
   return (
     <main className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-5 overflow-y-auto px-3 py-4 sm:px-6">
       {/* Top Toolbar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 bg-panel px-4 py-3.5 surface-raised">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <BarChart3 className="h-6 w-6 shrink-0 text-gold" />
           <div className="min-w-0">
-            <h1 className="truncate font-display text-base font-extrabold tracking-wider text-ink sm:text-xl">
-              แดชบอร์ดเจ้าของเว็บ · MINIDRAFT
+            <h1 className="truncate font-display text-xl font-bold text-ink sm:text-2xl">
+              แดชบอร์ดเจ้าของเว็บ
             </h1>
-            <p className="font-mono text-xs text-dim">
+            <p className="text-xs text-muted">
               {usersReport ? `อัปเดตล่าสุด: ${usersReport.generated_at_th} (เวลาไทย)` : t("กำลังโหลดข้อมูล...")}
             </p>
           </div>

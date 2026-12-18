@@ -1,4 +1,3 @@
-import { Globe, MessageSquare, Repeat, Users } from "lucide-react";
 import type { AdminFeedbackResponse, AdminStatsResponse } from "../../types/auth";
 
 interface AdminKpiCardsProps {
@@ -7,73 +6,77 @@ interface AdminKpiCardsProps {
   estimatedGuests: number | null;
 }
 
+const LABEL = "text-xs font-semibold text-muted";
+const DETAIL = "mt-1 text-xs leading-snug text-dim tabular-nums";
+
+/**
+ * The admin headline numbers: total members lead in large type and the other figures sit
+ * beside it, with no boxes or icons (DESIGN.md "Lead with the number").
+ */
 export function AdminKpiCards({ stats, feedbackReport, estimatedGuests }: AdminKpiCardsProps) {
+  const retention = stats.retention;
+  const feedbackTotal = feedbackReport ? feedbackReport.member_total + feedbackReport.guest_total : stats.feedback?.total ?? 0;
   return (
-    <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="bg-panel p-4 surface-raised">
-        <div className="flex items-center justify-between text-xs text-muted sm:text-sm">
-          <span className="font-display font-bold">สมาชิกทั้งหมด</span>
-          <Users className="h-4 w-4 text-blue" />
-        </div>
-        <div className="mt-1.5 font-mono text-2xl font-extrabold text-ink sm:text-3xl">
-          {stats.users.total.toLocaleString()}
-        </div>
-        <div className="mt-1.5 font-mono text-xs text-dim">
-          วันนี้ +{stats.users.new_today} · Google {stats.users.google} · Discord {stats.users.discord}
-        </div>
+    <dl aria-label="ตัวเลขหลัก" className="flex flex-wrap items-start gap-x-12 gap-y-5 border-b border-line pb-5">
+      <div className="min-w-0">
+        <dt className={LABEL}>สมาชิกทั้งหมด</dt>
+        <dd>
+          <span className="block font-display text-5xl leading-none font-extrabold text-ink tabular-nums">
+            {stats.users.total.toLocaleString()}
+          </span>
+          <span className={`block ${DETAIL}`}>
+            วันนี้ +{stats.users.new_today} · Google {stats.users.google} · Discord {stats.users.discord}
+          </span>
+        </dd>
       </div>
 
-      <div className="bg-panel p-4 surface-raised">
-        <div className="flex items-center justify-between text-xs text-muted sm:text-sm">
-          <span className="font-display font-bold">กลับมาใช้ซ้ำ (7 วันล่าสุด)</span>
-          <Repeat className="h-4 w-4 text-good" />
-        </div>
-        <div className="mt-1.5 font-mono text-2xl font-extrabold text-good sm:text-3xl">
-          {stats.retention
-            ? `${(stats.retention.active_returning_7d ?? stats.retention.returning_clients).toLocaleString()} เครื่อง`
-            : "-"}
-        </div>
-        <div className="mt-1.5 font-mono text-xs text-dim">
-          {stats.retention
-            ? `ขาประจำ 3+ วัน: ${(stats.retention.active_repeat_3plus_7d ?? 0).toLocaleString()} · แวะ 2 วัน: ${(stats.retention.active_returned_once_7d ?? 0).toLocaleString()} · หาย >7 วัน ${(stats.retention.dormant_returning ?? 0).toLocaleString()}`
-            : "ไม่มีข้อมูล"}
-        </div>
-        {stats.retention && (
-          <div className="mt-1 font-mono text-[11px] text-dim/90">
-            {`วันนี้ ${stats.retention.today_dau} (ซ้ำ ${stats.retention.today_returning}) · สะสมรวม ${stats.retention.returning_clients} เครื่อง`}
-          </div>
-        )}
+      <div className="min-w-0">
+        <dt className={LABEL}>กลับมาใช้ซ้ำใน 7 วัน</dt>
+        <dd>
+          <span className="block font-mono text-2xl font-bold text-good tabular-nums">
+            {retention ? (retention.active_returning_7d ?? retention.returning_clients).toLocaleString() : "-"}
+            {retention && <span className="ml-1.5 font-sans text-sm font-normal text-muted">เครื่อง</span>}
+          </span>
+          <span className={`block ${DETAIL}`}>
+            {retention
+              ? `ขาประจำ 3+ วัน ${(retention.active_repeat_3plus_7d ?? 0).toLocaleString()} · แวะ 2 วัน ${(retention.active_returned_once_7d ?? 0).toLocaleString()} · หาย >7 วัน ${(retention.dormant_returning ?? 0).toLocaleString()}`
+              : "ไม่มีข้อมูล"}
+          </span>
+          {retention && (
+            <span className={`block ${DETAIL}`}>
+              {`วันนี้ ${retention.today_dau} (ซ้ำ ${retention.today_returning}) · สะสม ${retention.returning_clients} เครื่อง`}
+            </span>
+          )}
+        </dd>
       </div>
 
-      <div className="bg-panel p-4 surface-raised">
-        <div className="flex items-center justify-between text-xs text-muted sm:text-sm">
-          <span className="font-display font-bold">คนเข้าเว็บทั้งหมด</span>
-          <Globe className="h-4 w-4 text-gold" />
-        </div>
-        <div className="mt-1.5 font-mono text-2xl font-extrabold text-gold sm:text-3xl">
-          {stats.cloudflare ? stats.cloudflare.total_uniques.toLocaleString() : "-"}
-        </div>
-        <div className="mt-1.5 font-mono text-xs text-dim">
-          {stats.cloudflare
-            ? `วันนี้ ${stats.cloudflare.today_uniques.toLocaleString()} คน · ไม่ล็อกอิน ~${estimatedGuests?.toLocaleString() ?? "-"}`
-            : "Cloudflare token ไม่ได้ตั้งค่า"}
-        </div>
+      <div className="min-w-0">
+        <dt className={LABEL}>คนเข้าเว็บทั้งหมด</dt>
+        <dd>
+          <span className="block font-mono text-2xl font-bold text-ink tabular-nums">
+            {stats.cloudflare ? stats.cloudflare.total_uniques.toLocaleString() : "-"}
+          </span>
+          <span className={`block ${DETAIL}`}>
+            {stats.cloudflare
+              ? `วันนี้ ${stats.cloudflare.today_uniques.toLocaleString()} คน · ไม่ล็อกอิน ~${estimatedGuests?.toLocaleString() ?? "-"}`
+              : "ยังไม่ได้ตั้งค่า Cloudflare token"}
+          </span>
+        </dd>
       </div>
 
-      <div className="bg-panel p-4 surface-raised">
-        <div className="flex items-center justify-between text-xs text-muted sm:text-sm">
-          <span className="font-display font-bold">Feedback จากผู้ใช้</span>
-          <MessageSquare className="h-4 w-4 text-gold" />
-        </div>
-        <div className="mt-1.5 font-mono text-2xl font-extrabold text-ink sm:text-3xl">
-          {(feedbackReport ? feedbackReport.member_total + feedbackReport.guest_total : stats.feedback?.total ?? 0).toLocaleString()}{" "}
-          <span className="text-sm font-normal text-muted">ข้อความ</span>
-        </div>
-        <div className="mt-1.5 font-mono text-xs text-dim">
-          วันนี้ +{(feedbackReport?.today ?? stats.feedback?.today ?? 0).toLocaleString()} · สมาชิก{" "}
-          {feedbackReport?.member_total ?? 0} · Guest {feedbackReport?.guest_total ?? 0}
-        </div>
+      <div className="min-w-0">
+        <dt className={LABEL}>ฟีดแบ็กจากผู้ใช้</dt>
+        <dd>
+          <span className="block font-mono text-2xl font-bold text-ink tabular-nums">
+            {feedbackTotal.toLocaleString()}
+            <span className="ml-1.5 font-sans text-sm font-normal text-muted">ข้อความ</span>
+          </span>
+          <span className={`block ${DETAIL}`}>
+            วันนี้ +{(feedbackReport?.today ?? stats.feedback?.today ?? 0).toLocaleString()} · สมาชิก{" "}
+            {feedbackReport?.member_total ?? 0} · Guest {feedbackReport?.guest_total ?? 0}
+          </span>
+        </dd>
       </div>
-    </section>
+    </dl>
   );
 }

@@ -1,4 +1,3 @@
-import { Crown } from "lucide-react";
 import type { AdminBillingSummary } from "../../types/auth";
 import { formatPassTierLabel, type PassSourceFilter } from "./adminFormat";
 
@@ -13,12 +12,11 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
     <section className="flex flex-col gap-3.5 bg-panel p-4 sm:p-5 surface-raised">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Crown className="h-5 w-5 text-gold" />
-          <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">
-            แพ็กเกจ &amp; สิทธิ์ Pro ที่กำลังใช้งาน
+          <h2 className="font-display text-[15px] font-bold text-ink">
+            สิทธิ์ Pro ที่ใช้งานอยู่
           </h2>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           {(
             [
               ["all", `ทั้งหมด (${billing.active_total.toLocaleString()})`],
@@ -34,10 +32,11 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
               key={key}
               type="button"
               onClick={() => onPassSourceFilterChange(key)}
-              className={`h-8 border px-3 font-display text-xs font-semibold transition-colors ${
+              aria-pressed={passSourceFilter === key}
+              className={`relative h-8 px-2 font-display text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
                 passSourceFilter === key
-                  ? "border-transparent bg-gold/15 font-bold text-gold"
-                  : "border-transparent bg-line text-muted hover:text-ink"
+                  ? "text-gold after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:bg-gold"
+                  : "text-muted hover:text-ink"
               }`}
             >
               {label}
@@ -47,7 +46,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="bg-bg/60 p-3.5">
+        <div className="border-t-2 border-line-strong pt-3">
           <div className="font-display text-xs font-bold text-muted">เติมเงินจริง (กำลังใช้งาน)</div>
           <div className="mt-1 font-mono text-2xl font-extrabold text-good">
             {billing.active_paid_users.toLocaleString()}{" "}
@@ -66,7 +65,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
           )}
         </div>
 
-        <div className="bg-bg/60 p-3.5">
+        <div className="border-t-2 border-line-strong pt-3">
           <div className="font-display text-xs font-bold text-muted">รับ Pro ฟรี (กำลังใช้งาน)</div>
           <div className="mt-1 font-mono text-2xl font-extrabold text-gold">
             {billing.active_promo_users.toLocaleString()}{" "}
@@ -77,7 +76,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
           </div>
         </div>
 
-        <div className="bg-bg/60 p-3.5">
+        <div className="border-t-2 border-line-strong pt-3">
           <div className="font-display text-xs font-bold text-muted">สิทธิ์ที่กำลังใช้งานรวม</div>
           <div className="mt-1 font-mono text-2xl font-extrabold text-ink">
             {billing.active_total.toLocaleString()}{" "}
@@ -92,7 +91,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
         </div>
       </div>
 
-      <div className="max-h-80 overflow-auto bg-bg/50">
+      <div className="max-h-80 overflow-auto">
         <table className="w-full min-w-[780px] border-collapse text-left font-mono text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-line bg-panel-2/70 text-muted">
@@ -195,7 +194,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
       </div>
 
       {(billing.recent_orders ?? []).length > 0 && (
-        <details className="bg-bg/50 px-3.5 py-2.5 text-xs">
+        <details className="border-t border-line/60 pt-2.5 text-xs">
           <summary className="cursor-pointer font-display font-bold text-ink select-none hover:text-gold">
             {`ประวัติคำสั่งซื้อทั้งหมด (${(billing.recent_orders ?? []).length.toLocaleString()} รายการล่าสุด)`}
           </summary>

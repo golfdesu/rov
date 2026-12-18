@@ -62,7 +62,7 @@ export function AdminHistoryLog() {
   return (
     <section className="flex min-w-0 flex-col gap-3 bg-panel p-4 surface-raised">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-sm font-bold text-ink sm:text-base">{t("ประวัติการเปลี่ยนแปลงเกม")}</h2>
+        <h2 className="font-display text-[15px] font-bold text-ink">{t("ประวัติการเปลี่ยนแปลงเกม")}</h2>
         <p className={`text-sm ${data?.unknown_7d ? "font-bold text-red" : "text-muted"}`}>
           {t("หายโดยไม่ทราบสาเหตุใน 7 วัน: {0} ครั้ง", data?.unknown_7d ?? 0)}
         </p>
@@ -83,7 +83,7 @@ export function AdminHistoryLog() {
         </label>
       </div>
       {failed && <p role="alert" className="text-sm text-red">{t("โหลดข้อมูลไม่สำเร็จ")}</p>}
-      <div className="max-h-96 min-w-0 overflow-auto bg-bg/50">
+      <div className="max-h-96 min-w-0 overflow-auto">
         <table className="w-full border-collapse text-left text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-line bg-panel-2/70 text-xs whitespace-nowrap text-muted">

@@ -11,10 +11,10 @@ export function AdminFooterPanels({ usersReport, stats, refererRange, onRefererR
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <section className="flex flex-col gap-3 bg-panel p-4 surface-raised">
-        <h2 className="font-display text-sm font-bold tracking-wide text-ink sm:text-base">
+        <h2 className="font-display text-[15px] font-bold text-ink">
           เครื่อง Guest ที่ใช้งานบ่อย (ไม่ได้ล็อกอิน)
         </h2>
-        <div className="max-h-72 overflow-y-auto bg-bg/50">
+        <div className="max-h-72 overflow-y-auto">
           <table className="w-full border-collapse text-left font-mono text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-line bg-panel-2/70 text-xs text-muted">
@@ -45,7 +45,7 @@ export function AdminFooterPanels({ usersReport, stats, refererRange, onRefererR
       {stats?.cloudflare && (
         <section className="flex flex-col gap-3 bg-panel p-4 surface-raised">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-bold tracking-wide text-ink sm:text-base">
+            <h2 className="font-display text-[15px] font-bold text-ink">
               ช่องทางเข้าเว็บ
             </h2>
             <div className="flex items-center gap-1.5">
@@ -80,7 +80,7 @@ export function AdminFooterPanels({ usersReport, stats, refererRange, onRefererR
                 : (stats.cloudflare.referers_7d ?? []);
             const total = items.reduce((acc, item) => acc + item.visits, 0);
             return (
-              <div className="flex flex-col gap-2 bg-bg/50 p-3.5">
+              <div className="flex flex-col gap-2 border-t-2 border-line-strong pt-3">
                 {items.length === 0 ? (
                   <div className="py-4 text-center font-mono text-xs text-dim sm:text-sm">ยังไม่มีข้อมูลช่องทาง</div>
                 ) : (

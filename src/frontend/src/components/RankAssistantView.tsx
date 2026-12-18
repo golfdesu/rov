@@ -19,6 +19,7 @@ import { RankComfortPoolModal, type RankComfortLanes, RANK_POOL_LANE_LIMIT } fro
 import { RankedHeroPickerPanel, RankedHeroPickerSheet, type RankedPickerSide } from "./RankedHeroPickerSheet";
 import { RankedCardInspect, type RankInspection } from "./RankedCardInspect";
 import { RankedSuggestionStrip } from "./ranked/RankedSuggestionStrip";
+import { buttonClassName } from "./ui/Button";
 
 const MAX_HIDDEN = 40;
 // Mirrors FREE_RANK_HIDE_ALLOWANCE in src/backend/api.py: free hides that still promote the next pick.
@@ -596,8 +597,8 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             <Fragment key={group}>
               {!isEnemy && <div className="relative flex h-6 min-w-0 shrink-0 items-center justify-center gap-1.5 px-2 text-[10px] text-muted lg:h-8">
                 <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-linear-to-r from-red/40 via-gold/50 to-blue/40" />
-                <span className="relative shrink-0 border border-gold/50 bg-bg px-2.5 py-0.5 font-mono font-bold text-gold clip-chamfer-sm">VS</span>
-                {boardCue && <span className="relative min-w-0 truncate border border-line-strong bg-bg px-1.5 py-0.5 text-ink">{boardCue}</span>}
+                <span className="relative shrink-0 bg-bg px-2.5 py-0.5 font-mono font-bold text-gold">VS</span>
+                {boardCue && <span className="relative min-w-0 truncate bg-bg px-1.5 py-0.5 text-ink">{boardCue}</span>}
               </div>}
               <section aria-label={title} className={`relative flex min-h-0 min-w-0 flex-1 flex-col gap-1 px-2 py-1.5 sm:px-3 lg:px-4 lg:py-3 ${isEnemy ? "bg-linear-to-b from-red-deep/30 to-red-deep/5" : "bg-linear-to-t from-blue-deep/30 to-blue-deep/5"}`}>
                 <div className="flex min-w-0 shrink-0 items-center gap-2">
@@ -638,7 +639,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                           <HeroPortrait name={name} {...cardArtwork(name)} alt="" />
                         </button>
                         {isTarget && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-2 ring-inset ring-gold/80 clip-chamfer-sm" />}
-                        <span aria-hidden="true" className="pointer-events-none absolute left-0.5 top-0.5 border border-line-strong bg-bg/90 p-0.5 text-ink clip-chamfer-sm"><LaneIcon lane={lane} className="size-3" /></span>
+                        <span aria-hidden="true" className="pointer-events-none absolute left-0.5 top-0.5 bg-bg/90 p-0.5 text-ink"><LaneIcon lane={lane} className="size-3" /></span>
                         <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-bg via-bg/85 to-transparent px-0.5 pb-0.5 pt-3 text-center text-[10px] font-semibold text-ink sm:text-xs">{displayName(name)}</span>
                         <button type="button" onClick={() => removePickedHero(group, lane)}
                           aria-label={t("เอา {0} ออก", displayName(name))} title={t("เอา {0} ออก", displayName(name))}
@@ -665,19 +666,16 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             })}
           </div>
 
-          <section className="flex min-h-0 min-w-0 flex-col lg:border lg:border-line-strong lg:bg-[radial-gradient(ellipse_at_center,var(--color-panel-2),var(--color-bg)_76%)] lg:p-2.5 lg:clip-chamfer" aria-label={t("ฮีโร่แนะนำ")} aria-busy={pending}>
+          <section className="flex min-h-0 min-w-0 flex-col lg:bg-panel lg:p-2.5 lg:surface-raised" aria-label={t("ฮีโร่แนะนำ")} aria-busy={pending}>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
-              <header className="flex min-h-6 min-w-0 shrink-0 items-center justify-between gap-1.5 border-b border-line-strong bg-panel/70 px-1.5">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <span className="grid size-5 shrink-0 place-items-center border border-transparent bg-gold/10 text-gold clip-chamfer-sm"><LaneIcon lane={position} className="size-3" /></span>
-                  <h2 className="font-display text-xs font-bold leading-tight text-ink lg:text-sm">{t("แนะนำหยิบตอนนี้")}</h2>
-                </div>
-                <span className="shrink-0 bg-bg px-1.5 text-[10px] leading-tight text-muted">{handStatus}</span>
+              <header className="flex min-h-6 min-w-0 shrink-0 items-baseline justify-between gap-1.5 border-b border-line pb-1 lg:pb-1.5">
+                <h2 className="min-w-0 font-display text-[13px] font-bold leading-tight text-ink lg:text-[15px]">{t("แนะนำหยิบตอนนี้")}</h2>
+                <span className="shrink-0 text-[11px] leading-tight text-muted">{handStatus}</span>
               </header>
               {visible.length === 0 && !pending ? (
                 <div className="flex flex-1 items-center justify-center gap-2 bg-panel px-3 py-2 text-sm text-muted surface-raised" role="status">
                   <span>{failed ? t("โหลดฮีโร่แนะนำไม่สำเร็จ") : t("ไม่มีฮีโร่ให้แนะนำ")}</span>
-                  {failed && <button type="button" onClick={retryPrediction} className="min-h-9 border border-transparent bg-line px-2 text-xs text-ink">{t("ลองอีกครั้ง")}</button>}
+                  {failed && <button type="button" onClick={retryPrediction} className={buttonClassName({ size: "sm" })}>{t("ลองอีกครั้ง")}</button>}
                 </div>
               ) : (
               <RankedSuggestionStrip

@@ -1,4 +1,4 @@
-import { Crosshair, Filter, LayoutGrid, Send, TrendingUp } from "lucide-react";
+import { Send } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { AdminGrowthDay, AdminGrowthResponse, AdminPromoExpiredUser } from "../../types/auth";
@@ -94,7 +94,7 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
   const change = avgPrev > 0 ? ((avgNow - avgPrev) / avgPrev) * 100 : null;
 
   return (
-    <div className="grid min-w-0 gap-4 bg-bg/60 p-3.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 gap-4 border-t-2 border-line-strong pt-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="grid min-w-0 gap-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-display text-sm font-bold text-ink">{t("เครื่องที่เข้าใช้ต่อวัน ({0} วัน)", trend.length)}</h3>
@@ -196,9 +196,8 @@ function FunnelPanel({ funnel }: { funnel: AdminGrowthResponse["funnel"] }) {
   const top = Math.max(1, steps[0].value);
 
   return (
-    <div className="grid min-w-0 content-start gap-2.5 bg-bg/60 p-3.5">
+    <div className="grid min-w-0 content-start gap-2.5 border-t-2 border-line-strong pt-3">
       <div className="flex items-center gap-2">
-        <Filter className="h-4 w-4 shrink-0 text-blue" />
         <h3 className="font-display text-sm font-bold text-ink">{t("เส้นทางสู่การจ่ายเงิน ({0} วัน)", funnel.window_days)}</h3>
       </div>
       <ol className="grid min-w-0 gap-2">
@@ -237,9 +236,8 @@ function RankedPanel({ ranked }: { ranked: AdminGrowthResponse["ranked"] }) {
     { label: t("ซ่อนฮีโร่ (7 วัน)"), value: ranked.hide_hero_7d, note: t("ครั้ง") },
   ];
   return (
-    <div className="grid min-w-0 content-start gap-2.5 bg-bg/60 p-3.5">
+    <div className="grid min-w-0 content-start gap-2.5 border-t-2 border-line-strong pt-3">
       <div className="flex items-center gap-2">
-        <Crosshair className="h-4 w-4 shrink-0 text-gold" />
         <h3 className="font-display text-sm font-bold text-ink">{t("ตัวช่วยลงแร้งก์")}</h3>
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
@@ -268,10 +266,9 @@ function PageUsagePanel({ usage }: { usage: NonNullable<AdminGrowthResponse["pag
   };
   const max = Math.max(1, ...usage.pages.map((p) => p.clients));
   return (
-    <div className="grid min-w-0 content-start gap-2.5 bg-bg/60 p-3.5">
+    <div className="grid min-w-0 content-start gap-2.5 border-t-2 border-line-strong pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-center gap-2">
-          <LayoutGrid className="h-4 w-4 shrink-0 text-blue" />
           <h3 className="font-display text-sm font-bold text-ink">{t("คนที่ใช้แต่ละหน้า (7 วันล่าสุด)")}</h3>
         </div>
         <span className="font-mono text-xs text-dim">{t("เครื่อง (สมาชิก)")}</span>
@@ -327,7 +324,7 @@ function PromoWinbackPanel({
   ];
 
   return (
-    <div className="grid min-w-0 gap-2.5 bg-bg/60 p-3.5">
+    <div className="grid min-w-0 gap-2.5 border-t-2 border-line-strong pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 className="font-display text-sm font-bold text-ink">{t("คนที่ Pro ฟรีหมดอายุแล้ว")}</h3>
@@ -419,8 +416,7 @@ export function AdminGrowthSection({ growth, onComposeWinback }: AdminGrowthSect
   return (
     <section className="grid min-w-0 gap-3.5 bg-panel p-4 sm:p-5 surface-raised">
       <div className="flex items-center gap-2">
-        <TrendingUp className="h-5 w-5 shrink-0 text-blue" />
-        <h2 className="font-display text-base font-bold tracking-wide text-ink sm:text-lg">{t("ภาพรวมการเติบโต")}</h2>
+        <h2 className="font-display text-[15px] font-bold text-ink">{t("ภาพรวมการเติบโต")}</h2>
       </div>
       <TrendPanel trend={growth.trend} />
       <div className="grid min-w-0 gap-3.5 lg:grid-cols-3">
