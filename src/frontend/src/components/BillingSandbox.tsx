@@ -341,8 +341,8 @@ export function BillingSandbox({
   const gift = summary?.gift;
   const giftCard = gift && (
     <div className={view === "plans"
-      ? "mx-auto flex max-w-2xl flex-col gap-3 border border-gold/50 bg-gold/10 p-4 sm:flex-row sm:items-center sm:justify-between"
-      : "space-y-2.5 border border-gold/50 bg-gold/10 p-3.5"}>
+      ? "mx-auto flex max-w-2xl flex-col gap-3 border border-transparent bg-gold/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+      : "space-y-2.5 border border-transparent bg-gold/10 p-3.5"}>
       <div className="flex items-start gap-2.5">
         <Gift className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
         <div className="min-w-0 flex-1 space-y-1">
