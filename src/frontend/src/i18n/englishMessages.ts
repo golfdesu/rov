@@ -2687,4 +2687,8 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ใช้ไป {0}/{1} เกม": "{0}/{1} games used",
   "เข้าสู่ระบบฟรี เก็บได้ 7 เกมและซิงก์ข้ามเครื่อง": "Log in free to keep 7 games, synced across devices",
   "Pro เก็บได้ 500 เกม เริ่ม 19 บ./7 วัน": "Pro keeps 500 games, from 19 THB / 7d",
+  "ยังไม่เคยส่ง ({0})": "Not messaged ({0})",
+  "ส่งข้อความล่าสุด": "Last messaged",
+  "{0} ({1} ครั้ง)": "{0} ({1} times)",
+  "ยังไม่เคย": "Never",
 };

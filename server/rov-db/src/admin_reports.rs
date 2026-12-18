@@ -235,6 +235,23 @@ impl UserDatabase {
             .iter()
             .map(|r| get_i64(r, "user_id"))
             .collect();
+            // Promo messages the owner sent by hand; automatic reminders have no sender.
+            // `created_at` is ISO 8601 UTC text, so MAX() on it is the latest message.
+            let promo_sent: HashMap<i64, (i64, Option<i64>)> = all_obj(
+                conn,
+                "
+                SELECT target_user_id, COUNT(*) AS n, MAX(created_at) AS last_at FROM inbox_messages
+                WHERE category = 'promo' AND created_by_user_id IS NOT NULL AND target_user_id IS NOT NULL
+                GROUP BY target_user_id
+                ",
+                [],
+            )?
+            .iter()
+            .map(|r| {
+                let last = chrono::DateTime::parse_from_rfc3339(&py_str(&r["last_at"])).ok().map(|t| t.timestamp());
+                (get_i64(r, "target_user_id"), (get_i64(r, "n"), last))
+            })
+            .collect();
             let today = now_dt.date_naive();
             let mut expired: Vec<Obj> = Vec::new();
             for r in all_obj(
@@ -264,6 +281,7 @@ impl UserDatabase {
                     .and_then(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").ok())
                     .map(|d| (today - d).num_days());
                 let claimed = get_i64(&r, "claimed_at");
+                let sent = promo_sent.get(&uid);
                 let item = json!({
                     "user_id": uid, "username": py_str(&r["username"]), "display_name": py_str(&r["display_name"]),
                     "claimed_at_th": th(claimed, "%Y-%m-%d"), "expired_at_th": expired_on,
@@ -272,6 +290,8 @@ impl UserDatabase {
                     // Only a payment made after taking the free pass is a conversion.
                     "paid": last_paid.get(&uid).copied().unwrap_or(0) >= claimed,
                     "has_active_pass": active_pass.contains(&uid),
+                    "promo_messages": sent.map_or(0, |s| s.0),
+                    "last_promo_message_th": sent.and_then(|s| s.1).map(|ts| th(ts, "%Y-%m-%d")),
                 });
                 expired.push(item.as_object().cloned().unwrap_or_default());
             }
@@ -285,6 +305,10 @@ impl UserDatabase {
                 "active_7d": count(&|u| since(u).is_some_and(|d| d < 7)),
                 "converted_paid": count(&|u| flag(u, "paid")),
                 "win_back_targets": count(&|u| !flag(u, "paid") && !flag(u, "has_active_pass") && since(u).is_some_and(|d| d < 7)),
+                "win_back_not_messaged": count(&|u| {
+                    !flag(u, "paid") && !flag(u, "has_active_pass") && since(u).is_some_and(|d| d < 7)
+                        && u["promo_messages"].as_i64() == Some(0)
+                }),
                 "users": expired.iter().take(ADMIN_GROWTH_PROMO_LIST_LIMIT as usize).cloned().map(Value::Object).collect::<Vec<_>>(),
             });
 

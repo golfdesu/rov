@@ -317,6 +317,9 @@ export interface AdminPromoExpiredUser {
   returned_after_expiry: boolean;
   paid: boolean;
   has_active_pass: boolean;
+  /** Promo messages the owner sent by hand (automatic reminders excluded). */
+  promo_messages: number;
+  last_promo_message_th: string | null;
 }
 
 export interface AdminGrowthResponse {
@@ -338,6 +341,7 @@ export interface AdminGrowthResponse {
     active_7d: number;
     converted_paid: number;
     win_back_targets: number;
+    win_back_not_messaged: number;
     users: AdminPromoExpiredUser[];
   };
   ranked: {
