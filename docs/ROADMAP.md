@@ -1,7 +1,7 @@
 # MiniDraft Product & Monetization Roadmap
 
 > [!NOTE]
-> **Status:** Pro, Duo, and Business (`team_pro`) live PromptPay billing, Hero Pools, Scrim Analytics (+ A4 PDF Scouting Report), Draft History JSON Export/Import, and the Draft Board Assistant are **live in production on `minidraft.app`** (alongside the time-limited Free Pro launch promo). Remaining items below track unbuilt monetization controls, deep draft tools, and the 2026-11-27 product & growth backlog.
+> **Status:** Pro, Duo, and Business (`team_pro`) live PromptPay billing, Hero Pools, Scrim Analytics (+ A4 PDF Scouting Report), Draft History JSON Export/Import, and the Draft Board Assistant are **live in production on `minidraft.app`** (the time-limited Free Pro launch promo has ended). Remaining items below track unbuilt monetization controls, deep draft tools, and the 2026-11-27 product & growth backlog.
 
 ## Progress Overview
 
