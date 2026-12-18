@@ -489,6 +489,20 @@ fn ensure_billing_schema(conn: &Connection) -> DbResult<()> {
     if !columns(conn, "billing_passes")?.contains("paid_until") {
         add_paid_until(conn)?;
     }
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS pass_gifts (
+            id INTEGER PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            tier TEXT NOT NULL CHECK (tier = 'pro'),
+            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),
+            reason TEXT CHECK (length(reason) <= 200),
+            created_by_user_id INTEGER,
+            created_at INTEGER NOT NULL,
+            claim_by INTEGER NOT NULL,
+            claimed_at INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS idx_pass_gifts_user ON pass_gifts(user_id, created_at, id);",
+    )?;
     Ok(())
 }
 

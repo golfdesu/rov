@@ -35,6 +35,80 @@ fn user(db: &UserDatabase, name: &str) -> i64 {
 }
 
 #[test]
+fn pass_gifts_are_private_expiring_and_claimable_once() {
+    let path = temp_db("pass-gifts");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let recipient = user(&db, "gift_recipient");
+    let other = user(&db, "gift_other");
+    for (id, name, tier, days, reason) in [
+        (None, None, "pro", 7, None),
+        (Some(recipient), Some("gift_recipient"), "pro", 7, None),
+        (Some(99999), None, "pro", 7, None),
+        (None, Some("missing_user"), "pro", 7, None),
+        (Some(recipient), None, "duo", 7, None),
+        (Some(recipient), None, "pro", 0, None),
+        (Some(recipient), None, "pro", 91, None),
+    ] {
+        assert!(db.create_pass_gift(None, id, name, tier, days, reason).is_err());
+    }
+    assert!(db.create_pass_gift(None, Some(recipient), None, "pro", 7, Some(&"ก".repeat(201))).is_err());
+    let first = db.create_pass_gift(Some(other), None, Some("@GIFT_RECIPIENT"), "pro", 7, Some("private")).unwrap();
+    let second = db.create_pass_gift(None, Some(recipient), None, "pro", 3, None).unwrap();
+    let first_id = first["id"].as_i64().unwrap();
+    let second_id = second["id"].as_i64().unwrap();
+    assert_eq!(first["claim_by"], now + 30 * DAY);
+    assert!(db.user_pass_status(recipient).unwrap().is_none());
+    assert_eq!(
+        db.pending_pass_gift(recipient, now).unwrap().unwrap(),
+        json!({
+            "id": first_id, "tier": "pro", "days": 7, "claim_by": now + 30 * DAY
+        })
+        .as_object()
+        .unwrap()
+        .clone()
+    );
+    assert!(db.pending_pass_gift(other, now).unwrap().is_none());
+    assert_eq!(db.claim_pass_gift(other, first_id).unwrap_err().to_string(), "gift_not_found");
+    let claimed = db.claim_pass_gift(recipient, first_id).unwrap();
+    assert_eq!(claimed["expires_at"], now + 7 * DAY);
+    assert_eq!(claimed["source"], "manual");
+    assert_eq!(db.claim_pass_gift(recipient, first_id).unwrap_err().to_string(), "gift_already_claimed");
+    assert_eq!(db.pending_pass_gift(recipient, now).unwrap().unwrap()["id"], second_id);
+    clock.set((now + 30 * DAY) as f64);
+    assert!(db.pending_pass_gift(recipient, db.now()).unwrap().is_none());
+    assert_eq!(db.claim_pass_gift(recipient, second_id).unwrap_err().to_string(), "gift_expired");
+}
+
+#[test]
+fn pass_gifts_extend_pro_without_extending_paid_time_and_respect_group_passes() {
+    let path = temp_db("gift-stacking");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let pro = user(&db, "gift_pro");
+    let owner = user(&db, "gift_owner");
+    let member = user(&db, "gift_member");
+    pay(&db, pro, "pro", 7);
+    db.grant_pass(owner, "duo", 30).unwrap();
+    db.invite_team_member(owner, "gift_member").unwrap();
+    db.respond_to_team_invite(member, owner, true).unwrap();
+    let gift = |uid| db.create_pass_gift(None, Some(uid), None, "pro", 7, None).unwrap()["id"].as_i64().unwrap();
+    let pro_gift = gift(pro);
+    assert_eq!(db.claim_pass_gift(pro, pro_gift).unwrap()["expires_at"], now + 14 * DAY);
+    assert_eq!(db.user_pass_status(pro).unwrap().unwrap().source, "paid");
+    clock.set((now + 7 * DAY) as f64);
+    assert_eq!(db.user_pass_status(pro).unwrap().unwrap().source, "manual");
+    for (uid, code) in [(owner, "higher_tier_active"), (member, "group_member")] {
+        let id = gift(uid);
+        assert_eq!(db.claim_pass_gift(uid, id).unwrap_err().to_string(), code);
+        assert_eq!(db.pending_pass_gift(uid, db.now()).unwrap().unwrap()["id"], id);
+        assert_eq!(db.user_pass_status(uid).unwrap().unwrap().tier, "duo");
+    }
+}
+
+#[test]
 fn buying_pro_after_a_duo_expires_releases_the_stale_seat() {
     let path = temp_db("stale-duo-seat");
     let now = now();

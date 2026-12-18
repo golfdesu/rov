@@ -119,8 +119,8 @@ pub struct AuthUserContext {
     pub predict_weekly_reset_at: Option<i64>,
 }
 
-/// Active pass row (team or own), recent orders, pass status and promo eligibility.
-pub type BillingSnapshot = (Option<Obj>, Vec<Obj>, Option<PassStatus>, bool);
+/// Active pass row (team or own), recent orders, pass status, promo eligibility and pending gift.
+pub type BillingSnapshot = (Option<Obj>, Vec<Obj>, Option<PassStatus>, bool, Option<Obj>);
 
 impl UserDatabase {
     pub fn claim_free_pro_promo(&self, user_id: i64, expires_at: Option<i64>) -> DbResult<Obj> {
@@ -312,7 +312,8 @@ impl UserDatabase {
             {
                 promo_claimable = !Self::promo_claimed(conn, user_id, until)?;
             }
-            Ok((team.or(own), orders, pass_status, promo_claimable))
+            let gift = Self::pending_pass_gift_in(conn, user_id, now)?;
+            Ok((team.or(own), orders, pass_status, promo_claimable, gift))
         })
     }
 
@@ -554,18 +555,22 @@ impl UserDatabase {
     pub fn grant_pass(&self, user_id: i64, tier: &str, days: i64) -> DbResult<()> {
         self.ensure_schema()?;
         self.tx(Begin::Immediate, |conn| {
-            let now = self.now();
-            if let Some(team) = Self::active_team(conn, user_id, now)?
-                && get_i64(&team, "is_owner") == 0
-            {
-                return value_err("group_member");
-            }
-            let (new_tier, _) = Self::extend_pass(conn, user_id, tier, days, now, false)?;
-            if new_tier != tier {
-                return value_err("higher_tier_active");
-            }
+            Self::grant_pass_in(conn, user_id, tier, days, self.now())?;
             Ok(())
         })
+    }
+
+    pub(crate) fn grant_pass_in(conn: &Connection, user_id: i64, tier: &str, days: i64, now: i64) -> DbResult<i64> {
+        if let Some(team) = Self::active_team(conn, user_id, now)?
+            && get_i64(&team, "is_owner") == 0
+        {
+            return value_err("group_member");
+        }
+        let (new_tier, expires_at) = Self::extend_pass(conn, user_id, tier, days, now, false)?;
+        if new_tier != tier {
+            return value_err("higher_tier_active");
+        }
+        Ok(expires_at)
     }
 
     /// End the user's own pass now. Orders, team history and Hero Pools stay.

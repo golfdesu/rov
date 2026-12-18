@@ -166,7 +166,8 @@ ROV/
 │   │       ├── GlobalBanModal.tsx   # Bo1-Bo7 Team A/B used heroes & Universal Ban manager
 │   │       ├── GuestMigrationNotice.tsx # Lazy toast after sign-in when a full account history left guest games in guest storage
 │   │       ├── AuthModal.tsx        # Login/Register + Google/Discord OAuth 2.0 PKCE modal & landing
-│   │       ├── BillingSandbox.tsx   # Profile checkout, payment status, recent orders, and the signed-out plans preview
+│   │       ├── BillingSandbox.tsx   # Profile checkout, claims for personal Pro gifts, recent orders, and plans preview
+│   │       ├── BillingSandbox.test.tsx # Gift claim flows on Profile and Plans
 │   │       ├── PlanComparisonTable.tsx # What each plan includes (plans page)
 │   │       ├── BusinessSetupGuide.tsx # Three first steps for the owner of a Business team (inside TeamSandbox)
 │   │       ├── lab/                 # Combat Lab
@@ -292,6 +293,7 @@ ROV/
 │   │   ├── src/schema.rs            # CREATE script and migrations (SQL copied from db.py and history_log.py)
 │   │   ├── src/accounts.rs          # Registration, display names, OAuth users, login, sessions, user cap
 │   │   ├── src/billing.rs           # Free Pro promo, PromptPay orders, pass status, history/practice limits
+│   │   ├── src/gifts.rs             # Per-account Pro gift creation, pending lookup and atomic claim
 │   │   ├── src/inbox.rs             # Pricing survey, feedback, inbox, pass reminders
 │   │   ├── src/teams.rs             # Duo/Business teams, team history, hero pools, Ranked comfort pool
 │   │   ├── src/history_log.rs       # Saved-game change log, deleted-game trash and restore
@@ -305,7 +307,7 @@ ROV/
 │   │   ├── src/util.rs              # Python value semantics (==, truthiness, casefold) and row-to-dict helpers
 │   │   ├── src/dispatch.rs          # Calls a UserDatabase method by its Python name with JSON kwargs (tests, rov-cli)
 │   │   ├── tests/accounts.rs        # Stale account pruned at the user cap (from test_security.py)
-│   │   ├── tests/billing_rules.rs   # paid_until backfill, win-back list, prune, practice week and quota (settable clock)
+│   │   ├── tests/billing_rules.rs   # Gift claims, paid_until backfill, win-back list, prune, weekly quotas (settable clock)
 │   │   ├── tests/hero_pool_rules.rs # Hero pool versions move forward on every save, by id or by team name
 │   │   ├── tests/schema.rs          # SQLite indexes the hot queries need, checked by query plan
 │   │   └── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
@@ -344,7 +346,7 @@ ROV/
 │   │   ├── src/routes/predict.rs    # /predict, /practice/predict, /predict/ranked (free-tier locking), /draft/game-plan, /draft/lanes
 │   │   ├── src/routes/oauth.rs      # Google and Discord sign-in: PKCE redirects, signed state cookie, RS256 ID token checks
 │   │   ├── src/routes/seo.rs        # /tier, /counter/{slug}, /sitemap.xml pages and /heroes/{hero}/counters, /tier/stats JSON
-│   │   ├── src/routes/billing.rs    # /billing, promo claim, checkout, cancel, Stripe webhook, /practice/start
+│   │   ├── src/routes/billing.rs    # /billing, promo and personal gift claims, checkout, cancel, Stripe webhook, /practice/start
 │   │   ├── src/routes/billing_team.rs # /billing/team/*, team history and /billing/hero-pools
 │   │   ├── src/routes/admin.rs      # /telemetry/*, /survey/pricing, /feedback, /admin/* (owner only), Cloudflare stats
 │   │   ├── tests/api/main.rs        # API tests in-process (one binary; moved from pytest); new backend tests go in its modules

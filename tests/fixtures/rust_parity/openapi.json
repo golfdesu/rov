@@ -844,6 +844,78 @@
     }
    }
   },
+  "/billing/gift/claim": {
+   "post": {
+    "operationId": "claim_pass_gift_billing_gift_claim_post",
+    "summary": "Claim Pass Gift",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-expected-user",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Expected-User"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GiftClaimRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BillingPass"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   }
+  },
   "/billing/checkout": {
    "post": {
     "operationId": "start_billing_checkout_billing_checkout_post",
@@ -6171,6 +6243,16 @@
       "type": "boolean",
       "title": "Is Owner Account",
       "default": false
+     },
+     "gift": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PassGift"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "title": "BillingSummary",
@@ -6178,7 +6260,8 @@
     "required": [
      "packages",
      "active_pass",
-     "orders"
+     "orders",
+     "gift"
     ]
    },
    "CancelCheckoutRequest": {
@@ -8650,6 +8733,21 @@
      "alerts"
     ]
    },
+   "GiftClaimRequest": {
+    "properties": {
+     "gift_id": {
+      "exclusiveMinimum": 0,
+      "maximum": 9223372036854775807,
+      "type": "integer",
+      "title": "Gift Id"
+     }
+    },
+    "title": "GiftClaimRequest",
+    "type": "object",
+    "required": [
+     "gift_id"
+    ]
+   },
    "GlobalBanListsSchema": {
     "properties": {
      "teamAUsed": {
@@ -9871,6 +9969,39 @@
     "required": [
      "client_id",
      "page"
+    ]
+   },
+   "PassGift": {
+    "properties": {
+     "id": {
+      "exclusiveMinimum": 0,
+      "maximum": 9223372036854775807,
+      "type": "integer",
+      "title": "Id"
+     },
+     "tier": {
+      "const": "pro",
+      "type": "string",
+      "title": "Tier"
+     },
+     "days": {
+      "minimum": 1,
+      "maximum": 90,
+      "type": "integer",
+      "title": "Days"
+     },
+     "claim_by": {
+      "type": "integer",
+      "title": "Claim By"
+     }
+    },
+    "title": "PassGift",
+    "type": "object",
+    "required": [
+     "id",
+     "tier",
+     "days",
+     "claim_by"
     ]
    },
    "PracticeHistoryEntrySchema": {
