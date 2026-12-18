@@ -54,7 +54,7 @@ pub const ADMIN_GROWTH_PROMO_LIST_LIMIT: i64 = 300;
 pub const DISPLAY_NAME_FREE_CHANGES: i64 = 3;
 pub const DISPLAY_NAME_COOLDOWN_SECONDS: i64 = 14 * 24 * 60 * 60;
 /// Seats per group pass (owner included).
-pub const GROUP_CAPACITY: [(&str, i64); 2] = [("duo", 2), ("team_pro", 5)];
+pub const GROUP_CAPACITY: [(&str, i64); 2] = [("duo", 2), ("business", 5)];
 pub const TEAM_HISTORY_LIMIT: i64 = 500;
 pub const FREE_HISTORY_LIMIT: i64 = 7;
 pub const PAID_HISTORY_LIMIT: i64 = 500;
@@ -82,12 +82,20 @@ pub fn group_capacity(tier: &str) -> Option<i64> {
     GROUP_CAPACITY.iter().find(|(t, _)| *t == tier).map(|(_, c)| *c)
 }
 
-/// Display name of a pass tier ("team_pro" is sold as Business).
+// The schema migration still needs the historical value after the input alias is removed.
+pub(crate) const LEGACY_BUSINESS_TIER: &str = "team_pro";
+
+// TODO(2027-01-01): remove the team_pro alias
+pub fn normalize_tier(tier: &str) -> &str {
+    if tier == LEGACY_BUSINESS_TIER { "business" } else { tier }
+}
+
+/// Display name of a pass tier.
 pub fn pass_tier_name(tier: &str) -> Option<&'static str> {
     match tier {
         "pro" => Some("Pro"),
         "duo" => Some("Duo"),
-        "team_pro" => Some("Business"),
+        "business" => Some("Business"),
         _ => None,
     }
 }
@@ -179,8 +187,8 @@ pub const PRICE_SATANG: [((&str, i64), i64); 7] = [
     (("pro", 90), 13900),
     (("duo", 30), 10900),
     (("duo", 90), 25900),
-    (("team_pro", 30), 23900),
-    (("team_pro", 90), 56900),
+    (("business", 30), 23900),
+    (("business", 90), 56900),
 ];
 
 pub fn price_satang(tier: &str, days: i64) -> Option<i64> {
@@ -201,7 +209,7 @@ pub fn billing_purchase_block(active_tier: Option<&str>, requested_tier: &str) -
     match active_tier {
         Some(t) if t == requested_tier => Some("pass_active"),
         Some("pro") => None,
-        Some("team_pro") => Some("team_active"),
+        Some("business") => Some("team_active"),
         Some(t) if t == "duo" || requested_tier == "duo" => Some("duo_transition"),
         _ => None,
     }

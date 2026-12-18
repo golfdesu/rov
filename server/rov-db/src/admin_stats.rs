@@ -324,7 +324,7 @@ impl UserDatabase {
             }
         }
         let tiers =
-            || -> IndexMap<String, i64> { ["pro", "duo", "team_pro"].iter().map(|t| (t.to_string(), 0)).collect() };
+            || -> IndexMap<String, i64> { ["pro", "duo", "business"].iter().map(|t| (t.to_string(), 0)).collect() };
         let (mut paid_by_tier, mut by_tier) = (tiers(), tiers());
         let (
             mut paid_users,

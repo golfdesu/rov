@@ -19,7 +19,7 @@ export interface AuthUser {
   predict_weekly_limit?: number | null;
   predict_weekly_reset_at?: number | null;
   is_paid?: boolean;
-  pass_tier?: "pro" | "duo" | "team_pro" | null;
+  pass_tier?: "pro" | "duo" | "business" | null;
   pass_source?: "paid" | "promo_free" | "team_member" | "manual" | null;
   pass_expires_at?: number | null;
 }

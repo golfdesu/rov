@@ -86,7 +86,7 @@ pub(crate) fn extended_pass(
         expires_at = current_end + days * DAY;
     } else if cur == "pro" && tier == "duo" {
         expires_at += remaining_days.div_euclid(2) * DAY;
-    } else if tier == "team_pro" {
+    } else if tier == "business" {
         expires_at += remaining_days.div_euclid(3) * DAY;
     } else {
         // A higher-tier pass appeared after checkout (e.g. granted by hand). The payment is already taken, so
@@ -481,16 +481,17 @@ impl UserDatabase {
                 return Ok(());
             };
             let now = self.now();
+            let order_tier = crate::normalize_tier(get_str(&order, "tier"));
             conn.execute(
                 "
                 UPDATE billing_orders
-                SET status = 'paid', stripe_session_id = ?, stripe_payment_id = ?, paid_at = ? WHERE id = ?
+                SET status = 'paid', stripe_session_id = ?, stripe_payment_id = ?, paid_at = ?, tier = ? WHERE id = ?
                 ",
-                params![session_id, payment_id, now, order_id],
+                params![session_id, payment_id, now, order_tier, order_id],
             )?;
             let user_id = get_i64(&order, "user_id");
             let days = get_i64(&order, "days");
-            let (tier, expires_at) = Self::extend_pass(conn, user_id, get_str(&order, "tier"), days, now, true)?;
+            let (tier, expires_at) = Self::extend_pass(conn, user_id, order_tier, days, now, true)?;
             let name = pass_tier_name(&tier).unwrap_or_default();
             let expiry = Self::inbox_expiry_label(expires_at);
             Self::insert_system_inbox_message(
@@ -599,7 +600,7 @@ impl UserDatabase {
             "
             SELECT b.user_id AS owner_id, u.username AS owner_username, b.tier, b.expires_at, 1 AS is_owner
             FROM billing_passes b JOIN users u ON u.id = b.user_id
-            WHERE b.user_id = ? AND b.tier IN ('duo', 'team_pro') AND b.expires_at > ?
+            WHERE b.user_id = ? AND b.tier IN ('duo', 'business') AND b.expires_at > ?
             UNION ALL
             SELECT b.user_id, u.username, b.tier, b.expires_at, 0
             FROM team_memberships m JOIN billing_passes b ON b.user_id = m.owner_id AND b.tier = m.tier
@@ -610,8 +611,8 @@ impl UserDatabase {
         )
     }
 
-    pub(crate) fn active_team_pro(conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<Option<Obj>> {
-        Ok(Self::active_team(conn, user_id, now)?.filter(|t| get_str(t, "tier") == "team_pro"))
+    pub(crate) fn active_business(conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<Option<Obj>> {
+        Ok(Self::active_team(conn, user_id, now)?.filter(|t| get_str(t, "tier") == "business"))
     }
 
     pub(crate) fn is_paid_user(conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<bool> {

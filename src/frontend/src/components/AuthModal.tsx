@@ -381,13 +381,13 @@ function AuthForm({
   );
 }
 
-interface ShowcaseTeamProps {
+interface TeamShowcaseProps {
   side: "blue" | "red";
   heroes: ReadonlyArray<{ name: string; src: string }>;
 }
 
 /** One side of the broadcast-style draft preview (red side is mirrored, like the in-game draft). */
-function ShowcaseTeam({ side, heroes }: ShowcaseTeamProps) {
+function ShowcaseTeam({ side, heroes }: TeamShowcaseProps) {
   const isBlue = side === "blue";
   return (
     <div

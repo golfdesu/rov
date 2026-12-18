@@ -160,7 +160,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
             </ul>
           </div>
         )}
-        {team?.is_owner && team.tier === "team_pro" && (
+        {team?.is_owner && team.tier === "business" && (
           <BusinessSetupGuide team={team} onInvite={() => inviteRef.current?.focus()} onOpenHeroPools={onOpenHeroPools} />
         )}
         {team?.is_owner && team.tier === "duo" && team.members.length === 1 && (

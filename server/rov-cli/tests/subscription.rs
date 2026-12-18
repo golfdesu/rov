@@ -187,7 +187,7 @@ fn test_grant_extends_without_counting_as_paid_and_is_logged() {
 fn test_dry_run_shows_the_result_and_changes_nothing() {
     let s = Support::new();
     let shown = s.run(&["grant", "customer", "--tier", "business", "--days", "30", "--reason", "trial", "--dry-run"]);
-    assert!(shown["dry_run"] == json!(true) && shown["after"]["tier"] == "team_pro");
+    assert!(shown["dry_run"] == json!(true) && shown["after"]["tier"] == "business");
     assert!(s.pass_status("customer").is_null());
     assert!(s.log().is_empty());
 }
@@ -196,7 +196,7 @@ fn test_dry_run_shows_the_result_and_changes_nothing() {
 fn test_grant_refuses_team_members_and_lower_tiers() {
     let s = Support::new();
     let (owner, friend) = (s.user("owner"), s.user("friend"));
-    s.call("grant_pass", json!({"user_id": owner, "tier": "team_pro", "days": 30}));
+    s.call("grant_pass", json!({"user_id": owner, "tier": "business", "days": 30}));
     s.call("invite_team_member", json!({"owner_id": owner, "username": "friend"}));
     s.call("respond_to_team_invite", json!({"user_id": friend, "owner_id": owner, "accept": true}));
     assert!(
@@ -233,9 +233,9 @@ fn test_free_days_keep_a_bought_tier_paid_but_a_free_upgrade_is_not() {
     assert_eq!(same_tier["after"]["paid_until"], same_tier["before"]["paid_until"]);
     assert_eq!(s.pass_status("customer")[1], "paid");
 
-    s.run(&["grant", "customer", "--tier", "business", "--days", "30", "--reason", "trial"]);
+    s.run(&["grant", "customer", "--tier", "team_pro", "--days", "30", "--reason", "trial"]);
     let status = s.pass_status("customer");
-    assert_eq!((&status[0], &status[1]), (&json!("team_pro"), &json!("manual")));
+    assert_eq!((&status[0], &status[1]), (&json!("business"), &json!("manual")));
     let billing = s.call("get_admin_stats", json!({}))["billing"].clone();
     assert_eq!((&billing["active_paid_users"], &billing["active_manual_users"]), (&json!(0), &json!(1)));
     assert_eq!(billing["total_paid_orders"], json!(1));
@@ -322,8 +322,8 @@ fn test_unknown_account_and_missing_database() {
     assert_eq!(s.cli(&["inspect", "customer", "--db", &missing.to_string_lossy()]).0, 1);
     assert!(!Path::new(&missing).exists());
     // Plain text output names Business, never the stored tier id.
-    s.call("grant_pass", json!({"user_id": s.user("owner"), "tier": "team_pro", "days": 30}));
+    s.call("grant_pass", json!({"user_id": s.user("owner"), "tier": "business", "days": 30}));
     let (code, text, _) = s.cli(&["inspect", "owner", "--db", &s.db_path.to_string_lossy()]);
     assert_eq!(code, 0);
-    assert!(text.contains("Business") && !text.contains("team_pro"));
+    assert!(text.contains("Business") && !text.contains("business"));
 }

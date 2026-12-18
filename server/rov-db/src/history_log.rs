@@ -474,7 +474,7 @@ impl UserDatabase {
         let mut present: HashSet<(Option<i64>, Option<String>)> = HashSet::new();
         let mut taken: HashSet<Slot> = HashSet::new();
         if scope == "team" {
-            let Some(team) = Self::active_team_pro(conn, user_id, now)? else {
+            let Some(team) = Self::active_business(conn, user_id, now)? else {
                 return permission_err("membership_required");
             };
             owner_id = get_i64(&team, "owner_id");

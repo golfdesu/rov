@@ -1,7 +1,7 @@
 # MiniDraft Product & Monetization Roadmap
 
 > [!NOTE]
-> **Status:** Pro, Duo, and Business (`team_pro`) live PromptPay billing, Hero Pools, Scrim Analytics (+ A4 PDF Scouting Report), Draft History JSON Export/Import, and the Draft Board Assistant are **live in production on `minidraft.app`** (the time-limited Free Pro launch promo has ended). Remaining items below track unbuilt monetization controls, deep draft tools, and the 2026-11-27 product & growth backlog.
+> **Status:** Pro, Duo, and Business (`business`) live PromptPay billing, Hero Pools, Scrim Analytics (+ A4 PDF Scouting Report), Draft History JSON Export/Import, and the Draft Board Assistant are **live in production on `minidraft.app`** (the time-limited Free Pro launch promo has ended). Remaining items below track unbuilt monetization controls, deep draft tools, and the 2026-11-27 product & growth backlog.
 
 ## Progress Overview
 
@@ -29,7 +29,7 @@
 
 Production remains focused on the **Draft Board** (`VITE_DRAFT_ONLY=true`; Meta Tier List, MetaLab, and Combat Lab stay dev-only unless explicitly opened later).
 
-| Capability | Guest (Not Logged In) | Free (Registered) | Pro | Duo | Business (`team_pro`) |
+| Capability | Guest (Not Logged In) | Free (Registered) | Pro | Duo | Business (`business`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Manual Draft Board (Single Game)** | Allowed | Allowed | Allowed | Allowed | Allowed |
 | **Assistant Predictions (`/predict`)** | Allowed | Allowed | Allowed | Allowed per member | Allowed per member |
@@ -50,7 +50,7 @@ Production remains focused on the **Draft Board** (`VITE_DRAFT_ONLY=true`; Meta 
 | :--- | ---: | ---: | ---: | ---: | :--- |
 | **Pro** | 19 THB | 59 THB | 139 THB | 38 THB (21.5%) | Confirmed |
 | **Duo** | — | 109 THB | 259 THB | 68 THB (20.8%) | Sandbox proposal |
-| **Business (`team_pro`)** | — | 239 THB | 569 THB | 148 THB (20.6%) | Confirmed |
+| **Business (`business`)** | — | 239 THB | 569 THB | 148 THB (20.6%) | Confirmed |
 
 The 90-day passes target about 20% savings and use prices ending in 9. Both durations include the same tier benefits. After the pass expires, the user can renew with another one-time payment.
 
@@ -61,8 +61,8 @@ The 30-day Business price is designed for four or five active members. Four indi
 ## 2. Upgrade, Renewal & Edge-Case Rules [x]
 
 1. **Same-Tier Renewal:** The profile offers another pass once the current pass expires. The server blocks both 30- and 90-day purchases of the current tier while it is active. The next term starts when payment is confirmed.
-2. **Pro -> Business Upgrade:** Converts remaining full Pro days at a 1/3 ratio (`remaining_days // 3`) and adds the purchased Business duration (30 or 90 days) from `now` as `team_pro`.
-3. **Business -> Pro Downgrade Guard:** Blocks purchases of 30- and 90-day Pro passes while `team_pro` is active so the owner retains team access through the end of the paid term.
+2. **Pro -> Business Upgrade:** Converts remaining full Pro days at a 1/3 ratio (`remaining_days // 3`) and adds the purchased Business duration (30 or 90 days) from `now` as `business`.
+3. **Business -> Pro Downgrade Guard:** Blocks purchases of 30- and 90-day Pro passes while `business` is active so the owner retains team access through the end of the paid term.
 4. The **Draft History Capacity** applies across all series within each history. When a history is full, users can keep drafting with the Assistant and can save another game after deleting an entry from that history. Preserve existing history if a plan change puts an account over its limit.
 5. **Guest history** stays in the current browser (up to 3 games — enough for one full Bo3 series). **Free and paid accounts** sync their personal history across devices via `/draft/session` (up to 7 games for Free, 500 games for paid plans).
 

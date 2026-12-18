@@ -936,13 +936,13 @@
       "type": "table",
       "name": "billing_orders",
       "tbl_name": "billing_orders",
-      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
      },
      {
       "type": "table",
       "name": "billing_passes",
       "tbl_name": "billing_passes",
-      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
      },
      {
       "type": "table",
@@ -966,7 +966,7 @@
       "type": "table",
       "name": "hero_pools",
       "tbl_name": "hero_pools",
-      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
+      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'business')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
      },
      {
       "type": "table",
@@ -996,7 +996,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -1032,19 +1032,19 @@
       "type": "table",
       "name": "team_history",
       "tbl_name": "team_history",
-      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
+      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_invites",
       "tbl_name": "team_invites",
-      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_memberships",
       "tbl_name": "team_memberships",
-      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
@@ -1767,13 +1767,13 @@
       "type": "table",
       "name": "billing_orders",
       "tbl_name": "billing_orders",
-      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
      },
      {
       "type": "table",
       "name": "billing_passes",
       "tbl_name": "billing_passes",
-      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
      },
      {
       "type": "table",
@@ -1797,7 +1797,7 @@
       "type": "table",
       "name": "hero_pools",
       "tbl_name": "hero_pools",
-      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
+      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'business')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
      },
      {
       "type": "table",
@@ -1827,7 +1827,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -1863,19 +1863,19 @@
       "type": "table",
       "name": "team_history",
       "tbl_name": "team_history",
-      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
+      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_invites",
       "tbl_name": "team_invites",
-      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_memberships",
       "tbl_name": "team_memberships",
-      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
@@ -3711,13 +3711,13 @@
       "type": "table",
       "name": "billing_orders",
       "tbl_name": "billing_orders",
-      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
      },
      {
       "type": "table",
       "name": "billing_passes",
       "tbl_name": "billing_passes",
-      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
      },
      {
       "type": "table",
@@ -3741,7 +3741,7 @@
       "type": "table",
       "name": "hero_pools",
       "tbl_name": "hero_pools",
-      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
+      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'business')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
      },
      {
       "type": "table",
@@ -3771,7 +3771,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -3807,19 +3807,19 @@
       "type": "table",
       "name": "team_history",
       "tbl_name": "team_history",
-      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
+      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_invites",
       "tbl_name": "team_invites",
-      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_memberships",
       "tbl_name": "team_memberships",
-      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
@@ -4193,7 +4193,7 @@
      "call": "grant_pass",
      "args": {
       "user_id": 1,
-      "tier": "team_pro",
+      "tier": "business",
       "days": 30
      }
     },
@@ -4349,7 +4349,7 @@
      "args": {
       "user_id": 2,
       "owner_id": 1,
-      "tier": "team_pro",
+      "tier": "business",
       "game_id": "g1"
      }
     },
@@ -4358,7 +4358,7 @@
      "args": {
       "user_id": 2,
       "owner_id": 1,
-      "tier": "team_pro",
+      "tier": "business",
       "game_id": "g1"
      }
     },
@@ -4367,7 +4367,7 @@
      "args": {
       "user_id": 2,
       "owner_id": 1,
-      "tier": "team_pro",
+      "tier": "business",
       "game_id": "nope"
      }
     },
@@ -4376,7 +4376,7 @@
      "args": {
       "user_id": 4,
       "owner_id": 1,
-      "tier": "team_pro",
+      "tier": "business",
       "game_id": "g1"
      }
     },
@@ -4385,7 +4385,7 @@
      "args": {
       "user_id": 2,
       "owner_id": 1,
-      "tier": "team_pro",
+      "tier": "business",
       "game_ids": [
        "g1",
        "g2",
@@ -4421,7 +4421,7 @@
      "args": {
       "user_id": 2,
       "owner_id": 1,
-      "tier": "team_pro",
+      "tier": "business",
       "game_ids": [
        "g1"
       ]
@@ -4432,7 +4432,7 @@
      "args": {
       "user_id": 2,
       "owner_id": 1,
-      "tier": "team_pro",
+      "tier": "business",
       "game_ids": []
      }
     },
@@ -4441,7 +4441,7 @@
      "args": {
       "user_id": 2,
       "owner_id": 1,
-      "tier": "team_pro",
+      "tier": "business",
       "game_ids": [
        "zz"
       ]
@@ -4452,7 +4452,7 @@
      "args": {
       "user_id": 1,
       "owner_id": 1,
-      "tier": "team_pro",
+      "tier": "business",
       "game_id": "own",
       "game": {
        "id": "own",
@@ -5099,7 +5099,7 @@
      "team": {
       "owner_id": 1,
       "owner_username": "owner",
-      "tier": "team_pro",
+      "tier": "business",
       "expires_at": 1767592000,
       "is_owner": 1,
       "capacity": 5,
@@ -5130,7 +5130,7 @@
       {
        "owner_id": 1,
        "owner_username": "owner",
-       "tier": "team_pro"
+       "tier": "business"
       }
      ]
     },
@@ -5163,7 +5163,7 @@
      "team": {
       "owner_id": 1,
       "owner_username": "owner",
-      "tier": "team_pro",
+      "tier": "business",
       "expires_at": 1767592000,
       "is_owner": 1,
       "capacity": 5,
@@ -5631,7 +5631,7 @@
      "personal_limit": 50,
      "team_limit": 50,
      "is_paid": true,
-     "team_tier": "team_pro"
+     "team_tier": "business"
     },
     {
      "id": 1,
@@ -5811,7 +5811,7 @@
      "personal_limit": 50,
      "team_limit": 50,
      "is_paid": true,
-     "team_tier": "team_pro"
+     "team_tier": "business"
     },
     {
      "personal": [
@@ -6444,13 +6444,13 @@
       "type": "table",
       "name": "billing_orders",
       "tbl_name": "billing_orders",
-      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
      },
      {
       "type": "table",
       "name": "billing_passes",
       "tbl_name": "billing_passes",
-      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
      },
      {
       "type": "table",
@@ -6474,7 +6474,7 @@
       "type": "table",
       "name": "hero_pools",
       "tbl_name": "hero_pools",
-      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
+      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'business')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
      },
      {
       "type": "table",
@@ -6504,7 +6504,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -6540,19 +6540,19 @@
       "type": "table",
       "name": "team_history",
       "tbl_name": "team_history",
-      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
+      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_invites",
       "tbl_name": "team_invites",
-      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_memberships",
       "tbl_name": "team_memberships",
-      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
@@ -6615,7 +6615,7 @@
      "billing_passes": [
       {
        "user_id": 1,
-       "tier": "team_pro",
+       "tier": "business",
        "expires_at": 1767592000,
        "paid_until": null
       }
@@ -6627,7 +6627,7 @@
        "deleted_at": 1765000000250,
        "user_id": 1,
        "scope": "team",
-       "tier": "team_pro",
+       "tier": "business",
        "author_id": 2,
        "source_id": "g1",
        "cause": "delete_game",
@@ -6639,7 +6639,7 @@
        "deleted_at": 1765000000250,
        "user_id": 1,
        "scope": "team",
-       "tier": "team_pro",
+       "tier": "business",
        "author_id": 1,
        "source_id": "own",
        "cause": "delete_game",
@@ -6841,7 +6841,7 @@
       {
        "id": 2,
        "owner_id": 1,
-       "tier": "team_pro",
+       "tier": "business",
        "author_id": 2,
        "source_id": "g2",
        "game_json": "{\"id\": \"g2\", \"gameNumber\": 2, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"seriesId\": null, \"seriesTitle\": \"Finals\", \"gameName\": null, \"gameNameShared\": false, \"teamNamesShared\": false, \"tournament\": {\"id\": \"t1\", \"name\": \"ignored\"}, \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"pickLanes\": {}, \"shownLanes\": null, \"globalBans\": null, \"blueWinRate\": 50.0, \"winner\": null, \"locked\": false}"
@@ -6849,7 +6849,7 @@
       {
        "id": 3,
        "owner_id": 1,
-       "tier": "team_pro",
+       "tier": "business",
        "author_id": 2,
        "source_id": "gx",
        "game_json": "{\"id\": \"gx\", \"gameNumber\": 3, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"CCC vs DDD\", \"blueTeamName\": \"CCC\", \"redTeamName\": \"DDD\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"blueWinRate\": 50.0, \"gameNameShared\": true, \"gameName\": null, \"teamNamesShared\": false, \"tournament\": {\"id\": \"t1\", \"name\": \"ignored\"}, \"seriesTitle\": \"X\"}"
@@ -6857,7 +6857,7 @@
       {
        "id": 4,
        "owner_id": 1,
-       "tier": "team_pro",
+       "tier": "business",
        "author_id": 2,
        "source_id": "g1",
        "game_json": "{\"id\": \"g1\", \"gameNumber\": 1, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"AAA vs BBB\", \"seriesId\": null, \"seriesTitle\": \"Finals\", \"gameName\": null, \"gameNameShared\": false, \"teamNamesShared\": false, \"tournament\": {\"id\": \"t1\", \"name\": \"ignored\"}, \"blueTeamName\": \"AAA\", \"redTeamName\": \"BBB\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"pickLanes\": {}, \"shownLanes\": null, \"globalBans\": null, \"blueWinRate\": 50.0, \"winner\": null, \"locked\": false}"
@@ -6865,7 +6865,7 @@
       {
        "id": 5,
        "owner_id": 1,
-       "tier": "team_pro",
+       "tier": "business",
        "author_id": 1,
        "source_id": "own",
        "game_json": "{\"id\": \"own\", \"gameNumber\": 4, \"timestamp\": \"2025-12-06T05:00:00Z\", \"seriesName\": \"CCC vs DDD\", \"blueTeamName\": \"CCC\", \"redTeamName\": \"DDD\", \"blueSideTeam\": \"A\", \"blueBans\": [], \"redBans\": [], \"bluePicks\": [\"Lu Bu\"], \"redPicks\": [\"Valhein\"], \"blueWinRate\": 50.0, \"teamNamesShared\": false, \"gameNameShared\": true, \"tournament\": {\"id\": \"t1\", \"name\": \"ignored\"}, \"seriesTitle\": \"X\", \"gameName\": null}"
@@ -9320,13 +9320,13 @@
       "type": "table",
       "name": "billing_orders",
       "tbl_name": "billing_orders",
-      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
      },
      {
       "type": "table",
       "name": "billing_passes",
       "tbl_name": "billing_passes",
-      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
      },
      {
       "type": "table",
@@ -9350,7 +9350,7 @@
       "type": "table",
       "name": "hero_pools",
       "tbl_name": "hero_pools",
-      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
+      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'business')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
      },
      {
       "type": "table",
@@ -9380,7 +9380,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -9416,19 +9416,19 @@
       "type": "table",
       "name": "team_history",
       "tbl_name": "team_history",
-      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
+      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_invites",
       "tbl_name": "team_invites",
-      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_memberships",
       "tbl_name": "team_memberships",
-      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
@@ -10210,7 +10210,7 @@
      "call": "grant_pass",
      "args": {
       "user_id": 1,
-      "tier": "team_pro",
+      "tier": "business",
       "days": 30
      }
     },
@@ -10842,12 +10842,12 @@
       "active_paid_by_tier": {
        "pro": 1,
        "duo": 0,
-       "team_pro": 0
+       "business": 0
       },
       "active_by_tier": {
        "pro": 2,
        "duo": 0,
-       "team_pro": 0
+       "business": 0
       },
       "total_promo_claims": 1,
       "total_paid_orders": 1,
@@ -10899,7 +10899,7 @@
         "username": "owner_admin",
         "display_name": "owner_admin",
         "email": null,
-        "tier": "team_pro",
+        "tier": "business",
         "source": "manual",
         "is_admin": true,
         "paid_orders": 1,
@@ -11048,12 +11048,12 @@
       "active_paid_by_tier": {
        "pro": 1,
        "duo": 0,
-       "team_pro": 0
+       "business": 0
       },
       "active_by_tier": {
        "pro": 2,
        "duo": 0,
-       "team_pro": 2
+       "business": 2
       },
       "total_promo_claims": 1,
       "total_paid_orders": 2,
@@ -11086,7 +11086,7 @@
         "username": "tester",
         "display_name": "tester",
         "email": null,
-        "tier": "team_pro",
+        "tier": "business",
         "source": "team_member",
         "is_admin": false,
         "paid_orders": 0,
@@ -11098,14 +11098,14 @@
         "acquired_at_th": null,
         "claimed_at_th": null,
         "team_owner_username": "owner_admin",
-        "team_tier": "team_pro"
+        "team_tier": "business"
        },
        {
         "user_id": 1,
         "username": "owner_admin",
         "display_name": "owner_admin",
         "email": null,
-        "tier": "team_pro",
+        "tier": "business",
         "source": "manual",
         "is_admin": false,
         "paid_orders": 1,
@@ -11756,7 +11756,7 @@
        "draft_save_calls": 0,
        "active_sessions": 1,
        "survey_choice": "willing",
-       "pass_tier": "team_pro",
+       "pass_tier": "business",
        "pass_source": "manual",
        "pass_expires_at_th": "2026-01-15 12:46",
        "pass_days_left": 40,
@@ -11843,7 +11843,7 @@
        "draft_save_calls": 0,
        "active_sessions": 0,
        "survey_choice": null,
-       "pass_tier": "team_pro",
+       "pass_tier": "business",
        "pass_source": "team_member",
        "pass_expires_at_th": "2026-01-15 12:46",
        "pass_days_left": 40,
@@ -12193,12 +12193,12 @@
       "active_paid_by_tier": {
        "pro": 1,
        "duo": 0,
-       "team_pro": 0
+       "business": 0
       },
       "active_by_tier": {
        "pro": 1,
        "duo": 0,
-       "team_pro": 0
+       "business": 0
       },
       "total_promo_claims": 1,
       "total_paid_orders": 1,
@@ -12231,7 +12231,7 @@
         "username": "owner_admin",
         "display_name": "owner_admin",
         "email": null,
-        "tier": "team_pro",
+        "tier": "business",
         "source": "manual",
         "is_admin": true,
         "paid_orders": 1,
@@ -12401,7 +12401,7 @@
        "draft_save_calls": 0,
        "active_sessions": 1,
        "survey_choice": "willing",
-       "pass_tier": "team_pro",
+       "pass_tier": "business",
        "pass_source": "manual",
        "pass_expires_at_th": "2026-01-15 12:46",
        "pass_days_left": 38,
@@ -12459,7 +12459,7 @@
        "draft_save_calls": 0,
        "active_sessions": 0,
        "survey_choice": null,
-       "pass_tier": "team_pro",
+       "pass_tier": "business",
        "pass_source": "team_member",
        "pass_expires_at_th": "2026-01-15 12:46",
        "pass_days_left": 38,
@@ -13018,13 +13018,13 @@
       "type": "table",
       "name": "billing_orders",
       "tbl_name": "billing_orders",
-      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
      },
      {
       "type": "table",
       "name": "billing_passes",
       "tbl_name": "billing_passes",
-      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
      },
      {
       "type": "table",
@@ -13048,7 +13048,7 @@
       "type": "table",
       "name": "hero_pools",
       "tbl_name": "hero_pools",
-      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
+      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'business')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
      },
      {
       "type": "table",
@@ -13078,7 +13078,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -13114,19 +13114,19 @@
       "type": "table",
       "name": "team_history",
       "tbl_name": "team_history",
-      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
+      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_invites",
       "tbl_name": "team_invites",
-      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_memberships",
       "tbl_name": "team_memberships",
-      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
@@ -13229,7 +13229,7 @@
      "billing_passes": [
       {
        "user_id": 1,
-       "tier": "team_pro",
+       "tier": "business",
        "expires_at": 1768456000,
        "paid_until": null
       },
@@ -13535,7 +13535,7 @@
       {
        "user_id": 2,
        "owner_id": 1,
-       "tier": "team_pro"
+       "tier": "business"
       }
      ],
      "user_combat_builds": [],
@@ -16934,13 +16934,13 @@
       "type": "table",
       "name": "billing_orders",
       "tbl_name": "billing_orders",
-      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
+      "sql": "CREATE TABLE billing_orders (\n        id TEXT PRIMARY KEY,\n        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        days INTEGER NOT NULL CHECK(days IN (7, 30, 90)),\n        amount INTEGER NOT NULL CHECK(amount > 0),\n        return_origin TEXT NOT NULL,\n        created_at INTEGER NOT NULL,\n        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'closed')),\n        stripe_session_id TEXT UNIQUE,\n        stripe_payment_id TEXT UNIQUE,\n        paid_at INTEGER\n    )"
      },
      {
       "type": "table",
       "name": "billing_passes",
       "tbl_name": "billing_passes",
-      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'team_pro')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+      "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
      },
      {
       "type": "table",
@@ -16964,7 +16964,7 @@
       "type": "table",
       "name": "hero_pools",
       "tbl_name": "hero_pools",
-      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'team_pro')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
+      "sql": "CREATE TABLE hero_pools (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        scope TEXT NOT NULL CHECK(scope IN ('personal', 'team')),\n                        tier TEXT NOT NULL DEFAULT '' CHECK(tier IN ('', 'duo', 'business')),\n                        team_name TEXT NOT NULL,\n                        normalized_name TEXT NOT NULL,\n                        lanes_json TEXT NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        UNIQUE(owner_id, scope, tier, normalized_name)\n                    )"
      },
      {
       "type": "table",
@@ -16994,7 +16994,7 @@
       "type": "table",
       "name": "pass_gifts",
       "tbl_name": "pass_gifts",
-      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','team_pro')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+      "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
      },
      {
       "type": "table",
@@ -17030,19 +17030,19 @@
       "type": "table",
       "name": "team_history",
       "tbl_name": "team_history",
-      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
+      "sql": "CREATE TABLE team_history (\n                        id INTEGER PRIMARY KEY,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        source_id TEXT NOT NULL,\n                        game_json TEXT NOT NULL,\n                        UNIQUE(owner_id, tier, author_id, source_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_invites",
       "tbl_name": "team_invites",
-      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_invites (\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        expires_at INTEGER NOT NULL,\n                        PRIMARY KEY(owner_id, user_id),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",
       "name": "team_memberships",
       "tbl_name": "team_memberships",
-      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'team_pro')),\n                        CHECK(user_id <> owner_id)\n                    )"
+      "sql": "CREATE TABLE team_memberships (\n                        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n                        owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        tier TEXT NOT NULL CHECK(tier IN ('duo', 'business')),\n                        CHECK(user_id <> owner_id)\n                    )"
      },
      {
       "type": "table",

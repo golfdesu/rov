@@ -6010,7 +6010,7 @@
         "enum": [
          "pro",
          "duo",
-         "team_pro"
+         "business"
         ],
         "type": "string"
        },
@@ -6065,7 +6065,7 @@
       "enum": [
        "pro",
        "duo",
-       "team_pro"
+       "business"
       ],
       "type": "string",
       "title": "Tier"
@@ -6125,7 +6125,7 @@
       "enum": [
        "pro",
        "duo",
-       "team_pro"
+       "business"
       ],
       "type": "string",
       "title": "Tier"
@@ -6158,7 +6158,7 @@
       "enum": [
        "pro",
        "duo",
-       "team_pro"
+       "business"
       ],
       "type": "string",
       "title": "Tier"
@@ -6285,7 +6285,7 @@
       "enum": [
        "pro",
        "duo",
-       "team_pro"
+       "business"
       ],
       "type": "string",
       "title": "Tier"
@@ -9312,7 +9312,7 @@
        {
         "enum": [
          "duo",
-         "team_pro"
+         "business"
         ],
         "type": "string"
        },
@@ -9983,7 +9983,7 @@
       "enum": [
        "pro",
        "duo",
-       "team_pro"
+       "business"
       ],
       "type": "string",
       "title": "Tier"
@@ -11210,7 +11210,7 @@
      "tier": {
       "enum": [
        "duo",
-       "team_pro"
+       "business"
       ],
       "type": "string",
       "title": "Tier"
@@ -11295,7 +11295,7 @@
      "tier": {
       "enum": [
        "duo",
-       "team_pro"
+       "business"
       ],
       "type": "string",
       "title": "Tier"
@@ -11370,7 +11370,7 @@
      "tier": {
       "enum": [
        "duo",
-       "team_pro"
+       "business"
       ],
       "type": "string",
       "title": "Tier"
@@ -11438,7 +11438,7 @@
      "tier": {
       "enum": [
        "duo",
-       "team_pro"
+       "business"
       ],
       "type": "string",
       "title": "Tier"

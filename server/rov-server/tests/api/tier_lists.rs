@@ -55,7 +55,7 @@ fn test_tier_lists_sync_requires_auth_and_active_subscription() {
 
 #[test]
 fn test_tier_lists_sync_roundtrip_and_conflict_for_subscribers() {
-    for tier in ["pro", "duo", "team_pro"] {
+    for tier in ["pro", "duo", "business"] {
         let app = tier_sync_app();
         let user = app.db().register_user(&format!("sub_{tier}"), "secret-pw", None).unwrap();
         app.db().grant_pass(user.id, tier, 30).unwrap();

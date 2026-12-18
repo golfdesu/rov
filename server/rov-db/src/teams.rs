@@ -324,7 +324,7 @@ impl UserDatabase {
     pub fn team_history(&self, user_id: i64) -> DbResult<Vec<Obj>> {
         self.ensure_schema()?;
         let rows = self.deferred_tx(|conn| {
-            let Some(team) = Self::active_team_pro(conn, user_id, self.now())? else {
+            let Some(team) = Self::active_business(conn, user_id, self.now())? else {
                 return permission_err("membership_required");
             };
             let (owner_id, tier) = team_key(&team);
@@ -427,7 +427,7 @@ impl UserDatabase {
 
     /// (is_owner, games by row id as (author_id, game)).
     fn read_team_history_for_edit(&self, conn: &Connection, user_id: i64) -> DbResult<(bool, TeamGames)> {
-        let Some(team) = Self::active_team_pro(conn, user_id, self.now())? else {
+        let Some(team) = Self::active_business(conn, user_id, self.now())? else {
             return permission_err("membership_required");
         };
         let (owner_id, tier) = team_key(&team);
@@ -577,7 +577,7 @@ impl UserDatabase {
     }
 
     fn check_team(&self, conn: &Connection, user_id: i64, owner_id: i64, tier: &str) -> DbResult<()> {
-        match Self::active_team_pro(conn, user_id, self.now())? {
+        match Self::active_business(conn, user_id, self.now())? {
             Some(t) if team_key(&t) == (owner_id, tier.to_string()) => Ok(()),
             _ => permission_err("membership_required"),
         }
@@ -712,7 +712,7 @@ impl UserDatabase {
     pub fn delete_team_game(&self, user_id: i64, game_id: i64, origin: Option<&SaveOrigin>) -> DbResult<()> {
         self.ensure_schema()?;
         self.tx(Begin::Immediate, |conn| {
-            let Some(team) = Self::active_team_pro(conn, user_id, self.now())? else {
+            let Some(team) = Self::active_business(conn, user_id, self.now())? else {
                 return permission_err("membership_required");
             };
             let (owner_id, tier) = team_key(&team);
@@ -779,7 +779,7 @@ impl UserDatabase {
         self.deferred_tx(|conn| {
             let now = self.now();
             let is_paid = Self::is_paid_user(conn, user_id, now)?;
-            let team = Self::active_team_pro(conn, user_id, now)?;
+            let team = Self::active_business(conn, user_id, now)?;
             let personal = all_obj(
                 conn,
                 "
@@ -846,7 +846,7 @@ impl UserDatabase {
                     if Self::is_paid_user(conn, user_id, now)? { PAID_HERO_POOL_LIMIT } else { FREE_HERO_POOL_LIMIT },
                 ),
                 "team" => {
-                    let Some(team) = Self::active_team_pro(conn, user_id, now)? else {
+                    let Some(team) = Self::active_business(conn, user_id, now)? else {
                         return permission_err("membership_required");
                     };
                     let (o, t) = team_key(&team);
@@ -943,7 +943,7 @@ impl UserDatabase {
                     return lookup_err("pool_not_found");
                 }
             } else {
-                let team = Self::active_team_pro(conn, user_id, self.now())?;
+                let team = Self::active_business(conn, user_id, self.now())?;
                 if team.is_none_or(|t| team_key(&t) != (get_i64(&row, "owner_id"), py_str(&row["tier"]))) {
                     return permission_err("membership_required");
                 }

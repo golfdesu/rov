@@ -1715,7 +1715,7 @@ export interface components {
             /** Pass Source */
             pass_source?: ("paid" | "promo_free" | "team_member" | "manual") | null;
             /** Pass Tier */
-            pass_tier?: ("pro" | "duo" | "team_pro") | null;
+            pass_tier?: ("pro" | "duo" | "business") | null;
             /** Practice History Limit */
             practice_history_limit?: number | null;
             /** Practice Weekly Limit */
@@ -1765,7 +1765,7 @@ export interface components {
              * Tier
              * @enum {string}
              */
-            tier: "pro" | "duo" | "team_pro";
+            tier: "pro" | "duo" | "business";
         };
         /** BillingPackage */
         BillingPackage: {
@@ -1780,7 +1780,7 @@ export interface components {
              * Tier
              * @enum {string}
              */
-            tier: "pro" | "duo" | "team_pro";
+            tier: "pro" | "duo" | "business";
         };
         /** BillingPass */
         BillingPass: {
@@ -1797,7 +1797,7 @@ export interface components {
              * Tier
              * @enum {string}
              */
-            tier: "pro" | "duo" | "team_pro";
+            tier: "pro" | "duo" | "business";
         };
         /** BillingSummary */
         BillingSummary: {
@@ -1838,7 +1838,7 @@ export interface components {
              * Tier
              * @enum {string}
              */
-            tier: "pro" | "duo" | "team_pro";
+            tier: "pro" | "duo" | "business";
         };
         /** CheckoutResponse */
         CheckoutResponse: {
@@ -2979,7 +2979,7 @@ export interface components {
             /** Team Limit */
             team_limit: number;
             /** Team Tier */
-            team_tier: ("duo" | "team_pro") | null;
+            team_tier: ("duo" | "business") | null;
         };
         /** HeroPoolUpsertRequest */
         HeroPoolUpsertRequest: {
@@ -3200,7 +3200,7 @@ export interface components {
              * Tier
              * @enum {string}
              */
-            tier: "pro" | "duo" | "team_pro";
+            tier: "pro" | "duo" | "business";
         };
         /** PracticeHistoryEntrySchema */
         PracticeHistoryEntrySchema: {
@@ -3645,7 +3645,7 @@ export interface components {
              * Tier
              * @enum {string}
              */
-            tier: "duo" | "team_pro";
+            tier: "duo" | "business";
         };
         /** TeamGame */
         TeamGame: {
@@ -3666,7 +3666,7 @@ export interface components {
              * Tier
              * @enum {string}
              */
-            tier: "duo" | "team_pro";
+            tier: "duo" | "business";
         };
         /** TeamHistoryRename */
         TeamHistoryRename: {
@@ -3688,7 +3688,7 @@ export interface components {
              * Tier
              * @enum {string}
              */
-            tier: "duo" | "team_pro";
+            tier: "duo" | "business";
         };
         /** TeamInviteRequest */
         TeamInviteRequest: {
@@ -3713,7 +3713,7 @@ export interface components {
              * Tier
              * @enum {string}
              */
-            tier: "duo" | "team_pro";
+            tier: "duo" | "business";
         };
         /** TeamSeriesCopyResponse */
         TeamSeriesCopyResponse: {

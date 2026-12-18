@@ -135,7 +135,7 @@ export function Workspace({
     ? isProfileTab
       ? "border-purple-400 bg-purple-500/20 text-purple-300"
       : "border-purple-400/60 bg-purple-500/12 text-purple-300 hover:border-purple-400 hover:bg-purple-500/20"
-    : authUser?.pass_tier === "team_pro"
+    : authUser?.pass_tier === "business"
       ? isProfileTab
         ? "border-blue bg-blue/20 text-blue"
         : "border-blue/60 bg-blue/12 text-blue hover:border-blue hover:bg-blue/20"

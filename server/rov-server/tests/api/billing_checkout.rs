@@ -189,6 +189,16 @@ fn test_checkout_uses_server_price_and_keeps_one_open_order() {
 }
 
 #[test]
+fn old_bundle_checkout_creates_business_order() {
+    let sb = Sandbox::new();
+    let mut client = sb.client();
+    assert_eq!(checkout(&mut client, "team_pro", 30, json!({})).status, 200);
+    let billing = client.get("/billing").json();
+    assert_eq!(billing["orders"][0]["tier"], "business");
+    assert_eq!(billing["orders"][0]["amount"], 23900);
+}
+
+#[test]
 fn test_cancel_before_checkout_attachment_never_returns_payment_link() {
     let sb = Sandbox::new();
     let db_path = sb.app.dir.join("app.db");
@@ -229,7 +239,7 @@ fn test_paid_webhook_validates_payment_and_grants_access_once() {
     assert_eq!(completed(&mut client, &complete).status, 204);
     let state = client.get("/billing").json();
     assert_eq!(state["active_pass"]["tier"], "pro");
-    let want: Vec<(String, i64)> = [("duo", 30), ("duo", 90), ("team_pro", 30), ("team_pro", 90)]
+    let want: Vec<(String, i64)> = [("duo", 30), ("duo", 90), ("business", 30), ("business", 90)]
         .iter()
         .map(|(t, d)| (t.to_string(), *d))
         .collect();
@@ -332,18 +342,18 @@ fn test_concurrent_webhooks_and_team_upgrade() {
     let summary = sb.app.call("billing_summary", json!({"user_id": sb.user}));
     let (active, orders) = (&summary[0], &summary[1]);
     assert_eq!(active["expires_at"].as_i64().unwrap(), orders[0]["paid_at"].as_i64().unwrap() + 90 * 86400);
-    let team = reserve(&sb.app, sb.user, "team_pro", 30, 23900);
+    let team = reserve(&sb.app, sb.user, "business", 30, 23900);
     settle(&sb.app, &team, "cs_test_team", 23900, "pi_team");
     let summary = sb.app.call("billing_summary", json!({"user_id": sb.user}));
     let team_active = &summary[0];
     let paid_at =
         summary[1].as_array().unwrap().iter().find(|o| o["id"] == team["id"]).unwrap()["paid_at"].as_i64().unwrap();
     let credit_days = (active["expires_at"].as_i64().unwrap() - paid_at) / 86400 / 3;
-    assert_eq!(team_active["tier"], "team_pro");
+    assert_eq!(team_active["tier"], "business");
     assert_eq!(team_active["expires_at"], json!(paid_at + (30 + credit_days) * 86400));
     let mut client = sb.client();
     assert_eq!(client.get("/billing").json()["packages"], json!([]));
-    for (tier, reason) in [("team_pro", "pass_active"), ("pro", "team_active")] {
+    for (tier, reason) in [("business", "pass_active"), ("pro", "team_active")] {
         for days in [30, 90] {
             let r = checkout(&mut client, tier, days, json!({}));
             assert_eq!(r.status, 409);
@@ -366,7 +376,7 @@ fn test_duo_checkout_invitation_and_shared_history() {
     assert_eq!(completed(&mut client, &paid(&sb.session("cs_test_example0"), "pi_duo")).status, 204);
     let own = client.get("/billing/team").json()["team"].clone();
     assert!(own["capacity"] == 2 && own["is_owner"] == true);
-    assert_eq!(checkout(&mut client, "team_pro", 30, json!({})).json()["detail"], "duo_transition");
+    assert_eq!(checkout(&mut client, "business", 30, json!({})).json()["detail"], "duo_transition");
     let invite =
         |c: &mut Client, name: &str| c.send_json("POST", "/billing/team/invite", &json!({"username": name}), &[ORIGIN]);
     assert_eq!(invite(&mut client, "duo_friend").status, 204);
@@ -404,7 +414,7 @@ fn test_duo_checkout_invitation_and_shared_history() {
     assert_eq!(client.send_json("POST", "/billing/team/history", &body, &[ORIGIN]).status, 403);
     let shared = merged(
         &body,
-        json!({"source_id": "shared-game", "tier": "team_pro", "game": merged(&draft_game("shared-game"), json!({"globalBans": copied_bans}))}),
+        json!({"source_id": "shared-game", "tier": "business", "game": merged(&draft_game("shared-game"), json!({"globalBans": copied_bans}))}),
     );
     assert_eq!(client.send_json("POST", "/billing/team/history", &shared, &[ORIGIN]).status, 403);
     assert_eq!(client.send("POST", &format!("/billing/team/remove/{member}"), None, &[ORIGIN]).status, 204);
@@ -416,10 +426,10 @@ fn test_duo_checkout_invitation_and_shared_history() {
 }
 
 #[test]
-fn test_team_pro_seats_capacity_and_expiry() {
+fn test_business_seats_capacity_and_expiry() {
     let sb = Sandbox::new();
     let owner = sb.user;
-    sb.pay(owner, "team_pro", 90, 56900, "cs_test_team", "pi_team");
+    sb.pay(owner, "business", 90, 56900, "cs_test_team", "pi_team");
     let names: Vec<String> = (0..5).map(|n| format!("team_member_{n}")).collect();
     let members: Vec<i64> = names.iter().map(|n| new_user(&sb.app, n, Some("Member"))).collect();
     for name in &names[..4] {
@@ -449,12 +459,12 @@ fn test_team_pro_seats_capacity_and_expiry() {
     let ids: Vec<Value> = filler.iter().map(|g| g["id"].clone()).collect();
     sb.app.call(
         "save_team_games",
-        json!({"user_id": owner, "owner_id": owner, "tier": "team_pro", "game_ids": ids, "games": filler}),
+        json!({"user_id": owner, "owner_id": owner, "tier": "business", "game_ids": ids, "games": filler}),
     );
     let save = |game: &Value| {
         sb.app.try_call(
             "save_team_game",
-            json!({"user_id": owner, "owner_id": owner, "tier": "team_pro", "game_id": game["id"], "game": game}),
+            json!({"user_id": owner, "owner_id": owner, "tier": "business", "game_id": game["id"], "game": game}),
         )
     };
     let (first, second) = (draft_game("team-game-1"), draft_game("team-game-2"));
@@ -485,7 +495,7 @@ fn test_duo_schema_migrates_existing_billing_rows() {
         let order = crate::common::call_on(
             &legacy,
             "reserve_billing_order",
-            json!({"user_id": user, "tier": "team_pro", "days": 30, "amount": 23900, "origin": ORIGIN.1}),
+            json!({"user_id": user, "tier": "business", "days": 30, "amount": 23900, "origin": ORIGIN.1}),
         );
         crate::common::call_on(
             &legacy,
@@ -495,7 +505,7 @@ fn test_duo_schema_migrates_existing_billing_rows() {
         (user, order)
     };
     // Put the billing tables back to their shape from before Duo existed.
-    rewrite_table_sql(&path, "'pro', 'duo', 'team_pro'", "'pro', 'team_pro'");
+    rewrite_table_sql(&path, "'pro', 'duo', 'business'", "'pro', 'business'");
     let sql: String = rusqlite::Connection::open(&path)
         .unwrap()
         .query_row("SELECT sql FROM sqlite_master WHERE name = 'billing_passes'", [], |r| r.get(0))

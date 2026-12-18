@@ -10,7 +10,7 @@ import { Alert } from "./Alert";
 import { PlanComparisonTable } from "./PlanComparisonTable";
 import { StableButtonLabel } from "./StableButtonLabel";
 
-type Tier = "pro" | "duo" | "team_pro";
+type Tier = "pro" | "duo" | "business";
 type OrderStatus = "pending" | "paid" | "closed";
 
 interface PrepaidPass {
@@ -52,7 +52,7 @@ interface TierDetails {
   actionClass: string;
 }
 
-const tierNames: Record<Tier, string> = { pro: "Pro", duo: "Duo", team_pro: "Business" };
+const tierNames: Record<Tier, string> = { pro: "Pro", duo: "Duo", business: "Business" };
 const tierDetails: Record<Tier, TierDetails> = {
   pro: {
     description: "สำหรับ 1 บัญชี",
@@ -83,7 +83,7 @@ const tierDetails: Record<Tier, TierDetails> = {
     iconClass: "border-good/30 bg-good/10 text-good",
     actionClass: "border-good bg-good text-bg enabled:hover:bg-good/90",
   },
-  team_pro: {
+  business: {
     description: "สำหรับทีมสูงสุด 5 บัญชี",
     seats: 5,
     badge: "คุ้มสุดต่อคน",
@@ -136,7 +136,7 @@ export function BillingSandbox({
   const busy = processing !== null;
   const pending = summary?.orders.find((order) => order.status === "pending");
   const activePass = summary?.active_pass;
-  const isOwnerAccount = Boolean(summary?.is_owner_account) && activePass?.tier === "team_pro";
+  const isOwnerAccount = Boolean(summary?.is_owner_account) && activePass?.tier === "business";
   const promoDaysLeft =
     activePass &&
     activePass.source === "promo_free" &&
@@ -155,8 +155,8 @@ export function BillingSandbox({
     ...proDisplayPackages,
     { tier: "duo", days: 30, amount: 10900 },
     { tier: "duo", days: 90, amount: 25900 },
-    { tier: "team_pro", days: 30, amount: 23900 },
-    { tier: "team_pro", days: 90, amount: 56900 },
+    { tier: "business", days: 30, amount: 23900 },
+    { tier: "business", days: 90, amount: 56900 },
   ];
   const allDisplayPackages = guest || isOwnerAccount
     ? catalogDisplayPackages
@@ -682,7 +682,7 @@ export function BillingSandbox({
           )}
           {!isOwnerAccount &&
             activePass &&
-            (activePass.tier === "duo" || activePass.tier === "team_pro") &&
+            (activePass.tier === "duo" || activePass.tier === "business") &&
             activePass.is_owner && (
               <p className="pt-0.5 text-xs text-blue">
                 <a href="#team-setup" className="font-semibold underline underline-offset-2 hover:text-ink">

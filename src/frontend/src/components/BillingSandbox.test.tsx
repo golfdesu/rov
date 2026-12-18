@@ -13,8 +13,8 @@ afterEach(() => {
 it.each([
   ["profile", "pro", "Pro"],
   ["plans", "duo", "Duo"],
-  ["profile", "team_pro", "Business"],
-  ["plans", "team_pro", "Business"],
+  ["profile", "business", "Business"],
+  ["plans", "business", "Business"],
 ] as const)("claims a personal gift from %s (%s)", async (view, tier, tierName) => {
   const gift = { id: 42, tier, days: 7, claim_by: 1_800_000_000 };
   const pass = { tier, expires_at: 1_801_000_000, is_owner: true, source: "manual" };

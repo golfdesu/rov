@@ -200,9 +200,13 @@ pub fn call(
             let (active, orders) = db.billing_summary(a.i("user_id"))?;
             plain(json!([obj_out(active), objs(orders)]))
         }
-        "reserve_billing_order" => {
-            plain(db.reserve_billing_order(a.i("user_id"), &a.s("tier"), a.i("days"), a.i("amount"), &a.s("origin"))?)
-        }
+        "reserve_billing_order" => plain(db.reserve_billing_order(
+            a.i("user_id"),
+            crate::normalize_tier(&a.s("tier")),
+            a.i("days"),
+            a.i("amount"),
+            &a.s("origin"),
+        )?),
         "get_billing_order" => plain(obj_out(db.get_billing_order(a.i("user_id"), &a.s("order_id"))?)),
         "attach_billing_session" => plain(db.attach_billing_session(&a.s("order_id"), &a.s("session_id"))?),
         "close_uncreated_billing_order" => plain(db.close_uncreated_billing_order(&a.s("order_id"))?),
@@ -219,12 +223,12 @@ pub fn call(
             a.os("order_id").as_deref(),
             a.oi("limit").unwrap_or(20),
         )?)),
-        "grant_pass" => plain(db.grant_pass(a.i("user_id"), &a.s("tier"), a.i("days"))?),
+        "grant_pass" => plain(db.grant_pass(a.i("user_id"), crate::normalize_tier(&a.s("tier")), a.i("days"))?),
         "create_pass_gift" => plain(db.create_pass_gift(
             a.oi("created_by_user_id"),
             a.oi("target_user_id"),
             a.os("target_username").as_deref(),
-            &a.s("tier"),
+            crate::normalize_tier(&a.s("tier")),
             a.oi("days").unwrap_or_default(),
             a.os("reason").as_deref(),
         )?),
@@ -292,14 +296,20 @@ pub fn call(
         }
         "save_team_game" => {
             let game = a.get("game").and_then(|g| g.as_object().cloned());
-            plain(db.save_team_game(a.i("user_id"), a.i("owner_id"), &a.s("tier"), &a.s("game_id"), game.as_ref())?)
+            plain(db.save_team_game(
+                a.i("user_id"),
+                a.i("owner_id"),
+                crate::normalize_tier(&a.s("tier")),
+                &a.s("game_id"),
+                game.as_ref(),
+            )?)
         }
         "save_team_games" => {
             let games = a.get("games").and_then(|g| g.as_array().cloned());
             let (copied, skipped) = db.save_team_games(
                 a.i("user_id"),
                 a.i("owner_id"),
-                &a.s("tier"),
+                crate::normalize_tier(&a.s("tier")),
                 &a.strs("game_ids"),
                 games.as_deref(),
             )?;

@@ -22,8 +22,8 @@ fn price_satang(tier: &str, days: i64) -> i64 {
         ("pro", 90) => 13900,
         ("duo", 30) => 10900,
         ("duo", 90) => 25900,
-        ("team_pro", 30) => 23900,
-        ("team_pro", 90) => 56900,
+        ("business", 30) => 23900,
+        ("business", 90) => 56900,
         _ => panic!("no price"),
     }
 }
@@ -541,7 +541,7 @@ fn test_invite_notifies_once_per_active_invite_and_can_be_resent() {
     let app = TestApp::new();
     let (owner_id, mut owner) = account(&app, "inbox_team_owner");
     let (invitee_id, mut invitee) = account(&app, "inbox_invitee");
-    set_pass(&app, owner_id, "team_pro", now_s() + 5 * 86400);
+    set_pass(&app, owner_id, "business", now_s() + 5 * 86400);
     let invite = || app.call("invite_team_member", json!({"owner_id": owner_id, "username": "inbox_invitee"}));
     invite();
     invite();
@@ -642,7 +642,7 @@ fn test_paid_pass_reminder_shows_real_usage_prices_and_renewal_rule() {
     let monthly = reminder("monthly_buyer", "pro", 30, &[(0, 9)]);
     let mt = monthly["body_th"].as_str().unwrap();
     assert!(!mt.contains("บาท") && mt.contains("หลังหมดอายุ"));
-    assert_eq!(reminder("business_buyer", "team_pro", 90, &[])["title"], "Your Business pass expires soon");
+    assert_eq!(reminder("business_buyer", "business", 90, &[])["title"], "Your Business pass expires soon");
 }
 
 #[test]

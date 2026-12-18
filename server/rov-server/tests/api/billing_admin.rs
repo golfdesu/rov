@@ -86,23 +86,23 @@ fn per_user_pass_gift_claim() {
 fn business_pass_gift_extends_an_active_business_pass() {
     let sb = Sandbox::new();
     let mut client = sb.client();
-    sb.app.db().grant_pass(sb.user, "team_pro", 30).unwrap();
+    sb.app.db().grant_pass(sb.user, "business", 30).unwrap();
     let before = client.get("/billing").json()["active_pass"]["expires_at"].as_i64().unwrap();
     let gift = sb.app.call(
         "create_pass_gift",
         json!({
-            "target_username": USERNAME, "tier": "team_pro", "days": 7,
+            "target_username": USERNAME, "tier": "business", "days": 7,
         }),
     );
-    assert_eq!(client.get("/billing").json()["gift"]["tier"], "team_pro");
+    assert_eq!(client.get("/billing").json()["gift"]["tier"], "business");
     let claimed = client.send_json("POST", "/billing/gift/claim", &json!({"gift_id": gift["id"]}), &[ORIGIN]);
     assert_eq!(claimed.status, 200);
-    assert_eq!(claimed.json()["tier"], "team_pro");
+    assert_eq!(claimed.json()["tier"], "business");
     assert_eq!(claimed.json()["source"], "manual");
     assert_eq!(claimed.json()["expires_at"], before + 7 * 86_400);
     assert!(client.get("/billing").json()["gift"].is_null());
     let me = client.get("/auth/me").json();
-    assert_eq!(me["user"]["pass_tier"], "team_pro");
+    assert_eq!(me["user"]["pass_tier"], "business");
     assert_eq!(me["user"]["is_paid"], true);
 }
 
@@ -243,7 +243,7 @@ fn test_admin_stats_and_users_include_paid_and_promo_passes() {
     sb.pay(paid_user, "duo", 30, 10900, "cs_test_admin_duo", "pi_admin_duo");
     let biz_owner = new_user(&sb.app, "biz_owner_admin", Some("Biz Owner"));
     let biz_member = new_user(&sb.app, "biz_member_admin", Some("Biz Member"));
-    sb.pay(biz_owner, "team_pro", 30, 23900, "cs_test_admin_biz", "pi_admin_biz");
+    sb.pay(biz_owner, "business", 30, 23900, "cs_test_admin_biz", "pi_admin_biz");
     invite_and_accept(&sb.app, biz_owner, biz_member, "biz_member_admin");
     let promo_holder = new_user(&sb.app, "promo_claim_user", Some("Promo Holder"));
     let mut client = sb.client();
@@ -265,8 +265,8 @@ fn test_admin_stats_and_users_include_paid_and_promo_passes() {
         assert_eq!(billing[key], json!(want), "{key}");
     }
     assert_eq!(billing["active_paid_by_tier"]["duo"], json!(1));
-    assert_eq!(billing["active_paid_by_tier"]["team_pro"], json!(1));
-    assert_eq!(billing["active_by_tier"]["team_pro"], json!(2));
+    assert_eq!(billing["active_paid_by_tier"]["business"], json!(1));
+    assert_eq!(billing["active_by_tier"]["business"], json!(2));
     assert_eq!(billing["total_revenue_thb"].as_f64(), Some(348.0));
 
     let passes = by_username(&billing["active_passes"]);
@@ -276,7 +276,7 @@ fn test_admin_stats_and_users_include_paid_and_promo_passes() {
     assert!(duo["days_left"].as_i64().unwrap() >= 29);
     assert!(duo["acquired_at_th"].as_str().is_some_and(|s| !s.is_empty()));
     let member = &passes["biz_member_admin"];
-    assert!(member["tier"] == "team_pro" && member["source"] == "team_member");
+    assert!(member["tier"] == "business" && member["source"] == "team_member");
     assert_eq!(member["team_owner_username"], "biz_owner_admin");
     assert_eq!(member["paid_amount_thb"].as_f64(), Some(0.0));
     assert!(member["acquired_at_th"].is_null());
@@ -293,7 +293,7 @@ fn test_admin_stats_and_users_include_paid_and_promo_passes() {
     assert!(nonempty(&users["paid_duo_buyer"]["pass_expires_at_th"]));
     let m = &users["biz_member_admin"];
     assert!(
-        m["pass_tier"] == "team_pro" && m["pass_source"] == "team_member" && m["pass_team_owner"] == "biz_owner_admin"
+        m["pass_tier"] == "business" && m["pass_source"] == "team_member" && m["pass_team_owner"] == "biz_owner_admin"
     );
     let p = &users["promo_claim_user"];
     assert!(p["pass_tier"] == "pro" && p["pass_source"] == "promo_free" && nonempty(&p["pass_expires_at_th"]));
@@ -306,7 +306,7 @@ fn test_admin_stats_separates_admin_test_orders_and_promo_status() {
     // The owner buys Pro (a test order) while a real customer buys Business.
     sb.pay(sb.user, "pro", 30, 5900, "cs_test_admin_self", "pi_admin_self");
     let customer = new_user(&sb.app, "real_biz_cust", Some("Real Biz"));
-    sb.pay(customer, "team_pro", 90, 56900, "cs_test_real_biz", "pi_real_biz");
+    sb.pay(customer, "business", 90, 56900, "cs_test_real_biz", "pi_real_biz");
     let promo_tester = new_user(&sb.app, "promo_expiring_u", Some("Promo Expiring"));
     let mut client = sb.client();
     sb.sign_in(&mut client, promo_tester);
@@ -555,9 +555,9 @@ fn test_pro_7_day_pass_checkout_settlement_and_validation() {
         .map(|p| ((p["tier"].as_str().unwrap().to_string(), p["days"].as_i64().unwrap()), p["amount"].clone()))
         .collect();
     assert_eq!(packages[&("pro".to_string(), 7)], json!(1900));
-    assert!(!packages.contains_key(&("duo".to_string(), 7)) && !packages.contains_key(&("team_pro".to_string(), 7)));
+    assert!(!packages.contains_key(&("duo".to_string(), 7)) && !packages.contains_key(&("business".to_string(), 7)));
     assert_eq!(checkout(&mut client, "duo", 7, json!({})).status, 422);
-    assert_eq!(checkout(&mut client, "team_pro", 7, json!({})).status, 422);
+    assert_eq!(checkout(&mut client, "business", 7, json!({})).status, 422);
     assert_eq!(checkout(&mut client, "pro", 7, json!({})).status, 200);
     let params = sb.last_params();
     assert_eq!(params["line_items"][0]["price_data"]["unit_amount"], json!(1900));
