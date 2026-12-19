@@ -1792,8 +1792,12 @@ def _audit_seo_pages(browser, base_url: str) -> None:
     with browser.new_context() as context:
         page = context.new_page()
         page.goto(base_url, wait_until="load")
-        page.evaluate("navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready)")
-        page.wait_for_function("navigator.serviceWorker.controller !== null")
+        page.evaluate(
+            """() => navigator.serviceWorker.register('/sw.js')
+                .then(() => navigator.serviceWorker.controller || new Promise((resolve) => {
+                    navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true });
+                }))"""
+        )
         page.goto(base_url, wait_until="load")
         page.goto(f"{base_url}/tier", wait_until="load")
         expect(page.locator("#prerender")).to_have_count(0)

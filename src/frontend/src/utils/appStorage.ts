@@ -1,5 +1,5 @@
 import { setExpectedAuthUser } from "../api/client";
-import { normalizeSessionPayload } from "./draftSession";
+import { loadLocalSession, type LocalDraftSession } from "./draftSession";
 import type { AuthUser } from "../types/auth";
 import type { DraftSessionPayload } from "../types/draft";
 import { restorePreviewAccountStorage } from "./auth";
@@ -181,20 +181,16 @@ export function readPendingGuestDraft(): PendingGuestDraft | null {
   }
 }
 
-export function readLocalUserDraft(username: string): DraftSessionPayload | null {
-  try {
-    const raw = browserStorage.getItem(`${DRAFT_STORAGE_PREFIX}:user:${username}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<DraftSessionPayload>;
-    if (!parsed || typeof parsed !== "object") return null;
-    return normalizeSessionPayload(parsed);
-  } catch {
-    return null;
-  }
+export function readLocalUserDraft(username: string): LocalDraftSession | null {
+  return loadLocalSession(`${DRAFT_STORAGE_PREFIX}:user:${username}`);
 }
 
 /** Returns whether any guest games still need to be migrated. */
-export function commitGuestDraftMigration(username: string, merged: DraftSessionPayload, rawKey: string): boolean {
+export function commitGuestDraftMigration(
+  username: string,
+  merged: DraftSessionPayload | LocalDraftSession,
+  rawKey: string,
+): boolean {
   try {
     browserStorage.setItem(`${DRAFT_STORAGE_PREFIX}:user:${username}`, JSON.stringify(merged));
     const guestRaw = browserStorage.getItem(rawKey);

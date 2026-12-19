@@ -2,4 +2,5 @@
 *.sbatch text eol=lf
 *.sh text eol=lf
 *.py text eol=lf
+src/frontend/public/*.css text eol=lf
 tests/fixtures/rust_parity/http_dist/** -text

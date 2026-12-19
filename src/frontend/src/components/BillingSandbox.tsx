@@ -328,9 +328,11 @@ export function BillingSandbox({
         ? "หมดเวลารับของขวัญแล้ว"
         : detail === "gift_already_claimed"
           ? "บัญชีนี้รับของขวัญนี้ไปแล้ว"
-          : detail === "group_member" || detail === "higher_tier_active"
-            ? "บัญชีนี้มีแพ็กที่ใช้งานอยู่แล้ว"
-            : "รับสิทธิ์ไม่สำเร็จ ลองอีกครั้ง";
+          : detail === "group_member"
+            ? "บัญชีนี้อยู่ในกลุ่มแล้ว"
+            : detail === "higher_tier_active"
+              ? "บัญชีนี้มีแพ็กที่ใช้งานอยู่แล้ว"
+              : "รับสิทธิ์ไม่สำเร็จ ลองอีกครั้ง";
       setError(message);
     } finally {
       setRefresh((value) => value + 1);

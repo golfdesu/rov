@@ -186,9 +186,10 @@ pub fn is_same_or_allowed_origin(cfg: &Config, h: &HeaderMap, peer: &str, candid
     allowed.contains(&candidate.trim_end_matches('/').to_lowercase())
 }
 
-/// Lowercased path with backslashes, repeated slashes and dot segments resolved (as `posixpath.normpath`).
+/// Lowercased path with percent-encoding, backslashes, repeated slashes and dot segments resolved.
 pub fn normalize_request_path(raw: &str) -> String {
-    let cleaned = if raw.is_empty() { "/".to_string() } else { raw.replace('\\', "/") };
+    let decoded = percent_encoding::percent_decode_str(raw).decode_utf8_lossy();
+    let cleaned = if decoded.is_empty() { "/".to_string() } else { decoded.replace('\\', "/") };
     let mut parts: Vec<&str> = Vec::new();
     for seg in cleaned.split('/') {
         match seg {

@@ -203,7 +203,9 @@ pub fn alnum(s: &str) -> String {
 pub fn build_alias_lookup(hero_to_id: &IndexMap<String, usize>) -> IndexMap<String, String> {
     let mut lookup: IndexMap<String, String> = hero_to_id.keys().map(|k| (k.to_lowercase(), k.clone())).collect();
     for (k, v) in EXTRA_ALIASES {
-        lookup.insert(k.to_string(), v.to_string());
+        if hero_to_id.contains_key(v) {
+            lookup.insert(k.to_string(), v.to_string());
+        }
     }
     let snapshot: Vec<(String, String)> = lookup.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
     for (k, v) in snapshot {
@@ -228,4 +230,18 @@ pub fn resolve_heroes(lookup: &IndexMap<String, String>, names: &[String]) -> Re
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn alias_lookup_skips_targets_missing_from_model() {
+        let mut heroes = IndexMap::new();
+        heroes.insert("Mortos".to_string(), 0);
+        let lookup = build_alias_lookup(&heroes);
+        assert_eq!(lookup.get("arthur").map(String::as_str), Some("Mortos"));
+        assert!(lookup.values().all(|target| heroes.contains_key(target)));
+    }
 }

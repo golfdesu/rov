@@ -33,7 +33,7 @@ const UserGuideModal = lazy(() =>
   import("./components/UserGuideModal").then((m) => ({ default: m.UserGuideModal })),
 );
 import { MAX_SERIES_GAMES, mergeGuestIntoAccountSession, normalizeSessionPayload } from "./hooks/useDraft";
-import { mergeSeriesGames } from "./utils/draftSync";
+import { fingerprintGames, mergeSeriesGames } from "./utils/draftSync";
 import { useInbox } from "./hooks/useInbox";
 import type {
   AuthStatusResponse,
@@ -427,12 +427,18 @@ export function App() {
       const remoteNormalized = normalizeSessionPayload(remoteRaw ?? {});
       const localAccount = readLocalUserDraft(user.username);
       const existingAccount = localAccount && localAccount.updatedAt > remoteNormalized.updatedAt
-        ? {
-            ...localAccount,
-            seriesGames: mergeSeriesGames(
-              {}, localAccount.seriesGames, remoteNormalized.seriesGames, user.draft_history_limit ?? MAX_SERIES_GAMES,
-            ).games,
-          }
+        ? (() => {
+            const { sync: localSync, parkedDrafts: _parked, removedGames: _removed, ...localPayload } = localAccount;
+            return {
+              ...localPayload,
+              seriesGames: mergeSeriesGames(
+                localSync?.games ?? {},
+                localPayload.seriesGames,
+                remoteNormalized.seriesGames,
+                user.draft_history_limit ?? MAX_SERIES_GAMES,
+              ).games,
+            };
+          })()
         : remoteNormalized;
 
       const merged = mergeGuestIntoAccountSession(draft.parsed, existingAccount, user.draft_history_limit ?? undefined);
@@ -440,7 +446,19 @@ export function App() {
         ...merged, baseUpdatedAt: remoteNormalized.updatedAt,
       });
 
-      const remaining = commitGuestDraftMigration(user.username, normalizeSessionPayload(saved ?? merged), draft.rawKey);
+      const savedPayload = normalizeSessionPayload(saved ?? merged);
+      const remaining = commitGuestDraftMigration(
+        user.username,
+        {
+          ...savedPayload,
+          sync: {
+            base: savedPayload.updatedAt,
+            sent: [],
+            games: fingerprintGames(savedPayload.seriesGames),
+          },
+        },
+        draft.rawKey,
+      );
       setMigrationNoticeFor(remaining ? user.username : null);
       setPendingMigration(null);
       finalizeAuthenticatedUser(user);

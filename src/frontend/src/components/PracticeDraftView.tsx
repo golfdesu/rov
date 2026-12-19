@@ -74,6 +74,7 @@ export function PracticeDraftView({
   const [actualUsed, setActualUsed] = useState<number>(initialQuotaUsed);
   const [displayedUsed, setDisplayedUsed] = useState<number>(initialQuotaUsed);
   const actualUsedRef = useRef<number>(initialQuotaUsed);
+  const quotaSeqRef = useRef(0);
   const userId = authUser?.id ?? null;
   const serverWeeklyUsed = authUser?.practice_weekly_used ?? 0;
   const serverWeeklyLimit = authUser?.practice_weekly_limit;
@@ -92,6 +93,9 @@ export function PracticeDraftView({
     actualUsedRef.current = resolved;
     setActualUsed(resolved);
     setDisplayedUsed(resolved);
+    return () => {
+      quotaSeqRef.current += 1;
+    };
   }, [billingEnabled, isAuthenticated, isPaidUser, serverWeeklyUsed, userId]);
 
   const consumeQuota = useCallback(() => {
@@ -103,17 +107,20 @@ export function PracticeDraftView({
       setActualUsed(next);
       return;
     }
+    const seq = ++quotaSeqRef.current;
     const optimistic = actualUsedRef.current + 1;
     actualUsedRef.current = optimistic;
     setActualUsed(optimistic);
     saveUserWeeklyPracticeCache(userId, optimistic);
     void consumePracticeQuota()
       .then((res) => {
+        if (seq !== quotaSeqRef.current) return;
         actualUsedRef.current = res.used;
         setActualUsed(res.used);
         saveUserWeeklyPracticeCache(userId, res.used);
       })
       .catch((error: unknown) => {
+        if (seq !== quotaSeqRef.current) return;
         if (error instanceof ApiError && error.status === 403) {
           actualUsedRef.current = limit;
           setActualUsed(limit);

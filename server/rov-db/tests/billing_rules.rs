@@ -108,9 +108,13 @@ fn pass_gifts_extend_pro_without_extending_paid_time_and_respect_group_passes() 
     ] {
         assert_eq!(db.create_pass_gift(None, Some(uid), None, "pro", 7, None).unwrap_err().to_string(), create_code);
         assert_eq!(db.claim_pass_gift(uid, id).unwrap_err().to_string(), code);
-        assert_eq!(db.pending_pass_gift(uid, db.now()).unwrap().unwrap()["id"], id);
+        assert!(db.pending_pass_gift(uid, db.now()).unwrap().is_none());
         assert_eq!(db.user_pass_status(uid).unwrap().unwrap().tier, "duo");
     }
+    // Ineligible gifts are hidden, never deleted: they reappear once the blocking pass ends (within claim_by).
+    clock.set((now + 20 * DAY) as f64);
+    db.manage_team_member(owner, member, false).unwrap();
+    assert_eq!(db.pending_pass_gift(member, db.now()).unwrap().unwrap()["id"], member_gift);
 }
 
 #[test]
@@ -723,4 +727,31 @@ fn concurrent_predict_quota_transactions_cannot_charge_past_limit() {
     charged.sort();
     assert_eq!(charged, [false, true]);
     assert_eq!(db.predict_quota(Some(uid), None, false).unwrap().used, 360);
+}
+
+#[test]
+fn pending_pass_gift_skips_ineligible_and_hides_for_team_members() {
+    let path = temp_db("gift-eligibility-filter");
+    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 22, 12) as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let owner = user(&db, "gift_owner");
+    let uid = user(&db, "gift_recipient");
+
+    let pro_gift = db.create_pass_gift(Some(owner), Some(uid), None, "pro", 7, None).unwrap();
+    assert_eq!(db.pending_pass_gift(uid, db.now()).unwrap().unwrap()["id"], pro_gift["id"]);
+
+    // Upgrading to Duo makes the older Pro gift unclaimable; it must not block a newer Duo gift.
+    db.grant_pass(uid, "duo", 30).unwrap();
+    assert!(db.pending_pass_gift(uid, db.now()).unwrap().is_none());
+    let duo_gift = db.create_pass_gift(Some(owner), Some(uid), None, "duo", 14, None).unwrap();
+    assert_eq!(db.pending_pass_gift(uid, db.now()).unwrap().unwrap()["id"], duo_gift["id"]);
+
+    // Joining a group as a non-owner hides pending gifts until the user leaves.
+    db.grant_pass(owner, "duo", 30).unwrap();
+    let other = user(&db, "gift_member");
+    let member_gift = db.create_pass_gift(Some(owner), Some(other), None, "pro", 7, None).unwrap();
+    assert_eq!(db.pending_pass_gift(other, db.now()).unwrap().unwrap()["id"], member_gift["id"]);
+    db.invite_team_member(owner, "gift_member").unwrap();
+    db.respond_to_team_invite(other, owner, true).unwrap();
+    assert!(db.pending_pass_gift(other, db.now()).unwrap().is_none());
 }

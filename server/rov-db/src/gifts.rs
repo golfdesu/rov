@@ -5,7 +5,7 @@ use serde_json::json;
 
 use crate::billing::extended_pass;
 use crate::conn::Begin;
-use crate::util::{get_i64, get_str, one_obj};
+use crate::util::{all_obj, get_i64, get_str, one_obj};
 use crate::{DbResult, Obj, UserDatabase, normalize_username, pass_tier_name, value_err};
 
 const CLAIM_WINDOW: i64 = 30 * 24 * 60 * 60;
@@ -72,12 +72,24 @@ impl UserDatabase {
     }
 
     pub(crate) fn pending_pass_gift_in(conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<Option<Obj>> {
-        one_obj(
+        let pass = Self::user_pass_status_in(conn, user_id, now)?;
+        if pass.as_ref().is_some_and(|p| p.source == "team_member") {
+            return Ok(None);
+        }
+        let gifts = all_obj(
             conn,
             "SELECT id, tier, days, claim_by FROM pass_gifts
-             WHERE user_id = ? AND claimed_at IS NULL AND claim_by > ? ORDER BY created_at, id LIMIT 1",
+             WHERE user_id = ? AND claimed_at IS NULL AND claim_by > ? ORDER BY created_at, id",
             params![user_id, now],
-        )
+        )?;
+        Ok(gifts.into_iter().find(|gift| match &pass {
+            None => true,
+            Some(p) => {
+                let tier = get_str(gift, "tier");
+                let (new_tier, _, _) = extended_pass(Some(&p.tier), p.expires_at, tier, get_i64(gift, "days"), now);
+                new_tier == tier
+            }
+        }))
     }
 
     pub fn claim_pass_gift(&self, user_id: i64, gift_id: i64) -> DbResult<Obj> {
