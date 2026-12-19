@@ -217,6 +217,7 @@ ROV/
 │   │   │   ├── gameNotes.ts         # Game notes/tags normalization, unique-tag collection and filtering (`gameNotes.test.ts`)
 │   │   │   ├── opponentPrep.ts      # Opponent prep plan builder (must-bans, P1 comfort, lane squeeze vs Hero Pool) and Discord/LINE text export (`opponentPrep.test.ts`)
 │   │   │   ├── practicePersona.ts   # Draft vs AI persona/difficulty selection, league mapping and player comfort-hero extraction (`practicePersona.test.ts`)
+│   │   │   ├── draftReplay.ts       # Step-by-step draft replay frames and win probability series merger (`draftReplay.test.ts`)
 │   │   │   ├── draftLanes.ts        # Lane keys and labels, Hero Pool lanes & the lane a recommendation fills
 │   │   │   ├── draftSync.ts         # Sync marker, unfinished-board check & three-way merge of saved games
 │   │   │   ├── gamePlanQuota.ts     # Free accounts' weekly Game Plan limit (mirrors rov-db FREE_WEEKLY_GAME_PLAN_LIMIT)

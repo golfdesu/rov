@@ -143,6 +143,7 @@ export interface RecordedDraftGame {
   shownLanes?: Record<string, LaneKey> | null;
   globalBans?: GlobalBanLists | null;
   blueWinRate: number;
+  winHistory?: (number | null)[] | null;
   winner?: TeamId;
   locked?: boolean;
   notes?: string | null;

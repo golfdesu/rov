@@ -465,3 +465,24 @@ fn test_combat_stats_rejects_bad_build() {
         assert!(!alias.json()["screenshots"].as_array().unwrap().is_empty());
     }
 }
+
+#[test]
+fn test_replay_review_endpoint_and_paid_gate() {
+    let body = json!({
+        "blue_bans": ["Goverra", "Dyadia", "Mina", "Florentino"],
+        "red_bans": ["Heino", "Billow", "Riktor", "Yena"],
+        "blue_picks": ["Omen", "Nakroth", "Iggy", "Violet", "Toro"],
+        "red_picks": ["Qi", "Krixi", "Hayate", "Thane", "Aoi"],
+        "league": "RPL",
+    });
+    let res = post("/draft/replay-review", body.clone());
+    assert_eq!(res.status, 200, "{}", res.text());
+    let data = res.json();
+    let steps = data["steps"].as_array().unwrap();
+    assert_eq!(steps.len(), 18);
+    assert!(data["final_blue_win_rate_pct"].is_number());
+    assert!(data["turning_points"].as_array().unwrap().len() <= 3);
+    assert_eq!(steps[0]["side"], "blue");
+    assert_eq!(steps[0]["action"], "ban");
+    assert_eq!(steps[0]["actual_hero"], "Goverra");
+}

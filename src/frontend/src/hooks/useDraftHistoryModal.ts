@@ -95,6 +95,7 @@ export function useDraftHistoryModal({
   const [manageOpen, setManageOpen] = useState(false);
   const [shareCardData, setShareCardData] = useState<DraftShareCardData | null>(null);
   const [seriesShareData, setSeriesShareData] = useState<SeriesShareCardData | null>(null);
+  const [replayGame, setReplayGame] = useState<RecordedDraftGame | null>(null);
   const [clearStatus, setClearStatus] = useState<"idle" | "pending" | "failed">("idle");
   const clearing = clearStatus === "pending";
   const hasLockedGames = games.some((game) => game.locked);
@@ -659,6 +660,8 @@ export function useDraftHistoryModal({
     setShareCardData,
     seriesShareData,
     setSeriesShareData,
+    replayGame,
+    setReplayGame,
     clearStatus,
     setClearStatus,
     clearing,

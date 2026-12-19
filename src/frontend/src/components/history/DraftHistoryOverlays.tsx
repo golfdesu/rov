@@ -2,7 +2,7 @@ import { CheckCircle2, X } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "../../i18n/language";
-import type { TournamentRef } from "../../types/draft";
+import type { Hero, RecordedDraftGame, TournamentRef } from "../../types/draft";
 import type { DraftShareCardData } from "../../utils/draftShareCard";
 import type { SeriesShareCardData } from "../../utils/seriesShareCard";
 import { ConfirmDialog } from "../ConfirmDialog";
@@ -14,6 +14,9 @@ const DraftShareModal = lazy(() =>
 );
 const SeriesShareModal = lazy(() =>
   import("../SeriesShareModal").then((m) => ({ default: m.SeriesShareModal })),
+);
+const DraftReplayModal = lazy(() =>
+  import("../DraftReplayModal").then((m) => ({ default: m.DraftReplayModal })),
 );
 
 interface SeriesChoiceLike {
@@ -47,6 +50,9 @@ interface DraftHistoryOverlaysProps {
   onCloseShareCard: () => void;
   seriesShareData: SeriesShareCardData | null;
   onCloseSeriesShare: () => void;
+  replayGame: RecordedDraftGame | null;
+  heroMap: Map<string, Hero>;
+  onCloseReplay: () => void;
 }
 
 export function DraftHistoryOverlays({
@@ -65,6 +71,9 @@ export function DraftHistoryOverlays({
   onCloseShareCard,
   seriesShareData,
   onCloseSeriesShare,
+  replayGame,
+  heroMap,
+  onCloseReplay,
 }: DraftHistoryOverlaysProps) {
   const { t } = useLanguage();
 
@@ -127,6 +136,12 @@ export function DraftHistoryOverlays({
       {seriesShareData && createPortal(
         <Suspense fallback={null}>
           <SeriesShareModal data={seriesShareData} onClose={onCloseSeriesShare} />
+        </Suspense>,
+        document.body,
+      )}
+      {replayGame && createPortal(
+        <Suspense fallback={null}>
+          <DraftReplayModal game={replayGame} heroMap={heroMap} onClose={onCloseReplay} />
         </Suspense>,
         document.body,
       )}

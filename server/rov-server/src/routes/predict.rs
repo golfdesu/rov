@@ -15,7 +15,7 @@ use crate::error::{ApiError, ApiResult, PyJson};
 use crate::model;
 use crate::routes::auth::verify_expected_user;
 use crate::schemas::common::canon_hero_key;
-use crate::schemas::predict::{DRAFT_STATE_REQ, GAME_LANES_REQ, GAME_PLAN_REQ, RANKED_REQ};
+use crate::schemas::predict::{DRAFT_STATE_REQ, GAME_LANES_REQ, GAME_PLAN_REQ, RANKED_REQ, REPLAY_REVIEW_REQ};
 use crate::state::{AppState, blocking};
 use crate::validate::read_body;
 
@@ -121,6 +121,200 @@ pub async fn saved_game_lanes(State(st): State<Arc<AppState>>, ctx: Ctx, body: B
             lanes.push(to_value(&merged)?);
         }
         Ok(PyJson::ok(json!({ "lanes": lanes })))
+    })
+    .await
+}
+
+fn round1(v: f64) -> f64 {
+    (v * 10.0).round() / 10.0
+}
+
+pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+    blocking(&st, move |st| {
+        let user = optional_user(st, &ctx)?;
+        let payload = model::body(&REPLAY_REVIEW_REQ, read_body(&ctx.headers, &body)?)?;
+        verify_expected_user(user.as_ref(), &ctx)?;
+        if !st.limiters.game_plan.check_and_record(&format!("replay:{}", ctx.client_ip(&st.config))) {
+            return Err(ApiError::new(429, "Too many requests"));
+        }
+        if rov_db::quotas_active(st.db.now()) && !is_paid(st, user.as_ref())? {
+            return Err(ApiError::new(403, if user.is_none() { "sign_in" } else { "pro_required" }));
+        }
+        let list = |k: &str| -> Vec<String> { from_value(&payload[k]).unwrap_or_default() };
+        let full_bb = list("blue_bans");
+        let full_rb = list("red_bans");
+        let full_bp = list("blue_picks");
+        let full_rp = list("red_picks");
+        let global_bans = list("global_bans");
+        let blue_global_bans = list("blue_global_bans");
+        let red_global_bans = list("red_global_bans");
+        let league = payload["league"].as_str().unwrap_or("GLOBAL").to_string();
+
+        let (mut cur_bp, mut cur_rp, mut cur_bb, mut cur_rb) =
+            (Vec::<String>::new(), Vec::<String>::new(), Vec::<String>::new(), Vec::<String>::new());
+        let mut cursor = [0usize; 4]; // [bp, rp, bb, rb]
+        struct RawStep {
+            step: usize,
+            side: &'static str,
+            action: &'static str,
+            phase: u8,
+            actual_hero: Option<String>,
+            blue_before: f64,
+            recs: Vec<rov_core::predictor::types::HeroRecommendation>,
+        }
+        let mut raw_steps = Vec::with_capacity(18);
+        for ds in rov_core::draft_steps::DRAFT_STEPS {
+            let is_blue = ds.side == 0;
+            let side = if is_blue { "blue" } else { "red" };
+            let action = if ds.action == 1 { "pick" } else { "ban" };
+            let req = rov_core::predictor::types::DraftStateRequest {
+                mode: action.into(),
+                side: side.into(),
+                phase: ds.phase,
+                ally_picks: if is_blue { cur_bp.clone() } else { cur_rp.clone() },
+                enemy_picks: if is_blue { cur_rp.clone() } else { cur_bp.clone() },
+                ally_bans: if is_blue { cur_bb.clone() } else { cur_rb.clone() },
+                enemy_bans: if is_blue { cur_rb.clone() } else { cur_bb.clone() },
+                global_bans: global_bans.clone(),
+                blue_global_bans: blue_global_bans.clone(),
+                red_global_bans: red_global_bans.clone(),
+                top_k: 3,
+                league: league.clone(),
+                ..Default::default()
+            };
+            let answer = st.predictor.predict(&req).map_err(|e| {
+                ApiError::new(
+                    422,
+                    if st.config.is_production() {
+                        "Invalid draft request or unknown hero name".to_string()
+                    } else {
+                        e.to_string()
+                    },
+                )
+            })?;
+            let slot = ds.list_slot();
+            let idx = cursor[slot];
+            cursor[slot] += 1;
+            let source = match slot {
+                0 => &full_bp,
+                1 => &full_rp,
+                2 => &full_bb,
+                _ => &full_rb,
+            };
+            let actual = source.get(idx).map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+            if let Some(ref hero) = actual {
+                match slot {
+                    0 => cur_bp.push(hero.clone()),
+                    1 => cur_rp.push(hero.clone()),
+                    2 => cur_bb.push(hero.clone()),
+                    _ => cur_rb.push(hero.clone()),
+                }
+            }
+            raw_steps.push(RawStep {
+                step: ds.idx,
+                side,
+                action,
+                phase: ds.phase,
+                actual_hero: actual,
+                blue_before: answer.board_win_rate_pct,
+                recs: answer.recommendations,
+            });
+        }
+
+        let final_req = rov_core::predictor::types::DraftStateRequest {
+            mode: "ban".into(),
+            side: "blue".into(),
+            phase: 2,
+            ally_picks: cur_bp,
+            enemy_picks: cur_rp,
+            ally_bans: cur_bb,
+            enemy_bans: cur_rb,
+            global_bans,
+            blue_global_bans,
+            red_global_bans,
+            top_k: 1,
+            league,
+            ..Default::default()
+        };
+        let final_blue_wr = st
+            .predictor
+            .predict(&final_req)
+            .map(|r| r.board_win_rate_pct)
+            .unwrap_or_else(|_| raw_steps.last().map_or(50.0, |s| s.blue_before));
+
+        let mut steps_json = Vec::with_capacity(raw_steps.len());
+        let mut turning_points: Vec<(f64, Value)> = Vec::new();
+        for i in 0..raw_steps.len() {
+            let cur = &raw_steps[i];
+            let blue_after = if i + 1 < raw_steps.len() { raw_steps[i + 1].blue_before } else { final_blue_wr };
+            let (actor_before, actor_after) = if cur.side == "blue" {
+                (cur.blue_before, blue_after)
+            } else {
+                (100.0 - cur.blue_before, 100.0 - blue_after)
+            };
+            let actor_delta = actor_after - actor_before;
+            let best_alt = cur.actual_hero.as_deref().and_then(|actual| {
+                let actual_key = canon_hero_key(actual);
+                cur.recs.first().filter(|r| canon_hero_key(&r.hero_name) != actual_key)
+            });
+            let missed_edge = best_alt.map(|r| (r.predicted_win_rate_pct - actor_after).max(0.0)).unwrap_or(0.0);
+            let recs_json: Vec<Value> = cur
+                .recs
+                .iter()
+                .map(|r| {
+                    json!({
+                        "hero_name": r.hero_name,
+                        "probability_pct": round1(r.probability_pct),
+                        "predicted_win_rate_pct": round1(r.predicted_win_rate_pct),
+                    })
+                })
+                .collect();
+            let best_alt_json = best_alt.map(|r| {
+                json!({
+                    "hero_name": r.hero_name,
+                    "probability_pct": round1(r.probability_pct),
+                    "predicted_win_rate_pct": round1(r.predicted_win_rate_pct),
+                })
+            });
+            if let Some(actual) = &cur.actual_hero
+                && (actor_delta <= -1.5 || missed_edge >= 2.0)
+            {
+                let impact = missed_edge.max((-actor_delta).max(0.0));
+                turning_points.push((
+                    impact,
+                    json!({
+                        "step": cur.step,
+                        "side": cur.side,
+                        "action": cur.action,
+                        "actual_hero": actual,
+                        "best_alternative": best_alt_json.as_ref().and_then(|v| v["hero_name"].as_str()),
+                        "actor_delta_pct": round1(actor_delta),
+                        "missed_edge_pct": round1(missed_edge),
+                    }),
+                ));
+            }
+            steps_json.push(json!({
+                "step": cur.step,
+                "side": cur.side,
+                "action": cur.action,
+                "phase": cur.phase,
+                "actual_hero": cur.actual_hero,
+                "blue_win_rate_before": round1(cur.blue_before),
+                "blue_win_rate_after": round1(blue_after),
+                "actor_delta_pct": round1(actor_delta),
+                "missed_edge_pct": round1(missed_edge),
+                "best_alternative": best_alt_json,
+                "recommendations": recs_json,
+            }));
+        }
+        turning_points.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let top_turning: Vec<Value> = turning_points.into_iter().take(3).map(|(_, v)| v).collect();
+
+        Ok(PyJson::ok(json!({
+            "steps": steps_json,
+            "final_blue_win_rate_pct": round1(final_blue_wr),
+            "turning_points": top_turning,
+        })))
     })
     .await
 }

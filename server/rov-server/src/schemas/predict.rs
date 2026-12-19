@@ -196,3 +196,19 @@ pub static GAME_LANES_REQ: Model = Model {
     extra: Extra::Ignore,
     after: None,
 };
+
+pub static REPLAY_REVIEW_REQ: Model = Model {
+    name: "ReplayReviewRequest",
+    fields: &[
+        opt("blue_bans", list(&HERO_STR, 4), empty_list),
+        opt("red_bans", list(&HERO_STR, 4), empty_list),
+        opt("blue_picks", list(&HERO_STR, 5), empty_list),
+        opt("red_picks", list(&HERO_STR, 5), empty_list),
+        opt("global_bans", list(&HERO_STR, 60), empty_list),
+        opt("blue_global_bans", list(&HERO_STR, 35), empty_list),
+        opt("red_global_bans", list(&HERO_STR, 35), empty_list),
+        opt("league", Ty::StrLit(&["RPL", "AOG", "GCS", "INTL", "APL", "AIC", "GLOBAL"]), global),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};

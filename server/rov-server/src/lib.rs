@@ -131,6 +131,7 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/admin/growth", get(admin::admin_growth))
         .route("/draft/game-plan", post(predict::game_plan))
         .route("/draft/lanes", post(predict::saved_game_lanes))
+        .route("/draft/replay-review", post(predict::replay_review))
         .route("/predict/ranked", post(predict::predict_ranked))
         .route("/predict", post(predict::predict))
         .route("/practice/predict", post(predict::predict_practice))

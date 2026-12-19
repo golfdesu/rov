@@ -73,7 +73,7 @@ fn d_split_half() -> Value {
 fn d_rpl_2026_winter() -> Value {
     json!("rpl-2026-winter")
 }
-pub static OPS: [Op; 83] = [
+pub static OPS: [Op; 84] = [
     Op {
         method: "get",
         path: "/health",
@@ -1020,6 +1020,16 @@ pub static OPS: [Op; 83] = [
         resp: Resp::Model(&GAME_LANES_RESPONSE),
         status: 200,
         doc: Some("Lane per pick of saved games, so analytics count the lanes the board shows."),
+    },
+    Op {
+        method: "post",
+        path: "/draft/replay-review",
+        func: "replay_review",
+        params: &[EXPECTED, SESSION],
+        body: Some(&REPLAY_REVIEW_REQ),
+        resp: Resp::Any,
+        status: 200,
+        doc: Some("Turn-by-turn draft replay analysis and turning points (Pro/Duo/Business when billing is active)."),
     },
     Op {
         method: "post",

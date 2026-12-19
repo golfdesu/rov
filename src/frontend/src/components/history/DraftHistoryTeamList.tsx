@@ -1,4 +1,4 @@
-import { ChevronDown, FolderOpen, Layers, Share2, StickyNote, Trash2, Trophy, UsersRound } from "lucide-react";
+import { ChevronDown, FolderOpen, Layers, PlayCircle, Share2, StickyNote, Trash2, Trophy, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
 import type { Team, TeamGame } from "../../api/team";
@@ -38,6 +38,7 @@ interface DraftHistoryTeamListProps {
   team: Team | null;
   teamHistoryUsername?: string;
   openShareCard: (game: RecordedDraftGame, seriesLabel?: string, isTeamHistory?: boolean) => void;
+  openReplay?: (game: RecordedDraftGame) => void;
 }
 
 export function DraftHistoryTeamList({
@@ -65,6 +66,7 @@ export function DraftHistoryTeamList({
   team,
   teamHistoryUsername,
   openShareCard,
+  openReplay,
 }: DraftHistoryTeamListProps) {
   const { t } = useLanguage();
   const [editingNotesId, setEditingNotesId] = useState<number | null>(null);
@@ -184,6 +186,12 @@ export function DraftHistoryTeamList({
                                   }}
                                 >
                                   <StickyNote className="size-3.5" aria-hidden="true" />
+                                </button>
+                              )}
+                              {openReplay && (
+                                <button type="button" title={t("รีวิวดราฟต์ย้อนหลัง")} className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-line px-2 font-display text-xs font-bold text-ink hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold" onClick={() => openReplay(game)}>
+                                  <PlayCircle className="size-3.5" aria-hidden="true" />
+                                  <StableButtonLabel message="รีวิว" />
                                 </button>
                               )}
                               <button type="button" title={t("แชร์รูปการ์ดดราฟต์")} className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-line px-2 font-display text-xs font-bold text-ink hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold" onClick={() => openShareCard(game, group.name, true)}>

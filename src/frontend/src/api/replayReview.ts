@@ -1,0 +1,90 @@
+import type { LeagueCode, RecordedDraftGame } from "../types/draft";
+import { postJson } from "./client";
+
+export interface ReplayRecommendation {
+  hero_name: string;
+  probability_pct: number;
+  predicted_win_rate_pct: number;
+}
+
+export interface ReplayStepReview {
+  step: number;
+  side: "blue" | "red";
+  action: "pick" | "ban";
+  phase: 1 | 2;
+  actual_hero: string | null;
+  blue_win_rate_before: number;
+  blue_win_rate_after: number;
+  actor_delta_pct: number;
+  missed_edge_pct: number;
+  best_alternative: ReplayRecommendation | null;
+  recommendations: ReplayRecommendation[];
+}
+
+export interface ReplayTurningPoint {
+  step: number;
+  side: "blue" | "red";
+  action: "pick" | "ban";
+  actual_hero: string;
+  best_alternative: string | null;
+  actor_delta_pct: number;
+  missed_edge_pct: number;
+}
+
+export interface DraftReplayReviewResponse {
+  steps: ReplayStepReview[];
+  final_blue_win_rate_pct: number;
+  turning_points: ReplayTurningPoint[];
+}
+
+const reviewCache = new Map<string, DraftReplayReviewResponse>();
+const MAX_CACHE_ENTRIES = 24;
+
+function cacheKey(game: RecordedDraftGame, league: LeagueCode): string {
+  const g = game.globalBans;
+  return JSON.stringify([
+    league,
+    game.blueBans,
+    game.redBans,
+    game.bluePicks,
+    game.redPicks,
+    g?.teamAUsed ?? [],
+    g?.teamBUsed ?? [],
+    g?.universalBans ?? [],
+  ]);
+}
+
+export async function fetchDraftReplayReview(
+  game: RecordedDraftGame,
+  league: LeagueCode = "GLOBAL",
+  signal?: AbortSignal,
+): Promise<DraftReplayReviewResponse> {
+  const key = cacheKey(game, league);
+  const cached = reviewCache.get(key);
+  if (cached) return cached;
+
+  const blueTeamA = game.blueSideTeam === "A";
+  const blueGlobal = blueTeamA ? (game.globalBans?.teamAUsed ?? []) : (game.globalBans?.teamBUsed ?? []);
+  const redGlobal = blueTeamA ? (game.globalBans?.teamBUsed ?? []) : (game.globalBans?.teamAUsed ?? []);
+
+  const data = await postJson<DraftReplayReviewResponse>(
+    "/draft/replay-review",
+    {
+      blue_bans: game.blueBans,
+      red_bans: game.redBans,
+      blue_picks: game.bluePicks,
+      red_picks: game.redPicks,
+      global_bans: game.globalBans?.universalBans ?? [],
+      blue_global_bans: blueGlobal,
+      red_global_bans: redGlobal,
+      league,
+    },
+    signal,
+  );
+  if (reviewCache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = reviewCache.keys().next().value;
+    if (oldest !== undefined) reviewCache.delete(oldest);
+  }
+  reviewCache.set(key, data);
+  return data;
+}

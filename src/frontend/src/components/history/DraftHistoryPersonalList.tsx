@@ -7,6 +7,7 @@ import {
   Download,
   Layers,
   Lock,
+  PlayCircle,
   PlusCircle,
   Share2,
   StickyNote,
@@ -49,6 +50,7 @@ interface DraftHistoryPersonalListProps {
   openSeriesEditor: (seriesTitle: string, gameName: string | null, game: RecordedDraftGame, onSave: (edit: HistorySeriesEdit) => void | Promise<void>) => void;
   updateTeamHistory: <T = void>(operation: () => Promise<T>, success?: string | ((result: T) => string)) => Promise<void>;
   openShareCard: (game: RecordedDraftGame, seriesLabel?: string, isTeamHistory?: boolean) => void;
+  openReplay?: (game: RecordedDraftGame) => void;
 }
 
 /** Personal history grouped by tournament and series, moved verbatim from DraftHistoryModal. */
@@ -78,6 +80,7 @@ export function DraftHistoryPersonalList({
   openSeriesEditor,
   updateTeamHistory,
   openShareCard,
+  openReplay,
 }: DraftHistoryPersonalListProps) {
   const { t } = useLanguage();
   const [editingNotesId, setEditingNotesId] = useState<string | null>(null);
@@ -342,6 +345,17 @@ export function DraftHistoryPersonalList({
                                         }`}
                                       >
                                         <StickyNote className="h-3.5 w-3.5 lg:h-4 lg:w-4" aria-hidden="true" />
+                                      </button>
+                                    )}
+                                    {openReplay && (
+                                      <button
+                                        type="button"
+                                        onClick={() => openReplay(g)}
+                                        title={t("รีวิวดราฟต์ย้อนหลัง")}
+                                        className="flex h-7 items-center gap-1 border border-transparent bg-line px-2 font-display text-[11px] font-bold text-ink transition-colors hover:bg-line-strong hover:text-gold lg:h-8 lg:px-2.5 lg:text-xs"
+                                      >
+                                        <PlayCircle className="h-3 w-3 lg:h-3.5 lg:w-3.5" aria-hidden="true" />
+                                        <span><StableButtonLabel message="รีวิว" /></span>
                                       </button>
                                     )}
                                     <button

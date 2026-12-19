@@ -183,13 +183,14 @@ export function useDraftSeriesActions({
         redTeamName: redTeamName(globalBans),
         globalBans: normalizeGlobalBanLists(globalBans),
         blueWinRate: state.blueWinRate,
+        winHistory: state.winHistory.length > 0 ? state.winHistory.slice(0, 19) : null,
         winner,
         ...(cleanNotes !== undefined ? { notes: cleanNotes } : {}),
         ...(cleanTags && cleanTags.length > 0 ? { tags: cleanTags } : {}),
       };
       return fromTeamHistory ? snapshot : applySharedTeamNames(seriesGames, snapshot, seriesKey);
     },
-    [draftToRecord, fromTeamHistory, globalBans, seriesGames, state.blueWinRate],
+    [draftToRecord, fromTeamHistory, globalBans, seriesGames, state.blueWinRate, state.winHistory],
   );
 
   const currentDraftSnapshot = useCallback(() => createRecordedGame(), [createRecordedGame]);

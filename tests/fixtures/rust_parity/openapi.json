@@ -4204,6 +4204,77 @@
     }
    }
   },
+  "/draft/replay-review": {
+   "post": {
+    "operationId": "replay_review_draft_replay_review_post",
+    "summary": "Replay Review",
+    "description": "Turn-by-turn draft replay analysis and turning points (Pro/Duo/Business when billing is active).",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "x-expected-user",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Expected-User"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReplayReviewRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   }
+  },
   "/predict/ranked": {
    "post": {
     "operationId": "predict_ranked_predict_ranked_post",
@@ -5853,6 +5924,30 @@
       "maxItems": 8,
       "type": "array",
       "title": "Tags"
+     },
+     "winHistory": {
+      "anyOf": [
+       {
+        "items": {
+         "anyOf": [
+          {
+           "minimum": 0.0,
+           "maximum": 100.0,
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "maxItems": 25,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Winhistory"
      }
     },
     "title": "ArchivedDraftGameSchema",
@@ -11678,6 +11773,30 @@
       "maxItems": 8,
       "type": "array",
       "title": "Tags"
+     },
+     "winHistory": {
+      "anyOf": [
+       {
+        "items": {
+         "anyOf": [
+          {
+           "minimum": 0.0,
+           "maximum": 100.0,
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "maxItems": 25,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Winhistory"
      }
     },
     "title": "RecordedDraftGameSchema",
@@ -11688,6 +11807,96 @@
      "blueTeamName",
      "redTeamName"
     ]
+   },
+   "ReplayReviewRequest": {
+    "properties": {
+     "blue_bans": {
+      "items": {
+       "minLength": 1,
+       "maxLength": 64,
+       "type": "string"
+      },
+      "maxItems": 4,
+      "type": "array",
+      "title": "Blue Bans"
+     },
+     "red_bans": {
+      "items": {
+       "minLength": 1,
+       "maxLength": 64,
+       "type": "string"
+      },
+      "maxItems": 4,
+      "type": "array",
+      "title": "Red Bans"
+     },
+     "blue_picks": {
+      "items": {
+       "minLength": 1,
+       "maxLength": 64,
+       "type": "string"
+      },
+      "maxItems": 5,
+      "type": "array",
+      "title": "Blue Picks"
+     },
+     "red_picks": {
+      "items": {
+       "minLength": 1,
+       "maxLength": 64,
+       "type": "string"
+      },
+      "maxItems": 5,
+      "type": "array",
+      "title": "Red Picks"
+     },
+     "global_bans": {
+      "items": {
+       "minLength": 1,
+       "maxLength": 64,
+       "type": "string"
+      },
+      "maxItems": 60,
+      "type": "array",
+      "title": "Global Bans"
+     },
+     "blue_global_bans": {
+      "items": {
+       "minLength": 1,
+       "maxLength": 64,
+       "type": "string"
+      },
+      "maxItems": 35,
+      "type": "array",
+      "title": "Blue Global Bans"
+     },
+     "red_global_bans": {
+      "items": {
+       "minLength": 1,
+       "maxLength": 64,
+       "type": "string"
+      },
+      "maxItems": 35,
+      "type": "array",
+      "title": "Red Global Bans"
+     },
+     "league": {
+      "enum": [
+       "RPL",
+       "AOG",
+       "GCS",
+       "INTL",
+       "APL",
+       "AIC",
+       "GLOBAL"
+      ],
+      "type": "string",
+      "title": "League",
+      "default": "GLOBAL"
+     }
+    },
+    "title": "ReplayReviewRequest",
+    "type": "object"
    },
    "RestoreGamesRequest": {
     "properties": {

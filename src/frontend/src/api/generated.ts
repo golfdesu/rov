@@ -849,6 +849,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/draft/replay-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay Review
+         * @description Turn-by-turn draft replay analysis and turning points (Pro/Duo/Business when billing is active).
+         */
+        post: operations["replay_review_draft_replay_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/draft/session": {
         parameters: {
             query?: never;
@@ -1673,6 +1693,8 @@ export interface components {
             /** Timestamp */
             timestamp: string;
             tournament?: components["schemas"]["TournamentRefSchema"] | null;
+            /** Winhistory */
+            winHistory?: (number | null)[] | null;
             /** Winner */
             winner?: ("A" | "B") | null;
         };
@@ -3805,8 +3827,33 @@ export interface components {
             /** Timestamp */
             timestamp: string;
             tournament?: components["schemas"]["TournamentRefSchema"] | null;
+            /** Winhistory */
+            winHistory?: (number | null)[] | null;
             /** Winner */
             winner?: ("A" | "B") | null;
+        };
+        /** ReplayReviewRequest */
+        ReplayReviewRequest: {
+            /** Blue Bans */
+            blue_bans?: string[];
+            /** Blue Global Bans */
+            blue_global_bans?: string[];
+            /** Blue Picks */
+            blue_picks?: string[];
+            /** Global Bans */
+            global_bans?: string[];
+            /**
+             * League
+             * @default GLOBAL
+             * @enum {string}
+             */
+            league: "RPL" | "AOG" | "GCS" | "INTL" | "APL" | "AIC" | "GLOBAL";
+            /** Red Bans */
+            red_bans?: string[];
+            /** Red Global Bans */
+            red_global_bans?: string[];
+            /** Red Picks */
+            red_picks?: string[];
         };
         /** RestoreGamesRequest */
         RestoreGamesRequest: {
@@ -5921,6 +5968,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RankedPoolSyncSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_review_draft_replay_review_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-expected-user"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplayReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

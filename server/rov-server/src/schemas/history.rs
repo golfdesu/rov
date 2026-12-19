@@ -137,12 +137,14 @@ macro_rules! archived_fields {
             opt("locked", Ty::Bool, f_false),
             opt("notes", Ty::Opt(&GAME_NOTES), null),
             opt("tags", Ty::After(&RAW_GAME_TAGS, dedupe_tags), empty_list),
+            opt("winHistory", Ty::Opt(&WIN_HISTORY_LIST), null),
         ]
     };
 }
 
-static ARCHIVED_FIELDS: [Field; 25] = archived_fields!();
-static RECORDED_FIELDS: [Field; 25] = archived_fields!();
+static WIN_HISTORY_LIST: Ty = list(&OPT_FINITE_PCT, 25);
+static ARCHIVED_FIELDS: [Field; 26] = archived_fields!();
+static RECORDED_FIELDS: [Field; 26] = archived_fields!();
 
 pub static HISTORY_GAME_NOTES_EDIT: Model = Model {
     name: "HistoryGameNotesEdit",

@@ -68,6 +68,8 @@ export function DraftHistoryModal({
     setShareCardData,
     seriesShareData,
     setSeriesShareData,
+    replayGame,
+    setReplayGame,
     clearStatus,
     setClearStatus,
     clearing,
@@ -546,6 +548,7 @@ export function DraftHistoryModal({
           team={team}
           teamHistoryUsername={teamHistoryUsername}
           openShareCard={openShareCard}
+          openReplay={setReplayGame}
         />
       ) : (
         <>
@@ -651,6 +654,7 @@ export function DraftHistoryModal({
             openSeriesEditor={openSeriesEditor}
             updateTeamHistory={updateTeamHistory}
             openShareCard={openShareCard}
+            openReplay={setReplayGame}
           />
         )}
       </div>
@@ -685,6 +689,9 @@ export function DraftHistoryModal({
         onCloseShareCard={() => setShareCardData(null)}
         seriesShareData={seriesShareData}
         onCloseSeriesShare={() => setSeriesShareData(null)}
+        replayGame={replayGame}
+        heroMap={heroMap}
+        onCloseReplay={() => setReplayGame(null)}
       />
       {trashOpen && (
         <DraftHistoryTrash
