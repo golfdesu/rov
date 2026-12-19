@@ -1865,8 +1865,8 @@ def _audit_tier_list(browser, base_url: str) -> None:
                 )
                 page.reload(wait_until="networkidle")
                 page.evaluate("window.__sameDocument = true")
-                menu = page.locator("button:has(svg.lucide-menu)").locator("visible=true")
-                top_bar = page.locator("nav").first
+                menu = page.locator('button[aria-label^="เปิดเมนูเพิ่มเติม"], button[aria-label^="Open menu"]').locator("visible=true")
+                top_bar = page.locator('nav[aria-label="เมนูหลัก"], nav[aria-label="Main navigation"]').locator("visible=true").first
                 drawer = page.get_by_role("dialog")
 
                 def open_tab(name: str, page=page, menu=menu, drawer=drawer, top_bar=top_bar, w=w) -> None:

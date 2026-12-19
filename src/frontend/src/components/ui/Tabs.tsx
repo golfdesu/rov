@@ -74,7 +74,7 @@ export function Tabs<K extends string>({ items, value, onChange, label, size = "
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.key)}
-            className={`relative inline-flex shrink-0 items-center justify-center font-display font-bold tracking-wide whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold ${SIZE[size]} ${
+            className={`relative inline-flex shrink-0 items-center justify-center font-display font-bold tracking-wide whitespace-nowrap transition-colors hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold ${SIZE[size]} ${
               selected
                 ? `after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 ${TONE[item.tone ?? "gold"]}`
                 : "text-muted hover:text-ink"

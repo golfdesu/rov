@@ -224,6 +224,7 @@ ROV/
 │   │   │   ├── gamePlanQuota.ts     # Free accounts' weekly Game Plan limit (mirrors rov-db FREE_WEEKLY_GAME_PLAN_LIMIT)
 │   │   │   ├── appStorage.ts        # Guest/account draft storage, announcement state, OAuth error copy & auth sync
 │   │   │   ├── storage.ts           # browserStorage: the only allowed localStorage access (oxlint enforced)
+│   │   │   ├── theme.ts             # 3-theme switcher (violet, onyx, navy) persisted in browserStorage & applied via data-theme
 │   │   │   ├── emptyDefaults.ts     # Frozen EMPTY_LIST / EMPTY_RECORD for optional prop defaults (oxlint no-object-type-as-default-prop)
 │   │   │   ├── scrimStats.ts        # Scrim analytics for one team (W/L, side, CI, Bayesian hero rates, EWMA form); re-exports the three modules below
 │   │   │   ├── scrimStatsTypes.ts   # Result types of the scrim analytics
@@ -242,6 +243,8 @@ ROV/
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards (draft, series, scrim, tier) & printable scouting report
 │   │   └── components/
 │   │       ├── ui/                 # Shared UI: Button / ButtonLink action hierarchy, borderless MenuRow, underlined Tabs
+│   │       ├── AppDock.tsx         # Desktop elevated floating bottom navigation dock with minimize toggle & Keyline Sharp icons
+│   │       ├── AppBottomNav.tsx    # Mobile floating 5-item chamfer bottom dock (hidden on /rank playmat)
 │   │       ├── MobileNavDrawer.tsx # Mobile account, navigation, and tools using Button and MenuRow
 │   │       ├── DraftBoardView.tsx   # Main broadcast-style draft board (composes header, modals, workspace, mobile nav); state lives in hooks/useDraftBoardTurn.ts and useDraftBoardSeries.ts
 │   │       ├── DraftBoardHeader.tsx # Stable-width series/history/share toolbar and draft result actions

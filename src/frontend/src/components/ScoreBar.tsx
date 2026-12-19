@@ -1,6 +1,18 @@
 import { StableButtonLabel } from "./StableButtonLabel";
 import { useLanguage } from "../i18n/language";
-import { Globe, Pause, Play, Redo2, RotateCcw, Sparkles, Timer, TimerReset, Undo2, Users, X } from "lucide-react";
+import {
+  Globe,
+  Pause,
+  Play,
+  Redo as Redo2,
+  RotateCcw,
+  Sparkles,
+  Timer,
+  TimerReset,
+  Undo as Undo2,
+  Users,
+  X,
+} from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type TimerPresetId } from "../hooks/useDraftTimer";
@@ -214,7 +226,7 @@ export function ScoreBar({
           onClick={() => timer.onToggleEnabled()}
           title={t("เปิดจับเวลาต่อเทิร์น")}
           aria-label={t("เปิดจับเวลาดราฟต์")}
-          className={`inline-flex ${btnH} min-w-7 shrink-0 items-center justify-center gap-1 border border-transparent bg-line px-2 font-mono text-[10.5px] font-bold text-muted transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold sm:text-[11px]`}
+          className={`inline-flex ${btnH} min-w-7 shrink-0 items-center justify-center gap-1 clip-chamfer-sm border border-transparent bg-panel-2 px-2.5 font-mono text-[10.5px] font-bold text-muted transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold sm:text-[11px]`}
         >
           <Timer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span><StableButtonLabel message={mobileCompact ? "เวลา" : "จับเวลา"} alternatives={["เวลา", "จับเวลา"]} /></span>
@@ -230,7 +242,7 @@ export function ScoreBar({
             onClick={timer.onTogglePaused}
             title={timer.paused ? t("นับเวลาต่อ") : t("หยุดเวลาชั่วคราว")}
             aria-label={timer.paused ? t("นับเวลาต่อ") : t("หยุดเวลาชั่วคราว")}
-            className={`inline-flex ${iconBtn} shrink-0 items-center justify-center border border-transparent bg-line text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold`}
+            className={`inline-flex ${iconBtn} shrink-0 items-center justify-center clip-chamfer-sm border border-transparent bg-panel-2 text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold`}
           >
             {timer.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
           </button>
@@ -242,7 +254,7 @@ export function ScoreBar({
             onClick={timer.onResetTurn}
             title={t("รีเซ็ตเวลาของเทิร์นนี้ใหม่")}
             aria-label={t("รีเซ็ตเวลาเทิร์น")}
-            className={`inline-flex ${iconBtn} shrink-0 items-center justify-center border border-transparent bg-line text-muted transition-colors hover:bg-line-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-gold`}
+            className={`inline-flex ${iconBtn} shrink-0 items-center justify-center clip-chamfer-sm border border-transparent bg-panel-2 text-muted transition-colors hover:bg-line-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-gold`}
           >
             <TimerReset className="h-3.5 w-3.5" />
           </button>
@@ -253,7 +265,7 @@ export function ScoreBar({
           onClick={() => timer.onSetEnabled(false)}
           title={t("ปิดตัวจับเวลา")}
           aria-label={t("ปิดตัวจับเวลา")}
-          className={`inline-flex ${iconBtn} shrink-0 items-center justify-center border border-transparent bg-line text-muted transition-colors hover:bg-line-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-gold`}
+          className={`inline-flex ${iconBtn} shrink-0 items-center justify-center clip-chamfer-sm border border-transparent bg-panel-2 text-muted transition-colors hover:bg-line-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-gold`}
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -266,7 +278,7 @@ export function ScoreBar({
   const continuousBar = (compactHeight: boolean) =>
     assistantEnabled ? (
       <div
-        className={`relative w-full overflow-hidden bg-panel-2 ${
+        className={`relative w-full overflow-hidden clip-chamfer-sm bg-panel-2 ${
           compactHeight ? "h-1.5 sm:h-2" : "h-2.5 min-w-[40px] flex-1 sm:h-3 sm:min-w-[56px]"
         }`}
       >
@@ -292,7 +304,7 @@ export function ScoreBar({
         aria-valuemin={0}
         aria-valuemax={totalSteps}
         title={t("เปิดตัวช่วยเพื่อดูโอกาสชนะระหว่างดราฟต์")}
-        className={`relative w-full overflow-hidden bg-panel-2 ${
+        className={`relative w-full overflow-hidden clip-chamfer-sm bg-panel-2 ${
           compactHeight ? "h-1.5 sm:h-2" : "h-2.5 min-w-[40px] flex-1 sm:h-3 sm:min-w-[56px]"
         }`}
       >
@@ -433,17 +445,17 @@ export function ScoreBar({
     );
 
   return (
-    <header ref={headerRef} className="relative z-30 shrink-0 border-b border-line bg-bg/95 backdrop-blur-md">
+    <header ref={headerRef} className="relative z-30 shrink-0 border-b border-line bg-panel/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1920px] items-center justify-between gap-2 px-2.5 py-1.5 sm:gap-4 sm:px-4 sm:py-2">
         {/* Turn indicator + Desktop/Tablet Timer */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <div
-            className={`flex flex-col border-l-2 pl-2 leading-tight ${
+            className={`flex flex-col border-l-2 clip-chamfer-sm py-0.5 pr-2.5 pl-2 leading-tight ${
               currentStep
                 ? currentStep.side === "blue"
-                  ? "border-blue bg-blue/10 pr-2 py-0.5"
-                  : "border-red bg-red/10 pr-2 py-0.5"
-                : "border-transparent bg-gold/10 pr-2 py-0.5"
+                  ? "border-blue bg-blue/12 shadow-[0_0_16px_-4px_rgba(59,158,255,0.45)]"
+                  : "border-red bg-red/12 shadow-[0_0_16px_-4px_rgba(255,77,94,0.45)]"
+                : "border-gold bg-gold/12"
             }`}
           >
             <div className="flex items-center gap-1.5">
@@ -453,7 +465,7 @@ export function ScoreBar({
             </div>
             {currentStep ? (
               <span
-                className={`font-display text-xs font-bold tracking-wide sm:text-base ${
+                className={`font-brand text-xs font-bold tracking-wider sm:text-base ${
                   currentStep.side === "blue" ? "text-blue" : "text-red"
                 }`}
               >
@@ -462,7 +474,7 @@ export function ScoreBar({
                   : `${currentStep.side.toUpperCase()} ${currentStep.action === "ban" ? "BAN" : "PICK"}`}
               </span>
             ) : (
-              <span className="font-display text-xs font-bold tracking-wide text-gold sm:text-base">COMPLETE</span>
+              <span className="font-brand text-xs font-bold tracking-wider text-gold sm:text-base">COMPLETE</span>
             )}
           </div>
           <div className="hidden sm:flex">{renderTimerControls(false)}</div>
@@ -478,7 +490,7 @@ export function ScoreBar({
           {league && setLeague && (
             <label
               title={t("เลือกเมต้าโปรลีก")}
-              className="inline-flex h-8 items-center gap-1 border border-transparent bg-line px-1 font-mono text-[11px] font-bold text-ink transition-colors hover:bg-line-strong focus-within:bg-panel-2 sm:h-8.5 sm:px-2"
+              className="inline-flex h-8 items-center gap-1 clip-chamfer-sm border border-transparent bg-panel-2 px-2 font-mono text-[11px] font-bold text-ink transition-colors hover:bg-line-strong focus-within:bg-line-strong sm:h-8.5 sm:px-2.5"
             >
               <Globe className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 text-muted" />
               <span className="hidden font-mono text-[10px] uppercase tracking-wider text-dim 2xl:inline">
@@ -505,10 +517,10 @@ export function ScoreBar({
               aria-label={t("ตัวช่วย")}
               aria-pressed={assistantEnabled}
               title={t("เปิดตัวช่วยเพื่อดูโอกาสชนะระหว่างดราฟต์")}
-              className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:h-8.5 sm:px-2.5 ${
+              className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 clip-chamfer-sm border px-2 font-display text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:h-8.5 sm:px-3 ${
                 assistantEnabled
-                  ? "border-transparent bg-gold/10 text-gold hover:bg-gold/20"
-                  : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
+                  ? "border-transparent bg-gold/15 text-gold hover:bg-gold/25"
+                  : "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink"
               }`}
             >
               <Sparkles className={`h-3.5 w-3.5 shrink-0 ${assistantEnabled ? "text-gold" : "text-dim"}`} aria-hidden="true" />
@@ -527,12 +539,12 @@ export function ScoreBar({
               aria-label={`${poolLabel}${poolToggle.activeTeamName ? ` (${poolToggle.activeTeamName})` : ""}`}
               aria-pressed={!poolToggle.disabled && poolToggle.mode !== "off"}
               title={poolTitle}
-              className={`inline-flex h-8 min-w-8 items-center justify-center gap-0.5 border px-1 font-display text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:h-8.5 sm:px-2.5 ${
+              className={`inline-flex h-8 min-w-8 items-center justify-center gap-0.5 clip-chamfer-sm border px-2 font-display text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:h-8.5 sm:px-3 ${
                 poolToggle.mode === "high"
-                  ? "border-transparent bg-gold/10 text-gold"
+                  ? "border-transparent bg-gold/15 text-gold"
                   : poolToggle.mode === "low"
                     ? "border-transparent bg-blue/15 text-blue"
-                    : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
+                    : "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink"
               }`}
             >
               <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -548,7 +560,7 @@ export function ScoreBar({
                 className="hidden sm:inline-grid"
               />
             </button>
-            <span role="status" className={`absolute top-full right-0 z-30 mt-1 w-max max-w-[min(16rem,70vw)] whitespace-normal border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink surface-overlay ${poolNoteVisible ? "" : "sr-only"}`}>
+            <span role="status" className={`absolute top-full right-0 z-30 mt-1.5 w-max max-w-[min(16rem,70vw)] whitespace-normal clip-chamfer-sm border border-line-strong bg-panel px-2.5 py-1.5 text-[11px] font-semibold text-ink surface-overlay ${poolNoteVisible ? "" : "sr-only"}`}>
               {poolNoteVisible && `${poolLabel} · ${poolTitle}`}
             </span>
             </span>
@@ -560,7 +572,7 @@ export function ScoreBar({
             disabled={!canUndo}
             title={t("ย้อนกลับ (Ctrl+Z)")}
             aria-label={t("ย้อนกลับ")}
-            className="flex h-8 w-7 items-center justify-center border border-transparent bg-line text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-45 sm:h-8.5 sm:w-8.5"
+            className="flex h-8 w-8 items-center justify-center clip-chamfer-sm border border-transparent bg-panel-2 text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-45 sm:h-8.5 sm:w-8.5"
           >
             <Undo2 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
           </button>
@@ -570,7 +582,7 @@ export function ScoreBar({
             disabled={!canRedo}
             title={t("ทำซ้ำ (Ctrl+Y)")}
             aria-label={t("ทำซ้ำ")}
-            className="flex h-8 w-7 items-center justify-center border border-transparent bg-line text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-45 sm:h-8.5 sm:w-8.5"
+            className="flex h-8 w-8 items-center justify-center clip-chamfer-sm border border-transparent bg-panel-2 text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-45 sm:h-8.5 sm:w-8.5"
           >
             <Redo2 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
           </button>
@@ -580,7 +592,7 @@ export function ScoreBar({
             disabled={!canReset}
             title={t("รีเซ็ตเกมนี้")}
             aria-label={t("รีเซ็ตเกมนี้")}
-            className="flex h-8 w-7 items-center justify-center gap-1.5 border border-transparent bg-red/10 font-display text-xs font-semibold text-red transition-colors hover:bg-red/20 focus-visible:outline-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-45 sm:h-8.5 sm:w-auto sm:px-3"
+            className="flex h-8 w-8 items-center justify-center gap-1.5 clip-chamfer-sm border border-transparent bg-red/12 font-display text-xs font-semibold text-red transition-colors hover:bg-red/20 focus-visible:outline-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-45 sm:h-8.5 sm:w-auto sm:px-3"
           >
             <RotateCcw className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
             <span className="hidden xl:inline">{t("รีเซ็ต")}</span>

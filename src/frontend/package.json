@@ -17,6 +17,7 @@
     "verify:all": "python ../../scripts/verify.py all"
   },
   "dependencies": {
+    "@keyline-icons/react": "^3.9.1",
     "@tailwindcss/vite": "^4.3.3",
     "lucide-react": "^1.59.0",
     "posthog-js": "^1.455.4",

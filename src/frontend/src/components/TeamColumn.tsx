@@ -197,7 +197,7 @@ export const TeamColumn = memo(function TeamColumn({
                     ? t("AI คาดการณ์แบน: {0}", displayName(ghostBan.hero_name))
                     : `Ban ${i + 1}`
               )}
-              className={`relative aspect-square h-7 w-7 shrink-0 overflow-hidden border bg-bg max-[374px]:size-6 min-[410px]:h-8 min-[410px]:w-8 sm:h-9 sm:w-9 ${
+              className={`relative aspect-square h-7 w-7 shrink-0 overflow-hidden clip-chamfer-sm border bg-bg max-[374px]:size-6 min-[410px]:h-8 min-[410px]:w-8 sm:h-9 sm:w-9 ${
                 isBanActive
                   ? "border-gold animate-slot-pulse"
                   : edit?.isEditing
@@ -258,7 +258,7 @@ export const TeamColumn = memo(function TeamColumn({
     return (
       <section
         aria-label={`${side} team compact`}
-        className={`flex min-w-0 flex-col gap-1.5 overflow-hidden border bg-panel/95 p-1.5 sm:p-2 ${
+        className={`flex min-w-0 flex-col gap-1.5 overflow-hidden clip-chamfer surface-card border bg-panel p-1.5 sm:p-2 ${
           isMyTurn ? "border-gold/70" : isBlue ? "border-blue/35" : "border-red/35"
         }`}
       >
@@ -266,11 +266,11 @@ export const TeamColumn = memo(function TeamColumn({
         <div className={`flex min-w-0 items-center justify-between gap-1.5 ${isBlue ? "" : "flex-row-reverse"}`}>
           <div className={`flex min-w-0 flex-1 items-center gap-1.5 ${isBlue ? "" : "flex-row-reverse"}`}>
             <div className={`h-4 w-1 shrink-0 ${isBlue ? "bg-blue" : "bg-red"} ${isMyTurn ? "animate-pulse" : ""}`} />
-            <span className={`truncate font-display text-xs font-bold tracking-wider sm:text-sm ${accent}`}>
+            <span className={`truncate font-brand text-xs font-bold tracking-wider sm:text-sm ${accent}`}>
               {teamName}
             </span>
             {isMyTurn && (
-              <span className="shrink-0 animate-fade-in border border-transparent bg-gold/10 px-1.5 py-px font-display text-[10px] font-bold text-gold">
+              <span className="shrink-0 animate-fade-in clip-chamfer-sm border border-transparent bg-gold/15 px-2 py-px font-display text-[10px] font-bold text-gold">
                 {currentStep?.action === "ban" ? "BAN" : "PICK"}
               </span>
             )}
@@ -286,10 +286,10 @@ export const TeamColumn = memo(function TeamColumn({
                 disabled={isReplaceLocked}
                 onClick={onOpenGlobalBanForTeam}
                 title={t("Global Ban ของ {0} ({1} ตัว)", teamName, usedHeroes.length)}
-                className={`flex h-7 shrink-0 items-center gap-1 border px-1.5 font-mono text-[10px] font-bold disabled:cursor-not-allowed disabled:opacity-45 sm:h-9 sm:px-2.5 sm:text-xs ${
+                className={`flex h-7 shrink-0 items-center gap-1 clip-chamfer-sm border px-2 font-mono text-[10px] font-bold disabled:cursor-not-allowed disabled:opacity-45 sm:h-9 sm:px-2.5 sm:text-xs ${
                   isBlue
-                    ? "border-transparent bg-blue/10 text-blue hover:bg-blue/20"
-                    : "border-transparent bg-red/10 text-red hover:bg-red/20"
+                    ? "border-transparent bg-blue/12 text-blue hover:bg-blue/22"
+                    : "border-transparent bg-red/12 text-red hover:bg-red/22"
                 }`}
               >
                 <Layers className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" />
@@ -298,10 +298,10 @@ export const TeamColumn = memo(function TeamColumn({
             ) : (gameNumber > 1 || usedHeroes.length > 0) ? (
               <span
                 title={t("Global Ban ของ {0} ({1} ตัว)", teamName, usedHeroes.length)}
-                className={`flex h-7 shrink-0 items-center gap-1 border px-1.5 font-mono text-[10px] font-bold sm:h-9 sm:px-2.5 sm:text-xs ${
+                className={`flex h-7 shrink-0 items-center gap-1 clip-chamfer-sm border px-2 font-mono text-[10px] font-bold sm:h-9 sm:px-2.5 sm:text-xs ${
                   isBlue
-                    ? "border-transparent bg-blue/10 text-blue"
-                    : "border-transparent bg-red/10 text-red"
+                    ? "border-transparent bg-blue/12 text-blue"
+                    : "border-transparent bg-red/12 text-red"
                 }`}
               >
                 <Layers className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" />
@@ -349,7 +349,7 @@ export const TeamColumn = memo(function TeamColumn({
                       ? t("คาดการณ์: {0} ({1}%)", displayName(ghost.hero_name), ghost.probability_pct.toFixed(0))
                       : `Pick ${i + 1}`
                 )}
-                className={`relative aspect-square w-full min-w-0 overflow-hidden border bg-bg [direction:ltr] ${
+                className={`relative aspect-square w-full min-w-0 overflow-hidden clip-chamfer-sm border bg-bg [direction:ltr] ${
                   isActive
                     ? "border-gold animate-slot-pulse"
                     : edit?.isEditing
@@ -440,7 +440,7 @@ export const TeamColumn = memo(function TeamColumn({
       <div className={`flex shrink-0 items-center justify-between gap-2 ${isBlue ? "" : "flex-row-reverse"}`}>
         <div className={`flex min-w-0 items-center gap-2 ${isBlue ? "" : "flex-row-reverse"}`}>
           <div className={`h-4.5 w-1.5 shrink-0 ${isBlue ? "bg-blue" : "bg-red"} ${isMyTurn ? "animate-pulse" : ""}`} />
-          <h2 className={`truncate font-display text-xs font-bold tracking-[0.12em] sm:text-base ${accent}`}>
+          <h2 className={`truncate font-brand text-xs font-bold tracking-[0.12em] sm:text-base ${accent}`}>
             {isBlue ? "BLUE" : "RED"} · <span className="text-ink">{teamName}</span>
           </h2>
         </div>
@@ -479,7 +479,7 @@ export const TeamColumn = memo(function TeamColumn({
                       ? t("AI คาดการณ์แบน #{0}: {1} ({2}%){3}", ghostBanOffset + 1, displayName(ghostBan.hero_name), ghostBan.probability_pct.toFixed(1), banTriggers.length > 0 ? t(" · ป้องกัน {0}", banTriggers.join(", ")) : "")
                       : `Ban ${i + 1}`
                 )}
-                className={`relative aspect-square h-8.5 shrink-0 overflow-hidden border bg-panel sm:h-11 lg:h-11 xl:h-12 2xl:h-13 ${
+                className={`relative aspect-square h-8.5 shrink-0 overflow-hidden clip-chamfer-sm border bg-panel sm:h-11 lg:h-11 xl:h-12 2xl:h-13 ${
                   isActive
                     ? "border-gold animate-slot-pulse"
                     : edit?.isEditing
@@ -594,7 +594,7 @@ export const TeamColumn = memo(function TeamColumn({
                     ? t("AI คาดการณ์ตัวถัดไป #{0}: {1} ({2}%){3}", ghostOffset + 1, displayName(ghost.hero_name), ghost.probability_pct.toFixed(1), triggerList.length > 0 ? ` · ${triggerLabel}` : "")
                     : undefined
               )}
-              className={`group relative min-h-[42px] flex-1 max-h-[96px] overflow-hidden border bg-panel clip-chamfer ${
+              className={`group relative min-h-[42px] flex-1 max-h-[96px] overflow-hidden border bg-panel clip-chamfer surface-card ${
                 isActive
                   ? "border-gold animate-slot-pulse"
                   : edit?.isEditing
@@ -634,7 +634,7 @@ export const TeamColumn = memo(function TeamColumn({
                         isBlue ? "" : "flex-row-reverse"
                       }`}
                     >
-                      <span className="min-w-0 truncate font-display text-xs font-bold leading-tight tracking-wide sm:text-base xl:text-lg">
+                      <span className="min-w-0 truncate font-brand text-xs font-bold leading-tight tracking-wide sm:text-base xl:text-lg">
                         {displayName(name)}
                       </span>
                       {edit?.overlappingLane && !edit?.isEditing && (

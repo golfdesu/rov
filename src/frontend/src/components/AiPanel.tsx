@@ -1,6 +1,15 @@
 import { useLanguage } from "../i18n/language";
 import { StableButtonLabel } from "./StableButtonLabel";
-import { Flame, Link2, Loader2, Shield, Sparkles, Swords, Trophy, Zap } from "lucide-react";
+import {
+  Flame,
+  Link2,
+  Loader as Loader2,
+  Shield,
+  Sparkles,
+  Swords,
+  Trophy,
+  Zap,
+} from "@keyline-icons/react/sharp";
 import { memo, useMemo, useState } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey, PredictQuota } from "../types/draft";
 import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, missingLaneKeys } from "../utils/draft";
@@ -169,7 +178,7 @@ export const AiPanel = memo(function AiPanel({
     const blueWins = blueWinRate >= 50;
     if (variant === "ribbon") {
       return (
-        <section className="flex shrink-0 items-center justify-between gap-2 bg-panel px-3 py-1.5">
+        <section className="flex shrink-0 items-center justify-between gap-2 clip-chamfer border border-line bg-panel px-3 py-1.5 surface-card">
           <div className="flex items-center gap-2">
             <Trophy className={`h-4 w-4 ${blueWins ? "text-blue" : "text-red"}`} />
             <span className="font-display text-xs font-bold tracking-wider text-gold">DRAFT COMPLETE</span>
@@ -181,7 +190,7 @@ export const AiPanel = memo(function AiPanel({
       );
     }
     return (
-      <section className="flex shrink-0 flex-col items-center justify-center gap-2 bg-panel p-4 text-center clip-chamfer sm:flex-row sm:justify-between sm:px-6 sm:py-3">
+      <section className="flex shrink-0 flex-col items-center justify-center gap-2 clip-chamfer border border-line bg-panel p-4 text-center surface-card sm:flex-row sm:justify-between sm:px-6 sm:py-3">
         <div className="flex items-center gap-3">
           <Trophy className={`h-7 w-7 shrink-0 ${blueWins ? "text-blue" : "text-red"}`} />
           <div className="text-left">
@@ -201,7 +210,7 @@ export const AiPanel = memo(function AiPanel({
 
   if (variant === "ribbon") {
     return (
-      <section className="min-w-0 shrink-0 bg-panel">
+      <section className="min-w-0 shrink-0 clip-chamfer border border-line bg-panel surface-card">
       {quotaCounter}
       <div className="flex min-w-0 items-center gap-1.5 px-2 py-1">
         <div className="flex shrink-0 items-center gap-1 pr-1 border-r border-line">
@@ -239,25 +248,25 @@ export const AiPanel = memo(function AiPanel({
                     onClick={() => onLockHero(rec.hero_name, filteredLane)}
                     title={`#${rec.rank} ${displayName(rec.hero_name)} (${LANE_SHORT[lane]?.en ?? lane} · ${win.toFixed(1)}%)`}
                     aria-description={laneHint}
-                    className={`flex h-7 shrink-0 items-center gap-1 border px-1.5 transition-colors disabled:cursor-not-allowed ${
+                    className={`flex h-7 shrink-0 items-center gap-1 clip-chamfer-sm border px-2 transition-colors disabled:cursor-not-allowed ${
                       idx === 0
-                        ? "border-transparent bg-gold/10 enabled:hover:bg-gold/20"
-                        : "border-transparent bg-bg enabled:hover:bg-panel-2"
+                        ? "border-transparent bg-gold/15 enabled:hover:bg-gold/25"
+                        : "border-transparent bg-panel-2 enabled:hover:bg-line-strong"
                     }`}
                   >
                     <span
                       data-recommendation-rank={rec.rank}
-                      className="px-0.5 font-mono text-[9px] font-bold text-muted recommendation-rank-badge"
+                      className="clip-chamfer-sm px-1 font-mono text-[9px] font-bold text-muted recommendation-rank-badge"
                     >
                       #{rec.rank}
                     </span>
                     <div
                       data-recommendation-frame={rec.rank}
-                      className="h-4.5 w-4.5 shrink-0 overflow-hidden border border-line clip-chamfer-sm recommendation-rank-frame"
+                      className="h-4.5 w-4.5 shrink-0 overflow-hidden clip-chamfer-sm border border-line recommendation-rank-frame"
                     >
                       <HeroPortrait name={rec.hero_name} hero={hero} />
                     </div>
-                    <span className="max-w-[68px] truncate font-display text-[10.5px] font-bold text-ink">
+                    <span className="max-w-[68px] truncate font-brand text-[10.5px] font-bold text-ink">
                       {displayName(rec.hero_name)}
                     </span>
                     {!isBan && allyPoolHeroes?.has(rec.hero_name) && (
@@ -311,13 +320,13 @@ export const AiPanel = memo(function AiPanel({
   }
 
   return (
-    <section className="flex min-h-0 flex-col overflow-hidden bg-panel clip-chamfer">
+    <section className="flex min-h-0 flex-col overflow-hidden clip-chamfer border border-line bg-panel surface-card">
       {quotaCounter}
       {/* Compact Header with Inline Lane Filter Tabs, Missing Lanes & Unlocked Heroes */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-2.5 py-1 lg:flex-nowrap xl:px-3.5 xl:py-1.5">
         <div className="flex min-w-0 items-center gap-2 lg:flex-1">
           <Sparkles className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-          <h2 className="truncate font-display text-xs font-bold tracking-wider sm:text-base xl:shrink-0 xl:overflow-visible">
+          <h2 className="truncate font-brand text-xs font-bold tracking-wider sm:text-base xl:shrink-0 xl:overflow-visible">
             {isBan ? t("AI แนะนำแบน") : t("AI แนะนำพิก")}
             <span className={`ml-1.5 ${sideText}`}>· {currentStep.side.toUpperCase()}</span>
           </h2>
@@ -342,10 +351,10 @@ export const AiPanel = memo(function AiPanel({
                       ? t("แสดงคำแนะนำทุกตำแหน่ง")
                       : t("กรองเฉพาะตำแหน่ง {0}{1}", t(tab.label), isMissing ? t(" (เลนที่ทีมยังขาด)") : "")
                   }
-                  className={`border h-8 sm:h-7 px-2.5 sm:px-1.5 font-mono text-xs sm:text-[10px] font-bold transition-colors touch-manipulation inline-flex min-w-6 items-center justify-center gap-1 shrink-0 focus-visible:outline-2 focus-visible:outline-gold ${
+                  className={`border h-8 sm:h-7 clip-chamfer-sm px-2.5 sm:px-2 font-mono text-xs sm:text-[10px] font-bold transition-colors touch-manipulation inline-flex min-w-6 items-center justify-center gap-1 shrink-0 focus-visible:outline-2 focus-visible:outline-gold ${
                     active
-                      ? "border-transparent bg-gold/10 text-gold"
-                      : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
+                      ? "border-transparent bg-ink text-bg"
+                      : "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink"
                   }`}
                 >
                   {tab.key !== "ALL" && <LaneIcon lane={tab.key} className="h-3.5 w-3.5 sm:h-3 sm:w-3" />}
@@ -458,8 +467,13 @@ export const AiPanel = memo(function AiPanel({
                 type="button"
                 disabled={!allowLock}
                 onClick={() => onLockHero(rec.hero_name, filteredLane)}
-                className={`group flex h-full w-full min-w-0 items-center gap-2.5 overflow-hidden px-3 py-2 text-left clip-chamfer-sm transition-colors enabled:hover:bg-panel-2 focus-visible:-outline-offset-2 disabled:cursor-not-allowed sm:px-3.5 sm:py-2.5 lg:flex-col lg:items-stretch lg:justify-between lg:gap-1 lg:p-1.5 xl:gap-1.5 xl:p-2.5 ${
-                  idx === 0 ? "bg-gold/[0.04]" : ""
+                onMouseMove={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+                  e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+                }}
+                className={`group flex h-full w-full min-w-0 items-center gap-2.5 overflow-hidden clip-chamfer-sm px-3 py-2 text-left transition-colors enabled:hover:bg-panel-2 enabled:hover:surface-spotlight focus-visible:-outline-offset-2 disabled:cursor-not-allowed sm:px-3.5 sm:py-2.5 lg:flex-col lg:items-stretch lg:justify-between lg:gap-1 lg:p-1.5 xl:gap-1.5 xl:p-2.5 ${
+                  idx === 0 ? "bg-gold/[0.06]" : ""
                 }`}
               >
                 {/* 1. Desktop Layout (lg+): Vertical Stack, Full-Width Trigger Badge & Probability Bar */}
@@ -467,12 +481,12 @@ export const AiPanel = memo(function AiPanel({
                   {/* Portrait + Rank */}
                   <div
                     data-recommendation-frame={rec.rank}
-                    className="relative h-9 w-9 shrink-0 overflow-hidden border border-line clip-chamfer-sm recommendation-rank-frame xl:h-13 xl:w-13"
+                    className="relative h-9 w-9 shrink-0 overflow-hidden clip-chamfer-sm border border-line recommendation-rank-frame xl:h-13 xl:w-13"
                   >
                     <HeroPortrait name={rec.hero_name} hero={hero} />
                     <span
                       data-recommendation-rank={rec.rank}
-                      className="absolute top-0.5 left-1 bg-bg px-1 font-mono text-[9px] font-bold text-ink recommendation-rank-badge"
+                      className="absolute top-0.5 left-0.5 clip-chamfer-sm bg-bg/90 px-1 font-mono text-[9px] font-bold text-ink recommendation-rank-badge"
                     >
                       #{rec.rank}
                     </span>
@@ -493,7 +507,7 @@ export const AiPanel = memo(function AiPanel({
 
                   {/* Name + Lane */}
                   <div className="flex w-full min-w-0 items-baseline justify-between gap-1">
-                    <span className="truncate font-display text-[11px] font-bold leading-tight text-ink xl:text-sm">
+                    <span className="truncate font-brand text-[11px] font-bold leading-tight text-ink xl:text-sm">
                       {displayName(rec.hero_name)}
                     </span>
                     <span
@@ -511,7 +525,7 @@ export const AiPanel = memo(function AiPanel({
                   {triggerNames.length > 0 ? (
                     <div className="w-full min-w-0" title={triggerTitle}>
                       <span
-                        className={`flex h-[18px] w-full items-center justify-center gap-1 border px-1 font-mono text-[9px] leading-tight ${triggerBadgeClass}`}
+                        className={`flex h-[18px] w-full items-center justify-center gap-1 clip-chamfer-sm border px-1.5 font-mono text-[9px] leading-tight ${triggerBadgeClass}`}
                       >
                         <TriggerIcon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{triggerBadgeText}</span>
@@ -523,7 +537,7 @@ export const AiPanel = memo(function AiPanel({
 
                   {/* Probability Bar */}
                   <div className="flex w-full items-center gap-1 pt-0.5">
-                    <div className="h-1.5 min-w-0 flex-1 bg-panel-2" title={confidenceLabel}>
+                    <div className="h-1.5 min-w-0 flex-1 overflow-hidden clip-chamfer-sm bg-panel-2" title={confidenceLabel}>
                       <div
                         className={idx === 0 ? "h-full bg-gold" : "h-full bg-muted/60"}
                         style={{ width: `${(rec.probability_pct / maxProb) * 100}%` }}
@@ -546,14 +560,14 @@ export const AiPanel = memo(function AiPanel({
                     </span>
                     <div
                       data-recommendation-frame={rec.rank}
-                      className="relative h-10 w-10 shrink-0 overflow-hidden border border-line clip-chamfer-sm recommendation-rank-frame sm:h-11 sm:w-11"
+                      className="relative h-10 w-10 shrink-0 overflow-hidden clip-chamfer-sm border border-line recommendation-rank-frame sm:h-11 sm:w-11"
                     >
                       <HeroPortrait name={rec.hero_name} hero={hero} />
                     </div>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 items-center gap-1.5">
-                        <span className="truncate font-display text-sm font-bold leading-tight tracking-wide sm:text-base">
+                        <span className="truncate font-brand text-sm font-bold leading-tight tracking-wide sm:text-base">
                           {displayName(rec.hero_name)}
                         </span>
                         {!isBan && allyPoolHeroes?.has(rec.hero_name) && (
@@ -600,7 +614,7 @@ export const AiPanel = memo(function AiPanel({
 
                       {/* Probability bar */}
                       <div className="mt-1 flex items-center gap-1.5">
-                        <div className="h-1.5 min-w-0 flex-1 bg-panel-2" title={confidenceLabel}>
+                        <div className="h-1.5 min-w-0 flex-1 overflow-hidden clip-chamfer-sm bg-panel-2" title={confidenceLabel}>
                           <div
                             className={idx === 0 ? "h-full bg-gold" : "h-full bg-muted/60"}
                             style={{ width: `${(rec.probability_pct / maxProb) * 100}%` }}

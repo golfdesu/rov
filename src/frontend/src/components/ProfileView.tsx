@@ -5,6 +5,7 @@ import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
 import { handleSpaLinkClick } from "../utils/navigation";
+import { type AppTheme, getStoredTheme, setTheme, THEME_OPTIONS } from "../utils/theme";
 import { Alert } from "./Alert";
 import { BillingSandbox } from "./BillingSandbox";
 import { TeamSandbox } from "./TeamSandbox";
@@ -45,6 +46,7 @@ export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: Profil
   const [copiedUsername, setCopiedUsername] = useState(false);
   const [now, setNow] = useState(Date.now);
   const [retryAt, setRetryAt] = useState<number | null>(null);
+  const [activeTheme, setActiveTheme] = useState<AppTheme>(getStoredTheme);
   const accountName = accountLabel(user);
   const freeChanges = retryAt === null ? user.display_name_changes_remaining ?? 3 : 0;
   const unlockAt = Math.max(user.display_name_next_change_at ?? 0, retryAt ?? 0) * 1000;
@@ -227,6 +229,51 @@ export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: Profil
               {quotaMessage}
             </p>
             {saved && <p role="status" className="text-sm text-good">{t("บันทึกชื่อที่แสดงแล้ว")}</p>}
+          </div>
+        </section>
+        <section className="clip-chamfer bg-panel p-4 sm:p-5">
+          <div className="mb-3 space-y-0.5">
+            <h2 className="font-display text-sm font-bold text-ink">{t("ธีมสี")}</h2>
+            <p className="text-xs text-muted">{t("เลือกสีพื้นหลังและการ์ดที่เหมาะกับสายตา")}</p>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label={t("ธีมสี")}
+            className={`grid grid-cols-1 gap-2 sm:grid-cols-3 ${user.stripe_sandbox_enabled ? "lg:grid-cols-1" : ""}`}
+          >
+            {THEME_OPTIONS.map((option) => {
+              const selected = activeTheme === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setActiveTheme(setTheme(option.id))}
+                  className={`flex min-h-11 min-w-0 items-center justify-between gap-2 clip-chamfer-sm border px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
+                    selected
+                      ? "border-gold/70 bg-gold/10 text-ink"
+                      : "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-5 w-7 shrink-0 overflow-hidden clip-chamfer-sm border border-white/15"
+                    >
+                      <span className="flex-1" style={{ backgroundColor: option.swatchBg }} />
+                      <span className="flex-1" style={{ backgroundColor: option.swatchPanel }} />
+                      <span className="flex-1" style={{ backgroundColor: option.swatchPanel2 }} />
+                    </span>
+                    <span className="truncate font-display text-xs font-semibold">{t(option.label)}</span>
+                  </span>
+                  <Check
+                    className={`size-3.5 shrink-0 text-gold ${selected ? "opacity-100" : "opacity-0"}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              );
+            })}
           </div>
         </section>
         </div>

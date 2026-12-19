@@ -1,4 +1,12 @@
-import { ArrowLeftRight, CheckCircle2, ChevronDown, History, Lock, PlusCircle, Share2 } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ChevronDown,
+  CircleCheck as CheckCircle2,
+  CirclePlus as PlusCircle,
+  History,
+  Lock,
+  Share2,
+} from "@keyline-icons/react/sharp";
 import type { RefObject } from "react";
 import { MAX_SERIES_GAMES } from "../hooks/useDraft";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
@@ -76,17 +84,17 @@ export function DraftBoardHeader({
   const newMatchPrimary = boardActionCount === 0 && !isDraftComplete && !isCurrentGameLocked;
   const savePrimary = isDraftComplete && !isResultSaved && !globalBanConflict;
   return (
-    <div className="shrink-0 border-b border-line bg-panel/60 px-2 py-1.5 sm:px-3 xl:px-4">
+    <div className="shrink-0 border-b border-line bg-panel/60 px-2 py-1.5 backdrop-blur-md sm:px-3 xl:px-4">
       <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-1.5 sm:flex-nowrap xl:gap-2">
         {/* Series name */}
         <div className="hidden min-w-0 flex-1 items-center gap-2 sm:flex">
           {globalBans.tournament && (
-            <span title={globalBans.tournament.name} className="max-w-40 truncate border border-transparent bg-gold/10 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
+            <span title={globalBans.tournament.name} className="max-w-40 truncate clip-chamfer-sm bg-gold/12 px-2 py-0.5 text-[11px] font-semibold text-gold">
               {globalBans.tournament.name}
             </span>
           )}
           <span
-            className="max-w-[200px] truncate font-display text-xs font-bold tracking-wider text-muted"
+            className="max-w-[200px] truncate font-display text-xs font-semibold tracking-wide text-muted"
             title={resolveSeriesName(globalBans)}
           >
             {resolveSeriesName(globalBans)}
@@ -152,13 +160,13 @@ export function DraftBoardHeader({
                 <div
                   role="menu"
                   aria-label={t("ตัวเลือกสลับฝั่ง")}
-                  className="absolute left-1/2 top-full z-40 mt-1 w-64 max-w-[calc(100vw-1.5rem)] -translate-x-1/2 whitespace-normal border border-line-strong bg-panel p-1 surface-overlay sm:left-auto sm:right-0 sm:translate-x-0"
+                  className="absolute left-1/2 top-full z-40 mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] -translate-x-1/2 whitespace-normal clip-chamfer border border-line-strong bg-panel p-1.5 surface-overlay sm:left-auto sm:right-0 sm:translate-x-0"
                 >
                   <button
                     type="button"
                     role="menuitem"
                     onClick={handleSwapTeamOnly}
-                    className="flex min-h-10 w-full flex-col items-start gap-0.5 px-2.5 py-2 text-left transition-colors hover:bg-panel-2"
+                    className="flex min-h-10 w-full flex-col items-start gap-0.5 clip-chamfer-sm px-3 py-2 text-left transition-colors hover:bg-panel-2"
                   >
                     <span className="max-w-full font-display text-xs font-bold break-words text-ink">{t("สลับเฉพาะฝั่งทีม")}</span>
                     <span className="max-w-full text-[11px] leading-snug break-words text-muted">
@@ -169,7 +177,7 @@ export function DraftBoardHeader({
                     type="button"
                     role="menuitem"
                     onClick={handleSwapTeamAndBoard}
-                    className="mt-0.5 flex min-h-10 w-full flex-col items-start gap-0.5 border-t border-line px-2.5 py-2 text-left transition-colors hover:bg-gold/10"
+                    className="mt-1 flex min-h-10 w-full flex-col items-start gap-0.5 clip-chamfer-sm px-3 py-2 text-left transition-colors hover:bg-gold/10"
                   >
                     <span className="max-w-full font-display text-xs font-bold break-words text-gold">{t("สลับทั้งทีมและฮีโร่บนกระดาน")}</span>
                     <span className="max-w-full text-[11px] leading-snug break-words text-muted">
@@ -189,8 +197,8 @@ export function DraftBoardHeader({
             >
               <span className="hidden pr-0.5 sm:inline"><StableButtonLabel message="ประวัติ" /></span>
               <span
-                className={`min-w-[3ch] text-center font-mono text-[10px] font-bold leading-none tabular-nums sm:min-w-[calc(7ch+0.75rem+2px)] sm:border sm:px-1.5 sm:py-0.5 ${
-                  savedGameCount > 0 ? "text-ink sm:border-ink/40 sm:bg-bg" : "text-muted sm:border-transparent sm:bg-bg"
+                className={`min-w-[3ch] clip-chamfer-sm text-center font-mono text-[10px] font-bold leading-none tabular-nums sm:min-w-[calc(7ch+0.75rem+2px)] sm:px-2 sm:py-0.5 ${
+                  savedGameCount > 0 ? "text-ink sm:bg-white/[0.10]" : "text-muted sm:bg-bg/70"
                 }`}
               >
                 {savedGameCount}

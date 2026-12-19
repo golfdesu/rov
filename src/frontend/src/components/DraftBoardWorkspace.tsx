@@ -202,7 +202,10 @@ export function DraftBoardWorkspace({
         />
       )}
 
-      <main className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-1 overflow-hidden px-2 py-1.5 sm:gap-1.5 sm:px-3 sm:py-2">
+      <main
+        data-turn-stage={!currentStep ? "complete" : currentStep.side}
+        className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-1 overflow-hidden px-2 py-1.5 sm:gap-1.5 sm:px-3 sm:py-2"
+      >
         {conflictMessage && globalBanConflict && (
           <div className="shrink-0">
             <Alert tone="warning" className="max-sm:px-2 max-sm:py-1">
@@ -264,21 +267,21 @@ export function DraftBoardWorkspace({
           </div>
         )}
 
-        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 bg-panel px-2 py-0.5 md:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] md:gap-x-3 md:px-3">
+        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 clip-chamfer border border-line/80 bg-panel px-2.5 py-1.5 surface-card md:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] md:gap-x-3 md:px-3">
           <div className="flex min-w-0 items-center gap-1.5 text-blue">
             {showBoardPoolButtons && (
               <TeamPoolButton name={bName} side="blue" hasPool={bluePoolHeroes.size > 0} onOpen={() => openBoardPool(bName)} />
             )}
             <InlineTeamName key={blueTeamId} name={bName} side="blue" locked={isCurrentGameLocked}
               onRename={(name) => renameTeamOnBoard(blueTeamId, name)} />
-            <span className="min-w-5 shrink-0 border border-transparent bg-blue/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{blueWins}</span>
+            <span className="min-w-6 shrink-0 clip-chamfer-sm bg-blue/15 px-1.5 py-0.5 text-center font-mono text-xs font-bold tabular-nums">{blueWins}</span>
           </div>
           <button
             type="button"
             onClick={() => setSeriesNavOpen((open) => !open)}
             aria-expanded={seriesNavOpen}
             aria-controls={seriesNavId}
-            className="inline-flex min-h-7 items-center gap-1 border border-transparent bg-gold/10 px-2 font-display text-sm font-bold whitespace-nowrap text-gold tabular-nums focus-visible:outline-2 focus-visible:outline-gold md:pointer-events-none md:min-h-6"
+            className="inline-flex min-h-7 items-center gap-1 clip-chamfer-sm border border-transparent bg-gold/15 px-3 font-display text-xs font-bold whitespace-nowrap text-gold tabular-nums focus-visible:outline-2 focus-visible:outline-gold md:pointer-events-none md:min-h-6"
           >
             <span className="inline-grid place-items-center">
               <span
@@ -297,7 +300,7 @@ export function DraftBoardWorkspace({
             />
           </button>
           <div className="col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-1.5 text-red md:col-start-4">
-            <span className="min-w-5 shrink-0 border border-transparent bg-red/10 px-1 text-center font-mono text-xs font-bold tabular-nums">{redWins}</span>
+            <span className="min-w-6 shrink-0 clip-chamfer-sm bg-red/15 px-1.5 py-0.5 text-center font-mono text-xs font-bold tabular-nums">{redWins}</span>
             <InlineTeamName key={redTeamId} name={rName} side="red" locked={isCurrentGameLocked}
               onRename={(name) => renameTeamOnBoard(redTeamId, name)} />
             {showBoardPoolButtons && (
@@ -307,7 +310,7 @@ export function DraftBoardWorkspace({
           <nav id={seriesNavId} aria-label={t("ความคืบหน้าแมตช์")} className={`relative isolate col-span-3 row-start-2 grid min-w-0 grid-cols-7 gap-1 md:col-span-1 md:col-start-3 md:row-start-1 ${seriesNavOpen ? "" : "max-md:hidden"}`}>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-10 col-start-1 col-end-2 row-start-1 row-end-2 border border-gold bg-gold/20 ring-1 ring-gold/50 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none"
+              className="pointer-events-none absolute inset-0 z-10 col-start-1 col-end-2 row-start-1 row-end-2 clip-chamfer-sm border border-gold bg-gold/20 ring-1 ring-gold/40 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none"
               style={{ transform: `translateX(calc((100% + var(--spacing)) * ${globalBans.gameNumber - 1}))` }}
             />
             {gameUnlockStatuses.map((unlockStatus, index) => {
@@ -331,7 +334,7 @@ export function DraftBoardWorkspace({
                 else if (recorded) title += ` · ${winner ? t("{0} ชนะ", winnerIsBlue ? bName : rName) : t("บันทึกแล้ว")}`;
               }
 
-              let slotClass = "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink";
+              let slotClass = "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink";
               if (isCurrent) slotClass = "border-transparent text-ink";
               else if (isLocked) slotClass = "cursor-not-allowed border-transparent bg-bg/60 text-dim";
               else if (recorded) slotClass = "border-transparent bg-panel-2 text-ink";
@@ -350,7 +353,7 @@ export function DraftBoardWorkspace({
                   }}
                   title={title}
                   aria-current={isCurrent ? "step" : undefined}
-                  className={`relative inline-flex min-h-7 min-w-8 items-center justify-center border px-0.5 font-mono text-[11px] font-bold motion-safe:transition-colors focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-gold md:w-10 ${slotClass}`}
+                  className={`relative inline-flex min-h-7 min-w-8 items-center justify-center clip-chamfer-sm border px-0.5 font-mono text-[11px] font-bold motion-safe:transition-colors focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-gold md:w-10 ${slotClass}`}
                 >
                   <span className="relative z-20 inline-flex items-center gap-0.5">
                     G{g}
@@ -548,8 +551,8 @@ export function DraftBoardWorkspace({
                     type="button"
                     aria-pressed={!showGamePlan}
                     onClick={() => setIsGamePlanOpen(false)}
-                    className={`inline-flex min-h-8 min-w-0 items-center gap-1.5 border px-2 font-display text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
-                      showGamePlan ? "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink" : "border-transparent bg-gold/10 text-gold"
+                    className={`inline-flex min-h-8 min-w-0 items-center gap-1.5 clip-chamfer-sm border px-3 font-display text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
+                      showGamePlan ? "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink" : "border-transparent bg-ink text-bg"
                     }`}
                   >
                     <LayoutGrid className="size-3.5 shrink-0" aria-hidden="true" />
@@ -559,8 +562,8 @@ export function DraftBoardWorkspace({
                     type="button"
                     aria-pressed={showGamePlan}
                     onClick={() => setIsGamePlanOpen(true)}
-                    className={`inline-flex min-h-8 min-w-0 items-center gap-1.5 border px-2 font-display text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
-                      showGamePlan ? "border-transparent bg-gold/10 text-gold" : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
+                    className={`inline-flex min-h-8 min-w-0 items-center gap-1.5 clip-chamfer-sm border px-3 font-display text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
+                      showGamePlan ? "border-transparent bg-ink text-bg" : "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink"
                     }`}
                   >
                     <ClipboardList className="size-3.5 shrink-0" aria-hidden="true" />
@@ -618,25 +621,25 @@ export function DraftBoardWorkspace({
                     <div
                       role="status"
                       aria-live="polite"
-                      className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-transparent bg-gold/12 px-2.5 py-2 sm:px-3"
+                      className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-gold/12 px-3 py-2"
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         <div className="flex shrink-0 items-center gap-1.5">
-                          <div className="size-8 overflow-hidden border border-gold bg-bg sm:size-9">
+                          <div className="size-8 overflow-hidden clip-chamfer-sm border border-gold bg-bg sm:size-9">
                             <HeroPortrait name={editingHero} hero={heroMap.get(editingHero)} />
                           </div>
                           <ArrowRight className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
-                          <div className="grid size-8 place-items-center border border-dashed border-transparent bg-gold/15 font-mono text-sm font-bold text-gold animate-pulse sm:size-9">
+                          <div className="grid size-8 place-items-center clip-chamfer-sm border border-dashed border-gold/50 bg-gold/15 font-mono text-sm font-bold text-gold animate-pulse sm:size-9">
                             ?
                           </div>
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <span
-                              className={`shrink-0 border px-1 py-0.2 font-mono text-[9px] font-bold tracking-wider ${
+                              className={`shrink-0 clip-chamfer-sm px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider ${
                                 editingSlot.side === "blue"
-                                  ? "border-transparent bg-blue/15 text-blue"
-                                  : "border-transparent bg-red/15 text-red"
+                                  ? "bg-blue/15 text-blue"
+                                  : "bg-red/15 text-red"
                               }`}
                             >
                               {editingSlot.side === "blue" ? "BLUE" : "RED"}
@@ -659,7 +662,7 @@ export function DraftBoardWorkspace({
                           <button
                             type="button"
                             onClick={() => setSlotEditor({ slot: editingSlot, view: "lane" })}
-                            className="min-h-7 border border-transparent bg-line px-2.5 font-display text-[11px] font-bold text-ink transition-colors hover:bg-line-strong hover:text-gold"
+                            className="min-h-7 clip-chamfer-sm border border-transparent bg-panel-2 px-3 font-display text-[11px] font-bold text-ink transition-colors hover:bg-line-strong hover:text-gold"
                           >
                             <StableButtonLabel message="เปลี่ยนเลน" />
                           </button>
@@ -667,7 +670,7 @@ export function DraftBoardWorkspace({
                         <button
                           type="button"
                           onClick={closeSlotEditor}
-                          className="inline-flex min-h-7 items-center gap-1 border border-transparent bg-gold/10 px-2.5 font-display text-[11px] font-bold text-gold transition-colors hover:bg-gold/20"
+                          className="inline-flex min-h-7 items-center gap-1 clip-chamfer-sm border border-transparent bg-gold/15 px-3 font-display text-[11px] font-bold text-gold transition-colors hover:bg-gold/25"
                         >
                           <X className="size-3.5 shrink-0" aria-hidden="true" />
                           <StableButtonLabel message="ยกเลิก" />

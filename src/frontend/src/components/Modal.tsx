@@ -175,7 +175,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className={`flex max-h-[92dvh] w-full flex-col overflow-y-auto border border-line bg-panel surface-overlay outline-none transition-all duration-200 ease-out motion-reduce:transition-none clip-chamfer ${
+        className={`flex max-h-[92dvh] w-full flex-col overflow-y-auto border border-line-strong/80 bg-panel surface-overlay outline-none transition-all duration-200 ease-out motion-reduce:transition-none clip-chamfer ${
           show ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-95 opacity-0"
         } ${className}`}
         onClick={(e) => e.stopPropagation()}

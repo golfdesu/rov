@@ -1,6 +1,6 @@
 # RoV Draft UI — Design System
 
-Dark esports broadcast style for the draft board in `src/frontend/`. Tokens live in `src/frontend/src/index.css` (`@theme`), so every Tailwind class like `bg-panel` or `text-gold` resolves to them.
+Midnight Violet chamfered esports style for the draft board, app shell, and feature views in `src/frontend/`. Tokens live in `src/frontend/src/index.css` (`@theme`), with 3 user-selectable dark themes (`violet` default, `onyx`, `navy`) persisted via `browserStorage` (`minidraft_theme_v1` in `src/frontend/src/utils/theme.ts`).
 
 ## Principles
 
@@ -13,10 +13,10 @@ Dark esports broadcast style for the draft board in `src/frontend/`. Tokens live
 
 | Token | Value | Use |
 | :--- | :--- | :--- |
-| `bg` | `#060a12` | Page background (with faint blue/red corner glows) |
-| `panel` / `panel-2` | `#0d1526` / `#111a2e` | Cards, slots / bars, chips |
-| `line` / `line-strong` | `#1c2740` / `#2a3858` | Borders, dividers |
-| `ink` / `muted` / `dim` | `#e8edf7` / `#94a3c4` / `#7383a5` | Primary, secondary, tertiary text (WCAG AA `>= 4.5:1`) |
+| `bg` | `#09070e` | Midnight Violet default canvas (`onyx`: `#090807`, `navy`: `#05070b`) |
+| `panel` / `panel-2` | `#120f1c` / `#1c172b` | Cards, slots / inputs, controls, dock (`onyx`: `#141210` / `#1f1b17`, `navy`: `#0a101d` / `#141f36`) |
+| `line` / `line-strong` | `#2d2542` / `#42365e` | Crisp structural borders, dividers (`onyx`: `#2e2923` / `#423a31`, `navy`: `#1c2944` / `#2d4166`) |
+| `ink` / `muted` / `dim` | `#eef3ff` / `#aba4be` / `#9087a6` | Primary, secondary, tertiary text (WCAG AA `>= 4.5:1` across all 3 themes) |
 | `blue` / `blue-deep` | `#3b9eff` / `#0b3a73` | Blue side |
 | `red` / `red-deep` | `#ff4d5e` / `#6e1622` | Red side, ban strike, negative edges |
 | `gold` | `#f5c451` | Active step, AI #1 pick, focus ring |
@@ -60,13 +60,26 @@ Scrim Analytics (`src/frontend/src/components/ScrimDashboardView.tsx`) is the re
 
 | Role | Family | Notes |
 | :--- | :--- | :--- |
-| Display (team names, hero names, labels) | Chakra Petch 500–700 | Uppercase with wide tracking for labels |
-| Body (Thai + Latin) | IBM Plex Sans Thai 400–600 | Thai UI copy such as "Missing lanes" |
-| Numbers | JetBrains Mono 500–700 | Tabular figures |
+| Brand (`font-brand`: logo, team names, hero names, turn indicator) | Chakra Petch 600–700, IBM Plex Sans Thai | Signature sharp geometry reserved for identity and focal elements |
+| UI (`font-display`: buttons, tabs, menus, chips, labels) | Inter 500–700, IBM Plex Sans Thai | Clean modern sans for legible UI controls |
+| Body (`font-sans`: Thai + Latin copy) | IBM Plex Sans Thai 400–700, Inter | Thai UI copy such as "Missing lanes" |
+| Numbers (`font-mono`) | JetBrains Mono 500–700 | Tabular figures |
+
+## Navigation Shell
+
+- **Desktop (`lg+`):** Elevated floating bottom command dock (`AppDock.tsx`) centered at the bottom with a localized dock-only blurred halo (`-inset-x-5 -top-2 -bottom-3 -z-10 bg-bg/85 blur-xl`) and unclipped outer `drop-shadow` (no full-width bottom scrim so Global Ban cards stay clear). Surface derives from `color-mix(in oklab, var(--color-panel-2) 88%, white 8%)` so it automatically adapts across all 3 themes. Solid gold `bg-gold text-bg` active chamfer tab, minimize/expand toggle persisted via `browserStorage`. Switching tabs plays a directional slide transition (`Alt+← / Alt+→` keyboard shortcut).
+- **Mobile (`< lg`):** Slim glass top header + elevated floating 5-item chamfer bottom dock (`AppBottomNav.tsx`, `px-3`, `12px + env(safe-area-inset-bottom)`, hidden on `/rank` to preserve the flush playmat). On the Draft Board, the view switcher (`DraftBoardMobileNav.tsx`) sits as a chamfered segmented control under `ScoreBar`.
+
+## Design 2.0 Page Blueprint & Icon System
+
+- **Cards & Controls:** Main cards/sections use `clip-chamfer surface-card` (10px opposite diagonal cut). Buttons, chips, search inputs, pick/ban slots, and swatches use `clip-chamfer-sm` (6px). Scrollable desktop `<main>` views add `lg:pb-24` so bottom content clears `AppDock` cleanly (never pad the mobile `/rank` playmat).
+- **Icons (`@keyline-icons/react`):** Use `@keyline-icons/react/sharp` for UI icons and `/sharp/fill` for active navigation tabs (MIT licensed, tree-shaken). Keep `LaneIcon.tsx` as custom RoV SVG. Common Lucide-to-Keyline mappings: `BarChart3 -> ChartColumn`, `LineChart -> ChartLine`, `PlusCircle -> CirclePlus`, `CheckCircle2 -> CircleCheck`, `Undo2 -> Undo`, `Redo2 -> Redo`, `Loader2 -> Loader`, `UserRound -> User`, `UserRoundPlus -> UserPlus`.
+- **Theme Switcher:** Lives on `/profile` (`ProfileView.tsx`) via `src/frontend/src/utils/theme.ts` (`initTheme()` runs in `main.tsx` before `createRoot` — no inline `<script>` in `index.html`, keeping CSP `script-src 'self'` strict). Presets: `violet` (`ม่วงเข้ม`, default), `onyx` (`ถ่านอุ่น`), `navy` (`กรมท่าเข้ม`).
 
 ## Shape and motion
 
-- Chamfered corners (`clip-chamfer`, `clip-chamfer-sm`) on panels and slots instead of border radius.
+- **Chamfer Signature System:** Opposite 2-corner diagonal cuts (top-left + bottom-right) everywhere — `clip-chamfer` (`10px`) on cards, modals, dock, and full pick slots; `clip-chamfer-sm` (`6px`) on buttons, hero tiles, filter chips, ban slots, search bars, and compact controls. `rounded-full` is reserved strictly for tiny status dots and unread count badges.
+- **Depth & Lighting:** Dynamic ambient stage light (`data-turn-stage` shifts soft blue/red/gold glow by turn), top-edge specular sheen (`surface-card`), pointer-tracking gold spotlight on AI recommendation cards (`surface-spotlight`), primary CTA shimmer sweep (`btn-primary-shimmer`), and frosted layers (`backdrop-blur-xl` / `backdrop-blur-md`).
 - `animate-slot-pulse`: gold glow on the slot or step currently being drafted.
 - `animate-lock-in`, `animate-lock-sweep`, `animate-lock-info-left` / `animate-lock-info-right`: weighted slam, light sweep, and staggered info reveal when a hero locks into a pick slot (full and compact).
 - `animate-ban-lock`, `animate-ban-slash`: monochrome grayscale snap with diagonal red slash reveal when a hero is banned.
@@ -89,7 +102,7 @@ Scrim Analytics (`src/frontend/src/components/ScrimDashboardView.tsx`) is the re
 
 ## UX, Accessibility & Safety Guardrails
 
-- **WCAG 2.2 AA Contrast & Target Size:** Keep `--color-dim: #7383a5` (`>= 4.5:1` on `panel-2`, `panel`, `bg`) and `--color-muted: #94a3c4`. Visible interactive controls (`button`, `a`, `select`) MUST maintain rendered height `>= 24px` (use `h-8` / `min-h-6` on compact controls, never unpadded `text-[10px]` links).
+- **WCAG 2.2 AA Contrast & Target Size:** Keep `--color-dim` (`>= 4.5:1` on `panel-2`, `panel`, `bg` across `violet` `#9087a6`, `onyx` `#968e82`, `navy` `#8696b8`) and `--color-muted`. Visible interactive controls (`button`, `a`, `select`) MUST maintain rendered height `>= 24px` (use `h-8` / `min-h-6` on compact controls, never unpadded `text-[10px]` links).
 - **Portal Confirmations (No Native Dialogs):** Never call `window.confirm()`, `window.alert()`, or `window.prompt()`. Use [`ConfirmDialog`](file:///C:/Users/chaya/Documents/Program/Project/ROV/src/frontend/src/components/ConfirmDialog.tsx) rendered via `createPortal(..., document.body)` so confirmation overlays escape `<header backdrop-blur-md>` and `Modal clip-chamfer` containing blocks cleanly.
 - **Mobile Modal Ergonomics:** Never auto-focus text inputs (`initialFocusRef` on search) when opening modals on touch devices; pin the `X` close button top-right on `< sm`; use a unified vertical scroll body on `< sm` (`max-h-[92dvh]`) so mobile toolbars never crush lists (`>= 200px`) or push footer actions off-screen.
 - **Compact Cards & Zero Horizontal Overflow:** On `< sm` (`375px–639px`), hide picked/ghost hero text overlays inside `variant="compact"` slots (`hidden sm:block`) to preserve square portraits and lane badges, and keep `scrollWidth <= clientWidth` across `375x667`, `390x844`, `768x1024`, and `1280x800`.

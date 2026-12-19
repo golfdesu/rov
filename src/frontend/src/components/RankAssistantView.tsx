@@ -571,9 +571,9 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
           {LANE_CYCLE.map((lane) => (
             <button key={lane} type="button" aria-pressed={position === lane} onClick={() => selectPosition(lane)}
               aria-label={t(LANE_SHORT[lane].th)}
-              className={`flex min-h-11 min-w-0 items-center justify-center gap-1 border px-0.5 font-display text-xs font-bold clip-chamfer-sm focus-visible:outline-2 focus-visible:outline-gold ${position === lane ? "border-transparent bg-gold/15 text-gold" : "border-transparent bg-line text-muted hover:text-ink"}`}>
-              <span aria-hidden="true"><LaneIcon lane={lane} className="size-3.5" /></span>
-              <span>{language === "en" ? LANE_SHORT[lane].en : t(POSITION_LABELS[lane])}</span>
+              className={`flex min-h-11 min-w-0 items-center justify-center gap-1 overflow-hidden border px-0.5 font-display text-xs font-bold clip-chamfer-sm focus-visible:outline-2 focus-visible:outline-gold ${position === lane ? "border-transparent bg-gold/15 text-gold" : "border-transparent bg-line text-muted hover:text-ink"}`}>
+              <span aria-hidden="true" className="shrink-0"><LaneIcon lane={lane} className="size-3.5" /></span>
+              <span className="truncate">{language === "en" ? LANE_SHORT[lane].en : t(POSITION_LABELS[lane])}</span>
             </button>
           ))}
           </div>

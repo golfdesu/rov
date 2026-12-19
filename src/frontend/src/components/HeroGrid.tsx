@@ -1,5 +1,5 @@
 import { useLanguage } from "../i18n/language";
-import { Search, X } from "lucide-react";
+import { Search, X } from "@keyline-icons/react/sharp";
 import { forwardRef, memo, type ReactNode, useDeferredValue, useMemo, useState } from "react";
 import type { DraftStep, Hero, LaneKey } from "../types/draft";
 import { LANE_SHORT, TIER_STYLE, heroLanes, laneKey, missingLaneKeys } from "../utils/draft";
@@ -148,15 +148,15 @@ export const HeroGrid = memo(
     );
   }, [heroes, parsedHeroMeta, deferredQuery, lane, unavailableHeroes, recommendedRanks, missing, allyPoolHeroLanes]);
   const chip = (active: boolean) =>
-    `relative h-7 shrink-0 border px-2 font-display text-[10px] font-semibold tracking-wide transition-colors sm:h-7.5 sm:px-2.5 sm:text-[11px] ${
+    `relative h-7 shrink-0 clip-chamfer-sm border px-2.5 font-display text-[10px] font-semibold tracking-wide transition-colors sm:h-7.5 sm:px-3 sm:text-[11px] ${
       active
-        ? "border-transparent bg-gold/10 text-gold"
-        : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
+        ? "border-transparent bg-ink text-bg"
+        : "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink"
     }`;
 
   return (
     <section
-      className={`flex min-h-0 flex-1 flex-col border bg-panel clip-chamfer transition-shadow ${
+      className={`flex min-h-0 flex-1 flex-col clip-chamfer border bg-panel surface-card transition-shadow ${
         replacingHero
           ? "border-gold ring-2 ring-gold/35 shadow-[0_0_24px_rgba(200,155,60,0.2)]"
           : "border-line"
@@ -196,7 +196,7 @@ export const HeroGrid = memo(
                   : t("ค้นหาฮีโร่…")
               }
               aria-label={t("ค้นหาฮีโร่")}
-              className="h-8 w-full border border-transparent bg-bg pr-7 pl-8 text-xs text-ink placeholder:text-dim focus:border-gold/60 focus:outline-none sm:pr-12 sm:text-sm"
+              className="h-8.5 w-full clip-chamfer-sm border border-line bg-bg pr-8 pl-9 text-xs text-ink placeholder:text-dim focus:border-line-strong focus:outline-none sm:pr-12 sm:text-sm"
             />
             {query ? (
               <button
@@ -206,12 +206,12 @@ export const HeroGrid = memo(
                   if (typeof searchRef !== "function") searchRef?.current?.focus();
                 }}
                 aria-label={t("ล้างคำค้นหา")}
-                className="absolute top-1/2 right-0.5 grid size-6 -translate-y-1/2 place-items-center text-dim hover:text-ink"
+                className="absolute top-1/2 right-1 grid size-6 -translate-y-1/2 place-items-center clip-chamfer-sm text-dim hover:bg-panel-2 hover:text-ink"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             ) : (
-              <kbd className="hidden sm:inline-block absolute top-1/2 right-2 -translate-y-1/2 border border-line px-1 font-mono text-[9px] text-dim">
+              <kbd className="hidden sm:inline-block absolute top-1/2 right-2.5 -translate-y-1/2 clip-chamfer-sm border border-line-strong px-1.5 font-mono text-[9px] text-dim">
                 /
               </kbd>
             )}
@@ -257,7 +257,7 @@ export const HeroGrid = memo(
 
       {/* Grid — fills remaining vertical height and scrolls internally */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="grid grid-cols-5 gap-1 p-2 sm:grid-cols-[repeat(auto-fill,minmax(78px,1fr))] sm:gap-1.5 xl:grid-cols-[repeat(auto-fill,minmax(86px,1fr))]">
+        <div className="grid grid-cols-5 gap-1 p-2 sm:grid-cols-[repeat(auto-fill,minmax(78px,1fr))] sm:gap-1.5 lg:pb-20 xl:grid-cols-[repeat(auto-fill,minmax(86px,1fr))]">
           {isHeroesLoading &&
             Array.from({ length: 18 }).map((_, i) => <div key={i} className="aspect-square animate-pulse bg-panel-2" />)}
           {!isHeroesLoading && filtered.length === 0 && (
@@ -319,13 +319,13 @@ export const HeroGrid = memo(
                         ? t(" · {0} ใช้ไปแล้วในเกมก่อน", opponentTeamName)
                         : ""
                 }`}
-                className={`group relative aspect-square overflow-hidden border text-left clip-chamfer-sm transition-[border-color,opacity,transform] focus-visible:border-ink ${
+                className={`group relative aspect-square overflow-hidden clip-chamfer-sm border text-left transition-[border-color,opacity,transform] active:scale-[0.97] focus-visible:border-ink ${
                   isReplacingCurrent
                     ? "border-gold bg-gold/10 ring-1 ring-gold/60 opacity-85"
                     : lockedByGlobalBan
                       ? "border-red/40 opacity-45 grayscale"
                       : taken
-                        ? "border-line opacity-25 grayscale"
+                        ? "border-line/70 opacity-25 grayscale"
                         : rank && rank <= 3
                           ? "recommendation-rank-frame"
                           : rank && rank <= 5
@@ -337,7 +337,7 @@ export const HeroGrid = memo(
                                 : replacingHero
                                   ? "border-gold/30 hover:border-gold hover:ring-1 hover:ring-gold/50"
                                   : "border-line hover:border-muted"
-                } ${disabled ? "cursor-not-allowed" : "hover:-translate-y-0.5"}`}
+                } ${disabled ? "cursor-not-allowed" : "hover:scale-[1.03]"}`}
               >
                 <HeroPortrait
                   name={hero.name}
@@ -346,7 +346,7 @@ export const HeroGrid = memo(
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-bg/95 via-bg/45 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-1 px-1.5 pb-1">
-                  <span className="truncate font-display text-[11px] font-bold leading-tight tracking-wide">
+                  <span className="truncate font-brand text-[11px] font-bold leading-tight tracking-wide">
                     {displayName(hero.name)}
                   </span>
                   <span
@@ -356,8 +356,8 @@ export const HeroGrid = memo(
                   </span>
                 </div>
                 {!(rank && !taken) && (
-                  <span className="pointer-events-none absolute top-1 left-1 z-10 bg-bg">
-                    <span className={`block border px-1 font-mono text-[9px] font-bold ${TIER_STYLE[shownTier] ?? TIER_STYLE.B}`}>
+                  <span className="pointer-events-none absolute top-1 left-1 z-10 clip-chamfer-sm bg-bg/90">
+                    <span className={`block clip-chamfer-sm border px-1.5 font-mono text-[9px] font-bold ${TIER_STYLE[shownTier] ?? TIER_STYLE.B}`}>
                       {shownTier}
                     </span>
                   </span>
@@ -365,7 +365,7 @@ export const HeroGrid = memo(
                 {rank && !taken && (
                   <span
                     data-recommendation-rank={rank}
-                    className={`pointer-events-none absolute top-1 right-1 z-10 px-1 font-mono text-[10px] font-bold tabular-nums recommendation-rank-badge ${
+                    className={`pointer-events-none absolute top-1 right-1 z-10 clip-chamfer-sm px-1.5 font-mono text-[10px] font-bold tabular-nums recommendation-rank-badge ${
                       rank <= 3
                         ? ""
                         : rank <= 5
