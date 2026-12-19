@@ -151,25 +151,21 @@ export function AppDock({
       aria-label={t("โหมด")}
       className="pointer-events-none fixed inset-x-0 bottom-3 z-40 hidden justify-center px-3 lg:flex"
     >
-      <div className="relative max-w-full">
+      <div className="relative max-w-full drop-shadow-[0_14px_28px_rgba(0,0,0,0.92)]">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-1 -bottom-2 -z-10 bg-bg/35 blur-xl shadow-[0_12px_24px_rgba(0,0,0,0.28)]"
+          className="pointer-events-none absolute inset-x-0 -top-1 -bottom-2 -z-10 bg-bg/85 blur-xl"
         />
         <div
-          className={`pointer-events-auto relative flex max-w-full items-center clip-chamfer dock-glass border border-white/[0.18] transition-[padding] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${minimized ? "px-2.5 py-1" : "px-2.5 py-1.5"}`}
+          className={`pointer-events-auto flex max-w-full items-center clip-chamfer border border-white/[0.24] bg-[color-mix(in_oklab,var(--color-panel-2)_88%,white_8%)] backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26)] transition-[padding] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${minimized ? "px-2.5 py-1" : "px-2.5 py-1.5"}`}
         >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(122deg,rgba(255,255,255,0.14)_0%,rgba(255,255,255,0.03)_23%,transparent_42%,transparent_74%,rgba(255,255,255,0.07)_100%)]"
-          />
           {minimized ? (
             <button
               type="button"
               onClick={toggleMinimized}
               aria-label={t("ขยายแถบเมนู")}
               title={t("ขยายแถบเมนู")}
-              className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm transition-all hover:-translate-y-0.5 hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-gold"
+              className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm transition-all hover:-translate-y-0.5 hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-gold"
             >
               <MiniDraftLogo className="size-5.5 shrink-0" />
             </button>
@@ -179,7 +175,7 @@ export function AppDock({
               onClick={(event) => handleSpaLinkClick(event, "/")}
               aria-label="MiniDraft Home"
               title="MiniDraft"
-              className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm transition-all hover:-translate-y-0.5 hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-gold"
+              className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm transition-all hover:-translate-y-0.5 hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-gold"
             >
               <MiniDraftLogo className="size-5.5 shrink-0" />
             </a>
@@ -209,7 +205,7 @@ export function AppDock({
               inert={minimized || undefined}
               aria-hidden={minimized || undefined}
             >
-              <span className="mx-1 h-5 w-px shrink-0 bg-white/[0.18]" aria-hidden="true" />
+              <span className="mx-1 h-5 w-px shrink-0 bg-white/[0.14]" aria-hidden="true" />
 
               <nav
                 ref={navRef}
@@ -218,7 +214,7 @@ export function AppDock({
               >
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-0 left-0 z-0 clip-chamfer-sm bg-[linear-gradient(180deg,rgba(255,255,255,0.22)_0%,color-mix(in_oklab,var(--color-gold)_22%,rgba(255,255,255,0.08))_100%)] backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.5),inset_0_0_0_1px_color-mix(in_oklab,var(--color-gold)_45%,rgba(255,255,255,0.25)),inset_0_-5px_12px_-8px_color-mix(in_oklab,var(--color-gold)_65%,transparent)] motion-reduce:transition-none ${
+                  className={`pointer-events-none absolute inset-y-0 left-0 z-0 clip-chamfer-sm bg-gold shadow-[0_0_18px_-4px_rgba(245,196,81,0.55)] motion-reduce:transition-none ${
                     indicator.animate
                       ? "transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       : "transition-opacity duration-150"
@@ -243,7 +239,7 @@ export function AppDock({
                       aria-current={active ? "page" : undefined}
                       className={`relative z-10 inline-flex h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm px-3 font-display text-xs whitespace-nowrap transition-[color,background-color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-gold ${
                         active
-                          ? "font-bold text-gold [text-shadow:0_1px_3px_rgba(0,0,0,0.85)]"
+                          ? "font-bold text-bg"
                           : "font-semibold text-ink/80 hover:-translate-y-0.5 hover:bg-white/[0.08] hover:text-ink"
                       }`}
                     >
@@ -254,7 +250,7 @@ export function AppDock({
                 })}
               </nav>
 
-              <span className="mx-0.5 h-5 w-px shrink-0 bg-white/[0.18]" aria-hidden="true" />
+              <span className="mx-0.5 h-5 w-px shrink-0 bg-white/[0.14]" aria-hidden="true" />
 
               <div className="flex shrink-0 items-center gap-1 pr-1">
                 {showFreePromoBadge ? (
@@ -284,7 +280,7 @@ export function AppDock({
                   onClick={onOpenGuide}
                   aria-label={t("คู่มือการใช้งาน")}
                   title={t("คู่มือการใช้งาน")}
-                  className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-ink/80 transition-all hover:-translate-y-0.5 hover:bg-white/[0.12] hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   <CirclePlay className="size-4 shrink-0" aria-hidden="true" />
                 </button>
@@ -294,7 +290,7 @@ export function AppDock({
                   onClick={onOpenInbox}
                   aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : t("กล่องข้อความ")}
                   title={t("กล่องข้อความ")}
-                  className="relative inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-ink/80 transition-all hover:-translate-y-0.5 hover:bg-white/[0.12] hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="relative inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   <Mail className="size-4 shrink-0" aria-hidden="true" />
                   {unreadInbox > 0 && (
@@ -312,7 +308,7 @@ export function AppDock({
                   onClick={onOpenMobileDrawer}
                   aria-label={unreadInbox > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
                   title={t("เมนูเพิ่มเติม")}
-                  className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-ink/80 transition-all hover:-translate-y-0.5 hover:bg-white/[0.12] hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   <Menu className="size-4 shrink-0" aria-hidden="true" />
                 </button>
@@ -324,7 +320,7 @@ export function AppDock({
                     aria-label={t("เปิดโปรไฟล์ของ {0}", accountName)}
                     aria-current={activeTab === "profile" ? "page" : undefined}
                     title={t("เปิดโปรไฟล์ของ {0}", accountName)}
-                    className={`inline-flex h-9 shrink-0 items-center gap-1.5 border clip-chamfer-sm bg-[linear-gradient(180deg,rgba(255,255,255,0.07),transparent)] px-2.5 font-mono text-[11px] font-bold whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.18),inset_0_0_0_1px_rgba(255,255,255,0.08)] transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-gold ${profileButtonClass}`}
+                    className={`inline-flex h-9 shrink-0 items-center gap-1.5 border clip-chamfer-sm px-2.5 font-mono text-[11px] font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-gold ${profileButtonClass}`}
                   >
                     {isAdmin ? (
                       <Crown className="size-3.5 shrink-0" aria-hidden="true" />
@@ -339,7 +335,7 @@ export function AppDock({
                     onClick={onOpenAuthModal}
                     aria-label={t("เข้าสู่ระบบ")}
                     title={t("เข้าสู่ระบบ")}
-                    className="inline-flex h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm bg-gold/15 bg-[linear-gradient(180deg,rgba(255,255,255,0.07),transparent)] px-3 font-display text-xs font-bold whitespace-nowrap text-gold shadow-[inset_0_1px_0_rgba(255,255,255,0.18),inset_0_0_0_1px_rgba(255,255,255,0.08)] transition-all hover:-translate-y-0.5 hover:bg-gold/25 focus-visible:outline-2 focus-visible:outline-gold"
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm bg-gold/15 px-3 font-display text-xs font-bold whitespace-nowrap text-gold transition-all hover:-translate-y-0.5 hover:bg-gold/25 focus-visible:outline-2 focus-visible:outline-gold"
                   >
                     <LogIn className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>{t("เข้าสู่ระบบ")}</span>
@@ -354,7 +350,7 @@ export function AppDock({
             aria-label={minimized ? t("ขยายแถบเมนู") : t("ย่อแถบเมนู")}
             title={minimized ? t("ขยายแถบเมนู") : t("ย่อแถบเมนู")}
             aria-expanded={!minimized}
-            className="inline-flex size-8 shrink-0 items-center justify-center clip-chamfer-sm text-ink/80 transition-colors hover:bg-white/[0.12] hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+            className="inline-flex size-8 shrink-0 items-center justify-center clip-chamfer-sm text-dim transition-colors hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
           >
             <ChevronDown
               className={`size-4 shrink-0 transition-transform duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${minimized ? "rotate-180" : "rotate-0"}`}
