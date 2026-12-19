@@ -68,6 +68,20 @@ function ConflictOutline() {
   );
 }
 
+function HorizonLine({ side }: { side: "blue" | "red" }) {
+  const isBlue = side === "blue";
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-x-0 top-1/2 z-20 h-[2px] -translate-y-1/2 origin-center opacity-0 motion-safe:animate-lock-horizon-line ${
+        isBlue
+          ? "bg-gradient-to-r from-transparent via-blue to-transparent shadow-[0_0_8px_var(--color-blue)]"
+          : "bg-gradient-to-r from-transparent via-red to-transparent shadow-[0_0_8px_var(--color-red)]"
+      }`}
+    />
+  );
+}
+
 export const TeamColumn = memo(function TeamColumn({
   side,
   teamName,
@@ -356,19 +370,16 @@ export const TeamColumn = memo(function TeamColumn({
               >
                 {edit?.conflict && <ConflictOutline />}
                 {name ? (
-                  <div
-                    key={name}
-                    className={`relative h-full w-full ${
-                      animatePick
-                        ? isBlue
-                          ? "motion-safe:animate-lock-shutter-left"
-                          : "motion-safe:animate-lock-shutter-right"
-                        : ""
-                    }`}
-                  >
-                    <div className="h-full w-full overflow-hidden">
-                      <HeroPortrait name={name} hero={hero} className={animatePick ? "motion-safe:animate-lock-portrait-settle" : ""} />
-                    </div>
+                  <>
+                    <div
+                      key={name}
+                      className={`relative h-full w-full ${
+                        animatePick ? "motion-safe:animate-lock-split-horizon" : ""
+                      }`}
+                    >
+                      <div className="h-full w-full overflow-hidden">
+                        <HeroPortrait name={name} hero={hero} className={animatePick ? "motion-safe:animate-lock-portrait-settle" : ""} />
+                      </div>
                     <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-bg via-transparent to-transparent" />
                     {hero && (
                       <span
@@ -406,6 +417,8 @@ export const TeamColumn = memo(function TeamColumn({
                       {displayName(name)}
                     </div>
                   </div>
+                  {animatePick && <HorizonLine key={`horizon-${name}`} side={side} />}
+                  </>
                 ) : ghost ? (
                   <div className="relative h-full w-full opacity-50 transition-opacity duration-200 hover:opacity-85">
                     <div key={ghost.hero_name} className="relative h-full w-full animate-ghost-enter">
@@ -611,22 +624,19 @@ export const TeamColumn = memo(function TeamColumn({
             >
               {edit?.conflict && <ConflictOutline />}
               {name ? (
-                <div
-                  key={name}
-                  className={`absolute inset-0 flex items-center ${
-                    animatePick
-                      ? isBlue
-                        ? "motion-safe:animate-lock-shutter-left"
-                        : "motion-safe:animate-lock-shutter-right"
-                      : ""
-                  } ${
-                    isBlue ? "" : "flex-row-reverse"
-                  } ${
-                    isBlue
-                      ? "bg-gradient-to-r from-blue-deep/50 to-transparent"
-                      : "bg-gradient-to-l from-red-deep/50 to-transparent"
-                  }`}
-                >
+                <>
+                  <div
+                    key={name}
+                    className={`absolute inset-0 flex items-center ${
+                      animatePick ? "motion-safe:animate-lock-split-horizon" : ""
+                    } ${
+                      isBlue ? "" : "flex-row-reverse"
+                    } ${
+                      isBlue
+                        ? "bg-gradient-to-r from-blue-deep/50 to-transparent"
+                        : "bg-gradient-to-l from-red-deep/50 to-transparent"
+                    }`}
+                  >
                   <div className="aspect-square h-full shrink-0 overflow-hidden">
                     <HeroPortrait name={name} hero={hero} className={animatePick ? "motion-safe:animate-lock-portrait-settle" : ""} />
                   </div>
@@ -699,6 +709,8 @@ export const TeamColumn = memo(function TeamColumn({
                   </div>
                   <div className={`absolute inset-y-0 w-0.5 ${isBlue ? "left-0 bg-blue" : "right-0 bg-red"}`} />
                 </div>
+                {animatePick && <HorizonLine key={`horizon-${name}`} side={side} />}
+                </>
               ) : ghost ? (
                 <div
                   className={`absolute inset-0 transition-opacity duration-200 ${
