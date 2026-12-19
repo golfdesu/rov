@@ -72,7 +72,7 @@ export TORCH_CUDA_ARCH_LIST="9.0"
 export CUDA_DEVICE_ORDER="PCI_BUS_ID"
 export OMP_NUM_THREADS=16
 
-python -c "import torch, optuna; print(f'PyTorch: {torch.__version__} | Optuna: {optuna.__version__} | CUDA: {torch.cuda.is_available()}')"
+python -c "import torch, optuna; assert torch.cuda.is_available(), f'CUDA unavailable (torch {torch.__version__}); do not run CPU uv sync in the ERAWAN repo checkout'; print(f'PyTorch: {torch.__version__} | Optuna: {optuna.__version__} | CUDA: True')"
 
 TOTAL_START=$(date +%s)
 

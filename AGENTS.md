@@ -10,7 +10,8 @@ Shared agent rules are imported below:
 
 - Repo: `https://github.com/golfdesu/rov.git`. Find code with [`docs/FEATURE.md`](docs/FEATURE.md) (feature -> entry, logic, tests) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (every file).
 - Before re-opening a settled design question, check the Decisions & experiments section of the matching `.wikiskill/wiki/` article; record new decisions and experiments (including failed ones) there.
-- Verify with `python scripts/verify.py fast|changed|test|all` (silent on success; `fast` takes ~7 s; `changed [--since main]` runs only the checks and tests the changed paths can break; `test <file> [-k name]` runs only those tests). Pre-release gate with Playwright: `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py` (`-v` lists every check).
+- Python env: `uv` (`.python-version` `3.12`, `pyproject.toml` + `uv.lock`, CPU PyTorch by default). Run `uv sync --locked` (`--group e2e` + `uv run playwright install chromium` for Playwright audits, `--group train` for Optuna/MLflow, `--group tools` for ONNX/export/image scripts), and run Python commands via `uv run` (e.g. `uv run python scripts/verify.py fast`). Never run CPU `uv sync` inside the ERAWAN HPC checkout.
+- Verify with `uv run python scripts/verify.py fast|changed|test|all` (silent on success; `fast` takes ~7 s; `changed [--since main]` runs only the checks and tests the changed paths can break; `test <file> [-k name]` runs only those tests). Pre-release gate with Playwright: `uv run python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py` (`-v` lists every check).
 - Work fast: while editing, run `verify.py fast`, `verify.py changed` or the test files you touched. Run one full check at the end (test selection can miss, so the full suite is the safety net): the gate, or `verify.py all` when the UI is untouched, never both (the gate already includes pytest and the cargo build, clippy and tests). Batch independent reads and searches into one step.
 - Rust profiles: use `--release` for local builds and tests (`server/target/release`), and `--profile dist` for production-profile verification and distribution (`server/target/dist`). Docker builds the `dist` profile, and CI tests it before building the local release binaries required by pytest and API generation. Windows MSVC builds use `rust-lld` from `server/.cargo/config.toml`.
 - CPU budget: local work uses at most 8 of the 16 logical CPUs so the owner can keep working (cargo `jobs`, test threads and lld threads in `server/.cargo/config.toml`; `verify.py` and the gate pin themselves and every child to 8 CPUs, `ROV_MAX_CPUS` overrides; pytest `-n 8`; vitest `--maxWorkers=8`). Never raise it or use `-n auto` without the owner's approval.
@@ -74,7 +75,8 @@ Items marked (enforced) fail `verify` automatically.
 ## 3. Commands
 
 ```bash
-python scripts/outline.py <file> [-s NAME]                                    # symbols with line ranges, or one symbol; use before reading a long file
+uv sync --locked                                                              # sync Python 3.12 .venv (CPU torch + dev group)
+uv run python scripts/outline.py <file> [-s NAME]                             # symbols with line ranges, or one symbol; use before reading a long file
 python scripts/gen_changelog.py latest                                        # the three newest entries (rule 9); `add` writes one (-h for the format)
 python scripts/gen_i18n.py add "<Thai>" "<English>"                           # UI copy; `find <text>` looks one up
 python scripts/sync_skills.py                                                 # after editing .agents/skills/ (rule 12)

@@ -185,5 +185,12 @@ def test_verify_changed_runs_only_what_the_paths_can_break() -> None:
     _groups, names, _expr = plan("tests/test_ranked_assistant.py")
     assert names[-1] == "pytest (changed test files)"
     # Anything the map does not know (data, models, configs of the tools themselves) runs everything.
-    for unknown in ("data/items.json", "requirements.txt", "tests/conftest.py", "scripts/verify.py", "Dockerfile"):
+    for unknown in (
+        "data/items.json",
+        "pyproject.toml",
+        "uv.lock",
+        "tests/conftest.py",
+        "scripts/verify.py",
+        "Dockerfile",
+    ):
         assert verify.selected([unknown]) == (["everything"], verify.SUITES["all"])
