@@ -68,15 +68,15 @@ function ConflictOutline() {
   );
 }
 
-function HorizonLine({ side }: { side: "blue" | "red" }) {
+function StampFlash({ side }: { side: "blue" | "red" }) {
   const isBlue = side === "blue";
   return (
     <span
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-x-0 top-1/2 z-20 h-[2px] -translate-y-1/2 origin-center opacity-0 motion-safe:animate-lock-horizon-line ${
+      className={`pointer-events-none absolute inset-0 z-20 opacity-0 motion-safe:animate-lock-stamp-flash ${
         isBlue
-          ? "bg-gradient-to-r from-transparent via-blue to-transparent shadow-[0_0_8px_var(--color-blue)]"
-          : "bg-gradient-to-r from-transparent via-red to-transparent shadow-[0_0_8px_var(--color-red)]"
+          ? "shadow-[inset_0_0_0_2px_var(--color-blue),inset_0_0_22px_color-mix(in_oklab,var(--color-blue)_55%,transparent)]"
+          : "shadow-[inset_0_0_0_2px_var(--color-red),inset_0_0_22px_color-mix(in_oklab,var(--color-red)_55%,transparent)]"
       }`}
     />
   );
@@ -374,7 +374,7 @@ export const TeamColumn = memo(function TeamColumn({
                     <div
                       key={name}
                       className={`relative h-full w-full ${
-                        animatePick ? "motion-safe:animate-lock-split-horizon" : ""
+                        animatePick ? "motion-safe:animate-lock-stamp" : ""
                       }`}
                     >
                       <div className="h-full w-full overflow-hidden">
@@ -417,7 +417,7 @@ export const TeamColumn = memo(function TeamColumn({
                       {displayName(name)}
                     </div>
                   </div>
-                  {animatePick && <HorizonLine key={`horizon-${name}`} side={side} />}
+                  {animatePick && <StampFlash key={`stamp-${name}`} side={side} />}
                   </>
                 ) : ghost ? (
                   <div className="relative h-full w-full opacity-50 transition-opacity duration-200 hover:opacity-85">
@@ -628,7 +628,7 @@ export const TeamColumn = memo(function TeamColumn({
                   <div
                     key={name}
                     className={`absolute inset-0 flex items-center ${
-                      animatePick ? "motion-safe:animate-lock-split-horizon" : ""
+                      animatePick ? "motion-safe:animate-lock-stamp" : ""
                     } ${
                       isBlue ? "" : "flex-row-reverse"
                     } ${
@@ -642,15 +642,14 @@ export const TeamColumn = memo(function TeamColumn({
                   </div>
                   <div
                     className={`flex min-w-0 flex-1 flex-col justify-center px-2 sm:px-3 ${
-                      isBlue ? "" : "items-end text-right"
-                    }`}
+                      animatePick ? (isBlue ? "motion-safe:animate-lock-info-left" : "motion-safe:animate-lock-info-right") : ""
+                    } ${isBlue ? "" : "items-end text-right"}`}
                   >
-                    <div className="w-full min-w-0 overflow-hidden">
-                      <div
-                        className={`flex w-full min-w-0 items-center justify-between gap-1.5 ${
-                          isBlue ? "" : "flex-row-reverse"
-                        } ${animatePick ? "motion-safe:animate-lock-text-rise" : ""}`}
-                      >
+                    <div
+                      className={`flex w-full min-w-0 items-center justify-between gap-1.5 ${
+                        isBlue ? "" : "flex-row-reverse"
+                      }`}
+                    >
                       <span className="min-w-0 truncate font-brand text-xs font-bold leading-tight tracking-wide sm:text-base xl:text-lg">
                         {displayName(name)}
                       </span>
@@ -679,37 +678,30 @@ export const TeamColumn = memo(function TeamColumn({
                           </span>
                         </span>
                       )}
-                      </div>
                     </div>
                     {hero && (
-                      <div className={`mt-0.5 max-w-full overflow-hidden ${isBlue ? "" : "flex justify-end"}`}>
-                        <div
-                          className={`flex max-w-full items-center gap-1.5 truncate text-[10px] text-muted sm:text-[11px] ${
-                            animatePick ? "motion-safe:animate-lock-text-rise-sub" : ""
+                      <div className="mt-0.5 flex max-w-full items-center gap-1.5 truncate text-[10px] text-muted sm:text-[11px]">
+                        <span
+                          className={`inline-flex items-center gap-1 font-mono font-bold ${
+                            manualLane
+                              ? "border border-transparent bg-gold/15 px-1 text-gold"
+                              : accent
                           }`}
                         >
-                          <span
-                            className={`inline-flex items-center gap-1 font-mono font-bold ${
-                              manualLane
-                                ? "border border-transparent bg-gold/15 px-1 text-gold"
-                                : accent
-                            }`}
-                          >
-                            <LaneIcon lane={effectiveLane} className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                            <span className="hidden sm:inline">
-                              {LANE_SHORT[effectiveLane]?.en ?? effectiveLane}
-                              {manualLane ? "*" : ""}
-                            </span>
+                          <LaneIcon lane={effectiveLane} className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                          <span className="hidden sm:inline">
+                            {LANE_SHORT[effectiveLane]?.en ?? effectiveLane}
+                            {manualLane ? "*" : ""}
                           </span>
-                          <span className="hidden text-dim sm:inline">·</span>
-                          <span className="hidden truncate sm:inline">{hero.role}</span>
-                        </div>
+                        </span>
+                        <span className="hidden text-dim sm:inline">·</span>
+                        <span className="hidden truncate sm:inline">{hero.role}</span>
                       </div>
                     )}
                   </div>
                   <div className={`absolute inset-y-0 w-0.5 ${isBlue ? "left-0 bg-blue" : "right-0 bg-red"}`} />
                 </div>
-                {animatePick && <HorizonLine key={`horizon-${name}`} side={side} />}
+                {animatePick && <StampFlash key={`stamp-${name}`} side={side} />}
                 </>
               ) : ghost ? (
                 <div
