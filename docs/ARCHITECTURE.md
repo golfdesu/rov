@@ -120,9 +120,7 @@ ROV/
 ├── pyproject.toml                   # Python project, uv dependency groups, Ruff & Pytest config
 ├── uv.lock                          # Locked Python dependencies (training, scripts, tests; the server is Rust)
 ├── run_hpo_rov_h100.sbatch          # SLURM job: Optuna HPO (100 trials), multi-seed comparison with production, refit; writes cand_* files only
-├── run_cand_w2025_h100.sbatch       # SLURM job: Test Trial #62 with --train-from 2025-08-01 across 45/60/90d x 3 seeds + refit; writes cand_w2025_*
 ├── run_sota_rov_h100.sbatch         # SLURM job: Direct SOTA training on ERAWAN H100
-├── run_hpo_heuristic_h100.sbatch    # SLURM job: 0% true pick order heuristic baseline HPO
 ├── .agents/
 │   └── skills/                      # Progressive-disclosure workspace skills (SOURCE OF TRUTH)
 │       ├── rov-data-guardian/       # Data integrity: 130 heroes, 4,448 matches, true_pick_order.json & tier overrides audit
@@ -148,8 +146,7 @@ ROV/
 │   └── selected_production_params.json  # Curated production hyperparameters (Safest & Compact)
 ├── best_params/
 │   ├── sota_rov_best_params.json    # Raw Optuna HPO best output from ERAWAN H100
-│   ├── sota_rov_top5_trials.json    # Top 5 HPO candidates with Overfit Gap & safety metrics
-│   └── heuristic_sota_*.json        # H100 HPO results for the 0% true pick order heuristic experiment model
+│   └── sota_rov_top5_trials.json    # Top 5 HPO candidates with Overfit Gap & safety metrics
 ├── deploy/
 │   ├── Caddyfile                    # Reverse proxy TLS + security headers -> app:8000
 │   └── compose.yaml                 # Production Compose stack (app + Caddy + persistent /app/db volume)
@@ -288,9 +285,7 @@ ROV/
 ├── models/
 │   ├── sota_draft_gnn_transformer.onnx # Served ONNX graph (production inference, ROV_INFERENCE_BACKEND=onnx)
 │   ├── sota_draft_gnn_transformer.meta.npz # Served metadata companion for the ONNX graph
-│   ├── sota_draft_gnn_transformer.pt # Production SOTA RoVDraftGNNTransformer PyTorch checkpoint (export source)
-│   ├── sota_draft_gnn_transformer_heuristic.pt # 0% true pick order experiment checkpoint
-│   └── archive/                     # Previous production checkpoints
+│   └── sota_draft_gnn_transformer.pt # Production SOTA RoVDraftGNNTransformer PyTorch checkpoint (export source)
 ├── src/
 │   ├── __init__.py
 │   ├── shared/                      # Python shared by training, scripts and the ONNX export (Rust twins in rov-core)
@@ -513,8 +508,7 @@ ROV/
 │   ├── classify_items.py / make_item_groups.py # Item categories & screenshot groups -> scripts/item_categories.json, item_groups.json
 │   ├── crop_all_item_panels.py / crop_enchantments_circle.py # Crop item card panels & circular enchantment icons
 │   ├── merge_and_apply_items.py     # Merge extracted item cards into data/items.json (+ items_overrides.json)
-│   ├── update_lv15_status.py        # Apply level-15 status panels -> data/hero_status_lv15.json
-│   └── archive/                     # Archived one-off patch & migration scripts (21 scripts)
+│   └── update_lv15_status.py        # Apply level-15 status panels -> data/hero_status_lv15.json
 └── tests/
     ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,448 match mappings, and item catalog
     ├── test_load_test.py            # scripts/load_test.py: local targets only, statistics, paced latency
