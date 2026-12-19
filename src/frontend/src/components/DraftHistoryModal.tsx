@@ -45,6 +45,7 @@ export function DraftHistoryModal({
   onLoadGame,
   onSetGameWinner,
   onToggleGameLock,
+  onUpdateGameMeta,
   onImportGames,
   onDeleteGame,
   onDeleteGroup,
@@ -121,6 +122,7 @@ export function DraftHistoryModal({
     updateTeamHistory,
     onRenameTeamTournament,
     onSaveSeriesEdit,
+    onSaveTeamGameNotes,
     onDeleteTeamGame,
     openSeriesShare,
     createTournament,
@@ -533,6 +535,7 @@ export function DraftHistoryModal({
           saveTeamNames={saveTeamNames}
           onRenameTeamTournament={onRenameTeamTournament}
           onSaveSeriesEdit={onSaveSeriesEdit}
+          onSaveTeamGameNotes={onSaveTeamGameNotes}
           onDeleteTeamGame={onDeleteTeamGame}
           openSeriesShare={openSeriesShare}
           openSeriesEditor={openSeriesEditor}
@@ -640,6 +643,7 @@ export function DraftHistoryModal({
             onDeleteGroup={onDeleteGroup}
             onSetGameWinner={onSetGameWinner}
             onToggleGameLock={onToggleGameLock}
+            onUpdateGameMeta={onUpdateGameMeta}
             onLoadGame={onLoadGame}
             onDeleteGame={onDeleteGame}
             heroMap={heroMap}

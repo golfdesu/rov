@@ -5,6 +5,7 @@ import { deleteJson, getJson } from "../api/client";
 import { loadGameLanes, withGameLanes } from "../api/gameLanes";
 import {
   assignTeamSeriesTournaments,
+  editTeamHistoryNotes,
   editTeamHistorySeries,
   getTeam,
   renameTeamHistoryTournament,
@@ -18,6 +19,7 @@ import { MAX_SERIES_GAMES } from "./useDraft";
 import { parseImportedDraftGames } from "../utils/draftImport";
 import type {
   DraftSessionPayload,
+  GameNotesEdit,
   Hero,
   HistorySeriesEdit,
   RecordedDraftGame,
@@ -56,6 +58,7 @@ export interface DraftHistoryModalProps {
   onLoadGame: (game: RecordedDraftGame, source: "personal" | "team") => void;
   onSetGameWinner?: (id: string, winner?: TeamId) => void;
   onToggleGameLock?: (id: string) => void;
+  onUpdateGameMeta?: (id: string, meta: GameNotesEdit) => void;
   onImportGames?: (
     games: RecordedDraftGame[],
   ) => { imported: number; skipped: number; remaining?: number; error?: "history_full" };
@@ -251,6 +254,7 @@ export function useDraftHistoryModal({
             if (activeUploader && (author ?? UNKNOWN_UPLOADER) !== activeUploader) return false;
             if (groupMatches) return true;
             if (game.gameName?.toLowerCase().includes(q) || game.blueTeamName.toLowerCase().includes(q) || game.redTeamName.toLowerCase().includes(q)) return true;
+            if (game.notes?.toLowerCase().includes(q) || game.tags?.some((tag) => tag.toLowerCase().includes(q))) return true;
             return (
               game.bluePicks.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q)) ||
               game.redPicks.some((h) => h.toLowerCase().includes(q) || displayName(h).toLowerCase().includes(q)) ||
@@ -351,6 +355,11 @@ export function useDraftHistoryModal({
 
   async function onSaveSeriesEdit(anchorId: number, edit: HistorySeriesEdit) {
     await editTeamHistorySeries(anchorId, edit);
+  }
+
+  async function onSaveTeamGameNotes(gameId: number, edit: GameNotesEdit) {
+    await editTeamHistoryNotes(gameId, edit);
+    setTeamRevision((value) => value + 1);
   }
 
   function onDeleteTeamGame(id: number) {
@@ -704,6 +713,7 @@ export function useDraftHistoryModal({
     updateTeamHistory,
     onRenameTeamTournament,
     onSaveSeriesEdit,
+    onSaveTeamGameNotes,
     onDeleteTeamGame,
     openSeriesShare,
     createTournament,

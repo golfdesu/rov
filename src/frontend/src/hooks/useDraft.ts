@@ -601,6 +601,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     recordGameToSeries,
     setRecordedGameWinner,
     toggleRecordedGameLock,
+    updateRecordedGameMeta,
     importSeriesGames,
     importDraft,
   } = useDraftSeriesActions({
@@ -680,6 +681,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     recordGameToSeries,
     setRecordedGameWinner,
     toggleRecordedGameLock,
+    updateRecordedGameMeta,
     importSeriesGames,
     importDraft,
     applyRestoredGames,

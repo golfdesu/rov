@@ -509,3 +509,79 @@ fn test_team_history_batch_series_copy_idempotent_and_atomic() {
     );
     assert_eq!(batch(&mut client, json!([too_many["id"]]), Some(json!([too_many]))).status, 422);
 }
+
+#[test]
+fn test_team_and_personal_game_notes_and_tags() {
+    let sb = Sandbox::new();
+    let owner = sb.user;
+    let member1 = business(&sb, "cs_test_notes", "notes_m1");
+    let member2 = new_user(&sb.app, "notes_m2", Some("Member 2"));
+    invite_and_accept(&sb.app, owner, member2, "notes_m2");
+
+    let mut client = sb.client();
+
+    // Personal draft session preserves notes and dedupes tags case-insensitively.
+    let g = merged(
+        &draft_game("notes-g1"),
+        json!({
+            "notes": "  Lost dragon lane early  ",
+            "tags": ["Scrim", "scrim", "Tournament", "  "]
+        }),
+    );
+    // Blank tag is rejected by min=1 after strip.
+    assert_eq!(client.put("/draft/session", json!({"seriesGames": [g], "updatedAt": 1})).status, 422);
+
+    let g = merged(
+        &draft_game("notes-g1"),
+        json!({
+            "notes": "  Lost dragon lane early  ",
+            "tags": ["Scrim", "scrim", "Tournament"]
+        }),
+    );
+    assert_eq!(client.put("/draft/session", json!({"seriesGames": [g], "updatedAt": 1})).status, 200);
+    let saved_personal = client.get("/draft/session").json()["seriesGames"][0].clone();
+    assert_eq!(saved_personal["notes"], "Lost dragon lane early");
+    assert_eq!(saved_personal["tags"], json!(["Scrim", "Tournament"]));
+
+    // Member 1 shares a game to team history, updates own notes/tags, Member 2 is forbidden, Owner can edit.
+    sb.sign_in(&mut client, member1);
+    let m1_game = merged(&draft_game("notes-m1-g1"), json!({"notes": "Initial", "tags": ["Tryout"]}));
+    assert_eq!(
+        post(
+            &mut client,
+            "/billing/team/history",
+            &json!({"owner_id": owner, "tier": "business", "source_id": "notes-m1-g1", "game": m1_game}),
+        )
+        .status,
+        204
+    );
+    let entry_id = history(&mut client)["notes-m1-g1"]["id"].as_i64().unwrap();
+    let endpoint = format!("/billing/team/history/{entry_id}/notes");
+
+    // Author can edit.
+    assert_eq!(
+        put(&mut client, &endpoint, &json!({"notes": "  Updated by author ", "tags": ["Scrim", "SCRIM", "Bo3"]}))
+            .status,
+        204
+    );
+    let after_author = history(&mut client)["notes-m1-g1"]["game"].clone();
+    assert_eq!(after_author["notes"], "Updated by author");
+    assert_eq!(after_author["tags"], json!(["Scrim", "Bo3"]));
+
+    // Other non-owner member is forbidden.
+    sb.sign_in(&mut client, member2);
+    let forbidden = put(&mut client, &endpoint, &json!({"notes": "nope"}));
+    assert!(forbidden.status == 403 && forbidden.json()["detail"] == "owner_required");
+
+    // Owner can edit and partial update preserves omitted fields.
+    sb.sign_in(&mut client, owner);
+    assert_eq!(put(&mut client, &endpoint, &json!({"tags": ["Tournament"]})).status, 204);
+    let after_owner = history(&mut client)["notes-m1-g1"]["game"].clone();
+    assert_eq!(after_owner["notes"], "Updated by author");
+    assert_eq!(after_owner["tags"], json!(["Tournament"]));
+
+    // Validation bounds: note > 500 chars or > 8 tags -> 422.
+    assert_eq!(put(&mut client, &endpoint, &json!({"notes": "a".repeat(501)})).status, 422);
+    let nine_tags: Vec<String> = (1..=9).map(|i| format!("tag{i}")).collect();
+    assert_eq!(put(&mut client, &endpoint, &json!({"tags": nine_tags})).status, 422);
+}

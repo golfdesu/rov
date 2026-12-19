@@ -1,8 +1,11 @@
-import { ChevronDown, FolderOpen, Layers, Share2, Trash2, Trophy, UsersRound } from "lucide-react";
+import { ChevronDown, FolderOpen, Layers, Share2, StickyNote, Trash2, Trophy, UsersRound } from "lucide-react";
+import { useState } from "react";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
 import type { Team, TeamGame } from "../../api/team";
-import type { Hero, HistorySeriesEdit, RecordedDraftGame, TournamentRef } from "../../types/draft";
+import { teamErrorMessage } from "../../api/team";
+import type { GameNotesEdit, Hero, HistorySeriesEdit, RecordedDraftGame, TournamentRef } from "../../types/draft";
 import type { HistoryGroup, HistoryTournamentBucket } from "../../utils/historyGrouping";
+import { DraftGameNotesEditor } from "../DraftGameNotesEditor";
 import type { HistoryNameEditor } from "../RenameHistoryItemDialog";
 import { RenameHistoryButton } from "../RenameHistoryItemDialog";
 import { StableButtonLabel } from "../StableButtonLabel";
@@ -24,6 +27,7 @@ interface DraftHistoryTeamListProps {
   saveTeamNames: (action: () => Promise<void>) => Promise<void>;
   onRenameTeamTournament: (gameId: number, name: string) => Promise<void>;
   onSaveSeriesEdit: (anchorId: number, edit: HistorySeriesEdit) => Promise<void>;
+  onSaveTeamGameNotes?: (gameId: number, edit: GameNotesEdit) => Promise<void>;
   onDeleteTeamGame: (id: number) => void;
   openSeriesShare: (seriesTitle: string, tournament: TournamentRef | null, games: readonly RecordedDraftGame[], isTeamHistory: boolean) => void;
   openSeriesEditor: (seriesTitle: string, gameName: string | null, game: RecordedDraftGame, onSave: (edit: HistorySeriesEdit) => void | Promise<void>) => void;
@@ -50,6 +54,7 @@ export function DraftHistoryTeamList({
   saveTeamNames,
   onRenameTeamTournament,
   onSaveSeriesEdit,
+  onSaveTeamGameNotes,
   onDeleteTeamGame,
   openSeriesShare,
   openSeriesEditor,
@@ -62,6 +67,9 @@ export function DraftHistoryTeamList({
   openShareCard,
 }: DraftHistoryTeamListProps) {
   const { t } = useLanguage();
+  const [editingNotesId, setEditingNotesId] = useState<number | null>(null);
+  const [savingNotes, setSavingNotes] = useState(false);
+  const [notesError, setNotesError] = useState<string | null>(null);
 
   return (
     <div className="min-h-[240px] p-3 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:p-4">
@@ -158,6 +166,26 @@ export function DraftHistoryTeamList({
                               </div>
                             </div>
                             <div className="ml-auto flex shrink-0 gap-1.5">
+                              {onSaveTeamGameNotes && (team?.is_owner || author === teamHistoryUsername) && (
+                                <button
+                                  type="button"
+                                  disabled={teamBusy}
+                                  aria-expanded={editingNotesId === id}
+                                  title={t("โน้ตและแท็ก")}
+                                  aria-label={t("โน้ตเกมที่ {0}", game.gameNumber)}
+                                  className={`inline-flex min-h-8 items-center gap-1 border border-transparent px-2 font-display text-xs font-bold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50 ${
+                                    editingNotesId === id || game.notes || (game.tags?.length ?? 0) > 0
+                                      ? "bg-gold/15 text-gold hover:bg-gold/25"
+                                      : "bg-line text-muted hover:bg-line-strong hover:text-gold"
+                                  }`}
+                                  onClick={() => {
+                                    setNotesError(null);
+                                    setEditingNotesId((prev) => (prev === id ? null : id));
+                                  }}
+                                >
+                                  <StickyNote className="size-3.5" aria-hidden="true" />
+                                </button>
+                              )}
                               <button type="button" title={t("แชร์รูปการ์ดดราฟต์")} className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-line px-2 font-display text-xs font-bold text-ink hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold" onClick={() => openShareCard(game, group.name, true)}>
                                 <Share2 className="size-3.5" aria-hidden="true" />
                                 <StableButtonLabel message="แชร์รูป" />
@@ -184,9 +212,43 @@ export function DraftHistoryTeamList({
                                 </button>
                               )}
                             </div>
-                            <div className="min-w-0 basis-full">
+                            <div className="min-w-0 basis-full space-y-1.5">
                               <DraftHeroPreview game={game} heroMap={heroMap} />
                               <TeamGlobalBanPreview game={game} heroMap={heroMap} />
+                              {editingNotesId === id && onSaveTeamGameNotes ? (
+                                <DraftGameNotesEditor
+                                  notes={game.notes ?? ""}
+                                  tags={game.tags ?? []}
+                                  compact
+                                  saving={savingNotes}
+                                  error={notesError ? t(notesError) : null}
+                                  onCancel={() => {
+                                    setNotesError(null);
+                                    setEditingNotesId(null);
+                                  }}
+                                  onSave={async (edit) => {
+                                    setSavingNotes(true);
+                                    setNotesError(null);
+                                    try {
+                                      await onSaveTeamGameNotes(id, edit);
+                                      setEditingNotesId(null);
+                                    } catch (err) {
+                                      setNotesError(teamErrorMessage(err));
+                                    } finally {
+                                      setSavingNotes(false);
+                                    }
+                                  }}
+                                />
+                              ) : ((game.tags?.length ?? 0) > 0 || game.notes) ? (
+                                <div className="flex min-w-0 flex-wrap items-center gap-1.5 bg-bg/50 px-2 py-1.5 text-[11px]">
+                                  {(game.tags ?? []).map((tag) => (
+                                    <span key={tag} className="border border-transparent bg-gold/15 px-1.5 py-0.5 font-display text-[10px] font-semibold text-gold">
+                                      {tag}
+                                    </span>
+                                  ))}
+                                  {game.notes && <span className="min-w-0 flex-1 break-words text-muted">{game.notes}</span>}
+                                </div>
+                              ) : null}
                             </div>
                           </li>
                         ))}

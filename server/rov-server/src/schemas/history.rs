@@ -9,6 +9,20 @@ pub static DRAFT_GROUP_ID: Ty =
     Ty::Str(StrC { min: Some(1), max: Some(64), pattern: Some("^[a-zA-Z0-9_-]+$"), strip: false });
 /// `HistoryDisplayName`: stripped, 1 to 64 characters.
 pub static HISTORY_NAME: Ty = Ty::Str(StrC { min: Some(1), max: Some(64), pattern: None, strip: true });
+pub static GAME_NOTES: Ty = Ty::Str(StrC { min: None, max: Some(500), pattern: None, strip: true });
+pub static GAME_TAG: Ty = Ty::Str(StrC { min: Some(1), max: Some(24), pattern: None, strip: true });
+static RAW_GAME_TAGS: Ty = list(&GAME_TAG, 8);
+fn dedupe_tags(v: Value) -> Result<Value, String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for raw in strs(&v) {
+        let key = raw.to_lowercase();
+        if seen.insert(key) {
+            out.push(Value::String(raw));
+        }
+    }
+    Ok(Value::Array(out))
+}
 static SIDE_TEAM: Ty = Ty::StrLit(&["A", "B"]);
 fn team_a() -> Value {
     json!("TEAM A")
@@ -121,12 +135,24 @@ macro_rules! archived_fields {
             ),
             opt("winner", Ty::Opt(&SIDE_TEAM), null),
             opt("locked", Ty::Bool, f_false),
+            opt("notes", Ty::Opt(&GAME_NOTES), null),
+            opt("tags", Ty::After(&RAW_GAME_TAGS, dedupe_tags), empty_list),
         ]
     };
 }
 
-static ARCHIVED_FIELDS: [Field; 23] = archived_fields!();
-static RECORDED_FIELDS: [Field; 23] = archived_fields!();
+static ARCHIVED_FIELDS: [Field; 25] = archived_fields!();
+static RECORDED_FIELDS: [Field; 25] = archived_fields!();
+
+pub static HISTORY_GAME_NOTES_EDIT: Model = Model {
+    name: "HistoryGameNotesEdit",
+    fields: &[
+        opt("notes", Ty::Opt(&GAME_NOTES), null),
+        opt("tags", Ty::After(&RAW_GAME_TAGS, dedupe_tags), empty_list),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
 
 pub static ARCHIVED_GAME: Model =
     Model { name: "ArchivedDraftGameSchema", fields: &ARCHIVED_FIELDS, extra: Extra::Ignore, after: None };

@@ -535,6 +535,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing/team/history/{game_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Team History Notes */
+        put: operations["edit_team_history_notes_billing_team_history__game_id__notes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing/team/history/{game_id}/series": {
         parameters: {
             query?: never;
@@ -1620,6 +1637,8 @@ export interface components {
              * @default false
              */
             locked: boolean;
+            /** Notes */
+            notes?: string | null;
             /** Picklanes */
             pickLanes?: {
                 [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
@@ -1644,6 +1663,8 @@ export interface components {
             shownLanes?: {
                 [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
             } | null;
+            /** Tags */
+            tags?: string[];
             /**
              * Teamnamesshared
              * @default false
@@ -3201,6 +3222,13 @@ export interface components {
             /** Unknown 7D */
             unknown_7d: number;
         };
+        /** HistoryGameNotesEdit */
+        HistoryGameNotesEdit: {
+            /** Notes */
+            notes?: string | null;
+            /** Tags */
+            tags?: string[];
+        };
         /** HistorySeriesEdit */
         HistorySeriesEdit: {
             /** Gamename */
@@ -3741,6 +3769,8 @@ export interface components {
              * @default false
              */
             locked: boolean;
+            /** Notes */
+            notes?: string | null;
             /** Picklanes */
             pickLanes?: {
                 [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
@@ -3765,6 +3795,8 @@ export interface components {
             shownLanes?: {
                 [key: string]: "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
             } | null;
+            /** Tags */
+            tags?: string[];
             /**
              * Teamnamesshared
              * @default false
@@ -5104,6 +5136,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TeamHistoryRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_team_history_notes_billing_team_history__game_id__notes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: number;
+            };
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HistoryGameNotesEdit"];
             };
         };
         responses: {

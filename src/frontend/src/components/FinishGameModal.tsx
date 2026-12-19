@@ -1,7 +1,9 @@
-import { CheckCircle2, PlusCircle, Trophy, X } from "lucide-react";
+import { CheckCircle2, PlusCircle, StickyNote, Trophy, X } from "lucide-react";
 import { useId, useState } from "react";
 import { useLanguage } from "../i18n/language";
-import type { TeamId } from "../types/draft";
+import type { GameNotesEdit, TeamId } from "../types/draft";
+import { normalizeGameNote, normalizeGameTags } from "../utils/gameNotes";
+import { DraftGameNotesEditor } from "./DraftGameNotesEditor";
 import { Modal } from "./Modal";
 import { Button } from "./ui/Button";
 
@@ -15,7 +17,7 @@ interface FinishGameModalProps {
   blueSideTeam: TeamId;
   blueWins: number;
   redWins: number;
-  onSave: (winner: TeamId | undefined, destination: SaveDestination) => boolean;
+  onSave: (winner: TeamId | undefined, destination: SaveDestination, meta?: GameNotesEdit) => boolean;
   onClose: () => void;
 }
 
@@ -34,13 +36,22 @@ export function FinishGameModal({
   const titleId = useId();
   const [winner, setWinner] = useState<TeamId | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [notes, setNotes] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
   const sides = [
     { id: blueSideTeam, side: t("ฝั่งน้ำเงิน"), name: blueTeamName, wins: blueWins, blue: true },
     { id: blueSideTeam === "A" ? "B" : "A", side: t("ฝั่งแดง"), name: redTeamName, wins: redWins, blue: false },
   ] as const;
 
   const save = (destination: SaveDestination) => {
-    if (!onSave(winner ?? undefined, destination)) setSaveFailed(true);
+    const cleanNotes = normalizeGameNote(notes);
+    const cleanTags = normalizeGameTags(tags);
+    const meta: GameNotesEdit | undefined =
+      cleanNotes !== null || cleanTags.length > 0
+        ? { notes: cleanNotes, tags: cleanTags }
+        : undefined;
+    if (!onSave(winner ?? undefined, destination, meta)) setSaveFailed(true);
   };
 
   return (
@@ -90,6 +101,33 @@ export function FinishGameModal({
                   <span className="text-xs text-muted">{t("ชนะแล้ว")} {wins} {t("เกม")}</span>
                 </button>
               ))}
+            </div>
+            <div className="grid gap-2 pt-1">
+              <button
+                type="button"
+                aria-expanded={notesOpen}
+                onClick={() => setNotesOpen((v) => !v)}
+                className="inline-flex min-h-8 w-fit items-center gap-1.5 border border-transparent bg-panel-2 px-2.5 font-display text-xs font-semibold text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+              >
+                <StickyNote className="size-3.5 text-gold" aria-hidden="true" />
+                <span>{notesOpen ? t("ซ่อนโน้ตและแท็ก") : t("เพิ่มโน้ตและแท็ก")}</span>
+                {(tags.length > 0 || notes.trim()) && (
+                  <span className="font-mono text-[10px] text-gold">
+                    {tags.length > 0 ? tags.length : "•"}
+                  </span>
+                )}
+              </button>
+              {notesOpen && (
+                <DraftGameNotesEditor
+                  notes={notes}
+                  tags={tags}
+                  compact
+                  onChange={(next) => {
+                    setNotes(next.notes);
+                    setTags(next.tags);
+                  }}
+                />
+              )}
             </div>
           </div>
 

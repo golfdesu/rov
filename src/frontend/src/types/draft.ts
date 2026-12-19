@@ -145,6 +145,15 @@ export interface RecordedDraftGame {
   blueWinRate: number;
   winner?: TeamId;
   locked?: boolean;
+  notes?: string | null;
+  tags?: string[];
+}
+
+export const PRESET_DRAFT_TAGS = ["Scrim", "Tournament", "Tryout"] as const;
+
+export interface GameNotesEdit {
+  notes?: string | null;
+  tags?: string[];
 }
 
 export interface DraftSessionPayload {

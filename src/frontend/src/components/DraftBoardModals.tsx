@@ -173,6 +173,7 @@ export function DraftBoardModals({
     loadRecordedGame,
     setRecordedGameWinner,
     toggleRecordedGameLock,
+    updateRecordedGameMeta,
     importSeriesGames,
     deleteRecordedGame,
     deleteSeriesGroup,
@@ -259,6 +260,7 @@ export function DraftBoardModals({
             }}
             onSetGameWinner={setRecordedGameWinner}
             onToggleGameLock={toggleRecordedGameLock}
+            onUpdateGameMeta={updateRecordedGameMeta}
             onImportGames={importSeriesGames}
             onDeleteGame={(...args) => {
               setIsFinishGameModalOpen(false);
@@ -374,8 +376,8 @@ export function DraftBoardModals({
             blueSideTeam={globalBans.blueSideTeam}
             blueWins={blueWins}
             redWins={redWins}
-            onSave={(winner, destination) => {
-              const saved = recordGameToSeries({ winner, advance: destination === "next" });
+            onSave={(winner, destination, meta) => {
+              const saved = recordGameToSeries({ winner, advance: destination === "next", meta });
               if (saved) {
                 onGameSaved(globalBans.gameNumber);
                 setTimerEnabled(false);

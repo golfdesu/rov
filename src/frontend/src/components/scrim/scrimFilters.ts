@@ -24,6 +24,8 @@ export interface SavedScrimFilters {
   datePreset: DatePreset;
   dateFrom: string;
   dateTo: string;
+  tagFilter: string;
+  noteSearch: string;
   laneFilter: LaneFilterKey;
   sortBy: HeroSortKey;
   showAdvanced: boolean;
@@ -40,6 +42,8 @@ export function defaultScrimFilters(): SavedScrimFilters {
     datePreset: "all",
     dateFrom: "",
     dateTo: "",
+    tagFilter: "ALL",
+    noteSearch: "",
     laneFilter: "ALL",
     sortBy: "games",
     showAdvanced: false,
@@ -78,6 +82,8 @@ export function readSavedFilters(isPaid: boolean): SavedScrimFilters {
       datePreset,
       dateFrom: typeof obj.dateFrom === "string" ? obj.dateFrom : "",
       dateTo: typeof obj.dateTo === "string" ? obj.dateTo : "",
+      tagFilter: typeof obj.tagFilter === "string" && obj.tagFilter ? obj.tagFilter : "ALL",
+      noteSearch: typeof obj.noteSearch === "string" ? obj.noteSearch : "",
       laneFilter,
       sortBy,
       showAdvanced: obj.showAdvanced === true,

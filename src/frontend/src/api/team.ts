@@ -1,4 +1,4 @@
-import type { HistorySeriesEdit, RecordedDraftGame, TournamentRef } from "../types/draft";
+import type { GameNotesEdit, HistorySeriesEdit, RecordedDraftGame, TournamentRef } from "../types/draft";
 import { ApiError, getJson, postJson, putJson } from "./client";
 import type { components } from "./generated";
 
@@ -49,6 +49,10 @@ export function renameTeamHistoryTournament(gameId: number, name: string) {
 
 export function editTeamHistorySeries(gameId: number, edit: HistorySeriesEdit) {
   return putJson<void>(`${teamPath}/history/${gameId}/series`, edit);
+}
+
+export function editTeamHistoryNotes(gameId: number, edit: GameNotesEdit) {
+  return putJson<void>(`${teamPath}/history/${gameId}/notes`, edit);
 }
 
 const teamErrors: Record<string, string> = {

@@ -9,16 +9,18 @@ import {
   Lock,
   PlusCircle,
   Share2,
+  StickyNote,
   Trash2,
   Trophy,
   Unlock,
 } from "lucide-react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import type { Team } from "../../api/team";
-import type { Hero, HistorySeriesEdit, RecordedDraftGame, TeamId, TournamentRef } from "../../types/draft";
+import type { GameNotesEdit, Hero, HistorySeriesEdit, RecordedDraftGame, TeamId, TournamentRef } from "../../types/draft";
 import { shareTeamSeriesInChunks } from "../../utils/teamHistoryShare";
+import { DraftGameNotesEditor } from "../DraftGameNotesEditor";
 import { DraftHeroPreview, ShareSeriesButton } from "./DraftHistoryPreviews";
 import { RenameHistoryButton, type HistoryNameEditor } from "../RenameHistoryItemDialog";
-import type { Dispatch, SetStateAction } from "react";
 import type { HistoryGroup, HistoryTournamentBucket } from "../../utils/historyGrouping";
 
 interface DraftHistoryPersonalListProps {
@@ -39,6 +41,7 @@ interface DraftHistoryPersonalListProps {
   onDeleteGroup: (groupName: string) => void;
   onSetGameWinner?: (id: string, winner?: TeamId) => void;
   onToggleGameLock?: (id: string) => void;
+  onUpdateGameMeta?: (id: string, meta: GameNotesEdit) => void;
   onLoadGame: (game: RecordedDraftGame, source: "personal" | "team") => void;
   onDeleteGame: (id: string) => void;
   heroMap: Map<string, Hero>;
@@ -67,6 +70,7 @@ export function DraftHistoryPersonalList({
   onDeleteGroup,
   onSetGameWinner,
   onToggleGameLock,
+  onUpdateGameMeta,
   onLoadGame,
   onDeleteGame,
   heroMap,
@@ -76,6 +80,7 @@ export function DraftHistoryPersonalList({
   openShareCard,
 }: DraftHistoryPersonalListProps) {
   const { t } = useLanguage();
+  const [editingNotesId, setEditingNotesId] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-3.5">
       {personalTournamentBuckets.map((bucket) => {
@@ -322,6 +327,23 @@ export function DraftHistoryPersonalList({
                                         {isGameLocked ? <Lock className="h-3.5 w-3.5 lg:h-4 lg:w-4" /> : <Unlock className="h-3.5 w-3.5 lg:h-4 lg:w-4" />}
                                       </button>
                                     )}
+                                    {onUpdateGameMeta && (
+                                      <button
+                                        type="button"
+                                        disabled={isGameLocked}
+                                        aria-expanded={editingNotesId === g.id}
+                                        onClick={() => setEditingNotesId((prev) => (prev === g.id ? null : g.id))}
+                                        title={t(isGameLocked ? "ปลดล็อกเกมนี้ก่อนแก้โน้ต" : "โน้ตและแท็ก")}
+                                        aria-label={t("โน้ตเกมที่ {0}", g.gameNumber)}
+                                        className={`flex h-7 w-7 items-center justify-center border border-transparent transition-colors disabled:pointer-events-none disabled:opacity-35 lg:h-8 lg:w-8 ${
+                                          editingNotesId === g.id || g.notes || (g.tags?.length ?? 0) > 0
+                                            ? "bg-gold/15 text-gold hover:bg-gold/25"
+                                            : "bg-line text-muted hover:bg-line-strong hover:text-gold"
+                                        }`}
+                                      >
+                                        <StickyNote className="h-3.5 w-3.5 lg:h-4 lg:w-4" aria-hidden="true" />
+                                      </button>
+                                    )}
                                     <button
                                       type="button"
                                       onClick={() => openShareCard(g, grp.name)}
@@ -373,6 +395,27 @@ export function DraftHistoryPersonalList({
                                 </div>
 
                                 <DraftHeroPreview game={g} heroMap={heroMap} />
+                                {editingNotesId === g.id && onUpdateGameMeta ? (
+                                  <DraftGameNotesEditor
+                                    notes={g.notes ?? ""}
+                                    tags={g.tags ?? []}
+                                    compact
+                                    onCancel={() => setEditingNotesId(null)}
+                                    onSave={(edit) => {
+                                      onUpdateGameMeta(g.id, edit);
+                                      setEditingNotesId(null);
+                                    }}
+                                  />
+                                ) : ((g.tags?.length ?? 0) > 0 || g.notes) ? (
+                                  <div className="flex min-w-0 flex-wrap items-center gap-1.5 bg-bg/50 px-2 py-1.5 text-[11px]">
+                                    {(g.tags ?? []).map((tag) => (
+                                      <span key={tag} className="border border-transparent bg-gold/15 px-1.5 py-0.5 font-display text-[10px] font-semibold text-gold">
+                                        {tag}
+                                      </span>
+                                    ))}
+                                    {g.notes && <span className="min-w-0 flex-1 break-words text-muted">{g.notes}</span>}
+                                  </div>
+                                ) : null}
                               </div>
                             );
                           })}

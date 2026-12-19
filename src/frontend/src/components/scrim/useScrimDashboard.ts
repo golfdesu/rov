@@ -13,6 +13,7 @@ import { useGameLanes } from "../../hooks/useGameLanes";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
 import type { Hero, RecordedDraftGame } from "../../types/draft";
 import { getGameSeriesGroup, getGameSeriesKey, listTournaments } from "../../utils/draft";
+import { collectUniqueTags, gameMatchesTagAndNote } from "../../utils/gameNotes";
 import { computePeriodDiff, computeScrimAdvancedStats, splitGamesForPeriodDiff } from "../../utils/scrimAdvancedStats";
 import { buildAllTeamsInsights, buildTeamInsights, type ScrimInsight } from "../../utils/scrimInsights";
 import type { ScrimShareCardData } from "../../utils/scrimShareCard";
@@ -108,6 +109,8 @@ export function useScrimDashboard({
   const [datePreset, setDatePreset] = useState<DatePreset>(initialFilters.datePreset);
   const [dateFrom, setDateFrom] = useState(initialFilters.dateFrom);
   const [dateTo, setDateTo] = useState(initialFilters.dateTo);
+  const [tagFilter, setTagFilter] = useState(initialFilters.tagFilter);
+  const [noteSearch, setNoteSearch] = useState(initialFilters.noteSearch);
   const [today, setToday] = useState(() => localCalendarDate(new Date()));
   const [laneFilter, setLaneFilter] = useState<LaneFilterKey>(initialFilters.laneFilter);
   const [heroSearch, setHeroSearch] = useState("");
@@ -201,6 +204,8 @@ export function useScrimDashboard({
         datePreset,
         dateFrom,
         dateTo,
+        tagFilter,
+        noteSearch,
         laneFilter,
         sortBy,
         showAdvanced,
@@ -220,6 +225,8 @@ export function useScrimDashboard({
     datePreset,
     dateFrom,
     dateTo,
+    tagFilter,
+    noteSearch,
     laneFilter,
     sortBy,
     showAdvanced,
@@ -384,6 +391,11 @@ export function useScrimDashboard({
     };
   }, [focusTeam, opponentFilter]);
 
+  const availableTags = useMemo(
+    () => (showSampleData ? [] : collectUniqueTags(tournamentGames)),
+    [showSampleData, tournamentGames],
+  );
+  const hasTagOrNoteFilter = !showSampleData && (tagFilter !== "ALL" || noteSearch.trim().length > 0);
   const { scopedGames, undatedExcludedCount } = useMemo(() => {
     if (invalidDateRange) return { scopedGames: [] as RecordedDraftGame[], undatedExcludedCount: 0 };
     let from = "";
@@ -397,11 +409,12 @@ export function useScrimDashboard({
       day.setDate(day.getDate() - (datePreset === "last7" ? 6 : 29));
       from = localCalendarDate(day);
     }
-    if (activeSeries.size === 0 && !from && !to) {
+    if (activeSeries.size === 0 && !from && !to && !hasTagOrNoteFilter) {
       return { scopedGames: tournamentGames, undatedExcludedCount: 0 };
     }
     let undated = 0;
     const filtered = tournamentGames.filter((game) => {
+      if (hasTagOrNoteFilter && !gameMatchesTagAndNote(game, tagFilter, noteSearch)) return false;
       if (activeSeries.size > 0 && !activeSeries.has(getGameSeriesKey(game))) return false;
       if (!from && !to) return true;
       const time = recordedGameTime(game);
@@ -413,7 +426,7 @@ export function useScrimDashboard({
       return (!from || day >= from) && (!to || day <= to);
     });
     return { scopedGames: filtered, undatedExcludedCount: undated };
-  }, [tournamentGames, activeSeries, dateFrom, datePreset, dateTo, invalidDateRange, scopeMatchesTeam, today]);
+  }, [tournamentGames, activeSeries, dateFrom, datePreset, dateTo, invalidDateRange, scopeMatchesTeam, today, hasTagOrNoteFilter, tagFilter, noteSearch]);
 
   const localStats = useMemo(
     () => (showSampleData ? computeScrimAnalytics(EMPTY_GAMES, "", "ALL") : computeScrimAnalytics(scopedGames, focusTeam, opponentFilter)),
@@ -488,7 +501,7 @@ export function useScrimDashboard({
   }
 
   const hasActiveFilters =
-    (!showSampleData && (activeTournament !== ALL_TOURNAMENTS || activeSeries.size > 0)) ||
+    (!showSampleData && (activeTournament !== ALL_TOURNAMENTS || activeSeries.size > 0 || tagFilter !== "ALL" || noteSearch.trim().length > 0)) ||
     (showSampleData ? sampleEffectiveDatePreset !== "all" : datePreset !== "all") ||
     (!allTeamsMode && opponentFilter !== "ALL");
 
@@ -501,6 +514,8 @@ export function useScrimDashboard({
     setDatePreset("all");
     setDateFrom("");
     setDateTo("");
+    setTagFilter("ALL");
+    setNoteSearch("");
     if (sortBy === "delta") setSortBy("games");
   }
 
@@ -607,6 +622,11 @@ export function useScrimDashboard({
     setDateFrom,
     dateTo,
     setDateTo,
+    availableTags,
+    tagFilter,
+    setTagFilter,
+    noteSearch,
+    setNoteSearch,
     setToday,
     laneFilter,
     setLaneFilter,

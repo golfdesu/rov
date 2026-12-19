@@ -64,6 +64,11 @@ export function ScrimDashboardView({
     setDateFrom,
     dateTo,
     setDateTo,
+    availableTags,
+    tagFilter,
+    setTagFilter,
+    noteSearch,
+    setNoteSearch,
     setToday,
     laneFilter,
     setLaneFilter,
@@ -453,6 +458,34 @@ export function ScrimDashboardView({
                 </span>
               </button>
             </div>
+
+            {!showSampleData && (
+              <div className="grid grid-cols-2 gap-2.5 sm:max-w-lg">
+                <label className="grid min-w-0 gap-1 text-xs text-muted">
+                  <span className="truncate font-display text-[11px] font-semibold">{t("แท็ก")}</span>
+                  <select
+                    className={FILTER_CONTROL_CLASS}
+                    value={tagFilter}
+                    onChange={(event) => setTagFilter(event.target.value)}
+                  >
+                    <option value="ALL">{t("ทุกแท็ก")}</option>
+                    {availableTags.map((tag) => (
+                      <option key={tag} value={tag}>{tag}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="grid min-w-0 gap-1 text-xs text-muted">
+                  <span className="truncate font-display text-[11px] font-semibold">{t("ค้นหาโน้ต")}</span>
+                  <input
+                    type="search"
+                    className={FILTER_CONTROL_CLASS}
+                    value={noteSearch}
+                    onChange={(event) => setNoteSearch(event.target.value)}
+                    placeholder={t("ค้นหาในโน้ตหรือแท็ก")}
+                  />
+                </label>
+              </div>
+            )}
 
             {!showSampleData && datePreset === "custom" && (
               <div className="grid grid-cols-2 gap-2.5 sm:max-w-md">

@@ -566,6 +566,24 @@ impl UserDatabase {
         })
     }
 
+    pub fn edit_team_history_notes(&self, user_id: i64, game_id: i64, edit: &Obj) -> DbResult<()> {
+        self.ensure_schema()?;
+        self.tx(Begin::Immediate, |conn| {
+            let (is_owner, games) = self.read_team_history_for_edit(conn, user_id)?;
+            let Some((author, game)) = games.get(&game_id) else { return lookup_err("game_not_found") };
+            if !is_owner && author.as_i64() != Some(user_id) {
+                return permission_err("owner_required");
+            }
+            let mut updated = game.clone();
+            for field in ["notes", "tags"] {
+                if let Some(v) = edit.get(field) {
+                    updated.insert(field.into(), v.clone());
+                }
+            }
+            Ok(Self::update_team_games(conn, &[(dumps(&Value::Object(updated)), game_id)])?)
+        })
+    }
+
     fn team_count(conn: &Connection, owner_id: i64, tier: &str) -> rusqlite::Result<i64> {
         scalar_i64(conn, "SELECT COUNT(*) FROM team_history WHERE owner_id = ? AND tier = ?", params![owner_id, tier])
     }

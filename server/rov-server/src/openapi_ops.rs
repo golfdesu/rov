@@ -73,7 +73,7 @@ fn d_split_half() -> Value {
 fn d_rpl_2026_winter() -> Value {
     json!("rpl-2026-winter")
 }
-pub static OPS: [Op; 82] = [
+pub static OPS: [Op; 83] = [
     Op {
         method: "get",
         path: "/health",
@@ -536,6 +536,26 @@ pub static OPS: [Op; 82] = [
             SESSION,
         ],
         body: Some(&HISTORY_SERIES_EDIT),
+        resp: Resp::Empty,
+        status: 204,
+        doc: None,
+    },
+    Op {
+        method: "put",
+        path: "/billing/team/history/{game_id}/notes",
+        func: "edit_team_history_notes",
+        params: &[
+            Param {
+                loc: Loc::Path,
+                name: "game_id",
+                ty: &Ty::Int(IntC { strict: false, gt: Some(0), ge: None, lt: None, le: Some(SQLITE_MAX_INT) }),
+                required: true,
+                default: None,
+                doc: None,
+            },
+            SESSION,
+        ],
+        body: Some(&HISTORY_GAME_NOTES_EDIT),
         resp: Resp::Empty,
         status: 204,
         doc: None,

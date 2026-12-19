@@ -214,6 +214,7 @@ ROV/
 │   │   │   ├── draft.ts             # Pure draftReducer, Global Ban helpers & payload builder
 │   │   │   ├── draftSession.ts      # Session normalization, guest migration and saved snapshots
 │   │   │   ├── draftImport.ts       # History JSON import parser (loaded with the history window)
+│   │   │   ├── gameNotes.ts         # Game notes/tags normalization, unique-tag collection and filtering (`gameNotes.test.ts`)
 │   │   │   ├── draftLanes.ts        # Lane keys and labels, Hero Pool lanes & the lane a recommendation fills
 │   │   │   ├── draftSync.ts         # Sync marker, unfinished-board check & three-way merge of saved games
 │   │   │   ├── gamePlanQuota.ts     # Free accounts' weekly Game Plan limit (mirrors rov-db FREE_WEEKLY_GAME_PLAN_LIMIT)

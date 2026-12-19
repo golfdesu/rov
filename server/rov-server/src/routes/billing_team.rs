@@ -17,6 +17,7 @@ use crate::routes::billing::{internal, request_origin, require_billing};
 use crate::routes::sync::save_origin;
 use crate::schemas::billing::*;
 use crate::schemas::common::SQLITE_MAX_INT;
+use crate::schemas::history::HISTORY_GAME_NOTES_EDIT;
 use crate::state::{AppState, blocking};
 use crate::validate::read_body;
 
@@ -249,6 +250,31 @@ pub async fn edit_team_history_series(
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
         st.db.edit_team_history_series(user.id, int(&path["game_id"]), &edit).map_err(|e| team_err(e, true, false))?;
+        Ok(no_content())
+    })
+    .await
+}
+
+pub async fn edit_team_history_notes(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    UrlPath(game_id): UrlPath<String>,
+    body: Bytes,
+) -> ApiResult<Response> {
+    blocking(&st, move |st| {
+        let raw = read_body(&ctx.headers, &body)?;
+        require_billing(st)?;
+        let user = team_user(st, &ctx, true)?;
+        let input = raw.as_ref().and_then(Value::as_object).cloned().unwrap_or_default();
+        let (path, p) = model::path_and_body(&GAME_ID_PATH, &path("game_id", game_id), &HISTORY_GAME_NOTES_EDIT, raw)?;
+        let edit: Obj = p
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter(|(k, _)| input.contains_key(*k))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        st.db.edit_team_history_notes(user.id, int(&path["game_id"]), &edit).map_err(|e| team_err(e, true, false))?;
         Ok(no_content())
     })
     .await

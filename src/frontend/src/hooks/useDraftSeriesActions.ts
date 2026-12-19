@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { deleteJson } from "../api/client";
 import {
   type DraftSessionPayload,
+  type GameNotesEdit,
   type GlobalBanLists,
   type GlobalBanState,
   type LaneKey,
@@ -42,6 +43,7 @@ import {
   upsertSeriesGame,
 } from "../utils/draftSession";
 import { isLessComplete } from "../utils/draftSync";
+import { normalizeGameNote, normalizeGameTags } from "../utils/gameNotes";
 import { useDraftHistoryActions } from "./useDraftHistoryActions";
 import type { ActionDispatch, Dispatch, RefObject, SetStateAction } from "react";
 import type { DraftAction, DraftMachineState } from "../utils/draft";
@@ -159,11 +161,13 @@ export function useDraftSeriesActions({
   }, [unsavedDraftsRef, setFromTeamHistory, setPredictError, dispatch]);
 
   const createRecordedGame = useCallback(
-    (winner?: TeamId): RecordedDraftGame => {
+    (winner?: TeamId, meta?: GameNotesEdit): RecordedDraftGame => {
       const seriesKey = resolveSeriesKey(globalBans);
       const nameSource = fromTeamHistory
         ? undefined
         : getGameNameSource(seriesGames, seriesKey, globalBans.gameNumber);
+      const cleanNotes = meta?.notes !== undefined ? normalizeGameNote(meta.notes) : undefined;
+      const cleanTags = meta?.tags !== undefined ? normalizeGameTags(meta.tags) : undefined;
       const snapshot: RecordedDraftGame = {
         ...draftToRecord,
         id: `${Date.now()}-g${globalBans.gameNumber}`,
@@ -180,6 +184,8 @@ export function useDraftSeriesActions({
         globalBans: normalizeGlobalBanLists(globalBans),
         blueWinRate: state.blueWinRate,
         winner,
+        ...(cleanNotes !== undefined ? { notes: cleanNotes } : {}),
+        ...(cleanTags && cleanTags.length > 0 ? { tags: cleanTags } : {}),
       };
       return fromTeamHistory ? snapshot : applySharedTeamNames(seriesGames, snapshot, seriesKey);
     },
@@ -328,7 +334,12 @@ export function useDraftSeriesActions({
   );
 
   const recordGameToSeries = useCallback(
-    ({ advance = true, swapAfter = false, winner }: { advance?: boolean; swapAfter?: boolean; winner?: TeamId } = {}) => {
+    ({
+      advance = true,
+      swapAfter = false,
+      winner,
+      meta,
+    }: { advance?: boolean; swapAfter?: boolean; winner?: TeamId; meta?: GameNotesEdit } = {}) => {
       if (conflictingHero || bluePicks.length < 5 || redPicks.length < 5) return false;
 
       const currentGroup = resolveSeriesKey(globalBans);
@@ -337,8 +348,13 @@ export function useDraftSeriesActions({
       );
       if (overwrittenGames.some((g) => g.locked)) return false;
       const effectiveWinner = winner ?? overwrittenGames[0]?.winner;
+      const effectiveMeta: GameNotesEdit | undefined = meta ?? (
+        overwrittenGames[0]
+          ? { notes: overwrittenGames[0].notes ?? null, tags: overwrittenGames[0].tags ?? [] }
+          : undefined
+      );
 
-      const snapshot = createRecordedGame(effectiveWinner);
+      const snapshot = createRecordedGame(effectiveWinner, effectiveMeta);
       const nextSeriesGames = commitSeriesGame(snapshot, currentGroup, "finish_modal", overwrittenGames.length > 0);
       if (nextSeriesGames === seriesGames) {
         setSyncError("ประวัติส่วนตัวเต็มแล้ว ลบเกมเดิมก่อนบันทึก");
@@ -405,6 +421,19 @@ export function useDraftSeriesActions({
 
   const toggleRecordedGameLock = useCallback((id: string) => {
     setSeriesGames((prev) => prev.map((g) => (g.id === id ? { ...g, locked: !g.locked } : g)));
+  }, [setSeriesGames]);
+
+  const updateRecordedGameMeta = useCallback((id: string, meta: GameNotesEdit) => {
+    setSeriesGames((prev) =>
+      prev.map((g) => {
+        if (g.id !== id || g.locked) return g;
+        return {
+          ...g,
+          ...(meta.notes !== undefined ? { notes: normalizeGameNote(meta.notes) } : {}),
+          ...(meta.tags !== undefined ? { tags: normalizeGameTags(meta.tags) } : {}),
+        };
+      }),
+    );
   }, [setSeriesGames]);
 
   const importSeriesGames = useCallback(
@@ -804,6 +833,7 @@ export function useDraftSeriesActions({
     recordGameToSeries,
     setRecordedGameWinner,
     toggleRecordedGameLock,
+    updateRecordedGameMeta,
     importSeriesGames,
     importDraft,
   };

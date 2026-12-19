@@ -86,6 +86,7 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/billing/team/history/{game_id}/tournament", put(team::assign_team_series_tournament))
         .route("/billing/team/history/{game_id}/name", put(team::rename_team_history_item))
         .route("/billing/team/history/{game_id}/series", put(team::edit_team_history_series))
+        .route("/billing/team/history/{game_id}/notes", put(team::edit_team_history_notes))
         .route("/billing/team/{action}/{account_id}", post(team::update_team))
         .route("/billing/hero-pools", get(team::list_hero_pools).put(team::upsert_hero_pool))
         .route("/billing/hero-pools/{pool_id}", delete(team::delete_hero_pool))
