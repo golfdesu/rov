@@ -11,6 +11,7 @@ mod openapi_ops;
 mod predict_usage;
 pub mod ratelimit;
 pub mod request_log;
+pub mod rooms;
 pub mod routes;
 pub mod schema;
 pub mod schemas;
@@ -88,6 +89,9 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/billing/team/{action}/{account_id}", post(team::update_team))
         .route("/billing/hero-pools", get(team::list_hero_pools).put(team::upsert_hero_pool))
         .route("/billing/hero-pools/{pool_id}", delete(team::delete_hero_pool))
+        .route("/rooms", post(rooms::routes::create_room))
+        .route("/rooms/{code}", get(rooms::routes::get_room))
+        .route("/rooms/{code}/ws", get(rooms::routes::room_ws))
         .route("/practice/start", post(billing::consume_practice_quota))
         .route("/auth/me", get(account::me))
         .route("/auth/profile", put(account::update_profile))
@@ -144,6 +148,9 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         for path in static_files::SPA_PAGE_PATHS {
             api = api.route(path, get(static_files::spa_index));
         }
+        api = api
+            .route("/room", get(static_files::spa_room_index))
+            .route("/room/{code}", get(static_files::spa_room_index));
     }
     api.fallback(static_files::fallback)
         .method_not_allowed_fallback(static_files::fallback)

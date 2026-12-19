@@ -158,6 +158,23 @@ pub async fn spa_index(State(st): State<Arc<AppState>>, req: Request) -> Respons
     }
 }
 
+/// The SPA entry page for Live Draft Rooms (`/room`, `/room/{code}`): never cached or indexed.
+pub async fn spa_room_index(State(st): State<Arc<AppState>>, req: Request) -> Response {
+    let index = st.config.frontend_dist().join("index.html");
+    let head = req.method() == Method::HEAD;
+    match file_response(&index, req.headers(), head, Some("text/html")) {
+        Some(mut r) => {
+            r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+            r.headers_mut().insert(
+                axum::http::HeaderName::from_static("x-robots-tag"),
+                HeaderValue::from_static("noindex, nofollow"),
+            );
+            r
+        }
+        None => ApiError::not_found().into_response(),
+    }
+}
+
 /// Everything no route matched: the media folders, then files of the built UI.
 pub async fn fallback(State(st): State<Arc<AppState>>, req: Request) -> Response {
     let path = req.uri().path().to_string();

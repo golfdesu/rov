@@ -724,6 +724,24 @@
      },
      {
       "type": "index",
+      "name": "idx_live_rooms_expires",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_expires ON live_rooms(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_client",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_client ON live_rooms(host_client_id, expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_user",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_user ON live_rooms(host_user_id, expires_at)"
+     },
+     {
+      "type": "index",
       "name": "idx_page_visits_daily_date",
       "tbl_name": "page_visits_daily",
       "sql": "CREATE INDEX idx_page_visits_daily_date\n                        ON page_visits_daily(visit_date, page)"
@@ -874,6 +892,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_live_rooms_1",
+      "tbl_name": "live_rooms",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_page_visits_daily_1",
       "tbl_name": "page_visits_daily",
       "sql": null
@@ -985,6 +1009,12 @@
       "name": "inbox_reads",
       "tbl_name": "inbox_reads",
       "sql": "CREATE TABLE inbox_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, message_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "live_rooms",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE TABLE live_rooms (\n                        room_code TEXT PRIMARY KEY,\n                        host_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        host_client_id TEXT,\n                        is_paid INTEGER NOT NULL DEFAULT 0,\n                        host_token_hash TEXT NOT NULL,\n                        blue_token_hash TEXT NOT NULL,\n                        red_token_hash TEXT NOT NULL,\n                        spectator_token_hash TEXT NOT NULL,\n                        config_json TEXT NOT NULL,\n                        state_json TEXT NOT NULL,\n                        status TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        expires_at INTEGER NOT NULL\n                    )"
      },
      {
       "type": "table",
@@ -1167,6 +1197,7 @@
      "history_events": [],
      "inbox_messages": [],
      "inbox_reads": [],
+     "live_rooms": [],
      "page_visits_daily": [],
      "pass_gifts": [],
      "predict_quota_daily": [],
@@ -1555,6 +1586,24 @@
      },
      {
       "type": "index",
+      "name": "idx_live_rooms_expires",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_expires ON live_rooms(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_client",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_client ON live_rooms(host_client_id, expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_user",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_user ON live_rooms(host_user_id, expires_at)"
+     },
+     {
+      "type": "index",
       "name": "idx_page_visits_daily_date",
       "tbl_name": "page_visits_daily",
       "sql": "CREATE INDEX idx_page_visits_daily_date\n                        ON page_visits_daily(visit_date, page)"
@@ -1705,6 +1754,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_live_rooms_1",
+      "tbl_name": "live_rooms",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_page_visits_daily_1",
       "tbl_name": "page_visits_daily",
       "sql": null
@@ -1816,6 +1871,12 @@
       "name": "inbox_reads",
       "tbl_name": "inbox_reads",
       "sql": "CREATE TABLE inbox_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, message_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "live_rooms",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE TABLE live_rooms (\n                        room_code TEXT PRIMARY KEY,\n                        host_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        host_client_id TEXT,\n                        is_paid INTEGER NOT NULL DEFAULT 0,\n                        host_token_hash TEXT NOT NULL,\n                        blue_token_hash TEXT NOT NULL,\n                        red_token_hash TEXT NOT NULL,\n                        spectator_token_hash TEXT NOT NULL,\n                        config_json TEXT NOT NULL,\n                        state_json TEXT NOT NULL,\n                        status TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        expires_at INTEGER NOT NULL\n                    )"
      },
      {
       "type": "table",
@@ -1943,6 +2004,7 @@
      "history_events": [],
      "inbox_messages": [],
      "inbox_reads": [],
+     "live_rooms": [],
      "page_visits_daily": [],
      "pass_gifts": [],
      "predict_quota_daily": [],
@@ -3499,6 +3561,24 @@
      },
      {
       "type": "index",
+      "name": "idx_live_rooms_expires",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_expires ON live_rooms(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_client",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_client ON live_rooms(host_client_id, expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_user",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_user ON live_rooms(host_user_id, expires_at)"
+     },
+     {
+      "type": "index",
       "name": "idx_page_visits_daily_date",
       "tbl_name": "page_visits_daily",
       "sql": "CREATE INDEX idx_page_visits_daily_date\n                        ON page_visits_daily(visit_date, page)"
@@ -3649,6 +3729,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_live_rooms_1",
+      "tbl_name": "live_rooms",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_page_visits_daily_1",
       "tbl_name": "page_visits_daily",
       "sql": null
@@ -3760,6 +3846,12 @@
       "name": "inbox_reads",
       "tbl_name": "inbox_reads",
       "sql": "CREATE TABLE inbox_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, message_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "live_rooms",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE TABLE live_rooms (\n                        room_code TEXT PRIMARY KEY,\n                        host_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        host_client_id TEXT,\n                        is_paid INTEGER NOT NULL DEFAULT 0,\n                        host_token_hash TEXT NOT NULL,\n                        blue_token_hash TEXT NOT NULL,\n                        red_token_hash TEXT NOT NULL,\n                        spectator_token_hash TEXT NOT NULL,\n                        config_json TEXT NOT NULL,\n                        state_json TEXT NOT NULL,\n                        status TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        expires_at INTEGER NOT NULL\n                    )"
      },
      {
       "type": "table",
@@ -4033,6 +4125,7 @@
        "read_at": "2025-12-06T05:46:45.250000+00:00"
       }
      ],
+     "live_rooms": [],
      "page_visits_daily": [],
      "pass_gifts": [],
      "predict_quota_daily": [],
@@ -6232,6 +6325,24 @@
      },
      {
       "type": "index",
+      "name": "idx_live_rooms_expires",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_expires ON live_rooms(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_client",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_client ON live_rooms(host_client_id, expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_user",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_user ON live_rooms(host_user_id, expires_at)"
+     },
+     {
+      "type": "index",
       "name": "idx_page_visits_daily_date",
       "tbl_name": "page_visits_daily",
       "sql": "CREATE INDEX idx_page_visits_daily_date\n                        ON page_visits_daily(visit_date, page)"
@@ -6382,6 +6493,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_live_rooms_1",
+      "tbl_name": "live_rooms",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_page_visits_daily_1",
       "tbl_name": "page_visits_daily",
       "sql": null
@@ -6493,6 +6610,12 @@
       "name": "inbox_reads",
       "tbl_name": "inbox_reads",
       "sql": "CREATE TABLE inbox_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, message_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "live_rooms",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE TABLE live_rooms (\n                        room_code TEXT PRIMARY KEY,\n                        host_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        host_client_id TEXT,\n                        is_paid INTEGER NOT NULL DEFAULT 0,\n                        host_token_hash TEXT NOT NULL,\n                        blue_token_hash TEXT NOT NULL,\n                        red_token_hash TEXT NOT NULL,\n                        spectator_token_hash TEXT NOT NULL,\n                        config_json TEXT NOT NULL,\n                        state_json TEXT NOT NULL,\n                        status TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        expires_at INTEGER NOT NULL\n                    )"
      },
      {
       "type": "table",
@@ -6831,6 +6954,7 @@
       }
      ],
      "inbox_reads": [],
+     "live_rooms": [],
      "page_visits_daily": [],
      "pass_gifts": [],
      "predict_quota_daily": [],
@@ -9108,6 +9232,24 @@
      },
      {
       "type": "index",
+      "name": "idx_live_rooms_expires",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_expires ON live_rooms(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_client",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_client ON live_rooms(host_client_id, expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_user",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_user ON live_rooms(host_user_id, expires_at)"
+     },
+     {
+      "type": "index",
       "name": "idx_page_visits_daily_date",
       "tbl_name": "page_visits_daily",
       "sql": "CREATE INDEX idx_page_visits_daily_date\n                        ON page_visits_daily(visit_date, page)"
@@ -9258,6 +9400,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_live_rooms_1",
+      "tbl_name": "live_rooms",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_page_visits_daily_1",
       "tbl_name": "page_visits_daily",
       "sql": null
@@ -9369,6 +9517,12 @@
       "name": "inbox_reads",
       "tbl_name": "inbox_reads",
       "sql": "CREATE TABLE inbox_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, message_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "live_rooms",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE TABLE live_rooms (\n                        room_code TEXT PRIMARY KEY,\n                        host_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        host_client_id TEXT,\n                        is_paid INTEGER NOT NULL DEFAULT 0,\n                        host_token_hash TEXT NOT NULL,\n                        blue_token_hash TEXT NOT NULL,\n                        red_token_hash TEXT NOT NULL,\n                        spectator_token_hash TEXT NOT NULL,\n                        config_json TEXT NOT NULL,\n                        state_json TEXT NOT NULL,\n                        status TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        expires_at INTEGER NOT NULL\n                    )"
      },
      {
       "type": "table",
@@ -9798,6 +9952,7 @@
      ],
      "inbox_messages": [],
      "inbox_reads": [],
+     "live_rooms": [],
      "page_visits_daily": [],
      "pass_gifts": [],
      "predict_quota_daily": [],
@@ -12806,6 +12961,24 @@
      },
      {
       "type": "index",
+      "name": "idx_live_rooms_expires",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_expires ON live_rooms(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_client",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_client ON live_rooms(host_client_id, expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_user",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_user ON live_rooms(host_user_id, expires_at)"
+     },
+     {
+      "type": "index",
       "name": "idx_page_visits_daily_date",
       "tbl_name": "page_visits_daily",
       "sql": "CREATE INDEX idx_page_visits_daily_date\n                        ON page_visits_daily(visit_date, page)"
@@ -12956,6 +13129,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_live_rooms_1",
+      "tbl_name": "live_rooms",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_page_visits_daily_1",
       "tbl_name": "page_visits_daily",
       "sql": null
@@ -13067,6 +13246,12 @@
       "name": "inbox_reads",
       "tbl_name": "inbox_reads",
       "sql": "CREATE TABLE inbox_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, message_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "live_rooms",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE TABLE live_rooms (\n                        room_code TEXT PRIMARY KEY,\n                        host_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        host_client_id TEXT,\n                        is_paid INTEGER NOT NULL DEFAULT 0,\n                        host_token_hash TEXT NOT NULL,\n                        blue_token_hash TEXT NOT NULL,\n                        red_token_hash TEXT NOT NULL,\n                        spectator_token_hash TEXT NOT NULL,\n                        config_json TEXT NOT NULL,\n                        state_json TEXT NOT NULL,\n                        status TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        expires_at INTEGER NOT NULL\n                    )"
      },
      {
       "type": "table",
@@ -13395,6 +13580,7 @@
       }
      ],
      "inbox_reads": [],
+     "live_rooms": [],
      "page_visits_daily": [
       {
        "client_id": "c-z",
@@ -16722,6 +16908,24 @@
      },
      {
       "type": "index",
+      "name": "idx_live_rooms_expires",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_expires ON live_rooms(expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_client",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_client ON live_rooms(host_client_id, expires_at)"
+     },
+     {
+      "type": "index",
+      "name": "idx_live_rooms_host_user",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE INDEX idx_live_rooms_host_user ON live_rooms(host_user_id, expires_at)"
+     },
+     {
+      "type": "index",
       "name": "idx_page_visits_daily_date",
       "tbl_name": "page_visits_daily",
       "sql": "CREATE INDEX idx_page_visits_daily_date\n                        ON page_visits_daily(visit_date, page)"
@@ -16872,6 +17076,12 @@
      },
      {
       "type": "index",
+      "name": "sqlite_autoindex_live_rooms_1",
+      "tbl_name": "live_rooms",
+      "sql": null
+     },
+     {
+      "type": "index",
       "name": "sqlite_autoindex_page_visits_daily_1",
       "tbl_name": "page_visits_daily",
       "sql": null
@@ -16983,6 +17193,12 @@
       "name": "inbox_reads",
       "tbl_name": "inbox_reads",
       "sql": "CREATE TABLE inbox_reads (\n                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                        message_id INTEGER NOT NULL REFERENCES inbox_messages(id) ON DELETE CASCADE,\n                        read_at TEXT NOT NULL,\n                        PRIMARY KEY (user_id, message_id)\n                    )"
+     },
+     {
+      "type": "table",
+      "name": "live_rooms",
+      "tbl_name": "live_rooms",
+      "sql": "CREATE TABLE live_rooms (\n                        room_code TEXT PRIMARY KEY,\n                        host_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        host_client_id TEXT,\n                        is_paid INTEGER NOT NULL DEFAULT 0,\n                        host_token_hash TEXT NOT NULL,\n                        blue_token_hash TEXT NOT NULL,\n                        red_token_hash TEXT NOT NULL,\n                        spectator_token_hash TEXT NOT NULL,\n                        config_json TEXT NOT NULL,\n                        state_json TEXT NOT NULL,\n                        status TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL,\n                        expires_at INTEGER NOT NULL\n                    )"
      },
      {
       "type": "table",
@@ -17685,6 +17901,7 @@
      ],
      "inbox_messages": [],
      "inbox_reads": [],
+     "live_rooms": [],
      "page_visits_daily": [],
      "pass_gifts": [],
      "predict_quota_daily": [],

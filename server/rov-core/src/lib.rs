@@ -4,6 +4,7 @@ pub mod analytics;
 pub mod catalog;
 pub mod combat;
 pub mod dates;
+pub mod draft_room;
 pub mod draft_steps;
 pub mod encoding;
 pub mod game_plan;

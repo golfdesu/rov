@@ -33,7 +33,7 @@ const PROD_BLOCKED_PREFIXES: [&str; 8] =
     ["/docs/", "/redoc/", "/openapi.json/", "/heroes-media", "/items-media", "/items/", "/enchantments/", "/skills/"];
 const PROD_BLOCKED_EXACT: [&str; 7] =
     ["/docs", "/redoc", "/openapi.json", "/dataset_metadata.json", "/items", "/enchantments", "/skills"];
-const NO_STORE_PREFIXES: [&str; 16] = [
+const NO_STORE_PREFIXES: [&str; 17] = [
     "/health",
     "/auth/",
     "/draft/session",
@@ -50,6 +50,7 @@ const NO_STORE_PREFIXES: [&str; 16] = [
     "/telemetry/",
     "/admin/",
     "/billing",
+    "/rooms",
 ];
 pub const MAX_PROD_BODY_BYTES: usize = 256 * 1024;
 pub const MAX_DRAFT_SESSION_BODY_BYTES: usize = 1024 * 1024;
@@ -121,7 +122,7 @@ fn parse_valid_ip(raw: &str) -> Option<String> {
     raw.trim().parse::<IpAddr>().ok().map(|ip| ip.to_string())
 }
 
-fn header_str<'a>(h: &'a HeaderMap, k: &str) -> &'a str {
+pub fn header_str<'a>(h: &'a HeaderMap, k: &str) -> &'a str {
     h.get(k).and_then(|v| v.to_str().ok()).unwrap_or("")
 }
 
