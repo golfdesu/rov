@@ -68,22 +68,6 @@ function ConflictOutline() {
   );
 }
 
-function LockSweepOverlay({ side }: { side: "blue" | "red" }) {
-  const isBlue = side === "blue";
-  const teamColor = isBlue ? "var(--color-blue)" : "var(--color-red)";
-  return (
-    <span
-      aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 z-10 opacity-0 ${
-        isBlue ? "motion-safe:animate-lock-edge-left" : "motion-safe:animate-lock-edge-right"
-      }`}
-      style={{
-        backgroundImage: `linear-gradient(${isBlue ? 104 : 76}deg, transparent calc(50% - 3px), ${teamColor} calc(50% - 1px), rgb(255 255 255 / 0.85) 50%, ${teamColor} calc(50% + 1px), transparent calc(50% + 3px))`,
-      }}
-    />
-  );
-}
-
 export const TeamColumn = memo(function TeamColumn({
   side,
   teamName,
@@ -375,13 +359,16 @@ export const TeamColumn = memo(function TeamColumn({
                   <div
                     key={name}
                     className={`relative h-full w-full ${
-                      animatePick ? (isBlue ? "motion-safe:animate-lock-slash-left" : "motion-safe:animate-lock-slash-right") : ""
+                      animatePick
+                        ? isBlue
+                          ? "motion-safe:animate-lock-shutter-left"
+                          : "motion-safe:animate-lock-shutter-right"
+                        : ""
                     }`}
                   >
                     <div className="h-full w-full overflow-hidden">
                       <HeroPortrait name={name} hero={hero} className={animatePick ? "motion-safe:animate-lock-portrait-settle" : ""} />
                     </div>
-                    {animatePick && <LockSweepOverlay side={side} />}
                     <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-bg via-transparent to-transparent" />
                     {hero && (
                       <span
@@ -627,7 +614,11 @@ export const TeamColumn = memo(function TeamColumn({
                 <div
                   key={name}
                   className={`absolute inset-0 flex items-center ${
-                    animatePick ? (isBlue ? "motion-safe:animate-lock-slash-left" : "motion-safe:animate-lock-slash-right") : ""
+                    animatePick
+                      ? isBlue
+                        ? "motion-safe:animate-lock-shutter-left"
+                        : "motion-safe:animate-lock-shutter-right"
+                      : ""
                   } ${
                     isBlue ? "" : "flex-row-reverse"
                   } ${
@@ -636,20 +627,20 @@ export const TeamColumn = memo(function TeamColumn({
                       : "bg-gradient-to-l from-red-deep/50 to-transparent"
                   }`}
                 >
-                  {animatePick && <LockSweepOverlay side={side} />}
                   <div className="aspect-square h-full shrink-0 overflow-hidden">
                     <HeroPortrait name={name} hero={hero} className={animatePick ? "motion-safe:animate-lock-portrait-settle" : ""} />
                   </div>
                   <div
                     className={`flex min-w-0 flex-1 flex-col justify-center px-2 sm:px-3 ${
-                      animatePick ? (isBlue ? "motion-safe:animate-lock-info-left" : "motion-safe:animate-lock-info-right") : ""
-                    } ${isBlue ? "" : "items-end text-right"}`}
+                      isBlue ? "" : "items-end text-right"
+                    }`}
                   >
-                    <div
-                      className={`flex w-full min-w-0 items-center justify-between gap-1.5 ${
-                        isBlue ? "" : "flex-row-reverse"
-                      }`}
-                    >
+                    <div className="w-full min-w-0 overflow-hidden">
+                      <div
+                        className={`flex w-full min-w-0 items-center justify-between gap-1.5 ${
+                          isBlue ? "" : "flex-row-reverse"
+                        } ${animatePick ? "motion-safe:animate-lock-text-rise" : ""}`}
+                      >
                       <span className="min-w-0 truncate font-brand text-xs font-bold leading-tight tracking-wide sm:text-base xl:text-lg">
                         {displayName(name)}
                       </span>
@@ -678,24 +669,31 @@ export const TeamColumn = memo(function TeamColumn({
                           </span>
                         </span>
                       )}
+                      </div>
                     </div>
                     {hero && (
-                      <div className="mt-0.5 flex max-w-full items-center gap-1.5 truncate text-[10px] text-muted sm:text-[11px]">
-                        <span
-                          className={`inline-flex items-center gap-1 font-mono font-bold ${
-                            manualLane
-                              ? "border border-transparent bg-gold/15 px-1 text-gold"
-                              : accent
+                      <div className={`mt-0.5 max-w-full overflow-hidden ${isBlue ? "" : "flex justify-end"}`}>
+                        <div
+                          className={`flex max-w-full items-center gap-1.5 truncate text-[10px] text-muted sm:text-[11px] ${
+                            animatePick ? "motion-safe:animate-lock-text-rise-sub" : ""
                           }`}
                         >
-                          <LaneIcon lane={effectiveLane} className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                          <span className="hidden sm:inline">
-                            {LANE_SHORT[effectiveLane]?.en ?? effectiveLane}
-                            {manualLane ? "*" : ""}
+                          <span
+                            className={`inline-flex items-center gap-1 font-mono font-bold ${
+                              manualLane
+                                ? "border border-transparent bg-gold/15 px-1 text-gold"
+                                : accent
+                            }`}
+                          >
+                            <LaneIcon lane={effectiveLane} className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                            <span className="hidden sm:inline">
+                              {LANE_SHORT[effectiveLane]?.en ?? effectiveLane}
+                              {manualLane ? "*" : ""}
+                            </span>
                           </span>
-                        </span>
-                        <span className="hidden text-dim sm:inline">·</span>
-                        <span className="hidden truncate sm:inline">{hero.role}</span>
+                          <span className="hidden text-dim sm:inline">·</span>
+                          <span className="hidden truncate sm:inline">{hero.role}</span>
+                        </div>
                       </div>
                     )}
                   </div>
