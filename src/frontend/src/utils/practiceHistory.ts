@@ -1,5 +1,11 @@
 import { browserStorage } from "./storage";
 import type { DraftStep } from "../types/draft";
+import {
+  sanitizePracticeDifficulty,
+  sanitizePracticePersona,
+  type PracticeBotDifficulty,
+  type PracticeBotPersona,
+} from "./practicePersona";
 
 export type PracticeSide = DraftStep["side"];
 export type PracticeGameCount = 1 | 3 | 5 | 7;
@@ -138,6 +144,8 @@ export interface PracticeRoundMeta {
   startingSide: PracticeSide;
   gameCount: PracticeGameCount;
   showHints: boolean;
+  persona?: PracticeBotPersona;
+  difficulty?: PracticeBotDifficulty;
   previousEstimates: Record<number, number | null>;
   recordedSignatures: string[];
   consumedSignatures: string[];
@@ -187,6 +195,8 @@ export function defaultPracticeMeta(): PracticeRoundMeta {
     startingSide: "blue",
     gameCount: 1,
     showHints: true,
+    persona: "global",
+    difficulty: "standard",
     previousEstimates: {},
     recordedSignatures: [],
     consumedSignatures: [],
@@ -214,6 +224,8 @@ export function loadPracticeMeta(scope: string): PracticeRoundMeta {
       startingSide: sanitizeSide(parsed.startingSide),
       gameCount: sanitizeGameCount(parsed.gameCount),
       showHints: parsed.showHints === undefined ? true : Boolean(parsed.showHints),
+      persona: sanitizePracticePersona(parsed.persona),
+      difficulty: sanitizePracticeDifficulty(parsed.difficulty),
       previousEstimates: sanitizePreviousEstimates(parsed.previousEstimates),
       recordedSignatures: sanitizeRecordedSignatures(parsed.recordedSignatures),
       consumedSignatures: sanitizeRecordedSignatures(parsed.consumedSignatures),
@@ -241,6 +253,8 @@ export function clearPracticeActiveRound(
   startingSide: PracticeSide,
   gameCount: PracticeGameCount,
   showHints: boolean,
+  persona: PracticeBotPersona = "global",
+  difficulty: PracticeBotDifficulty = "standard",
 ): PracticeRoundMeta {
   if (typeof window !== "undefined") {
     try {
@@ -254,6 +268,8 @@ export function clearPracticeActiveRound(
     startingSide,
     gameCount,
     showHints,
+    persona,
+    difficulty,
     previousEstimates: {},
     recordedSignatures: [],
     consumedSignatures: [],

@@ -32,6 +32,7 @@ import {
   savePracticeMeta,
   saveUserWeeklyPracticeCache,
 } from "../utils/practiceHistory";
+import { extractPlayerComfortHeroes, personaToLeague } from "../utils/practicePersona";
 import { AiPanel } from "./AiPanel";
 import { Alert } from "./Alert";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -144,7 +145,7 @@ export function PracticeDraftView({
 
   function startNewRound(nextSide: Side) {
     syncDisplayedQuota();
-    const fresh = clearPracticeActiveRound(scope, nextSide, meta.gameCount, meta.showHints);
+    const fresh = clearPracticeActiveRound(scope, nextSide, meta.gameCount, meta.showHints, meta.persona, meta.difficulty);
     setMeta(fresh);
     setRoundId((id) => id + 1);
   }
@@ -205,6 +206,8 @@ function PracticeRound({
 }: PracticeRoundProps) {
   const { t } = useLanguage();
   const { startingSide, gameCount, showHints, previousEstimates } = meta;
+  const persona = meta.persona ?? "global";
+  const difficulty = meta.difficulty ?? "standard";
   const [confirmAction, setConfirmAction] = useState<"reset" | "restart" | { kind: "switch_side"; side: Side } | null>(
     null,
   );
@@ -260,7 +263,13 @@ function PracticeRound({
       : 100 - finalBlueEstimate
     : null;
   const evaluationFailed = !isLoading && (Boolean(draft.error) || draft.predictQuotaBlocked);
-  const bot = usePracticeBotTurn(draft, aiTurn, quotaBlockedNewGame);
+  const { setLeague } = draft;
+  useEffect(() => { setLeague(personaToLeague(persona)); }, [persona, setLeague]);
+  const playerComfortHeroes = useMemo(
+    () => extractPlayerComfortHeroes(draft.seriesGames, playerSide === "blue" ? draft.bluePicks : draft.redPicks, playerTeam),
+    [draft.seriesGames, draft.bluePicks, draft.redPicks, playerSide, playerTeam],
+  );
+  const bot = usePracticeBotTurn(draft, aiTurn, quotaBlockedNewGame, { persona, difficulty, playerComfortHeroes });
   const hintedRanks = useMemo(
     () => new Map(showHints ? recommendations.slice(0, 10).map((hero) => [hero.hero_name, hero.rank]) : []),
     [recommendations, showHints],
@@ -539,6 +548,8 @@ function PracticeRound({
         playerSide={playerSide}
         currentStep={currentStep}
         showHints={showHints}
+        persona={persona}
+        difficulty={difficulty}
         hasAnyAction={hasAnyAction}
         onUpdateMeta={onUpdateMeta}
         requestSwitchSide={requestSwitchSide}

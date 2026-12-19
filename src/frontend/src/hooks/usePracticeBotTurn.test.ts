@@ -83,4 +83,47 @@ describe("practice bot prediction quota fallback", () => {
     expect(draft.redPicks).toHaveLength(5);
     expect(new Set(Object.values(draft.displayLanes)).size).toBe(5);
   });
+
+  it("uses comfort_ban persona on pro difficulty to ban player comfort heroes", async () => {
+    vi.useFakeTimers();
+    const heroes = [makeHero(1, "Mid"), makeHero(2, "Jungle"), makeHero(3, "Roam")];
+    const lockHero = vi.fn();
+    const draft = {
+      heroes,
+      heroMap: new Map(heroes.map((h) => [h.name, h])),
+      globalBans: {
+        teamAName: "A", teamBName: "B", blueSideTeam: "A" as const,
+        teamAUsed: [], teamBUsed: [], universalBans: [], gameNumber: 1,
+      },
+      recommendations: heroes.map((h, i) => ({
+        rank: i + 1,
+        hero_name: h.name,
+        probability_pct: 30 - i * 5,
+        predicted_win_rate_pct: 52,
+        primary_lane: h.lane,
+        primary_role: h.role,
+        synergy_edge_pct: 0,
+        counter_edge_pct: 0,
+        capabilities: [],
+      })),
+      currentStep: CANONICAL_DRAFT_STEPS[0],
+      currentStepIndex: 0,
+      unavailableHeroes: new Set<string>(),
+      bluePicks: [] as string[],
+      redPicks: [] as string[],
+      displayLanes: {} as Record<string, LaneKey>,
+      isLoading: false,
+      predictQuotaBlocked: false,
+      lockHero,
+    };
+    renderHook(() =>
+      usePracticeBotTurn(draft, true, false, {
+        persona: "comfort_ban",
+        difficulty: "pro",
+        playerComfortHeroes: ["Hero 3"],
+      }),
+    );
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(lockHero).toHaveBeenCalledWith("Hero 3", 0);
+  });
 });

@@ -3,6 +3,12 @@ import { useLanguage } from "../../i18n/language";
 import type { DraftStep } from "../../types/draft";
 import { trackTelemetryEvent } from "../../utils/telemetry";
 import { PRACTICE_GAME_COUNTS, type PracticeGameCount, type PracticeRoundMeta } from "../../utils/practiceHistory";
+import {
+  PRACTICE_DIFFICULTIES,
+  PRACTICE_PERSONAS,
+  type PracticeBotDifficulty,
+  type PracticeBotPersona,
+} from "../../utils/practicePersona";
 import { StableButtonLabel } from "../StableButtonLabel";
 import type { Side } from "../practiceShared";
 
@@ -18,6 +24,8 @@ interface PracticeHeaderBarProps {
   playerSide: Side;
   currentStep: DraftStep | null;
   showHints: boolean;
+  persona: PracticeBotPersona;
+  difficulty: PracticeBotDifficulty;
   hasAnyAction: boolean;
   onUpdateMeta: (updater: (prev: PracticeRoundMeta) => PracticeRoundMeta) => void;
   requestSwitchSide: (targetSide: Side, allowSameSide?: boolean) => void;
@@ -35,6 +43,8 @@ export function PracticeHeaderBar({
   playerSide,
   currentStep,
   showHints,
+  persona,
+  difficulty,
   hasAnyAction,
   onUpdateMeta,
   requestSwitchSide,
@@ -124,8 +134,33 @@ export function PracticeHeaderBar({
             )}
           </div>
 
-          {/* Right: Side switcher + AI Hints + New Round */}
-          <div className="flex shrink-0 items-center gap-1 sm:flex-wrap sm:gap-1.5">
+          {/* Right: Persona + Difficulty + Side switcher + AI Hints + New Round */}
+          <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1 sm:gap-1.5">
+            <select
+              aria-label={t("สไตล์ AI")}
+              title={t(PRACTICE_PERSONAS.find((p) => p.id === persona)?.description ?? "")}
+              value={persona}
+              onChange={(e) => onUpdateMeta((prev) => ({ ...prev, persona: e.target.value as PracticeBotPersona }))}
+              className="h-7 max-w-[116px] shrink-0 border border-transparent bg-bg px-1.5 text-[11px] font-semibold text-ink focus:border-gold/60 focus:outline-none sm:max-w-none sm:px-2"
+            >
+              {PRACTICE_PERSONAS.map((opt) => (
+                <option key={opt.id} value={opt.id} className="bg-panel text-ink">
+                  {t(opt.label)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={t("ระดับความยาก")}
+              value={difficulty}
+              onChange={(e) => onUpdateMeta((prev) => ({ ...prev, difficulty: e.target.value as PracticeBotDifficulty }))}
+              className="h-7 max-w-[88px] shrink-0 border border-transparent bg-bg px-1.5 text-[11px] font-semibold text-gold focus:border-gold/60 focus:outline-none sm:max-w-none sm:px-2"
+            >
+              {PRACTICE_DIFFICULTIES.map((opt) => (
+                <option key={opt.id} value={opt.id} className="bg-panel text-ink">
+                  {t(opt.label)}
+                </option>
+              ))}
+            </select>
             <div className="inline-flex shrink-0 items-center bg-bg p-0.5">
               <button
                 type="button"

@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { DraftStep, Hero, LaneKey } from "../types/draft";
 import { heroLanes, heroMainLane, LANE_CYCLE } from "../utils/draftLanes";
+import {
+  choosePracticeBotCandidate,
+  type PracticeBotDifficulty,
+  type PracticeBotPersona,
+} from "../utils/practicePersona";
 import type { useDraft } from "./useDraft";
 
 const AI_MIN_THINK_MS = 1000;
@@ -44,16 +49,28 @@ type BotDraft = Pick<ReturnType<typeof useDraft>,
   "heroes" | "heroMap" | "unavailableHeroes" | "recommendations" | "isLoading" | "predictQuotaBlocked" | "lockHero"
 >;
 
-export function usePracticeBotTurn(draft: BotDraft, aiTurn: boolean, quotaBlockedNewGame: boolean) {
+export interface PracticeBotOptions {
+  persona?: PracticeBotPersona;
+  difficulty?: PracticeBotDifficulty;
+  playerComfortHeroes?: readonly string[];
+}
+
+export function usePracticeBotTurn(
+  draft: BotDraft,
+  aiTurn: boolean,
+  quotaBlockedNewGame: boolean,
+  options: PracticeBotOptions = {},
+) {
   const {
     currentStep, currentStepIndex, heroes, heroMap, unavailableHeroes, recommendations,
     bluePicks, redPicks, displayLanes, isLoading, predictQuotaBlocked, lockHero,
   } = draft;
+  const { persona = "global", difficulty = "standard", playerComfortHeroes } = options;
   const gameNumber = draft.globalBans.gameNumber;
   const startedAt = useRef(0);
   const restartThinking = useCallback(() => { startedAt.current = performance.now(); }, []);
   const candidates = useMemo(
-    () => recommendations.filter(({ hero_name }) => heroMap.has(hero_name) && !unavailableHeroes.has(hero_name)).slice(0, 3),
+    () => recommendations.filter(({ hero_name }) => heroMap.has(hero_name) && !unavailableHeroes.has(hero_name)).slice(0, 6),
     [heroMap, recommendations, unavailableHeroes],
   );
   const fallback = useMemo(
@@ -76,12 +93,16 @@ export function usePracticeBotTurn(draft: BotDraft, aiTurn: boolean, quotaBlocke
         lockHero(fallback.hero, currentStepIndex, fallback.lane);
         return;
       }
-      const roll = Math.random();
-      const candidateIndex = roll < 0.65 ? 0 : roll < 0.9 ? 1 : 2;
-      lockHero(candidates[Math.min(candidateIndex, candidates.length - 1)].hero_name, currentStepIndex);
+      const choice = choosePracticeBotCandidate(candidates, {
+        persona,
+        difficulty,
+        action: currentStep?.action ?? "pick",
+        playerComfortHeroes,
+      });
+      if (choice) lockHero(choice.hero_name, currentStepIndex);
     }, remainingThinkTime);
     return () => window.clearTimeout(timer);
-  }, [candidates, fallback, aiTurn, currentStepIndex, heroMap.size, gameNumber, isLoading, lockHero, quotaBlockedNewGame, predictQuotaBlocked]);
+  }, [candidates, fallback, aiTurn, currentStep, currentStepIndex, heroMap.size, gameNumber, isLoading, lockHero, quotaBlockedNewGame, predictQuotaBlocked, persona, difficulty, playerComfortHeroes]);
 
   return { hasCandidate: candidates.length > 0, restartThinking };
 }
