@@ -23,7 +23,7 @@ import {
   Swords as SwordsFill,
   Trophy as TrophyFill,
 } from "@keyline-icons/react/sharp/fill";
-import { type ComponentType, useState } from "react";
+import { type ComponentType, useLayoutEffect, useRef, useState } from "react";
 import { tabPath, type Tab } from "../appTabs";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
@@ -91,8 +91,46 @@ export function AppDock({
   onOpenInbox,
   onOpenMobileDrawer,
 }: AppDockProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [minimized, setMinimized] = useState<boolean>(readInitialMinimized);
+  const navRef = useRef<HTMLElement | null>(null);
+  const tabRefs = useRef<Partial<Record<Tab, HTMLAnchorElement | null>>>({});
+  const [indicator, setIndicator] = useState<{ left: number; width: number; visible: boolean; animate: boolean }>({
+    left: 0,
+    width: 0,
+    visible: false,
+    animate: false,
+  });
+
+  useLayoutEffect(() => {
+    const updateIndicator = (animate: boolean) => {
+      const el = tabRefs.current[activeTab];
+      if (!el || el.offsetWidth === 0) {
+        setIndicator((prev) => (prev.visible ? { ...prev, visible: false, animate: true } : prev));
+        return;
+      }
+      const nextLeft = el.offsetLeft;
+      const nextWidth = el.offsetWidth;
+      setIndicator((prev) => {
+        if (prev.left === nextLeft && prev.width === nextWidth && prev.visible) {
+          return prev;
+        }
+        return {
+          left: nextLeft,
+          width: nextWidth,
+          visible: true,
+          animate: animate && prev.visible,
+        };
+      });
+    };
+
+    updateIndicator(true);
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => updateIndicator(false));
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [activeTab, tabs, language, minimized]);
 
   const toggleMinimized = () => {
     setMinimized((prev) => {
@@ -169,7 +207,23 @@ export function AppDock({
             >
               <span className="mx-1 h-5 w-px shrink-0 bg-white/[0.14]" aria-hidden="true" />
 
-              <nav aria-label={t("เมนูหลัก")} className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+              <nav
+                ref={navRef}
+                aria-label={t("เมนูหลัก")}
+                className="relative flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-y-0 left-0 z-0 clip-chamfer-sm bg-gold shadow-[0_0_18px_-4px_rgba(245,196,81,0.55)] motion-reduce:transition-none ${
+                    indicator.animate
+                      ? "transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      : "transition-opacity duration-150"
+                  } ${indicator.visible ? "opacity-100" : "opacity-0"}`}
+                  style={{
+                    transform: `translateX(${indicator.left}px)`,
+                    width: `${indicator.width}px`,
+                  }}
+                />
                 {tabs.map((item) => {
                   const pair = TAB_ICONS[item.key] ?? { idle: Swords, active: SwordsFill };
                   const active = activeTab === item.key;
@@ -177,13 +231,16 @@ export function AppDock({
                   return (
                     <a
                       key={item.key}
+                      ref={(node) => {
+                        tabRefs.current[item.key] = node;
+                      }}
                       href={tabPath(item.key)}
                       onClick={(event) => handleSpaLinkClick(event, tabPath(item.key))}
                       aria-current={active ? "page" : undefined}
-                      className={`inline-flex h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm px-3 font-display text-xs whitespace-nowrap transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-gold ${
+                      className={`relative z-10 inline-flex h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm px-3 font-display text-xs whitespace-nowrap transition-[color,background-color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-gold ${
                         active
-                          ? "bg-gold font-bold text-bg shadow-[0_0_18px_-4px_rgba(245,196,81,0.55)]"
-                          : "font-semibold text-ink/80 hover:bg-white/[0.08] hover:text-ink"
+                          ? "font-bold text-bg"
+                          : "font-semibold text-ink/80 hover:-translate-y-0.5 hover:bg-white/[0.08] hover:text-ink"
                       }`}
                     >
                       <Icon className="size-4 shrink-0" aria-hidden="true" />
