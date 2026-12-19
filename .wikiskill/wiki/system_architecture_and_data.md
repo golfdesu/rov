@@ -2,6 +2,8 @@
 
 **RoV Pro Draft Intelligence** (`MiniDraft`) is a full-stack machine learning and game-analytics platform for Arena of Valor (RoV) professional drafting under **Global Ban Pick** rules (Bo1–Bo7) plus a deterministic 1v1 combat simulator.
 
+The Rust workspace uses an incremental `release` profile for local development and tests (16 codegen units, LTO disabled), and a `dist` profile for production builds (ThinLTO, one codegen unit, incremental disabled). Local Python and API generation tools use `server/target/release`. The container and the production-profile CI tests use `server/target/dist`. Windows MSVC uses `rust-lld` through `server/.cargo/config.toml`.
+
 ---
 
 ## 1. Ground Truth Data Provenance (CRITICAL INVARIANT)

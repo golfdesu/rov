@@ -25,6 +25,21 @@ GENERATED_API_TS = FRONTEND_DIR / "src" / "api" / "generated.ts"
 SOFT_LINE_LIMIT = 800
 SIZE_EXEMPT = {"src/frontend/src/api/generated.ts", "src/frontend/src/i18n/englishMessages.ts"}
 SOURCE_SUFFIXES = {".py", ".ts", ".tsx", ".css", ".js", ".jsx", ".mjs"}
+# Every check together runs on at most this many logical CPUs (ROV_MAX_CPUS overrides), so the machine stays usable.
+MAX_CPUS = int(os.environ.get("ROV_MAX_CPUS", "8"))
+
+
+def _limit_cpus(count: int = MAX_CPUS) -> None:
+    """Pin this process to the first `count` logical CPUs on Windows; every child process inherits the pin."""
+    if os.name != "nt" or count < 1 or (os.cpu_count() or 0) <= count:
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel32.SetProcessAffinityMask.argtypes = [wintypes.HANDLE, ctypes.c_size_t]
+    kernel32.SetProcessAffinityMask(kernel32.GetCurrentProcess(), (1 << count) - 1)
 
 
 def _force_utf8_stdio() -> None:
@@ -137,6 +152,7 @@ def main() -> int:
         help="Maximum allowed size in KiB for src/frontend/dist/assets/index-*.js (default: 260.0)",
     )
     args = parser.parse_args()
+    _limit_cpus()
     started = time.perf_counter()
 
     npm = _resolve_npm()
@@ -171,7 +187,7 @@ def main() -> int:
     if not args.fast:
         tail_checks.extend(
             [
-                ("pytest suite", [py, "-m", "pytest", "-q", "--tb=short", "-n", "auto"], ROOT),
+                ("pytest suite", [py, "-m", "pytest", "-q", "--tb=short", "-n", str(MAX_CPUS)], ROOT),
                 ("security audit", [py, ".agents/skills/security-audit/scripts/audit_security.py"], ROOT),
                 ("arch & perf audit", [py, ".agents/skills/arch-perf-auditor/scripts/audit_arch_perf.py"], ROOT),
                 ("regression guard", [py, ".agents/skills/regression-guard/scripts/audit_regression_guard.py"], ROOT),

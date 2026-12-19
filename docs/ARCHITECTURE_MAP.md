@@ -212,7 +212,8 @@ ROV/
 │       └── scrape_matches.py        # Liquipedia pro tournament match scraper
 ├── tools/aic_runes/                 # Local AIC broadcast capture, board selection, portrait checks and archive join
 ├── server/                          # The served backend in Rust (replaced the Python FastAPI backend)
-│   ├── Cargo.toml                   # Workspace: rov-core, rov-db, rov-server, rov-cli; rustfmt.toml sets width 120
+│   ├── Cargo.toml                   # Workspace; incremental local release profile and ThinLTO dist profile
+│   ├── .cargo/config.toml           # Windows MSVC linker selection (rust-lld)
 │   ├── PORTING.md                   # Where each former Python module went and what was deliberately not ported
 │   ├── rov-core/                    # Library with no HTTP or DB code
 │   │   ├── data/skill_mechanics.json # Curated skill tables (compiled in; originally exported from skill_mechanics.py)

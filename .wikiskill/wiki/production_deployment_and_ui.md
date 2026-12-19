@@ -10,6 +10,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
   - `deploy-app-1`: the Rust server `rov-server` (ONNX Runtime linked in, no Python in the image; `rov-cli` alongside for backups and support commands) + `src/frontend/dist-prod` built with **`VITE_DRAFT_ONLY=true`**, Mobile PWA (`sw.js`, `manifest.webmanifest`, `icon-192.png`), and `ROV_ENV=production`. Until the Rust cutover release is deployed, the live VM still runs the previous FastAPI image; the newest entry in `docs/releases/` says which one is live.
   - `deploy-caddy-1`: TLS reverse proxy with security headers.
   - `rov-cloudflared`: Cloudflare Tunnel ingress.
+- **Rust build profiles**: `Dockerfile` runs `cargo build --profile dist --locked -p rov-server -p rov-cli` and copies executables from `/server/target/dist/`. The `dist` profile retains ThinLTO and one codegen unit. CI runs `cargo test --profile dist --locked` and builds that profile, alongside the local `release` build used by pytest and API generation.
 - **Production vs Dev Feature Scope**:
   - Production (`VITE_DRAFT_ONLY=true`) serves the Draft Board, Draft vs AI (`/practice`), Ranked Pick Assistant (`/rank`), Tier List (`/tier`, live since the 2026-12-15 release `3d5fc31`), Scrim Analytics (`/analytics`), billing (`/plans`), profile, inbox, and the owner dashboard (`/admin`). The deployment ledger records the running commit and its verification.
   - **Dev-Only Exclusions**: `MetaLab.tsx` and `CombatLab.tsx` (`/combat/*`) stay hidden in production builds.

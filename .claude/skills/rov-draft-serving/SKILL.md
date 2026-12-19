@@ -75,6 +75,8 @@ cd src/frontend && npm install && npm run build && cd ../..   # once, or after f
 cd server && cargo run --release -p rov-server   # :8000 (ROV_PORT); rebuild after Rust edits
 ```
 
+The incremental `release` profile writes local executables to `server/target/release`, which the Python tests and API generator use. Docker builds with `--profile dist` (ThinLTO, one codegen unit) and copies its binaries from `server/target/dist`. Run `cargo test --profile dist` from `server/` to verify the production profile. Windows MSVC uses `rust-lld` through `server/.cargo/config.toml`.
+
 | Route | Purpose |
 | :--- | :--- |
 | `GET /` | Draft UI (plus `#lab`, `#metalab`, `#tierlist` in dev), served from `src/frontend/dist` (dev) or `src/frontend/dist-prod` (`ROV_ENV=production`) |
