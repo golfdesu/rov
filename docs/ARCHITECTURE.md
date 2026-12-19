@@ -1,4 +1,4 @@
-# RoV Pro Draft Intelligence — Complete Repository & Architecture Map
+# RoV Pro Draft Intelligence — Architecture
 
 > [!IMPORTANT]
 > **AI Agent Navigation Index (Progressive Disclosure)**
@@ -8,7 +8,106 @@
 
 ---
 
-## 1. Full Directory & File Tree
+## 1. Bird's-eye view
+
+MiniDraft helps RoV players and coaches draft under Global Ban Pick rules, explore hero matchups, and analyze recorded games. Its online application runs in Rust and React, with Python used for offline model training and data preparation. The [feature map](FEATURE_MAP.md) traces individual user workflows.
+
+```text
+Online:
+  Browser (React SPA + service worker)
+    -> Caddy (TLS reverse proxy)
+      -> rov-server (axum HTTP, auth, billing, SPA assets)
+        -> rov-core (ONNX Runtime predictor, combat, analytics, SEO)
+        -> rov-db (SQLite accounts, sessions, billing, user state)
+
+Offline:
+  Historical matches + verified pick order -> src/ml (training on ERAWAN)
+    -> PyTorch checkpoint -> scripts/export_onnx.py
+      -> models/ (ONNX graph + metadata) -> rov-core
+```
+
+The browser calls the same server that delivers its built SPA. Its service worker manages the offline shell and asset updates. Production serves the ONNX graph and curated data from disk, with combat APIs limited to development. See the wiki decisions on [Rust serving](../.wikiskill/wiki/system_architecture_and_data.md#rust-replaces-python-for-serving-2026-12-16) and [single-VM deployment](../.wikiskill/wiki/production_deployment_and_ui.md#deploy-to-a-single-vm-with-a-production-only-checkout-2026-11-22).
+
+## 2. Codemap
+
+**`server/rov-core`** owns draft encoding, inference, ranking, combat, sample analytics and SEO computations. Start at [lib.rs](../server/rov-core/src/lib.rs), then `model.rs` and `predictor/` for inference. Keep it free of HTTP, database and other workspace crates.
+
+**`server/rov-db`** owns SQLite connections, schema, migrations, accounts, sessions, billing, sync and owner analytics. Start at [lib.rs](../server/rov-db/src/lib.rs) and `conn.rs` (`UserDatabase`). Its only allowed workspace dependency is rov-core.
+
+**`server/rov-server`** owns HTTP routes, request/response schemas, authentication, security middleware, billing integrations and static files. Start at [main.rs](../server/rov-server/src/main.rs) and `lib.rs` (`build_app`). It uses core and DB APIs. Keep CLI commands and Python training outside the serving path.
+
+**`server/rov-cli`** provides offline and support commands for DB operations, combat, backups, subscriptions and restoring games. Start at [main.rs](../server/rov-cli/src/main.rs). It may call the other three crates and stays independent of frontend source. Other crates must keep CLI orchestration out of their dependencies.
+
+**`src/shared`** contains Python draft encoding, league conditioning and shared inference/data helpers. Start at [draft_mcts.py](../src/shared/draft_mcts.py) and [league_utils.py](../src/shared/league_utils.py). These modules are reusable by training and export without importing ML implementation code.
+
+**`src/ml`** owns training, HPO, scrapers and dataset builders. Start at [train_sota_model.py](../src/ml/train_sota_model.py), `hpo_sota_optuna.py` or `build_training_dataset.py` for the relevant pipeline. It can import shared helpers but must stay independent of frontend source and outside the production image.
+
+**`src/frontend/src`** is the React application. Start at [main.tsx](../src/frontend/src/main.tsx), then `App.tsx` and `Workspace.tsx`. `api/` contains typed endpoint clients, `components/` implements views and modals, `hooks/` encapsulates UI state and effects, `utils/` holds shared logic, and `i18n/` owns localization. API, utils and i18n must stay free of components and hooks, while hooks must stay free of components. The SPA works through HTTP contracts and browser APIs, independent of Rust and Python internals.
+
+**`scripts/`** contains repository, data, export, verification and release tooling. Start at [verify.py](../scripts/verify.py) for checks, [export_onnx.py](../scripts/export_onnx.py) for export, and [deploy_prod.py](../scripts/deploy_prod.py) for release preflight. Keep production tooling independent of offline-only paths on the VM.
+
+**`tests/`** contains Python ML, tooling and repository guards, real-binary smoke tests, and shared fixtures. Start at [test_architecture_boundaries.py](../tests/test_architecture_boundaries.py) for layer rules. Tests use local fixtures and binaries, independent of live production state. Rust tests live alongside their crates.
+
+**`deploy/`** defines the production stack. Start at [compose.yaml](../deploy/compose.yaml) and [Caddyfile](../deploy/Caddyfile). The image and VM use only production build/runtime inputs, without offline training, docs or test dependencies.
+
+**`data/`** stores hero catalogs, recorded games, derived statistics and local SQLite state. Start at `dataset_metadata.json` and the [data wiki](../.wikiskill/wiki/system_architecture_and_data.md). Serving data are prepared artifacts, independent of live scraping. Keep archival matches separate from production training input.
+
+**`models/`** holds checkpoints and their exported serving artifacts. Start with `sota_draft_gnn_transformer.onnx` and its `.meta.npz` companion for inference. Production loads these without Python or PyTorch.
+
+## 3. Crate dependency graph
+
+Arrows point from a crate to its direct workspace dependencies.
+
+```text
+rov-core   -> (none)
+rov-db     -> rov-core
+rov-server -> rov-core, rov-db
+rov-cli    -> rov-core, rov-db, rov-server
+```
+
+## 4. Architecture invariants
+
+The following are the boundaries and operational constraints in [AGENTS.md](../AGENTS.md). The tests named below are repository checks. Where a check covers only part of a rule, the remaining owner or contributor obligation is marked explicitly.
+
+| Invariant | Enforcement |
+| :--- | :--- |
+| Core stays free of HTTP crates and any `rov-*` dependency. DB depends only on core among workspace crates. No workspace crate depends on CLI, including server. | `test_rov_core_has_no_http_dependencies`, `test_workspace_crate_dependency_direction` |
+| Python shared code stays independent of ML. Server, shared and ML code stay out of frontend source (they may use public assets and built output). | `test_shared_python_does_not_import_ml`, `test_server_and_ml_do_not_reach_into_the_frontend_source` |
+| The production image ships Rust serving code without Python or training code. | `test_prod_image_ships_the_rust_server_and_no_python` |
+| Frontend `api/`, `utils/` and `i18n/` stay free of imports from `components/` and `hooks/`. Hooks stay free of components. | `test_frontend_imports_follow_layer_direction` |
+| Liquipedia bans are chronological, while pick columns represent lanes. Infer Phase 1/2 order with `order_team_picks_by_draft_logic()`. | Correct interpretation and use of the helper (not enforced) |
+| Augmentation is at most 2, with 1 for production and HPO. Picks stay within their phase when augmented. | `test_augment_factor_never_exceeds_two`, training CLI choices, WikiSkill preflight. Phase separation (not enforced) |
+| Production capacity stays at 256 dimensions, 1 layer and 4 heads. | `test_production_capacity_is_locked`, WikiSkill preflight |
+| ERAWAN jobs target `gpu-h100` with one GPU. No `torch.compile()`. Use GPU-resident batching and vectorized evaluation. | WikiSkill preflight, Ruff TID251. Batching and evaluation implementation choice (not enforced) |
+| Draft CLI uses `--mode pick\|ban`. | `test_predict_cli_uses_mode_flag_not_action` |
+| Source files stay within 1,500 lines, with the generated API types and English dictionary exempt. Split rather than compress oversized files. | `test_source_file_line_budgets`. Advisory 800-line threshold and splitting method (not enforced) |
+| Code obeys Python and Rust lint/format checks. Server HTTP and DB tests live in Rust, while ML, tooling and smoke tests live in pytest. | Ruff, cargo fmt and Clippy. Test placement convention (not enforced) |
+| Thai canonical hero names include Mortos, Celica, Riktor, Kaine, Stuart and Helen. | `test_matches_draft_integrity` validates catalog membership; Rust `test_legacy_hero_alias_resolution` checks legacy aliases. All files using canonical names and the icon-regeneration procedure (not enforced) |
+| Combat mitigation is `600 / (600 + max(0, (def - flat_pierce) * (1 - pct_pierce)))`. Only modeled enchantments modify stats, and base attacks per second is 1.0. | Rust `test_mitigation_formula`, `test_enchantment_rules` and combat parity snapshots |
+| Screenshots are read in chronological pick order (Blue left to right, Red right to left). Match hero sets and teams using series ID and game number before recording true order. | `test_true_pick_order_matches_liquipedia`, `test_screenshots_manifest_integrity`. Visual order, naming and untouched Liquipedia bans (not enforced) |
+| Production training starts 2025-08-01. The full match archive remains separate, including 2024. | `test_training_datasets_and_draft_stats_parity`, `test_trainer_missing_curated_dataset_raises_file_not_found`. Regeneration command (not enforced) |
+| Numerical hero and item ground truth comes from owner-captured in-game screenshots. | Data integrity checks (for example `test_hero_base_stats_match_ingame_status`). Evidence for changes (not enforced) |
+| Keep the owner's paused VOD analytics work off-limits. | `test_vod_analytics_stays_denied_to_agents` checks agent deny rules |
+| Skills live in the canonical directory and are mirrored. Keep their registry and related links current. | `test_claude_skills_mirror_agents_skills`, `test_every_skill_has_frontmatter_name_matching_folder`, strict docs drift audit |
+| Markdown is English and uses the current billing names Pro, Duo and Business. | `test_markdown_is_english_except_quoted_ui_labels`, `test_business_tier_uses_current_display_name` |
+| Secret and local owner data stay outside tracked files. | `test_no_secrets_in_tracked_files`, `test_local_only_files_are_gitignored` |
+| Exclude owner accounts from customer measurements. Keep the production DB on its persistent volume and back it up before schema changes. | Rust `test_owner_accounts_are_left_out_of_every_admin_figure`, `test_online_backup_writes_to_unique_files`. Volume preservation and taking backups on the VM (not enforced) |
+| Use the generated API types, keep scrim analytics in sync across languages, and use the browser storage wrapper. | CI generation diff, `typescript_and_rust_scrim_analytics_agree`, oxlint restricted globals/properties |
+| The VM uses the production-only sparse checkout. Docs-only changes require no VM pull. | `test_production_paths_match_the_wiki_and_exclude_docs_tests_and_offline_code`, `test_dry_run_has_no_network_and_refuses_docs_only`, deployment preflight |
+| Read and update the changelog, keep the wiki current, and record production releases. Read deployment safety rules before operating the VM. | `test_living_docs_have_no_drift`, WikiSkill preflight, strict docs drift audit. Manual changelog/release workflow (not enforced) |
+| Use scoped test fixtures and keep deployment tooling independent of production-excluded paths. Use local `release`, production `dist`, and the 8-CPU local cap. | Build profiles, Cargo config and verification runner CPU pin. Developer adherence outside these entry points (not enforced) |
+
+## 5. Cross-cutting concerns
+
+- **Auth and sessions:** see [Feature Map](FEATURE_MAP.md) and [system wiki, Backend, Persistence & Frontend](../.wikiskill/wiki/system_architecture_and_data.md#4-backend-persistence--frontend) for account isolation, session state and client synchronization.
+- **Billing:** Pro, Duo and Business are the paid tiers. See the [billing setup wiki](../.wikiskill/wiki/production_deployment_and_ui.md#3-stripe-promptpay-billing-setup-sandbox--live-production) and [Feature Map](FEATURE_MAP.md).
+- **i18n:** follow [frontend AGENTS.md](../src/frontend/AGENTS.md) for translation coverage and UI copy. The copy audit checks dictionary completeness; oxlint enforces browser-storage and hooks rules.
+- **API schemas:** [frontend AGENTS.md](../src/frontend/AGENTS.md) documents regeneration of `generated.ts` from Rust OpenAPI. CI checks generated output drift. Scrim statistics also have [Rust/TS parity tests](../server/rov-core/tests/scrim_parity.rs).
+- **Rust parity snapshots:** see [snapshot helpers](../server/rov-core/tests/common/mod.rs), [HTTP scenario tests](../server/rov-server/tests/http_scenarios.rs) and [AGENTS.md](../AGENTS.md) for intentional updates to `tests/fixtures/rust_parity/`. Unexpected differences fail cargo tests.
+- **CPU and builds:** see the wiki's [build profile decision](../.wikiskill/wiki/production_deployment_and_ui.md#separate-local-and-distribution-rust-build-profiles-2026-12-19) and [AGENTS.md](../AGENTS.md) for local `release`, production `dist`, the CPU cap and slow-step reporting.
+- **Deployment:** see [VM operations](../.wikiskill/wiki/production_deployment_and_ui.md#6-production-vm-operations-rov-draft-vm), the wiki decisions on [SQLite persistence](../.wikiskill/wiki/production_deployment_and_ui.md#persist-application-state-in-sqlite-2026-11-15) and [single-VM deployment](../.wikiskill/wiki/production_deployment_and_ui.md#deploy-to-a-single-vm-with-a-production-only-checkout-2026-11-22), and the [release index](PRODUCTION_RELEASES.md) for the sparse checkout, database safety and live state.
+
+## 6. Full Directory & File Tree
 
 ```text
 ROV/
@@ -55,7 +154,7 @@ ROV/
 │   └── compose.yaml                 # Production Compose stack (app + Caddy + persistent /app/db volume)
 ├── docs/
 │   ├── changelog/                   # 14-day work logs, named by the opening Sunday
-│   ├── ARCHITECTURE_MAP.md          # Complete file-by-file repository & architecture index (this file)
+│   ├── ARCHITECTURE.md              # Complete file-by-file repository & architecture index (this file)
 │   ├── FEATURE_MAP.md               # User workflows, frontend entry points, API routes, and verification
 │   ├── PRODUCTION_RELEASES.md       # Production release period index (CHANGELOG-style; newest entry = live state)
 │   ├── releases/                    # 14-day production deploy/hotfix logs, named by the opening Sunday

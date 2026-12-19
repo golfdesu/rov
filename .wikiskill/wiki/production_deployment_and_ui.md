@@ -239,6 +239,34 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 
 ---
 
+## Decisions & experiments
+
+### Persist application state in SQLite (2026-11-15)
+
+- **Tried:** Retained a file-based fallback for unauthenticated API usage/tests while moving account-scoped state to SQLite. During the Rust port, the previous Python SQLite implementation was replaced.
+- **Result:** The initial persistent WAL volume survived the December 16 persistence port and December 17 cutover, retaining the existing schema and sessions.
+- **Chosen:** Persistence through rov-db's [UserDatabase API](system_architecture_and_data.md#4-backend-persistence--frontend) with the volume and backup rules in [Section 1](#1-production-container-stack--database-safety). The [port trace](../traces/rust_backend_port_trace.md#3-tests-and-tooling-after-the-cutover) records the integrity-checked online backup mechanism.
+- **Why:** Accounts, sessions, billing and per-user state must survive container replacement.
+- **Sources:** `4f230db`, `68940db`, `81cad92`; November 15 [changelog](../../docs/changelog/2026-11-08.md), December 16 [changelog](../../docs/changelog/2026-12-06.md), December 17 [release](../../docs/releases/2026-12-06.md), [Compose](../../deploy/compose.yaml) and [CLI entry](../../server/rov-cli/src/main.rs).
+
+### Deploy to a single VM with a production-only checkout (2026-11-22)
+
+- **Tried:** The November 15 Compose deployment used a broader checkout and the Python server. The November 22 migration restricted the working tree and the December 17 cutover transitioned serving to Rust.
+- **Result:** Sparse checkout freed approximately 38 MB of development files while preserving the database volume. The Rust cutover retained Compose, Caddy and the persistent volume.
+- **Chosen:** The single-VM stack and production-only checkout in [Sections 1](#1-production-container-stack--database-safety) and [6](#6-production-vm-operations-rov-draft-vm), enforced by deployment preflight.
+- **Why:** Reduce disk usage, keep offline inputs out of the serving tree and preserve persistent application state.
+- **Sources:** `4f230db`, `81cad92`; November 15 [changelog](../../docs/changelog/2026-11-08.md), November 22 [changelog](../../docs/changelog/2026-11-22.md), December 17 [release](../../docs/releases/2026-12-06.md) and [deployment preflight](../../scripts/deploy_prod.py).
+
+### Separate local and distribution Rust build profiles (2026-12-19)
+
+- **Tried:** A shared optimized build profile and default ort DLL copying. The profile split and Windows linker improved source-edit builds, but the missing DirectML.dll in Cargo's dependency output kept triggering ort rebuilds.
+- **Result:** Core/DB test compilation fell from 410/319 s to 46/34 s at eight jobs. Unchanged-input compilation fell from 23–48 s to 0.4 s after disabling DLL copying. The statically linked runtime worked with system DirectML, and removing PDB output plus a clean rebuild reduced the target directory from 30 GB to 2.8 GB.
+- **Chosen:** The [local and distribution profiles](system_architecture_and_data.md) and [CPU cap and slow-step reporting](../../AGENTS.md#quick-start), with eight Windows link threads, no PDB output and ort's `copy-dylibs` disabled.
+- **Why:** Shorten local edit-to-test cycles while retaining distribution optimizations and leaving CPU capacity available for the owner.
+- **Sources:** `5219dc5`; December 19 build entries in the [changelog](../../docs/changelog/2026-12-06.md), [Cargo profiles](../../server/Cargo.toml), [local Cargo configuration](../../server/.cargo/config.toml), [ort features](../../server/rov-core/Cargo.toml), [verification runner](../../scripts/verify.py) and [Dockerfile](../../Dockerfile).
+
+---
+
 ## Related Wiki Articles
 
 - [`system_architecture_and_data.md`](system_architecture_and_data.md)

@@ -23,7 +23,7 @@ from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[4]
 SKILLS_DIR = ROOT / ".agents" / "skills"
-ARCH_MAP = "docs/ARCHITECTURE_MAP.md"
+ARCH_MAP = "docs/ARCHITECTURE.md"
 IGNORE_MARKER = "docs-sync: ignore"
 
 # History and mirrors are not living docs: they record what was true at the time.
@@ -158,7 +158,7 @@ def check_text(rel: str, text: str, ctx: Context) -> list[Finding]:
                     rel,
                     no,
                     f"`{m.group(0)}` belongs to the removed Python backend: the server is the Rust workspace in "
-                    "server/ (rov-server, rov-core, rov-db, rov-cli; see docs/ARCHITECTURE_MAP.md)",
+                    "server/ (rov-server, rov-core, rov-db, rov-cli; see docs/ARCHITECTURE.md)",
                 )
             )
         if _PREFIX_FRONTEND.search(line):
