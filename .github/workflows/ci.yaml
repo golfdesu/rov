@@ -10,7 +10,7 @@ jobs:
   verify-and-test:
     runs-on: ubuntu-latest
     env:
-      UV_FROZEN: "1"
+      UV_LOCKED: "1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
