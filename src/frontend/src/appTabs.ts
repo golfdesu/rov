@@ -1,4 +1,4 @@
-export type Tab = "draft" | "practice" | "rank" | "tier" | "profile" | "plans" | "analytics" | "admin";
+export type Tab = "draft" | "practice" | "rank" | "tier" | "room" | "profile" | "plans" | "analytics" | "admin";
 export type DraftToolModal = "pools";
 
 export const TABS: { key: Tab; label: string }[] = [
@@ -9,11 +9,12 @@ export const TABS: { key: Tab; label: string }[] = [
 
 const ANALYTICS_TAB: { key: Tab; label: string } = { key: "analytics", label: "วิเคราะห์ซ้อมทีม" };
 const TIER_LIST_TAB: { key: Tab; label: string } = { key: "tier", label: "Tier List" };
+const LIVE_ROOM_TAB: { key: Tab; label: string } = { key: "room", label: "ห้องดราฟต์สด" };
 
-// Same order as the mobile menu: board, ranked, Tier List, practice, then team analytics.
+// Same order as the mobile menu: board, ranked, Tier List, practice, live room, then team analytics.
 export function visibleTabs(sandboxBilling: boolean): { key: Tab; label: string }[] {
   const [draft, practice, rank] = TABS;
-  const tabs = [draft, rank, TIER_LIST_TAB, practice];
+  const tabs = [draft, rank, TIER_LIST_TAB, practice, LIVE_ROOM_TAB];
   return sandboxBilling ? [...tabs, ANALYTICS_TAB] : tabs;
 }
 
@@ -29,6 +30,7 @@ export function initialTab(): Tab {
   if (path === "/plans") return "plans";
   if (path === "/practice") return "practice";
   if (path === "/rank") return "rank";
+  if (path === "/room" || path.startsWith("/room/")) return "room";
   if (path === "/tier" || path.startsWith("/counter/")) return "tier";
   return "draft";
 }

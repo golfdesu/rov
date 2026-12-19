@@ -30,13 +30,20 @@ export function handleSpaLinkClick(event: MouseEvent<HTMLAnchorElement>, path: s
 
 function subscribeToPath(onChange: () => void): () => void {
   window.addEventListener("popstate", onChange);
+  window.addEventListener("hashchange", onChange);
   window.addEventListener(APP_NAVIGATE_EVENT, onChange);
   return () => {
     window.removeEventListener("popstate", onChange);
+    window.removeEventListener("hashchange", onChange);
     window.removeEventListener(APP_NAVIGATE_EVENT, onChange);
   };
 }
 
 export function usePathname(): string {
   return useSyncExternalStore(subscribeToPath, () => window.location.pathname);
+}
+
+/** Reactive pathname + hash key for views that keep room tokens in the URL fragment. */
+export function useLocationKey(): string {
+  return useSyncExternalStore(subscribeToPath, () => `${window.location.pathname}${window.location.hash}`);
 }

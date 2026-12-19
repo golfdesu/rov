@@ -18,6 +18,7 @@ import {
   LogOut,
   type LucideIcon,
   Mail,
+  Radio,
   Share,
   Swords,
   Users,
@@ -36,12 +37,14 @@ const DRAWER_TAB_PRIORITY = new Map<string, number>([
   ["rank", 1],
   ["tier", 2],
   ["practice", 3],
+  ["room", 4],
 ]);
 const TAB_ICONS: Record<string, LucideIcon> = {
   draft: LayoutGrid,
   rank: Swords,
   tier: ListOrdered,
   practice: Bot,
+  room: Radio,
   analytics: ChartColumnBig,
 };
 

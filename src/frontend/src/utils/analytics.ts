@@ -60,6 +60,8 @@ export function initAnalytics(): void {
           person_profiles: "identified_only",
           capture_pageview: true,
           capture_pageleave: true,
+          // Live Draft Room invite credentials are stored in URL fragments.
+          disable_capture_url_hashes: true,
           autocapture: false,
           disable_external_dependency_loading: true,
           disable_surveys: true,

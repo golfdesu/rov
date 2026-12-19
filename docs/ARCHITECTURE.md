@@ -196,14 +196,19 @@ ROV/
 │   ├── scripts/gen-api.mjs          # `rov-server --openapi` (via cargo) -> src/api/generated.ts (openapi-typescript; CI drift check)
 │   ├── src/
 │   │   ├── App.tsx                  # Auth portal, session refresh, inbox/announcements & app-level modals
-│   │   ├── Workspace.tsx            # Top navigation, promo badges & lazy tab routing (draft/practice/rank/analytics/profile/plans/admin)
+│   │   ├── Workspace.tsx            # Top navigation, promo badges & lazy tab routing (draft/practice/rank/room/analytics/profile/plans/admin)
 │   │   ├── appTabs.ts               # Tab/DraftToolModal types, visible tab list and initial tab from the URL
 │   │   ├── api/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from `rov-server --openapi` via `npm run gen:api` (do not edit)
+│   │   │   ├── rooms.ts             # Live room HTTP requests, fragment invite links, stored host tokens and recorded-game conversion
+│   │   │   ├── rooms.test.ts        # Room link parsing, storage expiry/cap and history conversion
 │   │   │   └── billing.ts, team.ts, ranked.ts, tierLists.ts, heroCounters.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
 │   │   ├── hooks/                   # useDraft (board state, /predict and /practice/predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useTierListSync (subscriber-only custom Tier List multi-board sync), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics), usePracticeBotTurn (Draft vs AI bot turn with a local tier-ranked pick when AI suggestions are locked)
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
+│   │   ├── hooks/useLiveRoom.ts      # Authenticated room WebSocket, snapshots, revisioned locks, debounced hover, reconnect and private AI
+│   │   ├── hooks/useLiveRoom.test.ts # WebSocket mock tests for authentication, clock offset, hover, revisions and reconnect
+│   │   ├── types/rooms.ts           # Live room config, state, participants, tokens and WebSocket messages
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
 │   │   │   ├── draft.ts             # Pure draftReducer, Global Ban helpers & payload builder
@@ -244,6 +249,7 @@ ROV/
 │   │       ├── TeamPoolButton.tsx   # Hero Pool open/create affordance for each team
 │   │       ├── PracticeDraftView.tsx # Draft vs AI practice board, Bo1-Bo7 series & synced history
 │   │       ├── practice/            # PracticeHeaderBar (series length, game and weekly quota chips, side switcher, hints, new round)
+│   │       ├── room/                # LiveRoomView, LiveRoomLobby, LiveRoomBoard, LiveRoomHostBar, LiveRoomShareModal
 │   │       ├── PracticeReview.tsx   # Post-match practice review with the lazy share card modal
 │   │       ├── practiceShared.ts    # Practice side labels and shared button class
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
@@ -360,6 +366,7 @@ ROV/
 │   │   ├── src/ranked/tips.rs       # Pro 1v1 matchup tips, counter items, lane marginals
 │   │   ├── src/ranked/types.rs      # RankedPredictRequest / RankedPredictResponse
 │   │   ├── src/draft_steps.rs       # 18 tournament draft steps, find_matching_step and last_action (the step that placed the last hero)
+│   │   ├── src/draft_room.rs        # Authoritative live room draft state machine, revision, role permissions, timers and series score
 │   │   ├── src/encoding.rs          # ModelInput, sequence_events, encode_batch (training layout)
 │   │   ├── src/league.rs            # League id and 4-dim regional vector
 │   │   ├── src/model.rs             # ONNX Runtime session, numpy-order masked softmax and sigmoid
@@ -373,6 +380,7 @@ ROV/
 │   │   ├── src/predictor/tables.rs  # Hero CSV tables, lane constants, alias lookup
 │   │   ├── src/predictor/types.rs   # DraftStateRequest / DraftPredictionResponse
 │   │   ├── tests/lanes.rs           # Pick lane assignment, saved-game lanes, hero aliases and one-hero-per-lane manual locks
+│   │   ├── tests/draft_room.rs      # Live-room state transitions, roles, timeout modes, side swaps and series Global Ban rules
 │   │   ├── tests/model_parity.rs    # Encoding and model output parity on the golden boards
 │   │   ├── tests/combat_calculator.rs # Combat engine calls: mitigation, stat stacking, pierce, CDR cap, arcana/enchantment rules, skill damage, procs, burst, duels, rune presets
 │   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)
@@ -402,6 +410,7 @@ ROV/
 │   │   ├── src/teams.rs             # Duo/Business teams, team history, hero pools, Ranked comfort pool
 │   │   ├── src/history_log.rs       # Saved-game change log, deleted-game trash and restore
 │   │   ├── src/user_state.rs        # Draft session, combat builds, practice history, tier lists
+│   │   ├── src/rooms.rs             # Live room persistence, token hashes, expiry and creation limits
 │   │   ├── src/telemetry.rs         # Admin feedback list, daily/page visits, site events, predict telemetry
 │   │   ├── src/admin_stats.rs       # Owner dashboard statistics (users, survey, passes, retention)
 │   │   ├── src/admin_reports.rs     # Growth report, per-user usage counters, users report
@@ -414,6 +423,7 @@ ROV/
 │   │   ├── tests/billing_rules.rs   # Gift claims, paid_until backfill, win-back list, prune, weekly quotas (settable clock)
 │   │   ├── tests/hero_pool_rules.rs # Hero pool versions move forward on every save, by id or by team name
 │   │   ├── tests/schema.rs          # SQLite indexes the hot queries need, checked by query plan
+│   │   ├── tests/live_rooms.rs      # Live room persistence, token hashes, expiry and limits
 │   │   └── tests/db_scenarios.rs    # Replays Python UserDatabase scenarios; compares results and every table
 │   ├── rov-server/                  # axum HTTP server: routes, auth, billing, static UI and SEO pages
 │   │   ├── src/main.rs              # Binary: .env, config, state, listener (ROV_BASE_DIR, ROV_HOST, ROV_PORT)
@@ -436,6 +446,12 @@ ROV/
 │   │   ├── src/schemas/common.rs    # Shared field types (HeroStr, LaneKey, FinitePct, PickLaneAssignments, hero alias keys)
 │   │   ├── src/schemas/history.rs   # Draft session, saved game, trash and Draft vs AI history models (schemas_history.py)
 │   │   ├── src/schemas/sync.rs      # Ranked pool and custom tier list models
+│   │   ├── src/schemas/rooms.rs     # Live room create requests, token response and public room metadata
+│   │   ├── src/rooms/               # Live room HTTP routes, WebSocket hub and frame handling
+│   │   │   ├── mod.rs               # Room modules
+│   │   │   ├── routes.rs            # POST /rooms, GET /rooms/{code}, WebSocket upgrade
+│   │   │   ├── hub.rs               # Active rooms, presence, broadcast, persistence and timeout handling
+│   │   │   └── ws.rs                # Authenticate first frame and process role-authorized messages
 │   │   ├── src/schemas/billing.rs   # Checkout, billing summary, team and hero pool models, package prices (billing.py)
 │   │   ├── src/schemas/admin.rs     # Telemetry, survey, feedback, admin inbox and owner dashboard models (schemas_admin.py)
 │   │   ├── src/schemas/combat.rs    # Combat lab request/response models and synced combat builds (schemas_combat.py)
@@ -475,6 +491,7 @@ ROV/
 │   │   ├── tests/api/stripe.rs      # Local Stripe stand-in (checkout sessions), shared with rov-cli tests
 │   │   ├── tests/api/perf.rs        # /predict repeats, /heroes ETag, SPA routes, cached /analytics/sample, ONNX model served, /combat/duel wall scenario
 │   │   ├── tests/api/tier_lists.rs  # Subscriber-gated GET/PUT /tier-lists sync, 401/403/409/422 guards
+│   │   ├── tests/api/live_rooms.rs # Room creation and metadata, role tokens and WebSocket behavior
 │   │   ├── tests/checkout.rs        # Checkout retry after a lost Stripe reply closes the stuck order (settable clock)
 │   │   ├── tests/openapi.rs         # The spec equals its openapi.json snapshot (first recorded from FastAPI)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
@@ -525,6 +542,7 @@ ROV/
     ├── test_ranked_assistant.py / test_ranked_telemetry.py # Ranked request checks and pool sync (Rust server) & telemetry
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
     ├── test_server_smoke.py         # Drives the real binaries: rov-cli restore-games against a running rov-server; identical answers across two server starts; Google sign-in with signed ID tokens
+    ├── test_live_room_e2e.py        # Real server and isolated Playwright host/coach/spectator contexts, hover and lock synchronization, mobile overflow
     ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides; marks tests ml/server/frontend/scripts for `verify.py changed`
     ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
     ├── rust_combat.py               # RustCombat: the combat engine through `rov-cli combat` for Python scripts and the regression guard (Build, build_stats, skill_damage, duel, catalog, presets, fast_duel)

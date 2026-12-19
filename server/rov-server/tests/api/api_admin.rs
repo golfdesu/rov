@@ -114,7 +114,7 @@ fn test_pricing_survey_endpoint_and_deduplication() {
     assert_eq!(r.status, 200);
     let events = json!({
         "draft_started": 2, "draft_completed_18": 1, "practice_started": 3, "ai_adopt_top1": 2, "league_RPL": 1,
-        "tab_analytics": 4, "tab_plans": 2, "feat_scouting_pdf": 1, "feat_hero_pools": 1, "feat_global_ban": 1,
+        "tab_analytics": 4, "tab_plans": 2, "tab_room": 1, "feat_scouting_pdf": 1, "feat_hero_pools": 1, "feat_global_ban": 1,
         "auth_skip_guest": 2,
     });
     assert_eq!(guest.post("/telemetry/event", json!({"events": events, "client_id": "cid_guest_001"})).status, 200);
