@@ -1,4 +1,4 @@
-import { Check, CheckCircle2, Lock, Sparkles, Users } from "lucide-react";
+import { Check, CircleCheck, Lock, Sparkles, Users } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import { CANONICAL_DRAFT_STEPS, type DraftPredictionResponse, type Hero } from "../../types/draft";
@@ -130,17 +130,17 @@ export function LiveRoomBoard({
   }
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-6 sm:px-4">
+    <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-6 sm:px-4 lg:pb-24">
       <div className="mx-auto max-w-[1920px] space-y-3">
         {/* Broadcast Turn & Score Banner */}
-        <section className="flex flex-wrap items-center justify-between gap-3 bg-panel px-3 py-2.5 sm:px-4">
+        <section className="flex flex-wrap items-center justify-between gap-3 clip-chamfer surface-card border border-line/60 bg-panel px-3 py-2.5 sm:px-4">
           <div className="flex min-w-0 items-center gap-3">
-              <span className="min-w-0 truncate font-display text-xs font-bold text-blue sm:text-sm">{blueTeamName}</span>
+              <span className="min-w-0 truncate font-brand text-xs font-bold text-blue sm:text-sm">{blueTeamName}</span>
             <span className="font-mono text-sm font-bold text-ink tabular-nums">
               {state.blue_side_team === "A" ? `${winsA} : ${winsB}` : `${winsB} : ${winsA}`}
             </span>
-            <span className="min-w-0 truncate font-display text-xs font-bold text-red sm:text-sm">{redTeamName}</span>
-            <span className="font-mono text-[11px] text-dim">
+            <span className="min-w-0 truncate font-brand text-xs font-bold text-red sm:text-sm">{redTeamName}</span>
+            <span className="font-mono text-[11px] tabular-nums text-dim">
               {t("เกม {0}", state.game_number)} / Bo{config.best_of}
             </span>
           </div>
@@ -148,21 +148,21 @@ export function LiveRoomBoard({
           <div className="flex items-center gap-3">
             {currentStep && state.status !== "lobby" && (
               <span
-                className={`font-display text-xs font-bold ${currentStep.side === "blue" ? "text-blue" : "text-red"}`}
+                className={`font-brand text-xs font-bold tracking-wide ${currentStep.side === "blue" ? "text-blue" : "text-red"}`}
               >
                 {currentStep.label ?? `${currentStep.side === "blue" ? "Blue" : "Red"} ${currentStep.action}`}
               </span>
             )}
             {config.timer_seconds !== null && (
               <span
-                className={`min-w-[2.5rem] bg-bg px-2 py-0.5 text-center font-mono text-lg font-bold tabular-nums ${
+                className={`min-w-[2.5rem] clip-chamfer-sm bg-bg px-2 py-0.5 text-center font-mono text-lg font-bold tabular-nums ${
                   remainingMs !== null && remainingMs <= 10_000 ? "text-red" : "text-gold"
                 }`}
               >
                 {formatTimer(remainingMs)}
               </span>
             )}
-            <span className="inline-flex items-center gap-1 font-mono text-xs text-muted">
+            <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-muted">
               <Users className="size-3.5" aria-hidden="true" />
               {participants.length}
             </span>
@@ -171,17 +171,17 @@ export function LiveRoomBoard({
 
         {/* Lobby Ready Panel */}
         {state.status === "lobby" && (
-          <section className="flex flex-wrap items-center justify-between gap-4 bg-panel p-4 sm:p-5">
+          <section className="flex flex-wrap items-center justify-between gap-4 clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">
             <div className="min-w-0 space-y-2">
-              <h2 className="font-display text-base font-bold text-ink">{t("รอสองฝั่งกดพร้อมเริ่ม")}</h2>
+              <h2 className="font-brand text-base font-bold tracking-wide text-ink">{t("รอสองฝั่งกดพร้อมเริ่ม")}</h2>
               <div className="flex flex-wrap items-center gap-4 text-xs">
                 <span className={`inline-flex min-w-0 items-center gap-1.5 ${state.blue_ready ? "text-good" : "text-muted"}`}>
-                  <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 break-words">{blueTeamName}: {state.blue_ready ? t("พร้อมแล้ว") : t("ยังไม่พร้อม")}</span>
+                  <CircleCheck className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 break-words font-brand">{blueTeamName}: {state.blue_ready ? t("พร้อมแล้ว") : t("ยังไม่พร้อม")}</span>
                 </span>
                 <span className={`inline-flex min-w-0 items-center gap-1.5 ${state.red_ready ? "text-good" : "text-muted"}`}>
-                  <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 break-words">{redTeamName}: {state.red_ready ? t("พร้อมแล้ว") : t("ยังไม่พร้อม")}</span>
+                  <CircleCheck className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 break-words font-brand">{redTeamName}: {state.red_ready ? t("พร้อมแล้ว") : t("ยังไม่พร้อม")}</span>
                 </span>
               </div>
             </div>
@@ -254,16 +254,16 @@ export function LiveRoomBoard({
           <div className="min-w-0 space-y-3">
             {/* Hover Preview & Primary Lock Bar */}
             {currentStep && state.status !== "lobby" && (
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-panel px-3 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 clip-chamfer surface-card border border-line/60 bg-panel px-3 py-2">
                 <div className="flex min-w-0 items-center gap-2.5">
                   {activeHover && heroMap.get(activeHover) ? (
                     <>
-                      <div className="size-9 shrink-0 overflow-hidden">
+                      <div className="size-9 shrink-0 overflow-hidden clip-chamfer-sm">
                         <HeroPortrait name={activeHover} hero={heroMap.get(activeHover)} />
                       </div>
                       <div className="min-w-0">
                         <span className="block font-display text-[11px] font-semibold text-muted">{t("กำลังเล็ง")}</span>
-                        <span className="block truncate font-display text-sm font-bold text-ink">
+                        <span className="block truncate font-brand text-sm font-bold text-ink">
                           {displayName(activeHover)}
                         </span>
                       </div>
@@ -290,7 +290,7 @@ export function LiveRoomBoard({
 
             {/* Optional Private AI Strip (never shown to Spectators or when ai_mode=off) */}
             {config.ai_mode === "private" && role !== "spectator" && state.status === "drafting" && (
-              <div className="bg-panel px-3 py-2">
+              <div className="clip-chamfer surface-card border border-line/60 bg-panel px-3 py-2">
                 <div className="flex items-center gap-2 pb-1.5">
                   <Sparkles className="size-3.5 text-gold" aria-hidden="true" />
                   <span className="font-display text-[11px] font-bold text-gold">{t("AI ส่วนตัว")}</span>
@@ -303,9 +303,9 @@ export function LiveRoomBoard({
                       type="button"
                       disabled={!canAct || unavailableHeroes.has(rec.hero_name)}
                       onClick={() => handleSelectHero(rec.hero_name)}
-                      className="inline-flex min-h-8 items-center gap-1.5 bg-panel-2 px-2 py-1 text-xs text-ink hover:bg-line-strong disabled:opacity-45"
+                      className="inline-flex min-h-8 items-center gap-1.5 clip-chamfer-sm bg-panel-2 px-2 py-1 text-xs text-ink hover:bg-line-strong disabled:opacity-45"
                     >
-                      <span className="truncate font-display font-semibold">{displayName(rec.hero_name)}</span>
+                      <span className="truncate font-brand font-semibold">{displayName(rec.hero_name)}</span>
                       <span className="font-mono text-[11px] text-gold tabular-nums">
                         {rec.probability_pct.toFixed(0)}%
                       </span>

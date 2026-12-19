@@ -1,4 +1,4 @@
-import { ArrowLeft, Lock, Radio } from "lucide-react";
+import { ArrowLeft, Lock, Radio } from "@keyline-icons/react/sharp";
 import { type FormEvent, useState } from "react";
 import { buildRoomPath, createLiveRoom, normalizeRoomCode, parseRoomLocation, roomErrorMessage } from "../../api/rooms";
 import { useLanguage } from "../../i18n/language";
@@ -99,7 +99,7 @@ export function LiveRoomLobby({
   }
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6">
+    <main className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 lg:pb-24">
       <div className="mx-auto max-w-4xl space-y-5">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-2.5">
@@ -108,10 +108,10 @@ export function LiveRoomLobby({
             </Button>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="font-display text-xl font-bold tracking-wide text-ink sm:text-2xl">
+                <h1 className="font-brand text-xl font-bold tracking-wide text-ink sm:text-2xl">
                   {t("ห้องดราฟต์สด")}
                 </h1>
-                <span className="font-mono text-[11px] font-medium text-dim">Beta</span>
+                <span className="font-display text-[11px] font-medium text-dim">Beta</span>
               </div>
               <p className="mt-0.5 text-xs text-muted sm:text-sm">
                 {t("ดราฟต์พร้อมกันแบบเรียลไทม์ผ่านลิงก์แยกฝั่ง ไม่ต้องล็อกอินเพื่อเข้าร่วม")}
@@ -126,9 +126,9 @@ export function LiveRoomLobby({
         </header>
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <form onSubmit={(e) => void handleCreate(e)} className="min-w-0 space-y-5 bg-panel p-4 sm:p-6">
+          <form onSubmit={(e) => void handleCreate(e)} className="min-w-0 space-y-5 clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-6">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-[15px] font-bold text-ink">{t("สร้างห้องใหม่")}</h2>
+              <h2 className="font-brand text-[15px] font-bold tracking-wide text-ink">{t("สร้างห้องใหม่")}</h2>
               {gatingActive && (
                 <span className="font-mono text-[11px] text-dim">{t("ฟรี: Bo1/Bo3 · 4 ชม.")}</span>
               )}
@@ -144,7 +144,7 @@ export function LiveRoomLobby({
                   maxLength={32}
                   value={teamAName}
                   onChange={(e) => setTeamAName(e.target.value)}
-                  className="min-h-10 w-full bg-panel-2 px-3 text-sm text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-gold"
+                  className="min-h-10 w-full clip-chamfer-sm bg-panel-2 px-3 font-brand text-sm text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-gold"
                 />
               </label>
               <label className="block min-w-0 space-y-1.5">
@@ -156,7 +156,7 @@ export function LiveRoomLobby({
                   maxLength={32}
                   value={teamBName}
                   onChange={(e) => setTeamBName(e.target.value)}
-                  className="min-h-10 w-full bg-panel-2 px-3 text-sm text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-gold"
+                  className="min-h-10 w-full clip-chamfer-sm bg-panel-2 px-3 font-brand text-sm text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-gold"
                 />
               </label>
             </div>
@@ -177,7 +177,7 @@ export function LiveRoomLobby({
                         disabled={locked}
                         aria-pressed={active}
                         onClick={() => setBestOf(opt)}
-                        className={`inline-flex min-h-9 items-center gap-1 border border-transparent px-3 font-mono text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-45 ${
+                        className={`inline-flex min-h-9 items-center gap-1 clip-chamfer-sm border border-transparent px-3 font-mono text-xs tabular-nums font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-45 ${
                           active ? "bg-gold/15 text-gold" : "bg-panel-2 text-muted hover:text-ink"
                         }`}
                       >
@@ -200,7 +200,7 @@ export function LiveRoomLobby({
                       type="button"
                       aria-pressed={blueSideTeam === side}
                       onClick={() => setBlueSideTeam(side)}
-                      className={`min-h-9 min-w-0 flex-1 break-words border border-transparent px-3 font-display text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
+                      className={`min-h-9 min-w-0 flex-1 break-words clip-chamfer-sm border border-transparent px-3 font-display text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
                         blueSideTeam === side ? "bg-blue/20 text-blue" : "bg-panel-2 text-muted hover:text-ink"
                       }`}
                     >
@@ -219,7 +219,7 @@ export function LiveRoomLobby({
                 <select
                   value={timerSeconds === null ? "off" : String(timerSeconds)}
                   onChange={(e) => setTimerSeconds(e.target.value === "off" ? null : Number(e.target.value))}
-                  className="min-h-10 w-full bg-panel-2 px-3 font-mono text-xs text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="min-h-10 w-full clip-chamfer-sm bg-panel-2 px-3 font-mono text-xs tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   {TIMER_OPTIONS.map((sec) => (
                     <option key={sec === null ? "off" : sec} value={sec === null ? "off" : sec}>
@@ -236,7 +236,7 @@ export function LiveRoomLobby({
                 <select
                   value={timeoutMode}
                   onChange={(e) => setTimeoutMode(e.target.value as TimeoutMode)}
-                  className="min-h-10 w-full bg-panel-2 px-3 text-xs text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="min-h-10 w-full clip-chamfer-sm bg-panel-2 px-3 font-display text-xs text-ink focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   <option value="hover_or_pause">{t("ล็อกตัวเล็ง / พักเวลา")}</option>
                   <option value="tournament">{t("ข้ามแบน / สุ่มตัว")}</option>
@@ -250,7 +250,7 @@ export function LiveRoomLobby({
                 <select
                   value={league}
                   onChange={(e) => setLeague(e.target.value as LeagueCode)}
-                  className="min-h-10 w-full bg-panel-2 px-3 font-mono text-xs text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="min-h-10 w-full clip-chamfer-sm bg-panel-2 px-3 font-mono text-xs tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   {LEAGUES.map((item) => (
                     <option key={item} value={item}>{item}</option>
@@ -265,10 +265,10 @@ export function LiveRoomLobby({
                 role="switch"
                 aria-checked={globalBan}
                 onClick={() => setGlobalBan((prev) => !prev)}
-                className="inline-flex min-h-9 items-center gap-2 text-xs font-medium text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                className="inline-flex min-h-9 items-center gap-2 font-display text-xs font-medium text-ink focus-visible:outline-2 focus-visible:outline-gold"
               >
-                <span className={`relative inline-flex h-5 w-9 shrink-0 items-center border border-transparent transition-colors ${globalBan ? "bg-gold" : "bg-line-strong"}`}>
-                  <span className={`size-3.5 bg-bg transition-transform ${globalBan ? "translate-x-4.5" : "translate-x-0.5"}`} />
+                <span className={`relative inline-flex h-5 w-9 shrink-0 items-center clip-chamfer-sm border border-transparent transition-colors ${globalBan ? "bg-gold" : "bg-line-strong"}`}>
+                  <span className={`size-3.5 clip-chamfer-sm bg-bg transition-transform ${globalBan ? "translate-x-4.5" : "translate-x-0.5"}`} />
                 </span>
                 <span>{t("Global Ban")}</span>
               </button>
@@ -279,10 +279,10 @@ export function LiveRoomLobby({
                 aria-checked={aiMode === "private"}
                 disabled={gatingActive}
                 onClick={() => setAiMode((prev) => (prev === "private" ? "off" : "private"))}
-                className="inline-flex min-h-9 items-center gap-2 text-xs font-medium text-ink focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-9 items-center gap-2 font-display text-xs font-medium text-ink focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span className={`relative inline-flex h-5 w-9 shrink-0 items-center border border-transparent transition-colors ${aiMode === "private" ? "bg-gold" : "bg-line-strong"}`}>
-                  <span className={`size-3.5 bg-bg transition-transform ${aiMode === "private" ? "translate-x-4.5" : "translate-x-0.5"}`} />
+                <span className={`relative inline-flex h-5 w-9 shrink-0 items-center clip-chamfer-sm border border-transparent transition-colors ${aiMode === "private" ? "bg-gold" : "bg-line-strong"}`}>
+                  <span className={`size-3.5 clip-chamfer-sm bg-bg transition-transform ${aiMode === "private" ? "translate-x-4.5" : "translate-x-0.5"}`} />
                 </span>
                 <span className="inline-flex items-center gap-1">
                   {t("AI ส่วนตัว")}
@@ -292,7 +292,7 @@ export function LiveRoomLobby({
             </div>
 
             {error && (
-              <p role="alert" className="bg-red/10 px-3 py-2 text-xs text-red">
+              <p role="alert" className="clip-chamfer-sm bg-red/10 px-3 py-2 text-xs text-red">
                 {t(error)}
               </p>
             )}
@@ -307,8 +307,8 @@ export function LiveRoomLobby({
             </div>
           </form>
 
-          <form onSubmit={handleJoin} className="min-w-0 space-y-4 self-start bg-panel p-4 sm:p-5">
-            <h2 className="font-display text-[15px] font-bold text-ink">{t("เข้าร่วมห้อง")}</h2>
+          <form onSubmit={handleJoin} className="min-w-0 space-y-4 self-start clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">
+            <h2 className="font-brand text-[15px] font-bold tracking-wide text-ink">{t("เข้าร่วมห้อง")}</h2>
             <p className="text-xs leading-relaxed text-muted">
               {t("วางลิงก์ที่ได้รับจากผู้สร้างห้อง หรือกรอกรหัสห้อง 8 หลัก")}
             </p>
@@ -321,7 +321,7 @@ export function LiveRoomLobby({
                 value={joinInput}
                 onChange={(e) => setJoinInput(e.target.value)}
                 placeholder="ABCD2345"
-                className="min-h-10 w-full bg-panel-2 px-3 font-mono text-xs text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-gold"
+                className="min-h-10 w-full clip-chamfer-sm bg-panel-2 px-3 font-mono text-xs tabular-nums text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-gold"
               />
             </label>
             {joinError && (

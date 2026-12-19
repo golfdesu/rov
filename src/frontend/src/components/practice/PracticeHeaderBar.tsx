@@ -1,4 +1,4 @@
-import { Bot, PlusCircle, Shuffle, Sparkles } from "lucide-react";
+import { Bot, CirclePlus, Shuffle, Sparkles } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../../i18n/language";
 import type { DraftStep } from "../../types/draft";
 import { trackTelemetryEvent } from "../../utils/telemetry";
@@ -13,7 +13,7 @@ import { StableButtonLabel } from "../StableButtonLabel";
 import type { Side } from "../practiceShared";
 
 const HEADER_ACTION_CLASS =
-  "inline-flex min-h-7 min-w-7 items-center justify-center gap-1 border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:gap-1.5 sm:px-2.5";
+  "inline-flex min-h-7 min-w-7 items-center justify-center gap-1 clip-chamfer-sm border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:gap-1.5 sm:px-2.5";
 
 interface PracticeHeaderBarProps {
   gameCount: PracticeGameCount;
@@ -61,7 +61,7 @@ export function PracticeHeaderBar({
           <div className="flex min-w-0 items-center gap-1 sm:flex-wrap sm:gap-2">
             <div className="hidden items-center gap-1.5 sm:flex">
               <Bot className="size-4 shrink-0 text-gold" aria-hidden="true" />
-              <span className="font-display text-xs font-bold tracking-wider text-ink sm:text-sm">
+              <span className="font-brand text-xs font-bold tracking-wide text-ink sm:text-sm">
                 {t("ซ้อมดราฟต์บอท")}
               </span>
             </div>
@@ -70,7 +70,7 @@ export function PracticeHeaderBar({
               aria-label={t("จำนวนเกม")}
               value={gameCount}
               onChange={(e) => onUpdateMeta((prev) => ({ ...prev, gameCount: Number(e.target.value) as PracticeGameCount }))}
-              className="h-7 shrink-0 border border-transparent bg-bg px-1 font-mono text-[11px] font-bold text-gold focus:border-gold/60 focus:outline-none sm:hidden"
+              className="h-7 shrink-0 clip-chamfer-sm border border-transparent bg-bg px-1 font-mono text-[11px] tabular-nums font-bold text-gold focus:border-gold/60 focus:outline-none sm:hidden"
             >
               {PRACTICE_GAME_COUNTS.map((count) => (
                 <option key={count} value={count} disabled={count < gameNumber} className="bg-panel text-ink">
@@ -82,7 +82,7 @@ export function PracticeHeaderBar({
             <div
               role="radiogroup"
               aria-label={t("จำนวนเกม")}
-              className="hidden shrink-0 items-center bg-bg p-0.5 sm:inline-flex"
+              className="hidden shrink-0 items-center clip-chamfer-sm bg-bg p-0.5 sm:inline-flex"
             >
               {PRACTICE_GAME_COUNTS.map((count) => {
                 const lockedBelowCurrent = count < gameNumber;
@@ -95,7 +95,7 @@ export function PracticeHeaderBar({
                     aria-checked={active}
                     disabled={lockedBelowCurrent}
                     onClick={() => onUpdateMeta((prev) => ({ ...prev, gameCount: count }))}
-                    className={`h-7 min-w-8 px-2 font-mono text-[11px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
+                    className={`h-7 min-w-8 clip-chamfer-sm px-2 font-mono text-[11px] tabular-nums font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
                       active ? "bg-gold/15 text-gold" : "text-muted hover:bg-line hover:text-ink"
                     }`}
                   >
@@ -105,12 +105,12 @@ export function PracticeHeaderBar({
               })}
             </div>
 
-            <span className="shrink-0 border border-transparent bg-line px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-ink sm:px-2">
+            <span className="shrink-0 clip-chamfer-sm border border-transparent bg-line px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-ink sm:px-2">
               <span>{t("เกม {0}/{1}", gameNumber, gameCount)}</span>
             </span>
 
             {gameNumber > 1 && (
-              <span className="hidden bg-panel-2 px-1.5 py-0.5 font-mono text-[10px] text-muted sm:inline-block">
+              <span className="hidden clip-chamfer-sm bg-panel-2 px-1.5 py-0.5 font-display text-[10px] text-muted sm:inline-block">
                 {gameNumber === 7 ? t("G7 ใช้ฮีโร่เดิมได้") : "Global Ban"}
               </span>
             )}
@@ -118,7 +118,7 @@ export function PracticeHeaderBar({
             {quotaLimit !== null && quotaRemaining !== null && (
               <span
                 title={t("รีเซ็ตในอีก {0} (วันจันทร์ 00:00 น.)", resetCountdown)}
-                className={`shrink-0 border px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums sm:px-2 ${
+                className={`shrink-0 clip-chamfer-sm border px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums sm:px-2 ${
                   quotaRemaining === 0
                     ? "border-transparent bg-red/15 text-red"
                     : quotaRemaining <= 3
@@ -141,7 +141,7 @@ export function PracticeHeaderBar({
               title={t(PRACTICE_PERSONAS.find((p) => p.id === persona)?.description ?? "")}
               value={persona}
               onChange={(e) => onUpdateMeta((prev) => ({ ...prev, persona: e.target.value as PracticeBotPersona }))}
-              className="h-7 max-w-[116px] shrink-0 border border-transparent bg-bg px-1.5 text-[11px] font-semibold text-ink focus:border-gold/60 focus:outline-none sm:max-w-none sm:px-2"
+              className="h-7 max-w-[116px] shrink-0 clip-chamfer-sm border border-transparent bg-bg px-1.5 font-display text-[11px] font-semibold text-ink focus:border-gold/60 focus:outline-none sm:max-w-none sm:px-2"
             >
               {PRACTICE_PERSONAS.map((opt) => (
                 <option key={opt.id} value={opt.id} className="bg-panel text-ink">
@@ -153,7 +153,7 @@ export function PracticeHeaderBar({
               aria-label={t("ระดับความยาก")}
               value={difficulty}
               onChange={(e) => onUpdateMeta((prev) => ({ ...prev, difficulty: e.target.value as PracticeBotDifficulty }))}
-              className="h-7 max-w-[88px] shrink-0 border border-transparent bg-bg px-1.5 text-[11px] font-semibold text-gold focus:border-gold/60 focus:outline-none sm:max-w-none sm:px-2"
+              className="h-7 max-w-[88px] shrink-0 clip-chamfer-sm border border-transparent bg-bg px-1.5 font-display text-[11px] font-semibold text-gold focus:border-gold/60 focus:outline-none sm:max-w-none sm:px-2"
             >
               {PRACTICE_DIFFICULTIES.map((opt) => (
                 <option key={opt.id} value={opt.id} className="bg-panel text-ink">
@@ -161,14 +161,14 @@ export function PracticeHeaderBar({
                 </option>
               ))}
             </select>
-            <div className="inline-flex shrink-0 items-center bg-bg p-0.5">
+            <div className="inline-flex shrink-0 items-center clip-chamfer-sm bg-bg p-0.5">
               <button
                 type="button"
                 aria-pressed={playerSide === "blue"}
                 aria-label={t("ฝั่งน้ำเงิน")}
                 title={t("ฝั่งน้ำเงิน")}
                 onClick={() => requestSwitchSide("blue")}
-                className={`h-7 px-1.5 font-display text-[11px] font-bold transition-colors sm:px-2 ${
+                className={`h-7 clip-chamfer-sm px-1.5 font-display text-[11px] font-bold transition-colors sm:px-2 ${
                   playerSide === "blue"
                     ? "bg-blue/20 text-blue"
                     : "text-muted hover:text-blue"
@@ -183,7 +183,7 @@ export function PracticeHeaderBar({
                 aria-label={t("ฝั่งแดง")}
                 title={t("ฝั่งแดง")}
                 onClick={() => requestSwitchSide("red")}
-                className={`h-7 px-1.5 font-display text-[11px] font-bold transition-colors sm:px-2 ${
+                className={`h-7 clip-chamfer-sm px-1.5 font-display text-[11px] font-bold transition-colors sm:px-2 ${
                   playerSide === "red"
                     ? "bg-red/20 text-red"
                     : "text-muted hover:text-red"
@@ -197,7 +197,7 @@ export function PracticeHeaderBar({
                 title={t("สุ่มฝั่ง")}
                 aria-label={t("สุ่มฝั่ง")}
                 onClick={() => requestSwitchSide(Math.random() < 0.5 ? "blue" : "red", true)}
-                className="inline-flex h-7 items-center gap-1 border-l border-line px-1.5 font-display text-[11px] font-semibold text-muted transition-colors hover:text-gold sm:px-2"
+                className="inline-flex h-7 items-center gap-1 clip-chamfer-sm border-l border-line px-1.5 font-display text-[11px] font-semibold text-muted transition-colors hover:text-gold sm:px-2"
               >
                 <Shuffle className="size-3 shrink-0" aria-hidden="true" />
                 <span className="hidden md:inline"><StableButtonLabel message="สุ่มฝั่ง" /></span>
@@ -238,7 +238,7 @@ export function PracticeHeaderBar({
               title={t("เริ่มรอบใหม่")}
               className={`${HEADER_ACTION_CLASS} border-transparent bg-line font-semibold text-ink hover:bg-line-strong hover:text-gold`}
             >
-              <PlusCircle className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
+              <CirclePlus className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
               <span className="sm:hidden"><StableButtonLabel message="รอบใหม่" /></span>
               <span className="hidden sm:inline"><StableButtonLabel message="เริ่มรอบใหม่" /></span>
             </button>

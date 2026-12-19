@@ -1,4 +1,4 @@
-import { EyeOff, Lock } from "lucide-react";
+import { EyeOff, Lock } from "@keyline-icons/react/sharp";
 import type { RankedPoolMode, RankedReason, RankedRecommendation } from "../../api/ranked";
 import { useLanguage } from "../../i18n/language";
 import type { Hero, LaneKey } from "../../types/draft";
@@ -139,7 +139,7 @@ export function RankedSuggestionStrip({
       const detailLines = cardDetailLines(hero, t);
       return (
         <div key={index} className={`${HAND_CARD_SIZE} snap-start ${featured ? "drop-shadow-[0_5px_7px_rgba(245,196,81,0.26)]" : "motion-safe:transition-transform motion-safe:duration-150 motion-safe:lg:hover:-translate-y-0.5"}`}>
-        <article className={`relative flex h-full w-full flex-col justify-between overflow-hidden border bg-panel clip-chamfer-sm ${featured ? "border-gold/90" : locked ? "border-gold/45" : "border-line-strong"}`}>
+        <article className={`relative flex h-full w-full flex-col justify-between overflow-hidden border bg-panel clip-chamfer-sm surface-card ${featured ? "border-gold/90" : locked ? "border-gold/45" : "border-line-strong"}`}>
           {locked ? (
             <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-panel-2 via-panel to-bg">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(245,196,81,0.16),transparent_65%)]" />
@@ -159,19 +159,19 @@ export function RankedSuggestionStrip({
             className="absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold" />
           <div className="pointer-events-none relative z-20 flex min-w-0 items-start justify-between gap-0.5 p-1.5">
             <div className="flex min-w-0 flex-wrap items-center gap-0.5">
-              <span className={`shrink-0 px-1 py-0.5 font-mono text-[10px] font-extrabold leading-none ${featured ? "bg-gold text-bg" : "bg-bg/90 text-ink"}`}>#{index + 1}</span>
+              <span className={`shrink-0 clip-chamfer-sm px-1 py-0.5 font-mono text-[10px] tabular-nums font-extrabold leading-none ${featured ? "bg-gold text-bg" : "bg-bg/90 text-ink"}`}>#{index + 1}</span>
               {locked ? (
-                <span className="inline-flex items-center gap-0.5 whitespace-nowrap bg-bg/95 px-1 py-0.5 text-[9px] font-bold leading-none text-gold">
+                <span className="inline-flex items-center gap-0.5 whitespace-nowrap clip-chamfer-sm bg-bg/95 px-1 py-0.5 font-display text-[9px] font-bold leading-none text-gold">
                   <Lock className="size-2.5" aria-hidden="true" />Pro
                 </span>
               ) : (
-                signal && <span title={signal} className={`max-w-14 truncate bg-bg/95 px-0.5 text-[9px] font-bold leading-tight ${hero.is_flex_pick && !comfortPick ? "text-blue" : "text-gold"}`}>{signal}</span>
+                signal && <span title={signal} className={`max-w-14 truncate clip-chamfer-sm bg-bg/95 px-0.5 font-display text-[9px] font-bold leading-tight ${hero.is_flex_pick && !comfortPick ? "text-blue" : "text-gold"}`}>{signal}</span>
               )}
             </div>
             {!locked && (
               <button type="button" disabled={hiddenCount >= maxHidden} onClick={() => onHide(hero.hero_name)}
                 aria-label={t("ซ่อน {0} ในเกมนี้", name)} title={t("ซ่อน {0} ในเกมนี้", name)}
-                className="pointer-events-auto grid size-8 shrink-0 place-items-center bg-bg/85 text-ink hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-45">
+                className="pointer-events-auto grid size-8 shrink-0 place-items-center clip-chamfer-sm bg-bg/85 text-ink hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-45">
                 <EyeOff className="size-4" aria-hidden="true" />
               </button>
             )}
@@ -183,13 +183,13 @@ export function RankedSuggestionStrip({
               </span>
               <span className="font-display text-xs font-bold text-gold sm:text-sm">{t("สำหรับ Pro")}</span>
               <div aria-hidden="true" className="mt-0.5 flex w-4/5 flex-col gap-1 opacity-35">
-                <span className="h-1.5 w-full rounded-full bg-muted/50" />
-                <span className="mx-auto h-1.5 w-2/3 rounded-full bg-muted/40" />
+                <span className="h-1.5 w-full clip-chamfer-sm bg-muted/50" />
+                <span className="mx-auto h-1.5 w-2/3 clip-chamfer-sm bg-muted/40" />
               </div>
             </div>
           ) : (
             <div className="pointer-events-none relative z-10 min-w-0 bg-linear-to-t from-bg via-bg/95 to-transparent px-1.5 pb-1.5 pt-4 sm:px-2 lg:px-3 lg:pb-2.5">
-              <h2 title={name} className="truncate font-display text-sm font-bold leading-tight text-ink sm:text-base lg:text-lg">{name}</h2>
+              <h2 title={name} className="truncate font-brand text-sm font-bold leading-tight text-ink sm:text-base lg:text-lg">{name}</h2>
               <p className={`mt-0.5 grid min-h-7 gap-0.5 wrap-break-word border-t pb-0.5 pt-1 text-[10px] leading-snug lg:min-h-8 lg:text-xs ${REASON_DIVIDERS[hero.reason_code] ?? "border-line-strong"}`}>
                 {detailLines.map((line, lineIndex) => (
                   <span key={lineIndex} className={line.tone}>{line.text}</span>

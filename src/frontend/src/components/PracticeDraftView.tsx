@@ -1,4 +1,4 @@
-import { Bot, RotateCcw, Undo2 } from "lucide-react";
+import { Bot, RotateCcw, Undo } from "@keyline-icons/react/sharp";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { consumePracticeQuota } from "../api/billing";
 import { ApiError } from "../api/client";
@@ -444,7 +444,7 @@ function PracticeRound({
       <div className="shrink-0 text-right leading-none">
         {showWinBar ? (
           <>
-            <span className="mr-1.5 hidden font-display text-[10px] font-semibold tracking-widest text-blue sm:inline">
+            <span className="mr-1.5 hidden font-brand text-[10px] font-semibold tracking-wide text-blue sm:inline">
               {blueTeamName}
             </span>
             <span
@@ -457,13 +457,13 @@ function PracticeRound({
             </span>
           </>
         ) : (
-          <span className="font-mono text-xs font-bold text-blue">{blueTeamName} (BLUE)</span>
+          <span className="font-brand text-xs font-bold text-blue">{blueTeamName} (BLUE)</span>
         )}
       </div>
 
       {showWinBar ? (
         <div
-          className={`relative w-full overflow-hidden bg-panel-2 ${
+          className={`relative w-full overflow-hidden clip-chamfer-sm bg-panel-2 ${
             compact ? "h-2" : "h-2.5 min-w-[40px] flex-1 sm:h-3 sm:min-w-[56px]"
           }`}
         >
@@ -489,7 +489,7 @@ function PracticeRound({
           aria-valuemin={0}
           aria-valuemax={draft.totalSteps}
           title={t("เปิดตัวช่วยเพื่อดูโอกาสชนะระหว่างดราฟต์")}
-          className={`relative w-full overflow-hidden bg-panel-2 ${compact ? "h-2" : "h-2.5 flex-1 sm:h-3"}`}
+          className={`relative w-full overflow-hidden clip-chamfer-sm bg-panel-2 ${compact ? "h-2" : "h-2.5 flex-1 sm:h-3"}`}
         >
           <div
             className={`h-full transition-[width] duration-300 ease-out ${
@@ -512,12 +512,12 @@ function PracticeRound({
               {redPct.toFixed(1)}
               <span className="text-[10px] text-dim">%</span>
             </span>
-            <span className="ml-1.5 hidden font-display text-[10px] font-semibold tracking-widest text-red sm:inline">
+            <span className="ml-1.5 hidden font-brand text-[10px] font-semibold tracking-wide text-red sm:inline">
               {redTeamName}
             </span>
           </>
         ) : (
-          <span className="font-mono text-xs font-bold text-red">{redTeamName} (RED)</span>
+          <span className="font-brand text-xs font-bold text-red">{redTeamName} (RED)</span>
         )}
       </div>
     </div>
@@ -567,7 +567,7 @@ function PracticeRound({
         <div className="mx-auto flex max-w-[1920px] items-center justify-between gap-2 px-2.5 py-1.5 sm:gap-4 sm:px-4 sm:py-2">
           <div
             role="status"
-            className={`flex min-w-0 flex-col border-l-2 pl-2 leading-tight ${
+            className={`flex min-w-0 flex-col clip-chamfer-sm border-l-2 pl-2 leading-tight ${
               !currentStep
                 ? "border-transparent bg-gold/10 pr-2 py-0.5"
                 : playerTurn
@@ -582,7 +582,7 @@ function PracticeRound({
             <span className="font-mono text-[9.5px] font-semibold tabular-nums text-dim sm:text-xs">
               STEP {currentStep ? currentStepIndex + 1 : draft.totalSteps}/{draft.totalSteps}
             </span>
-            <strong className={`font-display text-xs font-bold tracking-wide sm:text-base ${stepTone}`}>
+            <strong className={`font-brand text-xs font-bold tracking-wide sm:text-base ${stepTone}`}>
               {turnText}
             </strong>
           </div>
@@ -598,9 +598,9 @@ function PracticeRound({
               onClick={handleUndoPlayerTurn}
               title={t("ย้อนเทิร์นของคุณ")}
               aria-label={t("ย้อนเทิร์นของคุณ")}
-              className="flex h-8 items-center gap-1.5 border border-transparent bg-line px-2.5 font-display text-xs font-bold text-ink transition-colors hover:bg-line-strong disabled:pointer-events-none disabled:opacity-35 sm:h-8.5"
+              className="flex h-8 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-line px-2.5 font-display text-xs font-bold text-ink transition-colors hover:bg-line-strong disabled:pointer-events-none disabled:opacity-35 sm:h-8.5"
             >
-              <Undo2 className="size-3.5 shrink-0" aria-hidden="true" />
+              <Undo className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline"><StableButtonLabel message="ย้อนกลับ" /></span>
             </button>
             <button
@@ -609,7 +609,7 @@ function PracticeRound({
               onClick={() => setConfirmAction("reset")}
               title={t("รีเซ็ตเกมนี้")}
               aria-label={t("รีเซ็ตเกมนี้")}
-              className="flex h-8 items-center gap-1.5 border border-transparent bg-red/10 px-2.5 font-display text-xs font-bold text-red transition-colors hover:bg-red/25 disabled:pointer-events-none disabled:opacity-35 sm:h-8.5"
+              className="flex h-8 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-red/10 px-2.5 font-display text-xs font-bold text-red transition-colors hover:bg-red/25 disabled:pointer-events-none disabled:opacity-35 sm:h-8.5"
             >
               <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden xl:inline">{t("รีเซ็ต")}</span>
@@ -643,7 +643,7 @@ function PracticeRound({
               <span>{translateMessage(t, aiError)}</span>
               <button
                 type="button"
-                className={`${BUTTON_CLASS} border-transparent bg-red/15 text-ink hover:bg-red/25`}
+                className={`${BUTTON_CLASS} clip-chamfer-sm border-transparent bg-red/15 text-ink hover:bg-red/25`}
                 onClick={() => {
                   bot.restartThinking();
                   draft.retryPredict();
@@ -714,7 +714,7 @@ function PracticeRound({
                     {aiTurn && !quotaBlockedNewGame && !draft.predictQuotaBlocked && (
                       <div
                         role="status"
-                        className="flex shrink-0 items-center justify-center gap-2 border border-transparent bg-line px-3 py-1.5 font-mono text-xs font-semibold text-gold"
+                        className="flex shrink-0 items-center justify-center gap-2 clip-chamfer-sm border border-transparent bg-line px-3 py-1.5 font-display text-xs font-semibold text-gold"
                       >
                         <Bot className="size-3.5 shrink-0 animate-pulse" aria-hidden="true" />
                         <span>{t("AI กำลังคิด…")}</span>

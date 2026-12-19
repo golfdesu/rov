@@ -1,4 +1,4 @@
-import { Pause, Play, RotateCcw, Save, SkipForward, Undo2 } from "lucide-react";
+import { Pause, Play, RotateCcw, Save, SkipForward, Undo } from "@keyline-icons/react/sharp";
 import { useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { LiveRoomConfig, LiveRoomState } from "../../types/rooms";
@@ -42,7 +42,7 @@ export function LiveRoomHostBar({
   const redTeamName = state.blue_side_team === "A" ? config.team_b_name : config.team_a_name;
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2 bg-panel px-3 py-2 text-xs">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 clip-chamfer surface-card border border-line/60 bg-panel px-3 py-2 text-xs">
       {state.status === "lobby" && (
         <Button size="toolbar" variant="primary" icon={Play} onClick={onStart}>
           <StableButtonLabel message="เริ่มดราฟต์ทันที" />
@@ -62,31 +62,31 @@ export function LiveRoomHostBar({
       )}
 
       {canUndo && (
-        <Button size="toolbar" icon={Undo2} onClick={onUndo}>
+        <Button size="toolbar" icon={Undo} onClick={onUndo}>
           <StableButtonLabel message="ย้อนกลับ" />
         </Button>
       )}
 
       {state.status === "game_complete" && !currentRecorded && (
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="text-muted">{t("บันทึกผู้ชนะ")}</span>
+          <span className="font-display text-muted">{t("บันทึกผู้ชนะ")}</span>
           <Button size="sm" className="max-w-full" onClick={() => onFinishGame("blue")}>
-            <span className="min-w-0 break-words text-blue">{blueTeamName}</span>
+            <span className="min-w-0 break-words font-brand text-blue">{blueTeamName}</span>
           </Button>
           <Button size="sm" className="max-w-full" onClick={() => onFinishGame("red")}>
-            <span className="min-w-0 break-words text-red">{redTeamName}</span>
+            <span className="min-w-0 break-words font-brand text-red">{redTeamName}</span>
           </Button>
         </div>
       )}
 
       {canNextGame && (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex min-h-7 items-center gap-1.5 text-muted">
+          <label className="inline-flex min-h-7 items-center gap-1.5 font-display text-muted">
             <input
               type="checkbox"
               checked={swapSides}
               onChange={(e) => setSwapSides(e.target.checked)}
-              className="size-3.5 accent-gold"
+              className="size-3.5 clip-chamfer-sm accent-gold"
             />
             <span>{t("สลับฝั่ง")}</span>
           </label>
@@ -106,7 +106,7 @@ export function LiveRoomHostBar({
       )}
 
       {state.status === "paused" && (
-        <span className="ml-auto inline-flex items-center gap-1 font-mono text-[11px] text-gold">
+        <span className="ml-auto inline-flex items-center gap-1 clip-chamfer-sm bg-gold/10 px-1.5 py-0.5 font-brand text-[11px] font-semibold text-gold">
           <RotateCcw className="size-3" aria-hidden="true" />
           {t("หยุดชั่วคราว")}
         </span>

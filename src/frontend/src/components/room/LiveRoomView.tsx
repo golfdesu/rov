@@ -1,4 +1,4 @@
-import { ArrowLeft, Link2, Share2, Wifi, WifiOff, X } from "lucide-react";
+import { ArrowLeft, Link2, Share2, Wifi, WifiX, X } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   getLiveRoom,
@@ -133,24 +133,24 @@ export function LiveRoomView({
 
   if (!effectiveToken) {
     return (
-      <main className="min-h-0 flex-1 overflow-y-auto px-3 py-6 sm:px-6">
-        <div className="mx-auto max-w-md space-y-4 bg-panel p-5">
+      <main className="min-h-0 flex-1 overflow-y-auto px-3 py-6 sm:px-6 lg:pb-24">
+        <div className="mx-auto max-w-md space-y-4 clip-chamfer surface-card border border-line/60 bg-panel p-5">
           <div className="flex items-center justify-between gap-2">
-            <h1 className="font-display text-base font-bold text-ink">
-              {t("ห้องดราฟต์สด")} <span className="font-mono text-gold">{roomCode}</span>
+            <h1 className="font-brand text-base font-bold tracking-wide text-ink">
+              {t("ห้องดราฟต์สด")} <span className="font-mono tabular-nums text-gold">{roomCode}</span>
             </h1>
             <Button size="sm" icon={ArrowLeft} onClick={() => navigateTo("/room")}>
               <StableButtonLabel message="กลับ" />
             </Button>
           </div>
           {publicError ? (
-            <p role="alert" className="bg-red/10 px-3 py-2 text-xs text-red">{t(publicError)}</p>
+            <p role="alert" className="clip-chamfer-sm bg-red/10 px-3 py-2 text-xs text-red">{t(publicError)}</p>
           ) : publicInfo ? (
             <div className="space-y-1 text-xs text-muted">
-              <p className="font-display text-sm font-bold text-ink">
+              <p className="font-brand text-sm font-bold text-ink">
                 {publicInfo.team_a_name} vs {publicInfo.team_b_name}
               </p>
-              <p className="font-mono text-[11px] text-dim">
+              <p className="font-mono text-[11px] tabular-nums text-dim">
                 Bo{publicInfo.best_of} · {publicInfo.global_ban ? t("Global Ban") : t("ดราฟต์ปกติ")}
               </p>
             </div>
@@ -184,17 +184,17 @@ export function LiveRoomView({
           <Button size="toolbar" icon={ArrowLeft} onClick={() => navigateTo("/room")} aria-label={t("กลับหน้าห้อง")}>
             <span className="hidden sm:inline">{t("ห้องทั้งหมด")}</span>
           </Button>
-          <span className="font-mono text-xs font-bold text-gold">{roomCode}</span>
+          <span className="font-mono text-xs font-bold tabular-nums text-gold">{roomCode}</span>
           {room.role && (
-            <span className="font-display text-xs font-semibold text-muted">
+            <span className="clip-chamfer-sm bg-panel-2 px-1.5 py-0.5 font-display text-xs font-semibold text-muted">
               {t(ROLE_LABELS[room.role])}
             </span>
           )}
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-dim">
+          <span className="inline-flex items-center gap-1 font-display text-[11px] text-dim">
             {room.status === "connected" ? (
               <Wifi className="size-3.5 text-good" aria-hidden="true" />
             ) : (
-              <WifiOff className="size-3.5 text-gold" aria-hidden="true" />
+              <WifiX className="size-3.5 text-gold" aria-hidden="true" />
             )}
             <span className="hidden sm:inline">
               {room.status === "connected" ? t("เชื่อมต่อแล้ว") : room.status === "error" ? t("ผิดพลาด") : t("กำลังเชื่อมต่อ…")}
@@ -215,13 +215,13 @@ export function LiveRoomView({
       </header>
 
       {room.lastError && (
-        <div role="alert" className="flex shrink-0 items-center justify-between gap-2 bg-red/10 px-3 py-2 text-xs text-red sm:px-4">
+        <div role="alert" className="flex shrink-0 items-center justify-between gap-2 clip-chamfer-sm bg-red/10 px-3 py-2 text-xs text-red sm:px-4">
           <span className="min-w-0">{t(room.lastError.message)}</span>
           <button
             type="button"
             onClick={room.clearError}
             aria-label={t("ปิด")}
-            className="inline-flex size-6 shrink-0 items-center justify-center hover:bg-red/15"
+            className="inline-flex size-6 shrink-0 items-center justify-center clip-chamfer-sm hover:bg-red/15"
           >
             <X className="size-3.5" aria-hidden="true" />
           </button>
@@ -244,7 +244,7 @@ export function LiveRoomView({
                 : t("เกมทั้งหมดอยู่ในประวัติแล้ว")}
             </output>
           )}
-          <button type="button" onClick={() => setHistoryResult(null)} aria-label={t("ปิด")} className="inline-flex size-6 shrink-0 items-center justify-center text-muted hover:bg-line">
+          <button type="button" onClick={() => setHistoryResult(null)} aria-label={t("ปิด")} className="inline-flex size-6 shrink-0 items-center justify-center clip-chamfer-sm text-muted hover:bg-line">
             <X className="size-3.5" aria-hidden="true" />
           </button>
         </div>

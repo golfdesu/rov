@@ -1,4 +1,4 @@
-import { Check, Copy, X } from "lucide-react";
+import { Check, Copy, X } from "@keyline-icons/react/sharp";
 import { useId, useState } from "react";
 import { buildRoomShareUrl } from "../../api/rooms";
 import { useLanguage } from "../../i18n/language";
@@ -68,11 +68,11 @@ export function LiveRoomShareModal({
   }
 
   return (
-    <Modal labelledBy={titleId} className="max-w-lg" onClose={onClose}>
+    <Modal labelledBy={titleId} className="max-w-lg clip-chamfer-sm" onClose={onClose}>
       <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-3.5">
         <div className="min-w-0">
-          <h2 id={titleId} className="font-display text-sm font-bold text-ink sm:text-base">
-            {t("ลิงก์เข้าร่วมห้อง")} <span className="font-mono text-gold">{roomCode}</span>
+          <h2 id={titleId} className="font-brand text-sm font-bold tracking-wide text-ink sm:text-base">
+            {t("ลิงก์เข้าร่วมห้อง")} <span className="font-mono tabular-nums text-gold">{roomCode}</span>
           </h2>
           <p className="text-xs text-muted">{t("ส่งเฉพาะลิงก์ของฝั่งที่เกี่ยวข้อง เก็บลิงก์ผู้สร้างห้องไว้เป็นความลับ")}</p>
         </div>
@@ -80,7 +80,7 @@ export function LiveRoomShareModal({
           type="button"
           onClick={onClose}
           aria-label={t("ปิด")}
-          className="inline-flex size-8 shrink-0 items-center justify-center text-muted hover:bg-panel-2 hover:text-ink"
+          className="inline-flex size-8 shrink-0 items-center justify-center clip-chamfer-sm text-muted hover:bg-panel-2 hover:text-ink"
         >
           <X className="size-4" aria-hidden="true" />
         </button>
@@ -103,7 +103,7 @@ export function LiveRoomShareModal({
                   onFocus={(e) => e.currentTarget.select()}
                   onClick={(e) => e.currentTarget.select()}
                   aria-label={t(row.label)}
-                  className="min-h-9 min-w-0 flex-1 bg-bg px-2.5 font-mono text-[11px] text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="min-h-9 min-w-0 flex-1 clip-chamfer-sm bg-bg px-2.5 font-mono text-[11px] text-ink focus-visible:outline-2 focus-visible:outline-gold"
                 />
                 <Button
                   size="sm"

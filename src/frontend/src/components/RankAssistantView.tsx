@@ -1,6 +1,6 @@
 import { StableButtonLabel } from "./StableButtonLabel";
 import { browserStorage } from "../utils/storage";
-import { Lock, Plus, RotateCcw, Users, X } from "lucide-react";
+import { Lock, Plus, RotateCcw, Users, X } from "@keyline-icons/react/sharp";
 import { createPortal } from "react-dom";
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { predictRanked, type RankedPoolMode, type RankedPoolPayload, type RankedPrediction, type RankedRecommendation } from "../api/ranked";
@@ -525,10 +525,10 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
           {/* Wait for the account pool to load so saving cannot overwrite it with a stale local copy. */}
           <button type="button" disabled={heroes.length === 0 || poolLoading} onClick={() => setPoolEditorOpen(true)}
             aria-busy={poolLoading || undefined} title={poolLoading ? t("กำลังโหลดฮีโร่ถนัด…") : undefined}
-            className="inline-flex min-h-8 min-w-0 items-center gap-1.5 border border-transparent bg-line px-2.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold disabled:opacity-45">
+            className="inline-flex min-h-8 min-w-0 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-line px-2.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold disabled:opacity-45">
             <Users className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
             <span className="truncate">{t("ฮีโร่ถนัด")}</span>
-            <span className="shrink-0 font-mono">{poolLoading ? "…" : `${pool.length}/${comfortPoolLimit}`}</span>
+            <span className="shrink-0 font-mono tabular-nums">{poolLoading ? "…" : `${pool.length}/${comfortPoolLimit}`}</span>
             {poolLoading && <span className="sr-only">{t("กำลังโหลดฮีโร่ถนัด…")}</span>}
           </button>
           <span className="relative shrink-0">
@@ -540,7 +540,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
               ? t("เลนนี้ยังไม่มีฮีโร่ถนัด")
               : mode === "only" ? (poolFallback ? t("ชุดฮีโร่ถนัดไม่ครบ จึงแสดงตัวสำรองเพิ่ม") : t("เฉพาะฮีโร่ถนัด"))
                 : mode === "boost" ? t("ทุกฮีโร่ · เน้นฮีโร่ถนัด") : t("ไม่ใช้ฮีโร่ถนัด")}
-            className={`inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:px-2.5 ${
+            className={`inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 clip-chamfer-sm border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 sm:px-2.5 ${
               pool.length > 0 && mode === "only"
                 ? "border-transparent bg-gold/10 text-gold"
                 : pool.length > 0 && mode === "boost"
@@ -553,14 +553,14 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             <StableButtonLabel message={POOL_MODE_CODES[mode].full} alternatives={POOL_FULL_LABELS} className="hidden sm:inline-grid" />
           </button>
           {pool.length === 0 && <span id={poolModeHintId} className="sr-only">{t("เลนนี้ยังไม่มีฮีโร่ถนัด")}</span>}
-          <span role="status" className={`absolute top-full left-0 z-30 mt-1 w-max max-w-[min(16rem,calc(100vw-10.5rem))] whitespace-normal border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink surface-overlay ${poolNoteVisible ? "" : "sr-only"}`}>
+          <span role="status" className={`absolute top-full left-0 z-30 mt-1 w-max max-w-[min(16rem,calc(100vw-10.5rem))] whitespace-normal clip-chamfer-sm border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink surface-overlay ${poolNoteVisible ? "" : "sr-only"}`}>
             {poolNoteVisible && `${t(POOL_MODE_CODES[mode].full)} · ${t(POOL_MODE_NOTES[mode])}`}
           </span>
           </span>
-          {hidden.length > 0 && <button type="button" onClick={() => { recordRankAction("unhide"); setHidden([]); }} className="min-h-8 shrink-0 border border-transparent bg-line px-2 text-xs text-muted hover:text-ink">{t("เลิกซ่อน ({0})", hidden.length)}</button>}
+          {hidden.length > 0 && <button type="button" onClick={() => { recordRankAction("unhide"); setHidden([]); }} className="min-h-8 shrink-0 clip-chamfer-sm border border-transparent bg-line px-2 font-display text-xs text-muted hover:text-ink">{t("เลิกซ่อน ({0})", hidden.length)}</button>}
           <button type="button" onClick={() => { recordRankAction("reset"); setDraft({ enemy: {}, ally: {} }); setHidden([]); }}
             disabled={enemyEntries.length + allyEntries.length + hidden.length === 0}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 border border-transparent bg-line px-2 text-xs font-semibold text-muted hover:text-ink disabled:opacity-45">
+            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-line px-2 font-display text-xs font-semibold text-muted hover:text-ink disabled:opacity-45">
             <RotateCcw className="size-3.5" aria-hidden="true" />{t("เริ่มเกมใหม่")}
           </button>
         </div>
@@ -583,7 +583,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
 
       <div data-rank-arena className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(380px,0.95fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(420px,1fr)]">
         <div data-rank-table className="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)_min(calc((100cqw_-_0.75rem)*5/9_+_1.875rem),46dvh)] gap-2 lg:grid-rows-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-3">
-          <div data-rank-playmat className="relative flex min-h-0 min-w-0 flex-col border border-line-strong bg-panel bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-gold)_11%,transparent),transparent_72%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),inset_0_0_32px_rgba(0,0,0,0.55)] clip-chamfer">
+          <div data-rank-playmat className="relative flex min-h-0 min-w-0 flex-col border border-line-strong bg-panel bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-gold)_11%,transparent),transparent_72%)] clip-chamfer surface-card">
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-2 inset-y-0 grid grid-cols-5 gap-1.5 sm:inset-x-3 lg:inset-x-4 lg:gap-2">
               {LANE_CYCLE.map((lane) => <span key={lane} className="border-r border-white/6 last:border-r-0" />)}
             </div>
@@ -597,13 +597,13 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             <Fragment key={group}>
               {!isEnemy && <div className="relative flex h-6 min-w-0 shrink-0 items-center justify-center gap-1.5 px-2 text-[10px] text-muted lg:h-8">
                 <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-linear-to-r from-red/40 via-gold/50 to-blue/40" />
-                <span className="relative shrink-0 bg-bg px-2.5 py-0.5 font-mono font-bold text-gold">VS</span>
-                {boardCue && <span className="relative min-w-0 truncate bg-bg px-1.5 py-0.5 text-ink">{boardCue}</span>}
+                <span className="relative shrink-0 clip-chamfer-sm bg-bg px-2.5 py-0.5 font-brand font-bold text-gold">VS</span>
+                {boardCue && <span className="relative min-w-0 truncate clip-chamfer-sm bg-bg px-1.5 py-0.5 font-display text-ink">{boardCue}</span>}
               </div>}
               <section aria-label={title} className={`relative flex min-h-0 min-w-0 flex-1 flex-col gap-1 px-2 py-1.5 sm:px-3 lg:px-4 lg:py-3 ${isEnemy ? "bg-linear-to-b from-red-deep/30 to-red-deep/5" : "bg-linear-to-t from-blue-deep/30 to-blue-deep/5"}`}>
                 <div className="flex min-w-0 shrink-0 items-center gap-2">
                   <span aria-hidden="true" className={`h-3.5 w-0.5 shrink-0 ${isEnemy ? "bg-red" : "bg-blue"}`} />
-                  <h2 className="font-display text-xs font-bold text-ink">{title}</h2>
+                  <h2 className="font-brand text-xs font-bold tracking-wide text-ink">{title}</h2>
                   <span aria-hidden="true" className="flex shrink-0 gap-0.5">
                     {LANE_CYCLE.map((lane) => {
                       const pip = !isEnemy && lane === position ? "border-gold bg-gold"
@@ -612,7 +612,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                       return <span key={lane} className={`size-1.5 rotate-45 border ${pip}`} />;
                     })}
                   </span>
-                  <span className="font-mono text-[10px] text-muted">{count}/{max}</span>
+                  <span className="font-mono text-[10px] tabular-nums text-muted">{count}/{max}</span>
                 </div>
                 <div className="grid min-h-0 min-w-0 flex-1 grid-cols-5 grid-rows-[minmax(0,1fr)] place-items-center gap-1.5 [container-type:size] lg:gap-2">
                   {LANE_CYCLE.map((lane) => {
@@ -627,7 +627,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                         </span>}
                         <span aria-hidden="true" className="pointer-events-none absolute inset-1 border border-gold/30 clip-chamfer-sm" />
                         <span className="relative"><LaneIcon lane={lane} className="size-5 lg:size-8" /></span>
-                        <span className="relative bg-bg/90 px-1 text-xs font-bold">{t("คุณ")}</span>
+                        <span className="relative clip-chamfer-sm bg-bg/90 px-1 font-display text-xs font-bold">{t("คุณ")}</span>
                       </div>
                     );
                     return name ? (
@@ -639,11 +639,11 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                           <HeroPortrait name={name} {...cardArtwork(name)} alt="" />
                         </button>
                         {isTarget && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-2 ring-inset ring-gold/80 clip-chamfer-sm" />}
-                        <span aria-hidden="true" className="pointer-events-none absolute left-0.5 top-0.5 bg-bg/90 p-0.5 text-ink"><LaneIcon lane={lane} className="size-3" /></span>
-                        <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-bg via-bg/85 to-transparent px-0.5 pb-0.5 pt-3 text-center text-[10px] font-semibold text-ink sm:text-xs">{displayName(name)}</span>
+                        <span aria-hidden="true" className="pointer-events-none absolute left-0.5 top-0.5 clip-chamfer-sm bg-bg/90 p-0.5 text-ink"><LaneIcon lane={lane} className="size-3" /></span>
+                        <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-bg via-bg/85 to-transparent px-0.5 pb-0.5 pt-3 text-center font-brand text-[10px] font-semibold text-ink sm:text-xs">{displayName(name)}</span>
                         <button type="button" onClick={() => removePickedHero(group, lane)}
                           aria-label={t("เอา {0} ออก", displayName(name))} title={t("เอา {0} ออก", displayName(name))}
-                          className="absolute right-0.5 top-0.5 grid size-6 place-items-center bg-bg/90 text-ink focus-visible:outline-2 focus-visible:outline-gold">
+                          className="absolute right-0.5 top-0.5 grid size-6 place-items-center clip-chamfer-sm bg-bg/90 text-ink focus-visible:outline-2 focus-visible:outline-gold">
                           <X className="size-3.5" aria-hidden="true" />
                         </button>
                       </div>
@@ -654,7 +654,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                         className={`relative grid grid-rows-[minmax(0,1fr)_auto] justify-items-center overflow-hidden border bg-bg/70 pb-2 text-muted shadow-[inset_0_2px_10px_rgba(0,0,0,0.65)] clip-chamfer-sm transition-colors hover:border-gold/70 hover:bg-panel-2/80 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-60 ${slotTone} ${PLAYMAT_CARD_SIZE}`}>
                         <span aria-hidden="true" className="pointer-events-none absolute inset-1 border border-dashed border-white/10 clip-chamfer-sm" />
                         <span className="relative grid min-h-0 place-items-center"><LaneIcon lane={lane} className="size-6 opacity-65 lg:size-9" /></span>
-                        <span className="relative text-[10px] leading-tight font-semibold lg:text-xs">{language === "en" ? LANE_SHORT[lane].en : t(POSITION_LABELS[lane])}</span>
+                        <span className="relative font-display text-[10px] leading-tight font-semibold lg:text-xs">{language === "en" ? LANE_SHORT[lane].en : t(POSITION_LABELS[lane])}</span>
                         <Plus className="absolute right-1.5 top-1.5 size-3 opacity-65" aria-hidden="true" />
                       </button>
                     );
@@ -666,14 +666,14 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             })}
           </div>
 
-          <section className="flex min-h-0 min-w-0 flex-col lg:bg-panel lg:p-2.5" aria-label={t("ฮีโร่แนะนำ")} aria-busy={pending}>
+          <section className="flex min-h-0 min-w-0 flex-col clip-chamfer surface-card lg:bg-panel lg:p-2.5" aria-label={t("ฮีโร่แนะนำ")} aria-busy={pending}>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
               <header className="flex min-h-6 min-w-0 shrink-0 items-baseline justify-between gap-1.5 border-b border-line pb-1 lg:pb-1.5">
-                <h2 className="min-w-0 font-display text-[13px] font-bold leading-tight text-ink lg:text-[15px]">{t("แนะนำหยิบตอนนี้")}</h2>
+                <h2 className="min-w-0 font-brand text-[13px] font-bold leading-tight tracking-wide text-ink lg:text-[15px]">{t("แนะนำหยิบตอนนี้")}</h2>
                 <span className="shrink-0 text-[11px] leading-tight text-muted">{handStatus}</span>
               </header>
               {visible.length === 0 && !pending ? (
-                <div className="flex flex-1 items-center justify-center gap-2 bg-panel px-3 py-2 text-sm text-muted" role="status">
+                <div className="flex flex-1 items-center justify-center gap-2 clip-chamfer-sm bg-panel px-3 py-2 text-sm text-muted" role="status">
                   <span>{failed ? t("โหลดฮีโร่แนะนำไม่สำเร็จ") : t("ไม่มีฮีโร่ให้แนะนำ")}</span>
                   {failed && <button type="button" onClick={retryPrediction} className={buttonClassName({ size: "sm" })}>{t("ลองอีกครั้ง")}</button>}
                 </div>
@@ -697,7 +697,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                   {t("บัญชีฟรีซ่อนแล้วเลื่อนอันดับขึ้นมาแทนได้ {0} ครั้งต่อเกม กด เลิกซ่อน เพื่อเริ่มนับใหม่", FREE_HIDE_ALLOWANCE)}
                 </p>
               )}
-              {failed && visible.length > 0 && <button type="button" onClick={retryPrediction} className="min-h-8 shrink-0 self-start px-2 text-xs text-gold">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</button>}
+              {failed && visible.length > 0 && <button type="button" onClick={retryPrediction} className="min-h-8 shrink-0 self-start clip-chamfer-sm px-2 font-display text-xs text-gold">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</button>}
             </div>
           </section>
         </div>
@@ -740,7 +740,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             <button
               type="button"
               onClick={() => handleUpgradeAction("toast")}
-              className="min-h-8 shrink-0 border border-gold bg-gold px-2.5 text-xs font-bold text-bg hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold"
+              className="min-h-8 shrink-0 clip-chamfer-sm border border-gold bg-gold px-2.5 font-display text-xs font-bold text-bg hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold"
             >
               {t("อัปเกรด")}
             </button>
@@ -748,7 +748,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
               type="button"
               onClick={() => setShowUpgradeToast(false)}
               aria-label={t("ปิดการแจ้งเตือน")}
-              className="grid size-8 shrink-0 place-items-center text-dim hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+              className="grid size-8 shrink-0 place-items-center clip-chamfer-sm text-dim hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
             >
               <X className="size-3.5" aria-hidden="true" />
             </button>
