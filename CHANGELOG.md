@@ -2,12 +2,13 @@
 
 Operational log for RoV Pro Draft Intelligence. The entries are grouped into consecutive 14-day periods in Bangkok time (UTC+7).
 
-**Latest period:** [2026-12-06 to 2026-12-19](docs/changelog/2026-12-06.md)
+**Latest period:** [2026-12-20 to 2027-01-02](docs/changelog/2026-12-20.md)
 
 ## Previous periods
 
 | Period |
 | --- |
+| [2026-12-06 to 2026-12-19](docs/changelog/2026-12-06.md) |
 | [2026-11-22 to 2026-12-05](docs/changelog/2026-11-22.md) |
 | [2026-11-08 to 2026-11-21](docs/changelog/2026-11-08.md) |
 | [2026-10-25 to 2026-11-07](docs/changelog/2026-10-25.md) |
