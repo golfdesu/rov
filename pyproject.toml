@@ -1,9 +1,8 @@
 [project]
 name = "rov-draft-ai"
 version = "0.1.0"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.13"
 dependencies = [
-    "torch>=2.5.0",
     "onnxruntime>=1.20.0",
     "numpy>=1.26.0",
     "pandas>=2.1.0",
@@ -13,6 +12,15 @@ dependencies = [
 ]
 
 [dependency-groups]
+cpu = [
+    "torch>=2.5.0",
+]
+cu124 = [
+    "torch>=2.5.0,<2.7.0",
+]
+cu126 = [
+    "torch>=2.6.0",
+]
 dev = [
     "pytest>=8.0.0",
     "pytest-xdist>=3.6.0",
@@ -38,15 +46,40 @@ tools = [
 
 [tool.uv]
 package = false
-default-groups = ["dev"]
+default-groups = ["dev", "cpu"]
+environments = [
+    "sys_platform == 'win32'",
+    "sys_platform == 'linux'",
+]
+conflicts = [
+    [
+        { group = "cpu" },
+        { group = "cu124" },
+        { group = "cu126" },
+    ],
+]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
 [tool.uv.sources]
-torch = { index = "pytorch-cpu" }
+torch = [
+    { index = "pytorch-cpu", group = "cpu" },
+    { index = "pytorch-cu124", group = "cu124" },
+    { index = "pytorch-cu126", group = "cu126" },
+]
 
 [tool.ty.environment]
 python-version = "3.12"
