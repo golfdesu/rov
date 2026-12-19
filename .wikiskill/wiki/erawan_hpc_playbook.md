@@ -37,6 +37,12 @@ This project executes heavy Optuna HPO and full `RoVDraftGNNTransformer` trainin
 
 ---
 
+## Decisions & experiments
+
+<!-- Record new decisions and experiments here using the format in INDEX.md. -->
+
+---
+
 ## Related Wiki Articles
 
 - [`production_hyperparameters_and_hpo.md`](production_hyperparameters_and_hpo.md)

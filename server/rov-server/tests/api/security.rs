@@ -217,3 +217,24 @@ fn test_updated_at_bounds_cors_header_csp_and_db_monotonic_guard() {
     assert_eq!(client.send("PUT", "/draft/session", Some(huge), &json_headers).status, 422);
     assert_eq!(client.send_json("PUT", "/draft/session", &json!({"updatedAt": -5}), &[origin]).status, 422);
 }
+
+#[test]
+fn test_oversized_list_rejected_without_amplification_and_encoded_blocked_paths() {
+    let app = production(|_| {});
+    let mut client = app.client();
+    let origin = ("Origin", "https://minidraft.app");
+
+    // Percent-encoded paths cannot slip past the production blocklist middleware.
+    for blocked in ["/dataset_metadata%2Ejson", "/%69tems/test.png", "/%64ocs"] {
+        assert_eq!(client.get(blocked).status, 404, "{blocked}");
+    }
+
+    // Extreme over-length arrays fail fast without cloning or validating thousands of items.
+    let huge_list: Vec<serde_json::Value> = (0..1000).map(|_| json!(123)).collect();
+    let resp = client.send_json("POST", "/predict", &json!({"mode": "pick", "ally_picks": huge_list}), &[origin]);
+    assert_eq!(resp.status, 422);
+    let detail = resp.json()["detail"].clone();
+    assert_eq!(detail.as_array().unwrap().len(), 1);
+    assert_eq!(detail[0]["type"], "too_long");
+    assert_eq!(detail[0]["input"], json!("<list len=1000>"));
+}

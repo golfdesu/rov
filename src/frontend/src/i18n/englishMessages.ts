@@ -2719,4 +2719,10 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "รับสิทธิ์ {0} ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {1}": "Free {0} claimed successfully. Available until {1}",
   "หมดเวลารับของขวัญแล้ว": "The gift claim window has ended",
   "บัญชีนี้รับของขวัญนี้ไปแล้ว": "This account has already claimed this gift",
+  "มีของขวัญ {0} ฟรี {1} วันรออยู่": "A {1}-day {0} gift is waiting",
+  "ตอนนี้คุณใช้สิทธิ์ของทีมอยู่ จึงยังรับสิทธิ์ไม่ได้ กดรับได้ภายใน {0} หลังสิทธิ์ทีมสิ้นสุดหรือออกจากทีม": "You're using a team pass right now, so this gift can't be claimed yet. Claim it by {0} after your team access ends or you leave the team.",
+  "รับได้หลังแพ็กปัจจุบันหมดอายุ ({0}) ภายใน {1}": "You can claim this after your current plan ends on {0}, until {1}.",
+  "ของขวัญนี้จะหมดเวลารับ ({0}) ก่อนแพ็กปัจจุบันหมดอายุ": "This gift's claim window closes on {0}, before your current plan ends.",
+  "ตอนนี้มีแพ็กที่สูงกว่าใช้งานอยู่ ของขวัญหมดเขตรับ {0}": "Your higher-tier pass is still active. Claim deadline is {0}.",
+  "ตรวจสอบอีกครั้ง": "Check again",
 };

@@ -387,7 +387,7 @@ export function ScrimDashboardView({
                 </label>
               )}
               {!showSampleData && (
-                <div className="min-w-0 lg:min-w-[175px] lg:flex-1">
+                <div className="col-span-2 min-w-0 sm:col-span-1 lg:min-w-[175px] lg:flex-1">
                   <SeriesPicker options={seriesOptions} selected={activeSeries} onChange={setSeriesFilter} />
                 </div>
               )}

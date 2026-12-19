@@ -50,6 +50,12 @@ Full checkpoint backward compatibility with v1 is preserved via `--legacy-v1` (a
 
 ---
 
+## Decisions & experiments
+
+<!-- Record new decisions and experiments here using the format in INDEX.md. -->
+
+---
+
 ## Related Wiki Articles
 
 - [`system_architecture_and_data.md`](system_architecture_and_data.md)

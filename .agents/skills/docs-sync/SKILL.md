@@ -24,7 +24,7 @@ It scans living markdown, which is every tracked `*.md` except `.claude/` (mirro
 | Archive / training game counts | `data/dataset_metadata.json` |
 | VM sparse-checkout path count | `SPARSE_PATHS` in `scripts/deploy_prod.py` |
 | `npm run <script>` names | `src/frontend/package.json` |
-| Tree entries in `docs/ARCHITECTURE_MAP.md` exist; tracked backend/ml/tests/scripts/models files appear in it (warning) | `git ls-files` |
+| Tree entries in `docs/ARCHITECTURE.md` exist; tracked backend/ml/tests/scripts/models files appear in it (warning) | `git ls-files` |
 | Every skill listed in `AGENTS.md`, `README.md` and the architecture map; the `N skills` count; a closing **Related Skills** section; `.claude/skills/` mirror | `.agents/skills/*/SKILL.md` |
 | `sync_metadata.py --check` and the WikiSkill preflight | Their own scripts |
 
@@ -37,8 +37,8 @@ A line that is deliberately historical (for example an old sparse count in a mig
 1. **Ground every value.** Re-read counts from `data/dataset_metadata.json` (or run `python scripts/sync_metadata.py`), model metrics from `python .agents/skills/hpo-parsimony-selector/scripts/select_parsimonious_params.py`, file lists from `git ls-files`, commands from `package.json`, `pyproject.toml` and `.github/workflows/`. Never invent or round numbers.
 2. **Files to keep in step:**
    - `AGENTS.md` (Section 1 status, Section 2 table, Section 3 commands).
-   - `src/frontend/AGENTS.md` and `docs/ARCHITECTURE_MAP.md`.
-   - `docs/FEATURE_MAP.md`, for new workflows, routes and covering tests.
+   - `src/frontend/AGENTS.md` and `docs/ARCHITECTURE.md`.
+   - `docs/FEATURE.md`, for new workflows, routes and covering tests.
    - `README.md` and `src/frontend/README.md`.
    - `DESIGN.md` and `docs/ROADMAP.md`.
    - Every `.agents/skills/*/SKILL.md` and the `.wikiskill/wiki/` pages, including `INDEX.md`.

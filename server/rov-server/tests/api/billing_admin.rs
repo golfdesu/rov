@@ -56,6 +56,7 @@ fn per_user_pass_gift_claim() {
         client.get("/billing").json()["gift"],
         json!({
             "id": gift["id"], "tier": "pro", "days": 7, "claim_by": gift["claim_by"],
+            "blocked_reason": null, "blocked_until": null,
         })
     );
     assert!(other_client.get("/billing").json()["gift"].is_null());
@@ -80,6 +81,49 @@ fn per_user_pass_gift_claim() {
     assert_eq!(summary["orders"], json!([]));
     let dup = client.send_json("POST", "/billing/gift/claim", &body, &[ORIGIN]);
     assert_eq!((dup.status, dup.json()["detail"].clone()), (409, json!("gift_already_claimed")));
+}
+
+#[test]
+fn billing_reports_blocked_pass_gifts_until_they_expire_or_become_claimable() {
+    let sb = Sandbox::new();
+    let member = new_user(&sb.app, "gift_member", None);
+    let mut client = sb.client();
+    let mut member_client = sb.app.signed_in(member);
+    let gift = |uid| sb.app.call("create_pass_gift", json!({"target_user_id": uid, "tier": "pro", "days": 7}));
+    let owner_gift = gift(sb.user);
+    let member_gift = gift(member);
+    sb.app.db().grant_pass(sb.user, "business", 7).unwrap();
+    invite_and_accept(&sb.app, sb.user, member, "gift_member");
+
+    for (c, gift, reason) in
+        [(&mut client, &owner_gift, "higher_tier_active"), (&mut member_client, &member_gift, "group_member")]
+    {
+        let summary = c.get("/billing").json();
+        assert_eq!(
+            summary["gift"],
+            json!({
+                "id": gift["id"], "tier": "pro", "days": 7, "claim_by": gift["claim_by"],
+                "blocked_reason": reason, "blocked_until": summary["active_pass"]["expires_at"],
+            })
+        );
+        assert!(summary["gift"]["blocked_until"].as_i64().unwrap() < gift["claim_by"].as_i64().unwrap());
+        let denied = c.send_json("POST", "/billing/gift/claim", &json!({"gift_id": gift["id"]}), &[ORIGIN]);
+        assert_eq!((denied.status, denied.json()["detail"].clone()), (409, json!(reason)));
+        assert_eq!(c.get("/billing").json()["gift"], summary["gift"]);
+    }
+    sb.app.db().grant_pass(sb.user, "business", 30).unwrap();
+    let summary = client.get("/billing").json();
+    assert_eq!(summary["gift"]["blocked_reason"], "higher_tier_active");
+    assert_eq!(summary["gift"]["blocked_until"], summary["active_pass"]["expires_at"]);
+    assert!(summary["gift"]["blocked_until"].as_i64().unwrap() >= owner_gift["claim_by"].as_i64().unwrap());
+    sb.app.db().manage_team_member(sb.user, member, false).unwrap();
+    assert_eq!(
+        member_client.get("/billing").json()["gift"],
+        json!({
+            "id": member_gift["id"], "tier": "pro", "days": 7, "claim_by": member_gift["claim_by"],
+            "blocked_reason": null, "blocked_until": null,
+        })
+    );
 }
 
 #[test]

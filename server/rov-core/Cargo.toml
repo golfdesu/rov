@@ -11,7 +11,17 @@ csv = "1.4.0"
 fancy-regex = "0.21.0"
 indexmap = { version = "2.15.0", features = ["serde"] }
 ndarray = "0.17.2"
-ort = "2.0.0-rc.15"
+# ort's defaults minus `copy-dylibs`: ONNX Runtime is linked statically, and the only DLL it copied (DirectML.dll)
+# ships with Windows in System32. Its rerun check watches `target/*/deps/`, which current cargo no longer creates,
+# so every build rebuilt ort and everything above it.
+ort = { version = "2.0.0-rc.15", default-features = false, features = [
+    "std",
+    "ndarray",
+    "tracing",
+    "download-binaries",
+    "tls-native",
+    "api-31",
+] }
 regex = "1.13.2"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }

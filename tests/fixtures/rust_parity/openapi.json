@@ -9997,6 +9997,32 @@
      "claim_by": {
       "type": "integer",
       "title": "Claim By"
+     },
+     "blocked_reason": {
+      "anyOf": [
+       {
+        "enum": [
+         "group_member",
+         "higher_tier_active"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocked Reason"
+     },
+     "blocked_until": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocked Until"
      }
     },
     "title": "PassGift",

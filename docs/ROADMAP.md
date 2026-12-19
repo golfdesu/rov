@@ -22,6 +22,7 @@
 - [ ] **Section 18:** Reworked-Hero Meta Reset (Preyta first; extend `src/ml/hero_releases.py` release-date masking to kit reworks)
 - [x] **Section 19:** Move the Backend to Rust (done 2026-12-16: the Rust workspace in `server/` serves everything; the Python backend is removed)
 - [ ] **Section 20:** Design 2.0 (site-wide frameless redesign on the `design-2.0` branch; one release planned for about mid-January 2027)
+- [ ] **Section 21:** Usage-Limit Follow-Ups (check the 2026-12-21 quota start, tune limits from about 2026-12-28 data, remove the `team_pro` input alias on 2027-01-01)
 
 ---
 
@@ -384,3 +385,13 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
    - Scrim Analytics, Hero Counter and admin read like a stats site: the headline number leads, no boxes inside cards, underlined in-card tabs, plain one-language headings.
    - Flat cards and buttons (no gradient light or glow); only dialogs, menus, popovers and toasts cast a shadow. New `bg` `#060a12` and `panel` `#0d1526`.
 2. **Before release:** merge `main`, run the full gate, check the live-site flows with the demo account, and pair the release with a reason to visit (for example a new Pro feature from Section 17).
+
+---
+
+## 21. Usage-Limit Follow-Ups (Noted 2026-12-19) [ ]
+
+> **Context:** every Free and Guest limit starts on Monday 2026-12-21 00:00 Bangkok (`QUOTA_START_DATE`); Free gets 360 AI suggestions, 35 Draft vs AI games and 20 Game Plans a week, guests 36 AI suggestions a day. The Business tier was renamed to `business` on 2026-12-18 with a temporary `team_pro` input alias.
+
+1. [ ] **Monday 2026-12-21, after midnight:** confirm the limits are active in production (quota fields return on `/predict` and `/auth/me`, the counters show, the first locks appear) and that no paid account or admin is limited.
+2. [ ] **About 2026-12-28 (one full week):** re-run the quota statistics (weekly AI suggestions, Draft vs AI games and Game Plans per Free account; guest daily use; how many hit each lock; upgrades after a lock) and adjust the numbers if they are too tight or too loose.
+3. [ ] **2027-01-01:** remove the `team_pro` input alias (`normalize_tier`, marked `TODO(2027-01-01)`) and its tests, and update `AGENTS.md` rule 15. Keep the startup migration that converts stored `team_pro` values, so restoring an older backup still works.

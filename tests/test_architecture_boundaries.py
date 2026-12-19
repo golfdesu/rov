@@ -2,15 +2,28 @@
 
 import ast
 import re
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = ROOT / "server"
 ML = ROOT / "src" / "ml"
 SHARED = ROOT / "src" / "shared"
+FRONTEND = ROOT / "src" / "frontend" / "src"
 
 # rov-core is the pure library (draft model, combat, analytics): no HTTP server or client crates.
 HTTP_CRATES = {"axum", "tokio", "tower", "tower-http", "hyper", "reqwest"}
+
+# Match literal module specifiers in import/export-from declarations, side-effect
+# imports and dynamic import(). Skip comments and standalone string literals.
+_TS_GAP = r"(?:\s|//[^\n]*|/\*[\s\S]*?\*/)*"
+_TS_IMPORTS = re.compile(
+    rf"//[^\n]*|/\*[\s\S]*?\*/|\b(?:import|export)\b{_TS_GAP}(?:type\b{_TS_GAP})?"
+    rf"(?:[\w$]+{_TS_GAP},{_TS_GAP})?(?:\{{[^}}]*\}}|\*(?:{_TS_GAP}as\b{_TS_GAP}[\w$]+)?|[\w$]+)"
+    rf"{_TS_GAP}\bfrom\b{_TS_GAP}(?P<static>['\"][^'\"\n]+['\"])|"
+    rf"\bimport\b{_TS_GAP}(?:\({_TS_GAP})?(?P<direct>['\"`][^'\"`\n]+['\"`])|"
+    r""""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`"""
+)
 
 
 def _py_files(folder: Path):
@@ -18,20 +31,96 @@ def _py_files(folder: Path):
 
 
 def _dependencies(manifest: Path) -> set[str]:
-    """Crate names under [dependencies] of a Cargo.toml."""
-    names, section = set(), ""
-    for line in manifest.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line.startswith("["):
-            section = line
-        elif section == "[dependencies]" and (m := re.match(r"([A-Za-z0-9_-]+)\s*=", line)):
-            names.add(m.group(1))
+    """Package names, including renamed, inherited and target-specific dependencies."""
+    cargo = tomllib.loads(manifest.read_text(encoding="utf-8"))
+    workspace = tomllib.loads((SERVER / "Cargo.toml").read_text(encoding="utf-8"))
+    inherited = workspace["workspace"].get("dependencies", {})
+    names = set()
+    for section in [cargo, *cargo.get("target", {}).values()]:
+        for kind in ("dependencies", "dev-dependencies", "build-dependencies"):
+            for name, spec in section.get(kind, {}).items():
+                if isinstance(spec, dict) and spec.get("workspace"):
+                    spec = inherited[name]
+                names.add(spec.get("package", name) if isinstance(spec, dict) else name)
     return names
 
 
 def test_rov_core_has_no_http_dependencies():
     found = _dependencies(SERVER / "rov-core" / "Cargo.toml") & HTTP_CRATES
     assert not found, f"rov-core must stay a pure library; move {sorted(found)} use into rov-server"
+
+
+def test_workspace_crate_dependency_direction():
+    errors = []
+    for manifest in sorted(SERVER.glob("*/Cargo.toml")):
+        crate = manifest.parent.name
+        dependencies = {name for name in _dependencies(manifest) if name.startswith("rov-")}
+        location = manifest.relative_to(ROOT)
+        if crate == "rov-core" and dependencies:
+            errors.append(
+                f"{location}: rov-core must depend on no rov-* crate, found {sorted(dependencies)}; "
+                "move orchestration into rov-server."
+            )
+        if crate == "rov-db" and (forbidden := dependencies - {"rov-core"}):
+            errors.append(
+                f"{location}: rov-db may depend only on rov-core among rov-* crates, found {sorted(forbidden)}; "
+                "move HTTP or CLI orchestration into rov-server or rov-cli."
+            )
+        if "rov-cli" in dependencies:
+            errors.append(
+                f"{location}: no workspace crate may depend on rov-cli; move reusable CLI logic into "
+                "rov-core, rov-db or rov-server according to its responsibility."
+            )
+    assert not errors, "\n".join(errors)
+
+
+def test_frontend_import_specifiers_cover_static_and_dynamic_forms():
+    source = """
+import type {
+    Example,
+} from "../components/example";
+export * as example from '../hooks/example';
+import "../components/styles";
+const example = import(/* comment */ '../hooks/example');
+// import "../hooks/comment";
+const text = 'import "../hooks/string"';
+"""
+    specifiers = [match.group("static") or match.group("direct") for match in _TS_IMPORTS.finditer(source)]
+    assert [specifier[1:-1] for specifier in specifiers if specifier] == [
+        "../components/example",
+        "../hooks/example",
+        "../components/styles",
+        "../hooks/example",
+    ], "The frontend layer check belongs in this file and must recognize static and dynamic module specifiers."
+
+
+def test_frontend_imports_follow_layer_direction():
+    forbidden_layers = {
+        "api": {"components", "hooks"},
+        "utils": {"components", "hooks"},
+        "hooks": {"components"},
+        "i18n": {"components", "hooks"},
+    }
+    errors = []
+    for layer, forbidden in forbidden_layers.items():
+        for path in sorted((FRONTEND / layer).rglob("*")):
+            if path.suffix not in {".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"}:
+                continue
+            source = path.read_text(encoding="utf-8")
+            for match in _TS_IMPORTS.finditer(source):
+                specifier = match.group("static") or match.group("direct")
+                if not specifier or not specifier[1:-1].startswith(("./", "../")):
+                    continue
+                target = (path.parent / specifier[1:-1]).resolve()
+                for destination in sorted(forbidden):
+                    if target.is_relative_to(FRONTEND / destination):
+                        line = source.count("\n", 0, match.start()) + 1
+                        errors.append(
+                            f"{path.relative_to(ROOT)}:{line}: {layer}/ must not import {destination}/ "
+                            f"({specifier}); move shared logic or types into utils/ or types/, "
+                            "and compose hooks and UI in components/."
+                        )
+    assert not errors, "\n".join(errors)
 
 
 def test_shared_python_does_not_import_ml():

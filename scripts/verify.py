@@ -31,6 +31,23 @@ ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "src" / "frontend"
 SERVER = ROOT / "server"
 TAIL_LINES = 30
+# Checks run on at most this many logical CPUs (ROV_MAX_CPUS overrides), so the machine stays usable.
+MAX_CPUS = int(os.environ.get("ROV_MAX_CPUS", "8"))
+# Seconds a Rust step may take before a [SLOW] warning: a slow build usually means a profile or linker regression.
+SLOW_BUDGETS = {"cargo build": 60.0, "cargo clippy": 60.0, "cargo test": 120.0}
+
+
+def limit_cpus(count: int = MAX_CPUS) -> None:
+    """Pin this process to the first `count` logical CPUs on Windows; every child process inherits the pin."""
+    if os.name != "nt" or count < 1 or (os.cpu_count() or 0) <= count:
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel32.SetProcessAffinityMask.argtypes = [wintypes.HANDLE, ctypes.c_size_t]
+    kernel32.SetProcessAffinityMask(kernel32.GetCurrentProcess(), (1 << count) - 1)
 
 
 def _bin(name: str) -> str:
@@ -55,9 +72,9 @@ PYTEST = (
     [PY, "-m", "pytest", "-q", "-x", "--tb=short", "-p", "no:cacheprovider", "--no-header", "--disable-warnings"],
     ROOT,
 )
-# The whole suite runs on every core (pytest-xdist); a few chosen files run in one process, which starts faster.
-PYTEST_ALL = (PYTEST[0], [*PYTEST[1], "-n", "auto"], PYTEST[2])
-VITEST = ("vitest", [_bin("vitest"), "run", "--reporter=dot", "--silent=true"], FRONTEND)
+# The whole suite runs on MAX_CPUS workers (pytest-xdist); a few chosen files run in one process, which starts faster.
+PYTEST_ALL = (PYTEST[0], [*PYTEST[1], "-n", str(MAX_CPUS)], PYTEST[2])
+VITEST = ("vitest", [_bin("vitest"), "run", f"--maxWorkers={MAX_CPUS}", "--reporter=dot", "--silent=true"], FRONTEND)
 TEST = [
     ("cargo clippy", [CARGO, "clippy", "-q", "--all-targets", "--", "-D", "warnings"], SERVER),
     ("cargo test", [CARGO, "test", "-q", "--release"], SERVER),
@@ -169,6 +186,7 @@ def main() -> int:
 
     env = {k: v for k, v in os.environ.items() if k != "FORCE_COLOR"}  # FORCE_COLOR=0 turns colour ON in some tools
     env.update(PYTHONIOENCODING="utf-8", NO_COLOR="1")
+    limit_cpus()
     started = time.perf_counter()
     label = args.suite
     if args.suite == "changed":
@@ -184,6 +202,7 @@ def main() -> int:
         except ValueError as error:
             parser.error(str(error))
     for name, cmd, cwd in checks:
+        step_started = time.perf_counter()
         try:
             result = subprocess.run(
                 cmd, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace"
@@ -201,6 +220,12 @@ def main() -> int:
                 print(f"... {len(lines) - len(shown)} earlier lines omitted (-v shows all)")
             print("\n".join(shown))
             return 1
+        elapsed = time.perf_counter() - step_started
+        budget = SLOW_BUDGETS.get(name)
+        if budget is not None and elapsed > budget:
+            print(
+                f"verify {label}: [SLOW] {name} took {elapsed:.0f}s (budget {budget:.0f}s): check build profiles and linking"
+            )
     print(f"verify {label}: OK ({len(checks)} checks, {time.perf_counter() - started:.1f}s)")
     return 0
 

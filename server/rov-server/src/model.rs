@@ -381,13 +381,26 @@ pub fn validate(ty: &Ty, v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value> 
             }
         }
         Ty::List { item, min, max } => {
+            const MAX_COLLECTION_ERRORS: usize = 50;
             let Some(items) = v.as_array() else {
                 e.push("list_type", loc, "Input should be a valid list", v, None);
                 return None;
             };
+            if let Some(m) = max.filter(|m| items.len() > m.saturating_mul(2).max(m.saturating_add(32))) {
+                let (msg, ctx) = len_err("too_long", "List", m, items.len(), false);
+                e.push("too_long", loc, msg, &json!(format!("<list len={}>", items.len())), Some(ctx));
+                return None;
+            }
             let before = e.0.len();
-            let out: Vec<Value> =
-                items.iter().enumerate().filter_map(|(i, x)| validate(item, x, &with(loc, i), e)).collect();
+            let mut out = Vec::with_capacity(items.len());
+            for (i, x) in items.iter().enumerate() {
+                if let Some(item_out) = validate(item, x, &with(loc, i), e) {
+                    out.push(item_out);
+                }
+                if e.0.len() - before >= MAX_COLLECTION_ERRORS {
+                    break;
+                }
+            }
             if e.0.len() > before {
                 return None;
             }
@@ -404,10 +417,16 @@ pub fn validate(ty: &Ty, v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value> 
             Some(Value::Array(out))
         }
         Ty::Dict { key, val, max } => {
+            const MAX_COLLECTION_ERRORS: usize = 50;
             let Some(obj) = v.as_object() else {
                 e.push("dict_type", loc, "Input should be a valid dictionary", v, None);
                 return None;
             };
+            if let Some(m) = max.filter(|m| obj.len() > m.saturating_mul(2).max(m.saturating_add(32))) {
+                let (msg, ctx) = len_err("too_long", "Dictionary", m, obj.len(), false);
+                e.push("too_long", loc, msg, &json!(format!("<dict len={}>", obj.len())), Some(ctx));
+                return None;
+            }
             let before = e.0.len();
             let mut out = Map::new();
             for (k, x) in obj {
@@ -420,6 +439,9 @@ pub fn validate(ty: &Ty, v: &Value, loc: &Loc, e: &mut Errors) -> Option<Value> 
                         other => other.to_string(),
                     };
                     out.insert(ks, vo);
+                }
+                if e.0.len() - before >= MAX_COLLECTION_ERRORS {
+                    break;
                 }
             }
             if e.0.len() > before {

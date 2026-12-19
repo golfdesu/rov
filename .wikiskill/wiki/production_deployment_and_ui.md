@@ -10,6 +10,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
   - `deploy-app-1`: the Rust server `rov-server` (ONNX Runtime linked in, no Python in the image; `rov-cli` alongside for backups and support commands) + `src/frontend/dist-prod` built with **`VITE_DRAFT_ONLY=true`**, Mobile PWA (`sw.js`, `manifest.webmanifest`, `icon-192.png`), and `ROV_ENV=production`. Until the Rust cutover release is deployed, the live VM still runs the previous FastAPI image; the newest entry in `docs/releases/` says which one is live.
   - `deploy-caddy-1`: TLS reverse proxy with security headers.
   - `rov-cloudflared`: Cloudflare Tunnel ingress.
+- **Rust build profiles**: `Dockerfile` runs `cargo build --profile dist --locked -p rov-server -p rov-cli` and copies executables from `/server/target/dist/`. The `dist` profile retains ThinLTO and one codegen unit. CI runs `cargo test --profile dist --locked` and builds that profile, alongside the local `release` build used by pytest and API generation.
 - **Production vs Dev Feature Scope**:
   - Production (`VITE_DRAFT_ONLY=true`) serves the Draft Board, Draft vs AI (`/practice`), Ranked Pick Assistant (`/rank`), Tier List (`/tier`, live since the 2026-12-15 release `3d5fc31`), Scrim Analytics (`/analytics`), billing (`/plans`), profile, inbox, and the owner dashboard (`/admin`). The deployment ledger records the running commit and its verification.
   - **Dev-Only Exclusions**: `MetaLab.tsx` and `CombatLab.tsx` (`/combat/*`) stay hidden in production builds.
@@ -99,7 +100,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
      - Guest has 3 browser-local Draft Board games. Free accounts have 7 synced personal Draft Board games and 2 personal Hero Pools. Accounts above the cap retain and can edit their existing games. New saves resume after the account drops below 7 or gains paid capacity.
      - Paid users have 500 synced personal Draft Board games and 50 personal Hero Pools. Duo has 2 seats and Business has 5 seats. The shared group workspace has its own 500-game limit and 50 Hero Pools. Check `PRICE_SATANG` in `server/rov-server/src/routes/billing.rs` or the active plan catalog for current prices.
    - **Draft Free Pro shortcut:** When the server reports eligibility, Personal History can show the offer after a completed draft or two saves. The history-limit dialog also provides a claim action. `src/frontend/src/api/billing.ts` shares the claim and pass refresh flow with the billing page. The server rejects expired or duplicate claims.
-   - **Personal pass gifts:** The owner can create a gift with `rov-cli db` using `{"method":"create_pass_gift","args":{"target_username":"recipient","tier":"business","days":7,"reason":"thanks","created_by_user_id":3}}`. Specify one username or user ID, a tier (`pro`, `duo`, or `business` for Business), and 1–90 days. The gift appears on Profile and Plans for 30 days. Claiming activates or extends the gifted tier and refreshes the account. Upgrades use the existing manual grant conversion rules; same-tier gifts preserve the original paid period. Internal reasons stay in the database. Creation refuses active group members and recipients whose active tier is higher than the gift; claim checks these conditions again.
+   - **Personal pass gifts:** The owner can create a gift with `rov-cli db` using `{"method":"create_pass_gift","args":{"target_username":"recipient","tier":"business","days":7,"reason":"thanks","created_by_user_id":3}}`. Specify one username or user ID, a tier (`pro`, `duo`, or `business` for Business), and 1–90 days. Creation sends a personal bilingual billing Inbox notification in the same transaction, with the claim deadline and internal reasons kept private. The gift appears on Profile and Plans for 30 days, even while blocked. The oldest claimable gift takes priority, otherwise the oldest pending gift carries `blocked_reason` (`group_member` or `higher_tier_active`) and `blocked_until` (the active pass expiry). Both fields are null for claimable gifts. The card explains when a higher-tier pass ends or when the gift expires first, and allows users to check eligibility again. Claiming activates or extends the gifted tier and refreshes the account. Upgrades use the existing manual grant conversion rules; same-tier gifts preserve the original paid period. Creation refuses active group members and recipients whose active tier is higher than the gift, and claim checks these conditions again.
 
 ---
 
@@ -235,6 +236,34 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 1. **Database Preservation:** Never run `docker compose down -v`, remove `deploy_rov_db_data`, or overwrite `/app/db/rov_app.db`. Always back up `/app/db/rov_app.db` before any schema change.
 2. **Container Rebuild:** Use `cd ~/rov/deploy && sudo docker compose up -d --build app` so Caddy, Cloudflare Tunnel, and `deploy_rov_db_data` remain intact.
 3. **Dev -> Prod Cutover Checklist:** When ready to ship Dev to Production, commit/push verified Dev changes cleanly, reconcile any VM hotfixes on `~/rov` (all current hotfixes are already in Dev), pull, rebuild `app`, and verify `/health`, CSP headers, `0` console errors, and DB row counts.
+
+---
+
+## Decisions & experiments
+
+### Persist application state in SQLite (2026-11-15)
+
+- **Tried:** Retained a file-based fallback for unauthenticated API usage/tests while moving account-scoped state to SQLite. During the Rust port, the previous Python SQLite implementation was replaced.
+- **Result:** The initial persistent WAL volume survived the December 16 persistence port and December 17 cutover, retaining the existing schema and sessions.
+- **Chosen:** Persistence through rov-db's [UserDatabase API](system_architecture_and_data.md#4-backend-persistence--frontend) with the volume and backup rules in [Section 1](#1-production-container-stack--database-safety). The [port trace](../traces/rust_backend_port_trace.md#3-tests-and-tooling-after-the-cutover) records the integrity-checked online backup mechanism.
+- **Why:** Accounts, sessions, billing and per-user state must survive container replacement.
+- **Sources:** `4f230db`, `68940db`, `81cad92`; November 15 [changelog](../../docs/changelog/2026-11-08.md), December 16 [changelog](../../docs/changelog/2026-12-06.md), December 17 [release](../../docs/releases/2026-12-06.md), [Compose](../../deploy/compose.yaml) and [CLI entry](../../server/rov-cli/src/main.rs).
+
+### Deploy to a single VM with a production-only checkout (2026-11-22)
+
+- **Tried:** The November 15 Compose deployment used a broader checkout and the Python server. The November 22 migration restricted the working tree and the December 17 cutover transitioned serving to Rust.
+- **Result:** Sparse checkout freed approximately 38 MB of development files while preserving the database volume. The Rust cutover retained Compose, Caddy and the persistent volume.
+- **Chosen:** The single-VM stack and production-only checkout in [Sections 1](#1-production-container-stack--database-safety) and [6](#6-production-vm-operations-rov-draft-vm), enforced by deployment preflight.
+- **Why:** Reduce disk usage, keep offline inputs out of the serving tree and preserve persistent application state.
+- **Sources:** `4f230db`, `81cad92`; November 15 [changelog](../../docs/changelog/2026-11-08.md), November 22 [changelog](../../docs/changelog/2026-11-22.md), December 17 [release](../../docs/releases/2026-12-06.md) and [deployment preflight](../../scripts/deploy_prod.py).
+
+### Separate local and distribution Rust build profiles (2026-12-19)
+
+- **Tried:** A shared optimized build profile and default ort DLL copying. The profile split and Windows linker improved source-edit builds, but the missing DirectML.dll in Cargo's dependency output kept triggering ort rebuilds.
+- **Result:** Core/DB test compilation fell from 410/319 s to 46/34 s at eight jobs. Unchanged-input compilation fell from 23–48 s to 0.4 s after disabling DLL copying. The statically linked runtime worked with system DirectML, and removing PDB output plus a clean rebuild reduced the target directory from 30 GB to 2.8 GB.
+- **Chosen:** The [local and distribution profiles](system_architecture_and_data.md) and [CPU cap and slow-step reporting](../../AGENTS.md#quick-start), with eight Windows link threads, no PDB output and ort's `copy-dylibs` disabled.
+- **Why:** Shorten local edit-to-test cycles while retaining distribution optimizations and leaving CPU capacity available for the owner.
+- **Sources:** `5219dc5`; December 19 build entries in the [changelog](../../docs/changelog/2026-12-06.md), [Cargo profiles](../../server/Cargo.toml), [local Cargo configuration](../../server/.cargo/config.toml), [ort features](../../server/rov-core/Cargo.toml), [verification runner](../../scripts/verify.py) and [Dockerfile](../../Dockerfile).
 
 ---
 

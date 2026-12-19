@@ -75,7 +75,7 @@ export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> 
 
 export async function postJson<T>(url: string, payload: unknown, signal?: AbortSignal): Promise<T> {
   const checkedSession = url === "/inbox/read" || url.startsWith("/admin/inbox/") || url === "/billing/gift/claim" ||
-    url === "/draft/game-plan" || url === "/draft/coach-brief";
+    url === "/draft/game-plan";
   const headers = url.startsWith("/billing/team") || checkedSession
     ? buildSyncHeaders(url, { "Content-Type": "application/json" })
     : { "Content-Type": "application/json" };

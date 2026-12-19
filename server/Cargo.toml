@@ -8,5 +8,12 @@ version = "0.1.0"
 publish = false
 
 [profile.release]
+lto = "off"
+codegen-units = 16
+incremental = true
+
+[profile.dist]
+inherits = "release"
 lto = "thin"
 codegen-units = 1
+incremental = false

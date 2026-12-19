@@ -97,11 +97,13 @@ python src/ml/predict_draft_cli.py \
 cd src/frontend
 npm install
 npm run build
-cd ../server
+cd ../../server
 cargo run --release -p rov-server
 ```
 
 Open `http://localhost:8000`.
+
+The local `release` profile uses incremental compilation. Run `cargo test --release` from `server/` for local tests, or `cargo test --profile dist` to verify the production configuration. Docker builds both Rust binaries with the `dist` profile, which uses ThinLTO and one codegen unit. The Windows MSVC linker is `rust-lld`.
 
 **Stat & Duel Lab Tab**: Select heroes for both sides, configure level, 6-slot items, Tier-3 arcana (10 slots per color), and enchantments (Primary core 1-3 + Secondary 1-2) to inspect real-time stats, mitigated skill damage, effective HP (EHP), combo damage curves, and duel outcomes. (Note: parsed enchantment numbers originate from descriptions and are pending in-game verification in `ENCHANTMENT_EFFECTS` inside `server/rov-core/src/combat/`).
 

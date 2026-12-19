@@ -1,11 +1,8 @@
 import { browserStorage } from "./utils/storage";
-import { StableButtonLabel } from "./components/StableButtonLabel";
 import { type Message, translateMessage, useLanguage } from "./i18n/language";
-import { X } from "lucide-react";
-import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ApiError, getJson, postJson, putJson, setExpectedAuthUser, setSessionMismatchHandler } from "./api/client";
 import { MiniDraftLogo } from "./components/MiniDraftLogo";
-import { Modal } from "./components/Modal";
 
 const AuthLanding = lazy(() =>
   import("./components/AuthModal").then((m) => ({ default: m.AuthLanding })),
@@ -14,6 +11,11 @@ const AuthModal = lazy(() =>
   import("./components/AuthModal").then((m) => ({ default: m.AuthModal })),
 );
 const GuestMigrationNotice = lazy(() => import("./components/GuestMigrationNotice"));
+const GuestMigrationConfirmModal = lazy(() =>
+  import("./components/GuestMigrationConfirmModal").then((m) => ({
+    default: m.GuestMigrationConfirmModal,
+  })),
+);
 const DonateModal = lazy(() =>
   import("./components/DonateModal").then((m) => ({ default: m.DonateModal })),
 );
@@ -33,7 +35,7 @@ const UserGuideModal = lazy(() =>
   import("./components/UserGuideModal").then((m) => ({ default: m.UserGuideModal })),
 );
 import { MAX_SERIES_GAMES, mergeGuestIntoAccountSession, normalizeSessionPayload } from "./hooks/useDraft";
-import { mergeSeriesGames } from "./utils/draftSync";
+import { fingerprintGames, mergeSeriesGames } from "./utils/draftSync";
 import { useInbox } from "./hooks/useInbox";
 import type {
   AuthStatusResponse,
@@ -43,7 +45,6 @@ import type {
 } from "./types/auth";
 import type { DraftSessionPayload } from "./types/draft";
 import { identifyAnalyticsUser, resetAnalyticsUser } from "./utils/analytics";
-import { accountLabel } from "./utils/auth";
 import {
   ANNOUNCEMENT_VERSION,
   AUTH_SYNC_STORAGE_KEY,
@@ -121,7 +122,6 @@ export function App() {
   const [migrationBusy, setMigrationBusy] = useState(false);
   const [migrationNoticeFor, setMigrationNoticeFor] = useState<string | null>(null);
   const [migrationError, setMigrationError] = useState<Message | null>(null);
-  const migrationTitleId = useId();
 
   // The Tier List and hero pages name themselves.
   usePageMeta(
@@ -427,12 +427,18 @@ export function App() {
       const remoteNormalized = normalizeSessionPayload(remoteRaw ?? {});
       const localAccount = readLocalUserDraft(user.username);
       const existingAccount = localAccount && localAccount.updatedAt > remoteNormalized.updatedAt
-        ? {
-            ...localAccount,
-            seriesGames: mergeSeriesGames(
-              {}, localAccount.seriesGames, remoteNormalized.seriesGames, user.draft_history_limit ?? MAX_SERIES_GAMES,
-            ).games,
-          }
+        ? (() => {
+            const { sync: localSync, parkedDrafts: _parked, removedGames: _removed, ...localPayload } = localAccount;
+            return {
+              ...localPayload,
+              seriesGames: mergeSeriesGames(
+                localSync?.games ?? {},
+                localPayload.seriesGames,
+                remoteNormalized.seriesGames,
+                user.draft_history_limit ?? MAX_SERIES_GAMES,
+              ).games,
+            };
+          })()
         : remoteNormalized;
 
       const merged = mergeGuestIntoAccountSession(draft.parsed, existingAccount, user.draft_history_limit ?? undefined);
@@ -440,7 +446,19 @@ export function App() {
         ...merged, baseUpdatedAt: remoteNormalized.updatedAt,
       });
 
-      const remaining = commitGuestDraftMigration(user.username, normalizeSessionPayload(saved ?? merged), draft.rawKey);
+      const savedPayload = normalizeSessionPayload(saved ?? merged);
+      const remaining = commitGuestDraftMigration(
+        user.username,
+        {
+          ...savedPayload,
+          sync: {
+            base: savedPayload.updatedAt,
+            sent: [],
+            games: fingerprintGames(savedPayload.seriesGames),
+          },
+        },
+        draft.rawKey,
+      );
       setMigrationNoticeFor(remaining ? user.username : null);
       setPendingMigration(null);
       finalizeAuthenticatedUser(user);
@@ -720,71 +738,15 @@ export function App() {
         </Suspense>
       )}
       {pendingMigration && (
-        <Modal
-          labelledBy={migrationTitleId}
-          className="max-w-md border-gold/40"
-          dismissDisabled={migrationBusy}
-          onClose={migrationBusy ? () => {} : handleIgnoreMigration}
-        >
-          <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-3.5">
-            <h2 id={migrationTitleId} className="font-display text-sm font-bold tracking-wide text-ink sm:text-base">
-              {t("พบข้อมูลดราฟต์จากโหมด Guest")}
-            </h2>
-            {!migrationBusy && (
-              <button
-                type="button"
-                onClick={handleIgnoreMigration}
-                aria-label={t("ปิด")}
-                className="inline-flex h-8 w-8 items-center justify-center text-dim transition-colors hover:bg-panel-2 hover:text-ink"
-              >
-                <X size={18} />
-              </button>
-            )}
-          </div>
-          <div className="space-y-3 px-5 py-4 text-xs leading-relaxed text-muted sm:text-sm">
-            <p className="text-ink">
-              {t(
-                "พบดราฟต์ในโหมด Guest ({0}) ย้ายเข้าบัญชี {1} ไหม?",
-                [
-                  pendingMigration.draft.actionsCount > 0 ? t("เลือก/แบน {0} ตัว", pendingMigration.draft.actionsCount) : null,
-                  pendingMigration.draft.seriesCount > 0 ? t("บันทึก {0} เกม", pendingMigration.draft.seriesCount) : null,
-                  pendingMigration.draft.globalBanCount > 0
-                    ? t("Global Ban {0} ตัว", pendingMigration.draft.globalBanCount)
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · "),
-                accountLabel(pendingMigration.user),
-              )}
-            </p>
-            <p className="text-[11px] text-dim sm:text-xs">
-              {t("รวมเข้ากับประวัติเดิมในบัญชีโดยไม่ลบของเก่า")}
-            </p>
-            {migrationError && (
-              <div className="border border-red/40 bg-red/10 px-3 py-2 text-[11px] text-red sm:text-xs">
-                {translateMessage(t, migrationError)}
-              </div>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-panel-2/40 px-5 py-3">
-            <button
-              type="button"
-              disabled={migrationBusy}
-              onClick={handleIgnoreMigration}
-              className="min-h-9 border border-line-strong bg-panel px-4 py-1.5 font-display text-xs font-semibold text-muted transition-colors hover:border-ink/40 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <StableButtonLabel message="ข้าม" />
-            </button>
-            <button
-              type="button"
-              disabled={migrationBusy}
-              onClick={() => void handleConfirmMigration()}
-              className="min-h-9 border border-gold bg-gold px-4 py-1.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <StableButtonLabel message={migrationBusy ? "กำลังรวมข้อมูล..." : "รวมเข้าบัญชี"} alternatives={["กำลังรวมข้อมูล...", "รวมเข้าบัญชี"]} />
-            </button>
-          </div>
-        </Modal>
+        <Suspense fallback={null}>
+          <GuestMigrationConfirmModal
+            pendingMigration={pendingMigration}
+            migrationBusy={migrationBusy}
+            migrationError={migrationError}
+            onIgnore={handleIgnoreMigration}
+            onConfirm={handleConfirmMigration}
+          />
+        </Suspense>
       )}
     </>
   );

@@ -9,7 +9,7 @@
     "build:prod": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=8",
     "gen:scrim-parity": "vitest run src/utils/scrimParity.test.ts --update",
     "gen:api": "node scripts/gen-api.mjs",
     "verify:fast": "python ../../scripts/verify.py fast",

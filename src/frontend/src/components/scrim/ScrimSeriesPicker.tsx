@@ -56,7 +56,7 @@ export function SeriesPicker({
           <span id={`${labelId}-selection`} className="min-w-0 truncate" title={label}>{label}</span>
           <ChevronDown className="size-3.5 shrink-0 text-muted group-open:rotate-180" aria-hidden="true" />
         </summary>
-        <div className="absolute top-full right-0 z-30 mt-1 w-[min(18rem,calc(100vw-2rem))] border border-line-strong bg-panel surface-overlay sm:right-auto sm:left-0 sm:w-80">
+        <div className="absolute inset-x-0 top-full z-30 mt-1 w-full border border-line-strong bg-panel surface-overlay sm:inset-x-auto sm:left-0 sm:w-80">
           <button
             type="button"
             aria-pressed={selected.size === 0}

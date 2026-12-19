@@ -51,12 +51,22 @@ export function initPwaInstallListener(): void {
   });
 }
 
+const ENTRY_SCRIPT_PATTERN = /\/assets\/index-[\w-]+\.js/;
+
+function currentEntryScript(): string | null {
+  const script = document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]');
+  return script ? new URL(script.src).pathname : null;
+}
+
 export function registerServiceWorker(): void {
   if (typeof window === "undefined" || !import.meta.env.PROD || !("serviceWorker" in navigator)) {
     return;
   }
-  // Tell the service worker this tab runs the current bundle, so it is never treated as stale.
-  const reportBuild = () => navigator.serviceWorker.controller?.postMessage({ type: "minidraft-build" });
+  const entry = currentEntryScript();
+  // Tell the service worker which bundle this tab runs, so stale tabs are never marked current.
+  const reportBuild = () => {
+    if (entry) navigator.serviceWorker.controller?.postMessage({ type: "minidraft-build", entry });
+  };
   navigator.serviceWorker.addEventListener("controllerchange", reportBuild);
   const register = () => {
     navigator.serviceWorker
@@ -126,7 +136,6 @@ export function usePwaInstall() {
   return { canInstall, canInstallIos, promptInstall, dismissInstall };
 }
 
-const ENTRY_SCRIPT_PATTERN = /\/assets\/index-[\w-]+\.js/;
 const UPDATE_CHECK_INTERVAL_MS = 60_000;
 
 /** True once the server's index.html points at a newer entry bundle than the one this tab runs. */
@@ -134,8 +143,7 @@ export function useAppUpdateAvailable(): boolean {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
     if (!import.meta.env.PROD || available) return;
-    const script = document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]');
-    const current = script ? new URL(script.src).pathname : null;
+    const current = currentEntryScript();
     if (!current) return;
     let lastCheck = Date.now();
     let controller: AbortController | null = null;

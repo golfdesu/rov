@@ -104,13 +104,23 @@ def _check_production_params() -> list[str]:
 
 
 def _check_wikiskill_coverage() -> list[str]:
-    """Verify structural artifacts (modules, DB tables, UI views, VM lock) are covered in .wikiskill/wiki/."""
+    """Verify structural artifacts and the decision sections are covered in .wikiskill/wiki/."""
     errors: list[str] = []
     wiki_dir = REPO_ROOT / ".wikiskill" / "wiki"
     if not wiki_dir.exists():
         return ["Missing .wikiskill/wiki/ directory."]
 
-    wiki_corpus = "\n".join(p.read_text(encoding="utf-8") for p in sorted(wiki_dir.glob("*.md")))
+    wiki_articles = {p.name: p.read_text(encoding="utf-8") for p in sorted(wiki_dir.glob("*.md"))}
+    wiki_corpus = "\n".join(wiki_articles.values())
+
+    for name, article in wiki_articles.items():
+        if name == "INDEX.md":
+            continue
+        headings = re.findall(r"^## .+$", article, re.MULTILINE)
+        if headings[-2:] != ["## Decisions & experiments", "## Related Wiki Articles"]:
+            errors.append(
+                f"[WikiSkill Coverage] {name} must end with Decisions & experiments followed by Related Wiki Articles."
+            )
 
     for layer in ("shared", "ml"):
         for fpath in sorted((REPO_ROOT / "src" / layer).glob("*.py")):

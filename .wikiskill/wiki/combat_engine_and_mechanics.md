@@ -42,6 +42,12 @@ Documented in full in [`docs/MECHANICAL_MATCHUP_DISCOVERY.md`](../../docs/MECHAN
 
 ---
 
+## Decisions & experiments
+
+<!-- Record new decisions and experiments here using the format in INDEX.md. -->
+
+---
+
 ## Related Wiki Articles
 
 - [`system_architecture_and_data.md`](system_architecture_and_data.md)

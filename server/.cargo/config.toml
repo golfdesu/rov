@@ -1,0 +1,11 @@
+# Local builds keep half of the machine's 16 logical CPUs free for other work.
+[build]
+jobs = 8
+
+[env]
+RUST_TEST_THREADS = "8"
+
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld.exe"
+# No .pdb files: they took ~30% of target/ and only add names to native crash backtraces (assert messages keep file:line).
+rustflags = ["-C", "link-arg=/threads:8", "-C", "link-arg=/DEBUG:NONE"]

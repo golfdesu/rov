@@ -179,7 +179,7 @@ def test_verify_changed_runs_only_what_the_paths_can_break() -> None:
     groups, names, expr = plan("server/rov-core/src/predictor/predict.rs")
     assert groups == ["server"] and {"cargo clippy", "cargo test", "cargo build"} <= set(names)
     assert "vitest" not in names and expr == "server or not (ml or server or frontend or scripts)"
-    groups, names, expr = plan("src/frontend/src/App.tsx", "docs/FEATURE_MAP.md")
+    groups, names, expr = plan("src/frontend/src/App.tsx", "docs/FEATURE.md")
     assert groups == ["docs", "frontend"] and {"vitest", "vite build", "docs drift"} <= set(names)
     assert "cargo test" not in names and expr.startswith("frontend or not")
     _groups, names, _expr = plan("tests/test_ranked_assistant.py")

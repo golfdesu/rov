@@ -45,7 +45,9 @@ jobs:
         run: |
           cargo fmt --check
           cargo clippy --all-targets --locked -- -D warnings
-          cargo test --release --locked
+          cargo test --profile dist --locked
+          cargo build --profile dist --locked
+          # The Python suite and API generator use the local release binaries.
           cargo build --release --locked
 
       - name: Set up Node.js 22

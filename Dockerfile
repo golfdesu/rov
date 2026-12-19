@@ -26,7 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends pkg-config libs
 
 WORKDIR /server
 COPY server/ ./
-RUN cargo build --release --locked -p rov-server -p rov-cli
+RUN cargo build --profile dist --locked -p rov-server -p rov-cli
 
 # Stage 3: serving image
 FROM debian:trixie-slim
@@ -36,7 +36,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 
 WORKDIR /app
 
-COPY --from=server /server/target/release/rov-server /server/target/release/rov-cli /usr/local/bin/
+COPY --from=server /server/target/dist/rov-server /server/target/dist/rov-cli /usr/local/bin/
 COPY \
     data/heroes_130_summary.csv \
     data/hero_draft_stats.csv \

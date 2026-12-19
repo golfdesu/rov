@@ -310,6 +310,10 @@ pub async fn billing_summary(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiRe
         for o in orders {
             order_list.push(model::dump(&BILLING_ORDER, &Value::Object(o)).ok_or_else(internal)?);
         }
+        let gift = match gift {
+            Some(g) => Some(model::dump(&PASS_GIFT, &Value::Object(g)).ok_or_else(internal)?),
+            None => None,
+        };
         Ok(PyJson::ok(json!({
             "packages": packages,
             "active_pass": current,

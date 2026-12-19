@@ -63,6 +63,18 @@ Use the [selected parameters](../../configs/selected_production_params.json) for
 
 ---
 
+## Decisions & experiments
+
+### Lock model capacity and augmentation (2026-11-22)
+
+- **Tried:** Deeper Transformers, heavier augmentation and cross-phase shuffling. A compact CPU configuration was also considered for constrained deployments.
+- **Result:** Extra depth degraded validation generalization, and heavier or cross-phase augmentation caused severe overfitting. See the [depth and augmentation findings](draft_invariants_and_pitfalls.md#4-data-augmentation-overfitting-augment_factor), including the 80-trial H100 result.
+- **Chosen:** The capacity, compact CPU option and augmentation limits in [Section 3](#3-selected-production-hyperparameters-trial-62), with phase boundaries preserved and production/HPO constrained by [hard-constraint tests](../../tests/test_hard_constraints.py).
+- **Why:** The draft sequence is short enough for a single layer to attend to every prior ban and pick. Phase boundaries preserve draft causality.
+- **Sources:** `13758c4`; November 22 [changelog](../../docs/changelog/2026-11-22.md), [HPO trace](../traces/h100_hpo_and_training_trace.md), [AGENTS.md](../../AGENTS.md) and [selected parameters](../../configs/selected_production_params.json).
+
+---
+
 ## Related Wiki Articles
 
 - [`erawan_hpc_playbook.md`](erawan_hpc_playbook.md)

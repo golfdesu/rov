@@ -56,16 +56,44 @@ self.addEventListener("install", (event) => {
 const LEGACY_CLIENTS_KEY = "/__minidraft-legacy-clients__";
 const reportedClients = new Set();
 let legacyClients = null;
+let legacyClientsLoad = null;
 let legacySweep = null;
 let legacySweepRemaining = 0;
 
+async function fetchCurrentEntry() {
+  try {
+    const signal =
+      typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(3000)
+        : undefined;
+    const response = await fetch("/", { cache: "no-store", headers: { Accept: "text/html" }, signal });
+    if (!response.ok) return null;
+    const html = await response.text();
+    const match = html.match(ENTRY_PATTERN);
+    if (!match) return null;
+    const cache = await caches.open(STATIC_CACHE);
+    // Prune stale hashed bundles and update BUILD_MARKER together so deploys never skip cleanup.
+    await pruneStaleAssets(cache, html);
+    return match[0];
+  } catch {
+    return null;
+  }
+}
+
 async function loadLegacyClients() {
   if (legacyClients) return legacyClients;
-  const cache = await caches.open(STATIC_CACHE);
-  const stored = await cache.match(LEGACY_CLIENTS_KEY);
-  const ids = stored ? await stored.json().catch(() => []) : [];
-  legacyClients ??= new Set(ids);
-  return legacyClients;
+  legacyClientsLoad ??= (async () => {
+    try {
+      const cache = await caches.open(STATIC_CACHE);
+      const stored = await cache.match(LEGACY_CLIENTS_KEY);
+      const ids = stored ? await stored.json().catch(() => []) : [];
+      legacyClients ??= new Set(ids);
+      return legacyClients;
+    } finally {
+      legacyClientsLoad = null;
+    }
+  })();
+  return legacyClientsLoad;
 }
 
 async function saveLegacyClients() {
@@ -108,6 +136,8 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => !ACTIVE_CACHES.has(k)).map((k) => caches.delete(k))))
+      // Record the deployed entry bundle before claiming clients so controllerchange compares against it.
+      .then(() => fetchCurrentEntry())
       .then(() => self.clients.claim())
       .then(() => self.clients.matchAll({ type: "window" }))
       .then((windows) => {
@@ -119,10 +149,16 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   if (event.data?.type !== "minidraft-build" || !event.source) return;
-  reportedClients.add(event.source.id);
-  // A current page is alive: give stale tabs a short window to get hidden, then reload them.
+  const entry = typeof event.data.entry === "string" ? event.data.entry : "";
+  // A current page is alive: ignore legacy tabs without a matching entry id so they stay eligible for reload.
   event.waitUntil(
     (async () => {
+      if (!entry) return;
+      const cache = await caches.open(STATIC_CACHE);
+      const marker = await cache.match(BUILD_MARKER);
+      const current = marker ? await marker.text() : null;
+      if (current && entry !== current) return;
+      reportedClients.add(event.source.id);
       const legacy = await loadLegacyClients();
       if (legacy.delete(event.source.id)) await saveLegacyClients();
       if (legacy.size > 0) await extendLegacySweep(legacy);

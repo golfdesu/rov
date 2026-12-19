@@ -2,6 +2,10 @@
 
 **RoV Pro Draft Intelligence** (`MiniDraft`) is a full-stack machine learning and game-analytics platform for Arena of Valor (RoV) professional drafting under **Global Ban Pick** rules (Bo1–Bo7) plus a deterministic 1v1 combat simulator.
 
+See the [bird's-eye architecture view](../../docs/ARCHITECTURE.md#1-birds-eye-view) for system boundaries and the [Decisions & experiments](#decisions--experiments) section for settled design decisions.
+
+The Rust workspace uses an incremental `release` profile for local development and tests (16 codegen units, LTO disabled), and a `dist` profile for production builds (ThinLTO, one codegen unit, incremental disabled). Local Python and API generation tools use `server/target/release`. The container and the production-profile CI tests use `server/target/dist`. Windows MSVC uses `rust-lld` through `server/.cargo/config.toml`.
+
 ---
 
 ## 1. Ground Truth Data Provenance (CRITICAL INVARIANT)
@@ -80,6 +84,18 @@ The local `tools/aic_runes/` utility samples Garena RoV Thailand broadcasts. Its
 - **Scrim presentation and browser storage**: `scrim/useScrimDashboard.ts` owns filters, source selection, and requests; `ScrimDashboardView.tsx` renders them. `scrim/ScrimDashboardResults.tsx` keeps the insight header and dispatches to `ScrimAllTeamsResults.tsx` or `ScrimTeamResults.tsx`; the team overview tab is in `ScrimTeamOverview.tsx`. These components use shared cards from `ScrimDashboardCards.tsx` and `ScrimAdvancedCards.tsx`. Insight links scroll after React commits the selected tab. Frontend browser-storage calls pass through `utils/storage.ts`, preserving existing keys and leaving blocked-storage recovery with the caller. The `/analytics` tab bar is right-aligned and pinned on desktop. Stats return full lists (lane pools, pick-slot heroes, comp matchups, rising/falling heroes), and cards show a short preview with a View All toggle. The Python twin `sample_analytics.py` must stay uncapped too; `server/rov-core/tests/scrim_parity.rs` and `scrimAdvancedStats.test.ts` enforce this.
 - **Draft sessions**: `useDraft.ts` coordinates board state, prediction, and sync. Initial predictions wait up to one second for the session read and applicable Hero Pool context, with local fallback when either is slow; equivalent payloads share a client cache key. `utils/draftSession.ts` handles JSON imports, payload normalization, guest migration, and browser snapshots. `hooks/useDraftSeriesActions.ts` owns series switching, saved games, snapshots, imports and history clearing, `hooks/useDraftHistoryActions.ts` owns history edits and removal, while `hooks/useHeroCatalog.ts` shares the hero request cache.
 - **React 19 UI (`src/frontend/src/`)**: Built with TypeScript, Vite, and Tailwind CSS 4. Includes `DraftBoardView`, `PracticeDraftView` (`/practice`), `RankAssistantView` (`/rank`), `ProfileView` (`/profile`), `AdminDashboardView` (`/admin`), `ScrimDashboardView` (`/analytics`), `TierListView` (`/tier`), and the dev-only `CombatLab` and `MetaLab`. `telemetry.ts` batches events for the first-party dashboard, while `analytics.ts` handles PostHog for client product analytics.
+
+---
+
+## Decisions & experiments
+
+### Rust replaces Python for serving (2026-12-16)
+
+- **Tried:** Considered optimizing FastAPI or porting computation through PyO3 first. The port progressed from draft encoding and ONNX inference to combat, SQLite, HTTP routes and OpenAPI.
+- **Result:** The December 17 cutover preserved API contracts, the database schema, sessions and password hashes. The [port trace](../traces/rust_backend_port_trace.md) records the parity checks and lessons.
+- **Chosen:** The Rust serving workspace described in [Sections 3 and 4](#3-ml--search-architecture-src), with Python retained for offline training and data preparation.
+- **Why:** The December 12 roadmap identified Python ranking and web-layer overhead around ONNX inference.
+- **Sources:** `9c16324`, `024b3e1`, `91dc9ef`, `7bbebac`, `68940db`, `ec3116c`, `13f5491`, `2327598`, `81cad92`; December 16 [changelog](../../docs/changelog/2026-12-06.md) and December 17 [release](../../docs/releases/2026-12-06.md).
 
 ---
 

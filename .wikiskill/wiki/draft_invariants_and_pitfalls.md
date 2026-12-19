@@ -66,9 +66,10 @@ See the [Ranked and ADL release trace](../traces/ranked_and_adl_flex_trace.md) f
 ## 6. 2024 Legacy Meta Exclusion (`data/matches_training.json`)
 
 - **Rule**: **STRICTLY FORBIDDEN** to train production models on 2024 data. All 817 games from 2024 contain obsolete hero reworks and outdated meta priorities (e.g., pre-rework Wonder Woman, 2024 Erin dynamics) that degrade current-meta predictions.
+- **Production cutoff**: Use games dated 2025-08-01 or later in `data/matches_training.json`. The trainer requires this dataset and fails if it is missing. Keep `data/matches_draft_full.json` as the historical archive.
 - **Command**: Rebuild the curated 2025–2026 dataset (`2,739` games) only with:
   ```bash
-  python src/ml/build_training_dataset.py --min-year 2025
+  python src/ml/build_training_dataset.py --min-year 2025 --min-date 2025-08-01
   ```
 
 ---
@@ -88,6 +89,18 @@ See the [Ranked and ADL release trace](../traces/ranked_and_adl_flex_trace.md) f
   - `load_sota_data_and_graphs()` divides new heroes' pick/ban/presence rates by post-release weight `eligible_w`, floored at `NEW_HERO_MIN_ELIGIBLE_SHARE = 0.08` of total weight (full refit: Evita 51.7%, #7).
   - `src/ml/build_draft_stats.py` writes `eligible_presence_pct` (post-release games, shrunk toward archive presence with a 20-game prior); `server/rov-core/src/ranked/` prefers it (Evita Mid #7).
 - **Never** add legacy heroes that were merely unpicked for a while (Quillen, D'Arcy, Wukong, Allain): first appearance is not release.
+
+## Decisions & experiments
+
+### Train production on games from August 2025 onward (2026-12-14)
+
+- **Tried:** Tournament-aligned windows covering all of 2025, APL 2025 (May 20 onward), Winter 2025 and 2026 only, across three seeds with a fixed chronological validation window.
+- **Result:** The December 14 rebuild and Trial #62 promotion adopted the Winter 2025 window. See [Section 2 of the HPO article](production_hyperparameters_and_hpo.md#2-served-checkpoint-and-hpo-selection) for checkpoint results.
+- **Chosen:** The curated training input and rebuild command in [Section 6](#6-2024-legacy-meta-exclusion-datamatches_trainingjson), with serving draft statistics using the same post-cutoff games.
+- **Why:** Excluding early-meta noise keeps production training and served statistics aligned with the curated period.
+- **Sources:** `07cb084`; December 14 window ablation and dataset rebuild in the [changelog](../../docs/changelog/2026-12-06.md), [dataset builder](../../src/ml/build_training_dataset.py) and [integrity tests](../../tests/test_data_integrity.py).
+
+---
 
 ## Related Wiki Articles
 
