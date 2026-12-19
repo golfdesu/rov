@@ -68,17 +68,27 @@ function ConflictOutline() {
   );
 }
 
-function StampFlash({ side }: { side: "blue" | "red" }) {
+function SplitStampOverlays({ side }: { side: "blue" | "red" }) {
   const isBlue = side === "blue";
   return (
-    <span
-      aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 z-20 opacity-0 motion-safe:animate-lock-stamp-flash ${
-        isBlue
-          ? "shadow-[inset_0_0_0_2px_var(--color-blue),inset_0_0_22px_color-mix(in_oklab,var(--color-blue)_55%,transparent)]"
-          : "shadow-[inset_0_0_0_2px_var(--color-red),inset_0_0_22px_color-mix(in_oklab,var(--color-red)_55%,transparent)]"
-      }`}
-    />
+    <>
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 top-1/2 z-20 h-[2px] -translate-y-1/2 origin-center opacity-0 motion-safe:animate-lock-horizon-line ${
+          isBlue
+            ? "bg-gradient-to-r from-transparent via-blue to-transparent shadow-[0_0_6px_var(--color-blue)]"
+            : "bg-gradient-to-r from-transparent via-red to-transparent shadow-[0_0_6px_var(--color-red)]"
+        }`}
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 z-20 opacity-0 motion-safe:animate-lock-stamp-flash ${
+          isBlue
+            ? "shadow-[inset_0_0_0_1.5px_var(--color-blue),inset_0_0_14px_color-mix(in_oklab,var(--color-blue)_38%,transparent)]"
+            : "shadow-[inset_0_0_0_1.5px_var(--color-red),inset_0_0_14px_color-mix(in_oklab,var(--color-red)_38%,transparent)]"
+        }`}
+      />
+    </>
   );
 }
 
@@ -374,7 +384,7 @@ export const TeamColumn = memo(function TeamColumn({
                     <div
                       key={name}
                       className={`relative h-full w-full ${
-                        animatePick ? "motion-safe:animate-lock-stamp" : ""
+                        animatePick ? "motion-safe:animate-lock-split-stamp" : ""
                       }`}
                     >
                       <div className="h-full w-full overflow-hidden">
@@ -417,7 +427,7 @@ export const TeamColumn = memo(function TeamColumn({
                       {displayName(name)}
                     </div>
                   </div>
-                  {animatePick && <StampFlash key={`stamp-${name}`} side={side} />}
+                  {animatePick && <SplitStampOverlays key={`split-stamp-${name}`} side={side} />}
                   </>
                 ) : ghost ? (
                   <div className="relative h-full w-full opacity-50 transition-opacity duration-200 hover:opacity-85">
@@ -628,7 +638,7 @@ export const TeamColumn = memo(function TeamColumn({
                   <div
                     key={name}
                     className={`absolute inset-0 flex items-center ${
-                      animatePick ? "motion-safe:animate-lock-stamp" : ""
+                      animatePick ? "motion-safe:animate-lock-split-stamp" : ""
                     } ${
                       isBlue ? "" : "flex-row-reverse"
                     } ${
@@ -701,7 +711,7 @@ export const TeamColumn = memo(function TeamColumn({
                   </div>
                   <div className={`absolute inset-y-0 w-0.5 ${isBlue ? "left-0 bg-blue" : "right-0 bg-red"}`} />
                 </div>
-                {animatePick && <StampFlash key={`stamp-${name}`} side={side} />}
+                {animatePick && <SplitStampOverlays key={`split-stamp-${name}`} side={side} />}
                 </>
               ) : ghost ? (
                 <div
