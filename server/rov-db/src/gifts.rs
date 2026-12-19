@@ -23,9 +23,9 @@ impl UserDatabase {
         if target_user_id.is_some() == target_username.is_some() {
             return value_err("Specify a single recipient");
         }
-        if pass_tier_name(tier).is_none() || !(1..=90).contains(&days) {
+        let Some(name) = pass_tier_name(tier).filter(|_| (1..=90).contains(&days)) else {
             return value_err("Invalid gift tier or duration");
-        }
+        };
         if reason.is_some_and(|r| r.chars().count() > 200) {
             return value_err("Gift reason exceeds 200 characters");
         }
@@ -55,8 +55,25 @@ impl UserDatabase {
                  VALUES (?, ?, ?, ?, ?, ?, ?)",
                 params![user_id, tier, days, reason, created_by_user_id, now, claim_by],
             )?;
+            let gift_id = conn.last_insert_rowid();
+            let deadline = Self::inbox_expiry_label(claim_by);
+            Self::insert_system_inbox_message(
+                conn,
+                user_id,
+                "billing",
+                &format!("pass_gift:{gift_id}"),
+                now,
+                (
+                    "You have a gift from the MiniDraft team",
+                    &format!("You received a {days}-day {name} gift. Check your claim status in Profile or Plans before {deadline}."),
+                ),
+                (
+                    "คุณได้รับของขวัญจากทีมงาน",
+                    &format!("คุณได้รับแพ็ก {name} ฟรี {days} วัน ตรวจสอบสิทธิ์และกดรับได้ที่หน้าโปรไฟล์หรือแพ็กเกจ ก่อน {deadline}"),
+                ),
+            )?;
             Ok(json!({
-                "id": conn.last_insert_rowid(), "user_id": user_id, "tier": tier, "days": days,
+                "id": gift_id, "user_id": user_id, "tier": tier, "days": days,
                 "reason": reason, "created_by_user_id": created_by_user_id, "created_at": now,
                 "claim_by": claim_by, "claimed_at": null,
             })
@@ -72,24 +89,35 @@ impl UserDatabase {
     }
 
     pub(crate) fn pending_pass_gift_in(conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<Option<Obj>> {
-        let pass = Self::user_pass_status_in(conn, user_id, now)?;
-        if pass.as_ref().is_some_and(|p| p.source == "team_member") {
-            return Ok(None);
-        }
-        let gifts = all_obj(
+        let mut gifts = all_obj(
             conn,
             "SELECT id, tier, days, claim_by FROM pass_gifts
              WHERE user_id = ? AND claimed_at IS NULL AND claim_by > ? ORDER BY created_at, id",
             params![user_id, now],
         )?;
-        Ok(gifts.into_iter().find(|gift| match &pass {
-            None => true,
+        if gifts.is_empty() {
+            return Ok(None);
+        }
+        let pass = Self::user_pass_status_in(conn, user_id, now)?;
+        let (index, blocked_reason, blocked_until) = match pass {
+            None => (0, None, None),
+            Some(p) if p.source == "team_member" => (0, Some("group_member"), Some(p.expires_at)),
             Some(p) => {
-                let tier = get_str(gift, "tier");
-                let (new_tier, _, _) = extended_pass(Some(&p.tier), p.expires_at, tier, get_i64(gift, "days"), now);
-                new_tier == tier
+                let claimable = gifts.iter().position(|gift| {
+                    let tier = get_str(gift, "tier");
+                    let (new_tier, _, _) = extended_pass(Some(&p.tier), p.expires_at, tier, get_i64(gift, "days"), now);
+                    new_tier == tier
+                });
+                match claimable {
+                    Some(index) => (index, None, None),
+                    None => (0, Some("higher_tier_active"), Some(p.expires_at)),
+                }
             }
-        }))
+        };
+        let mut gift = gifts.swap_remove(index);
+        gift.insert("blocked_reason".into(), json!(blocked_reason));
+        gift.insert("blocked_until".into(), json!(blocked_until));
+        Ok(Some(gift))
     }
 
     pub fn claim_pass_gift(&self, user_id: i64, gift_id: i64) -> DbResult<Obj> {

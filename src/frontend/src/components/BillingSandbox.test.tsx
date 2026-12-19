@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { BillingSandbox } from "./BillingSandbox";
 import { createTranslator, LanguageContext, loadEnglishMessages } from "../i18n/language";
@@ -8,6 +8,51 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+const claimBy = 1_800_000_000;
+const expiresBefore = claimBy - 86_400;
+const expiresAfter = claimBy + 86_400;
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
+const deadline = dateFormat.format(claimBy * 1000);
+const blockedCases = [
+  ["group_member", expiresBefore, `You're using a team pass right now, so this gift can't be claimed yet. Claim it by ${deadline} after your team access ends or you leave the team.`],
+  ["higher_tier_active", expiresBefore, `You can claim this after your current plan ends on ${dateFormat.format(expiresBefore * 1000)}, until ${deadline}.`],
+  ["higher_tier_active", claimBy, `This gift's claim window closes on ${deadline}, before your current plan ends.`],
+  ["higher_tier_active", expiresAfter, `This gift's claim window closes on ${deadline}, before your current plan ends.`],
+  ["higher_tier_active", null, `Your higher-tier pass is still active. Claim deadline is ${deadline}.`],
+] as const;
+
+it.each((["profile", "plans"] as const).flatMap((view) =>
+  blockedCases.map(([reason, until, copy]) => [view, reason, until, copy] as const),
+))("shows a blocked gift on %s (%s, ends %s) and refreshes its status", async (view, reason, until, copy) => {
+  const gift = { id: 42, tier: "pro", days: 7, claim_by: claimBy, blocked_reason: reason, blocked_until: until };
+  const activePass = { tier: "business", expires_at: until ?? expiresAfter, is_owner: reason !== "group_member" };
+  let blocked = true;
+  const fetchMock = vi.fn((url: string) => {
+    expect(url).toBe("/billing");
+    const response = Response.json({
+      packages: [], orders: [], active_pass: blocked ? activePass : null,
+      gift: blocked ? gift : { ...gift, blocked_reason: null, blocked_until: null },
+    });
+    blocked = false;
+    return Promise.resolve(response);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const t = createTranslator("en", await loadEnglishMessages());
+  render(
+    <LanguageContext.Provider value={{ language: "en", setLanguage: () => {}, t }}>
+      <BillingSandbox username="gift_recipient" view={view} />
+    </LanguageContext.Provider>,
+  );
+  const note = within(await screen.findByRole("note"));
+  expect(note.getByText("A 7-day Pro gift is waiting")).toBeTruthy();
+  expect(note.getByText(copy)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Claim" })).toBeNull();
+  fireEvent.click(note.getByRole("button", { name: "Check again" }));
+  expect(await screen.findByRole("button", { name: "Claim" })).toBeTruthy();
+  expect(screen.queryByRole("note")).toBeNull();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
 });
 
 it.each([

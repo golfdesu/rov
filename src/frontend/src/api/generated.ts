@@ -3190,6 +3190,10 @@ export interface components {
         };
         /** PassGift */
         PassGift: {
+            /** Blocked Reason */
+            blocked_reason?: ("group_member" | "higher_tier_active") | null;
+            /** Blocked Until */
+            blocked_until?: number | null;
             /** Claim By */
             claim_by: number;
             /** Days */

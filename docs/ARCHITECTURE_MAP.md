@@ -167,7 +167,8 @@ ROV/
 │   │       ├── GuestMigrationNotice.tsx # Lazy toast after sign-in when a full account history left guest games in guest storage
 │   │       ├── AuthModal.tsx        # Login/Register + Google/Discord OAuth 2.0 PKCE modal & landing
 │   │       ├── BillingSandbox.tsx   # Profile checkout, claims for personal pass gifts, recent orders, and plans preview
-│   │       ├── BillingSandbox.test.tsx # Gift claim flows on Profile and Plans
+│   │       ├── BillingSandbox.test.tsx # Gift claim, blocked status and refresh flows on Profile and Plans
+│   │       ├── PassGiftCard.tsx     # Personal gift claim, blocked status and manual refresh card
 │   │       ├── PlanComparisonTable.tsx # What each plan includes (plans page)
 │   │       ├── BusinessSetupGuide.tsx # Three first steps for the owner of a Business team (inside TeamSandbox)
 │   │       ├── lab/                 # Combat Lab

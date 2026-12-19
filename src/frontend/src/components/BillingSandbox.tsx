@@ -7,6 +7,7 @@ import { useLanguage } from "../i18n/language";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { handleSpaLinkClick, navigateTo } from "../utils/navigation";
 import { Alert } from "./Alert";
+import { PassGiftCard } from "./PassGiftCard";
 import { PlanComparisonTable } from "./PlanComparisonTable";
 import { StableButtonLabel } from "./StableButtonLabel";
 
@@ -345,22 +346,18 @@ export function BillingSandbox({
     : t("รับสิทธิ์ Pro ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {0}", dateFormat.format(claimReceipt.expiresAt * 1000)));
   const gift = summary?.gift;
   const giftCard = gift && (
-    <div className={view === "plans"
-      ? "mx-auto flex max-w-2xl flex-col gap-3 border border-gold/50 bg-gold/10 p-4 sm:flex-row sm:items-center sm:justify-between"
-      : "space-y-2.5 border border-gold/50 bg-gold/10 p-3.5"}>
-      <div className="flex items-start gap-2.5">
-        <Gift className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="font-display text-sm font-bold text-gold">{t("รับ {0} ฟรี {1} วัน", tierNames[gift.tier], gift.days)}</p>
-          <p className="text-xs leading-relaxed text-ink">
-            {t("ของขวัญจากทีมงาน กดรับภายใน {0} สิทธิ์เริ่มนับทันทีที่กดรับ", dateFormat.format(gift.claim_by * 1000))}
-          </p>
-        </div>
-      </div>
-      <button type="button" disabled={busy} className={`${primaryAction} w-full shrink-0 sm:w-auto`} onClick={() => void claimGift(gift.id)}>
-        <span>{processing === "gift" ? t("กำลังรับสิทธิ์…") : t("รับสิทธิ์")}</span>
-      </button>
-    </div>
+    <PassGiftCard
+      gift={gift}
+      tierName={tierNames[gift.tier]}
+      dateFormat={dateFormat}
+      busy={busy}
+      processing={processing}
+      view={view}
+      onClaim={(giftId) => void claimGift(giftId)}
+      onRefresh={() => setRefresh((value) => value + 1)}
+      actionClass={actionClass}
+      primaryActionClass={primaryAction}
+    />
   );
 
   function passLabel(pass: PrepaidPass) {

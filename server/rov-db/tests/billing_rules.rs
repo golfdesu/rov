@@ -63,7 +63,8 @@ fn pass_gifts_are_private_expiring_and_claimable_once() {
     assert_eq!(
         db.pending_pass_gift(recipient, now).unwrap().unwrap(),
         json!({
-            "id": first_id, "tier": "pro", "days": 7, "claim_by": now + 30 * DAY
+            "id": first_id, "tier": "pro", "days": 7, "claim_by": now + 30 * DAY,
+            "blocked_reason": null, "blocked_until": null,
         })
         .as_object()
         .unwrap()
@@ -79,6 +80,62 @@ fn pass_gifts_are_private_expiring_and_claimable_once() {
     clock.set((now + 30 * DAY) as f64);
     assert!(db.pending_pass_gift(recipient, db.now()).unwrap().is_none());
     assert_eq!(db.claim_pass_gift(recipient, second_id).unwrap_err().to_string(), "gift_expired");
+}
+
+#[test]
+fn pass_gift_creation_sends_a_private_unread_bilingual_inbox_message() {
+    let path = temp_db("pass-gift-inbox");
+    let clock = Arc::new(TestClock::new(bangkok(2026, 12, 22, 12) as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let recipient = user(&db, "gift_recipient");
+    let other = user(&db, "gift_other");
+    let seed = db.create_inbox_message(Some(other), "billing", "Seed", "Seed", Some(other), None, None).unwrap();
+    let gift = db.create_pass_gift(Some(other), Some(recipient), None, "pro", 7, Some("private compensation")).unwrap();
+    let gift_id = gift["id"].as_i64().unwrap();
+    let (messages, unread) = db.get_inbox_messages(Some(recipient), 10).unwrap();
+    assert_eq!((messages.len(), unread), (1, 1));
+    let message = &messages[0];
+    assert_ne!(message["id"], gift["id"]);
+    assert_eq!(message["category"], "billing");
+    assert_eq!(message["is_read"], false);
+    assert_eq!(message["is_broadcast"], false);
+    assert_eq!(message["title"], "You have a gift from the MiniDraft team");
+    assert_eq!(
+        message["body"],
+        "You received a 7-day Pro gift. Check your claim status in Profile or Plans before 2027-01-21 12:00 (UTC+7)."
+    );
+    assert_eq!(message["title_th"], "คุณได้รับของขวัญจากทีมงาน");
+    assert_eq!(
+        message["body_th"],
+        "คุณได้รับแพ็ก Pro ฟรี 7 วัน ตรวจสอบสิทธิ์และกดรับได้ที่หน้าโปรไฟล์หรือแพ็กเกจ ก่อน 2027-01-21 12:00 (UTC+7)"
+    );
+    assert!(!json!(message).to_string().contains("private compensation"));
+    let (other_messages, _) = db.get_inbox_messages(Some(other), 10).unwrap();
+    assert_eq!(other_messages.len(), 1);
+    assert_eq!(other_messages[0]["id"], seed["id"]);
+    assert!(db.get_inbox_messages(None, 10).unwrap().0.is_empty());
+
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    let stored_id: i64 =
+        conn.query_row("SELECT id FROM pass_gifts WHERE user_id = ?", [recipient], |r| r.get(0)).unwrap();
+    assert_eq!(stored_id, gift_id);
+    let (target, dedupe): (i64, String) = conn
+        .query_row(
+            "SELECT target_user_id, dedupe_key FROM inbox_messages WHERE id = ?",
+            [message["id"].as_i64().unwrap()],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(target, recipient);
+    assert_eq!(dedupe, format!("pass_gift:{gift_id}"));
+
+    db.grant_pass(recipient, "duo", 30).unwrap();
+    assert_eq!(
+        db.create_pass_gift(None, Some(recipient), None, "pro", 7, None).unwrap_err().to_string(),
+        "recipient_has_higher_tier"
+    );
+    let count: i64 = conn.query_row("SELECT COUNT(*) FROM inbox_messages", [], |r| r.get(0)).unwrap();
+    assert_eq!(count, 2);
 }
 
 #[test]
@@ -108,13 +165,19 @@ fn pass_gifts_extend_pro_without_extending_paid_time_and_respect_group_passes() 
     ] {
         assert_eq!(db.create_pass_gift(None, Some(uid), None, "pro", 7, None).unwrap_err().to_string(), create_code);
         assert_eq!(db.claim_pass_gift(uid, id).unwrap_err().to_string(), code);
-        assert!(db.pending_pass_gift(uid, db.now()).unwrap().is_none());
+        let pending = db.pending_pass_gift(uid, db.now()).unwrap().unwrap();
+        assert_eq!(pending["id"], id);
+        assert_eq!(pending["blocked_reason"], code);
+        assert_eq!(pending["blocked_until"], now + 30 * DAY);
         assert_eq!(db.user_pass_status(uid).unwrap().unwrap().tier, "duo");
     }
-    // Ineligible gifts are hidden, never deleted: they reappear once the blocking pass ends (within claim_by).
+    // Leaving the group makes the waiting gift claimable again within claim_by.
     clock.set((now + 20 * DAY) as f64);
     db.manage_team_member(owner, member, false).unwrap();
-    assert_eq!(db.pending_pass_gift(member, db.now()).unwrap().unwrap()["id"], member_gift);
+    let pending = db.pending_pass_gift(member, db.now()).unwrap().unwrap();
+    assert_eq!(pending["id"], member_gift);
+    assert_eq!(pending["blocked_reason"], Value::Null);
+    assert_eq!(pending["blocked_until"], Value::Null);
 }
 
 #[test]
@@ -730,7 +793,7 @@ fn concurrent_predict_quota_transactions_cannot_charge_past_limit() {
 }
 
 #[test]
-fn pending_pass_gift_skips_ineligible_and_hides_for_team_members() {
+fn pending_pass_gift_prioritizes_claimable_and_reports_blocked_reason() {
     let path = temp_db("gift-eligibility-filter");
     let clock = Arc::new(TestClock::new(bangkok(2026, 12, 22, 12) as f64));
     let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
@@ -742,16 +805,30 @@ fn pending_pass_gift_skips_ineligible_and_hides_for_team_members() {
 
     // Upgrading to Duo makes the older Pro gift unclaimable; it must not block a newer Duo gift.
     db.grant_pass(uid, "duo", 30).unwrap();
-    assert!(db.pending_pass_gift(uid, db.now()).unwrap().is_none());
+    let blocked = db.pending_pass_gift(uid, db.now()).unwrap().unwrap();
+    assert_eq!(blocked["id"], pro_gift["id"]);
+    assert_eq!(blocked["blocked_reason"], "higher_tier_active");
+    assert_eq!(blocked["blocked_until"], pro_gift["claim_by"]);
+    clock.set((db.now() + DAY) as f64);
     let duo_gift = db.create_pass_gift(Some(owner), Some(uid), None, "duo", 14, None).unwrap();
-    assert_eq!(db.pending_pass_gift(uid, db.now()).unwrap().unwrap()["id"], duo_gift["id"]);
+    let pending = db.pending_pass_gift(uid, db.now()).unwrap().unwrap();
+    assert_eq!(pending["id"], duo_gift["id"]);
+    assert_eq!(pending["blocked_reason"], Value::Null);
+    assert_eq!(pending["blocked_until"], Value::Null);
+    db.claim_pass_gift(uid, duo_gift["id"].as_i64().unwrap()).unwrap();
+    let claim_by = pro_gift["claim_by"].as_i64().unwrap();
+    assert_eq!(db.pending_pass_gift(uid, claim_by - 1).unwrap().unwrap()["id"], pro_gift["id"]);
+    assert!(db.pending_pass_gift(uid, claim_by).unwrap().is_none());
 
-    // Joining a group as a non-owner hides pending gifts until the user leaves.
+    // Joining a group as a non-owner leaves the pending gift visible with team expiry.
     db.grant_pass(owner, "duo", 30).unwrap();
     let other = user(&db, "gift_member");
     let member_gift = db.create_pass_gift(Some(owner), Some(other), None, "pro", 7, None).unwrap();
     assert_eq!(db.pending_pass_gift(other, db.now()).unwrap().unwrap()["id"], member_gift["id"]);
     db.invite_team_member(owner, "gift_member").unwrap();
     db.respond_to_team_invite(other, owner, true).unwrap();
-    assert!(db.pending_pass_gift(other, db.now()).unwrap().is_none());
+    let pending = db.pending_pass_gift(other, db.now()).unwrap().unwrap();
+    assert_eq!(pending["id"], member_gift["id"]);
+    assert_eq!(pending["blocked_reason"], "group_member");
+    assert_eq!(pending["blocked_until"], db.now() + 30 * DAY);
 }

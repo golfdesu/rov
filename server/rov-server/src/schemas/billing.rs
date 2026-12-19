@@ -71,6 +71,8 @@ pub static GIFT_CLAIM_REQ: Model = Model {
     after: None,
 };
 
+static GIFT_BLOCKED_REASON: Ty = Ty::StrLit(&["group_member", "higher_tier_active"]);
+
 pub static PASS_GIFT: Model = Model {
     name: "PassGift",
     fields: &[
@@ -78,6 +80,8 @@ pub static PASS_GIFT: Model = Model {
         field("tier", Ty::Ref(&TIER)),
         field("days", Ty::Int(IntC { strict: false, gt: None, ge: Some(1), lt: None, le: Some(90) })),
         field("claim_by", Ty::Ref(&INT)),
+        opt("blocked_reason", Ty::Opt(&GIFT_BLOCKED_REASON), null),
+        opt("blocked_until", Ty::Opt(&INT), null),
     ],
     extra: Extra::Ignore,
     after: None,
