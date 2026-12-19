@@ -593,7 +593,15 @@ def _audit_ranked_playmat(browser, base_url: str) -> None:
             mat = page.locator("[data-rank-playmat]").bounding_box()
             arena = page.locator("[data-rank-arena]").bounding_box()
             assert mat["y"] + mat["height"] <= hand["y"]
-            assert hand["y"] + hand["height"] >= height - 16
+            bottom_limit = (
+                page.locator('nav[aria-label="เมนูหลัก"], nav[aria-label="Main navigation"]')
+                .locator("visible=true")
+                .first.bounding_box()["y"]
+                if not desktop
+                else height
+            )
+            assert hand["y"] + hand["height"] >= bottom_limit - 16
+            assert hand["y"] + hand["height"] <= bottom_limit + 1
             assert mat["height"] + hand["height"] >= arena["height"] - 13
             assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")
             if desktop:

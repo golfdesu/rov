@@ -1,4 +1,4 @@
-import { CirclePlay, Crown, Gift, LogIn, Menu, User, X } from "@keyline-icons/react/sharp";
+import { CirclePlay, Crown, Gift, LogIn, User, X } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { TABS, visibleTabs, initialTab, type DraftToolModal, type Tab } from "./appTabs";
 import { AppBottomNav } from "./components/AppBottomNav";
@@ -325,23 +325,6 @@ export function Workspace({
                 <CirclePlay className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="hidden text-xs font-semibold sm:inline">{t("วิดีโอสอน")}</span>
               </button>
-              {tab === "rank" && (
-                <button
-                  type="button"
-                  onClick={onOpenMobileDrawer}
-                  aria-label={unreadInbox > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
-                  title={t("เมนูเพิ่มเติม")}
-                  className="relative inline-flex h-8 w-8 items-center justify-center clip-chamfer-sm border border-transparent bg-panel-2 text-ink transition-colors hover:bg-line-strong hover:text-gold"
-                >
-                  <Menu className="h-4 w-4" aria-hidden="true" />
-                  {unreadInbox > 0 && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-red"
-                    />
-                  )}
-                </button>
-              )}
             </div>
           </div>
           {showFreePromoBadge ? (
@@ -518,9 +501,7 @@ export function Workspace({
         </div>
       </ErrorBoundary>
 
-      {tab !== "rank" && (
-        <AppBottomNav activeTab={tab} unreadInbox={unreadInbox} onOpenMore={onOpenMobileDrawer} />
-      )}
+      <AppBottomNav activeTab={tab} unreadInbox={unreadInbox} onOpenMore={onOpenMobileDrawer} />
       </div>
 
       {/* Desktop elevated floating bottom dock */}
