@@ -38,7 +38,7 @@ A line that is deliberately historical (for example an old sparse count in a mig
 2. **Files to keep in step:**
    - `AGENTS.md` (Section 1 status, Section 2 table, Section 3 commands).
    - `src/frontend/AGENTS.md` and `docs/ARCHITECTURE.md`.
-   - `docs/FEATURE_MAP.md`, for new workflows, routes and covering tests.
+   - `docs/FEATURE.md`, for new workflows, routes and covering tests.
    - `README.md` and `src/frontend/README.md`.
    - `DESIGN.md` and `docs/ROADMAP.md`.
    - Every `.agents/skills/*/SKILL.md` and the `.wikiskill/wiki/` pages, including `INDEX.md`.

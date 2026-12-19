@@ -18,7 +18,7 @@ def test_production_paths_match_the_wiki_and_exclude_docs_tests_and_offline_code
     assert not any(
         deploy_prod.is_production_path(path)
         for path in (
-            "docs/FEATURE_MAP.md",
+            "docs/FEATURE.md",
             "src/ml/train_sota_model.py",
             "src/shared/tiers.py",
             "server/PORTING.md",

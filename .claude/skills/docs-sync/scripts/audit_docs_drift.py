@@ -238,7 +238,7 @@ def check_links(rel: str, text: str, root: Path) -> list[Finding]:
 
 
 # Docs that list code locations as bare backticked repo-root paths instead of links.
-PATH_FIRST_DOCS = ("docs/FEATURE_MAP.md",)
+PATH_FIRST_DOCS = ("docs/FEATURE.md",)
 _CODE_PATH = re.compile(r"`((?:src|server|tests|scripts|docs|data|configs|models|deploy|\.agents)/[^`\s*]+)`")
 
 

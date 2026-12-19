@@ -8,7 +8,7 @@ Shared agent rules are imported below:
 
 ## Quick Start
 
-- Repo: `https://github.com/golfdesu/rov.git`. Find code with [`docs/FEATURE_MAP.md`](docs/FEATURE_MAP.md) (feature -> entry, logic, tests) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (every file).
+- Repo: `https://github.com/golfdesu/rov.git`. Find code with [`docs/FEATURE.md`](docs/FEATURE.md) (feature -> entry, logic, tests) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (every file).
 - Before re-opening a settled design question, check the Decisions & experiments section of the matching `.wikiskill/wiki/` article; record new decisions and experiments (including failed ones) there.
 - Verify with `python scripts/verify.py fast|changed|test|all` (silent on success; `fast` takes ~7 s; `changed [--since main]` runs only the checks and tests the changed paths can break; `test <file> [-k name]` runs only those tests). Pre-release gate with Playwright: `python .agents/skills/full-stack-bugfix-optimizer/scripts/run_all_audits.py` (`-v` lists every check).
 - Work fast: while editing, run `verify.py fast`, `verify.py changed` or the test files you touched. Run one full check at the end (test selection can miss, so the full suite is the safety net): the gate, or `verify.py all` when the UI is untouched, never both (the gate already includes pytest and the cargo build, clippy and tests). Batch independent reads and searches into one step.

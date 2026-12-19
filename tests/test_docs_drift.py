@@ -77,7 +77,7 @@ def test_flags_missing_backticked_paths_in_path_first_docs(tmp_path):
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "real.py").write_text("x", encoding="utf-8")
     text = "`src/real.py` `src/gone.py` `npm test` `predictor.py`"
-    findings = drift.check_code_paths("docs/FEATURE_MAP.md", text, tmp_path)
+    findings = drift.check_code_paths("docs/FEATURE.md", text, tmp_path)
     assert [f.message for f in findings] == ["missing path: src/gone.py"]
     assert drift.check_code_paths("docs/OTHER.md", text, tmp_path) == []
 

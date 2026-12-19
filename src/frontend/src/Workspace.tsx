@@ -1,7 +1,6 @@
 import { CirclePlay, Crown, Gift, LogIn, Mail, Menu, User, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { TABS, tabPath, visibleTabs, type DraftToolModal, type Tab } from "./appTabs";
-import { DraftBoardView } from "./components/DraftBoardView";
+import { TABS, initialTab, tabPath, visibleTabs, type DraftToolModal, type Tab } from "./appTabs";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { MiniDraftLogo } from "./components/MiniDraftLogo";
 import { FREE_RANK_POOL_LANE_LIMIT, RANK_POOL_LANE_LIMIT } from "./components/rankPoolLimits";
@@ -13,6 +12,15 @@ import { DRAFT_STORAGE_PREFIX } from "./utils/appStorage";
 import { accountLabel } from "./utils/auth";
 import { handleSpaLinkClick } from "./utils/navigation";
 import { useAppUpdateAvailable } from "./utils/pwa";
+
+const loadDraftBoardView = () => import("./components/DraftBoardView");
+const DraftBoardView = lazy(() =>
+  loadDraftBoardView().then((m) => ({ default: m.DraftBoardView })),
+);
+
+if (typeof window !== "undefined" && initialTab() === "draft") {
+  void loadDraftBoardView();
+}
 
 const AdminDashboardView = lazy(() =>
   import("./components/AdminDashboardView").then((m) => ({ default: m.AdminDashboardView })),

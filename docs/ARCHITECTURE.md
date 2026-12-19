@@ -4,13 +4,13 @@
 > **AI Agent Navigation Index (Progressive Disclosure)**
 > Referenced by [AGENTS.md](file:///C:/Users/chaya/Documents/Program/Project/ROV/AGENTS.md). Read this file when locating modules, datasets, frontend components, scripts, or test suites.
 >
-> For user workflows and the tests that cover them, see the [feature map](FEATURE_MAP.md).
+> For user workflows and the tests that cover them, see the [feature map](FEATURE.md).
 
 ---
 
 ## 1. Bird's-eye view
 
-MiniDraft helps RoV players and coaches draft under Global Ban Pick rules, explore hero matchups, and analyze recorded games. Its online application runs in Rust and React, with Python used for offline model training and data preparation. The [feature map](FEATURE_MAP.md) traces individual user workflows.
+MiniDraft helps RoV players and coaches draft under Global Ban Pick rules, explore hero matchups, and analyze recorded games. Its online application runs in Rust and React, with Python used for offline model training and data preparation. The [feature map](FEATURE.md) traces individual user workflows.
 
 ```text
 Online:
@@ -99,8 +99,8 @@ The following are the boundaries and operational constraints in [AGENTS.md](../A
 
 ## 5. Cross-cutting concerns
 
-- **Auth and sessions:** see [Feature Map](FEATURE_MAP.md) and [system wiki, Backend, Persistence & Frontend](../.wikiskill/wiki/system_architecture_and_data.md#4-backend-persistence--frontend) for account isolation, session state and client synchronization.
-- **Billing:** Pro, Duo and Business are the paid tiers. See the [billing setup wiki](../.wikiskill/wiki/production_deployment_and_ui.md#3-stripe-promptpay-billing-setup-sandbox--live-production) and [Feature Map](FEATURE_MAP.md).
+- **Auth and sessions:** see [Feature Map](FEATURE.md) and [system wiki, Backend, Persistence & Frontend](../.wikiskill/wiki/system_architecture_and_data.md#4-backend-persistence--frontend) for account isolation, session state and client synchronization.
+- **Billing:** Pro, Duo and Business are the paid tiers. See the [billing setup wiki](../.wikiskill/wiki/production_deployment_and_ui.md#3-stripe-promptpay-billing-setup-sandbox--live-production) and [Feature Map](FEATURE.md).
 - **i18n:** follow [frontend AGENTS.md](../src/frontend/AGENTS.md) for translation coverage and UI copy. The copy audit checks dictionary completeness; oxlint enforces browser-storage and hooks rules.
 - **API schemas:** [frontend AGENTS.md](../src/frontend/AGENTS.md) documents regeneration of `generated.ts` from Rust OpenAPI. CI checks generated output drift. Scrim statistics also have [Rust/TS parity tests](../server/rov-core/tests/scrim_parity.rs).
 - **Rust parity snapshots:** see [snapshot helpers](../server/rov-core/tests/common/mod.rs), [HTTP scenario tests](../server/rov-server/tests/http_scenarios.rs) and [AGENTS.md](../AGENTS.md) for intentional updates to `tests/fixtures/rust_parity/`. Unexpected differences fail cargo tests.
@@ -155,7 +155,7 @@ ROV/
 ├── docs/
 │   ├── changelog/                   # 14-day work logs, named by the opening Sunday
 │   ├── ARCHITECTURE.md              # Complete file-by-file repository & architecture index (this file)
-│   ├── FEATURE_MAP.md               # User workflows, frontend entry points, API routes, and verification
+│   ├── FEATURE.md               # User workflows, frontend entry points, API routes, and verification
 │   ├── PRODUCTION_RELEASES.md       # Production release period index (CHANGELOG-style; newest entry = live state)
 │   ├── releases/                    # 14-day production deploy/hotfix logs, named by the opening Sunday
 │   ├── MECHANICAL_MATCHUP_DISCOVERY.md # 130x130 combat simulation matchup & counter-item flip report
@@ -271,7 +271,7 @@ ROV/
 │   │       ├── PlanComparisonTable.tsx # What each plan includes (plans page)
 │   │       ├── BusinessSetupGuide.tsx # Three first steps for the owner of a Business team (inside TeamSandbox)
 │   │       ├── lab/                 # Combat Lab
-│   │       └── ...                  # Remaining modals and views (see docs/FEATURE_MAP.md)
+│   │       └── ...                  # Remaining modals and views (see docs/FEATURE.md)
 │   └── public/
 │       ├── avatars/                 # 130 square 160x160 hero icons
 │       ├── items/                   # 114 item icons (scripts/fetch_item_icons.py)
