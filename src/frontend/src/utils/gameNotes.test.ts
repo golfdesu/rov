@@ -33,6 +33,10 @@ describe("gameNotes utils", () => {
     expect(normalizeGameNote(null)).toBeNull();
     expect(normalizeGameNote("  Lost early dragon  ")).toBe("Lost early dragon");
     expect(normalizeGameNote("x".repeat(MAX_GAME_NOTE_LENGTH + 20))?.length).toBe(MAX_GAME_NOTE_LENGTH);
+    const withEmoji = "a".repeat(MAX_GAME_NOTE_LENGTH - 1) + "🔥z";
+    const sliced = normalizeGameNote(withEmoji)!;
+    expect(Array.from(sliced).length).toBe(MAX_GAME_NOTE_LENGTH);
+    expect(sliced.endsWith("🔥")).toBe(true);
   });
 
   it("dedupes tags case-insensitively and enforces limits", () => {

@@ -130,13 +130,14 @@ fn round1(v: f64) -> f64 {
 }
 
 pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+    if !st.limiters.replay_review.check_and_record(&ctx.client_ip(&st.config)) {
+        return Err(ApiError::new(429, "Too many requests"));
+    }
+    let _permit = st.replay_review_permits.acquire().await.map_err(|_| ApiError::new(503, "Service unavailable"))?;
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;
         let payload = model::body(&REPLAY_REVIEW_REQ, read_body(&ctx.headers, &body)?)?;
         verify_expected_user(user.as_ref(), &ctx)?;
-        if !st.limiters.game_plan.check_and_record(&format!("replay:{}", ctx.client_ip(&st.config))) {
-            return Err(ApiError::new(429, "Too many requests"));
-        }
         if rov_db::quotas_active(st.db.now()) && !is_paid(st, user.as_ref())? {
             return Err(ApiError::new(403, if user.is_none() { "sign_in" } else { "pro_required" }));
         }
@@ -180,6 +181,7 @@ pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byte
                 red_global_bans: red_global_bans.clone(),
                 top_k: 3,
                 league: league.clone(),
+                skip_forecasts: true,
                 ..Default::default()
             };
             let answer = st.predictor.predict(&req).map_err(|e| {
@@ -234,13 +236,23 @@ pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byte
             red_global_bans,
             top_k: 1,
             league,
+            skip_forecasts: true,
             ..Default::default()
         };
         let final_blue_wr = st
             .predictor
             .predict(&final_req)
-            .map(|r| r.board_win_rate_pct)
-            .unwrap_or_else(|_| raw_steps.last().map_or(50.0, |s| s.blue_before));
+            .map_err(|e| {
+                ApiError::new(
+                    422,
+                    if st.config.is_production() {
+                        "Invalid draft request or unknown hero name".to_string()
+                    } else {
+                        e.to_string()
+                    },
+                )
+            })?
+            .board_win_rate_pct;
 
         let mut steps_json = Vec::with_capacity(raw_steps.len());
         let mut turning_points: Vec<(f64, Value)> = Vec::new();
@@ -255,7 +267,10 @@ pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byte
             let actor_delta = actor_after - actor_before;
             let best_alt = cur.actual_hero.as_deref().and_then(|actual| {
                 let actual_key = canon_hero_key(actual);
-                cur.recs.first().filter(|r| canon_hero_key(&r.hero_name) != actual_key)
+                cur.recs
+                    .iter()
+                    .filter(|r| canon_hero_key(&r.hero_name) != actual_key)
+                    .max_by(|a, b| a.predicted_win_rate_pct.total_cmp(&b.predicted_win_rate_pct))
             });
             let missed_edge = best_alt.map(|r| (r.predicted_win_rate_pct - actor_after).max(0.0)).unwrap_or(0.0);
             let recs_json: Vec<Value> = cur

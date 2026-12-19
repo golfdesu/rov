@@ -41,6 +41,7 @@ export interface MetaCounterRow {
 export interface MetaExplorerResponse {
   league: MetaLeagueCode;
   total_games: number;
+  lane_sample_games?: number;
   years: [number, number];
   available_leagues: MetaLeagueCode[];
   heroes: MetaHeroRow[];

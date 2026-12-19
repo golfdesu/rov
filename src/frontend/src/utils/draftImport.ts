@@ -9,6 +9,7 @@ import {
   normalizeHistoryName,
 } from "./draft";
 import { filterPickLanes, normalizeShownLanes } from "./draftSession";
+import { normalizeGameNote, normalizeGameTags } from "./gameNotes";
 import { displayName } from "./heroNames";
 
 const MAX_IMPORT_GAMES = 500;
@@ -239,6 +240,14 @@ export function parseImportedDraftGames(
       };
     }
 
+    const notes = normalizeGameNote(item.notes as string | null | undefined);
+    const tags = normalizeGameTags(item.tags as readonly string[] | null | undefined);
+    const winHistory = Array.isArray(item.winHistory)
+      ? item.winHistory
+          .filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100)
+          .slice(0, 19)
+      : null;
+
     parsed.push({
       id,
       gameNumber,
@@ -262,7 +271,10 @@ export function parseImportedDraftGames(
       pickLanes: validatedPickLanes,
       shownLanes: normalizeShownLanes(item.shownLanes, bluePicks, redPicks),
       blueWinRate,
+      winHistory: winHistory && winHistory.length > 0 ? winHistory : null,
       globalBans: validatedGlobalBans,
+      ...(notes !== null ? { notes } : {}),
+      ...(tags.length > 0 ? { tags } : {}),
     });
   }
   return parsed.length > 0 ? { ok: true, games: parsed } : { ok: false, error: "invalid_format" };

@@ -485,4 +485,37 @@ fn test_replay_review_endpoint_and_paid_gate() {
     assert_eq!(steps[0]["side"], "blue");
     assert_eq!(steps[0]["action"], "ban");
     assert_eq!(steps[0]["actual_hero"], "Goverra");
+
+    // Overlapping pick/ban must be rejected with 422.
+    let bad = json!({
+        "blue_bans": ["Goverra"],
+        "red_bans": [],
+        "blue_picks": ["Goverra"],
+        "red_picks": [],
+        "league": "GLOBAL",
+    });
+    assert_eq!(post("/draft/replay-review", bad).status, 422);
+
+    // Unknown R5 hero must return 422 instead of silently falling back to 200.
+    let bad_r5 = json!({
+        "blue_bans": ["Goverra", "Dyadia", "Mina", "Florentino"],
+        "red_bans": ["Heino", "Billow", "Riktor", "Yena"],
+        "blue_picks": ["Omen", "Nakroth", "Iggy", "Violet", "Toro"],
+        "red_picks": ["Qi", "Krixi", "Hayate", "Thane", "NotARealHero"],
+        "league": "GLOBAL",
+    });
+    assert_eq!(post("/draft/replay-review", bad_r5).status, 422);
+
+    // best_alternative should be the highest win-rate non-actual recommendation.
+    for step in steps {
+        if let Some(best) = step["best_alternative"].as_object() {
+            let best_wr = best["predicted_win_rate_pct"].as_f64().unwrap();
+            let actual = step["actual_hero"].as_str().unwrap_or("");
+            for rec in step["recommendations"].as_array().unwrap() {
+                if rec["hero_name"].as_str().unwrap_or("") != actual {
+                    assert!(best_wr + 1e-6 >= rec["predicted_win_rate_pct"].as_f64().unwrap());
+                }
+            }
+        }
+    }
 }

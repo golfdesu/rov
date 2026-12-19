@@ -40,16 +40,33 @@ export interface DraftReplayReviewResponse {
 const reviewCache = new Map<string, DraftReplayReviewResponse>();
 const MAX_CACHE_ENTRIES = 24;
 
-function cacheKey(game: RecordedDraftGame, league: LeagueCode): string {
+export function clearReplayReviewCache(): void {
+  reviewCache.clear();
+}
+
+export function inferReplayLeague(game: RecordedDraftGame): LeagueCode {
+  const hay = `${game.tournament?.name ?? ""} ${game.seriesTitle ?? ""} ${game.seriesName ?? ""}`.toUpperCase();
+  if (/\bRPL\b/.test(hay)) return "RPL";
+  if (/\bGCS\b/.test(hay)) return "GCS";
+  if (/\bAOG\b/.test(hay)) return "AOG";
+  if (/\b(APL|AIC|INTL)\b/.test(hay)) return "INTL";
+  return "GLOBAL";
+}
+
+function cacheKey(game: RecordedDraftGame, league: LeagueCode, accountScope: string): string {
   const g = game.globalBans;
+  const isUltimate = game.gameNumber === 7;
   return JSON.stringify([
+    accountScope,
     league,
+    game.gameNumber,
+    game.blueSideTeam,
     game.blueBans,
     game.redBans,
     game.bluePicks,
     game.redPicks,
-    g?.teamAUsed ?? [],
-    g?.teamBUsed ?? [],
+    isUltimate ? [] : (g?.teamAUsed ?? []),
+    isUltimate ? [] : (g?.teamBUsed ?? []),
     g?.universalBans ?? [],
   ]);
 }
@@ -58,14 +75,24 @@ export async function fetchDraftReplayReview(
   game: RecordedDraftGame,
   league: LeagueCode = "GLOBAL",
   signal?: AbortSignal,
+  accountScope = "guest",
 ): Promise<DraftReplayReviewResponse> {
-  const key = cacheKey(game, league);
+  const key = cacheKey(game, league, accountScope);
   const cached = reviewCache.get(key);
   if (cached) return cached;
 
+  const isUltimate = game.gameNumber === 7;
   const blueTeamA = game.blueSideTeam === "A";
-  const blueGlobal = blueTeamA ? (game.globalBans?.teamAUsed ?? []) : (game.globalBans?.teamBUsed ?? []);
-  const redGlobal = blueTeamA ? (game.globalBans?.teamBUsed ?? []) : (game.globalBans?.teamAUsed ?? []);
+  const blueGlobal = isUltimate
+    ? []
+    : blueTeamA
+      ? (game.globalBans?.teamAUsed ?? [])
+      : (game.globalBans?.teamBUsed ?? []);
+  const redGlobal = isUltimate
+    ? []
+    : blueTeamA
+      ? (game.globalBans?.teamBUsed ?? [])
+      : (game.globalBans?.teamAUsed ?? []);
 
   const data = await postJson<DraftReplayReviewResponse>(
     "/draft/replay-review",

@@ -15,10 +15,14 @@ fn meta_explorer_normalizes_leagues_and_aggregates_data() {
 
     let all = build_meta_explorer(&data_dir(), "ALL").expect("ALL meta payload");
     assert_eq!(all["league"], "ALL");
-    assert!(all["total_games"].as_u64().unwrap() > 1000);
+    let all_games = all["total_games"].as_u64().unwrap();
+    let lane_sample = all["lane_sample_games"].as_u64().unwrap();
+    assert!(all_games > 1000);
+    assert!(lane_sample > 0 && lane_sample <= all_games);
     assert!(!all["heroes"].as_array().unwrap().is_empty());
     assert!(!all["duos"].as_array().unwrap().is_empty());
     assert!(!all["counters"].as_array().unwrap().is_empty());
+    assert!(all["duos"].as_array().unwrap().len() <= 120);
 
     let rpl = build_meta_explorer(&data_dir(), "RPL").expect("RPL meta payload");
     assert_eq!(rpl["league"], "RPL");

@@ -1,4 +1,5 @@
 import type { HeroRecommendation, LeagueCode, RecordedDraftGame, TeamId } from "../types/draft";
+import { browserStorage } from "./storage";
 
 export type PracticeBotPersona = "global" | "rpl" | "gcs" | "aog" | "comfort_ban" | "aggressive";
 export type PracticeBotDifficulty = "casual" | "standard" | "pro";
@@ -70,6 +71,72 @@ export function extractPlayerComfortHeroes(
     .map((entry) => entry.hero);
 }
 
+const COMFORT_KEY_PREFIX = "rov_practice_comfort:v1:";
+
+export function loadPracticeComfortCounts(scope: string): Record<string, number> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = browserStorage.getItem(`${COMFORT_KEY_PREFIX}${scope}`);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (k.trim() && typeof v === "number" && Number.isFinite(v) && v > 0) {
+        out[k.trim()] = Math.min(999, Math.floor(v));
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function recordPracticeComfortPicks(scope: string, heroes: readonly string[]): Record<string, number> {
+  const counts = loadPracticeComfortCounts(scope);
+  let changed = false;
+  for (const raw of heroes) {
+    const hero = raw.trim();
+    if (!hero) continue;
+    counts[hero] = Math.min(999, (counts[hero] ?? 0) + 1);
+    changed = true;
+  }
+  if (!changed) return counts;
+  const trimmed = Object.fromEntries(
+    Object.entries(counts)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 40),
+  );
+  try {
+    browserStorage.setItem(`${COMFORT_KEY_PREFIX}${scope}`, JSON.stringify(trimmed));
+  } catch {
+    // ignore storage quota errors
+  }
+  return trimmed;
+}
+
+export function mergeComfortHeroes(
+  seriesComfort: readonly string[],
+  historyCounts: Record<string, number>,
+  excludeHeroes?: ReadonlySet<string>,
+): string[] {
+  const weights = new Map<string, { hero: string; weight: number }>();
+  const add = (raw: string, weight: number) => {
+    const hero = raw.trim();
+    if (!hero || (excludeHeroes && excludeHeroes.has(hero))) return;
+    const key = hero.toLowerCase();
+    const prev = weights.get(key);
+    if (prev) prev.weight += weight;
+    else weights.set(key, { hero, weight });
+  };
+  for (const [hero, count] of Object.entries(historyCounts)) add(hero, count);
+  seriesComfort.forEach((hero, idx) => add(hero, Math.max(1, 4 - Math.floor(idx / 3))));
+  return Array.from(weights.values())
+    .sort((a, b) => b.weight - a.weight || a.hero.localeCompare(b.hero))
+    .slice(0, 12)
+    .map((entry) => entry.hero);
+}
+
 export function choosePracticeBotCandidate(
   candidates: readonly HeroRecommendation[],
   {
@@ -87,23 +154,27 @@ export function choosePracticeBotCandidate(
   },
 ): HeroRecommendation | undefined {
   if (candidates.length === 0) return undefined;
-  let ordered = candidates.slice(0, 6);
+  let ordered: HeroRecommendation[];
 
   if (persona === "comfort_ban" && action === "ban" && playerComfortHeroes.length > 0) {
     const comfortSet = new Set(playerComfortHeroes.map((h) => h.trim().toLowerCase()));
-    const matched = ordered.filter((c) => comfortSet.has(c.hero_name.trim().toLowerCase()));
+    const matched = candidates.filter((c) => comfortSet.has(c.hero_name.trim().toLowerCase()));
     if (matched.length > 0) {
-      const rest = ordered.filter((c) => !comfortSet.has(c.hero_name.trim().toLowerCase()));
-      ordered = [...matched, ...rest];
+      const rest = candidates.slice(0, 6).filter((c) => !comfortSet.has(c.hero_name.trim().toLowerCase()));
+      ordered = [...matched, ...rest].slice(0, 6);
+    } else {
+      ordered = candidates.slice(0, 6);
     }
   } else if (persona === "aggressive") {
-    ordered = [...ordered].sort((a, b) => {
+    ordered = [...candidates.slice(0, 6)].sort((a, b) => {
       const aBonus = a.trigger_reason === "counter" || a.trigger_reason === "combo" ? 1.5 : 0;
       const bBonus = b.trigger_reason === "counter" || b.trigger_reason === "combo" ? 1.5 : 0;
       const aScore = a.synergy_edge_pct + a.counter_edge_pct + aBonus;
       const bScore = b.synergy_edge_pct + b.counter_edge_pct + bBonus;
       return bScore - aScore || a.rank - b.rank;
     });
+  } else {
+    ordered = candidates.slice(0, 6);
   }
 
   let index = 0;

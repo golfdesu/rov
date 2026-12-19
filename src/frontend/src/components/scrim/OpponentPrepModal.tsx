@@ -20,6 +20,7 @@ import { Button } from "../ui/Button";
 interface OpponentPrepModalProps {
   open: boolean;
   opponentName: string;
+  opponentFilter?: string;
   stats: ScrimAnalyticsSummary;
   advanced: ScrimAdvancedStats;
   heroMap: Map<string, Hero>;
@@ -47,6 +48,7 @@ const LANE_LABELS: Record<LaneKey, string> = {
 export function OpponentPrepModal({
   open,
   opponentName,
+  opponentFilter,
   stats,
   advanced,
   heroMap,
@@ -96,7 +98,15 @@ export function OpponentPrepModal({
     [opponentName, stats, advanced, selectedPool],
   );
 
-  const ourTeamName = selectedPool?.team_name ?? defaultOurTeamName?.trim() ?? "";
+  const rawOurTeam = (selectedPool?.team_name ?? defaultOurTeamName ?? "").trim();
+  const oppNorm = opponentName.trim().toLowerCase();
+  const ourTeamName =
+    rawOurTeam && rawOurTeam.toLowerCase() !== oppNorm
+      ? rawOurTeam
+      : oppNorm === "team a"
+        ? "TEAM B"
+        : "TEAM A";
+  const scopedOpponent = opponentFilter && opponentFilter !== "ALL" ? opponentFilter : null;
 
   if (!open) return null;
 
@@ -123,6 +133,7 @@ export function OpponentPrepModal({
                 </h2>
                 <p className="font-mono text-[11px] tabular-nums text-dim">
                   {t("วิเคราะห์จาก {0} เกม", plan.totalGames)}
+                  {scopedOpponent ? ` · ${t("กำลังกรองเฉพาะเกมที่เจอ {0}", scopedOpponent)}` : ""}
                 </p>
               </div>
             </div>

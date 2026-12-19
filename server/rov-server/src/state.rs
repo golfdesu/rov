@@ -21,6 +21,7 @@ pub struct Limiters {
     pub survey: RateLimiter,
     pub feedback: RateLimiter,
     pub game_plan: RateLimiter,
+    pub replay_review: RateLimiter,
     pub billing: RateLimiter,
     pub team: RateLimiter,
     pub sample_analytics: RateLimiter,
@@ -43,6 +44,7 @@ impl Limiters {
             survey: RateLimiter::new(10, 60),
             feedback: RateLimiter::new(6, 60),
             game_plan: RateLimiter::new(120, 60),
+            replay_review: RateLimiter::new(10, 60),
             billing: RateLimiter::new(12, 60),
             team: RateLimiter::new(40, 60),
             sample_analytics: RateLimiter::new(60, 60),
@@ -66,6 +68,8 @@ pub struct AppState {
     pub limiters: Limiters,
     /// At most 4 password hashes at once (scrypt is memory-heavy).
     pub scrypt_permits: tokio::sync::Semaphore,
+    /// At most 2 replay review evaluations at once (19 model passes each).
+    pub replay_review_permits: tokio::sync::Semaphore,
     pub request_log: Option<RequestLog>,
     /// Combat engine, catalog body and sample analytics, loaded on first use (development routes).
     pub combat: std::sync::OnceLock<Result<rov_core::combat::engine::CombatEngine, String>>,
@@ -167,6 +171,7 @@ impl AppState {
             heroes_json_public,
             limiters: Limiters::new(),
             scrypt_permits: tokio::sync::Semaphore::new(4),
+            replay_review_permits: tokio::sync::Semaphore::new(2),
             request_log,
             combat: std::sync::OnceLock::new(),
             combat_catalog: std::sync::OnceLock::new(),

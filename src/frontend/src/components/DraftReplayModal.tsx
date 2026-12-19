@@ -1,9 +1,13 @@
 import { AlertTriangle, ChevronLeft, ChevronRight, Lock, Pause, Play, Sparkles, X } from "lucide-react";
-import { useEffect, useId, useMemo, useState } from "react";
-import { ApiError } from "../api/client";
-import { fetchDraftReplayReview, type DraftReplayReviewResponse } from "../api/replayReview";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { ApiError, getExpectedAuthUser } from "../api/client";
+import {
+  fetchDraftReplayReview,
+  inferReplayLeague,
+  type DraftReplayReviewResponse,
+} from "../api/replayReview";
 import { useLanguage } from "../i18n/language";
-import type { Hero, RecordedDraftGame } from "../types/draft";
+import type { Hero, LeagueCode, RecordedDraftGame } from "../types/draft";
 import { buildReplayFrames, replayWinSeries } from "../utils/draftReplay";
 import { displayName } from "../utils/heroNames";
 import { handleSpaLinkClick } from "../utils/navigation";
@@ -11,9 +15,12 @@ import { HeroPortrait } from "./HeroPortrait";
 import { Modal } from "./Modal";
 import { Button, ButtonLink } from "./ui/Button";
 
+const REPLAY_LEAGUES: readonly LeagueCode[] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
+
 interface DraftReplayModalProps {
   game: RecordedDraftGame;
   heroMap: Map<string, Hero>;
+  accountScope?: string;
   onClose: () => void;
 }
 
@@ -31,15 +38,20 @@ function xForIdx(idx: number): number {
   return PAD_X + (idx / 18) * (CHART_W - PAD_X * 2);
 }
 
-export function DraftReplayModal({ game, heroMap, onClose }: DraftReplayModalProps) {
+export function DraftReplayModal({ game, heroMap, accountScope, onClose }: DraftReplayModalProps) {
+  const effectiveAccountScope = accountScope ?? getExpectedAuthUser() ?? "guest";
   const { t } = useLanguage();
   const titleId = useId();
   const frames = useMemo(() => buildReplayFrames(game), [game]);
   const [stepIdx, setStepIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [league, setLeague] = useState<LeagueCode>(() => inferReplayLeague(game));
   const [review, setReview] = useState<DraftReplayReviewResponse | null>(null);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewError, setReviewError] = useState<"sign_in" | "pro_required" | "failed" | null>(null);
+  const reviewAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => reviewAbortRef.current?.abort(), []);
 
   useEffect(() => {
     if (!playing) return;
@@ -65,19 +77,23 @@ export function DraftReplayModal({ game, heroMap, onClose }: DraftReplayModalPro
     .filter((p): p is { idx: number; wr: number; x: number; y: number } => p !== null);
 
   async function runAiReview() {
+    reviewAbortRef.current?.abort();
+    const ctrl = new AbortController();
+    reviewAbortRef.current = ctrl;
     setReviewLoading(true);
     setReviewError(null);
     try {
-      const data = await fetchDraftReplayReview(game, "GLOBAL");
-      setReview(data);
+      const data = await fetchDraftReplayReview(game, league, ctrl.signal, effectiveAccountScope);
+      if (!ctrl.signal.aborted) setReview(data);
     } catch (err) {
+      if (ctrl.signal.aborted) return;
       if (err instanceof ApiError && err.status === 403) {
         setReviewError(err.detail === "sign_in" ? "sign_in" : "pro_required");
       } else {
         setReviewError("failed");
       }
     } finally {
-      setReviewLoading(false);
+      if (!ctrl.signal.aborted) setReviewLoading(false);
     }
   }
 
@@ -223,11 +239,29 @@ export function DraftReplayModal({ game, heroMap, onClose }: DraftReplayModalPro
                   <Sparkles className="size-3.5 text-gold" aria-hidden="true" />
                   <span>{t("วิเคราะห์จุดเปลี่ยนด้วย AI")}</span>
                 </h3>
-                {!review && (
-                  <Button size="sm" variant="primary" disabled={reviewLoading} onClick={runAiReview}>
-                    {reviewLoading ? t("กำลังวิเคราะห์…") : t("วิเคราะห์จุดเปลี่ยนด้วย AI")}
-                  </Button>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label={t("ลีกสำหรับวิเคราะห์")}
+                    value={league}
+                    onChange={(e) => {
+                      reviewAbortRef.current?.abort();
+                      setLeague(e.target.value as LeagueCode);
+                      setReview(null);
+                      setReviewError(null);
+                      setReviewLoading(false);
+                    }}
+                    className="min-h-8 border border-transparent bg-bg px-2 text-xs font-semibold text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  >
+                    {REPLAY_LEAGUES.map((lg) => (
+                      <option key={lg} value={lg}>{lg}</option>
+                    ))}
+                  </select>
+                  {!review && (
+                    <Button size="sm" variant="primary" disabled={reviewLoading} onClick={runAiReview}>
+                      {reviewLoading ? t("กำลังวิเคราะห์…") : t("วิเคราะห์จุดเปลี่ยนด้วย AI")}
+                    </Button>
+                  )}
+                </div>
               </div>
 
               {reviewError === "sign_in" || reviewError === "pro_required" ? (

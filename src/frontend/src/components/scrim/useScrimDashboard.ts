@@ -396,7 +396,14 @@ export function useScrimDashboard({
     () => (showSampleData ? [] : collectUniqueTags(tournamentGames)),
     [showSampleData, tournamentGames],
   );
-  const hasTagOrNoteFilter = !showSampleData && (tagFilter !== "ALL" || noteSearch.trim().length > 0);
+  const effectiveTagFilter = useMemo(
+    () =>
+      tagFilter !== "ALL" && availableTags.some((tag) => tag.toLowerCase() === tagFilter.toLowerCase())
+        ? tagFilter
+        : "ALL",
+    [availableTags, tagFilter],
+  );
+  const hasTagOrNoteFilter = !showSampleData && (effectiveTagFilter !== "ALL" || noteSearch.trim().length > 0);
   const { scopedGames, undatedExcludedCount } = useMemo(() => {
     if (invalidDateRange) return { scopedGames: [] as RecordedDraftGame[], undatedExcludedCount: 0 };
     let from = "";
@@ -415,7 +422,7 @@ export function useScrimDashboard({
     }
     let undated = 0;
     const filtered = tournamentGames.filter((game) => {
-      if (hasTagOrNoteFilter && !gameMatchesTagAndNote(game, tagFilter, noteSearch)) return false;
+      if (hasTagOrNoteFilter && !gameMatchesTagAndNote(game, effectiveTagFilter, noteSearch)) return false;
       if (activeSeries.size > 0 && !activeSeries.has(getGameSeriesKey(game))) return false;
       if (!from && !to) return true;
       const time = recordedGameTime(game);
@@ -427,7 +434,7 @@ export function useScrimDashboard({
       return (!from || day >= from) && (!to || day <= to);
     });
     return { scopedGames: filtered, undatedExcludedCount: undated };
-  }, [tournamentGames, activeSeries, dateFrom, datePreset, dateTo, invalidDateRange, scopeMatchesTeam, today, hasTagOrNoteFilter, tagFilter, noteSearch]);
+  }, [tournamentGames, activeSeries, dateFrom, datePreset, dateTo, invalidDateRange, scopeMatchesTeam, today, hasTagOrNoteFilter, effectiveTagFilter, noteSearch]);
 
   const localStats = useMemo(
     () => (showSampleData ? computeScrimAnalytics(EMPTY_GAMES, "", "ALL") : computeScrimAnalytics(scopedGames, focusTeam, opponentFilter)),
@@ -502,7 +509,7 @@ export function useScrimDashboard({
   }
 
   const hasActiveFilters =
-    (!showSampleData && (activeTournament !== ALL_TOURNAMENTS || activeSeries.size > 0 || tagFilter !== "ALL" || noteSearch.trim().length > 0)) ||
+    (!showSampleData && (activeTournament !== ALL_TOURNAMENTS || activeSeries.size > 0 || effectiveTagFilter !== "ALL" || noteSearch.trim().length > 0)) ||
     (showSampleData ? sampleEffectiveDatePreset !== "all" : datePreset !== "all") ||
     (!allTeamsMode && opponentFilter !== "ALL");
 
@@ -624,7 +631,7 @@ export function useScrimDashboard({
     dateTo,
     setDateTo,
     availableTags,
-    tagFilter,
+    tagFilter: effectiveTagFilter,
     setTagFilter,
     noteSearch,
     setNoteSearch,

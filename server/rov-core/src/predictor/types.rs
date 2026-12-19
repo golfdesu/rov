@@ -64,6 +64,9 @@ pub struct DraftStateRequest {
     pub ally_pool_lanes: IndexMap<String, Vec<String>>,
     #[serde(default)]
     pub enemy_pool_lanes: IndexMap<String, Vec<String>>,
+    /// Internal fast path (e.g. replay review): skip next-pick/ban forecast passes.
+    #[serde(skip)]
+    pub skip_forecasts: bool,
 }
 
 impl Default for DraftStateRequest {

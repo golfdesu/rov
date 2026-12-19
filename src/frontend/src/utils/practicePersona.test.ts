@@ -68,16 +68,16 @@ describe("practicePersona utils", () => {
     expect(comfort).not.toContain("Toro");
   });
 
-  it("prioritizes comfort heroes on ban for comfort_ban only", () => {
-    const candidates = [rec(1, "Violet"), rec(2, "Tulen"), rec(3, "Krixi")];
+  it("prioritizes comfort heroes on ban for comfort_ban only (even past rank 6)", () => {
+    const candidates = [rec(1, "Violet"), rec(2, "Tulen"), rec(3, "Krixi"), rec(4, "Airi"), rec(5, "Qi"), rec(6, "Toro"), rec(7, "Zephys")];
     expect(
       choosePracticeBotCandidate(candidates, {
         persona: "comfort_ban",
         difficulty: "pro",
         action: "ban",
-        playerComfortHeroes: ["Krixi"],
+        playerComfortHeroes: ["Zephys"],
       })?.hero_name,
-    ).toBe("Krixi");
+    ).toBe("Zephys");
     expect(
       choosePracticeBotCandidate(candidates, {
         persona: "comfort_ban",

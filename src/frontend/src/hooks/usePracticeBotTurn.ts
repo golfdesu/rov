@@ -69,10 +69,11 @@ export function usePracticeBotTurn(
   const gameNumber = draft.globalBans.gameNumber;
   const startedAt = useRef(0);
   const restartThinking = useCallback(() => { startedAt.current = performance.now(); }, []);
-  const candidates = useMemo(
-    () => recommendations.filter(({ hero_name }) => heroMap.has(hero_name) && !unavailableHeroes.has(hero_name)).slice(0, 6),
+  const availableRecommendations = useMemo(
+    () => recommendations.filter(({ hero_name }) => heroMap.has(hero_name) && !unavailableHeroes.has(hero_name)),
     [heroMap, recommendations, unavailableHeroes],
   );
+  const candidates = useMemo(() => availableRecommendations.slice(0, 6), [availableRecommendations]);
   const fallback = useMemo(
     () => predictQuotaBlocked && currentStep
       ? choosePracticeFallback(heroes, unavailableHeroes, currentStep, currentStep.side === "blue" ? bluePicks : redPicks, displayLanes)
@@ -93,16 +94,19 @@ export function usePracticeBotTurn(
         lockHero(fallback.hero, currentStepIndex, fallback.lane);
         return;
       }
-      const choice = choosePracticeBotCandidate(candidates, {
-        persona,
-        difficulty,
-        action: currentStep?.action ?? "pick",
-        playerComfortHeroes,
-      });
+      const choice = choosePracticeBotCandidate(
+        persona === "comfort_ban" && currentStep?.action === "ban" ? availableRecommendations : candidates,
+        {
+          persona,
+          difficulty,
+          action: currentStep?.action ?? "pick",
+          playerComfortHeroes,
+        },
+      );
       if (choice) lockHero(choice.hero_name, currentStepIndex);
     }, remainingThinkTime);
     return () => window.clearTimeout(timer);
-  }, [candidates, fallback, aiTurn, currentStep, currentStepIndex, heroMap.size, gameNumber, isLoading, lockHero, quotaBlockedNewGame, predictQuotaBlocked, persona, difficulty, playerComfortHeroes]);
+  }, [availableRecommendations, candidates, fallback, aiTurn, currentStep, currentStepIndex, heroMap.size, gameNumber, isLoading, lockHero, quotaBlockedNewGame, predictQuotaBlocked, persona, difficulty, playerComfortHeroes]);
 
   return { hasCandidate: candidates.length > 0, restartThinking };
 }

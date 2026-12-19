@@ -166,8 +166,18 @@ export function useDraftSeriesActions({
       const nameSource = fromTeamHistory
         ? undefined
         : getGameNameSource(seriesGames, seriesKey, globalBans.gameNumber);
-      const cleanNotes = meta?.notes !== undefined ? normalizeGameNote(meta.notes) : undefined;
-      const cleanTags = meta?.tags !== undefined ? normalizeGameTags(meta.tags) : undefined;
+      const cleanNotes =
+        meta?.notes !== undefined
+          ? normalizeGameNote(meta.notes)
+          : nameSource?.notes !== undefined
+            ? normalizeGameNote(nameSource.notes)
+            : undefined;
+      const cleanTags =
+        meta?.tags !== undefined
+          ? normalizeGameTags(meta.tags)
+          : nameSource?.tags !== undefined
+            ? normalizeGameTags(nameSource.tags)
+            : undefined;
       const snapshot: RecordedDraftGame = {
         ...draftToRecord,
         id: `${Date.now()}-g${globalBans.gameNumber}`,

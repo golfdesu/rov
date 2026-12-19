@@ -673,6 +673,7 @@ export function ScrimDashboardView({
           <OpponentPrepModal
             open={prepOpen}
             opponentName={focusTeam}
+            opponentFilter={opponentFilter}
             stats={stats}
             advanced={advancedStats}
             heroMap={heroMap}

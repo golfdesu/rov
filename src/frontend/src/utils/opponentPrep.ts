@@ -1,6 +1,7 @@
 import type { HeroPoolItem } from "../api/heroPools";
 import type { Language } from "../i18n/language";
 import type { LaneKey } from "../types/draft";
+import { LANE_SHORT } from "./draft";
 import { displayName } from "./heroNames";
 import type { FlexHeroStat, LaneTopHero, OpeningPairStat, ScrimAdvancedStats, SqueezeRiskLevel } from "./scrimAdvancedTypes";
 import type { ScrimAnalyticsSummary } from "./scrimStatsTypes";
@@ -47,22 +48,6 @@ export interface OpponentPrepPlan {
   laneSqueeze: LaneSqueezePrepItem[];
   flexWatch: FlexHeroStat[];
 }
-
-const LANE_LABEL_TH: Record<LaneKey, string> = {
-  DS_Lane: "ออฟเลน",
-  Jungle: "ป่า",
-  Mid: "เมจ",
-  Dragon_Lane: "แครี่",
-  Roam: "โรม",
-};
-
-const LANE_LABEL_EN: Record<LaneKey, string> = {
-  DS_Lane: "DS Lane",
-  Jungle: "Jungle",
-  Mid: "Mid",
-  Dragon_Lane: "Dragon",
-  Roam: "Roam",
-};
 
 function winPct(wins: number, decided: number): number | null {
   return decided > 0 ? (wins / decided) * 100 : null;
@@ -182,7 +167,6 @@ export function formatOpponentPrepText(
   ourTeamName?: string,
 ): string {
   const th = language === "th";
-  const laneLabels = th ? LANE_LABEL_TH : LANE_LABEL_EN;
   const lines: string[] = [];
 
   const title = ourTeamName?.trim()
@@ -223,7 +207,7 @@ export function formatOpponentPrepText(
             ? ` | ตัวชนพูลเรา: ${lane.contestedHeroes.map(displayName).join(", ")}`
             : ` | Contested: ${lane.contestedHeroes.map(displayName).join(", ")}`
           : "";
-      lines.push(`  - ${laneLabels[lane.lane]}: ${tops}${contested}`);
+      lines.push(`  - ${LANE_SHORT[lane.lane][language]}: ${tops}${contested}`);
     }
   }
 

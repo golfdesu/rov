@@ -32,7 +32,7 @@ import {
   savePracticeMeta,
   saveUserWeeklyPracticeCache,
 } from "../utils/practiceHistory";
-import { extractPlayerComfortHeroes, personaToLeague } from "../utils/practicePersona";
+import { extractPlayerComfortHeroes, loadPracticeComfortCounts, mergeComfortHeroes, personaToLeague, recordPracticeComfortPicks } from "../utils/practicePersona";
 import { AiPanel } from "./AiPanel";
 import { Alert } from "./Alert";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -265,9 +265,10 @@ function PracticeRound({
   const evaluationFailed = !isLoading && (Boolean(draft.error) || draft.predictQuotaBlocked);
   const { setLeague } = draft;
   useEffect(() => { setLeague(personaToLeague(persona)); }, [persona, setLeague]);
+  const [comfortCounts, setComfortCounts] = useState<Record<string, number>>(() => loadPracticeComfortCounts(scope));
   const playerComfortHeroes = useMemo(
-    () => extractPlayerComfortHeroes(draft.seriesGames, playerSide === "blue" ? draft.bluePicks : draft.redPicks, playerTeam),
-    [draft.seriesGames, draft.bluePicks, draft.redPicks, playerSide, playerTeam],
+    () => mergeComfortHeroes(extractPlayerComfortHeroes(draft.seriesGames, [], playerTeam), comfortCounts, unavailableHeroes),
+    [draft.seriesGames, comfortCounts, playerTeam, unavailableHeroes],
   );
   const bot = usePracticeBotTurn(draft, aiTurn, quotaBlockedNewGame, { persona, difficulty, playerComfortHeroes });
   const hintedRanks = useMemo(
@@ -311,6 +312,8 @@ function PracticeRound({
     if (alreadyCompleted || completedGamesRef.current.has(practiceGameKey)) return;
 
     completedGamesRef.current.add(practiceGameKey);
+    const picks = playerSide === "blue" ? draft.bluePicks : draft.redPicks;
+    if (picks.length > 0) setComfortCounts(recordPracticeComfortPicks(scope, picks));
     trackTelemetryEvent("practice_completed_18");
     trackTelemetryEvent(`mode_bo${gameCount}` as TelemetryMetricKey);
     onSyncDisplayedQuota();
@@ -320,13 +323,15 @@ function PracticeRound({
     }));
   }, [
     currentStep,
-    draft.bluePicks.length,
-    draft.redPicks.length,
+    draft.bluePicks,
+    draft.redPicks,
     gameCount,
     meta.recordedSignatures,
     onSyncDisplayedQuota,
     onUpdateMeta,
+    playerSide,
     practiceGameKey,
+    scope,
   ]);
 
   const aiError: Message | null =

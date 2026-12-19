@@ -125,15 +125,24 @@ impl Predictor {
                 Some(opp_gb),
             )
         });
-        let (main, board_row, mut forecasts, pick_rows) = self.evaluate_with_forecasts(
-            main_input,
-            board_input,
-            &teams,
-            &gb_by_side,
-            &req.league,
-            &win_heroes,
-            &pick_lanes_by_side,
-        )?;
+        let (main, board_row, mut forecasts, pick_rows) = if req.skip_forecasts {
+            let has_board = board_input.is_some();
+            let mut inputs = vec![main_input];
+            inputs.extend(board_input);
+            let rows = self.run_rows(&inputs)?;
+            let board = if has_board { Some(rows[1].clone()) } else { None };
+            (rows[0].clone(), board, Forecasts::default(), Default::default())
+        } else {
+            self.evaluate_with_forecasts(
+                main_input,
+                board_input,
+                &teams,
+                &gb_by_side,
+                &req.league,
+                &win_heroes,
+                &pick_lanes_by_side,
+            )?
+        };
         let (ap, ep, unavail) = (&main.ap, &main.ep, &main.unavail);
         let mut probs = main.probs.clone();
         let mut win = main.win.clone();
@@ -333,8 +342,10 @@ impl Predictor {
             (true, true, _) | (false, _, 1) => "blue",
             _ => "red",
         };
-        let top_pick = if is_pick { recs.first() } else { None };
-        self.settle_next_picks(&mut forecasts, &pick_rows, first_side, top_pick);
+        if !req.skip_forecasts {
+            let top_pick = if is_pick { recs.first() } else { None };
+            self.settle_next_picks(&mut forecasts, &pick_rows, first_side, top_pick);
+        }
 
         let ally_lanes = self.assign_pick_lanes(
             &ally_picks,

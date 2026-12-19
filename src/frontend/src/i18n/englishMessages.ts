@@ -2889,4 +2889,8 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "คู่หู Synergy": "Duo Synergy",
   "เคาน์เตอร์": "Counters",
   "ตัว Flex": "Flex Picks",
+  "กำลังกรองเฉพาะเกมที่เจอ {0}": "Scoped to matches vs {0}",
+  "ข้อมูลเลนจาก {0}/{1} เกม (เฉพาะเกมที่รู้เลน)": "Lane data from {0}/{1} games (lane-order games only)",
+  "กำลังโหลดข้อมูล {0}…": "Loading {0} data…",
+  "ลีกสำหรับวิเคราะห์": "League for analysis",
 };

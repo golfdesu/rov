@@ -40,6 +40,7 @@ pub struct SeoState {
     tier_pages: Mutex<IndexMap<String, Vec<u8>>>,
     meta_pages: Mutex<IndexMap<String, Vec<u8>>>,
     meta_explorer: Mutex<IndexMap<String, Payload>>,
+    meta_explorer_build: Mutex<()>,
     counter_pages: Mutex<IndexMap<(String, String), Vec<u8>>>,
     counters: Mutex<IndexMap<String, Option<Payload>>>,
     tier_stats: OnceLock<Result<Payload, String>>,
@@ -174,13 +175,23 @@ pub async fn meta_explorer(
         let (body, etag) = match cached {
             Some(pair) => pair,
             None => {
-                let value = build_meta_explorer(&st.config.data_dir(), league).map_err(|e| {
-                    eprintln!("Meta explorer failed: {e}");
-                    ApiError::new(500, "Internal Server Error")
-                })?;
-                let pair = payload_and_etag(&value);
-                st.seo.meta_explorer.lock().unwrap_or_else(|p| p.into_inner()).insert(league.to_string(), pair.clone());
-                pair
+                let _build_guard = st.seo.meta_explorer_build.lock().unwrap_or_else(|p| p.into_inner());
+                if let Some(pair) = st.seo.meta_explorer.lock().unwrap_or_else(|p| p.into_inner()).get(league).cloned()
+                {
+                    pair
+                } else {
+                    let value = build_meta_explorer(&st.config.data_dir(), league).map_err(|e| {
+                        eprintln!("Meta explorer failed: {e}");
+                        ApiError::new(500, "Internal Server Error")
+                    })?;
+                    let pair = payload_and_etag(&value);
+                    st.seo
+                        .meta_explorer
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .insert(league.to_string(), pair.clone());
+                    pair
+                }
             }
         };
         Ok(revalidated_json(&ctx, body, Some(etag)))

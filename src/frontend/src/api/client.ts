@@ -25,6 +25,10 @@ export function setExpectedAuthUser(username: string | null): void {
   expectedAuthUser = username;
 }
 
+export function getExpectedAuthUser(): string | null {
+  return expectedAuthUser;
+}
+
 export function setSessionMismatchHandler(handler: ((status: 401 | 409) => void) | null): void {
   sessionMismatchHandler = handler;
 }

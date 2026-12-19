@@ -6,7 +6,7 @@ export const MAX_GAME_TAG_LENGTH = 24;
 
 export function normalizeGameNote(raw: string | null | undefined): string | null {
   if (typeof raw !== "string") return null;
-  const trimmed = raw.trim().slice(0, MAX_GAME_NOTE_LENGTH);
+  const trimmed = Array.from(raw.trim()).slice(0, MAX_GAME_NOTE_LENGTH).join("");
   return trimmed.length > 0 ? trimmed : null;
 }
 
@@ -16,7 +16,7 @@ export function normalizeGameTags(raw: readonly string[] | null | undefined): st
   const out: string[] = [];
   for (const item of raw) {
     if (typeof item !== "string") continue;
-    const tag = item.trim().slice(0, MAX_GAME_TAG_LENGTH);
+    const tag = Array.from(item.trim()).slice(0, MAX_GAME_TAG_LENGTH).join("");
     if (!tag) continue;
     const key = tag.toLowerCase();
     if (seen.has(key)) continue;

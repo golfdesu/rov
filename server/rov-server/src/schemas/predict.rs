@@ -197,6 +197,31 @@ pub static GAME_LANES_REQ: Model = Model {
     after: None,
 };
 
+fn replay_review_checks(m: &mut Map<String, Value>, _input: &Map<String, Value>) -> Result<(), String> {
+    let bp = distinct(m, "blue_picks")?;
+    let rp = distinct(m, "red_picks")?;
+    let bb = distinct(m, "blue_bans")?;
+    let rb = distinct(m, "red_bans")?;
+    for f in ["global_bans", "blue_global_bans", "red_global_bans"] {
+        distinct(m, f)?;
+    }
+    let both: BTreeSet<String> = bp.intersection(&rp).cloned().collect();
+    if !both.is_empty() {
+        return Err(format!("Overlapping heroes between blue_picks and red_picks: {}", py_list(&both)));
+    }
+    let both: BTreeSet<String> = bb.intersection(&rb).cloned().collect();
+    if !both.is_empty() {
+        return Err(format!("Overlapping heroes between blue_bans and red_bans: {}", py_list(&both)));
+    }
+    let picked: BTreeSet<String> = bp.union(&rp).cloned().collect();
+    let banned: BTreeSet<String> = bb.union(&rb).cloned().collect();
+    let both: BTreeSet<String> = picked.intersection(&banned).cloned().collect();
+    if !both.is_empty() {
+        return Err(format!("Heroes cannot be both picked and banned: {}", py_list(&both)));
+    }
+    Ok(())
+}
+
 pub static REPLAY_REVIEW_REQ: Model = Model {
     name: "ReplayReviewRequest",
     fields: &[
@@ -210,5 +235,5 @@ pub static REPLAY_REVIEW_REQ: Model = Model {
         opt("league", Ty::StrLit(&["RPL", "AOG", "GCS", "INTL", "APL", "AIC", "GLOBAL"]), global),
     ],
     extra: Extra::Ignore,
-    after: None,
+    after: Some(replay_review_checks),
 };

@@ -78,18 +78,19 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
     return () => ctrl.abort();
   }, [league]);
 
+  const activeData = data && data.league === league ? data : null;
   const heroRows = useMemo(
-    () => (data ? filterMetaHeroes(data.heroes, { lane, query, sortBy }) : []),
-    [data, lane, query, sortBy],
+    () => (activeData ? filterMetaHeroes(activeData.heroes, { lane, query, sortBy }) : []),
+    [activeData, lane, query, sortBy],
   );
-  const duoRows = useMemo(() => (data ? filterMetaDuos(data.duos, query) : []), [data, query]);
+  const duoRows = useMemo(() => (activeData ? filterMetaDuos(activeData.duos, query) : []), [activeData, query]);
   const counterRows = useMemo(
-    () => (data ? filterMetaCounters(data.counters, query) : []),
-    [data, query],
+    () => (activeData ? filterMetaCounters(activeData.counters, query) : []),
+    [activeData, query],
   );
   const flexRows = useMemo(
-    () => (data ? filterMetaHeroes(data.flex_picks, { lane, query, sortBy: "pick" }) : []),
-    [data, lane, query],
+    () => (activeData ? filterMetaHeroes(activeData.flex_picks, { lane, query, sortBy: "pick" }) : []),
+    [activeData, lane, query],
   );
 
   // Keep catalog dependency used so TS doesn't warn and hero slugs resolve cleanly.
@@ -218,17 +219,24 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
           </div>
         </section>
 
-        {loading && !data ? (
+        {loading && !activeData ? (
           <div className="flex items-center justify-center gap-2 bg-panel p-8 text-xs text-muted">
             <Loader2 className="size-4 animate-spin text-gold" aria-hidden="true" />
-            <span>{t("กำลังโหลดข้อมูลเมต้า…")}</span>
+            <span>{t("กำลังโหลดข้อมูล {0}…", league)}</span>
           </div>
         ) : error ? (
           <div role="alert" className="bg-red/10 p-4 text-xs text-red">
             {t("โหลดข้อมูลเมต้าไม่สำเร็จ ลองอีกครั้ง")}
           </div>
-        ) : data && (
+        ) : activeData && (
           <>
+            {(activeTab === "flex" || (activeTab === "heroes" && lane !== "ALL")) &&
+              activeData.lane_sample_games !== undefined &&
+              activeData.lane_sample_games < activeData.total_games && (
+                <p className="bg-panel-2 px-3 py-2 font-mono text-[11px] tabular-nums text-muted">
+                  {t("ข้อมูลเลนจาก {0}/{1} เกม (เฉพาะเกมที่รู้เลน)", activeData.lane_sample_games, activeData.total_games)}
+                </p>
+              )}
             {activeTab === "heroes" && (
               <div className="min-w-0 overflow-x-auto bg-panel">
                 <table className="w-full min-w-[560px] text-left text-xs">
@@ -258,7 +266,7 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line/60">
-                    {heroRows.slice(0, 60).map((row) => {
+                    {heroRows.map((row) => {
                       const path = `/counter/${heroSlug(row.hero)}`;
                       return (
                         <tr key={row.hero} className="hover:bg-panel-2/70">

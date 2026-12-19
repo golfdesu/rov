@@ -57,81 +57,63 @@ pub fn normalize_meta_league(raw: Option<&str>) -> Option<&'static str> {
     }
 }
 
-fn load_csv_duos(path: &Path, limit: usize) -> Result<Vec<Value>> {
+type DuoEnrichment = HashMap<(String, String), (String, f64, String)>;
+type CounterEnrichment = HashMap<(String, String), (f64, u64, Option<f64>, String)>;
+
+fn load_csv_duo_enrichment(path: &Path) -> Result<DuoEnrichment> {
+    let mut map = HashMap::new();
     if !path.is_file() {
-        return Ok(vec![]);
+        return Ok(map);
     }
     let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
     let mut rdr = csv::Reader::from_reader(text.trim_start_matches('\u{feff}').as_bytes());
     let headers = rdr.headers()?.clone();
     let idx = |name: &str| headers.iter().position(|h| h == name);
-    let mut out = Vec::new();
-    for rec in rdr.records().take(limit) {
+    for rec in rdr.records() {
         let rec = rec?;
         let get = |name: &str| idx(name).and_then(|i| rec.get(i)).unwrap_or("").trim();
-        let hero_a = get("Hero_A");
-        let hero_b = get("Hero_B");
-        if hero_a.is_empty() || hero_b.is_empty() {
+        let a = get("Hero_A");
+        let b = get("Hero_B");
+        if a.is_empty() || b.is_empty() {
             continue;
         }
-        let games = get("Games_Together").parse::<f64>().unwrap_or(0.0).trunc() as u64;
-        let wins = get("Wins").parse::<f64>().unwrap_or(0.0).trunc() as u64;
-        let wr = get("Raw_Duo_WR").parse::<f64>().unwrap_or(0.0) * 100.0;
-        let lift = get("Synergy_Delta2_Lift").parse::<f64>().unwrap_or(0.0) * 100.0;
-        out.push(json!({
-            "hero_a": hero_a,
-            "hero_b": hero_b,
-            "lane_pair": get("Primary_Lane_Pair"),
-            "games": games,
-            "wins": wins,
-            "win_rate_pct": py_round(wr, 1),
-            "lift_pct": py_round(lift, 1),
-            "mechanism": get("Synergy_Mechanism"),
-        }));
+        let key = if a <= b { (a.to_string(), b.to_string()) } else { (b.to_string(), a.to_string()) };
+        let lift = py_round(get("Synergy_Delta2_Lift").parse::<f64>().unwrap_or(0.0) * 100.0, 1);
+        map.insert(key, (get("Primary_Lane_Pair").to_string(), lift, get("Synergy_Mechanism").to_string()));
     }
-    Ok(out)
+    Ok(map)
 }
 
-fn load_csv_counters(path: &Path, limit: usize) -> Result<Vec<Value>> {
+fn load_csv_counter_enrichment(path: &Path) -> Result<CounterEnrichment> {
+    let mut map = HashMap::new();
     if !path.is_file() {
-        return Ok(vec![]);
+        return Ok(map);
     }
     let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
     let mut rdr = csv::Reader::from_reader(text.trim_start_matches('\u{feff}').as_bytes());
     let headers = rdr.headers()?.clone();
     let idx = |name: &str| headers.iter().position(|h| h == name);
-    let mut out = Vec::new();
-    for rec in rdr.records().take(limit) {
+    for rec in rdr.records() {
         let rec = rec?;
         let get = |name: &str| idx(name).and_then(|i| rec.get(i)).unwrap_or("").trim();
-        let counter_hero = get("Counter_Hero");
-        let target_hero = get("Target_Enemy_Hero");
-        if counter_hero.is_empty() || target_hero.is_empty() {
+        let c = get("Counter_Hero");
+        let t = get("Target_Enemy_Hero");
+        if c.is_empty() || t.is_empty() {
             continue;
         }
-        let games = get("Matchup_Games").parse::<f64>().unwrap_or(0.0).trunc() as u64;
-        let wins = get("Wins_vs_Target").parse::<f64>().unwrap_or(0.0).trunc() as u64;
-        let wr = get("Raw_WR_vs_Target").parse::<f64>().unwrap_or(0.0) * 100.0;
-        let lift = get("Counter_Delta2_Lift").parse::<f64>().unwrap_or(0.0) * 100.0;
+        let lift = py_round(get("Counter_Delta2_Lift").parse::<f64>().unwrap_or(0.0) * 100.0, 1);
         let same_lane_games = get("Same_Lane_Games").parse::<f64>().unwrap_or(0.0).trunc() as u64;
         let same_lane_wr = if same_lane_games > 0 {
             Some(py_round(get("Same_Lane_WR").parse::<f64>().unwrap_or(0.0) * 100.0, 1))
         } else {
             None
         };
-        out.push(json!({
-            "counter_hero": counter_hero,
-            "target_hero": target_hero,
-            "games": games,
-            "wins": wins,
-            "win_rate_pct": py_round(wr, 1),
-            "lift_pct": py_round(lift, 1),
-            "same_lane_games": same_lane_games,
-            "same_lane_wr_pct": same_lane_wr,
-            "mechanism": get("Counter_Mechanism"),
-        }));
+        map.insert(
+            (c.to_string(), t.to_string()),
+            (lift, same_lane_games, same_lane_wr, get("Counter_Mechanism").to_string()),
+        );
     }
-    Ok(out)
+    Ok(map)
 }
 
 #[derive(Default)]
@@ -149,6 +131,7 @@ pub fn build_meta_explorer(data_dir: &Path, league: &str) -> Result<Value> {
     let all_matches: Vec<TrainingMatch> = serde_json::from_str(&text)?;
 
     let mut total_games: u64 = 0;
+    let mut lane_sample_games: u64 = 0;
     let mut min_year = i32::MAX;
     let mut max_year = i32::MIN;
     let mut heroes: HashMap<String, HeroAcc> = HashMap::new();
@@ -160,6 +143,9 @@ pub fn build_meta_explorer(data_dir: &Path, league: &str) -> Result<Value> {
             continue;
         }
         total_games += 1;
+        if !m.is_true_order {
+            lane_sample_games += 1;
+        }
         let yr = match &m.year {
             Value::Number(n) => n.as_i64().unwrap_or(0) as i32,
             Value::String(s) => s.trim().parse::<i32>().unwrap_or(0),
@@ -200,49 +186,45 @@ pub fn build_meta_explorer(data_dir: &Path, league: &str) -> Result<Value> {
                     acc.lanes[slot] += 1;
                 }
             }
-            if norm != "ALL" {
-                for i in 0..picks.len() {
-                    let a = picks[i].trim();
-                    if a.is_empty() {
+            for i in 0..picks.len() {
+                let a = picks[i].trim();
+                if a.is_empty() {
+                    continue;
+                }
+                for b in &picks[i + 1..] {
+                    let b = b.trim();
+                    if b.is_empty() {
                         continue;
                     }
-                    for b in &picks[i + 1..] {
-                        let b = b.trim();
-                        if b.is_empty() {
-                            continue;
-                        }
-                        let key = if a <= b { (a.to_string(), b.to_string()) } else { (b.to_string(), a.to_string()) };
-                        let entry = duos.entry(key).or_default();
-                        entry.0 += 1;
-                        if won {
-                            entry.1 += 1;
-                        }
+                    let key = if a <= b { (a.to_string(), b.to_string()) } else { (b.to_string(), a.to_string()) };
+                    let entry = duos.entry(key).or_default();
+                    entry.0 += 1;
+                    if won {
+                        entry.1 += 1;
                     }
                 }
             }
         }
 
-        if norm != "ALL" {
-            for bp in &m.blue_picks {
-                let bp = bp.trim();
-                if bp.is_empty() {
+        for bp in &m.blue_picks {
+            let bp = bp.trim();
+            if bp.is_empty() {
+                continue;
+            }
+            for rp in &m.red_picks {
+                let rp = rp.trim();
+                if rp.is_empty() {
                     continue;
                 }
-                for rp in &m.red_picks {
-                    let rp = rp.trim();
-                    if rp.is_empty() {
-                        continue;
-                    }
-                    let e1 = counters.entry((bp.to_string(), rp.to_string())).or_default();
-                    e1.0 += 1;
-                    if blue_won {
-                        e1.1 += 1;
-                    }
-                    let e2 = counters.entry((rp.to_string(), bp.to_string())).or_default();
-                    e2.0 += 1;
-                    if !blue_won {
-                        e2.1 += 1;
-                    }
+                let e1 = counters.entry((bp.to_string(), rp.to_string())).or_default();
+                e1.0 += 1;
+                if blue_won {
+                    e1.1 += 1;
+                }
+                let e2 = counters.entry((rp.to_string(), bp.to_string())).or_default();
+                e2.0 += 1;
+                if !blue_won {
+                    e2.1 += 1;
                 }
             }
         }
@@ -294,68 +276,74 @@ pub fn build_meta_explorer(data_dir: &Path, league: &str) -> Result<Value> {
     hero_rows.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
     flex_rows.sort_by_key(|a| std::cmp::Reverse(a.0));
 
-    let duo_rows = if norm == "ALL" {
-        load_csv_duos(&data_dir.join("pro_synergy_combos.csv"), 50)?
-    } else {
-        let mut items: Vec<(f64, u64, Value)> = duos
-            .into_iter()
-            .filter(|(_, (g, _))| *g >= MIN_PAIR_GAMES)
-            .map(|((a, b), (g, w))| {
-                let wr = py_round((w as f64 / g as f64) * 100.0, 1);
-                (
-                    wr,
-                    g,
-                    json!({
-                        "hero_a": a,
-                        "hero_b": b,
-                        "lane_pair": "",
-                        "games": g,
-                        "wins": w,
-                        "win_rate_pct": wr,
-                        "lift_pct": 0.0,
-                        "mechanism": "",
-                    }),
-                )
-            })
-            .collect();
-        items.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
-        items.into_iter().take(40).map(|(_, _, v)| v).collect()
-    };
+    let duo_enrich =
+        if norm == "ALL" { load_csv_duo_enrichment(&data_dir.join("pro_synergy_combos.csv"))? } else { HashMap::new() };
+    let mut duo_items: Vec<(f64, u64, Value)> = duos
+        .into_iter()
+        .filter(|(_, (g, _))| *g >= MIN_PAIR_GAMES)
+        .map(|((a, b), (g, w))| {
+            let wr = py_round((w as f64 / g as f64) * 100.0, 1);
+            let smoothed = (w as f64 + 5.0) / (g as f64 + 10.0);
+            let (lane_pair, lift, mechanism) =
+                duo_enrich.get(&(a.clone(), b.clone())).cloned().unwrap_or_else(|| (String::new(), 0.0, String::new()));
+            (
+                smoothed,
+                g,
+                json!({
+                    "hero_a": a,
+                    "hero_b": b,
+                    "lane_pair": lane_pair,
+                    "games": g,
+                    "wins": w,
+                    "win_rate_pct": wr,
+                    "lift_pct": lift,
+                    "mechanism": mechanism,
+                }),
+            )
+        })
+        .collect();
+    duo_items.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+    let duo_rows: Vec<Value> = duo_items.into_iter().take(120).map(|(_, _, v)| v).collect();
 
-    let counter_rows = if norm == "ALL" {
-        load_csv_counters(&data_dir.join("pro_counter_matchups.csv"), 50)?
+    let counter_enrich = if norm == "ALL" {
+        load_csv_counter_enrichment(&data_dir.join("pro_counter_matchups.csv"))?
     } else {
-        let mut items: Vec<(f64, u64, Value)> = counters
-            .into_iter()
-            .filter(|(_, (g, _))| *g >= MIN_PAIR_GAMES)
-            .map(|((c, t), (g, w))| {
-                let wr = py_round((w as f64 / g as f64) * 100.0, 1);
-                (
-                    wr,
-                    g,
-                    json!({
-                        "counter_hero": c,
-                        "target_hero": t,
-                        "games": g,
-                        "wins": w,
-                        "win_rate_pct": wr,
-                        "lift_pct": 0.0,
-                        "same_lane_games": 0,
-                        "same_lane_wr_pct": Value::Null,
-                        "mechanism": "",
-                    }),
-                )
-            })
-            .collect();
-        items.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
-        items.into_iter().take(40).map(|(_, _, v)| v).collect()
+        HashMap::new()
     };
+    let mut counter_items: Vec<(f64, u64, Value)> = counters
+        .into_iter()
+        .filter(|(_, (g, _))| *g >= MIN_PAIR_GAMES)
+        .map(|((c, t), (g, w))| {
+            let wr = py_round((w as f64 / g as f64) * 100.0, 1);
+            let smoothed = (w as f64 + 5.0) / (g as f64 + 10.0);
+            let (lift, same_lane_games, same_lane_wr, mechanism) =
+                counter_enrich.get(&(c.clone(), t.clone())).cloned().unwrap_or_else(|| (0.0, 0, None, String::new()));
+            (
+                smoothed,
+                g,
+                json!({
+                    "counter_hero": c,
+                    "target_hero": t,
+                    "games": g,
+                    "wins": w,
+                    "win_rate_pct": wr,
+                    "lift_pct": lift,
+                    "same_lane_games": same_lane_games,
+                    "same_lane_wr_pct": same_lane_wr,
+                    "mechanism": mechanism,
+                }),
+            )
+        })
+        .collect();
+    counter_items.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+    let counter_rows: Vec<Value> = counter_items.into_iter().take(120).map(|(_, _, v)| v).collect();
 
     let years = if total_games > 0 && min_year <= max_year { [min_year, max_year] } else { [2025, 2026] };
 
     Ok(json!({
         "league": norm,
         "total_games": total_games,
+        "lane_sample_games": lane_sample_games,
         "years": years,
         "available_leagues": AVAILABLE_LEAGUES,
         "heroes": hero_rows.into_iter().map(|(_, _, v)| v).collect::<Vec<_>>(),
