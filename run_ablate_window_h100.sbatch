@@ -61,6 +61,8 @@ export TORCH_CUDA_ARCH_LIST="9.0"
 export CUDA_DEVICE_ORDER="PCI_BUS_ID"
 export OMP_NUM_THREADS=16
 
+python -c "import torch; assert torch.cuda.is_available(), f'CUDA unavailable (torch {torch.__version__}); do not run CPU uv sync in the ERAWAN repo checkout'; print(f'PyTorch: {torch.__version__}, CUDA Available: True'); print(f'Device 0: {torch.cuda.get_device_name(0)}')"
+
 TOTAL_START=$(date +%s)
 SLICE_FROM="${SLICE_FROM:-2026-12-07}"
 WORK_DIR="$(mktemp -d)"
