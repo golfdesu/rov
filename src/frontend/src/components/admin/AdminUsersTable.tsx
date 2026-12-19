@@ -88,61 +88,48 @@ export function AdminUsersTable({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {(
-          [
-            ["all", "ทั้งหมด"],
-            ["paid", "เติมเงินจริง"],
-            ["team_member", "สมาชิกทีม"],
-            ["promo_free", "รับ Pro ฟรี"],
-            ["returning", "เข้าซ้ำ 2+ วัน"],
-            ["engaged", "ใช้งานจริง"],
-            ["draft_saved", "เซฟ Draft 1+ เกม"],
-            ["practice_played", "เล่น vs AI"],
-            ["willing", "พร้อมจ่าย"],
-            ["not_willing", "ไม่พร้อม"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onFilterModeChange(key)}
-            className={`clip-chamfer-sm h-8 border px-3 font-display text-xs font-semibold transition-colors ${
-              filterMode === key
-                ? "border-transparent bg-gold/15 font-bold text-gold"
-                : "border-transparent bg-line text-muted hover:text-ink"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="font-display text-xs font-semibold text-dim">สมัครเมื่อ</span>
-        {(
-          [
-            ["all", "ทั้งหมด"],
-            ["today", "วันนี้"],
-            ["3d", "3 วัน"],
-            ["7d", "7 วัน"],
-            ["30d", "30 วัน"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onSignupRangeSelect(key)}
-            aria-pressed={signupRange === key}
-            className={`clip-chamfer-sm h-8 border px-3 font-display text-xs font-semibold transition-colors ${
-              signupRange === key
-                ? "border-transparent bg-gold/15 font-bold text-gold"
-                : "border-transparent bg-line text-muted hover:text-ink"
+        <label className="flex min-w-0 max-w-full items-center gap-1.5 font-display text-xs text-muted">
+          <span>กลุ่มผู้ใช้</span>
+          <select
+            value={filterMode}
+            onChange={(e) => onFilterModeChange(e.currentTarget.value as UserFilterMode)}
+            className={`clip-chamfer-sm h-9 min-w-0 border bg-panel-2 px-2.5 font-display text-xs font-semibold focus:border-gold focus:outline-none ${
+              filterMode !== "all" ? "border-gold/70 text-gold" : "border-line/60 text-ink"
             }`}
           >
-            {label}
-          </button>
-        ))}
+            <option value="all">ทั้งหมด</option>
+            <option value="paid">เติมเงินจริง</option>
+            <option value="team_member">สมาชิกทีม</option>
+            <option value="promo_free">รับ Pro ฟรี</option>
+            <option value="returning">เข้าซ้ำ 2+ วัน</option>
+            <option value="engaged">ใช้งานจริง</option>
+            <option value="draft_saved">เซฟ Draft 1+ เกม</option>
+            <option value="practice_played">เล่น vs AI</option>
+            <option value="willing">พร้อมจ่าย</option>
+            <option value="not_willing">ไม่พร้อม</option>
+          </select>
+        </label>
+        <label className="flex min-w-0 max-w-full items-center gap-1.5 font-display text-xs text-muted">
+          <span>สมัครเมื่อ</span>
+          <select
+            value={signupRange}
+            onChange={(e) => {
+              const range = e.currentTarget.value as SignupRange;
+              if (range !== "custom") onSignupRangeSelect(range);
+            }}
+            className={`clip-chamfer-sm h-9 min-w-0 border bg-panel-2 px-2.5 font-display text-xs font-semibold focus:border-gold focus:outline-none ${
+              signupRange !== "all" ? "border-gold/70 text-gold" : "border-line/60 text-ink"
+            }`}
+          >
+            <option value="all">ทั้งหมด</option>
+            <option value="today">วันนี้</option>
+            <option value="3d">3 วัน</option>
+            <option value="7d">7 วัน</option>
+            <option value="30d">30 วัน</option>
+            <option value="custom" disabled>กำหนดเอง</option>
+          </select>
+        </label>
         <label className="flex min-w-0 max-w-full items-center gap-1.5 font-display text-xs text-muted">
           <span>ตั้งแต่</span>
           <input
@@ -150,7 +137,7 @@ export function AdminUsersTable({
             value={signupFrom}
             max={signupTo || undefined}
             onChange={(e) => onSignupFromChange(e.target.value)}
-            className={`clip-chamfer-sm h-8 min-w-0 border bg-bg px-2 font-mono tabular-nums text-xs text-ink focus:border-gold focus:outline-none ${
+            className={`clip-chamfer-sm h-9 min-w-0 border bg-bg px-2 font-mono tabular-nums text-xs text-ink focus:border-gold focus:outline-none ${
               signupRange === "custom" && signupFrom ? "border-gold" : "border-transparent"
             }`}
           />
@@ -162,7 +149,7 @@ export function AdminUsersTable({
             value={signupTo}
             min={signupFrom || undefined}
             onChange={(e) => onSignupToChange(e.target.value)}
-            className={`clip-chamfer-sm h-8 min-w-0 border bg-bg px-2 font-mono tabular-nums text-xs text-ink focus:border-gold focus:outline-none ${
+            className={`clip-chamfer-sm h-9 min-w-0 border bg-bg px-2 font-mono tabular-nums text-xs text-ink focus:border-gold focus:outline-none ${
               signupRange === "custom" && signupTo ? "border-gold" : "border-transparent"
             }`}
           />
