@@ -84,7 +84,7 @@ export function DraftBoardHeader({
   const newMatchPrimary = boardActionCount === 0 && !isDraftComplete && !isCurrentGameLocked;
   const savePrimary = isDraftComplete && !isResultSaved && !globalBanConflict;
   return (
-    <div className="shrink-0 border-b border-line bg-panel/60 px-2 py-1.5 backdrop-blur-md sm:px-3 xl:px-4">
+    <div className="relative z-[35] shrink-0 border-b border-line bg-panel/60 px-2 py-1.5 backdrop-blur-md sm:px-3 xl:px-4">
       <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-1.5 sm:flex-nowrap xl:gap-2">
         {/* Series name */}
         <div className="hidden min-w-0 flex-1 items-center gap-2 sm:flex">
