@@ -40,7 +40,7 @@ export function CompArchetypeCard({
         label={t("สไตล์คอมพ์")}
         value={tab}
         onChange={setTab}
-        className="mb-3"
+        className="mb-3 min-w-0"
         items={[
           { key: "archetype", label: t("สไตล์และคู่ชน") },
           { key: "openings", tone: "blue", label: t("คู่เปิดดราฟต์") },
@@ -114,7 +114,7 @@ export function CompArchetypeCard({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/50 px-1 py-2">
             <div>
-              <p className="font-mono text-[11px] text-muted">{t("ความหลากหลายในการเปิดดราฟต์ Phase 1")}</p>
+              <p className="font-display text-[11px] text-muted">{t("ความหลากหลายในการเปิดดราฟต์ Phase 1")}</p>
               <p className="font-mono text-lg font-extrabold tabular-nums text-ink">
                 {openingDiversityPct.toFixed(0)}%{" "}
                 <span className="text-xs font-normal text-dim">
@@ -122,7 +122,7 @@ export function CompArchetypeCard({
                 </span>
               </p>
             </div>
-            <span className={`border px-2 py-0.5 font-display text-xs font-bold ${diversityBadge.cls}`}>
+            <span className={`clip-chamfer-sm border px-2 py-0.5 font-display text-xs font-bold ${diversityBadge.cls}`}>
               {diversityBadge.text}
             </span>
           </div>
@@ -135,13 +135,13 @@ export function CompArchetypeCard({
                 {(expanded ? topOpenings : topOpenings.slice(0, 6)).map((op) => (
                   <li key={`${op.a}-${op.b}`} className="flex items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs">
                     <div className="flex min-w-0 items-center gap-1.5">
-                      <div className="size-5 shrink-0 overflow-hidden">
+                      <div className="clip-chamfer-sm size-5 shrink-0 overflow-hidden">
                         <HeroPortrait name={op.a} hero={heroMap.get(op.a)} />
                       </div>
-                      <div className="size-5 shrink-0 overflow-hidden">
+                      <div className="clip-chamfer-sm size-5 shrink-0 overflow-hidden">
                         <HeroPortrait name={op.b} hero={heroMap.get(op.b)} />
                       </div>
-                      <span className="truncate font-semibold text-ink">
+                      <span className="font-brand truncate font-semibold text-ink">
                         {displayName(op.a)} + {displayName(op.b)}
                       </span>
                     </div>
@@ -188,7 +188,7 @@ export function TrioSynergyCard({
     <CollapsibleCard
       title={t("แกนสามตัว")}
       badge={
-        list.length > 0 ? <span className="font-mono text-[11px] text-dim">({list.length})</span> : undefined
+        list.length > 0 ? <span className="font-mono tabular-nums text-[11px] text-dim">({list.length})</span> : undefined
       }
     >
       <Tabs
@@ -196,7 +196,7 @@ export function TrioSynergyCard({
         label={t("แกนสามตัว")}
         value={tab}
         onChange={setTab}
-        className="mb-3"
+        className="mb-3 min-w-0"
         items={[
           { key: "core", label: <><span>{t("ป่า + เมจ + โรม")}</span><span className="font-mono text-[11px] tabular-nums opacity-85">({advanced.trioSummary.coreAxisTrios.length})</span></> },
           { key: "all", tone: "good", label: <><span>{t("คอมโบ 3 ตัวทั้งหมด")}</span><span className="font-mono text-[11px] tabular-nums opacity-85">({advanced.trioSummary.allTrios.length})</span></> },
@@ -215,13 +215,13 @@ export function TrioSynergyCard({
                 key={trio.heroes.join("-")}
                 className="flex flex-wrap items-center justify-between gap-2 border-b border-line/50 px-1 py-2 text-xs"
               >
-                <div className="flex min-w-0 items-center gap-1.5">
+                <div className="font-brand flex min-w-0 items-center gap-1.5">
                   {trio.heroes.map((h) => (
-                    <div key={h} className="size-6 shrink-0 overflow-hidden">
+                    <div key={h} className="clip-chamfer-sm size-6 shrink-0 overflow-hidden">
                       <HeroPortrait name={h} hero={heroMap.get(h)} />
                     </div>
                   ))}
-                  <span className="truncate font-semibold text-ink">
+                  <span className="font-brand truncate font-semibold text-ink">
                     {trio.heroes.map((h) => displayName(h)).join(" + ")}
                   </span>
                 </div>

@@ -60,9 +60,9 @@ export function AdminHistoryLog() {
   };
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 bg-panel p-4">
+    <section className="flex min-w-0 flex-col gap-3 clip-chamfer surface-card border border-line/60 bg-panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-[15px] font-bold text-ink">{t("ประวัติการเปลี่ยนแปลงเกม")}</h2>
+        <h2 className="font-brand tracking-wide text-[15px] font-bold text-ink">{t("ประวัติการเปลี่ยนแปลงเกม")}</h2>
         <p className={`text-sm ${data?.unknown_7d ? "font-bold text-red" : "text-muted"}`}>
           {t("หายโดยไม่ทราบสาเหตุใน 7 วัน: {0} ครั้ง", data?.unknown_7d ?? 0)}
         </p>
@@ -75,10 +75,10 @@ export function AdminHistoryLog() {
           onChange={(event) => setUsername(event.target.value)}
           placeholder={t("ชื่อบัญชี")}
           aria-label={t("ชื่อบัญชี")}
-          className="h-10 min-w-0 border border-transparent bg-line px-3 text-ink placeholder:text-dim"
+          className="clip-chamfer-sm h-10 min-w-0 max-w-full border border-transparent bg-line px-3 font-display text-ink placeholder:text-dim"
         />
-        <label className="flex min-h-10 items-center gap-2">
-          <input type="checkbox" checked={onlyUnknown} onChange={(event) => setOnlyUnknown(event.target.checked)} />
+        <label className="flex min-h-10 items-center gap-2 font-display">
+          <input className="clip-chamfer-sm" type="checkbox" checked={onlyUnknown} onChange={(event) => setOnlyUnknown(event.target.checked)} />
           {t("เฉพาะที่ไม่ทราบสาเหตุ")}
         </label>
       </div>
@@ -86,7 +86,7 @@ export function AdminHistoryLog() {
       <div className="max-h-96 min-w-0 overflow-auto">
         <table className="w-full border-collapse text-left text-xs sm:text-sm">
           <thead>
-            <tr className="border-b border-line bg-panel-2/70 text-xs whitespace-nowrap text-muted">
+            <tr className="font-display border-b border-line bg-panel-2/70 text-xs whitespace-nowrap text-muted">
               <th className="px-3 py-2">{t("เวลา")}</th>
               <th className="px-3 py-2">{t("บัญชี")}</th>
               <th className="px-3 py-2">{t("เหตุการณ์")}</th>
@@ -98,7 +98,7 @@ export function AdminHistoryLog() {
           <tbody className="divide-y divide-line/50">
             {data?.items.map((event) => (
               <tr key={event.id} className={event.cause === "unknown" ? "bg-red/10" : undefined}>
-                <td className="px-3 py-2 whitespace-nowrap text-muted">{dates.format(new Date(event.created_at))}</td>
+                <td className="px-3 py-2 whitespace-nowrap font-mono tabular-nums text-muted">{dates.format(new Date(event.created_at))}</td>
                 <td className="px-3 py-2 text-ink">
                   @{event.username}
                   {event.scope === "team" && <span className="block text-xs text-dim">{t("ทีม")}{event.actor ? ` · @${event.actor}` : ""}</span>}
@@ -106,13 +106,13 @@ export function AdminHistoryLog() {
                 <td className={`px-3 py-2 ${event.cause === "unknown" ? "font-bold text-red" : "text-ink"}`}>
                   {t(CAUSE[`${event.action}:${event.cause}`] ?? event.action)}
                 </td>
-                <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums text-ink">
+                <td className="px-3 py-2 text-right whitespace-nowrap font-mono tabular-nums text-ink">
                   {event.games_before ?? "-"} → {event.games_after ?? "-"}
                 </td>
                 <td className="min-w-48 px-3 py-2 wrap-anywhere text-muted">{names(event)}</td>
                 <td className="px-3 py-2 text-xs text-dim">
                   {event.device ? t(event.device === "mobile" ? "มือถือ" : "คอมพิวเตอร์") : "-"}
-                  <span className="block font-mono">{event.client_build ?? "-"}</span>
+                  <span className="block font-mono tabular-nums">{event.client_build ?? "-"}</span>
                 </td>
               </tr>
             ))}

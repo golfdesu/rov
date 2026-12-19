@@ -1,4 +1,4 @@
-import { LayoutGrid, Loader2, Search, Table2, TrendingUp } from "lucide-react";
+import { Grid2x2, Loader, Search, Table, TrendingUp } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { getCachedTierStats, getTierStats, type TierStatsResponse } from "../api/tierStats";
 import { useTierListViewState } from "../hooks/useTierListViewState";
@@ -113,9 +113,9 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
   if (openHero) return <HeroCounterPage key={openHero.name} hero={openHero.name} heroMap={heroMap} />;
   if (slug !== null && !isLoading) {
     return (
-      <main className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4 sm:px-4 sm:py-5">
+      <main className="min-h-0 flex-1 overflow-y-auto px-2.5 py-4 sm:px-4 sm:py-5 lg:pb-24">
         <div className="mx-auto max-w-6xl space-y-2">
-          <h1 className="font-display text-lg font-bold text-ink sm:text-xl">{t("ไม่พบฮีโร่นี้")}</h1>
+          <h1 className="font-brand text-lg font-bold tracking-wide text-ink sm:text-xl">{t("ไม่พบฮีโร่นี้")}</h1>
           <a href="/tier" onClick={(event) => handleSpaLinkClick(event, "/tier")}
             className="inline-flex min-h-8 items-center text-sm text-gold underline underline-offset-2">
             {t("ดูฮีโร่ทั้งหมด")}
@@ -129,12 +129,12 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden pt-4 sm:pt-5">
       <div className="shrink-0 px-2.5 sm:px-4">
         <header className="mx-auto grid max-w-6xl items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <h1 id="tier-list-title" className="min-w-0 font-display text-lg font-bold text-ink sm:text-xl">Tier List RoV</h1>
+          <h1 id="tier-list-title" className="min-w-0 font-brand text-lg font-bold tracking-wide text-ink sm:text-xl">Tier List RoV</h1>
           <div className="flex flex-wrap items-center gap-2 justify-self-start">
           <a
             href="/meta"
             onClick={(event) => handleSpaLinkClick(event, "/meta")}
-            className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-panel px-3 font-display text-xs font-semibold text-muted transition-colors hover:bg-panel-2 hover:text-gold"
+            className="clip-chamfer-sm inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-panel px-3 font-display text-xs font-semibold text-muted transition-colors hover:bg-panel-2 hover:text-gold"
           >
             <TrendingUp className="size-3.5 shrink-0" aria-hidden="true" />
             <span>Pro Meta</span>
@@ -142,11 +142,11 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
           <div
             role="group"
             aria-label={t("โหมด Tier List")}
-            className="inline-grid min-w-0 max-w-full grid-cols-2 justify-self-start bg-panel p-0.5"
+            className="clip-chamfer-sm inline-grid min-w-0 max-w-full grid-cols-2 justify-self-start bg-panel p-0.5"
           >
             <span
               aria-hidden="true"
-              className={`pointer-events-none col-start-1 row-start-1 bg-gold/15 transition-transform duration-200 ease-out motion-reduce:transition-none ${
+              className={`clip-chamfer-sm pointer-events-none col-start-1 row-start-1 bg-gold/15 transition-transform duration-200 ease-out motion-reduce:transition-none ${
                 mode === "custom" ? "translate-x-full" : ""
               }`}
             />
@@ -154,7 +154,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
               type="button"
               aria-pressed={mode === "pro"}
               onClick={() => selectMode("pro")}
-              className={`relative col-start-1 row-start-1 min-h-8 min-w-0 px-3 font-display text-xs font-semibold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-gold motion-reduce:transition-none ${
+              className={`clip-chamfer-sm relative col-start-1 row-start-1 min-h-8 min-w-0 px-3 font-display text-xs font-semibold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-gold motion-reduce:transition-none ${
                 mode === "pro" ? "text-gold" : "text-muted hover:text-ink"
               }`}
             >
@@ -164,7 +164,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
               type="button"
               aria-pressed={mode === "custom"}
               onClick={() => selectMode("custom")}
-              className={`relative col-start-2 row-start-1 min-h-8 min-w-0 px-3 font-display text-xs font-semibold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-gold motion-reduce:transition-none ${
+              className={`clip-chamfer-sm relative col-start-2 row-start-1 min-h-8 min-w-0 px-3 font-display text-xs font-semibold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-gold motion-reduce:transition-none ${
                 mode === "custom" ? "text-gold" : "text-muted hover:text-ink"
               }`}
             >
@@ -180,7 +180,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
         aria-labelledby="tier-list-title"
         ref={scrollRef}
         onScrollCapture={recordScroll}
-        className={`min-h-0 min-w-0 flex-1 overflow-y-auto px-2.5 pb-4 sm:px-4 sm:pb-5 ${
+        className={`min-h-0 min-w-0 flex-1 overflow-y-auto px-2.5 pb-4 sm:px-4 sm:pb-5 lg:pb-24 ${
           mode === "custom" ? "lg:flex lg:flex-col lg:overflow-hidden" : ""
         }`}
       >
@@ -212,7 +212,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
 
           {isLoading ? (
             <p role="status" className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <Loader className="size-4 animate-spin" aria-hidden="true" />
               {t("กำลังโหลด…")}
             </p>
           ) : unavailable ? (
@@ -238,7 +238,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                       aria-pressed={lane === key}
                       aria-label={key ? t(LANE_SHORT[key].th) : t("ทั้งหมด")}
                       onClick={() => selectLane(key)}
-                      className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1 border px-1 font-display text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs ${
+                      className={`clip-chamfer-sm inline-flex min-h-9 min-w-0 items-center justify-center gap-1 border px-1 font-display text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs ${
                         lane === key ? "border-transparent bg-gold/15 text-gold" : "border-transparent bg-line text-muted hover:text-ink"
                       }`}
                     >
@@ -264,24 +264,24 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                       onChange={(event) => setProSearch(event.target.value)}
                       placeholder={t("ค้นหาฮีโร่…")}
                       aria-label={t("ค้นหาฮีโร่ใน Tier List")}
-                      className="min-h-9 w-full border border-transparent bg-panel pr-2.5 pl-8 text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none"
+                      className="clip-chamfer-sm min-h-9 w-full border border-transparent bg-panel pr-2.5 pl-8 font-display text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none"
                     />
                   </label>
                   <div
                     role="tablist"
                     aria-label={t("รูปแบบการแสดงผล")}
-                    className="inline-grid shrink-0 grid-cols-2 bg-panel p-0.5"
+                    className="clip-chamfer-sm inline-grid shrink-0 grid-cols-2 bg-panel p-0.5"
                   >
                     <button
                       type="button"
                       role="tab"
                       aria-selected={proView === "grid"}
                       onClick={() => setProView("grid")}
-                      className={`inline-flex min-h-8 items-center gap-1 px-2.5 font-display text-xs font-semibold transition-colors ${
+                      className={`clip-chamfer-sm inline-flex min-h-8 items-center gap-1 px-2.5 font-display text-xs font-semibold transition-colors ${
                         proView === "grid" ? "bg-gold/15 text-gold" : "text-muted hover:text-ink"
                       }`}
                     >
-                      <LayoutGrid className="size-3.5" aria-hidden="true" />
+                      <Grid2x2 className="size-3.5" aria-hidden="true" />
                       <span>{t("การ์ด")}</span>
                     </button>
                     <button
@@ -289,11 +289,11 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                       role="tab"
                       aria-selected={proView === "table"}
                       onClick={() => setProView("table")}
-                      className={`inline-flex min-h-8 items-center gap-1 px-2.5 font-display text-xs font-semibold transition-colors ${
+                      className={`clip-chamfer-sm inline-flex min-h-8 items-center gap-1 px-2.5 font-display text-xs font-semibold transition-colors ${
                         proView === "table" ? "bg-gold/15 text-gold" : "text-muted hover:text-ink"
                       }`}
                     >
-                      <Table2 className="size-3.5" aria-hidden="true" />
+                      <Table className="size-3.5" aria-hidden="true" />
                       <span>{t("ตาราง")}</span>
                     </button>
                   </div>
@@ -308,10 +308,10 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                     const row = shown.filter((hero) => ((lane && hero.lane_tiers?.[lane]) ?? hero.tier) === tier);
                     if (row.length === 0) return null;
                     return (
-                      <div key={tier} data-tier-row={tier} className="flex min-w-0 bg-panel">
-                        <h2 className={`flex w-10 shrink-0 flex-col items-center justify-center border-r border-line py-2 font-display text-base font-bold sm:w-12 ${TIER_STYLE[tier]}`}>
+                      <div key={tier} data-tier-row={tier} className="clip-chamfer surface-card flex min-w-0 border border-line/60 bg-panel">
+                        <h2 className={`flex w-10 shrink-0 flex-col items-center justify-center border-r border-line py-2 font-brand text-base font-bold sm:w-12 ${TIER_STYLE[tier]}`}>
                           <span>{tier}</span>
-                          <span className="font-mono text-[10px] font-normal opacity-75">{row.length}</span>
+                          <span className="font-mono tabular-nums text-[10px] font-normal opacity-75">{row.length}</span>
                         </h2>
                         <ul className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(66px,1fr))] gap-1 p-1.5 sm:grid-cols-[repeat(auto-fill,minmax(88px,1fr))] sm:p-2">
                           {row.map((hero) => {
@@ -320,12 +320,12 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                               <li key={hero.name} className="min-w-0">
                                 <HeroLink
                                   hero={hero.name}
-                                  className="group flex w-full min-w-0 flex-col items-center gap-0.5 p-1 transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold"
+                                  className="clip-chamfer-sm group flex w-full min-w-0 flex-col items-center gap-0.5 p-1 transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold"
                                 >
                                   <span className="size-12 shrink-0 overflow-hidden border border-line clip-chamfer-sm group-hover:border-gold/60 sm:size-14">
                                     <HeroPortrait name={hero.name} hero={hero} alt="" />
                                   </span>
-                                  <span className="mt-0.5 w-full text-center text-[11px] leading-tight wrap-anywhere text-ink sm:text-xs">{displayName(hero.name)}</span>
+                                  <span className="font-brand mt-0.5 w-full text-center text-[11px] font-semibold leading-tight wrap-anywhere text-ink sm:text-xs">{displayName(hero.name)}</span>
                                   {stat && (
                                     <span
                                       title={
@@ -354,7 +354,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                     );
                   })}
                   {shown.length === 0 && (
-                    <p className="bg-panel py-8 text-center text-xs text-muted">
+                    <p className="clip-chamfer surface-card border border-line/60 bg-panel py-8 text-center text-xs text-muted">
                       {t("ไม่พบฮีโร่ที่ค้นหา")}
                     </p>
                   )}

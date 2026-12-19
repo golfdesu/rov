@@ -1,4 +1,4 @@
-import { ArrowUpDown, Search } from "lucide-react";
+import { ArrowUpDown, Search } from "@keyline-icons/react/sharp";
 import type { AdminUserActivityItem, AdminUsersResponse, UserBtydScore } from "../../types/auth";
 import { FREE_WEEKLY_GAME_PLAN_LIMIT, FREE_WEEKLY_PREDICT_LIMIT } from "../../utils/gamePlanQuota";
 import { FREE_WEEKLY_PRACTICE_LIMIT } from "../../utils/practiceHistory";
@@ -58,7 +58,7 @@ export function AdminUsersTable({
     <button
       type="button"
       onClick={() => onToggleSort(col)}
-      className={`inline-flex items-center gap-1 font-display text-xs font-bold tracking-wide transition-colors hover:text-gold ${
+      className={`inline-flex min-h-6 items-center gap-1 clip-chamfer-sm px-1 font-display text-xs font-bold tracking-wide transition-colors hover:text-gold ${
         alignRight ? "justify-end" : "justify-start"
       } ${sortBy === col ? "text-gold" : "text-muted"}`}
     >
@@ -68,10 +68,10 @@ export function AdminUsersTable({
   );
 
   return (
-    <section className="flex flex-col gap-3.5 bg-panel p-4">
+    <section className="flex min-w-0 flex-col gap-3.5 clip-chamfer surface-card border border-line/60 bg-panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h2 className="font-display text-[15px] font-bold text-ink">
+          <h2 className="font-brand tracking-wide text-[15px] font-bold text-ink">
             อันดับการใช้งานรายบัญชี ({filteredUsers.length.toLocaleString()} / {usersReport?.total_users ?? 0})
           </h2>
         </div>
@@ -83,7 +83,7 @@ export function AdminUsersTable({
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder="ค้นหา @username, ชื่อ, email..."
-            className="h-9 w-full border border-transparent bg-line pr-3 pl-9 font-mono text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
+            className="clip-chamfer-sm h-9 w-full border border-transparent bg-line pr-3 pl-9 font-display text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
           />
         </div>
       </div>
@@ -107,7 +107,7 @@ export function AdminUsersTable({
             key={key}
             type="button"
             onClick={() => onFilterModeChange(key)}
-            className={`h-8 border px-3 font-display text-xs font-semibold transition-colors ${
+            className={`clip-chamfer-sm h-8 border px-3 font-display text-xs font-semibold transition-colors ${
               filterMode === key
                 ? "border-transparent bg-gold/15 font-bold text-gold"
                 : "border-transparent bg-line text-muted hover:text-ink"
@@ -134,7 +134,7 @@ export function AdminUsersTable({
             type="button"
             onClick={() => onSignupRangeSelect(key)}
             aria-pressed={signupRange === key}
-            className={`h-8 border px-3 font-display text-xs font-semibold transition-colors ${
+            className={`clip-chamfer-sm h-8 border px-3 font-display text-xs font-semibold transition-colors ${
               signupRange === key
                 ? "border-transparent bg-gold/15 font-bold text-gold"
                 : "border-transparent bg-line text-muted hover:text-ink"
@@ -143,36 +143,36 @@ export function AdminUsersTable({
             {label}
           </button>
         ))}
-        <label className="flex items-center gap-1.5 font-mono text-xs text-muted">
+        <label className="flex min-w-0 max-w-full items-center gap-1.5 font-display text-xs text-muted">
           <span>ตั้งแต่</span>
           <input
             type="date"
             value={signupFrom}
             max={signupTo || undefined}
             onChange={(e) => onSignupFromChange(e.target.value)}
-            className={`h-8 border bg-bg px-2 font-mono text-xs text-ink focus:border-gold focus:outline-none ${
+            className={`clip-chamfer-sm h-8 min-w-0 border bg-bg px-2 font-mono tabular-nums text-xs text-ink focus:border-gold focus:outline-none ${
               signupRange === "custom" && signupFrom ? "border-gold" : "border-transparent"
             }`}
           />
         </label>
-        <label className="flex items-center gap-1.5 font-mono text-xs text-muted">
+        <label className="flex min-w-0 max-w-full items-center gap-1.5 font-display text-xs text-muted">
           <span>ถึง</span>
           <input
             type="date"
             value={signupTo}
             min={signupFrom || undefined}
             onChange={(e) => onSignupToChange(e.target.value)}
-            className={`h-8 border bg-bg px-2 font-mono text-xs text-ink focus:border-gold focus:outline-none ${
+            className={`clip-chamfer-sm h-8 min-w-0 border bg-bg px-2 font-mono tabular-nums text-xs text-ink focus:border-gold focus:outline-none ${
               signupRange === "custom" && signupTo ? "border-gold" : "border-transparent"
             }`}
           />
         </label>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1040px] border-collapse text-left font-mono text-xs sm:text-sm">
+      <div className="min-w-0 overflow-x-auto">
+        <table className="w-full min-w-[1040px] border-collapse text-left font-mono tabular-nums text-xs sm:text-sm">
           <thead>
-            <tr className="border-b border-line bg-panel-2/70">
+            <tr className="font-display border-b border-line bg-panel-2/70">
               <th className="px-3 py-2.5 text-xs font-bold text-dim">#</th>
               <th className="px-3 py-2.5 text-xs font-bold text-muted">บัญชี / ชื่อ / Email</th>
               <th className="px-3 py-2.5 text-right">{sortHeaderBtn("active_days", "วันใช้งาน")}</th>
@@ -220,7 +220,7 @@ export function AdminUsersTable({
                     <td className="max-w-[300px] px-3 py-2.5">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate font-bold text-gold">@{u.username}</span>
-                        <span className="shrink-0 border border-transparent bg-line px-1.5 py-0.5 text-xs text-muted uppercase">
+                        <span className="inline-block clip-chamfer-sm shrink-0 border border-transparent bg-line px-1.5 py-0.5 font-display text-xs text-muted uppercase">
                           {u.auth_provider}
                         </span>
                       </div>
@@ -309,7 +309,7 @@ export function AdminUsersTable({
                       {u.pass_tier ? (
                         <div className="inline-flex flex-col items-center gap-0.5">
                           <span
-                            className={`border px-1.5 py-0.5 text-[11px] font-bold ${
+                            className={`inline-block clip-chamfer-sm border px-1.5 py-0.5 font-display text-[11px] font-bold ${
                               u.pass_source === "paid"
                                 ? "border-transparent bg-good/15 text-good"
                                 : u.pass_source === "team_member"
@@ -341,11 +341,11 @@ export function AdminUsersTable({
                     </td>
                     <td className="px-3 py-2.5 text-center">
                       {u.survey_choice === "willing" ? (
-                        <span className="border border-transparent bg-good/15 px-2 py-0.5 text-xs font-bold text-good">
+                        <span className="inline-block clip-chamfer-sm border border-transparent bg-good/15 px-2 py-0.5 font-display text-xs font-bold text-good">
                           พร้อมจ่าย
                         </span>
                       ) : u.survey_choice === "not_willing" ? (
-                        <span className="border border-transparent bg-line px-2 py-0.5 text-xs text-muted">
+                        <span className="inline-block clip-chamfer-sm border border-transparent bg-line px-2 py-0.5 font-display text-xs text-muted">
                           ไม่พร้อม
                         </span>
                       ) : (
@@ -369,7 +369,7 @@ export function AdminUsersTable({
           <button
             type="button"
             onClick={onToggleShowAll}
-            className="border border-transparent bg-line px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold sm:text-sm"
+            className="clip-chamfer-sm border border-transparent bg-line px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold sm:text-sm"
           >
             {showAllUsers
               ? `ย่อแสดง ${INITIAL_VISIBLE_USERS} อันดับแรก`

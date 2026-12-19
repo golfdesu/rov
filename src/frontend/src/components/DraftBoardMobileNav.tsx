@@ -1,4 +1,4 @@
-import { LayoutGrid, Sparkles, Users } from "lucide-react";
+import { Grid2x2, Sparkles, Users } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../i18n/language";
 import { displayName } from "../utils/heroNames";
 import type { MobileDraftView } from "./DraftBoardWorkspace";
@@ -48,7 +48,7 @@ export function DraftBoardMobileNav({
               : "text-muted hover:text-ink"
           }`}
         >
-          <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <Grid2x2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span className="min-w-0 truncate text-center">
             <StableButtonLabel message="ฮีโร่" /> ({heroesCount})
           </span>

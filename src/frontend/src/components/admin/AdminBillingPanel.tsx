@@ -9,10 +9,10 @@ interface AdminBillingPanelProps {
 
 export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilterChange }: AdminBillingPanelProps) {
   return (
-    <section className="flex flex-col gap-3.5 bg-panel p-4 sm:p-5">
+    <section className="flex min-w-0 flex-col gap-3.5 clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h2 className="font-display text-[15px] font-bold text-ink">
+          <h2 className="font-brand tracking-wide text-[15px] font-bold text-ink">
             สิทธิ์ Pro ที่ใช้งานอยู่
           </h2>
         </div>
@@ -33,7 +33,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
               type="button"
               onClick={() => onPassSourceFilterChange(key)}
               aria-pressed={passSourceFilter === key}
-              className={`relative h-8 px-2 font-display text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
+              className={`relative h-8 clip-chamfer-sm px-2 font-display text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
                 passSourceFilter === key
                   ? "text-gold after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:bg-gold"
                   : "text-muted hover:text-ink"
@@ -48,18 +48,18 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="border-t-2 border-line-strong pt-3">
           <div className="font-display text-xs font-bold text-muted">เติมเงินจริง (กำลังใช้งาน)</div>
-          <div className="mt-1 font-mono text-2xl font-extrabold text-good">
+          <div className="mt-1 font-mono tabular-nums text-2xl font-extrabold text-good">
             {billing.active_paid_users.toLocaleString()}{" "}
             <span className="text-sm font-normal text-muted">คน</span>
           </div>
-          <div className="mt-1 font-mono text-xs text-dim">
+          <div className="mt-1 font-mono tabular-nums text-xs text-dim">
             {`Pro ${billing.active_paid_by_tier.pro ?? 0} · Duo ${billing.active_paid_by_tier.duo ?? 0} · Business ${billing.active_paid_by_tier.business ?? 0}`}
           </div>
-          <div className="mt-0.5 font-mono text-[11px] text-dim/90">
+          <div className="mt-0.5 font-mono tabular-nums text-[11px] text-dim/90">
             {`ยอดชำระรวม ${billing.total_revenue_thb.toLocaleString()} บาท (${billing.total_paid_orders.toLocaleString()} ออเดอร์)`}
           </div>
           {(billing.admin_test_orders ?? 0) > 0 && (
-            <div className="mt-0.5 font-mono text-[11px] text-dim">
+            <div className="mt-0.5 font-mono tabular-nums text-[11px] text-dim">
               {`ไม่รวมทดสอบแอดมิน ${billing.admin_test_orders} รายการ (${(billing.admin_test_revenue_thb ?? 0).toLocaleString()} บ.)`}
             </div>
           )}
@@ -67,34 +67,34 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
 
         <div className="border-t-2 border-line-strong pt-3">
           <div className="font-display text-xs font-bold text-muted">รับ Pro ฟรี (กำลังใช้งาน)</div>
-          <div className="mt-1 font-mono text-2xl font-extrabold text-gold">
+          <div className="mt-1 font-mono tabular-nums text-2xl font-extrabold text-gold">
             {billing.active_promo_users.toLocaleString()}{" "}
             <span className="text-sm font-normal text-muted">คน</span>
           </div>
-          <div className="mt-1 font-mono text-xs text-dim">
+          <div className="mt-1 font-mono tabular-nums text-xs text-dim">
             {`กดรับโปรสะสมทั้งหมด ${billing.total_promo_claims.toLocaleString()} บัญชี`}
           </div>
         </div>
 
         <div className="border-t-2 border-line-strong pt-3">
           <div className="font-display text-xs font-bold text-muted">สิทธิ์ที่กำลังใช้งานรวม</div>
-          <div className="mt-1 font-mono text-2xl font-extrabold text-ink">
+          <div className="mt-1 font-mono tabular-nums text-2xl font-extrabold text-ink">
             {billing.active_total.toLocaleString()}{" "}
             <span className="text-sm font-normal text-muted">คน</span>
           </div>
-          <div className="mt-1 font-mono text-xs text-dim">
+          <div className="mt-1 font-mono tabular-nums text-xs text-dim">
             {`Pro ${billing.active_by_tier.pro ?? 0} · Duo ${billing.active_by_tier.duo ?? 0} · Business ${billing.active_by_tier.business ?? 0}`}
           </div>
-          <div className="mt-0.5 font-mono text-[11px] text-dim/90">
+          <div className="mt-0.5 font-mono tabular-nums text-[11px] text-dim/90">
             {`สมาชิกทีม (Duo/Business) ${(billing.active_team_members ?? 0).toLocaleString()} คน`}
           </div>
         </div>
       </div>
 
-      <div className="max-h-80 overflow-auto">
-        <table className="w-full min-w-[780px] border-collapse text-left font-mono text-xs sm:text-sm">
+      <div className="max-h-80 min-w-0 overflow-auto">
+        <table className="w-full min-w-[780px] border-collapse text-left font-mono tabular-nums text-xs sm:text-sm">
           <thead>
-            <tr className="border-b border-line bg-panel-2/70 text-muted">
+            <tr className="font-display border-b border-line bg-panel-2/70 text-muted">
               <th className="px-3 py-2 text-xs font-bold text-dim">#</th>
               <th className="px-3 py-2 text-xs font-bold">บัญชี</th>
               <th className="px-3 py-2 text-xs font-bold">แพ็ก</th>
@@ -131,30 +131,30 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                     {item.email && <div className="truncate text-[11px] text-dim">{item.email}</div>}
                   </td>
                   <td className="px-3 py-2">
-                    <span className="border border-transparent bg-line px-2 py-0.5 text-xs font-bold text-ink">
+                    <span className="inline-block clip-chamfer-sm border border-transparent bg-line px-2 py-0.5 font-display text-xs font-bold text-ink">
                       {formatPassTierLabel(item.tier)}
                     </span>
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex flex-col items-start gap-0.5">
                       {item.is_admin ? (
-                        <span className="border border-transparent bg-blue/15 px-2 py-0.5 text-xs font-bold text-blue">
+                        <span className="inline-block clip-chamfer-sm border border-transparent bg-blue/15 px-2 py-0.5 font-display text-xs font-bold text-blue">
                           Owner / แอดมิน
                         </span>
                       ) : item.source === "paid" ? (
-                        <span className="border border-transparent bg-good/15 px-2 py-0.5 text-xs font-bold text-good">
+                        <span className="inline-block clip-chamfer-sm border border-transparent bg-good/15 px-2 py-0.5 font-display text-xs font-bold text-good">
                           {`เติมเงิน · ${item.paid_amount_thb.toLocaleString()} บ.`}
                         </span>
                       ) : item.source === "team_member" ? (
-                        <span className="border border-transparent bg-blue/15 px-2 py-0.5 text-xs font-bold text-blue">
+                        <span className="inline-block clip-chamfer-sm border border-transparent bg-blue/15 px-2 py-0.5 font-display text-xs font-bold text-blue">
                           {`สมาชิกทีม (@${item.team_owner_username ?? "-"})`}
                         </span>
                       ) : item.source === "promo_free" ? (
-                        <span className="border border-transparent bg-gold/15 px-2 py-0.5 text-xs font-bold text-gold">
+                        <span className="inline-block clip-chamfer-sm border border-transparent bg-gold/15 px-2 py-0.5 font-display text-xs font-bold text-gold">
                           Pro ฟรี
                         </span>
                       ) : (
-                        <span className="border border-transparent bg-line px-2 py-0.5 text-xs text-muted">
+                        <span className="inline-block clip-chamfer-sm border border-transparent bg-line px-2 py-0.5 font-display text-xs text-muted">
                           Manual
                         </span>
                       )}
@@ -198,10 +198,10 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
           <summary className="cursor-pointer font-display font-bold text-ink select-none hover:text-gold">
             {`ประวัติคำสั่งซื้อทั้งหมด (${(billing.recent_orders ?? []).length.toLocaleString()} รายการล่าสุด)`}
           </summary>
-          <div className="mt-2.5 max-h-64 overflow-auto border-t border-line pt-2.5">
-            <table className="w-full min-w-[680px] border-collapse text-left font-mono text-xs">
+          <div className="mt-2.5 max-h-64 min-w-0 overflow-auto border-t border-line pt-2.5">
+            <table className="w-full min-w-[680px] border-collapse text-left font-mono tabular-nums text-xs">
               <thead>
-                <tr className="border-b border-line bg-panel-2/70 text-muted">
+                <tr className="font-display border-b border-line bg-panel-2/70 text-muted">
                   <th className="px-2.5 py-1.5 font-bold">บัญชี</th>
                   <th className="px-2.5 py-1.5 font-bold">แพ็ก</th>
                   <th className="px-2.5 py-1.5 font-bold">ราคา</th>
@@ -216,7 +216,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                     <td className="px-2.5 py-1.5">
                       <span className="font-bold text-gold">@{order.username}</span>
                       {order.is_admin && (
-                        <span className="ml-1.5 border border-transparent bg-blue/10 px-1.5 py-0.5 text-xs text-blue">
+                        <span className="inline-block clip-chamfer-sm ml-1.5 border border-transparent bg-blue/10 px-1.5 py-0.5 font-display text-xs text-blue">
                           แอดมิน
                         </span>
                       )}
@@ -225,7 +225,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                     <td className="px-2.5 py-1.5 tabular-nums text-ink">{`${order.amount_thb.toLocaleString()} บ.`}</td>
                     <td className="px-2.5 py-1.5">
                       <span
-                        className={`border px-2 py-0.5 text-xs font-bold ${
+                        className={`inline-block clip-chamfer-sm border px-2 py-0.5 font-display text-xs font-bold ${
                           order.status === "paid"
                             ? "border-transparent bg-good/15 text-good"
                             : order.status === "pending"

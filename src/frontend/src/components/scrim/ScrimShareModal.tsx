@@ -1,4 +1,4 @@
-import { Check, Copy, Download, Image as ImageIcon, Share2, X } from "lucide-react";
+import { Check, Copy, Download, Image as ImageIcon, Share2, X } from "@keyline-icons/react/sharp";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import { captureAnalyticsEvent } from "../../utils/analytics";
@@ -125,14 +125,14 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
   };
 
   return (
-    <Modal labelledBy={titleId} className="max-w-lg overflow-hidden" onClose={onClose}>
+    <Modal labelledBy={titleId} className="clip-chamfer-sm max-w-lg overflow-hidden" onClose={onClose}>
       {(requestClose) => (
         <>
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-2.5 sm:px-5">
             <div className="flex min-w-0 items-center gap-2.5">
               <ImageIcon className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
               <div className="min-w-0">
-                <h2 id={titleId} className="font-display text-base font-bold text-ink">
+                <h2 id={titleId} className="font-brand text-base font-bold tracking-wide text-ink">
                   {t("แชร์การ์ดสถิติ")}
                 </h2>
                 <p className="text-xs text-muted">
@@ -144,14 +144,14 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
               type="button"
               onClick={() => requestClose()}
               aria-label={t("ปิดหน้าต่าง")}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-muted transition-colors hover:bg-panel-2 hover:text-ink"
+              className="clip-chamfer-sm inline-flex h-8 w-8 shrink-0 items-center justify-center text-muted transition-colors hover:bg-panel-2 hover:text-ink"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
           <div className="min-h-0 space-y-3 overflow-y-auto p-3 sm:p-4">
-            <div className="mx-auto aspect-[4/5] w-full max-w-[min(26rem,41dvh)] overflow-hidden bg-bg">
+            <div className="clip-chamfer-sm mx-auto aspect-[4/5] w-full max-w-[min(26rem,41dvh)] overflow-hidden bg-bg">
               {rendered ? (
                 <img
                   src={rendered.url}
@@ -164,20 +164,20 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                   <button
                     type="button"
                     onClick={() => setRenderAttempt((attempt) => attempt + 1)}
-                    className="min-h-8 border border-transparent bg-line px-3 text-ink hover:bg-line-strong"
+                    className="clip-chamfer-sm min-h-8 border border-transparent bg-line px-3 font-display text-ink hover:bg-line-strong"
                   >
                     {t("ลองใหม่")}
                   </button>
                 </div>
               ) : (
-                <div role="status" className="flex h-full items-center justify-center font-mono text-xs text-muted">
+                <div role="status" className="flex h-full items-center justify-center font-mono tabular-nums text-xs text-muted">
                   {t("กำลังสร้างรูป...")}
                 </div>
               )}
             </div>
 
             {copyStatus === "failed" && (
-              <p role="alert" className="border border-warn/50 bg-warn/10 px-3 py-2 text-xs text-warn">
+              <p role="alert" className="clip-chamfer-sm border border-warn/50 bg-warn/10 px-3 py-2 text-xs text-warn">
                 {t("คัดลอกรูปเข้าคลิปบอร์ดไม่สำเร็จ กรุณากดดาวน์โหลดแทน")}
               </p>
             )}
@@ -188,7 +188,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleNativeShare()}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-gold bg-gold px-4 py-2 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-50"
+                  className="clip-chamfer-sm inline-flex min-h-10 items-center justify-center gap-1.5 border border-gold bg-gold px-4 py-2 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-50"
                 >
                   <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <StableButtonLabel message="แชร์เลย" />
@@ -200,7 +200,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleCopy()}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-transparent bg-line px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold disabled:opacity-50"
+                  className="clip-chamfer-sm inline-flex min-h-10 items-center justify-center gap-1.5 border border-transparent bg-line px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold disabled:opacity-50"
                 >
                   {copyStatus === "copied" ? (
                     <Check className="h-4 w-4 shrink-0 text-good" aria-hidden="true" />
@@ -218,7 +218,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                 type="button"
                 disabled={!rendered}
                 onClick={handleDownload}
-                className={`inline-flex min-h-10 items-center justify-center gap-1.5 border px-4 py-2 font-display text-xs font-bold transition-colors disabled:opacity-50 ${
+                className={`clip-chamfer-sm inline-flex min-h-10 items-center justify-center gap-1.5 border px-4 py-2 font-display text-xs font-bold transition-colors disabled:opacity-50 ${
                   supportsNativeShare
                     ? "border-transparent bg-line text-ink hover:bg-line-strong hover:text-gold"
                     : "border-gold bg-gold text-bg hover:bg-gold/90"

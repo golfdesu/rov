@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Search } from "@keyline-icons/react/sharp";
 import type { Dispatch, SetStateAction } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { SentInboxMessage } from "../../types/inbox";
@@ -35,10 +35,10 @@ export function AdminFeedbackInbox({
   const { t } = useLanguage();
 
   return (
-    <section className="flex flex-col gap-3.5 bg-panel p-4 sm:p-5">
+    <section className="flex min-w-0 flex-col gap-3.5 clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h2 className="font-display text-[15px] font-bold text-ink">
+          <h2 className="font-brand tracking-wide text-[15px] font-bold text-ink">
             {t("ความคิดเห็นจากผู้ใช้")} ({filteredFeedbacks.length.toLocaleString()} / {feedbackReport.total.toLocaleString()})
           </h2>
         </div>
@@ -52,7 +52,7 @@ export function AdminFeedbackInbox({
               onChange={(e) => onFeedbackQueryChange(e.target.value)}
               placeholder={t("ค้นหาข้อความหรือชื่อผู้ใช้")}
               aria-label={t("ค้นหาข้อความหรือชื่อผู้ใช้")}
-              className="h-9 w-full border border-transparent bg-line pr-3 pl-9 font-mono text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
+              className="clip-chamfer-sm h-9 w-full border border-transparent bg-line pr-3 pl-9 font-display text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
             />
           </div>
           {(
@@ -66,7 +66,7 @@ export function AdminFeedbackInbox({
               key={key}
               type="button"
               onClick={() => onFeedbackFilterChange(key)}
-              className={`h-9 border px-3 font-display text-xs font-semibold transition-colors ${
+              className={`clip-chamfer-sm h-9 border px-3 font-display text-xs font-semibold transition-colors ${
                 feedbackFilter === key
                   ? "border-transparent bg-gold/15 font-bold text-gold"
                   : "border-transparent bg-line text-muted hover:text-ink"
@@ -79,42 +79,42 @@ export function AdminFeedbackInbox({
       </div>
 
       {filteredFeedbacks.length === 0 ? (
-        <div className="px-4 py-8 text-center font-mono text-xs text-dim sm:text-sm">
+        <div className="px-4 py-8 text-center font-mono tabular-nums text-xs text-dim sm:text-sm">
           {t(loading ? "กำลังโหลดข้อความ…" : "ไม่มีข้อความตามตัวกรองนี้")}
         </div>
       ) : (
         <div className="max-h-96 divide-y divide-line/50 overflow-y-auto">
           {filteredFeedbacks.map((item) => (
             <div key={item.id} className="flex flex-col gap-1.5 px-4 py-3 hover:bg-panel-2/40">
-              <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums text-xs">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <span className="text-dim">#{item.id}</span>
                   {item.username ? (
                     <>
-                      <span className="font-bold text-gold">@{item.username}</span>
+                      <span className="font-bold text-gold wrap-anywhere">@{item.username}</span>
                       {item.display_name && item.display_name !== item.username && (
                         <span className="text-ink wrap-anywhere">({item.display_name})</span>
                       )}
                       {item.email && <span className="text-dim wrap-anywhere">{item.email}</span>}
                     </>
                   ) : item.is_guest ? (
-                    <span className="border border-transparent bg-line px-1.5 py-0.5 text-[11px] text-muted">
+                    <span className="inline-block clip-chamfer-sm border border-transparent bg-line px-1.5 py-0.5 font-display text-[11px] text-muted">
                       {t("ผู้เล่นแบบ Guest")}
                     </span>
                   ) : (
-                    <span className="border border-transparent bg-line px-1.5 py-0.5 text-[11px] text-muted">
+                    <span className="inline-block clip-chamfer-sm border border-transparent bg-line px-1.5 py-0.5 font-display text-[11px] text-muted">
                       {t("สมาชิกที่ลบบัญชี")}
                     </span>
                   )}
                   {item.page_context && (
-                    <span className="border border-transparent bg-line px-1.5 py-0.5 text-[11px] text-muted">
+                    <span className="inline-block clip-chamfer-sm border border-transparent bg-line px-1.5 py-0.5 font-display text-[11px] text-muted">
                       {item.page_context}
                     </span>
                   )}
                 </div>
                 <span className="shrink-0 text-dim">{item.created_at_th} (UTC+7)</span>
               </div>
-              <p className="text-sm leading-relaxed whitespace-pre-wrap break-words text-ink">
+              <p className="text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-ink">
                 {item.message}
               </p>
               {item.user_id !== null && item.username && (
@@ -122,7 +122,7 @@ export function AdminFeedbackInbox({
                   <div className="flex flex-wrap items-center gap-2">
                     <button type="button" aria-expanded={replyId === item.id}
                       onClick={() => setReplyId((id) => id === item.id ? null : item.id)}
-                      className="min-h-8 border border-transparent bg-line px-2 text-xs font-bold text-ink hover:bg-line-strong hover:text-gold">
+                      className="clip-chamfer-sm min-h-8 border border-transparent bg-line px-2 font-display text-xs font-bold text-ink hover:bg-line-strong hover:text-gold">
                       {t("ตอบกลับทางข้อความ")}
                     </button>
                     {item.reply_count > 0 && item.last_replied_at && (
@@ -133,7 +133,7 @@ export function AdminFeedbackInbox({
                     )}
                   </div>
                   {replyId === item.id && (
-                    <div className="min-w-0 bg-panel p-3">
+                    <div className="min-w-0 clip-chamfer surface-card border border-line/60 bg-panel p-3">
                       <AdminInboxComposer
                         key={item.id}
                         reply={{ id: item.id, userId: item.user_id, username: item.username }}

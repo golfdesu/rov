@@ -32,7 +32,7 @@ export function ScrimTeamOverview({
           className="min-w-0"
           title={t("ผลงานตามเกมในซีรีส์ (G1–G7)")}
           headerRight={
-            <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
+            <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
               {stats.fatigueSlopePctPerGame !== null ? (
                 <span
                   title={t("แนวโน้มท้ายแมตช์: {0} ต่อเกม", fmtSignedPct(stats.fatigueSlopePctPerGame))}
@@ -124,16 +124,16 @@ export function ScrimTeamOverview({
               <button
                 type="button"
                 onClick={() => setOpponentFilter("ALL")}
-                className="inline-flex min-h-7 items-center border border-transparent bg-gold/10 px-2.5 text-xs font-semibold text-gold hover:bg-gold/20"
+                className="clip-chamfer-sm inline-flex min-h-7 items-center border border-transparent bg-gold/10 px-2.5 font-display text-xs font-semibold text-gold hover:bg-gold/20"
               >
                 {t("ดูทุกทีม")}
               </button>
             ) : undefined
           }
         >
-          <div className="max-h-72 overflow-auto">
+          <div className="min-w-0 max-h-72 overflow-auto">
             <table className="w-full border-collapse text-left text-xs">
-              <thead className="sticky top-0 border-b border-line bg-panel text-[11px] text-muted font-semibold">
+              <thead className="sticky top-0 border-b border-line bg-panel font-display text-[11px] text-muted font-semibold">
                 <tr>
                   <th className="px-2.5 py-1.5">{t("คู่แข่ง")}</th>
                   <th className="px-2.5 py-1.5 text-right">{t("เกม")}</th>
@@ -158,10 +158,10 @@ export function ScrimTeamOverview({
                         <button
                           type="button"
                           onClick={() => setOpponentFilter(active ? "ALL" : row.opponent)}
-                          className="inline-flex min-h-7 w-full items-center gap-1 text-left font-display font-bold text-ink hover:text-gold [overflow-wrap:anywhere]"
+                          className="clip-chamfer-sm inline-flex min-h-7 w-full items-center gap-1 text-left font-display font-bold text-ink hover:text-gold [overflow-wrap:anywhere]"
                         >
-                          <span>{row.opponent}</span>
-                          <span className="font-mono text-[10px] font-normal text-dim">
+                          <span className="font-brand">{row.opponent}</span>
+                          <span className="font-mono tabular-nums text-[10px] font-normal text-dim">
                             ({formatMatchCount(t, row.seriesCount)})
                           </span>
                         </button>
@@ -181,7 +181,7 @@ export function ScrimTeamOverview({
                           </span>
                         )}
                       </td>
-                      <td className="px-2.5 py-2 text-[11px] text-muted">
+                      <td className="px-2.5 py-2 font-brand text-[11px] text-muted">
                         {row.topEnemies.map(([h]) => displayName(h)).join(", ") || "—"}
                       </td>
                     </tr>

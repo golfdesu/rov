@@ -1,4 +1,4 @@
-import { ChevronRight, } from "lucide-react";
+import { ChevronRight, } from "@keyline-icons/react/sharp";
 import type { ReactNode } from "react";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
 import type { LaneKey } from "../../types/draft";
@@ -84,7 +84,7 @@ export function ScrimAllTeamsResults({
             <p className="text-xs font-semibold text-muted">{t("อัตราชนะแยกฝั่ง")}</p>
             <div className="mt-2 flex items-baseline justify-between gap-3">
               <div>
-                <span className="font-mono text-xs font-bold text-blue">BLUE </span>
+                <span className="font-mono tabular-nums text-xs font-bold text-blue">BLUE </span>
                 <span className="font-mono text-lg font-extrabold tabular-nums text-ink">
                   {wrPct(allStats.blueWins, allStats.decided)}
                 </span>
@@ -105,7 +105,7 @@ export function ScrimAllTeamsResults({
                 </p>
               </div>
               <div className="text-right">
-                <span className="font-mono text-xs font-bold text-red">RED </span>
+                <span className="font-mono tabular-nums text-xs font-bold text-red">RED </span>
                 <span className="font-mono text-lg font-extrabold tabular-nums text-ink">
                   {wrPct(allStats.redWins, allStats.decided)}
                 </span>
@@ -128,7 +128,7 @@ export function ScrimAllTeamsResults({
             </div>
             <p
               title={t(allStats.sideTest.significant95 ? "ความต่างชัดเจนตามสถิติ" : "ความต่างยังไม่ชัดเจนตามสถิติ")}
-              className={`mt-2 font-mono text-[11px] ${allStats.sideTest.significant95 ? "font-bold text-gold" : "text-dim"}`}
+              className={`mt-2 font-mono tabular-nums text-[11px] ${allStats.sideTest.significant95 ? "font-bold text-gold" : "text-dim"}`}
             >
               {t(sideVerdict)}
             </p>
@@ -155,11 +155,11 @@ export function ScrimAllTeamsResults({
             <p className="text-xs font-semibold text-muted">{t("ทีมผลงานเด่นสุด")}</p>
             {(() => {
               const topTeam = allStats.teamRows.find((r) => r.decided >= 2) ?? allStats.teamRows[0];
-              if (!topTeam) return <p className="mt-2 font-mono text-sm text-dim">—</p>;
+              if (!topTeam) return <p className="mt-2 font-mono tabular-nums text-sm text-dim">—</p>;
               return (
                 <>
                   <div className="mt-1 flex items-baseline justify-between gap-2">
-                    <span className="truncate font-display text-xl font-extrabold text-gold">{topTeam.team}</span>
+                    <span className="truncate font-brand text-xl font-bold text-gold">{topTeam.team}</span>
                     <span className="font-mono text-lg font-extrabold tabular-nums text-good">
                       {wrPct(topTeam.wins, topTeam.decided)}
                     </span>
@@ -170,7 +170,7 @@ export function ScrimAllTeamsResults({
                   <button
                     type="button"
                     onClick={() => selectSpecificTeam(topTeam.team)}
-                    className="mt-2 inline-flex min-h-7 items-center border border-transparent bg-gold/10 px-2.5 font-display text-[11px] font-bold text-gold hover:bg-gold/20"
+                    className="clip-chamfer-sm mt-2 inline-flex min-h-7 items-center border border-transparent bg-gold/10 px-2.5 font-display text-[11px] font-bold text-gold hover:bg-gold/20"
                   >
                     {t("เจาะลึกทีม {0}", topTeam.team)}
                   </button>
@@ -212,7 +212,7 @@ export function ScrimAllTeamsResults({
             <CollapsibleCard
               className="min-w-0"
               title={t("ฝั่งที่ชนะตามเกมในซีรีส์ (G1–G7)")}
-              headerRight={<span className="font-mono text-[11px] text-dim">Blue % / Red %</span>}
+              headerRight={<span className="font-mono tabular-nums text-[11px] text-dim">Blue % / Red %</span>}
             >
               <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
                 {[1, 2, 3, 4, 5, 6, 7].map((gNum) => {
@@ -260,9 +260,9 @@ export function ScrimAllTeamsResults({
               title={t("อันดับทีม")}
               headerRight={<span className="text-xs text-dim">{t("คลิกเพื่อดูรายทีม")}</span>}
             >
-              <div className="overflow-x-auto">
+              <div className="min-w-0 overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
-                  <thead className="sticky top-0 border-b border-line bg-panel text-[11px] text-muted font-semibold">
+                  <thead className="sticky top-0 border-b border-line bg-panel font-display text-[11px] text-muted font-semibold">
                     <tr>
                       <th className="px-2.5 py-1.5">{t("ทีม")}</th>
                       <th className="px-2.5 py-1.5 text-right">{t("เกม")}</th>
@@ -277,10 +277,10 @@ export function ScrimAllTeamsResults({
                           <button
                             type="button"
                             onClick={() => selectSpecificTeam(row.team)}
-                            className="inline-flex min-h-7 w-full items-center gap-1 text-left font-display font-bold text-ink hover:text-gold"
+                            className="clip-chamfer-sm inline-flex min-h-7 w-full items-center gap-1 text-left font-display font-bold text-ink hover:text-gold"
                           >
-                            <span className="truncate">{row.team}</span>
-                            <span className="font-mono text-[10px] font-normal text-dim">
+                            <span className="truncate font-brand">{row.team}</span>
+                            <span className="font-mono tabular-nums text-[10px] font-normal text-dim">
                               ({formatMatchCount(t, row.seriesCount)})
                             </span>
                             <ChevronRight className="ml-auto size-3.5 shrink-0 text-dim" aria-hidden="true" />
@@ -337,12 +337,12 @@ export function ScrimAllTeamsResults({
                           className="flex items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs"
                         >
                           <div className="flex min-w-0 items-center gap-2">
-                            <div className="size-6 shrink-0 overflow-hidden">
+                            <div className="clip-chamfer-sm size-6 shrink-0 overflow-hidden">
                               <HeroPortrait name={b.hero} hero={heroMap.get(b.hero)} />
                             </div>
-                            <span className="truncate font-semibold text-ink">{displayName(b.hero)}</span>
+                            <span className="font-brand truncate font-semibold text-ink">{displayName(b.hero)}</span>
                           </div>
-                          <span className="shrink-0 font-mono text-muted">
+                          <span className="shrink-0 font-mono tabular-nums text-muted">
                             <strong className="text-red">{b.total}</strong>{" "}
                             <span className="text-[10px] text-dim">
                               (P1:{b.p1}/P2:{b.p2})
@@ -366,12 +366,12 @@ export function ScrimAllTeamsResults({
                             className="flex items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs"
                           >
                             <div className="flex min-w-0 items-center gap-2">
-                              <div className="size-6 shrink-0 overflow-hidden">
+                              <div className="clip-chamfer-sm size-6 shrink-0 overflow-hidden">
                                 <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
                               </div>
-                              <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
+                              <span className="font-brand truncate font-semibold text-ink">{displayName(h.hero)}</span>
                             </div>
-                            <span className="shrink-0 font-mono text-muted">
+                            <span className="shrink-0 font-mono tabular-nums text-muted">
                               <strong className="text-gold">{h.contestPct.toFixed(0)}%</strong>{" "}
                               <span className="text-[10px] text-dim">
                                 ({h.games}P/{h.bans}B)
@@ -406,9 +406,9 @@ export function ScrimAllTeamsResults({
             title={`${t("ฮีโร่ทั้งหมด")} (${filteredAllHeroRows.length})`}
           >
             <HeroTableToolbar {...heroControls} includeContestSort />
-            <div className="max-h-[32rem] overflow-auto">
+            <div className="min-w-0 max-h-[32rem] overflow-auto">
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 border-b border-line bg-panel text-[11px] text-muted font-semibold">
+                <thead className="sticky top-0 border-b border-line bg-panel font-display text-[11px] text-muted font-semibold">
                   <tr>
                     <th className="whitespace-nowrap px-3 py-2">{t("ฮีโร่")}</th>
                     <th className="whitespace-nowrap px-3 py-2">{t(laneFilter === "ALL" ? "เลนหลัก" : "เลน")}</th>
@@ -441,24 +441,24 @@ export function ScrimAllTeamsResults({
                       <tr key={row.hero} className="hover:bg-panel-2/40">
                         <td className="px-3 py-2">
                           <div className="flex items-center gap-2">
-                            <div className="size-6 shrink-0 overflow-hidden">
+                            <div className="clip-chamfer-sm size-6 shrink-0 overflow-hidden">
                               <HeroPortrait name={row.hero} hero={heroMap.get(row.hero)} />
                             </div>
-                            <span className="font-semibold text-ink">{displayName(row.hero)}</span>
+                            <span className="font-brand font-semibold text-ink">{displayName(row.hero)}</span>
                             {row.flexLaneCount >= 2 && (
-                              <span className="border border-transparent bg-blue/10 px-1 py-0.5 font-mono text-[9px] font-bold text-blue">
+                              <span className="clip-chamfer-sm border border-transparent bg-blue/10 px-1 py-0.5 font-display text-[9px] font-bold text-blue">
                                 FLEX {row.flexLaneCount}
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="px-3 py-2 font-mono text-muted">
+                        <td className="px-3 py-2 font-mono tabular-nums text-muted">
                           {topLane ? (LANE_SHORT[topLane]?.en ?? topLane) : "—"}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono font-bold text-ink">{row.games}</td>
-                        <td className="px-3 py-2 text-right font-mono text-red">{row.bans}</td>
-                        <td className="px-3 py-2 text-right font-mono text-gold">{row.contestPct.toFixed(0)}%</td>
-                        <td className="px-3 py-2 text-right font-mono text-muted">
+                        <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-ink">{row.games}</td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums text-red">{row.bans}</td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums text-gold">{row.contestPct.toFixed(0)}%</td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums text-muted">
                           {row.wins}-{row.losses}
                         </td>
                         <td className="px-3 py-2">
@@ -470,18 +470,18 @@ export function ScrimAllTeamsResults({
                               />
                             </div>
                             <span
-                              className={`font-mono font-bold ${row.decided === 0 ? "text-dim" : wr >= 50 ? "text-good" : "text-red"}`}
+                              className={`font-mono tabular-nums font-bold ${row.decided === 0 ? "text-dim" : wr >= 50 ? "text-good" : "text-red"}`}
                             >
                               {wrPct(row.wins, row.decided)}
                             </span>
                           </div>
                         </td>
                         {showAdvanced && (
-                          <td className="px-3 py-2 text-right font-mono font-bold text-ink">
+                          <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-ink">
                             {(row.bayesianWr * 100).toFixed(1)}%
                           </td>
                         )}
-                        <td className="px-3 py-2 text-right font-mono text-gold">
+                        <td className="px-3 py-2 text-right font-mono tabular-nums text-gold">
                           {row.games > 0 ? `${p1Pct.toFixed(0)}%` : "—"}
                         </td>
                       </tr>
@@ -505,7 +505,7 @@ export function ScrimAllTeamsResults({
               title={t("การชนเลน")}
               badge={
                 allStats.laneStrengths.length > 8 ? (
-                  <span className="font-mono text-[11px] text-dim">({allStats.laneStrengths.length})</span>
+                  <span className="font-mono tabular-nums text-[11px] text-dim">({allStats.laneStrengths.length})</span>
                 ) : undefined
               }
               headerRight={<span className="text-xs text-dim">{t("ความได้เปรียบเลน")}</span>}
@@ -533,18 +533,18 @@ export function ScrimAllTeamsResults({
                           className="flex flex-wrap items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs"
                         >
                           <div className="flex min-w-0 items-center gap-1.5">
-                            <span className="shrink-0 font-mono text-[10px] font-bold text-gold">
+                            <span className="shrink-0 font-mono tabular-nums text-[10px] font-bold text-gold">
                               {LANE_SHORT[m.lane]?.en ?? m.lane}
                             </span>
-                            <div className="size-5 shrink-0 overflow-hidden">
+                            <div className="clip-chamfer-sm size-5 shrink-0 overflow-hidden">
                               <HeroPortrait name={m.allyHero} hero={heroMap.get(m.allyHero)} />
                             </div>
-                            <span className="truncate font-semibold text-good">{displayName(m.allyHero)}</span>
+                            <span className="font-brand truncate font-semibold text-good">{displayName(m.allyHero)}</span>
                             <span className="shrink-0 text-[10px] text-dim">{t("ชนะทาง")}</span>
-                            <div className="size-5 shrink-0 overflow-hidden">
+                            <div className="clip-chamfer-sm size-5 shrink-0 overflow-hidden">
                               <HeroPortrait name={m.enemyHero} hero={heroMap.get(m.enemyHero)} />
                             </div>
-                            <span className="truncate font-semibold text-ink">{displayName(m.enemyHero)}</span>
+                            <span className="font-brand truncate font-semibold text-ink">{displayName(m.enemyHero)}</span>
                           </div>
                           <span className="shrink-0 font-mono tabular-nums">
                             <strong className="text-good">{wrPct(m.wins, m.decided)}</strong>{" "}

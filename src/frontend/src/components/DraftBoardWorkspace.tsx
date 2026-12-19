@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, ChevronDown, ClipboardList, LayoutGrid, Lock, Sparkles, X } from "lucide-react";
+import { ArrowRight, CircleCheck, ChevronDown, ClipboardList, Grid2x2, Lock, Sparkles, X } from "@keyline-icons/react/sharp";
 import {
   type ComponentProps,
   type Dispatch,
@@ -359,7 +359,7 @@ export function DraftBoardWorkspace({
                     G{g}
                     {isLocked && <Lock className="size-2.5 shrink-0" aria-hidden="true" />}
                     {!isCurrent && !isLocked && recorded && (
-                      <CheckCircle2
+                      <CircleCheck
                         className={`size-2.5 shrink-0 ${!winner ? "text-muted" : winnerIsBlue ? "text-blue" : "text-red"}`}
                         aria-hidden="true"
                       />
@@ -555,7 +555,7 @@ export function DraftBoardWorkspace({
                       showGamePlan ? "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink" : "border-transparent bg-ink text-bg"
                     }`}
                   >
-                    <LayoutGrid className="size-3.5 shrink-0" aria-hidden="true" />
+                    <Grid2x2 className="size-3.5 shrink-0" aria-hidden="true" />
                     <StableButtonLabel message="ฮีโร่" />
                   </button>
                   <button
@@ -573,7 +573,7 @@ export function DraftBoardWorkspace({
                     <Button
                       size="sm"
                       variant="secondary"
-                      icon={CheckCircle2}
+                      icon={CircleCheck}
                       onClick={openFinishOrUpgradeModal}
                       className="ml-auto shrink-0 whitespace-nowrap"
                     >

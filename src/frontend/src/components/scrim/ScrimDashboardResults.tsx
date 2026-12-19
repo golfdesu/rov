@@ -82,7 +82,7 @@ export function ScrimDashboardResults({
 
   const tabs = <ScrimTabBar activeTab={activeTab} onSelectTab={setActiveTab} />;
   const draftDetails = (
-    <section className="space-y-4">
+    <section className="min-w-0 space-y-4">
       <BlindCounterSlotCard advanced={advancedStats} heroMap={heroMap} />
       <FlexEffectivenessCard advanced={advancedStats} heroMap={heroMap} />
     </section>

@@ -59,7 +59,7 @@ export function PositionalPoolCard({
       title={t("คลังฮีโร่แต่ละเลน")}
       badge={
         highRiskCount > 0 ? (
-          <span className="border border-transparent bg-red/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red">
+          <span className="clip-chamfer-sm border border-transparent bg-red/10 px-1.5 py-0.5 font-mono tabular-nums text-[10px] font-bold text-red">
             {t("เลนเสี่ยงสูง {0} เลน", highRiskCount)}
           </span>
         ) : undefined
@@ -73,16 +73,16 @@ export function PositionalPoolCard({
             const badge = riskBadge(pool.squeezeRisk, t);
             const short = LANE_SHORT[pool.lane];
             return (
-              <div key={pool.lane} className="flex flex-col justify-between border-t-2 border-line pt-2.5">
+              <div key={pool.lane} className="flex min-w-0 flex-col justify-between border-t-2 border-line pt-2.5">
                 <div>
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <LaneIcon lane={pool.lane} className="size-4 text-gold" />
-                      <span className="font-mono text-xs font-bold text-ink">{short?.en ?? pool.lane}</span>
+                      <span className="font-display text-xs font-bold text-ink">{short?.en ?? pool.lane}</span>
                       <span className="text-[11px] text-dim">{t(short?.th ?? "")}</span>
                     </div>
                     {badge && (
-                      <span className={`border px-1.5 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
+                      <span className={`clip-chamfer-sm border px-1.5 py-0.5 font-display text-[11px] font-semibold ${badge.cls}`}>
                         {badge.label}
                       </span>
                     )}
@@ -112,7 +112,7 @@ export function PositionalPoolCard({
                         style={{ width: `${pool.evennessPct}%` }}
                       />
                     </div>
-                    <div className="flex justify-between font-mono text-[10px] text-dim">
+                    <div className="flex justify-between font-mono tabular-nums text-[10px] text-dim">
                       <span>{t("กระจาย {0}%", pool.evennessPct.toFixed(0))}</span>
                       <span>{t("ตัวหลัก {0}%", pool.topHeroSharePct.toFixed(0))}</span>
                     </div>
@@ -129,10 +129,10 @@ export function PositionalPoolCard({
                       {(expandedLanes.has(pool.lane) ? pool.topHeroes : pool.topHeroes.slice(0, 3)).map((h) => (
                         <li key={`${pool.lane}-${h.hero}`} className="flex items-center justify-between gap-1.5 py-1 text-[11px]">
                           <div className="flex min-w-0 items-center gap-1.5">
-                            <div className="size-5 shrink-0 overflow-hidden">
+                            <div className="clip-chamfer-sm size-5 shrink-0 overflow-hidden">
                               <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
                             </div>
-                            <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
+                            <span className="font-brand truncate font-semibold text-ink">{displayName(h.hero)}</span>
                           </div>
                           <span className="shrink-0 font-mono tabular-nums text-muted">
                             {h.games}g ·{" "}
@@ -179,7 +179,7 @@ export function FlexEffectivenessCard({
       title={t("ฮีโร่ Flex")}
       badge={
         flexHeroes.length > 0 ? (
-          <span className="font-mono text-[11px] text-dim">({flexHeroes.length})</span>
+          <span className="font-mono tabular-nums text-[11px] text-dim">({flexHeroes.length})</span>
         ) : undefined
       }
     >
@@ -208,14 +208,14 @@ export function FlexEffectivenessCard({
 
           <ul className={expanded ? "grid max-h-80 grid-cols-1 gap-2 overflow-y-auto pr-1 md:grid-cols-2 xl:grid-cols-3" : "grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3"}>
             {visible.map((fh) => (
-              <li key={fh.hero} className="flex flex-col gap-1.5 text-xs border-t-2 border-line pt-2">
+              <li key={fh.hero} className="flex min-w-0 flex-col gap-1.5 text-xs border-t-2 border-line pt-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <div className="size-6 shrink-0 overflow-hidden">
+                    <div className="clip-chamfer-sm size-6 shrink-0 overflow-hidden">
                       <HeroPortrait name={fh.hero} hero={heroMap.get(fh.hero)} />
                     </div>
-                    <span className="truncate font-semibold text-ink">{displayName(fh.hero)}</span>
-                    <span className="border border-transparent bg-blue/10 px-1 py-0.5 font-mono text-[9px] font-bold text-blue">
+                    <span className="font-brand truncate font-semibold text-ink">{displayName(fh.hero)}</span>
+                    <span className="clip-chamfer-sm border border-transparent bg-blue/10 px-1 py-0.5 font-display text-[9px] font-bold text-blue">
                       FLEX {fh.laneBreakdown.length}
                     </span>
                   </div>
@@ -230,7 +230,7 @@ export function FlexEffectivenessCard({
                   {fh.laneBreakdown.map((lb) => (
                     <span
                       key={`${fh.hero}-${lb.lane}`}
-                      className="inline-flex items-center gap-1 bg-panel px-1.5 py-0.5 font-mono text-[10px] text-muted"
+                      className="clip-chamfer-sm inline-flex items-center gap-1 bg-panel px-1.5 py-0.5 font-mono tabular-nums text-[10px] text-muted"
                     >
                       <LaneIcon lane={lb.lane} className="size-3 text-gold" />
                       <span>{LANE_SHORT[lb.lane]?.en ?? lb.lane}</span>
@@ -306,8 +306,8 @@ export function BlindCounterSlotCard({
       {tab === "blind" ? (
         <>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span className="font-mono text-dim">{t("เทียบตอนหยิบเปิด (P1–P3) กับหยิบปิด (P4–P5)")}</span>
-            <label className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 font-mono text-muted hover:text-ink">
+            <span className="font-display text-dim">{t("เทียบตอนหยิบเปิด (P1–P3) กับหยิบปิด (P4–P5)")}</span>
+            <label className="clip-chamfer-sm inline-flex min-h-7 cursor-pointer items-center gap-1.5 font-display text-muted hover:text-ink">
               <input
                 type="checkbox"
                 className="size-3.5 accent-gold"
@@ -334,11 +334,11 @@ export function BlindCounterSlotCard({
                   return (
                     <li key={h.hero} className="flex flex-wrap items-center justify-between gap-2 border-b border-line/50 px-1 py-1.5 text-xs">
                       <div className="flex min-w-0 items-center gap-2">
-                        <div className="size-6 shrink-0 overflow-hidden">
+                        <div className="clip-chamfer-sm size-6 shrink-0 overflow-hidden">
                           <HeroPortrait name={h.hero} hero={heroMap.get(h.hero)} />
                         </div>
-                        <span className="truncate font-semibold text-ink">{displayName(h.hero)}</span>
-                        <span className={`border px-1.5 py-0.5 font-mono text-[10px] font-bold ${classBadge.cls}`}>
+                        <span className="font-brand truncate font-semibold text-ink">{displayName(h.hero)}</span>
+                        <span className={`clip-chamfer-sm border px-1.5 py-0.5 font-display text-[10px] font-bold ${classBadge.cls}`}>
                           {classBadge.text}
                         </span>
                       </div>
@@ -374,9 +374,9 @@ export function BlindCounterSlotCard({
       ) : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {advanced.draftSlots.map((slot) => (
-            <div key={slot.slot} className="flex flex-col justify-between border-t-2 border-line pt-2.5">
+            <div key={slot.slot} className="flex min-w-0 flex-col justify-between border-t-2 border-line pt-2.5">
               <div>
-                <div className="flex items-center justify-between font-mono text-[11px]">
+                <div className="flex items-center justify-between font-mono tabular-nums text-[11px]">
                   <span className={`font-extrabold ${slot.side === "blue" ? "text-blue" : "text-red"}`}>
                     {slot.slot}
                   </span>
@@ -385,7 +385,7 @@ export function BlindCounterSlotCard({
                 <p className={`mt-1 font-mono text-base font-extrabold tabular-nums ${slot.wrPct === null ? "text-dim" : slot.wrPct >= 50 ? "text-good" : "text-red"}`}>
                   {slot.wrPct !== null ? `${slot.wrPct.toFixed(0)}%` : "—"}
                 </p>
-                <p className="font-mono text-[10px] text-dim">
+                <p className="font-mono tabular-nums text-[10px] text-dim">
                   {slot.wins}W-{slot.losses}L ({slot.games}g)
                 </p>
               </div>
@@ -395,11 +395,11 @@ export function BlindCounterSlotCard({
                 >
                   {(expandedSlots.has(slot.slot) ? slot.topHeroes : slot.topHeroes.slice(0, 2)).map((th) => (
                     <div key={`${slot.slot}-${th.hero}`} className="flex items-center gap-1 py-0.5 text-[10px]">
-                      <div className="size-4 shrink-0 overflow-hidden">
+                      <div className="clip-chamfer-sm size-4 shrink-0 overflow-hidden">
                         <HeroPortrait name={th.hero} hero={heroMap.get(th.hero)} />
                       </div>
-                      <span className="min-w-0 truncate text-ink">{displayName(th.hero)}</span>
-                      <span className="ml-auto shrink-0 font-mono text-dim">{th.count}</span>
+                      <span className="font-brand min-w-0 truncate text-ink">{displayName(th.hero)}</span>
+                      <span className="ml-auto shrink-0 font-mono tabular-nums text-dim">{th.count}</span>
                     </div>
                   ))}
               </div>

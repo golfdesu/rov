@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@keyline-icons/react/sharp";
 import { useEffect, useId, useRef, type RefObject } from "react";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
 import { FILTER_CONTROL_CLASS } from "./scrimFilters";
@@ -51,17 +51,17 @@ export function SeriesPicker({
       >
         <summary
           aria-labelledby={`${labelId} ${labelId}-selection`}
-          className={`${FILTER_CONTROL_CLASS} flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden`}
+          className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden`}
         >
           <span id={`${labelId}-selection`} className="min-w-0 truncate" title={label}>{label}</span>
           <ChevronDown className="size-3.5 shrink-0 text-muted group-open:rotate-180" aria-hidden="true" />
         </summary>
-        <div className="absolute inset-x-0 top-full z-30 mt-1 w-full border border-line-strong bg-panel surface-overlay sm:inset-x-auto sm:left-0 sm:w-80">
+        <div className="absolute inset-x-0 top-full z-30 mt-1 w-full clip-chamfer-sm border border-line-strong bg-panel surface-overlay whitespace-normal">
           <button
             type="button"
             aria-pressed={selected.size === 0}
             onClick={() => onChange([])}
-            className="min-h-9 w-full border-b border-line px-3 text-left font-semibold text-muted hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold aria-pressed:text-gold"
+            className="clip-chamfer-sm min-h-9 w-full border-b border-line px-3 text-left font-display font-semibold text-muted hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold aria-pressed:text-gold"
           >
             {t("ทุกแมตช์")}
           </button>
@@ -69,7 +69,7 @@ export function SeriesPicker({
             {options.length === 0 ? (
               <p className="px-2 py-2 text-xs text-dim">{t("ไม่พบแมตช์ในขอบเขตนี้")}</p>
             ) : options.map(({ key, name }) => (
-              <label key={key} className="flex min-h-9 cursor-pointer items-center gap-2 px-2 py-1.5 text-ink hover:bg-panel-2">
+              <label key={key} className="clip-chamfer-sm flex min-h-9 cursor-pointer items-center gap-2 px-2 py-1.5 font-display text-ink hover:bg-panel-2">
                 <input
                   type="checkbox"
                   className="size-4 shrink-0 accent-gold"

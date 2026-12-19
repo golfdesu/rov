@@ -1,30 +1,30 @@
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
-import { MenuRow } from "./ui/MenuRow";
+import { MenuRow as SharedMenuRow } from "./ui/MenuRow";
 import { useLanguage } from "../i18n/language";
 import { LanguageSwitch } from "../i18n/LanguageProvider";
 import {
-  BarChart3,
   Bot,
+  ChartColumn,
   ChartColumnBig,
   ChevronRight,
   CirclePlay,
   Coffee,
   Crown,
   Download,
-  LayoutGrid,
+  Grid2x2,
   ListOrdered,
   LogIn,
   LogOut,
-  type LucideIcon,
   Mail,
   Radio,
   Share,
   Swords,
   Users,
   X,
-} from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+  type IconProps,
+} from "@keyline-icons/react/sharp";
+import { type ComponentProps, type ComponentType, useCallback, useEffect, useId, useRef, useState } from "react";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
 import { usePwaInstall } from "../utils/pwa";
@@ -39,8 +39,14 @@ const DRAWER_TAB_PRIORITY = new Map<string, number>([
   ["practice", 3],
   ["room", 4],
 ]);
-const TAB_ICONS: Record<string, LucideIcon> = {
-  draft: LayoutGrid,
+// MenuRow renders icons with className and aria-hidden, both supported by Sharp icons.
+type DrawerMenuRowProps = Omit<ComponentProps<typeof SharedMenuRow>, "icon"> & {
+  icon: ComponentType<IconProps>;
+};
+const MenuRow = SharedMenuRow as ComponentType<DrawerMenuRowProps>;
+
+const TAB_ICONS: Record<string, ComponentType<IconProps>> = {
+  draft: Grid2x2,
   rank: Swords,
   tier: ListOrdered,
   practice: Bot,
@@ -183,8 +189,9 @@ export function MobileNavDrawer<T extends string>({
   function renderTab(item: MobileDrawerTabItem<T>) {
     return (
       <MenuRow
+        className="clip-chamfer-sm"
         key={item.key}
-        icon={TAB_ICONS[item.key] ?? LayoutGrid}
+        icon={TAB_ICONS[item.key] ?? Grid2x2}
         active={activeTab === item.key}
         onClick={() => {
           onSelectTab(item.key);
@@ -213,14 +220,14 @@ export function MobileNavDrawer<T extends string>({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`flex h-full w-[min(84vw,300px)] flex-col border-l border-line-strong bg-panel surface-overlay outline-none transition-transform duration-200 ease-out motion-reduce:transition-none ${
+        className={`flex h-full w-[min(84vw,300px)] min-w-0 flex-col clip-chamfer surface-card border border-line/60 bg-panel surface-overlay outline-none transition-transform duration-200 ease-out motion-reduce:transition-none ${
           isVisible ? "translate-x-0" : "translate-x-full"
         }`}
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
             <MiniDraftLogo className="h-5 w-5 shrink-0" />
-            <h2 id={titleId} className="min-w-0 truncate font-display text-sm font-extrabold tracking-widest text-ink">
+            <h2 id={titleId} className="min-w-0 truncate font-brand text-sm font-bold tracking-widest text-ink">
               MINI<span className="text-gold">DRAFT</span>
             </h2>
           </div>
@@ -231,7 +238,7 @@ export function MobileNavDrawer<T extends string>({
               type="button"
               onClick={() => requestClose()}
               aria-label={t("ปิดเมนู")}
-              className="inline-flex size-8 items-center justify-center text-dim transition-colors hover:bg-panel-2 hover:text-ink"
+              className="inline-flex size-8 items-center justify-center clip-chamfer-sm text-dim transition-colors hover:bg-panel-2 hover:text-ink"
             >
               <X size={18} />
             </button>
@@ -245,11 +252,11 @@ export function MobileNavDrawer<T extends string>({
                 type="button"
                 aria-label={t("เปิดโปรไฟล์ของ {0}", accountName)}
                 onClick={() => requestClose(onOpenProfile)}
-                className="group flex min-h-14 w-full min-w-0 items-center gap-3 border border-line bg-panel-2 px-3 py-2 text-left transition-colors hover:border-gold/50"
+                className="group flex min-h-14 w-full min-w-0 items-center gap-3 clip-chamfer surface-card border border-line/60 bg-panel-2 px-3 py-2 text-left transition-colors hover:border-gold/50"
               >
                 <span
                   aria-hidden="true"
-                  className="flex size-9 shrink-0 items-center justify-center bg-gold font-display text-base font-extrabold text-bg"
+                  className="flex size-9 shrink-0 items-center justify-center clip-chamfer-sm bg-gold font-brand text-base font-bold text-bg"
                 >
                   {initial}
                 </span>
@@ -261,7 +268,7 @@ export function MobileNavDrawer<T extends string>({
               </button>
             ) : (
               <>
-                <span className="truncate px-1 font-mono text-[11px] text-muted">{t("โหมด Guest · บันทึกในเครื่องนี้")}</span>
+                <span className="truncate px-1 font-display text-[11px] text-muted">{t("โหมด Guest · บันทึกในเครื่องนี้")}</span>
                 <Button variant="primary" icon={LogIn} fullWidth onClick={() => requestClose(onOpenAuth)}>
                   <StableButtonLabel message="เข้าสู่ระบบ / สมัครสมาชิก" />
                 </Button>
@@ -286,7 +293,7 @@ export function MobileNavDrawer<T extends string>({
                 {analyticsTab && renderTab(analyticsTab)}
               </div>
               {heroPoolsAction && (
-                <MenuRow icon={Users} onClick={() => requestClose(heroPoolsAction)}>
+                <MenuRow className="clip-chamfer-sm" icon={Users} onClick={() => requestClose(heroPoolsAction)}>
                   <StableButtonLabel message="Hero Pools" />
                 </MenuRow>
               )}
@@ -295,12 +302,13 @@ export function MobileNavDrawer<T extends string>({
 
           <div className="flex min-w-0 flex-col border-t border-line pt-3">
             <MenuRow
+              className="clip-chamfer-sm"
               icon={Mail}
               aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : undefined}
               onClick={() => requestClose(onOpenInbox)}
               trailing={
                 unreadInbox > 0 && (
-                  <span aria-hidden="true" className="min-w-5 shrink-0 rounded-full bg-red px-1 text-center font-mono text-[11px] leading-5 font-bold text-bg">
+                  <span aria-hidden="true" className="min-w-5 shrink-0 rounded-full bg-red px-1 text-center font-mono tabular-nums text-[11px] leading-5 font-bold text-bg">
                     {unreadInbox}
                   </span>
                 )
@@ -308,13 +316,14 @@ export function MobileNavDrawer<T extends string>({
             >
               <StableButtonLabel message="กล่องข้อความ" className="inline-grid text-left" />
             </MenuRow>
-            <MenuRow icon={CirclePlay} onClick={() => requestClose(onOpenGuide)}>
+            <MenuRow className="clip-chamfer-sm" icon={CirclePlay} onClick={() => requestClose(onOpenGuide)}>
               <StableButtonLabel message="คู่มือการใช้งาน" className="inline-grid text-left" />
             </MenuRow>
 
             {(canInstall || canInstallIos) && (
               <>
                 <MenuRow
+                  className="clip-chamfer-sm"
                   icon={Download}
                   iconClassName="text-good"
                   aria-expanded={canInstallIos ? showIosGuide : undefined}
@@ -330,7 +339,7 @@ export function MobileNavDrawer<T extends string>({
                   <StableButtonLabel message="ติดตั้งแอป" className="inline-grid text-left" />
                 </MenuRow>
                 {canInstallIos && showIosGuide && (
-                  <div className="mx-3 mb-1 border-l-2 border-gold/60 bg-bg/60 px-3 py-2 text-[11px] leading-relaxed text-ink">
+                  <div className="mx-3 mb-1 clip-chamfer-sm border-l-2 border-gold/60 bg-bg/60 px-3 py-2 text-[11px] leading-relaxed text-ink">
                     <div className="font-display font-semibold text-gold">
                       {t("วิธีติดตั้งบน iPhone / iPad")}
                     </div>
@@ -347,12 +356,12 @@ export function MobileNavDrawer<T extends string>({
               </>
             )}
 
-            <MenuRow icon={Coffee} onClick={() => requestClose(onOpenDonate)}>
+            <MenuRow className="clip-chamfer-sm" icon={Coffee} onClick={() => requestClose(onOpenDonate)}>
               <StableButtonLabel message="สนับสนุนผู้พัฒนา" className="inline-grid text-left" />
             </MenuRow>
 
             {isAdmin && onOpenAdminDashboard && (
-              <MenuRow icon={BarChart3} onClick={() => requestClose(onOpenAdminDashboard)}>
+              <MenuRow className="clip-chamfer-sm" icon={ChartColumn} onClick={() => requestClose(onOpenAdminDashboard)}>
                 <StableButtonLabel message="สถิติระบบ" className="inline-grid text-left" />
               </MenuRow>
             )}
@@ -361,7 +370,7 @@ export function MobileNavDrawer<T extends string>({
 
         {authUser && (
           <div className="shrink-0 border-t border-line px-3 py-2">
-            <MenuRow icon={LogOut} tone="danger" onClick={() => requestClose(onLogout)}>
+            <MenuRow className="clip-chamfer-sm" icon={LogOut} tone="danger" onClick={() => requestClose(onLogout)}>
               <StableButtonLabel message="ออกจากระบบ" />
             </MenuRow>
           </div>

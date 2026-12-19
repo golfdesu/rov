@@ -1,4 +1,4 @@
-import { CirclePlay, Crown, Gift, LogIn, Menu, User, X } from "lucide-react";
+import { CirclePlay, Crown, Gift, LogIn, Menu, User, X } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { TABS, visibleTabs, initialTab, type DraftToolModal, type Tab } from "./appTabs";
 import { AppBottomNav } from "./components/AppBottomNav";

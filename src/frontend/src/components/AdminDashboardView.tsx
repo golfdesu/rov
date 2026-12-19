@@ -1,4 +1,4 @@
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "@keyline-icons/react/sharp";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, deleteJson, getJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
@@ -315,12 +315,12 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-5 overflow-y-auto px-3 py-4 sm:px-6">
+    <main className="mx-auto flex w-full min-w-0 max-w-[1680px] flex-1 flex-col gap-5 overflow-y-auto px-3 py-4 sm:px-6 lg:pb-24">
       {/* Top Toolbar */}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="min-w-0">
-            <h1 className="truncate font-display text-xl font-bold text-ink sm:text-2xl">
+            <h1 className="truncate font-brand tracking-wide text-xl font-bold text-ink sm:text-2xl">
               แดชบอร์ดเจ้าของเว็บ
             </h1>
             <p className="text-xs text-muted">
@@ -328,12 +328,12 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={loading}
             onClick={() => void handleRefresh()}
-            className="inline-flex h-9 items-center gap-1.5 border border-transparent bg-line px-3.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold disabled:opacity-50 sm:text-sm"
+            className="clip-chamfer-sm inline-flex h-9 items-center gap-1.5 border border-transparent bg-line px-3.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold disabled:opacity-50 sm:text-sm"
           >
             <RefreshCw className={`h-4 w-4 text-gold ${loading ? "animate-spin" : ""}`} />
             <span>รีเฟรช</span>
@@ -341,7 +341,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex h-9 items-center gap-1.5 border border-transparent bg-gold/10 px-3.5 font-display text-xs font-bold text-gold transition-colors hover:bg-gold/25 sm:text-sm"
+            className="clip-chamfer-sm inline-flex h-9 items-center gap-1.5 border border-transparent bg-gold/10 px-3.5 font-display text-xs font-bold text-gold transition-colors hover:bg-gold/25 sm:text-sm"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>กลับหน้า Draft</span>
@@ -349,7 +349,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
         </div>
       </header>
 
-      {error && <div className="border border-transparent bg-red/10 px-4 py-3 text-sm text-red">{t(error)}</div>}
+      {error && <div className="clip-chamfer-sm border border-transparent bg-red/10 px-4 py-3 text-sm text-red">{t(error)}</div>}
 
       {stats && (
         <AdminKpiCards
@@ -369,22 +369,22 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
 
       {growth && <AdminGrowthSection growth={growth} onComposeWinback={handleComposeWinback} />}
 
-      <section ref={composerRef} className="grid min-w-0 scroll-mt-4 gap-3 bg-panel p-4 sm:p-5">
-        <h2 className="font-display text-base font-bold text-ink">{t("ส่งประกาศหรือข้อความส่วนตัว")}</h2>
+      <section ref={composerRef} className="grid min-w-0 scroll-mt-4 grid-cols-1 gap-3 clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">
+        <h2 className="font-brand tracking-wide text-base font-bold text-ink">{t("ส่งประกาศหรือข้อความส่วนตัว")}</h2>
         <AdminInboxComposer
           key={composerPreset?.key ?? 0}
           preset={composerPreset?.preset}
           onSent={handleInboxSent}
         />
         <details className="min-w-0 border-t border-line pt-2">
-          <summary className="min-h-8 cursor-pointer text-sm font-semibold text-ink">{t("ข้อความที่ส่งล่าสุด")}</summary>
+          <summary className="min-h-8 cursor-pointer font-display text-sm font-semibold text-ink">{t("ข้อความที่ส่งล่าสุด")}</summary>
           {inboxDeleteError && <p role="alert" className="py-1 text-xs text-red">{t(inboxDeleteError)}</p>}
           {sentMessages.length > 0 ? (
             <ol className="max-h-72 divide-y divide-line/50 overflow-y-auto">
               {sentMessages.map((item) => (
                 <li key={item.id} className="min-w-0 py-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                       <span>{t(INBOX_CATEGORY_LABEL[item.category])}</span>
                       <span className="wrap-anywhere">{item.target_username ? `@${item.target_username}` : t("ทุกคน")}</span>
                       <time dateTime={item.created_at}>{inboxDates.format(new Date(item.created_at))}</time>
@@ -396,7 +396,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                             type="button"
                             disabled={deletingInboxId === item.id}
                             onClick={() => void handleDeleteInboxMessage(item.id)}
-                            className="min-h-7 border border-transparent bg-red/15 px-2 font-semibold text-red hover:bg-red/25 disabled:opacity-50"
+                            className="clip-chamfer-sm min-h-7 border border-transparent bg-red/15 px-2 font-display font-semibold text-red hover:bg-red/25 disabled:opacity-50"
                           >
                             {t("ยืนยันลบ")}
                           </button>
@@ -404,7 +404,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                             type="button"
                             disabled={deletingInboxId === item.id}
                             onClick={() => setConfirmDeleteInboxId(null)}
-                            className="min-h-7 border border-transparent bg-line px-2 text-muted hover:text-ink disabled:opacity-50"
+                            className="clip-chamfer-sm min-h-7 border border-transparent bg-line px-2 font-display text-muted hover:text-ink disabled:opacity-50"
                           >
                             {t("ยกเลิก")}
                           </button>
@@ -413,7 +413,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteInboxId(item.id)}
-                          className="min-h-7 border border-transparent bg-line px-2 text-muted hover:bg-line-strong hover:text-red"
+                          className="clip-chamfer-sm min-h-7 border border-transparent bg-line px-2 font-display text-muted hover:bg-line-strong hover:text-red"
                         >
                           {t("ลบ")}
                         </button>

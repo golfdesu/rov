@@ -1,4 +1,4 @@
-import { Layers, Loader2, Search, Swords, TrendingUp, Users } from "lucide-react";
+import { Layers, Loader, Search, Swords, TrendingUp, Users } from "@keyline-icons/react/sharp";
 import { useEffect, useMemo, useState } from "react";
 import {
   fetchMetaExplorer,
@@ -97,17 +97,17 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
   const catalogReady = heroes.length > 0;
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto bg-bg px-3 py-4 sm:px-6 sm:py-5">
+    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg px-3 py-4 sm:px-6 sm:py-5 lg:pb-24">
       <div className="mx-auto max-w-[1440px] space-y-4">
         {/* Header + Tier List / Pro Meta Switcher */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-lg font-extrabold tracking-wide text-ink sm:text-xl">
+              <h1 className="font-brand text-lg font-bold tracking-wide text-ink sm:text-xl">
                 {t("สำรวจเมต้าโปร")}
               </h1>
               {data && (
-                <span className="border border-transparent bg-panel-2 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-gold">
+                <span className="clip-chamfer-sm border border-transparent bg-panel-2 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-gold">
                   {t("{0} เกม · {1}–{2}", data.total_games, data.years[0], data.years[1])}
                 </span>
               )}
@@ -116,18 +116,18 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
               {t("วิเคราะห์อัตราเลือก/แบน คู่หู Synergy ตัวเคาน์เตอร์ และตัว Flex จากการแข่งขันจริง")}
             </p>
           </div>
-          <nav className="inline-flex shrink-0 items-center bg-panel p-0.5" aria-label={t("มุมมองเมต้า")}>
+          <nav className="clip-chamfer-sm inline-flex shrink-0 items-center bg-panel p-0.5" aria-label={t("มุมมองเมต้า")}>
             <button
               type="button"
               onClick={() => navigateTo("/tier")}
-              className="min-h-8 border border-transparent px-3 font-display text-xs font-semibold text-muted transition-colors hover:text-ink"
+              className="clip-chamfer-sm min-h-8 border border-transparent px-3 font-display text-xs font-semibold text-muted transition-colors hover:text-ink"
             >
               Tier List
             </button>
             <button
               type="button"
               aria-current="page"
-              className="min-h-8 border border-transparent bg-gold/15 px-3 font-display text-xs font-bold text-gold"
+              className="clip-chamfer-sm min-h-8 border border-transparent bg-gold/15 px-3 font-display text-xs font-bold text-gold"
             >
               Pro Meta
             </button>
@@ -135,7 +135,7 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
         </header>
 
         {/* Controls: League + Search + Sub-tabs */}
-        <section className="space-y-2.5 bg-panel p-3">
+        <section className="clip-chamfer surface-card border border-line/60 space-y-2.5 bg-panel p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t("เลือกลีก")}>
               {LEAGUES.map((code) => (
@@ -144,7 +144,7 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
                   type="button"
                   aria-pressed={league === code}
                   onClick={() => setLeague(code)}
-                  className={`min-h-8 border border-transparent px-2.5 font-mono text-xs font-bold transition-colors ${
+                  className={`clip-chamfer-sm min-h-8 border border-transparent px-2.5 font-display text-xs font-bold transition-colors ${
                     league === code ? "bg-gold/15 text-gold" : "bg-panel-2 text-muted hover:text-ink"
                   }`}
                 >
@@ -152,7 +152,7 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
                 </button>
               ))}
             </div>
-            <label className="relative flex min-w-0 flex-1 items-center sm:max-w-xs">
+            <label className="relative flex min-w-0 basis-full items-center sm:flex-1 sm:max-w-xs">
               <Search className="pointer-events-none absolute left-2.5 size-3.5 text-dim" aria-hidden="true" />
               <input
                 type="search"
@@ -160,7 +160,7 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t("ค้นหาฮีโร่…")}
                 aria-label={t("ค้นหาฮีโร่")}
-                className="min-h-8 min-w-0 w-full border border-transparent bg-panel-2 pl-8 pr-2.5 text-xs text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-gold"
+                className="clip-chamfer-sm min-h-8 min-w-0 w-full border border-transparent bg-panel-2 pl-8 pr-2.5 font-display text-xs text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-gold"
               />
             </label>
           </div>
@@ -178,7 +178,7 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
                   type="button"
                   aria-pressed={activeTab === id}
                   onClick={() => setActiveTab(id)}
-                  className={`inline-flex min-h-8 items-center gap-1.5 border border-transparent px-2.5 font-display text-xs font-semibold transition-colors ${
+                  className={`clip-chamfer-sm inline-flex min-h-8 items-center gap-1.5 border border-transparent px-2.5 font-display text-xs font-semibold transition-colors ${
                     activeTab === id ? "bg-gold/15 text-gold" : "bg-panel-2 text-muted hover:text-ink"
                   }`}
                 >
@@ -194,7 +194,7 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
                   type="button"
                   aria-pressed={lane === "ALL"}
                   onClick={() => setLane("ALL")}
-                  className={`min-h-7 border border-transparent px-2 text-[11px] font-semibold ${
+                  className={`clip-chamfer-sm min-h-7 border border-transparent px-2 font-display text-[11px] font-semibold ${
                     lane === "ALL" ? "bg-line text-ink" : "bg-panel-2 text-dim hover:text-ink"
                   }`}
                 >
@@ -206,7 +206,7 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
                     type="button"
                     aria-pressed={lane === l}
                     onClick={() => setLane(l)}
-                    className={`inline-flex min-h-7 items-center gap-1 border border-transparent px-2 text-[11px] font-semibold ${
+                    className={`clip-chamfer-sm inline-flex min-h-7 items-center gap-1 border border-transparent px-2 font-display text-[11px] font-semibold ${
                       lane === l ? "bg-gold/15 text-gold" : "bg-panel-2 text-dim hover:text-ink"
                     }`}
                   >
@@ -220,12 +220,12 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
         </section>
 
         {loading && !activeData ? (
-          <div className="flex items-center justify-center gap-2 bg-panel p-8 text-xs text-muted">
-            <Loader2 className="size-4 animate-spin text-gold" aria-hidden="true" />
+          <div className="flex items-center justify-center clip-chamfer surface-card border border-line/60 gap-2 bg-panel p-8 text-xs text-muted">
+            <Loader className="size-4 animate-spin text-gold" aria-hidden="true" />
             <span>{t("กำลังโหลดข้อมูล {0}…", league)}</span>
           </div>
         ) : error ? (
-          <div role="alert" className="bg-red/10 p-4 text-xs text-red">
+          <div role="alert" className="clip-chamfer-sm bg-red/10 p-4 text-xs text-red">
             {t("โหลดข้อมูลเมต้าไม่สำเร็จ ลองอีกครั้ง")}
           </div>
         ) : activeData && (
@@ -233,33 +233,33 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
             {(activeTab === "flex" || (activeTab === "heroes" && lane !== "ALL")) &&
               activeData.lane_sample_games !== undefined &&
               activeData.lane_sample_games < activeData.total_games && (
-                <p className="bg-panel-2 px-3 py-2 font-mono text-[11px] tabular-nums text-muted">
+                <p className="clip-chamfer-sm bg-panel-2 px-3 py-2 font-mono text-[11px] tabular-nums text-muted">
                   {t("ข้อมูลเลนจาก {0}/{1} เกม (เฉพาะเกมที่รู้เลน)", activeData.lane_sample_games, activeData.total_games)}
                 </p>
               )}
             {activeTab === "heroes" && (
-              <div className="min-w-0 overflow-x-auto bg-panel">
+              <div className="clip-chamfer surface-card border border-line/60 min-w-0 overflow-x-auto bg-panel">
                 <table className="w-full min-w-[560px] text-left text-xs">
-                  <thead className="border-b border-line bg-panel-2 text-[11px] uppercase tracking-wider text-muted">
+                  <thead className="border-b border-line bg-panel-2 font-display text-[11px] uppercase tracking-wider text-muted">
                     <tr>
                       <th className="px-3 py-2 font-semibold">{t("ฮีโร่")}</th>
                       <th className="px-3 py-2 text-right font-semibold">
-                        <button type="button" onClick={() => setSortBy("presence")} className={sortBy === "presence" ? "text-gold" : "hover:text-ink"}>
+                        <button type="button" onClick={() => setSortBy("presence")} className={sortBy === "presence" ? "clip-chamfer-sm font-display text-gold" : "clip-chamfer-sm font-display hover:text-ink"}>
                           {t("Presence")}
                         </button>
                       </th>
                       <th className="px-3 py-2 text-right font-semibold">
-                        <button type="button" onClick={() => setSortBy("pick")} className={sortBy === "pick" ? "text-gold" : "hover:text-ink"}>
+                        <button type="button" onClick={() => setSortBy("pick")} className={sortBy === "pick" ? "clip-chamfer-sm font-display text-gold" : "clip-chamfer-sm font-display hover:text-ink"}>
                           Pick
                         </button>
                       </th>
                       <th className="px-3 py-2 text-right font-semibold">
-                        <button type="button" onClick={() => setSortBy("ban")} className={sortBy === "ban" ? "text-gold" : "hover:text-ink"}>
+                        <button type="button" onClick={() => setSortBy("ban")} className={sortBy === "ban" ? "clip-chamfer-sm font-display text-gold" : "clip-chamfer-sm font-display hover:text-ink"}>
                           Ban
                         </button>
                       </th>
                       <th className="px-3 py-2 text-right font-semibold">
-                        <button type="button" onClick={() => setSortBy("win")} className={sortBy === "win" ? "text-gold" : "hover:text-ink"}>
+                        <button type="button" onClick={() => setSortBy("win")} className={sortBy === "win" ? "clip-chamfer-sm font-display text-gold" : "clip-chamfer-sm font-display hover:text-ink"}>
                           WR
                         </button>
                       </th>
@@ -276,13 +276,13 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
                               onClick={(e) => catalogReady && handleSpaLinkClick(e, path)}
                               className="flex min-w-0 items-center gap-2 hover:text-gold"
                             >
-                              <div className="size-8 shrink-0 overflow-hidden bg-bg">
+                              <div className="clip-chamfer-sm size-8 shrink-0 overflow-hidden bg-bg">
                                 <HeroPortrait name={row.hero} hero={heroMap.get(row.hero)} />
                               </div>
                               <div className="min-w-0">
-                                <p className="truncate font-display text-xs font-bold text-ink">{displayName(row.hero)}</p>
+                                <p className="truncate font-brand text-xs font-bold text-ink">{displayName(row.hero)}</p>
                                 {row.flex_lanes.length >= 2 && (
-                                  <p className="font-mono text-[10px] text-gold">Flex: {row.flex_lanes.join(" / ")}</p>
+                                  <p className="font-display text-[10px] text-gold">Flex: {row.flex_lanes.join(" / ")}</p>
                                 )}
                               </div>
                             </a>
@@ -304,18 +304,18 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
             {activeTab === "duos" && (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {duoRows.map((duo) => (
-                  <div key={`${duo.hero_a}-${duo.hero_b}`} className="flex min-w-0 flex-col gap-2 bg-panel p-3">
+                  <div key={`${duo.hero_a}-${duo.hero_b}`} className="flex min-w-0 flex-col clip-chamfer surface-card border border-line/60 gap-2 bg-panel p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
-                        <div className="size-8 shrink-0 overflow-hidden bg-bg">
+                        <div className="clip-chamfer-sm size-8 shrink-0 overflow-hidden bg-bg">
                           <HeroPortrait name={duo.hero_a} hero={heroMap.get(duo.hero_a)} />
                         </div>
-                        <span className="font-mono text-xs text-dim">+</span>
-                        <div className="size-8 shrink-0 overflow-hidden bg-bg">
+                        <span className="font-mono tabular-nums text-xs text-dim">+</span>
+                        <div className="clip-chamfer-sm size-8 shrink-0 overflow-hidden bg-bg">
                           <HeroPortrait name={duo.hero_b} hero={heroMap.get(duo.hero_b)} />
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate font-display text-xs font-bold text-ink">
+                          <p className="truncate font-brand text-xs font-bold text-ink">
                             {displayName(duo.hero_a)} + {displayName(duo.hero_b)}
                           </p>
                           {duo.lane_pair && <p className="truncate text-[10px] text-dim">{duo.lane_pair}</p>}
@@ -338,18 +338,18 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
             {activeTab === "counters" && (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {counterRows.map((c) => (
-                  <div key={`${c.counter_hero}-${c.target_hero}`} className="flex min-w-0 flex-col gap-2 bg-panel p-3">
+                  <div key={`${c.counter_hero}-${c.target_hero}`} className="flex min-w-0 flex-col clip-chamfer surface-card border border-line/60 gap-2 bg-panel p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
-                        <div className="size-8 shrink-0 overflow-hidden bg-bg">
+                        <div className="clip-chamfer-sm size-8 shrink-0 overflow-hidden bg-bg">
                           <HeroPortrait name={c.counter_hero} hero={heroMap.get(c.counter_hero)} />
                         </div>
-                        <span className="font-mono text-xs text-good">&gt;</span>
-                        <div className="size-8 shrink-0 overflow-hidden bg-bg">
+                        <span className="font-mono tabular-nums text-xs text-good">&gt;</span>
+                        <div className="clip-chamfer-sm size-8 shrink-0 overflow-hidden bg-bg">
                           <HeroPortrait name={c.target_hero} hero={heroMap.get(c.target_hero)} />
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate font-display text-xs font-bold text-ink">
+                          <p className="truncate font-brand text-xs font-bold text-ink">
                             {displayName(c.counter_hero)} <span className="text-dim">vs</span> {displayName(c.target_hero)}
                           </p>
                           <p className="font-mono text-[10px] tabular-nums text-dim">{c.wins}W / {c.games}g</p>
@@ -368,16 +368,16 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
             {activeTab === "flex" && (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {flexRows.map((row) => (
-                  <div key={row.hero} className="flex min-w-0 items-center justify-between gap-2 bg-panel p-3">
+                  <div key={row.hero} className="flex min-w-0 items-center justify-between clip-chamfer surface-card border border-line/60 gap-2 bg-panel p-3">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <div className="size-9 shrink-0 overflow-hidden bg-bg">
+                      <div className="clip-chamfer-sm size-9 shrink-0 overflow-hidden bg-bg">
                         <HeroPortrait name={row.hero} hero={heroMap.get(row.hero)} />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate font-display text-xs font-bold text-ink">{displayName(row.hero)}</p>
+                        <p className="truncate font-brand text-xs font-bold text-ink">{displayName(row.hero)}</p>
                         <div className="mt-0.5 flex flex-wrap gap-1">
                           {row.flex_lanes.map((fl) => (
-                            <span key={fl} className="border border-transparent bg-gold/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-gold">
+                            <span key={fl} className="clip-chamfer-sm border border-transparent bg-gold/15 px-1.5 py-0.5 font-display text-[10px] font-semibold text-gold">
                               {fl} ({row.lanes[fl] ?? 0})
                             </span>
                           ))}

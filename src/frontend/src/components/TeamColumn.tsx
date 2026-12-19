@@ -1,5 +1,5 @@
 import { useLanguage } from "../i18n/language";
-import { Ban, ClockAlert, Layers, Pencil } from "lucide-react";
+import { Ban, ClockAlert, Layers, Pen } from "@keyline-icons/react/sharp";
 import { type KeyboardEvent, memo, useEffect, useRef } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey } from "../types/draft";
 import { type DraftSlot, LANE_SHORT, laneKey } from "../utils/draft";
@@ -643,7 +643,7 @@ export const TeamColumn = memo(function TeamColumn({
                         </span>
                       )}
                       {edit && !edit.isEditing && !pickTimedOut && !edit.overlappingLane && (
-                        <Pencil
+                        <Pen
                           aria-hidden="true"
                           className="h-3 w-3 shrink-0 text-dim opacity-0 transition-opacity group-hover:opacity-75"
                         />

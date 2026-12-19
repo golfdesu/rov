@@ -1,4 +1,4 @@
-import { Send } from "lucide-react";
+import { Send } from "@keyline-icons/react/sharp";
 import { useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { AdminGrowthDay, AdminGrowthResponse, AdminPromoExpiredUser } from "../../types/auth";
@@ -32,7 +32,7 @@ function DailyBars({ days, ariaLabel, stacked, value, lower, readout }: DailyBar
 
   return (
     <div className="grid min-w-0 gap-1.5">
-      <p className="min-h-5 font-mono text-xs text-muted" aria-live="polite">
+      <p className="min-h-5 font-mono tabular-nums text-xs text-muted" aria-live="polite">
         {active ? readout(active) : "-"}
       </p>
       <div className="relative min-w-0" style={{ height: CHART_HEIGHT }}>
@@ -66,7 +66,7 @@ function DailyBars({ days, ariaLabel, stacked, value, lower, readout }: DailyBar
           })}
         </svg>
       </div>
-      <div className="flex justify-between font-mono text-xs text-dim">
+      <div className="flex justify-between font-mono tabular-nums text-xs text-dim">
         <span>{days[0] ? shortDate(days[0].date) : ""}</span>
         <span>{days.length > 0 ? shortDate(days[Math.floor(days.length / 2)].date) : ""}</span>
         <span>{days.length > 0 ? shortDate(days[days.length - 1].date) : ""}</span>
@@ -97,13 +97,13 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
     <div className="grid min-w-0 gap-4 border-t-2 border-line-strong pt-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="grid min-w-0 gap-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-display text-sm font-bold text-ink">{t("เครื่องที่เข้าใช้ต่อวัน ({0} วัน)", trend.length)}</h3>
+          <h3 className="font-brand tracking-wide text-sm font-bold text-ink">{t("เครื่องที่เข้าใช้ต่อวัน ({0} วัน)", trend.length)}</h3>
           <div className="flex flex-wrap items-center gap-3">
             <LegendSwatch color={SERIES_RETURNING} label={t("กลับมาซ้ำ")} />
             <LegendSwatch color={SERIES_NEW} label={t("เข้าครั้งแรก")} />
           </div>
         </div>
-        <p className="font-mono text-xs text-dim">
+        <p className="font-mono tabular-nums text-xs text-dim">
           {t("เฉลี่ย 7 วันล่าสุด {0} เครื่อง/วัน", avgNow.toFixed(0))}
           {change !== null && (
             <span className={`whitespace-nowrap ${change < 0 ? "text-red" : "text-good"}`}>
@@ -122,8 +122,8 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
         />
       </div>
       <div className="grid min-w-0 content-start gap-2 border-t border-line/50 pt-3 lg:border-t-0 lg:pt-0 lg:border-l lg:pl-4">
-        <h3 className="font-display text-sm font-bold text-ink">{t("สมัครสมาชิกใหม่ต่อวัน")}</h3>
-        <p className="font-mono text-xs text-dim">
+        <h3 className="font-brand tracking-wide text-sm font-bold text-ink">{t("สมัครสมาชิกใหม่ต่อวัน")}</h3>
+        <p className="font-mono tabular-nums text-xs text-dim">
           {t("รวม {0} วัน: {1} คน", trend.length, fmt(trend.reduce((s, d) => s + d.signups, 0)))}
         </p>
         <DailyBars
@@ -135,11 +135,11 @@ function TrendPanel({ trend }: { trend: AdminGrowthDay[] }) {
         />
       </div>
       <details className="min-w-0 border-t border-line pt-2 lg:col-span-2">
-        <summary className="min-h-8 cursor-pointer text-xs font-semibold text-muted">{t("ดูเป็นตาราง")}</summary>
+        <summary className="min-h-8 cursor-pointer font-display text-xs font-semibold text-muted">{t("ดูเป็นตาราง")}</summary>
         <div className="max-h-72 min-w-0 overflow-auto">
-          <table className="w-full min-w-[700px] text-right font-mono text-xs">
+          <table className="w-full min-w-[700px] text-right font-mono tabular-nums text-xs">
             <thead className="sticky top-0 bg-panel text-muted">
-              <tr className="border-b border-line">
+              <tr className="font-display border-b border-line">
                 {[
                   t("วันที่"),
                   t("เครื่อง"),
@@ -198,14 +198,14 @@ function FunnelPanel({ funnel }: { funnel: AdminGrowthResponse["funnel"] }) {
   return (
     <div className="grid min-w-0 content-start gap-2.5 border-t-2 border-line-strong pt-3">
       <div className="flex items-center gap-2">
-        <h3 className="font-display text-sm font-bold text-ink">{t("เส้นทางสู่การจ่ายเงิน ({0} วัน)", funnel.window_days)}</h3>
+        <h3 className="font-brand tracking-wide text-sm font-bold text-ink">{t("เส้นทางสู่การจ่ายเงิน ({0} วัน)", funnel.window_days)}</h3>
       </div>
       <ol className="grid min-w-0 gap-2 divide-y divide-line/50">
         {steps.map((step, i) => (
           <li key={step.label} className="grid min-w-0 gap-1 py-1.5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
               <span className="font-semibold text-ink">{step.label}</span>
-              <span className="font-mono text-muted">
+              <span className="font-mono tabular-nums text-muted">
                 <strong className="text-ink">{fmt(step.value)}</strong>
                 {i > 0 && ` · ${t("ต่อจากขั้นก่อน {0}", pct(step.value, steps[i - 1].value))}`}
               </span>
@@ -219,7 +219,7 @@ function FunnelPanel({ funnel }: { funnel: AdminGrowthResponse["funnel"] }) {
           </li>
         ))}
       </ol>
-      <p className="border-t border-line pt-2 font-mono text-xs text-dim">
+      <p className="border-t border-line pt-2 font-mono tabular-nums text-xs text-dim">
         {t("รายได้ {0} บาท · เปิดหน้าแพ็ก {1} ครั้ง · เล่นจบ {2} เกม", fmt(funnel.revenue_thb), fmt(funnel.plans_views), fmt(funnel.games_completed))}
       </p>
       <p className="text-xs text-dim">{t("ไม่นับบัญชีและเครื่องของแอดมิน · ขั้นแรกนับเป็นเครื่อง ขั้นอื่นนับเป็นคน")}</p>
@@ -238,14 +238,14 @@ function RankedPanel({ ranked }: { ranked: AdminGrowthResponse["ranked"] }) {
   return (
     <div className="grid min-w-0 content-start gap-2.5 border-t-2 border-line-strong pt-3">
       <div className="flex items-center gap-2">
-        <h3 className="font-display text-sm font-bold text-ink">{t("ตัวช่วยลงแร้งก์")}</h3>
+        <h3 className="font-brand tracking-wide text-sm font-bold text-ink">{t("ตัวช่วยลงแร้งก์")}</h3>
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-1">
         {tiles.map((tile) => (
           <div key={tile.label} className="min-w-0 border-t border-line/50 pt-2">
             <div className="text-xs font-semibold text-muted">{tile.label}</div>
-            <div className="font-mono text-xl font-extrabold text-ink">{fmt(tile.value)}</div>
-            <div className="font-mono text-xs text-dim">{tile.note}</div>
+            <div className="font-mono tabular-nums text-xl font-extrabold text-ink">{fmt(tile.value)}</div>
+            <div className="font-mono tabular-nums text-xs text-dim">{tile.note}</div>
           </div>
         ))}
       </div>
@@ -269,9 +269,9 @@ function PageUsagePanel({ usage }: { usage: NonNullable<AdminGrowthResponse["pag
     <div className="grid min-w-0 content-start gap-2.5 border-t-2 border-line-strong pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h3 className="font-display text-sm font-bold text-ink">{t("คนที่ใช้แต่ละหน้า (7 วันล่าสุด)")}</h3>
+          <h3 className="font-brand tracking-wide text-sm font-bold text-ink">{t("คนที่ใช้แต่ละหน้า (7 วันล่าสุด)")}</h3>
         </div>
-        <span className="font-mono text-xs text-dim">{t("เครื่อง (สมาชิก)")}</span>
+        <span className="font-mono tabular-nums text-xs text-dim">{t("เครื่อง (สมาชิก)")}</span>
       </div>
       {usage.pages.length === 0 ? (
         <p className="py-2 text-xs text-dim">{t("เริ่มเก็บข้อมูลหลังอัปเดตนี้ รอข้อมูลจากผู้ใช้")}</p>
@@ -283,7 +283,7 @@ function PageUsagePanel({ usage }: { usage: NonNullable<AdminGrowthResponse["pag
               <span className="h-2 bg-panel-2">
                 <span className="block h-full" style={{ width: `${(p.clients / max) * 100}%`, backgroundColor: SERIES_RETURNING }} />
               </span>
-              <span className="text-right font-mono text-ink">
+              <span className="text-right font-mono tabular-nums text-ink">
                 {fmt(p.clients)} <span className="text-dim">({fmt(p.members)})</span>
               </span>
             </li>
@@ -330,8 +330,8 @@ function PromoWinbackPanel({
     <div className="grid min-w-0 gap-2.5 border-t-2 border-line-strong pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="font-display text-sm font-bold text-ink">{t("คนที่ Pro ฟรีหมดอายุแล้ว")}</h3>
-          <p className="font-mono text-xs text-dim">
+          <h3 className="font-brand tracking-wide text-sm font-bold text-ink">{t("คนที่ Pro ฟรีหมดอายุแล้ว")}</h3>
+          <p className="font-mono tabular-nums text-xs text-dim">
             {t("หมดแล้ว {0} คน · กลับมาหลังหมด {1} · ใช้งานใน 7 วัน {2} · ซื้อแล้ว {3}", fmt(promo.total), fmt(promo.returned_after_expiry), fmt(promo.active_7d), fmt(promo.converted_paid))}
           </p>
         </div>
@@ -341,7 +341,7 @@ function PromoWinbackPanel({
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`min-h-8 border px-2.5 text-xs font-semibold ${filter === key ? "border-transparent bg-gold/15 font-bold text-gold" : "border-transparent bg-line text-muted hover:text-ink"}`}
+              className={`clip-chamfer-sm min-h-8 border px-2.5 font-display text-xs font-semibold ${filter === key ? "border-transparent bg-gold/15 font-bold text-gold" : "border-transparent bg-line text-muted hover:text-ink"}`}
             >
               {label}
             </button>
@@ -354,7 +354,7 @@ function PromoWinbackPanel({
         <div className="max-h-80 min-w-0 overflow-auto">
           <table className="w-full min-w-[660px] text-xs">
             <thead className="sticky top-0 bg-panel text-muted">
-              <tr className="border-b border-line text-left">
+              <tr className="font-display border-b border-line text-left">
                 <th className="px-2 py-1.5 font-display font-bold">{t("ผู้ใช้")}</th>
                 <th className="px-2 py-1.5 font-display font-bold">{t("หมดอายุ")}</th>
                 <th className="px-2 py-1.5 font-display font-bold">{t("ใช้ล่าสุด")}</th>
@@ -368,10 +368,10 @@ function PromoWinbackPanel({
                 <tr key={u.user_id}>
                   <td className="max-w-[220px] px-2 py-1.5">
                     <div className="truncate font-semibold text-ink">{u.display_name}</div>
-                    <div className="truncate font-mono text-xs text-dim">@{u.username}</div>
+                    <div className="truncate font-mono tabular-nums text-xs text-dim">@{u.username}</div>
                   </td>
-                  <td className="px-2 py-1.5 font-mono text-muted">{u.expired_at_th}</td>
-                  <td className="px-2 py-1.5 font-mono text-muted">
+                  <td className="px-2 py-1.5 font-mono tabular-nums text-muted">{u.expired_at_th}</td>
+                  <td className="px-2 py-1.5 font-mono tabular-nums text-muted">
                     {u.last_active_date
                       ? u.days_since_active === 0
                         ? t("วันนี้")
@@ -387,7 +387,7 @@ function PromoWinbackPanel({
                       <span className="text-dim">{t("ไม่กลับมาหลังหมด")}</span>
                     )}
                   </td>
-                  <td className="px-2 py-1.5 font-mono text-muted">
+                  <td className="px-2 py-1.5 font-mono tabular-nums text-muted">
                     {u.last_promo_message_th
                       ? u.promo_messages > 1
                         ? t("{0} ({1} ครั้ง)", u.last_promo_message_th, u.promo_messages)
@@ -399,7 +399,7 @@ function PromoWinbackPanel({
                       <button
                         type="button"
                         onClick={() => onCompose(u)}
-                        className="inline-flex min-h-8 items-center gap-1 border border-transparent bg-line px-2.5 text-xs font-semibold text-ink hover:bg-line-strong hover:text-gold"
+                        className="clip-chamfer-sm inline-flex min-h-8 items-center gap-1 border border-transparent bg-line px-2.5 font-display text-xs font-semibold text-ink hover:bg-line-strong hover:text-gold"
                       >
                         <Send className="h-3.5 w-3.5" />
                         {t("ส่งข้อความ")}
@@ -425,9 +425,9 @@ interface AdminGrowthSectionProps {
 export function AdminGrowthSection({ growth, onComposeWinback }: AdminGrowthSectionProps) {
   const { t } = useLanguage();
   return (
-    <section className="grid min-w-0 gap-3.5 bg-panel p-4 sm:p-5">
+    <section className="grid min-w-0 gap-3.5 clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">
       <div className="flex items-center gap-2">
-        <h2 className="font-display text-[15px] font-bold text-ink">{t("ภาพรวมการเติบโต")}</h2>
+        <h2 className="font-brand tracking-wide text-[15px] font-bold text-ink">{t("ภาพรวมการเติบโต")}</h2>
       </div>
       <TrendPanel trend={growth.trend} />
       <div className="grid min-w-0 gap-3.5 lg:grid-cols-3">
@@ -456,7 +456,7 @@ export function FeatureUsageBars({ items }: FeatureUsageBarsProps) {
           <span className="h-2 bg-panel-2">
             <span className="block h-full" style={{ width: `${(item.value / max) * 100}%`, backgroundColor: SERIES_RETURNING }} />
           </span>
-          <span className="text-right font-mono text-ink">{fmt(item.value)}</span>
+          <span className="text-right font-mono tabular-nums text-ink">{fmt(item.value)}</span>
         </li>
       ))}
     </ul>

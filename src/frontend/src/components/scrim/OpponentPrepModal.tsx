@@ -1,4 +1,4 @@
-import { Check, Copy, Radio, ShieldAlert, Swords, Target, X } from "lucide-react";
+import { Check, Copy, Radio, ShieldAlert, Swords, Target, X } from "@keyline-icons/react/sharp";
 import { useEffect, useId, useMemo, useState } from "react";
 import { getHeroPools, type HeroPoolItem } from "../../api/heroPools";
 import { useLanguage } from "../../i18n/language";
@@ -121,14 +121,14 @@ export function OpponentPrepModal({
   }
 
   return (
-    <Modal labelledBy={titleId} className="max-w-3xl overflow-hidden" onClose={onClose}>
+    <Modal labelledBy={titleId} className="clip-chamfer-sm max-w-3xl overflow-hidden" onClose={onClose}>
       {(requestClose) => (
         <>
           <header className="flex items-start justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2.5">
               <Target className="size-5 shrink-0 text-gold" aria-hidden="true" />
               <div className="min-w-0">
-                <h2 id={titleId} className="truncate font-display text-base font-bold text-ink">
+                <h2 id={titleId} className="truncate font-brand text-base font-bold tracking-wide text-ink">
                   {t("แผนรับมือคู่แข่ง")} · {opponentName}
                 </h2>
                 <p className="font-mono text-[11px] tabular-nums text-dim">
@@ -141,7 +141,7 @@ export function OpponentPrepModal({
               type="button"
               onClick={() => requestClose()}
               aria-label={t("ปิดหน้าต่าง")}
-              className="grid size-8 shrink-0 place-items-center text-muted transition-colors hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+              className="clip-chamfer-sm grid size-8 shrink-0 place-items-center text-muted transition-colors hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
             >
               <X className="size-4" aria-hidden="true" />
             </button>
@@ -156,7 +156,7 @@ export function OpponentPrepModal({
                 <select
                   value={selectedPoolId}
                   onChange={(e) => setSelectedPoolId(e.target.value)}
-                  className="min-h-9 min-w-0 w-full border border-transparent bg-panel-2 px-2.5 text-xs font-semibold text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="clip-chamfer-sm min-h-9 min-w-0 w-full border border-transparent bg-panel-2 px-2.5 font-display text-xs font-semibold text-ink focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   <option value="">{t("ไม่ใช้ Hero Pool")}</option>
                   {pools.map((pool) => (
@@ -170,23 +170,23 @@ export function OpponentPrepModal({
 
             {/* 1. Top 3 Must-Ban */}
             <section className="space-y-2">
-              <h3 className="flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wider text-red">
+              <h3 className="flex items-center gap-1.5 font-brand text-xs font-bold uppercase tracking-wider text-red">
                 <ShieldAlert className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{t("Top 3 ต้องแบน")}</span>
               </h3>
               {plan.mustBans.length === 0 ? (
-                <p className="bg-panel-2 px-3 py-2.5 text-xs text-muted">{t("ข้อมูลเกมยังไม่พอสำหรับแนะนำการแบน")}</p>
+                <p className="clip-chamfer-sm bg-panel-2 px-3 py-2.5 text-xs text-muted">{t("ข้อมูลเกมยังไม่พอสำหรับแนะนำการแบน")}</p>
               ) : (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {plan.mustBans.map((item, idx) => (
-                    <div key={item.hero} className="flex min-w-0 flex-col gap-2 bg-panel-2 p-3">
+                    <div key={item.hero} className="flex min-w-0 flex-col clip-chamfer surface-card border border-line/60 gap-2 bg-panel-2 p-3">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span className="font-mono text-xs font-bold tabular-nums text-red">#{idx + 1}</span>
-                        <div className="size-9 shrink-0 overflow-hidden bg-bg">
+                        <div className="clip-chamfer-sm size-9 shrink-0 overflow-hidden bg-bg">
                           <HeroPortrait name={item.hero} hero={heroMap.get(item.hero)} />
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate font-display text-sm font-bold text-ink">{displayName(item.hero)}</p>
+                          <p className="truncate font-brand text-sm font-bold text-ink">{displayName(item.hero)}</p>
                           <p className="font-mono text-[11px] tabular-nums text-muted">
                             {item.games}g · {item.winRatePct !== null ? `${item.winRatePct.toFixed(0)}%` : "—"}
                           </p>
@@ -195,7 +195,7 @@ export function OpponentPrepModal({
                       {item.reasons.length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {item.reasons.slice(0, 2).map((reason) => (
-                            <span key={reason} className="border border-transparent bg-red/12 px-1.5 py-0.5 text-[10px] font-semibold text-red">
+                            <span key={reason} className="clip-chamfer-sm border border-transparent bg-red/12 px-1.5 py-0.5 font-display text-[10px] font-semibold text-red">
                               {t(REASON_LABELS[reason])}
                             </span>
                           ))}
@@ -210,17 +210,17 @@ export function OpponentPrepModal({
             {/* 2. Phase 1 Comfort & Openings */}
             {plan.phase1Comfort.length > 0 && (
               <section className="space-y-2">
-                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-gold">
+                <h3 className="font-brand text-xs font-bold uppercase tracking-wider text-gold">
                   {t("ตัวเปิดเฟส 1 ที่ต้องเตรียมรับมือ")}
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {plan.phase1Comfort.map((item) => (
-                    <div key={item.hero} className="flex min-w-0 items-center gap-2 bg-panel-2 px-2.5 py-1.5">
-                      <div className="size-7 shrink-0 overflow-hidden bg-bg">
+                    <div key={item.hero} className="flex min-w-0 items-center clip-chamfer-sm gap-2 bg-panel-2 px-2.5 py-1.5">
+                      <div className="clip-chamfer-sm size-7 shrink-0 overflow-hidden bg-bg">
                         <HeroPortrait name={item.hero} hero={heroMap.get(item.hero)} />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-ink">{displayName(item.hero)}</p>
+                        <p className="font-brand truncate text-xs font-bold text-ink">{displayName(item.hero)}</p>
                         <p className="font-mono text-[10px] tabular-nums text-dim">
                           P1: {item.phase1Count} · {item.winRatePct !== null ? `${item.winRatePct.toFixed(0)}%` : "—"}
                         </p>
@@ -244,19 +244,19 @@ export function OpponentPrepModal({
             {/* 3. Lane Squeeze & Pool Overlap */}
             {plan.laneSqueeze.length > 0 && (
               <section className="space-y-2">
-                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-ink">
+                <h3 className="font-brand text-xs font-bold uppercase tracking-wider text-ink">
                   {t("เลนเสี่ยงโดนบีบและพูลทีมเรา")}
                 </h3>
                 <div className="grid gap-2">
                   {plan.laneSqueeze.map((item) => (
-                    <div key={item.lane} className="grid gap-1.5 bg-panel-2 p-3 text-xs">
+                    <div key={item.lane} className="grid clip-chamfer surface-card border border-line/60 min-w-0 gap-1.5 bg-panel-2 p-3 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 font-display font-bold text-ink">
                           <LaneIcon lane={item.lane} className="size-3.5 text-gold" />
                           <span>{t(LANE_LABELS[item.lane])}</span>
                         </span>
                         <span
-                          className={`border border-transparent px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                          className={`clip-chamfer-sm border border-transparent px-1.5 py-0.5 font-display text-[10px] font-semibold ${
                             item.squeezeRisk === "high" ? "bg-red/15 text-red" : "bg-gold/15 text-gold"
                           }`}
                         >
@@ -272,7 +272,7 @@ export function OpponentPrepModal({
                       {item.contestedHeroes.length > 0 && (
                         <p className="min-w-0 break-words text-gold">
                           {t("ตัวชนกับพูลเรา (แย่งหยิบหรือแบน)")}:{" "}
-                          <span className="font-semibold">{item.contestedHeroes.map(displayName).join(", ")}</span>
+                          <span className="font-brand font-semibold">{item.contestedHeroes.map(displayName).join(", ")}</span>
                         </p>
                       )}
                     </div>
@@ -284,10 +284,10 @@ export function OpponentPrepModal({
             {/* 4. Flex Watch */}
             {plan.flexWatch.length > 0 && (
               <section className="space-y-1.5">
-                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-muted">
+                <h3 className="font-brand text-xs font-bold uppercase tracking-wider text-muted">
                   {t("ตัวสลับเลนที่ต้องจับตา")}
                 </h3>
-                <p className="bg-panel-2 px-3 py-2 text-xs text-ink">
+                <p className="clip-chamfer-sm bg-panel-2 px-3 py-2 text-xs text-ink">
                   {plan.flexWatch.map((h) => `${displayName(h.hero)} (${h.games})`).join(" · ")}
                 </p>
               </section>

@@ -1,4 +1,4 @@
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../../i18n/language";
 import type { AdminAnalyticsResponse, GuardrailPowerSummary, KaplanMeierPoint } from "../../types/auth";
 import { FeatureUsageBars } from "./AdminGrowthSection";
@@ -32,7 +32,7 @@ function PowerBadge({ summary }: { summary?: GuardrailPowerSummary }) {
     label = "ข้อมูลพอแล้ว: แทบไม่ต่างกัน";
     cls = "border-transparent bg-line text-muted";
   }
-  return <span className={`border px-2 py-0.5 font-mono text-xs font-bold ${cls}`}>{label}</span>;
+  return <span className={`inline-block clip-chamfer-sm border px-2 py-0.5 font-display text-xs font-bold ${cls}`}>{label}</span>;
 }
 
 function ConfidenceIntervalBar({
@@ -56,7 +56,7 @@ function ConfidenceIntervalBar({
   const hi = Math.max(lo, Math.min(100, ci[1]));
   const pt = Math.max(0, Math.min(100, ratePct));
   return (
-    <div className="flex flex-col gap-1.5 border-b border-line/50 pb-2.5 font-mono text-xs sm:text-sm">
+    <div className="flex flex-col gap-1.5 border-b border-line/50 pb-2.5 font-mono tabular-nums text-xs sm:text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-bold text-ink">{label}</span>
         <span className="text-muted">
@@ -174,10 +174,10 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
       : null;
 
   return (
-    <section className="flex flex-col gap-4 bg-panel p-4 sm:p-5">
+    <section className="flex min-w-0 flex-col gap-4 clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h2 className="font-display text-[15px] font-bold text-ink">
+          <h2 className="font-brand tracking-wide text-[15px] font-bold text-ink">
             พฤติกรรมผู้ใช้
           </h2>
         </div>
@@ -185,13 +185,13 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
 
       {/* Row 3: Operational AI Usage, Trust & Devices */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="border-t-2 border-line-strong pt-3 font-mono text-xs sm:text-sm">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-display text-[13px] font-bold text-ink">
+        <div className="min-w-0 border-t-2 border-line-strong pt-3 font-mono tabular-nums text-xs sm:text-sm">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-brand text-[13px] tracking-wide font-bold text-ink">
             <span className="flex items-center gap-1.5">
               ยอดเรียก AI
             </span>
             <span
-              className={`flex items-center gap-1 border px-2 py-0.5 font-mono text-xs font-bold ${
+              className={`clip-chamfer-sm flex items-center gap-1 border px-2 py-0.5 font-display text-xs font-bold ${
                 analytics.experiment_guardrails?.latency_sla.status === "pass"
                   ? "border-transparent bg-good/15 text-good"
                   : analytics.experiment_guardrails?.latency_sla.status === "warn"
@@ -207,7 +207,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
                   : "รอเก็บข้อมูล"}
             </span>
           </div>
-          <div className="flex items-center justify-between text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 text-muted">
             <span>
               สมาชิก: <strong className="text-blue">{analytics.guest_vs_member_predicts.member}</strong> (
               {analytics.guest_vs_member_predicts.member_share_pct}%)
@@ -224,12 +224,12 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
           </div>
         </div>
 
-        <div className="border-t-2 border-line-strong pt-3 font-mono text-xs sm:text-sm">
-          <div className="mb-2 flex items-center justify-between font-display text-[13px] font-bold text-ink">
+        <div className="min-w-0 border-t-2 border-line-strong pt-3 font-mono tabular-nums text-xs sm:text-sm">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-brand text-[13px] tracking-wide font-bold text-ink">
             <span className="flex items-center gap-1.5">
               คนเชื่อคำแนะนำ AI แค่ไหน
             </span>
-            <span className="font-mono text-xs text-dim">{analytics.ai_trust.total_logged_picks} ตัวที่หยิบ</span>
+            <span className="font-mono tabular-nums text-xs text-dim">{analytics.ai_trust.total_logged_picks} ตัวที่หยิบ</span>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted">
             <span>
@@ -249,12 +249,12 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
           </div>
         </div>
 
-        <div className="border-t-2 border-line-strong pt-3 font-mono text-xs sm:text-sm">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-display text-[13px] font-bold text-ink">
+        <div className="min-w-0 border-t-2 border-line-strong pt-3 font-mono tabular-nums text-xs sm:text-sm">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-brand text-[13px] tracking-wide font-bold text-ink">
             <span className="flex items-center gap-1.5">
               การใช้งาน
             </span>
-            <span className="font-mono text-xs text-dim">
+            <span className="font-mono tabular-nums text-xs text-dim">
               เริ่ม/จบ 18 ตัว: ดราฟต์ {analytics.feature_usage.draft_started ?? "-"}/
               {analytics.feature_usage.draft_completed_18} · ซ้อม {analytics.feature_usage.practice_started ?? "-"}/
               {analytics.feature_usage.practice_completed_18}
@@ -294,12 +294,12 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
         {/* Row 1: 3 Core Plain-Thai Insight Cards */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           {/* Card 1: Tomorrow Return Probability */}
-          <div className="flex flex-col gap-3 border-t-2 border-line-strong pt-3">
+          <div className="flex min-w-0 flex-col gap-3 border-t-2 border-line-strong pt-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display text-sm font-bold text-good sm:text-base">
+              <span className="font-brand tracking-wide text-sm font-bold text-good sm:text-base">
                 1. โอกาสที่คนจะกลับมาใช้วันพรุ่งนี้
               </span>
-              <span className="font-mono text-xs text-dim">
+              <span className="font-mono tabular-nums text-xs text-dim">
                 14 วันข้างหน้าใช้เฉลี่ย{" "}
                 {analytics.markov_retention.expected_active_days_14d ??
                   analytics.markov_retention.expected_active_streak_days}{" "}
@@ -308,10 +308,10 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
             </div>
 
             {analytics.markov_retention.matrix_3x3 ? (
-              <div className="overflow-x-auto">
-              <table className="w-full min-w-[320px] border-collapse font-mono text-xs sm:text-sm">
+              <div className="min-w-0 overflow-x-auto">
+              <table className="w-full min-w-[320px] border-collapse font-mono tabular-nums text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-line bg-panel text-muted">
+                  <tr className="font-display border-b border-line bg-panel text-muted">
                     <th className="px-2.5 py-2 text-left">กลุ่มผู้ใช้เดิม</th>
                     <th className="px-2.5 py-2 text-right">วัดจาก</th>
                     <th className="px-2.5 py-2 text-right text-good">กลับมาวันถัดไป</th>
@@ -344,7 +344,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
               </div>
             ) : null}
 
-            <div className="border-l-2 border-good/60 bg-panel/60 px-3 py-2 font-mono text-xs leading-relaxed text-ink sm:text-sm">
+            <div className="border-l-2 border-good/60 bg-panel/60 px-3 py-2 font-mono tabular-nums text-xs leading-relaxed text-ink sm:text-sm">
               <strong className="text-good">สรุป:</strong> คนเข้าวันแรก 100 คน จะกลับมาพรุ่งนี้ ~
               {Math.round(analytics.markov_retention.transitions.new_to_active_pct)} คน · แต่ถ้ากลับมาแล้ว โอกาสใช้ต่อจะเพิ่มเป็น{" "}
               <strong className="text-good">{analytics.markov_retention.transitions.retained_to_active_pct}%</strong>{" "}
@@ -353,9 +353,9 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
           </div>
 
           {/* Card 2: Do Heavy Users Actually Want to Pay More? */}
-          <div className="flex flex-col gap-3 border-t-2 border-line-strong pt-3">
+          <div className="flex min-w-0 flex-col gap-3 border-t-2 border-line-strong pt-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display text-sm font-bold text-gold sm:text-base">
+              <span className="font-brand tracking-wide text-sm font-bold text-gold sm:text-base">
                 2. คนที่ใช้เว็บจริง ยอมจ่ายมากกว่าขาจรไหม?
               </span>
               <PowerBadge summary={analytics.experiment_guardrails?.wtp_engaged_vs_casual} />
@@ -380,7 +380,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
               accentClass="bg-blue"
             />
 
-            <div className="border-l-2 border-gold/60 bg-panel/60 px-3 py-2 font-mono text-xs leading-relaxed text-ink sm:text-sm">
+            <div className="border-l-2 border-gold/60 bg-panel/60 px-3 py-2 font-mono tabular-nums text-xs leading-relaxed text-ink sm:text-sm">
               <strong className="text-gold">สรุป:</strong>{" "}
               {analytics.bayesian_wtp.engaged_vs_casual_test.significant_95
                 ? `กลุ่มใช้จริงพร้อมจ่ายสูงกว่าขาจรอย่างชัดเจน (+${analytics.bayesian_wtp.engaged_vs_casual_test.diff_pct}%)`
@@ -389,16 +389,16 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
           </div>
 
           {/* Card 3: Active Users Remaining + Member vs Guest Loyalty */}
-          <div className="flex flex-col gap-3 border-t-2 border-line-strong pt-3">
+          <div className="flex min-w-0 flex-col gap-3 border-t-2 border-line-strong pt-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display text-sm font-bold text-blue sm:text-base">
+              <span className="font-brand tracking-wide text-sm font-bold text-blue sm:text-base">
                 3. เหลือคนใช้งานอยู่จริงกี่เครื่อง &amp; สมาชิกติดเว็บแค่ไหน?
               </span>
               <PowerBadge summary={analytics.experiment_guardrails?.member_vs_guest_retention} />
             </div>
 
             {btyd && (
-              <div className="flex flex-col gap-2 border-b border-line/50 pb-3 font-mono text-xs sm:text-sm">
+              <div className="flex flex-col gap-2 border-b border-line/50 pb-3 font-mono tabular-nums text-xs sm:text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="font-bold text-ink">
                     คาดว่ายังไม่เลิกใช้: <strong className="text-good">{btyd.expected_alive_clients}</strong> /{" "}
@@ -437,7 +437,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-x-4 gap-y-2 font-mono text-xs sm:grid-cols-2 sm:text-sm">
+            <div className="grid grid-cols-1 gap-x-4 gap-y-2 font-mono tabular-nums text-xs sm:grid-cols-2 sm:text-sm">
               <div className="border-t border-line/50 pt-2">
                 <div className="text-xs text-dim">สมาชิก vs คนไม่ล็อกอิน</div>
                 <div className="mt-0.5 font-extrabold text-blue">
@@ -464,12 +464,12 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
         {/* Row 2: Retention Survival Chart + What Behavior Drives WTP? */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Card 4: Visual Survival Curve */}
-          <div className="flex flex-col gap-3 border-t-2 border-line-strong pt-3">
+          <div className="flex min-w-0 flex-col gap-3 border-t-2 border-line-strong pt-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display text-[15px] font-bold text-ink">
+              <span className="font-brand tracking-wide text-[15px] font-bold text-ink">
                 4. กราฟความอยู่รอด: ผ่านไปกี่วันคนถึงเลิกเข้าเว็บ?
               </span>
-              <div className="flex items-center gap-3 font-mono text-xs">
+              <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums text-xs">
                 <span className="flex items-center gap-1.5 text-blue">
                   <span className="inline-block h-2 w-3.5 bg-blue" /> สมาชิก ({kmMember[0]?.at_risk ?? 0})
                 </span>
@@ -483,7 +483,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
               <KaplanMeierChart member={kmMember} guest={kmGuest} />
             </div>
 
-            <div className="font-mono text-xs leading-relaxed text-dim">
+            <div className="font-mono tabular-nums text-xs leading-relaxed text-dim">
               เส้นยิ่งอยู่สูง = คนยังอยู่เยอะ · อัตรากลับมาใช้ซ้ำจริง:{" "}
               {analytics.markov_retention.survival_curve
                 .map((s) => `วันที่ ${s.day}: ${s.pct}% (${s.survived}/${s.eligible})`)
@@ -492,22 +492,22 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
           </div>
 
           {/* Card 5: Which Behavior Makes People Willing to Pay? */}
-          <div className="flex flex-col gap-3 border-t-2 border-line-strong pt-3">
+          <div className="flex min-w-0 flex-col gap-3 border-t-2 border-line-strong pt-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display text-[15px] font-bold text-ink">
+              <span className="font-brand tracking-wide text-[15px] font-bold text-ink">
                 5. พฤติกรรมแบบไหน ทำให้คนอยากจ่ายเงินมากที่สุด?
               </span>
-              <span className="font-mono text-xs text-dim">
+              <span className="font-mono tabular-nums text-xs text-dim">
                 {analytics.bayesian_wtp.spearman_engagement_vs_wtp.p_value < 0.05
                   ? "ภาพรวมการใช้งานสัมพันธ์กับการพร้อมจ่าย"
                   : "ภาพรวม: ความถี่ใช้งานยังไม่ค่อยตรงกับปุ่มพร้อมจ่าย"}
               </span>
             </div>
 
-            <div className="overflow-x-auto bg-panel/70">
-              <table className="w-full border-collapse font-mono text-xs sm:text-sm">
+            <div className="min-w-0 overflow-x-auto bg-panel/70">
+              <table className="w-full border-collapse font-mono tabular-nums text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-line bg-panel text-muted">
+                  <tr className="font-display border-b border-line bg-panel text-muted">
                     <th className="px-2.5 py-2 text-left">พฤติกรรมการใช้งาน</th>
                     <th className="px-2.5 py-2 text-left">ความเชื่อมโยง</th>
                     <th className="px-2.5 py-2 text-right">กลุ่มทำบ่อย</th>
@@ -553,7 +553,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
       </details>
 
       {/* Collapsible Deep Math / Citations Reference for Optional Reading */}
-      <details className="border-t border-line/60 pt-2.5 font-mono text-xs leading-relaxed text-muted">
+      <details className="border-t border-line/60 pt-2.5 font-mono tabular-nums text-xs leading-relaxed text-muted">
         <summary className="flex cursor-pointer items-center gap-2 font-display text-xs font-bold text-ink select-none hover:text-gold sm:text-sm">
           <span>วิธีคำนวณ</span>
         </summary>

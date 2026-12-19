@@ -1,4 +1,4 @@
-import { ArrowLeft, FileText, Gift, RotateCcw, Share2, Target } from "lucide-react";
+import { ArrowLeft, FileText, Gift, RotateCcw, Share2, Target } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useState } from "react";
 import { getGameSeriesKey } from "../utils/draft";
 import { localCalendarDate, recordedGameTime } from "../utils/scrimStats";
@@ -142,7 +142,7 @@ export function ScrimDashboardView({
   });
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto bg-bg px-3 py-4 sm:px-6 sm:py-5">
+    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-bg px-3 py-4 sm:px-6 sm:py-5 lg:pb-24">
       <div className="mx-auto max-w-[1600px] space-y-5">
         {/* Top Header */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
@@ -152,7 +152,7 @@ export function ScrimDashboardView({
             </Button>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-base font-extrabold tracking-wider text-ink sm:text-xl">
+                <h1 className="font-brand text-base font-bold tracking-wide text-ink sm:text-xl">
                   {t("วิเคราะห์ซ้อมทีม")}
                 </h1>
                 <span className="text-[11px] font-semibold text-dim">
@@ -197,7 +197,7 @@ export function ScrimDashboardView({
         {demoMode ? (
           <section
             aria-label={t("โหมดตัวอย่าง · ดูอย่างเดียว · {0} เกม", sampleTotalCount)}
-            className="flex flex-wrap items-center justify-between gap-3 bg-gold/[0.07] px-4 py-3"
+            className="clip-chamfer-sm flex flex-wrap items-center justify-between gap-3 bg-gold/[0.07] px-4 py-3"
           >
             <div className="min-w-0 space-y-0.5">
               <p className="font-display text-sm font-bold text-gold">
@@ -254,7 +254,7 @@ export function ScrimDashboardView({
         ) : source === "sample" && (
           <section
             aria-label={t("ข้อมูลตัวอย่าง")}
-            className="bg-gold/[0.07] px-4 py-2.5 text-xs text-muted"
+            className="clip-chamfer-sm bg-gold/[0.07] px-4 py-2.5 text-xs text-muted"
           >
             <span>
               {t("กำลังดูข้อมูลตัวอย่าง ({0} เกม, ดูอย่างเดียว) — เลือกทัวร์นาเมนต์อื่นเพื่อดูข้อมูลจริงของคุณ", sampleTotalCount)}
@@ -263,7 +263,7 @@ export function ScrimDashboardView({
         )}
 
         {(isPaid || demoMode) && (
-          <div className="space-y-2.5 bg-panel p-3">
+          <div className="relative isolate z-30 min-w-0 space-y-2.5 p-3 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:clip-chamfer before:surface-card before:border before:border-line/60 before:bg-panel">
             <div
               role="group"
               aria-label={t("กรองเกม")}
@@ -273,7 +273,7 @@ export function ScrimDashboardView({
                 <label className="col-span-2 grid min-w-0 gap-1 text-xs text-muted sm:col-span-1 lg:min-w-[180px] lg:flex-1">
                   <span className="truncate font-display text-[11px] font-semibold">{t("ทัวร์นาเมนต์")}</span>
                   <select
-                    className={FILTER_CONTROL_CLASS}
+                    className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm`}
                     value={showSampleData ? activeSampleDataset : `${showTeamHistory ? "team" : "personal"}:${activeTournament}`}
                     onChange={(event) => {
                       const value = event.target.value;
@@ -374,7 +374,7 @@ export function ScrimDashboardView({
                       if (value === "" && sortBy === "delta") setSortBy("games");
                       if (value !== "" && sortBy === "contest") setSortBy("games");
                     }}
-                    className={`${FILTER_CONTROL_CLASS} font-bold text-gold`}
+                    className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm font-bold text-gold`}
                   >
                     <option value="">{t("ทุกทีม")}</option>
                     {teamNames.map((name) => (
@@ -391,7 +391,7 @@ export function ScrimDashboardView({
                   <select
                     value={opponentFilter}
                     onChange={(e) => setOpponentFilter(e.target.value)}
-                    className={FILTER_CONTROL_CLASS}
+                    className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm`}
                   >
                     <option value="ALL">{t("ทุกทีม")}</option>
                     {opponents.map((opp) => (
@@ -410,7 +410,7 @@ export function ScrimDashboardView({
               <label className="grid min-w-0 gap-1 text-xs text-muted lg:min-w-[145px] lg:flex-1">
                 <span className="truncate font-display text-[11px] font-semibold">{t("วันที่บันทึก")}</span>
                 <select
-                  className={FILTER_CONTROL_CLASS}
+                  className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm`}
                   value={showSampleData && datePreset === "custom" ? "all" : datePreset}
                   onChange={(event) => {
                     const nextPreset = event.target.value as DatePreset;
@@ -456,15 +456,15 @@ export function ScrimDashboardView({
                 aria-checked={showAdvanced}
                 onClick={() => setShowAdvanced((value) => !value)}
                 title={t("แสดงช่วงความน่าเชื่อถือ กราฟฟอร์ม อัตราชนะถ่วงน้ำหนัก และคำอธิบายค่าสถิติ")}
-                className="inline-flex min-h-9 min-w-0 items-center justify-between gap-2 self-end border border-transparent bg-line px-2.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong focus-visible:outline-2 focus-visible:outline-gold aria-checked:bg-gold/10 aria-checked:text-gold lg:flex-none"
+                className="clip-chamfer-sm inline-flex min-h-9 min-w-0 items-center justify-between gap-2 self-end border border-transparent bg-line px-2.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong focus-visible:outline-2 focus-visible:outline-gold aria-checked:bg-gold/10 aria-checked:text-gold lg:flex-none"
               >
                 <span className="min-w-0 truncate">{t("สถิติขั้นสูง")}</span>
                 <span
                   aria-hidden="true"
-                  className={`relative h-4 w-7 shrink-0 border transition-colors ${showAdvanced ? "border-gold bg-gold/30" : "border-line-strong bg-bg"}`}
+                  className={`clip-chamfer-sm relative h-4 w-7 shrink-0 border transition-colors ${showAdvanced ? "border-gold bg-gold/30" : "border-line-strong bg-bg"}`}
                 >
                   <span
-                    className={`absolute top-0.5 size-2.5 transition-all ${showAdvanced ? "left-3.5 bg-gold" : "left-0.5 bg-dim"}`}
+                    className={`clip-chamfer-sm absolute top-0.5 size-2.5 transition-all ${showAdvanced ? "left-3.5 bg-gold" : "left-0.5 bg-dim"}`}
                   />
                 </span>
               </button>
@@ -475,7 +475,7 @@ export function ScrimDashboardView({
                 <label className="grid min-w-0 gap-1 text-xs text-muted">
                   <span className="truncate font-display text-[11px] font-semibold">{t("แท็ก")}</span>
                   <select
-                    className={FILTER_CONTROL_CLASS}
+                    className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm`}
                     value={tagFilter}
                     onChange={(event) => setTagFilter(event.target.value)}
                   >
@@ -489,7 +489,7 @@ export function ScrimDashboardView({
                   <span className="truncate font-display text-[11px] font-semibold">{t("ค้นหาโน้ต")}</span>
                   <input
                     type="search"
-                    className={FILTER_CONTROL_CLASS}
+                    className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm`}
                     value={noteSearch}
                     onChange={(event) => setNoteSearch(event.target.value)}
                     placeholder={t("ค้นหาในโน้ตหรือแท็ก")}
@@ -502,18 +502,18 @@ export function ScrimDashboardView({
               <div className="grid grid-cols-2 gap-2.5 sm:max-w-md">
                 <label className="grid min-w-0 gap-1 text-xs text-muted">
                   <span className="truncate font-display text-[11px] font-semibold">{t("วันที่บันทึกเริ่มต้น")}</span>
-                  <input type="date" className={FILTER_CONTROL_CLASS} value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} />
+                  <input type="date" className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm`} value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} />
                 </label>
                 <label className="grid min-w-0 gap-1 text-xs text-muted">
                   <span className="truncate font-display text-[11px] font-semibold">{t("วันที่บันทึกสิ้นสุด")}</span>
-                  <input type="date" className={FILTER_CONTROL_CLASS} value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} />
+                  <input type="date" className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm`} value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} />
                 </label>
               </div>
             )}
 
             {(hasActiveFilters || undatedExcludedCount > 0) && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2 text-[11px]">
-                <span className="font-mono text-dim">
+                <span className="font-mono tabular-nums text-dim">
                   {!invalidDateRange && (
                     <>
                       {allTeamsMode
@@ -540,7 +540,7 @@ export function ScrimDashboardView({
         {canLoadTeamHistory && teamStatus === "error" && (showTeamHistory || (source === "personal" && !team)) && (
           <Alert className="flex flex-wrap items-center justify-between gap-2">
             <span>{t("โหลดประวัติทีมไม่สำเร็จ")}</span>
-            <button type="button" onClick={reloadTeamHistory} className="min-h-8 border border-current px-2.5 font-semibold">
+            <button type="button" onClick={reloadTeamHistory} className="clip-chamfer-sm min-h-8 border border-current px-2.5 font-display font-semibold">
               <StableButtonLabel message="ลองใหม่" />
             </button>
           </Alert>
@@ -549,24 +549,24 @@ export function ScrimDashboardView({
         {showSampleData && sampleError ? (
           <Alert className="flex flex-wrap items-center justify-between gap-2">
             <span>{t("โหลดข้อมูลตัวอย่างไม่สำเร็จ")}</span>
-            <button type="button" onClick={() => setSampleReload((c) => c + 1)} className="min-h-8 border border-current px-2.5 font-semibold">
+            <button type="button" onClick={() => setSampleReload((c) => c + 1)} className="clip-chamfer-sm min-h-8 border border-current px-2.5 font-display font-semibold">
               <StableButtonLabel message="ลองใหม่" />
             </button>
           </Alert>
         ) : showSampleData && !sampleData ? (
-          <section role="status" className="border border-dashed border-line bg-panel/40 p-8 text-center text-sm text-muted">
+          <section role="status" className="clip-chamfer surface-card border border-dashed border-line bg-panel/40 p-8 text-center text-sm text-muted">
             {t("กำลังโหลดข้อมูลตัวอย่าง…")}
           </section>
         ) : !demoMode && showTeamHistory && teamStatus !== "ready" ? (
           teamStatus === "loading" && (
-            <section role="status" className="border border-dashed border-line bg-panel/40 p-8 text-center text-sm text-muted">
+            <section role="status" className="clip-chamfer surface-card border border-dashed border-line bg-panel/40 p-8 text-center text-sm text-muted">
               {t("กำลังโหลดประวัติทีม")}
             </section>
           )
         ) : !showSampleData && invalidDateRange ? (
           <Alert>{t("วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่มต้น")}</Alert>
         ) : (allTeamsMode ? displayScopedCount : stats.total) === 0 ? (
-          <section className="space-y-3 border border-dashed border-line bg-panel/40 p-10 text-center text-sm text-muted">
+          <section className="clip-chamfer surface-card space-y-3 border border-dashed border-line bg-panel/40 p-10 text-center text-sm text-muted">
             <p>
               {showTeamHistory && team && teamGames.length === 0
                 ? t("ยังไม่มีเกมในประวัติทีม {0} — เปิด 'ประวัติเกม' บนกระดานดราฟต์เพื่อบันทึกหรือแชร์เกมเข้าทีม", team.owner_username)

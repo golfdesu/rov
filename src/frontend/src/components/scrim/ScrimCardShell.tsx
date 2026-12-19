@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp } from "@keyline-icons/react/sharp";
 import { useState, type ReactNode } from "react";
 import { useLanguage } from "../../i18n/language";
 
@@ -26,10 +26,10 @@ export function CollapsibleCard({
   const Tag = as;
 
   return (
-    <Tag id={id} className={`bg-panel px-4 py-3.5 sm:px-5 sm:py-4 ${collapsed ? "self-start" : ""} ${className}`.trim()}>
+    <Tag id={id} className={`min-w-0 clip-chamfer surface-card border border-line/60 bg-panel px-4 py-3.5 sm:px-5 sm:py-4 ${collapsed ? "self-start" : ""} ${className}`.trim()}>
       <div className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 ${collapsed ? "" : "mb-3"}`}>
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h2 className="font-display text-[15px] font-bold text-ink">{title}</h2>
+        <div className="flex min-w-0 flex-wrap items-baseline gap-2">
+          <h2 className="font-brand text-[15px] font-bold tracking-wide text-ink">{title}</h2>
           {badge}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -40,7 +40,7 @@ export function CollapsibleCard({
             aria-label={t(collapsed ? "กางกล่องวิเคราะห์" : "พับกล่องวิเคราะห์")}
             title={t(collapsed ? "กางดู" : "พับเก็บ")}
             onClick={() => setCollapsed((v) => !v)}
-            className="grid size-8 place-items-center text-dim transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+            className="clip-chamfer-sm grid size-8 place-items-center text-dim transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
           >
             {collapsed ? (
               <ChevronDown className="size-4" aria-hidden="true" />
@@ -73,7 +73,7 @@ export function CardExpandButton({
       type="button"
       aria-expanded={expanded}
       onClick={onToggle}
-      className="mt-1.5 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-muted transition-colors hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
+      className="clip-chamfer-sm mt-1.5 inline-flex min-h-8 items-center gap-1 font-display text-xs font-semibold text-muted transition-colors hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
     >
       {expanded ? (
         <>
