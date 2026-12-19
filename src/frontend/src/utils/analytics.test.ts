@@ -7,9 +7,9 @@ function fakePosthog(stored: string | null) {
   return {
     calls: [] as string[],
     ready: false,
-    init() {
+    init: vi.fn(function (this: { ready: boolean }, _key: string, _config: object) {
       this.ready = true;
-    },
+    }),
     get_property(prop: string) {
       return prop === "$user_state" ? (identified ? "identified" : "anonymous") : undefined;
     },
@@ -76,6 +76,12 @@ describe("analytics identity across page loads", () => {
     await loaded();
     analytics.resetAnalyticsUser();
     expect(ph.calls).toEqual([]);
+  });
+
+  test("does not capture URL fragments containing live room invite tokens", async () => {
+    const { ph, loaded } = await pageLoad(null);
+    await loaded();
+    expect(ph.init).toHaveBeenCalledWith("phc_test", expect.objectContaining({ disable_capture_url_hashes: true }));
   });
 
   test("another user signing in starts from a clean identity, the same user does not", async () => {

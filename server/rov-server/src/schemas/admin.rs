@@ -95,6 +95,7 @@ pub const TELEMETRY_KEYS: &[&str] = &[
     "feat_practice_hints_off",
     "tab_practice",
     "tab_rank",
+    "tab_room",
     "rank_hide_hero",
     "rank_game_started",
     "tab_analytics",

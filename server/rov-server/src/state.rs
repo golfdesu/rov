@@ -29,6 +29,7 @@ pub struct Limiters {
     /// A real browser sends at most one ping per tracked page a day, so a tight per-IP limit only stops floods.
     pub page_visit: RateLimiter,
     pub page_visit_daily: RateLimiter,
+    pub rooms: RateLimiter,
 }
 
 impl Limiters {
@@ -49,6 +50,7 @@ impl Limiters {
             telemetry_event: RateLimiter::new(120, 60),
             page_visit: RateLimiter::new(30, 60),
             page_visit_daily: RateLimiter::new(600, 86400),
+            rooms: RateLimiter::new(20, 60),
         }
     }
 }
@@ -87,6 +89,8 @@ pub struct AppState {
     pub cf_stats: Arc<std::sync::Mutex<CfStats>>,
     /// SEO data and rendered pages.
     pub seo: crate::routes::seo::SeoState,
+    /// In-memory hub for Live Draft Rooms.
+    pub rooms: Arc<crate::rooms::RoomHub>,
 }
 
 #[derive(Default)]
@@ -153,6 +157,7 @@ impl AppState {
             .and_then(|v| v.get("items").cloned())
             .unwrap_or_else(|| json!({}));
         let request_log = config.request_log_dir.as_deref().and_then(RequestLog::open);
+        let rooms = Arc::new(crate::rooms::RoomHub::new(predictor.hero_names.clone()));
         Ok(AppState {
             config,
             db,
@@ -176,6 +181,7 @@ impl AppState {
             admin_clients: std::sync::Mutex::new(indexmap::IndexMap::new()),
             cf_stats: Arc::new(std::sync::Mutex::new(CfStats::default())),
             seo: Default::default(),
+            rooms,
         })
     }
 

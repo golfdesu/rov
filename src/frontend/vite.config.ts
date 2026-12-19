@@ -42,8 +42,10 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
-      // Every FastAPI route; /admin and /analytics SPA entry pages stay on Vite unless followed by a sub-path
-      "^/(auth|heroes(?:-media)?|predict|practice/predict|draft|health|combat|items-media|privacy|telemetry|survey|feedback|inbox|billing)(?:/|$|\\?)|^/(admin|analytics)/": "http://127.0.0.1:8000",
+      // WebSocket endpoint for Live Draft Rooms (must precede the HTTP regex or match /ws explicitly).
+      "^/rooms/[^/]+/ws$": { target: "http://127.0.0.1:8000", ws: true },
+      // Every Rust server route; /admin, /analytics, /room SPA entry pages stay on Vite unless followed by a sub-path
+      "^/(auth|heroes(?:-media)?|predict|practice/predict|draft|health|combat|items-media|privacy|telemetry|survey|feedback|inbox|billing|rooms)(?:/|$|\\?)|^/(admin|analytics)/": "http://127.0.0.1:8000",
     },
   },
   build: {

@@ -375,6 +375,7 @@ export function App() {
     lastTrackedTabRef.current = tab;
     if (tab === "practice") trackTelemetryEvent("tab_practice");
     else if (tab === "rank") trackTelemetryEvent("tab_rank");
+    else if (tab === "room") trackTelemetryEvent("tab_room");
     else if (tab === "analytics") trackTelemetryEvent("tab_analytics");
     else if (tab === "plans") trackTelemetryEvent("tab_plans");
     else if (tab === "profile") trackTelemetryEvent("tab_profile");
@@ -396,7 +397,7 @@ export function App() {
     );
   }
 
-  if (!authUser && !guestEntered && tab !== "rank" && tab !== "tier") {
+  if (!authUser && !guestEntered && tab !== "rank" && tab !== "tier" && tab !== "room") {
     return (
       <Suspense fallback={null}>
         <AuthLanding

@@ -247,6 +247,25 @@ const CREATE_SCRIPT: &str = r#"
                         UNIQUE(owner_id, scope, tier, normalized_name)
                     );
                     CREATE INDEX IF NOT EXISTS idx_hero_pools_owner_sort ON hero_pools(owner_id, scope, tier, updated_at DESC, id DESC);
+                    CREATE TABLE IF NOT EXISTS live_rooms (
+                        room_code TEXT PRIMARY KEY,
+                        host_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        host_client_id TEXT,
+                        is_paid INTEGER NOT NULL DEFAULT 0,
+                        host_token_hash TEXT NOT NULL,
+                        blue_token_hash TEXT NOT NULL,
+                        red_token_hash TEXT NOT NULL,
+                        spectator_token_hash TEXT NOT NULL,
+                        config_json TEXT NOT NULL,
+                        state_json TEXT NOT NULL,
+                        status TEXT NOT NULL,
+                        created_at INTEGER NOT NULL,
+                        updated_at INTEGER NOT NULL,
+                        expires_at INTEGER NOT NULL
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_live_rooms_expires ON live_rooms(expires_at);
+                    CREATE INDEX IF NOT EXISTS idx_live_rooms_host_user ON live_rooms(host_user_id, expires_at);
+                    CREATE INDEX IF NOT EXISTS idx_live_rooms_host_client ON live_rooms(host_client_id, expires_at);
                     "#;
 
 const HISTORY_LOG_SCHEMA: [&str; 6] = [

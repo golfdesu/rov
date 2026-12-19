@@ -11,6 +11,7 @@ use crate::schemas::combat::*;
 use crate::schemas::common::*;
 use crate::schemas::history::*;
 use crate::schemas::predict::*;
+use crate::schemas::rooms::*;
 use crate::schemas::spec_only::*;
 use crate::schemas::sync::*;
 
@@ -72,7 +73,7 @@ fn d_split_half() -> Value {
 fn d_rpl_2026_winter() -> Value {
     json!("rpl-2026-winter")
 }
-pub static OPS: [Op; 80] = [
+pub static OPS: [Op; 82] = [
     Op {
         method: "get",
         path: "/health",
@@ -1187,5 +1188,32 @@ pub static OPS: [Op; 80] = [
         resp: Resp::Any,
         status: 200,
         doc: Some("Return aggregated analytics for the RPL 2026 sample datasets without exposing raw drafts."),
+    },
+    Op {
+        method: "post",
+        path: "/rooms",
+        func: "create_room",
+        params: &[SESSION],
+        body: Some(&CREATE_ROOM_REQ),
+        resp: Resp::Model(&CREATE_ROOM_RESP),
+        status: 201,
+        doc: Some("Create a Live Draft Room and return the four role tokens once."),
+    },
+    Op {
+        method: "get",
+        path: "/rooms/{code}",
+        func: "get_room",
+        params: &[Param {
+            loc: Loc::Path,
+            name: "code",
+            ty: &Ty::Str(str_c(Some(8), Some(8))),
+            required: true,
+            default: None,
+            doc: None,
+        }],
+        body: None,
+        resp: Resp::Model(&ROOM_PUBLIC_INFO),
+        status: 200,
+        doc: Some("Return public metadata for an active Live Draft Room without exposing tokens."),
     },
 ];

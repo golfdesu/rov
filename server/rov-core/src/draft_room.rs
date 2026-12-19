@@ -1,0 +1,716 @@
+//! Pure state machine and contracts for Live Draft Rooms (18-step Global Ban Pick, Bo1–Bo7).
+//!
+//! Kept free of HTTP, WebSocket, and database code so `rov-core` remains strictly pure.
+
+use std::collections::{BTreeMap, HashSet};
+
+use serde::{Deserialize, Serialize};
+
+use crate::draft_steps::{DRAFT_STEPS, DraftStep};
+
+pub const ROOM_LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
+pub const ROOM_LEAGUES: [&str; 5] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
+pub const MIN_TIMER_SECONDS: u16 = 15;
+pub const MAX_TIMER_SECONDS: u16 = 120;
+pub const MAX_TEAM_NAME_CHARS: usize = 32;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RoomRole {
+    Host,
+    Blue,
+    Red,
+    Spectator,
+}
+
+impl RoomRole {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Host => "host",
+            Self::Blue => "blue",
+            Self::Red => "red",
+            Self::Spectator => "spectator",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RoomStatus {
+    Lobby,
+    Drafting,
+    Paused,
+    GameComplete,
+    SeriesComplete,
+}
+
+impl RoomStatus {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Lobby => "lobby",
+            Self::Drafting => "drafting",
+            Self::Paused => "paused",
+            Self::GameComplete => "game_complete",
+            Self::SeriesComplete => "series_complete",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AiMode {
+    #[default]
+    Off,
+    Private,
+}
+
+impl AiMode {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Private => "private",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TimeoutMode {
+    #[default]
+    HoverOrPause,
+    Tournament,
+}
+
+impl TimeoutMode {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::HoverOrPause => "hover_or_pause",
+            Self::Tournament => "tournament",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TeamId {
+    #[default]
+    A,
+    B,
+}
+
+impl TeamId {
+    pub const fn flip(self) -> Self {
+        match self {
+            Self::A => Self::B,
+            Self::B => Self::A,
+        }
+    }
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::A => "A",
+            Self::B => "B",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoomConfig {
+    pub best_of: u8,
+    pub global_ban: bool,
+    pub timer_seconds: Option<u16>,
+    pub ai_mode: AiMode,
+    pub timeout_mode: TimeoutMode,
+    pub team_a_name: String,
+    pub team_b_name: String,
+    pub blue_side_team: TeamId,
+    pub league: String,
+}
+
+impl Default for RoomConfig {
+    fn default() -> Self {
+        Self {
+            best_of: 3,
+            global_ban: true,
+            timer_seconds: Some(45),
+            ai_mode: AiMode::Off,
+            timeout_mode: TimeoutMode::HoverOrPause,
+            team_a_name: "Team A".to_string(),
+            team_b_name: "Team B".to_string(),
+            blue_side_team: TeamId::A,
+            league: "GLOBAL".to_string(),
+        }
+    }
+}
+
+impl RoomConfig {
+    /// Validate and normalize room configuration values.
+    pub fn validate(&self) -> Result<Self, RoomActionError> {
+        if !matches!(self.best_of, 1 | 3 | 5 | 7) {
+            return Err(RoomActionError::InvalidConfig("best_of must be 1, 3, 5, or 7"));
+        }
+        if let Some(sec) = self.timer_seconds
+            && !(MIN_TIMER_SECONDS..=MAX_TIMER_SECONDS).contains(&sec)
+        {
+            return Err(RoomActionError::InvalidConfig("timer_seconds must be between 15 and 120"));
+        }
+        let team_a = self.team_a_name.trim();
+        let team_b = self.team_b_name.trim();
+        if team_a.is_empty() || team_a.chars().count() > MAX_TEAM_NAME_CHARS {
+            return Err(RoomActionError::InvalidConfig("team_a_name must be 1..=32 characters"));
+        }
+        if team_b.is_empty() || team_b.chars().count() > MAX_TEAM_NAME_CHARS {
+            return Err(RoomActionError::InvalidConfig("team_b_name must be 1..=32 characters"));
+        }
+        let league = self.league.trim().to_ascii_uppercase();
+        if !ROOM_LEAGUES.contains(&league.as_str()) {
+            return Err(RoomActionError::InvalidConfig("unsupported league code"));
+        }
+        Ok(Self {
+            best_of: self.best_of,
+            global_ban: self.global_ban,
+            timer_seconds: self.timer_seconds,
+            ai_mode: self.ai_mode,
+            timeout_mode: self.timeout_mode,
+            team_a_name: team_a.to_string(),
+            team_b_name: team_b.to_string(),
+            blue_side_team: self.blue_side_team,
+            league,
+        })
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GlobalBanPools {
+    pub team_a_used: Vec<String>,
+    pub team_b_used: Vec<String>,
+    pub universal_bans: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecordedRoomGame {
+    pub game_number: u8,
+    pub blue_side_team: TeamId,
+    pub blue_picks: Vec<String>,
+    pub red_picks: Vec<String>,
+    pub blue_bans: Vec<String>,
+    pub red_bans: Vec<String>,
+    pub pick_lanes: BTreeMap<String, String>,
+    pub winner_side: Option<String>,
+    pub completed_at_ms: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoomState {
+    pub status: RoomStatus,
+    pub game_number: u8,
+    pub blue_side_team: TeamId,
+    pub step_index: usize,
+    pub blue_picks: Vec<String>,
+    pub red_picks: Vec<String>,
+    pub blue_bans: Vec<String>,
+    pub red_bans: Vec<String>,
+    pub pick_lanes: BTreeMap<String, String>,
+    pub blue_hover: Option<String>,
+    pub red_hover: Option<String>,
+    pub blue_ready: bool,
+    pub red_ready: bool,
+    pub global_bans: GlobalBanPools,
+    pub games: Vec<RecordedRoomGame>,
+    pub rev: u64,
+    pub turn_deadline_ms: Option<i64>,
+    pub paused_remaining_ms: Option<i64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RoomActionError {
+    Forbidden,
+    InvalidConfig(&'static str),
+    InvalidState(&'static str),
+    RevConflict { expected: u64, actual: u64 },
+    InvalidHero(String),
+    HeroUnavailable(String),
+    InvalidLane(String),
+}
+
+impl RoomActionError {
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::Forbidden => "forbidden",
+            Self::InvalidConfig(_) => "invalid_config",
+            Self::InvalidState(_) => "invalid_state",
+            Self::RevConflict { .. } => "rev_conflict",
+            Self::InvalidHero(_) => "invalid_hero",
+            Self::HeroUnavailable(_) => "hero_unavailable",
+            Self::InvalidLane(_) => "invalid_lane",
+        }
+    }
+
+    pub fn message(&self) -> String {
+        match self {
+            Self::Forbidden => "You do not have permission for this action".to_string(),
+            Self::InvalidConfig(msg) => (*msg).to_string(),
+            Self::InvalidState(msg) => (*msg).to_string(),
+            Self::RevConflict { expected, actual } => {
+                format!("Draft state changed (expected rev {expected}, actual rev {actual})")
+            }
+            Self::InvalidHero(hero) => format!("Unknown hero: {hero}"),
+            Self::HeroUnavailable(hero) => format!("Hero is unavailable: {hero}"),
+            Self::InvalidLane(lane) => format!("Invalid lane: {lane}"),
+        }
+    }
+}
+
+fn push_unique(list: &mut Vec<String>, hero: &str) {
+    if !hero.is_empty() && !list.iter().any(|h| h == hero) {
+        list.push(hero.to_string());
+    }
+}
+
+fn arm_deadline(cfg: &RoomConfig, now_ms: i64) -> Option<i64> {
+    cfg.timer_seconds.map(|s| now_ms.saturating_add(i64::from(s) * 1000))
+}
+
+impl RoomState {
+    pub fn new(cfg: &RoomConfig) -> Self {
+        Self {
+            status: RoomStatus::Lobby,
+            game_number: 1,
+            blue_side_team: cfg.blue_side_team,
+            step_index: 0,
+            blue_picks: Vec::new(),
+            red_picks: Vec::new(),
+            blue_bans: Vec::new(),
+            red_bans: Vec::new(),
+            pick_lanes: BTreeMap::new(),
+            blue_hover: None,
+            red_hover: None,
+            blue_ready: false,
+            red_ready: false,
+            global_bans: GlobalBanPools::default(),
+            games: Vec::new(),
+            rev: 1,
+            turn_deadline_ms: None,
+            paused_remaining_ms: None,
+        }
+    }
+
+    pub fn current_step(&self) -> Option<DraftStep> {
+        DRAFT_STEPS.get(self.step_index).copied()
+    }
+
+    /// Returns `RoomRole::Blue` or `RoomRole::Red` while actively drafting.
+    pub fn active_side(&self) -> Option<RoomRole> {
+        if self.status != RoomStatus::Drafting {
+            return None;
+        }
+        self.current_step().map(|st| if st.side == 0 { RoomRole::Blue } else { RoomRole::Red })
+    }
+
+    fn slot_list_mut(&mut self, step: DraftStep) -> &mut Vec<String> {
+        match step.list_slot() {
+            0 => &mut self.blue_picks,
+            1 => &mut self.red_picks,
+            2 => &mut self.blue_bans,
+            _ => &mut self.red_bans,
+        }
+    }
+
+    fn acting_team(&self, step: DraftStep) -> TeamId {
+        if step.side == 0 { self.blue_side_team } else { self.blue_side_team.flip() }
+    }
+
+    pub fn is_hero_available(&self, cfg: &RoomConfig, step: DraftStep, hero: &str) -> Result<(), RoomActionError> {
+        if self.blue_picks.iter().any(|h| h == hero)
+            || self.red_picks.iter().any(|h| h == hero)
+            || self.blue_bans.iter().any(|h| h == hero)
+            || self.red_bans.iter().any(|h| h == hero)
+        {
+            return Err(RoomActionError::HeroUnavailable(hero.to_string()));
+        }
+        if cfg.global_ban && step.action == 1 {
+            if self.global_bans.universal_bans.iter().any(|h| h == hero) {
+                return Err(RoomActionError::HeroUnavailable(hero.to_string()));
+            }
+            let team_used = match self.acting_team(step) {
+                TeamId::A => &self.global_bans.team_a_used,
+                TeamId::B => &self.global_bans.team_b_used,
+            };
+            if team_used.iter().any(|h| h == hero) {
+                return Err(RoomActionError::HeroUnavailable(hero.to_string()));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn set_ready(
+        &mut self,
+        cfg: &RoomConfig,
+        role: RoomRole,
+        ready: bool,
+        now_ms: i64,
+    ) -> Result<(), RoomActionError> {
+        if self.status != RoomStatus::Lobby {
+            return Err(RoomActionError::InvalidState("ready can only be toggled in lobby"));
+        }
+        match role {
+            RoomRole::Blue => self.blue_ready = ready,
+            RoomRole::Red => self.red_ready = ready,
+            RoomRole::Host | RoomRole::Spectator => return Err(RoomActionError::Forbidden),
+        }
+        if self.blue_ready && self.red_ready {
+            self.status = RoomStatus::Drafting;
+            self.turn_deadline_ms = arm_deadline(cfg, now_ms);
+            self.paused_remaining_ms = None;
+        }
+        self.rev += 1;
+        Ok(())
+    }
+
+    pub fn start_draft(&mut self, cfg: &RoomConfig, role: RoomRole, now_ms: i64) -> Result<(), RoomActionError> {
+        if role != RoomRole::Host {
+            return Err(RoomActionError::Forbidden);
+        }
+        if self.status != RoomStatus::Lobby {
+            return Err(RoomActionError::InvalidState("draft can only be started from lobby"));
+        }
+        self.status = RoomStatus::Drafting;
+        self.turn_deadline_ms = arm_deadline(cfg, now_ms);
+        self.paused_remaining_ms = None;
+        self.rev += 1;
+        Ok(())
+    }
+
+    /// Ephemeral hover preview: does not increment `rev` so previewing never collides with locking.
+    pub fn set_hover(
+        &mut self,
+        cfg: &RoomConfig,
+        role: RoomRole,
+        hero: Option<String>,
+        valid_heroes: &HashSet<String>,
+    ) -> Result<(), RoomActionError> {
+        if !matches!(self.status, RoomStatus::Drafting | RoomStatus::Paused) {
+            return Err(RoomActionError::InvalidState("hover is only allowed during draft"));
+        }
+        let step = self.current_step().ok_or(RoomActionError::InvalidState("draft already finished"))?;
+        let target_side = match role {
+            RoomRole::Blue => RoomRole::Blue,
+            RoomRole::Red => RoomRole::Red,
+            RoomRole::Host => {
+                if step.side == 0 {
+                    RoomRole::Blue
+                } else {
+                    RoomRole::Red
+                }
+            }
+            RoomRole::Spectator => return Err(RoomActionError::Forbidden),
+        };
+        if let Some(ref h) = hero {
+            if !valid_heroes.contains(h) {
+                return Err(RoomActionError::InvalidHero(h.clone()));
+            }
+            // Enforce board uniqueness for every hover, and Global Ban pool rules when hovering the active step.
+            let step_side = if step.side == 0 { RoomRole::Blue } else { RoomRole::Red };
+            if target_side == step_side {
+                self.is_hero_available(cfg, step, h)?;
+            } else if self.blue_picks.iter().any(|x| x == h)
+                || self.red_picks.iter().any(|x| x == h)
+                || self.blue_bans.iter().any(|x| x == h)
+                || self.red_bans.iter().any(|x| x == h)
+            {
+                return Err(RoomActionError::HeroUnavailable(h.clone()));
+            }
+        }
+        match target_side {
+            RoomRole::Blue => self.blue_hover = hero,
+            RoomRole::Red => self.red_hover = hero,
+            RoomRole::Host | RoomRole::Spectator => unreachable!(),
+        }
+        Ok(())
+    }
+
+    pub fn lock_hero(
+        &mut self,
+        cfg: &RoomConfig,
+        role: RoomRole,
+        hero: &str,
+        expected_rev: u64,
+        valid_heroes: &HashSet<String>,
+        now_ms: i64,
+    ) -> Result<(), RoomActionError> {
+        if self.status != RoomStatus::Drafting {
+            return Err(RoomActionError::InvalidState("cannot lock while not drafting"));
+        }
+        if expected_rev != self.rev {
+            return Err(RoomActionError::RevConflict { expected: expected_rev, actual: self.rev });
+        }
+        let step = self.current_step().ok_or(RoomActionError::InvalidState("draft already finished"))?;
+        let needed_role = if step.side == 0 { RoomRole::Blue } else { RoomRole::Red };
+        if role != needed_role && role != RoomRole::Host {
+            return Err(RoomActionError::Forbidden);
+        }
+        if !valid_heroes.contains(hero) {
+            return Err(RoomActionError::InvalidHero(hero.to_string()));
+        }
+        self.is_hero_available(cfg, step, hero)?;
+        self.commit_step_value(cfg, step, hero.to_string(), now_ms);
+        Ok(())
+    }
+
+    fn commit_step_value(&mut self, cfg: &RoomConfig, step: DraftStep, hero: String, now_ms: i64) {
+        self.slot_list_mut(step).push(hero);
+        self.blue_hover = None;
+        self.red_hover = None;
+        self.step_index += 1;
+        self.rev += 1;
+        if self.step_index >= DRAFT_STEPS.len() {
+            self.status = RoomStatus::GameComplete;
+            self.turn_deadline_ms = None;
+            self.paused_remaining_ms = None;
+        } else {
+            self.turn_deadline_ms = arm_deadline(cfg, now_ms);
+            self.paused_remaining_ms = None;
+        }
+    }
+
+    /// Resolve an expired turn timer. Returns `Ok(true)` if the state changed.
+    pub fn on_timeout(
+        &mut self,
+        cfg: &RoomConfig,
+        valid_heroes: &[String],
+        valid_set: &HashSet<String>,
+        now_ms: i64,
+        seed: u64,
+    ) -> Result<bool, RoomActionError> {
+        if self.status != RoomStatus::Drafting {
+            return Ok(false);
+        }
+        let Some(deadline) = self.turn_deadline_ms else {
+            return Ok(false);
+        };
+        if now_ms < deadline {
+            return Ok(false);
+        }
+        let step = self.current_step().ok_or(RoomActionError::InvalidState("draft already finished"))?;
+        let hovered = if step.side == 0 { self.blue_hover.clone() } else { self.red_hover.clone() };
+        if let Some(hero) = hovered
+            && valid_set.contains(&hero)
+            && self.is_hero_available(cfg, step, &hero).is_ok()
+        {
+            self.commit_step_value(cfg, step, hero, now_ms);
+            return Ok(true);
+        }
+        match cfg.timeout_mode {
+            TimeoutMode::HoverOrPause => {
+                self.status = RoomStatus::Paused;
+                self.turn_deadline_ms = None;
+                self.paused_remaining_ms = Some(0);
+                self.rev += 1;
+                Ok(true)
+            }
+            TimeoutMode::Tournament => {
+                if step.action == 0 {
+                    // Skipped ban is stored as an empty slot so step counts stay aligned.
+                    self.commit_step_value(cfg, step, String::new(), now_ms);
+                    Ok(true)
+                } else {
+                    let candidates: Vec<&String> =
+                        valid_heroes.iter().filter(|h| self.is_hero_available(cfg, step, h).is_ok()).collect();
+                    let Some(chosen) = candidates.get((seed as usize) % candidates.len().max(1)) else {
+                        return Err(RoomActionError::InvalidState("no available heroes left"));
+                    };
+                    let hero = (*chosen).clone();
+                    self.commit_step_value(cfg, step, hero, now_ms);
+                    Ok(true)
+                }
+            }
+        }
+    }
+
+    pub fn assign_lane(&mut self, role: RoomRole, hero: &str, lane: &str) -> Result<(), RoomActionError> {
+        if !ROOM_LANES.contains(&lane) {
+            return Err(RoomActionError::InvalidLane(lane.to_string()));
+        }
+        let in_blue = self.blue_picks.iter().any(|h| h == hero);
+        let in_red = self.red_picks.iter().any(|h| h == hero);
+        let allowed = match role {
+            RoomRole::Host => in_blue || in_red,
+            RoomRole::Blue => in_blue,
+            RoomRole::Red => in_red,
+            RoomRole::Spectator => false,
+        };
+        if !allowed {
+            return Err(RoomActionError::Forbidden);
+        }
+        self.pick_lanes.insert(hero.to_string(), lane.to_string());
+        self.rev += 1;
+        Ok(())
+    }
+
+    pub fn pause(&mut self, role: RoomRole, now_ms: i64) -> Result<(), RoomActionError> {
+        if role != RoomRole::Host {
+            return Err(RoomActionError::Forbidden);
+        }
+        if self.status != RoomStatus::Drafting {
+            return Err(RoomActionError::InvalidState("can only pause while drafting"));
+        }
+        self.paused_remaining_ms = self.turn_deadline_ms.map(|d| (d - now_ms).max(0));
+        self.turn_deadline_ms = None;
+        self.status = RoomStatus::Paused;
+        self.rev += 1;
+        Ok(())
+    }
+
+    pub fn resume(&mut self, cfg: &RoomConfig, role: RoomRole, now_ms: i64) -> Result<(), RoomActionError> {
+        if role != RoomRole::Host {
+            return Err(RoomActionError::Forbidden);
+        }
+        if self.status != RoomStatus::Paused {
+            return Err(RoomActionError::InvalidState("can only resume while paused"));
+        }
+        let remaining = self.paused_remaining_ms.filter(|&ms| ms > 0);
+        self.turn_deadline_ms = remaining.map(|ms| now_ms.saturating_add(ms)).or_else(|| arm_deadline(cfg, now_ms));
+        self.paused_remaining_ms = None;
+        self.status = RoomStatus::Drafting;
+        self.rev += 1;
+        Ok(())
+    }
+
+    pub fn undo(&mut self, cfg: &RoomConfig, role: RoomRole, now_ms: i64) -> Result<(), RoomActionError> {
+        if role != RoomRole::Host {
+            return Err(RoomActionError::Forbidden);
+        }
+        if !matches!(self.status, RoomStatus::Drafting | RoomStatus::Paused | RoomStatus::GameComplete) {
+            return Err(RoomActionError::InvalidState("cannot undo in current room status"));
+        }
+        if self.status == RoomStatus::GameComplete && self.games.len() >= usize::from(self.game_number) {
+            return Err(RoomActionError::InvalidState("cannot undo after game result is recorded"));
+        }
+        if self.step_index == 0 {
+            return Err(RoomActionError::InvalidState("nothing to undo"));
+        }
+        let prev_step = DRAFT_STEPS[self.step_index - 1];
+        if let Some(removed) = self.slot_list_mut(prev_step).pop()
+            && prev_step.action == 1
+        {
+            self.pick_lanes.remove(&removed);
+        }
+        self.step_index -= 1;
+        self.blue_hover = None;
+        self.red_hover = None;
+        if self.status == RoomStatus::Paused {
+            self.paused_remaining_ms = cfg.timer_seconds.map(|s| i64::from(s) * 1000);
+            self.turn_deadline_ms = None;
+        } else {
+            self.status = RoomStatus::Drafting;
+            self.turn_deadline_ms = arm_deadline(cfg, now_ms);
+            self.paused_remaining_ms = None;
+        }
+        self.rev += 1;
+        Ok(())
+    }
+
+    pub fn finish_game(
+        &mut self,
+        cfg: &RoomConfig,
+        role: RoomRole,
+        winner_side: &str,
+        now_ms: i64,
+    ) -> Result<(), RoomActionError> {
+        if role != RoomRole::Host {
+            return Err(RoomActionError::Forbidden);
+        }
+        if self.status != RoomStatus::GameComplete {
+            return Err(RoomActionError::InvalidState("draft is not complete"));
+        }
+        if self.games.len() >= usize::from(self.game_number) {
+            return Err(RoomActionError::InvalidState("game result already recorded"));
+        }
+        if winner_side != "blue" && winner_side != "red" {
+            return Err(RoomActionError::InvalidState("winner_side must be blue or red"));
+        }
+        self.games.push(RecordedRoomGame {
+            game_number: self.game_number,
+            blue_side_team: self.blue_side_team,
+            blue_picks: self.blue_picks.clone(),
+            red_picks: self.red_picks.clone(),
+            blue_bans: self.blue_bans.clone(),
+            red_bans: self.red_bans.clone(),
+            pick_lanes: self.pick_lanes.clone(),
+            winner_side: Some(winner_side.to_string()),
+            completed_at_ms: now_ms,
+        });
+        if cfg.global_ban {
+            let (blue_pool, red_pool) = match self.blue_side_team {
+                TeamId::A => (&mut self.global_bans.team_a_used, &mut self.global_bans.team_b_used),
+                TeamId::B => (&mut self.global_bans.team_b_used, &mut self.global_bans.team_a_used),
+            };
+            for h in &self.blue_picks {
+                push_unique(blue_pool, h);
+            }
+            for h in &self.red_picks {
+                push_unique(red_pool, h);
+            }
+        }
+        let (wins_a, wins_b) = self.series_score();
+        let wins_needed = cfg.best_of / 2 + 1;
+        if wins_a >= wins_needed || wins_b >= wins_needed || self.games.len() >= usize::from(cfg.best_of) {
+            self.status = RoomStatus::SeriesComplete;
+        }
+        self.turn_deadline_ms = None;
+        self.paused_remaining_ms = None;
+        self.rev += 1;
+        Ok(())
+    }
+
+    pub fn series_score(&self) -> (u8, u8) {
+        let mut wins_a = 0u8;
+        let mut wins_b = 0u8;
+        for g in &self.games {
+            let winner_team = match g.winner_side.as_deref() {
+                Some("blue") => Some(g.blue_side_team),
+                Some("red") => Some(g.blue_side_team.flip()),
+                _ => None,
+            };
+            match winner_team {
+                Some(TeamId::A) => wins_a += 1,
+                Some(TeamId::B) => wins_b += 1,
+                None => {}
+            }
+        }
+        (wins_a, wins_b)
+    }
+
+    pub fn next_game(&mut self, cfg: &RoomConfig, role: RoomRole, swap_sides: bool) -> Result<(), RoomActionError> {
+        if role != RoomRole::Host {
+            return Err(RoomActionError::Forbidden);
+        }
+        if self.status != RoomStatus::GameComplete {
+            return Err(RoomActionError::InvalidState("cannot start next game in current status"));
+        }
+        if self.games.len() != usize::from(self.game_number) {
+            return Err(RoomActionError::InvalidState("record current game winner first"));
+        }
+        if self.game_number >= cfg.best_of {
+            return Err(RoomActionError::InvalidState("series has no remaining games"));
+        }
+        if swap_sides {
+            self.blue_side_team = self.blue_side_team.flip();
+        }
+        self.game_number += 1;
+        self.step_index = 0;
+        self.blue_picks.clear();
+        self.red_picks.clear();
+        self.blue_bans.clear();
+        self.red_bans.clear();
+        self.pick_lanes.clear();
+        self.blue_hover = None;
+        self.red_hover = None;
+        self.blue_ready = false;
+        self.red_ready = false;
+        self.status = RoomStatus::Lobby;
+        self.turn_deadline_ms = None;
+        self.paused_remaining_ms = None;
+        self.rev += 1;
+        Ok(())
+    }
+}

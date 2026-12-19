@@ -17,6 +17,7 @@ mod bugfix_http;
 mod common;
 mod history_log;
 mod inbox_game_plan;
+mod live_rooms;
 mod perf;
 mod predict_quota;
 mod predictor_golden;

@@ -43,6 +43,9 @@ const TierListView = lazy(() =>
 const ScrimDashboardView = lazy(() =>
   import("./components/ScrimDashboardView").then((m) => ({ default: m.ScrimDashboardView })),
 );
+const LiveRoomView = lazy(() =>
+  import("./components/room/LiveRoomView").then((m) => ({ default: m.LiveRoomView })),
+);
 
 export interface WorkspaceProps {
   tab: Tab;
@@ -177,7 +180,9 @@ export function Workspace({
             ? "สถิติระบบ"
             : tab === "tier"
             ? "Tier List"
-            : TABS.find((item) => item.key === tab)?.label ?? "กระดานดราฟต์",
+            : tab === "room"
+              ? "ห้องดราฟต์สด"
+              : TABS.find((item) => item.key === tab)?.label ?? "กระดานดราฟต์",
   );
 
   // Unified Draft Machine isolated per user account (or local-only in Guest mode)
@@ -417,6 +422,19 @@ export function Workspace({
             unavailable={draft.heroesFallback}
             authUser={authUser}
             onOpenPlans={() => selectTab("plans")}
+          />
+        ) : tab === "room" ? (
+          <LiveRoomView
+            heroes={draft.heroes}
+            heroMap={draft.heroMap}
+            isHeroesLoading={draft.isHeroesLoading}
+            authUser={authUser}
+            isPaid={Boolean(authUser?.is_paid)}
+            sandboxBilling={sandboxBilling}
+            onOpenAuthModal={onOpenAuthModal}
+            onOpenPlans={() => selectTab("plans")}
+            onImportGames={draft.importSeriesGames}
+            onBack={() => selectTab("draft")}
           />
         ) : tab === "rank" && RankAssistantView ? (
           <RankAssistantView

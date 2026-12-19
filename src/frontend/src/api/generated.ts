@@ -1099,6 +1099,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Room
+         * @description Create a Live Draft Room and return the four role tokens once.
+         */
+        post: operations["create_room_rooms_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rooms/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Room
+         * @description Return public metadata for an active Live Draft Room without exposing tokens.
+         */
+        get: operations["get_room_rooms__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/survey/pricing": {
         parameters: {
             query?: never;
@@ -2129,6 +2169,75 @@ export interface components {
             };
         } & {
             [key: string]: unknown;
+        };
+        /** CreateLiveRoomRequest */
+        CreateLiveRoomRequest: {
+            /**
+             * Ai Mode
+             * @default off
+             * @enum {string}
+             */
+            ai_mode: "off" | "private";
+            /**
+             * Best Of
+             * @default 3
+             * @enum {integer}
+             */
+            best_of: 1 | 3 | 5 | 7;
+            /**
+             * Blue Side Team
+             * @default A
+             * @enum {string}
+             */
+            blue_side_team: "A" | "B";
+            /**
+             * Global Ban
+             * @default true
+             */
+            global_ban: boolean;
+            /**
+             * League
+             * @default GLOBAL
+             * @enum {string}
+             */
+            league: "GLOBAL" | "RPL" | "GCS" | "AOG" | "INTL";
+            /**
+             * Team A Name
+             * @default Team A
+             */
+            team_a_name: string;
+            /**
+             * Team B Name
+             * @default Team B
+             */
+            team_b_name: string;
+            /**
+             * Timeout Mode
+             * @default hover_or_pause
+             * @enum {string}
+             */
+            timeout_mode: "hover_or_pause" | "tournament";
+            /**
+             * Timer Seconds
+             * @default 45
+             */
+            timer_seconds: number | null;
+        };
+        /** CreateLiveRoomResponse */
+        CreateLiveRoomResponse: {
+            /** Blue Token */
+            blue_token: string;
+            config: components["schemas"]["LiveRoomConfig"];
+            /** Expires At */
+            expires_at: number;
+            /** Host Token */
+            host_token: string;
+            /** Red Token */
+            red_token: string;
+            /** Room Code */
+            room_code: string;
+            /** Spectator Token */
+            spectator_token: string;
         };
         /** CustomTierListSchema */
         CustomTierListSchema: {
@@ -3177,6 +3286,72 @@ export interface components {
             messages: components["schemas"]["InboxMessageSchema"][];
             /** Unread Count */
             unread_count: number;
+        };
+        /** LiveRoomConfig */
+        LiveRoomConfig: {
+            /**
+             * Ai Mode
+             * @enum {string}
+             */
+            ai_mode: "off" | "private";
+            /**
+             * Best Of
+             * @enum {integer}
+             */
+            best_of: 1 | 3 | 5 | 7;
+            /**
+             * Blue Side Team
+             * @enum {string}
+             */
+            blue_side_team: "A" | "B";
+            /** Global Ban */
+            global_ban: boolean;
+            /**
+             * League
+             * @enum {string}
+             */
+            league: "GLOBAL" | "RPL" | "GCS" | "AOG" | "INTL";
+            /** Team A Name */
+            team_a_name: string;
+            /** Team B Name */
+            team_b_name: string;
+            /**
+             * Timeout Mode
+             * @enum {string}
+             */
+            timeout_mode: "hover_or_pause" | "tournament";
+            /** Timer Seconds */
+            timer_seconds: number | null;
+        };
+        /** LiveRoomPublicInfo */
+        LiveRoomPublicInfo: {
+            /** Active Connections */
+            active_connections: number;
+            /**
+             * Ai Mode
+             * @enum {string}
+             */
+            ai_mode: "off" | "private";
+            /**
+             * Best Of
+             * @enum {integer}
+             */
+            best_of: 1 | 3 | 5 | 7;
+            /** Expires At */
+            expires_at: number;
+            /** Global Ban */
+            global_ban: boolean;
+            /** Room Code */
+            room_code: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "lobby" | "drafting" | "paused" | "game_complete" | "series_complete";
+            /** Team A Name */
+            team_a_name: string;
+            /** Team B Name */
+            team_b_name: string;
         };
         /** PageVisitRequest */
         PageVisitRequest: {
@@ -6245,6 +6420,72 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    create_room_rooms_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLiveRoomRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateLiveRoomResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_room_rooms__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveRoomPublicInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
