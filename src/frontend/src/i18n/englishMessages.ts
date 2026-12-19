@@ -2914,4 +2914,7 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "แก้ไขชื่อผู้ใช้": "Edit username",
   "บันทึกชื่อผู้ใช้แล้ว": "Username saved",
   "เปลี่ยนชื่อผู้ใช้ได้ (หลังบันทึกต้องรอ 30 วัน)": "Username can be changed (30-day cooldown after saving)",
+  "สนธยา": "Dusk",
+  "ชาร์โคล": "Charcoal",
+  "กรมท่า": "Deep Navy",
 };

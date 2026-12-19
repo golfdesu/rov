@@ -16,7 +16,7 @@ const THEME_STORAGE_KEY = "minidraft_theme_v1";
 export const THEME_OPTIONS: readonly ThemeOption[] = [
   {
     id: "violet",
-    label: "ม่วงเข้ม",
+    label: "สนธยา",
     swatchBg: "#09070e",
     swatchPanel: "#120f1c",
     swatchPanel2: "#1c172b",
@@ -24,7 +24,7 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
   },
   {
     id: "onyx",
-    label: "ถ่านอุ่น",
+    label: "ชาร์โคล",
     swatchBg: "#090807",
     swatchPanel: "#141210",
     swatchPanel2: "#1f1b17",
@@ -32,7 +32,7 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
   },
   {
     id: "navy",
-    label: "กรมท่าเข้ม",
+    label: "กรมท่า",
     swatchBg: "#05070b",
     swatchPanel: "#0a101d",
     swatchPanel2: "#141f36",
