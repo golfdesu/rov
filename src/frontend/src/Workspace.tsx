@@ -395,6 +395,11 @@ export function Workspace({
             teamHistoryEnabled={Boolean(authUser?.stripe_sandbox_enabled)}
             freePromoUntil={authUser?.is_paid ? null : freePromoUntil}
             defaultTeamName={draft.globalBans.teamAName}
+            onStartPrepDraft={(ourTeamName, opponentName) => {
+              const teamA = ourTeamName.trim() || draft.globalBans.teamAName || "TEAM A";
+              draft.startNewSeries(teamA, opponentName, `${teamA} vs ${opponentName}`, null);
+              selectTab("draft");
+            }}
             onOpenAuthModal={onOpenAuthModal}
             onBack={() => selectTab("draft")}
           />

@@ -1,5 +1,5 @@
-import { ArrowLeft, FileText, Gift, RotateCcw, Share2 } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { ArrowLeft, FileText, Gift, RotateCcw, Share2, Target } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
 import { getGameSeriesKey } from "../utils/draft";
 import { localCalendarDate, recordedGameTime } from "../utils/scrimStats";
 import { Alert } from "./Alert";
@@ -20,6 +20,9 @@ const ScoutingReportModal = lazy(() =>
 const ScrimShareModal = lazy(() =>
   import("./scrim/ScrimShareModal").then((m) => ({ default: m.ScrimShareModal })),
 );
+const OpponentPrepModal = lazy(() =>
+  import("./scrim/OpponentPrepModal").then((m) => ({ default: m.OpponentPrepModal })),
+);
 
 function isSampleTournamentId(value: string): boolean {
   return value === "rpl-2026-winter" || value === "rpl-2026-summer" || value === "sample-league-2026";
@@ -32,9 +35,12 @@ export function ScrimDashboardView({
   isAuthenticated = true,
   teamHistoryEnabled,
   freePromoUntil,
+  defaultTeamName,
+  onStartPrepDraft,
   onOpenAuthModal,
   onBack,
 }: ScrimDashboardViewProps) {
+  const [prepOpen, setPrepOpen] = useState(false);
   const {
     t,
     demoPromoActive,
@@ -164,6 +170,11 @@ export function ScrimDashboardView({
               {!__DRAFT_ONLY__ && (
                 <Button size="sm" icon={Share2} onClick={() => setShareOpen(true)} title={t("แชร์รูปสถิติ")} disabled={!canShareCard}>
                   <StableButtonLabel message="แชร์รูป" />
+                </Button>
+              )}
+              {!allTeamsMode && focusTeam && stats.total > 0 && (
+                <Button size="sm" variant="secondary" icon={Target} onClick={() => setPrepOpen(true)}>
+                  <StableButtonLabel message="แผนรับมือคู่แข่ง" />
                 </Button>
               )}
               {/* The page's one gold action is the scouting report, unless the sample banner below offers the upgrade. */}
@@ -654,6 +665,21 @@ export function ScrimDashboardView({
             advanced={advancedStats}
             periodDiff={modalPeriodDiff}
             heroMap={heroMap}
+          />
+        </Suspense>
+      )}
+      {prepOpen && !allTeamsMode && focusTeam && (
+        <Suspense fallback={null}>
+          <OpponentPrepModal
+            open={prepOpen}
+            opponentName={focusTeam}
+            stats={stats}
+            advanced={advancedStats}
+            heroMap={heroMap}
+            isAuthenticated={isAuthenticated}
+            defaultOurTeamName={defaultTeamName}
+            onStartPrepDraft={onStartPrepDraft}
+            onClose={() => setPrepOpen(false)}
           />
         </Suspense>
       )}

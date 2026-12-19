@@ -46,6 +46,7 @@ export interface ScrimDashboardViewProps {
   teamHistoryEnabled: boolean;
   freePromoUntil?: number | null;
   defaultTeamName?: string;
+  onStartPrepDraft?: (ourTeamName: string, opponentName: string) => void;
   onOpenAuthModal?: () => void;
   onBack: () => void;
 }
