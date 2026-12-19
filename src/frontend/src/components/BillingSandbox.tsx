@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, CreditCard, Crosshair, Gift, Users, UsersRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CreditCard, Crosshair, Gift, Users, Users3 } from "@keyline-icons/react/sharp";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, getJson, postJson } from "../api/client";
 import { claimFreeProPromo, getFreeProPromoError } from "../api/billing";
@@ -94,7 +94,7 @@ const tierDetails: Record<Tier, TierDetails> = {
       "แชร์ประวัติทีมร่วมกัน 500 เกม + วิเคราะห์สถิติทีม",
       "แชร์ Hero Pools ทีม 50 ชุด + จัดการสมาชิก",
     ],
-    Icon: UsersRound,
+    Icon: Users3,
     cardClass: "border-blue/35 from-blue/10",
     iconClass: "border-transparent bg-blue/10 text-blue",
     actionClass: "border-blue bg-blue text-bg enabled:hover:bg-blue/90",
@@ -413,7 +413,7 @@ export function BillingSandbox({
     return (
       <main
         aria-labelledby={`${sectionId}-heading`}
-        className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,var(--color-panel-2),transparent_32rem)] px-4 pt-3 pb-8 sm:px-6 sm:pt-6 sm:pb-12"
+        className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,var(--color-panel-2),transparent_32rem)] px-4 pt-3 pb-8 sm:px-6 sm:pt-6 sm:pb-12 lg:pb-24"
       >
         <div className={`mx-auto space-y-4 sm:space-y-6 ${new Set(allDisplayPackages.map((pass) => pass.tier)).size > 2 ? "max-w-6xl" : "max-w-4xl"}`}>
           {!guest && (
@@ -547,7 +547,7 @@ export function BillingSandbox({
                     <article
                       key={pass.tier}
                       aria-labelledby={`${sectionId}-${pass.tier}`}
-                      className={`flex min-w-0 flex-col border bg-panel bg-linear-to-b to-transparent p-4 shadow-[0_16px_36px_-24px_#000] sm:p-6 ${details.cardClass}`}
+                      className={`clip-chamfer surface-card flex min-w-0 flex-col border bg-panel bg-linear-to-b to-transparent p-4 shadow-[0_16px_36px_-24px_#000] sm:p-6 ${details.cardClass}`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-3">
@@ -555,7 +555,7 @@ export function BillingSandbox({
                             <Icon className="size-5" aria-hidden="true" />
                           </div>
                           <div className="min-w-0">
-                            <h2 id={`${sectionId}-${pass.tier}`} className="font-display text-xl leading-tight font-bold text-ink sm:text-2xl">{name}</h2>
+                            <h2 id={`${sectionId}-${pass.tier}`} className="font-brand text-xl leading-tight font-bold tracking-wide text-ink sm:text-2xl">{name}</h2>
                             <p className="text-sm text-muted">{t(details.description)}</p>
                           </div>
                         </div>
@@ -645,18 +645,18 @@ export function BillingSandbox({
   }
 
   return (
-    <section aria-labelledby={`${sectionId}-heading`} className="bg-panel">
+    <section aria-labelledby={`${sectionId}-heading`} className="clip-chamfer surface-card border border-line/60 bg-panel">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-linear-to-r from-good/10 to-transparent p-4 sm:p-5">
         <div className="flex min-w-0 items-center gap-3">
           <div className="clip-chamfer-sm grid size-10 shrink-0 place-items-center border border-transparent bg-good/10 text-good">
             <CreditCard className="size-5" aria-hidden="true" />
           </div>
-          <h2 id={`${sectionId}-heading`} className="font-display text-lg font-bold text-ink">
+          <h2 id={`${sectionId}-heading`} className="font-brand text-lg font-bold tracking-wide text-ink">
             {t("แพ็กและการชำระเงิน")}
           </h2>
         </div>
         {!livemode && (
-          <span className="border border-transparent bg-line px-2 py-0.5 font-mono text-[11px] text-muted">
+          <span className="clip-chamfer-sm border border-transparent bg-line px-2 py-0.5 font-mono text-[11px] text-muted">
             {t("โหมดทดสอบ")}
           </span>
         )}

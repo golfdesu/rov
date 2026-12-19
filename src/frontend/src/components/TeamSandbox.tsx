@@ -1,4 +1,4 @@
-import { Check, UserRound, UserRoundPlus } from "lucide-react";
+import { Check, User, UserPlus } from "@keyline-icons/react/sharp";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { ApiError, postJson } from "../api/client";
 import { getTeam, groupName, teamErrorMessage, teamPath, type TeamOverview } from "../api/team";
@@ -93,19 +93,19 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
   if (!team && !received.length && !error) return null;
 
   return (
-    <section id="team-setup" className="bg-panel" aria-labelledby={titleId}>
+    <section id="team-setup" className="clip-chamfer surface-card border border-line/60 bg-panel" aria-labelledby={titleId}>
       <header className="border-b border-line/60 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="min-w-0">
-              <h2 id={titleId} className="font-display text-lg leading-tight font-bold text-ink">
+              <h2 id={titleId} className="font-brand text-lg leading-tight font-bold tracking-wide text-ink">
                 {t(!team && received.length ? "คำเชิญเข้าทีม" : "จัดการทีม")}
               </h2>
               {team && <p className="mt-0.5 text-sm text-blue">{groupName[team.tier]}</p>}
             </div>
           </div>
           {team && (
-            <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-ink">
+            <span className="shrink-0 clip-chamfer-sm bg-panel-2 px-2 py-0.5 font-mono text-sm font-bold tabular-nums text-ink">
               {t("{0}/{1} คน", team.members.length, team.capacity)}
             </span>
           )}
@@ -114,7 +114,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
           <>
             <div className="mt-4 flex gap-1.5" aria-hidden="true">
               {Array.from({ length: team.capacity }, (_, index) => (
-                <span key={index} className={`h-1.5 flex-1 ${index < team.members.length
+                <span key={index} className={`h-1.5 flex-1 clip-chamfer-sm ${index < team.members.length
                   ? "bg-blue"
                   : index < seatsUsed ? "bg-gold/70" : "bg-line-strong"}`} />
               ))}
@@ -130,7 +130,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
       <div className="space-y-4 p-4 sm:space-y-5 sm:p-5">
         {error && <Alert>{t(error)}</Alert>}
         {notice && (
-          <p role="status" className="flex items-center gap-2 bg-good/10 px-3 py-2 text-sm text-good">
+          <p role="status" className="flex items-center gap-2 clip-chamfer-sm bg-good/10 px-3 py-2 text-sm text-good">
             <Check className="size-4 shrink-0" aria-hidden="true" />{t(notice)}
           </p>
         )}
@@ -139,7 +139,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
             {team && <h3 className="text-sm font-semibold text-ink">{t("คำเชิญเข้าทีม")}</h3>}
             <ul aria-label={t("คำเชิญเข้าทีม")} className="space-y-2">
               {received.map((invite) => (
-                <li key={invite.owner_id} className="space-y-3 bg-gold/[0.07] p-3 text-sm">
+                <li key={invite.owner_id} className="space-y-3 clip-chamfer-sm bg-gold/[0.07] p-3 text-sm">
                   <p className="font-semibold break-words text-ink">{t("@{0} เชิญเข้า {1}", invite.owner_username, groupName[invite.tier])}</p>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={primaryControl} disabled={busy || Boolean(team)} onClick={() => void update(`accept/${invite.owner_id}`, {}, "เข้าร่วมทีมแล้ว")}>
@@ -161,7 +161,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
           <BusinessSetupGuide team={team} onInvite={() => inviteRef.current?.focus()} onOpenHeroPools={onOpenHeroPools} />
         )}
         {team?.is_owner && team.tier === "duo" && team.members.length === 1 && (
-          <p className="bg-blue/[0.07] p-3.5 text-xs text-ink/90">
+          <p className="clip-chamfer-sm bg-blue/[0.07] p-3.5 text-xs text-ink/90">
             {t("ชวนเพื่อนหรือโค้ช: ให้เพื่อนเข้าสู่ระบบ 1 ครั้ง แล้วคัดลอก @username จากหน้าโปรไฟล์มาให้คุณกรอกเชิญด้านล่าง")}
           </p>
         )}
@@ -171,7 +171,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
               <span className="mb-1.5 block">{t("ชื่อผู้ใช้ที่จะเชิญ")}</span>
               <input
                 ref={inviteRef}
-                className="min-h-11 w-full border border-transparent bg-panel-2 px-2.5 text-base font-normal text-ink placeholder:text-dim focus:border-gold/60"
+                className="min-h-11 w-full clip-chamfer-sm border border-transparent bg-panel-2 px-2.5 text-base font-normal text-ink placeholder:text-dim focus:border-gold/60"
                 autoCapitalize="none"
                 spellCheck={false}
                 maxLength={33}
@@ -183,7 +183,7 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
               />
             </label>
             <button type="submit" className={`${primaryControl} w-full sm:w-auto`} disabled={busy || !inviteUsername.trim().replace(/^@/, "")}>
-              <UserRoundPlus className="size-4 shrink-0" aria-hidden="true" />
+              <UserPlus className="size-4 shrink-0" aria-hidden="true" />
               <StableButtonLabel message="เชิญสมาชิก" />
             </button>
           </form>
@@ -199,8 +199,8 @@ export function TeamSandbox({ currentUsername, onOpenHeroPools }: TeamSandboxPro
               {team.members.map((member) => (
                 <li key={member.id} className="flex min-h-12 items-center justify-between gap-2 py-1.5">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-panel-2 text-muted" aria-hidden="true">
-                      <UserRound className="size-4" />
+                    <span className="clip-chamfer-sm grid size-8 shrink-0 place-items-center bg-panel-2 text-muted" aria-hidden="true">
+                      <User className="size-4" />
                     </span>
                     <div className="min-w-0">
                       <p className="font-mono text-sm font-semibold break-all text-ink">@{member.username}</p>
