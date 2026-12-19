@@ -68,11 +68,18 @@ function ConflictOutline() {
   );
 }
 
-function LockSweepOverlay() {
+function LockSweepOverlay({ side }: { side: "blue" | "red" }) {
+  const isBlue = side === "blue";
+  const teamColor = isBlue ? "var(--color-blue)" : "var(--color-red)";
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-y-0 left-0 z-10 w-1/2 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-lock-sweep"
+      className={`pointer-events-none absolute inset-0 z-10 opacity-0 ${
+        isBlue ? "motion-safe:animate-lock-edge-left" : "motion-safe:animate-lock-edge-right"
+      }`}
+      style={{
+        backgroundImage: `linear-gradient(${isBlue ? 104 : 76}deg, transparent calc(50% - 3px), ${teamColor} calc(50% - 1px), rgb(255 255 255 / 0.85) 50%, ${teamColor} calc(50% + 1px), transparent calc(50% + 3px))`,
+      }}
     />
   );
 }
@@ -365,9 +372,16 @@ export const TeamColumn = memo(function TeamColumn({
               >
                 {edit?.conflict && <ConflictOutline />}
                 {name ? (
-                  <div key={name} className={`relative h-full w-full ${animatePick ? "animate-lock-in" : ""}`}>
-                    <HeroPortrait name={name} hero={hero} />
-                    {animatePick && <LockSweepOverlay />}
+                  <div
+                    key={name}
+                    className={`relative h-full w-full ${
+                      animatePick ? (isBlue ? "motion-safe:animate-lock-slash-left" : "motion-safe:animate-lock-slash-right") : ""
+                    }`}
+                  >
+                    <div className="h-full w-full overflow-hidden">
+                      <HeroPortrait name={name} hero={hero} className={animatePick ? "motion-safe:animate-lock-portrait-settle" : ""} />
+                    </div>
+                    {animatePick && <LockSweepOverlay side={side} />}
                     <div className="hidden sm:block absolute inset-0 bg-gradient-to-t from-bg via-transparent to-transparent" />
                     {hero && (
                       <span
@@ -612,7 +626,9 @@ export const TeamColumn = memo(function TeamColumn({
               {name ? (
                 <div
                   key={name}
-                  className={`absolute inset-0 flex items-center ${animatePick ? "animate-lock-in" : ""} ${
+                  className={`absolute inset-0 flex items-center ${
+                    animatePick ? (isBlue ? "motion-safe:animate-lock-slash-left" : "motion-safe:animate-lock-slash-right") : ""
+                  } ${
                     isBlue ? "" : "flex-row-reverse"
                   } ${
                     isBlue
@@ -620,13 +636,13 @@ export const TeamColumn = memo(function TeamColumn({
                       : "bg-gradient-to-l from-red-deep/50 to-transparent"
                   }`}
                 >
-                  {animatePick && <LockSweepOverlay />}
-                  <div className="aspect-square h-full shrink-0">
-                    <HeroPortrait name={name} hero={hero} />
+                  {animatePick && <LockSweepOverlay side={side} />}
+                  <div className="aspect-square h-full shrink-0 overflow-hidden">
+                    <HeroPortrait name={name} hero={hero} className={animatePick ? "motion-safe:animate-lock-portrait-settle" : ""} />
                   </div>
                   <div
                     className={`flex min-w-0 flex-1 flex-col justify-center px-2 sm:px-3 ${
-                      animatePick ? (isBlue ? "animate-lock-info-left" : "animate-lock-info-right") : ""
+                      animatePick ? (isBlue ? "motion-safe:animate-lock-info-left" : "motion-safe:animate-lock-info-right") : ""
                     } ${isBlue ? "" : "items-end text-right"}`}
                   >
                     <div
