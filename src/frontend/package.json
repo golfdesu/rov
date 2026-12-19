@@ -11,6 +11,8 @@
     "build": "tsc -b && vite build",
     "build:prod": "tsc -b && vite build",
     "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "preview": "vite preview",
     "test": "vitest run --maxWorkers=8",
     "gen:scrim-parity": "vitest run src/utils/scrimParity.test.ts --update",
@@ -35,6 +37,7 @@
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
+    "@typescript/typescript6": "^6.0.2",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
@@ -42,8 +45,9 @@
     "fast-check": "^4.11.0",
     "jsdom": "^31.3.0",
     "openapi-typescript": "7.13.0",
+    "oxfmt": "0.83.0",
     "oxlint": "^1.81.0",
-    "typescript": "~6.0.2",
+    "typescript": "~7.1.2",
     "vite": "^8.3.0",
     "vitest": "^5.1.2"
   }

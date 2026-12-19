@@ -1,7 +1,21 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
-import openapiTS, { astToString } from "openapi-typescript";
+
+// openapi-typescript 7.13 calls the legacy TS 6 compiler API (ts.factory), removed in TS 7.
+// Redirect its bare "typescript" imports to @typescript/typescript6 while tsc -b stays on TS 7.
+const ts6Url = import.meta.resolve("@typescript/typescript6");
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "typescript" && context.parentURL?.includes("/openapi-typescript/")) {
+      return { url: ts6Url, shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { default: openapiTS, astToString } = await import("openapi-typescript");
 
 // The spec comes from the Rust server (`rov-server --openapi`), built on demand by cargo.
 const schema = execFileSync(
