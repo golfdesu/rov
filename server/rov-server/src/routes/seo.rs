@@ -5,10 +5,11 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use axum::extract::{Path as UrlPath, State};
+use axum::extract::{Path as UrlPath, Query, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use indexmap::IndexMap;
+use rov_core::meta::{build_meta_explorer, normalize_meta_league};
 use rov_core::pyjson::dumps_compact;
 use rov_core::seo::{SeoData, hero_slug, load_seo_data, pages, payloads};
 use serde_json::Value;
@@ -37,6 +38,8 @@ pub struct SeoState {
     asset_hrefs: Mutex<HashMap<String, String>>,
     /// Keyed by the shell's hash (at most 2, like the Python cache).
     tier_pages: Mutex<IndexMap<String, Vec<u8>>>,
+    meta_pages: Mutex<IndexMap<String, Vec<u8>>>,
+    meta_explorer: Mutex<IndexMap<String, Payload>>,
     counter_pages: Mutex<IndexMap<(String, String), Vec<u8>>>,
     counters: Mutex<IndexMap<String, Option<Payload>>>,
     tier_stats: OnceLock<Result<Payload, String>>,
@@ -138,6 +141,49 @@ pub async fn tier_page(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
             pages::render_tier_list(&shell, data, &asset_href(st, "seo.css"), &asset_href(st, "seo-tier-startup.js"))
         });
         Ok(with_headers(StatusCode::OK, page, HTML, PAGE_CACHE))
+    })
+    .await
+}
+
+pub async fn meta_page(State(st): State<Arc<AppState>>) -> ApiResult<Response> {
+    blocking(&st, move |st| {
+        let data = data(st)?;
+        let shell = shell(st);
+        let page = remember(&st.seo.meta_pages, shell_key(&shell), 2, || {
+            pages::render_meta_explorer(&shell, data, &asset_href(st, "seo.css"))
+        });
+        Ok(with_headers(StatusCode::OK, page, HTML, PAGE_CACHE))
+    })
+    .await
+}
+
+pub async fn meta_redirect() -> Response {
+    redirect("/meta")
+}
+
+pub async fn meta_explorer(
+    State(st): State<Arc<AppState>>,
+    ctx: Ctx,
+    Query(params): Query<HashMap<String, String>>,
+) -> ApiResult<Response> {
+    blocking(&st, move |st| {
+        let Some(league) = normalize_meta_league(params.get("league").map(String::as_str)) else {
+            return Err(ApiError::new(422, "invalid_league"));
+        };
+        let cached = st.seo.meta_explorer.lock().unwrap_or_else(|p| p.into_inner()).get(league).cloned();
+        let (body, etag) = match cached {
+            Some(pair) => pair,
+            None => {
+                let value = build_meta_explorer(&st.config.data_dir(), league).map_err(|e| {
+                    eprintln!("Meta explorer failed: {e}");
+                    ApiError::new(500, "Internal Server Error")
+                })?;
+                let pair = payload_and_etag(&value);
+                st.seo.meta_explorer.lock().unwrap_or_else(|p| p.into_inner()).insert(league.to_string(), pair.clone());
+                pair
+            }
+        };
+        Ok(revalidated_json(&ctx, body, Some(etag)))
     })
     .await
 }

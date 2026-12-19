@@ -31,6 +31,6 @@ export function initialTab(): Tab {
   if (path === "/practice") return "practice";
   if (path === "/rank") return "rank";
   if (path === "/room" || path.startsWith("/room/")) return "room";
-  if (path === "/tier" || path.startsWith("/counter/")) return "tier";
+  if (path === "/tier" || path === "/meta" || path.startsWith("/counter/")) return "tier";
   return "draft";
 }

@@ -471,6 +471,50 @@ pub fn render_tier_list(shell: &str, data: &SeoData, css_href: &str, startup_hre
     )
 }
 
+pub fn render_meta_explorer(shell: &str, data: &SeoData, css_href: &str) -> Vec<u8> {
+    let mut heroes: Vec<&HeroFacts> = data.heroes.values().collect();
+    heroes.sort_by(|a, b| b.pick_pct.total_cmp(&a.pick_pct).then_with(|| b.ban_pct.total_cmp(&a.ban_pct)));
+    let mut rows = String::new();
+    for h in heroes.iter().take(20) {
+        let link = counter_path(h);
+        let name = esc(&h.name);
+        let wr = h.win_pct().map_or_else(|| "—".into(), |v| format!("{v:.1}%"));
+        rows.push_str(&format!(
+            r#"<tr><td><a href="{link}">{name}</a></td><td>{:.1}%</td><td>{:.1}%</td><td>{wr}</td></tr>"#,
+            h.pick_pct, h.ban_pct
+        ));
+    }
+    let title = "Pro Meta Explorer RoV — สถิติ Pick/Ban, คู่หู Synergy & Counter | MiniDraft";
+    let description = format!(
+        "สำรวจเมต้าโปรลีก RoV จาก {} เกม ({}–{}): กรองตามลีก RPL, GCS, AOG, INTL ดูคู่หู Synergy วินเรตสูง ตัว Flex และ Matchup เคาน์เตอร์",
+        data.games, data.years.0, data.years.1
+    );
+    let body = format!(
+        r#"<h1>Pro Meta Explorer RoV</h1><p>{}</p><p><a href="/tier">ดู Tier List</a></p><table><thead><tr><th>ฮีโร่</th><th>Pick</th><th>Ban</th><th>WR</th></tr></thead><tbody>{rows}</tbody></table>"#,
+        esc(&description)
+    );
+    let page = json!({
+        "@type": "WebPage",
+        "name": title,
+        "url": format!("{SITE}/meta"),
+        "description": description,
+    });
+    layout(
+        shell,
+        Layout {
+            title,
+            description: &description,
+            path: Some("/meta"),
+            body: &body,
+            css_href,
+            image: "/logo.png",
+            index: true,
+            graph: vec![page, breadcrumbs(&[("MiniDraft", "/"), ("Pro Meta", "/meta")])],
+            startup_href: None,
+        },
+    )
+}
+
 pub fn render_not_found(shell: &str, css_href: &str) -> Vec<u8> {
     let body = r#"<h1>ไม่พบฮีโร่นี้</h1><p>ลองเลือกฮีโร่จาก Tier List</p><p><a href="/tier">ดูฮีโร่ทั้งหมด</a></p>"#;
     layout(
@@ -493,8 +537,9 @@ pub fn render_not_found(shell: &str, css_href: &str) -> Vec<u8> {
 pub fn render_sitemap(data: &SeoData) -> Vec<u8> {
     let lastmod = data.updated.map(|u| format!("<lastmod>{}</lastmod>", u.format("%Y-%m-%d"))).unwrap_or_default();
     let mut urls = vec![format!("<url><loc>{SITE}/</loc></url>"), format!("<url><loc>{SITE}/privacy</loc></url>")];
-    let paths =
-        std::iter::once("/tier".to_string()).chain(data.heroes.values().filter(|h| h.indexable).map(counter_path));
+    let paths = std::iter::once("/tier".to_string())
+        .chain(std::iter::once("/meta".to_string()))
+        .chain(data.heroes.values().filter(|h| h.indexable).map(counter_path));
     urls.extend(paths.map(|p| format!("<url><loc>{SITE}{p}</loc>{lastmod}</url>")));
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{}\n</urlset>\n",

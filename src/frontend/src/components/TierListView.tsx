@@ -1,5 +1,5 @@
-import { LayoutGrid, Loader2, Search, Table2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { LayoutGrid, Loader2, Search, Table2, TrendingUp } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { getCachedTierStats, getTierStats, type TierStatsResponse } from "../api/tierStats";
 import { useTierListViewState } from "../hooks/useTierListViewState";
 import { useLanguage } from "../i18n/language";
@@ -18,6 +18,10 @@ import { LaneIcon } from "./LaneIcon";
 import { ProTierTable, wrToneClass } from "./ProTierTable";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { TierListBuilder } from "./TierListBuilder";
+
+const MetaExplorerView = lazy(() =>
+  import("./MetaExplorerView").then((m) => ({ default: m.MetaExplorerView })),
+);
 
 const TIERS: readonly Hero["tier"][] = ["S+", "S", "A", "B", "C"];
 const TIER_STYLE: Record<Hero["tier"], string> = {
@@ -50,10 +54,12 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
     return new URLSearchParams(window.location.search).get("share");
   });
 
-  const slug = heroSlugFromPath(usePathname());
+  const pathname = usePathname();
+  const isMetaRoute = pathname.replace(/\/+$/, "") === "/meta";
+  const slug = heroSlugFromPath(pathname);
   const openHero = slug === null ? undefined : heroes.find((hero) => heroSlug(hero.name) === slug);
   const { mode, selectMode, lane, selectLane, scrollRef, recordScroll } = useTierListViewState(
-    slug === null && !isLoading && !unavailable,
+    !isMetaRoute && slug === null && !isLoading && !unavailable,
     shareQuery ? "custom" : undefined,
   );
   const sharedBoard = useMemo(
@@ -72,7 +78,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
   };
 
   useEffect(() => {
-    if (mode !== "pro" || openHero || getCachedTierStats()) return;
+    if (isMetaRoute || mode !== "pro" || openHero || getCachedTierStats()) return;
     const controller = new AbortController();
     void getTierStats(controller.signal)
       .then((res) => {
@@ -80,13 +86,13 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, [mode, openHero]);
+  }, [isMetaRoute, mode, openHero]);
 
   usePageMeta(
-    openHero ? null : slug !== null ? t("ไม่พบฮีโร่นี้ | MiniDraft") : t("Tier List RoV จากเกมโปรลีก | MiniDraft"),
+    isMetaRoute || openHero ? null : slug !== null ? t("ไม่พบฮีโร่นี้ | MiniDraft") : t("Tier List RoV จากเกมโปรลีก | MiniDraft"),
     "/tier",
   );
-  useDropPrerender(!isLoading && !openHero);
+  useDropPrerender(!isMetaRoute && !isLoading && !openHero);
 
   const shown = useMemo(() => {
     // A hero is listed in every lane pros play it in, as in the hero grid of the draft board.
@@ -97,6 +103,13 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [heroes, lane, proSearch]);
 
+  if (isMetaRoute) {
+    return (
+      <Suspense fallback={<div className="flex flex-1 items-center justify-center p-6 text-xs text-muted">{t("กำลังโหลด…")}</div>}>
+        <MetaExplorerView heroes={heroes} heroMap={heroMap} />
+      </Suspense>
+    );
+  }
   if (openHero) return <HeroCounterPage key={openHero.name} hero={openHero.name} heroMap={heroMap} />;
   if (slug !== null && !isLoading) {
     return (
@@ -117,6 +130,15 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
       <div className="shrink-0 px-2.5 sm:px-4">
         <header className="mx-auto grid max-w-6xl items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
           <h1 id="tier-list-title" className="min-w-0 font-display text-lg font-bold text-ink sm:text-xl">Tier List RoV</h1>
+          <div className="flex flex-wrap items-center gap-2 justify-self-start">
+          <a
+            href="/meta"
+            onClick={(event) => handleSpaLinkClick(event, "/meta")}
+            className="inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-panel px-3 font-display text-xs font-semibold text-muted transition-colors hover:bg-panel-2 hover:text-gold"
+          >
+            <TrendingUp className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>Pro Meta</span>
+          </a>
           <div
             role="group"
             aria-label={t("โหมด Tier List")}
@@ -148,6 +170,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
             >
               <StableButtonLabel message="สร้าง Tier List เอง" />
             </button>
+          </div>
           </div>
         </header>
         {mode === "custom" && <div ref={setQuickAssignHost} className="mx-auto max-w-[1920px] pt-2 empty:hidden" />}

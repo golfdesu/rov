@@ -143,9 +143,26 @@ def test_unknown_hero_is_a_404_page_that_echoes_nothing(client):
         assert response.headers["content-type"].startswith("text/html")
         assert "noindex" in response.text
         assert "alert(1)" not in response.text and "evil" not in response.text
-    for path in ("/counter", "/counter/", "/meta", "/tier/"):
+    for path in ("/counter", "/counter/", "/tier/"):
         response = client.get(path)
         assert (response.status_code, response.headers["location"]) == (301, "/tier")
+    meta_redirect = client.get("/meta/")
+    assert (meta_redirect.status_code, meta_redirect.headers["location"]) == (301, "/meta")
+
+
+def test_meta_explorer_page_and_api(client):
+    page = client.get("/meta")
+    assert page.status_code == 200
+    assert page.headers["content-type"].startswith("text/html")
+    assert 'id="prerender"' in page.text
+    assert 'rel="canonical" href="https://minidraft.app/meta"' in page.text
+
+    res = client.get("/meta/explorer?league=RPL")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["league"] == "RPL"
+    assert data["heroes"] and data["duos"] and data["counters"]
+    assert client.get("/meta/explorer?league=BAD").status_code == 422
 
 
 def test_sitemap_lists_exactly_the_indexable_pages(client, hero_names):
@@ -162,9 +179,10 @@ def test_sitemap_lists_exactly_the_indexable_pages(client, hero_names):
         if "noindex" not in client.get(f"/counter/{hero_slug(name)}").text
     }
     assert 50 <= len(indexable) <= 130
-    assert set(lastmod) == {f"{base}/", f"{base}/privacy", f"{base}/tier"} | indexable
+    assert set(lastmod) == {f"{base}/", f"{base}/privacy", f"{base}/tier", f"{base}/meta"} | indexable
     metadata = json.loads((DATA_DIR / "dataset_metadata.json").read_text(encoding="utf-8"))
     assert lastmod[f"{base}/tier"] == metadata["updated_at"][:10]
+    assert lastmod[f"{base}/meta"] == metadata["updated_at"][:10]
     assert lastmod[f"{base}/privacy"] is None
 
 

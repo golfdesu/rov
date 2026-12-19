@@ -726,6 +726,53 @@
     }
    }
   },
+  "/meta/explorer": {
+   "get": {
+    "operationId": "meta_explorer_meta_explorer_get",
+    "summary": "Meta Explorer",
+    "description": "Pro Meta Explorer payload with hero rates, flex picks, duo synergies and counter matchups.",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "league",
+      "required": false,
+      "description": "League filter: ALL, RPL, GCS, AOG, or INTL.",
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "League",
+       "description": "League filter: ALL, RPL, GCS, AOG, or INTL."
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   }
+  },
   "/billing": {
    "get": {
     "operationId": "billing_summary_billing_get",

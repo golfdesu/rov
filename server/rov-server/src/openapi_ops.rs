@@ -73,7 +73,7 @@ fn d_split_half() -> Value {
 fn d_rpl_2026_winter() -> Value {
     json!("rpl-2026-winter")
 }
-pub static OPS: [Op; 84] = [
+pub static OPS: [Op; 85] = [
     Op {
         method: "get",
         path: "/health",
@@ -316,6 +316,23 @@ pub static OPS: [Op; 84] = [
         resp: Resp::Model(&TIER_STATS_RESPONSE),
         status: 200,
         doc: None,
+    },
+    Op {
+        method: "get",
+        path: "/meta/explorer",
+        func: "meta_explorer",
+        params: &[Param {
+            loc: Loc::Query,
+            name: "league",
+            ty: &OPT_STR,
+            required: false,
+            default: None,
+            doc: Some("League filter: ALL, RPL, GCS, AOG, or INTL."),
+        }],
+        body: None,
+        resp: Resp::Any,
+        status: 200,
+        doc: Some("Pro Meta Explorer payload with hero rates, flex picks, duo synergies and counter matchups."),
     },
     Op {
         method: "get",
