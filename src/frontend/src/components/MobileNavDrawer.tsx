@@ -207,7 +207,7 @@ export function MobileNavDrawer<T extends string>({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[2px] transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-[2px] transition-opacity duration-200 ease-out motion-reduce:transition-none sm:p-4 ${
         isVisible ? "opacity-100" : "opacity-0"
       }`}
       onClick={(e) => {
@@ -220,8 +220,8 @@ export function MobileNavDrawer<T extends string>({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`flex h-full w-[min(84vw,300px)] min-w-0 flex-col clip-chamfer surface-card border border-line/60 bg-panel surface-overlay outline-none transition-transform duration-200 ease-out motion-reduce:transition-none ${
-          isVisible ? "translate-x-0" : "translate-x-full"
+        className={`flex max-h-[88dvh] w-full max-w-sm min-w-0 flex-col clip-chamfer surface-card border border-line/60 bg-panel surface-overlay outline-none transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none lg:max-w-xl ${
+          isVisible ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-95 opacity-0"
         }`}
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-3 sm:px-4">
@@ -245,8 +245,8 @@ export function MobileNavDrawer<T extends string>({
           </div>
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-4">
-          <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-4 sm:px-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
+          <div className="flex min-w-0 flex-col gap-2 lg:col-span-5">
             {authUser ? (
               <button
                 type="button"
@@ -284,23 +284,22 @@ export function MobileNavDrawer<T extends string>({
                 <StableButtonLabel message="ดูแพ็กเกจ" />
               </Button>
             )}
+            {(mainTabs.length > 0 || analyticsTab || heroPoolsAction) && (
+              <nav className="mt-1 flex min-w-0 flex-col border-t border-line/60 pt-2 lg:mt-1">
+                <div className="flex min-w-0 flex-col lg:hidden">
+                  {mainTabs.map(renderTab)}
+                  {analyticsTab && renderTab(analyticsTab)}
+                </div>
+                {heroPoolsAction && (
+                  <MenuRow className="clip-chamfer-sm" icon={Users} onClick={() => requestClose(heroPoolsAction)}>
+                    <StableButtonLabel message="Hero Pools" />
+                  </MenuRow>
+                )}
+              </nav>
+            )}
           </div>
 
-          {(mainTabs.length > 0 || analyticsTab || heroPoolsAction) && (
-            <nav className="flex min-w-0 flex-col">
-              <div className="flex min-w-0 flex-col lg:hidden">
-                {mainTabs.map(renderTab)}
-                {analyticsTab && renderTab(analyticsTab)}
-              </div>
-              {heroPoolsAction && (
-                <MenuRow className="clip-chamfer-sm" icon={Users} onClick={() => requestClose(heroPoolsAction)}>
-                  <StableButtonLabel message="Hero Pools" />
-                </MenuRow>
-              )}
-            </nav>
-          )}
-
-          <div className="flex min-w-0 flex-col border-t border-line pt-3">
+          <div className="flex min-w-0 flex-col border-t border-line pt-3 lg:col-span-7 lg:border-t-0 lg:border-l lg:border-line/60 lg:pt-0 lg:pl-4">
             <MenuRow
               className="clip-chamfer-sm"
               icon={Mail}
