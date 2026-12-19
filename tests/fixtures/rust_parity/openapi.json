@@ -194,6 +194,62 @@
     }
    }
   },
+  "/auth/username": {
+   "put": {
+    "operationId": "auth_update_username_auth_username_put",
+    "summary": "Auth Update Username",
+    "parameters": [
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AuthUsernameRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthStatusResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   }
+  },
   "/auth/register": {
    "post": {
     "operationId": "auth_register_auth_register_post",
@@ -6224,6 +6280,17 @@
       ],
       "title": "Display Name Next Change At"
      },
+     "username_next_change_at": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Username Next Change At"
+     },
      "stripe_sandbox_enabled": {
       "type": "boolean",
       "title": "Stripe Sandbox Enabled",
@@ -6381,6 +6448,29 @@
      "display_label",
      "display_name_changes_remaining"
     ]
+   },
+   "AuthUsernameRequest": {
+    "properties": {
+     "user_id": {
+      "exclusiveMinimum": 0,
+      "type": "integer",
+      "title": "User Id"
+     },
+     "username": {
+      "minLength": 3,
+      "maxLength": 32,
+      "pattern": "^[a-zA-Z0-9_.-]+$",
+      "type": "string",
+      "title": "Username"
+     }
+    },
+    "title": "AuthUsernameRequest",
+    "type": "object",
+    "required": [
+     "user_id",
+     "username"
+    ],
+    "additionalProperties": false
    },
    "BillingOrder": {
     "properties": {

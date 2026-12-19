@@ -19,7 +19,8 @@ const CREATE_SCRIPT: &str = r#"
                         email TEXT,
                         display_name_is_custom INTEGER NOT NULL DEFAULT 0,
                         display_name_change_count INTEGER NOT NULL DEFAULT 0,
-                        display_name_changed_at INTEGER NOT NULL DEFAULT 0
+                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,
+                        username_changed_at INTEGER NOT NULL DEFAULT 0
                     );
 
                     CREATE TABLE IF NOT EXISTS auth_sessions (
@@ -385,7 +386,9 @@ fn migrate(conn: &Connection) -> DbResult<()> {
     if !columns(conn, "user_draft_states")?.contains("client_updated_at") {
         conn.execute("ALTER TABLE user_draft_states ADD COLUMN client_updated_at INTEGER", [])?;
     }
-    for column in ["display_name_is_custom", "display_name_change_count", "display_name_changed_at"] {
+    for column in
+        ["display_name_is_custom", "display_name_change_count", "display_name_changed_at", "username_changed_at"]
+    {
         if !cols.contains(column) {
             conn.execute(&format!("ALTER TABLE users ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0"), [])?;
         }

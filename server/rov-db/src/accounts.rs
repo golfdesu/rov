@@ -34,6 +34,7 @@ fn user_from_row(r: &Row, email: Option<String>, provider: &str) -> rusqlite::Re
         display_name_is_custom: r.get::<_, i64>("display_name_is_custom")? != 0,
         display_name_change_count: r.get("display_name_change_count")?,
         display_name_changed_at: r.get("display_name_changed_at")?,
+        username_changed_at: r.get("username_changed_at")?,
     })
 }
 
@@ -172,6 +173,39 @@ impl UserDatabase {
         })
     }
 
+    /// Change the account username; subject to a 30-day cooldown after each change.
+    pub fn update_username(&self, user: &AuthUser, username: &str) -> DbResult<Option<AuthUser>> {
+        let norm = normalize_username(username)?;
+        self.ensure_schema()?;
+        let _guard = self.write_lock();
+        self.tx(Begin::Immediate, |conn| {
+            let row = conn
+                .query_row("SELECT username, username_changed_at FROM users WHERE id = ?", [user.id], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+                })
+                .optional()?;
+            let Some((stored_username, changed_at)) = row else { return Ok(None) };
+            let current = AuthUser { username: stored_username, username_changed_at: changed_at, ..user.clone() };
+            if norm == current.username {
+                return Ok(Some(current));
+            }
+            let now = self.now();
+            if let Some(available_at) = current.username_next_change_at()
+                && now < available_at
+            {
+                return Err(DbError::UsernameCooldown { available_at, retry_after: available_at - now });
+            }
+            match conn.execute(
+                "UPDATE users SET username = ?, username_changed_at = ? WHERE id = ?",
+                params![norm, now, current.id],
+            ) {
+                Ok(_) => Ok(Some(AuthUser { username: norm, username_changed_at: now, ..current })),
+                Err(e) if is_integrity(&e) => value_err("Username is already taken"),
+                Err(e) => Err(e.into()),
+            }
+        })
+    }
+
     pub fn upsert_oauth_user(
         &self,
         provider: &str,
@@ -199,7 +233,7 @@ impl UserDatabase {
             let row = conn
                 .query_row(
                     "SELECT u.id, u.username, u.display_name, u.created_at, u.email, u.display_name_is_custom,
-                           u.display_name_change_count, u.display_name_changed_at
+                           u.display_name_change_count, u.display_name_changed_at, u.username_changed_at
                     FROM user_oauth_accounts a
                     JOIN users u ON u.id = a.user_id
                     WHERE a.provider = ? AND a.provider_user_id = ?",
@@ -228,7 +262,7 @@ impl UserDatabase {
                 let by_email = conn
                     .query_row(
                         "SELECT id, username, display_name, created_at, email, display_name_is_custom, \
-                         display_name_change_count, display_name_changed_at FROM users WHERE email = ?",
+                         display_name_change_count, display_name_changed_at, username_changed_at FROM users WHERE email = ?",
                         [v],
                         |r| user_from_row(r, Some(v.clone()), &prov),
                     )
@@ -321,7 +355,7 @@ impl UserDatabase {
             Ok(conn
                 .query_row(
                     "SELECT id, username, display_name, password_hash, created_at, google_sub, email, \
-                     display_name_is_custom, display_name_change_count, display_name_changed_at \
+                     display_name_is_custom, display_name_change_count, display_name_changed_at, username_changed_at \
                      FROM users WHERE username = ?",
                     [&norm],
                     |r| {
@@ -375,6 +409,7 @@ impl UserDatabase {
                     "
                     SELECT u.id, u.username, u.display_name, u.created_at, u.google_sub, u.email,
                            u.display_name_is_custom, u.display_name_change_count, u.display_name_changed_at,
+                           u.username_changed_at,
                            (
                                SELECT a.provider FROM user_oauth_accounts a
                                WHERE a.user_id = u.id
@@ -406,7 +441,8 @@ impl UserDatabase {
                 .query_row(
                     "
                     SELECT u.id, u.username, u.display_name, u.created_at, u.google_sub, u.email,
-                           u.display_name_is_custom, u.display_name_change_count, u.display_name_changed_at, s.expires_at,
+                           u.display_name_is_custom, u.display_name_change_count, u.display_name_changed_at,
+                           u.username_changed_at, s.expires_at,
                            (
                                SELECT a.provider FROM user_oauth_accounts a
                                WHERE a.user_id = u.id

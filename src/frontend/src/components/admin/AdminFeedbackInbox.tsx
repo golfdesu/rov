@@ -95,7 +95,6 @@ export function AdminFeedbackInbox({
                       {item.display_name && item.display_name !== item.username && (
                         <span className="text-ink wrap-anywhere">({item.display_name})</span>
                       )}
-                      {item.email && <span className="text-dim wrap-anywhere">{item.email}</span>}
                     </>
                   ) : item.is_guest ? (
                     <span className="inline-block clip-chamfer-sm border border-transparent bg-line px-1.5 py-0.5 font-display text-[11px] text-muted">

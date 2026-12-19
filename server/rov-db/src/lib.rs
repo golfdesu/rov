@@ -55,6 +55,7 @@ pub const ADMIN_GROWTH_WINDOW_DAYS: i64 = 30;
 pub const ADMIN_GROWTH_PROMO_LIST_LIMIT: i64 = 300;
 pub const DISPLAY_NAME_FREE_CHANGES: i64 = 3;
 pub const DISPLAY_NAME_COOLDOWN_SECONDS: i64 = 14 * 24 * 60 * 60;
+pub const USERNAME_COOLDOWN_SECONDS: i64 = 30 * 24 * 60 * 60;
 /// Seats per group pass (owner included).
 pub const GROUP_CAPACITY: [(&str, i64); 2] = [("duo", 2), ("business", 5)];
 pub const TEAM_HISTORY_LIMIT: i64 = 500;
@@ -129,6 +130,11 @@ pub enum DbError {
         available_at: i64,
         retry_after: i64,
     },
+    /// The username can change again at `available_at` (in `retry_after` seconds).
+    UsernameCooldown {
+        available_at: i64,
+        retry_after: i64,
+    },
     Sqlite(rusqlite::Error),
 }
 
@@ -150,6 +156,7 @@ impl std::fmt::Display for DbError {
             DbError::DraftStateConflict(_) => f.write_str("stale_draft_session"),
             DbError::RankedPoolConflict(_) => f.write_str("stale_ranked_pool"),
             DbError::DisplayNameCooldown { .. } => f.write_str("Display name is on cooldown"),
+            DbError::UsernameCooldown { .. } => f.write_str("Username is on cooldown"),
             DbError::Sqlite(e) => write!(f, "{e}"),
         }
     }
@@ -288,6 +295,7 @@ pub struct AuthUser {
     pub display_name_is_custom: bool,
     pub display_name_change_count: i64,
     pub display_name_changed_at: i64,
+    pub username_changed_at: i64,
 }
 
 impl AuthUser {
@@ -302,6 +310,7 @@ impl AuthUser {
             display_name_is_custom: false,
             display_name_change_count: 0,
             display_name_changed_at: 0,
+            username_changed_at: 0,
         }
     }
 
@@ -326,6 +335,10 @@ impl AuthUser {
     pub fn display_name_next_change_at(&self) -> Option<i64> {
         (self.display_name_changes_remaining() == 0)
             .then_some(self.display_name_changed_at + DISPLAY_NAME_COOLDOWN_SECONDS)
+    }
+
+    pub fn username_next_change_at(&self) -> Option<i64> {
+        (self.username_changed_at > 0).then_some(self.username_changed_at + USERNAME_COOLDOWN_SECONDS)
     }
 }
 

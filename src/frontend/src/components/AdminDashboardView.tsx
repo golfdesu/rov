@@ -198,7 +198,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
       if (feedbackFilter === "member" && item.is_guest) return false;
       if (feedbackFilter === "guest" && !item.is_guest) return false;
       if (fq) {
-        const hay = `${item.message} ${item.username ?? ""} ${item.display_name ?? ""} ${item.email ?? ""} ${item.page_context ?? ""}`.toLowerCase();
+        const hay = `${item.message} ${item.username ?? ""} ${item.display_name ?? ""} ${item.page_context ?? ""}`.toLowerCase();
         if (!hay.includes(fq)) return false;
       }
       return true;
@@ -249,7 +249,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
       if (filterMode === "willing" && u.survey_choice !== "willing") return false;
       if (filterMode === "not_willing" && u.survey_choice !== "not_willing") return false;
       if (q) {
-        const hay = `${u.username} ${u.display_name} ${u.email ?? ""}`.toLowerCase();
+        const hay = `${u.username} ${u.display_name}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;

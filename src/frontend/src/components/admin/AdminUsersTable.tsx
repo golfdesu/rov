@@ -82,7 +82,7 @@ export function AdminUsersTable({
             type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="ค้นหา @username, ชื่อ, email..."
+            placeholder="ค้นหา @username, ชื่อ..."
             className="clip-chamfer-sm h-9 w-full border border-transparent bg-line pr-3 pl-9 font-display text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
           />
         </div>
@@ -161,7 +161,7 @@ export function AdminUsersTable({
           <thead>
             <tr className="font-display border-b border-line bg-panel-2/70">
               <th className="px-3 py-2.5 text-xs font-bold text-dim">#</th>
-              <th className="px-3 py-2.5 text-xs font-bold text-muted">บัญชี / ชื่อ / Email</th>
+              <th className="px-3 py-2.5 text-xs font-bold text-muted">บัญชี / ชื่อ</th>
               <th className="px-3 py-2.5 text-right">{sortHeaderBtn("active_days", "วันใช้งาน")}</th>
               <th className="px-3 py-2.5 text-right">{sortHeaderBtn("saved_series_games", "Draft (เกม)")}</th>
               <th className="px-3 py-2.5 text-right">{sortHeaderBtn("practice_games", "vs AI (เกม)")}</th>
@@ -212,7 +212,6 @@ export function AdminUsersTable({
                         </span>
                       </div>
                       <div className="truncate text-xs text-ink sm:text-sm">{u.display_name}</div>
-                      {u.email && <div className="truncate text-xs text-dim">{u.email}</div>}
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <span className={u.active_days >= 2 ? "font-extrabold text-good" : "text-ink"}>

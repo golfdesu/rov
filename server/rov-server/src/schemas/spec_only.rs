@@ -33,6 +33,19 @@ pub static AUTH_PROFILE_REQUEST: Model = Model {
     after: None,
 };
 
+pub static AUTH_USERNAME_REQUEST: Model = Model {
+    name: "AuthUsernameRequest",
+    fields: &[
+        field("user_id", Ty::Int(IntC { strict: false, gt: Some(0), ge: None, lt: None, le: None })),
+        field(
+            "username",
+            Ty::Str(StrC { min: Some(3), max: Some(32), pattern: Some("^[a-zA-Z0-9_.-]+$"), strip: true }),
+        ),
+    ],
+    extra: Extra::Forbid,
+    after: None,
+};
+
 pub static AUTH_REGISTER_REQUEST: Model = Model {
     name: "AuthRegisterRequest",
     fields: &[
@@ -85,6 +98,11 @@ pub static AUTH_USER_SCHEMA: Model = Model {
         ),
         opt(
             "display_name_next_change_at",
+            Ty::Opt(&Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
+            null,
+        ),
+        opt(
+            "username_next_change_at",
             Ty::Opt(&Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
             null,
         ),

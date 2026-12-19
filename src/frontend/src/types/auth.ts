@@ -8,6 +8,7 @@ export interface AuthUser {
   display_label?: string;
   display_name_changes_remaining?: number;
   display_name_next_change_at?: number | null;
+  username_next_change_at?: number | null;
   stripe_sandbox_enabled?: boolean;
   stripe_livemode?: boolean;
   draft_history_limit?: number | null;

@@ -347,8 +347,6 @@ fn test_update_profile_only_changes_display_name() {
     let session = fresh.send("GET", "/draft/session", None, &[("X-Expected-User", username)]);
     assert_eq!(session.json()["bluePicks"], json!(["Hayate"]));
     assert_eq!(other.get("/auth/me").json()["user"]["display_name"], "profile_other");
-    let status = owner.put("/auth/username", json!({"username": "new_username"})).status;
-    assert!([404, 405].contains(&status), "{status}");
 }
 
 #[test]
@@ -391,4 +389,66 @@ fn test_display_name_quota_and_cooldown_are_shared_across_sessions() {
     assert_eq!(second.get("/auth/me").json()["user"], changed);
     assert_eq!(change(&mut first, changed["display_name"].as_str().unwrap()).json()["user"], changed);
     assert_eq!(change(&mut second, "Too early").status, 429);
+}
+
+#[test]
+fn test_username_change_cooldown_and_admin_guard() {
+    let cooldown: i64 = 30 * 24 * 60 * 60;
+    let app = TestApp::with(|c| c.admin_usernames = vec!["owner_admin".to_string()]);
+    let (mut user_client, mut other_client, mut admin_client) = (app.client(), app.client(), app.client());
+
+    let account = user_client
+        .post("/auth/register", json!({"username": "old_handle", "password": "username-test-password"}))
+        .json()["user"]
+        .clone();
+    assert!(account["username_next_change_at"].is_null());
+    let id = account["id"].clone();
+
+    assert_eq!(
+        other_client.post("/auth/register", json!({"username": "taken_handle", "password": "other-password-1"})).status,
+        201
+    );
+    assert_eq!(
+        admin_client.post("/auth/register", json!({"username": "owner_admin", "password": "admin-password-1"})).status,
+        201
+    );
+    let admin_id = admin_client.get("/auth/me").json()["user"]["id"].clone();
+
+    let change = |client: &mut Client, uid: &Value, name: &str| {
+        client.put("/auth/username", json!({"user_id": uid, "username": name}))
+    };
+
+    // Unauthenticated & mismatched user_id
+    assert_eq!(change(&mut app.client(), &id, "guest_try").status, 401);
+    assert_eq!(change(&mut user_client, &admin_id, "wrong_uid").status, 409);
+
+    // Invalid format
+    assert_eq!(change(&mut user_client, &id, "ab").status, 422);
+    assert_eq!(change(&mut user_client, &id, "bad name!").status, 422);
+
+    // Admin cannot rename self; users cannot claim admin or duplicate username
+    assert_eq!(change(&mut admin_client, &admin_id, "renamed_admin").status, 403);
+    assert_eq!(change(&mut user_client, &id, "owner_admin").status, 409);
+    assert_eq!(change(&mut user_client, &id, "taken_handle").status, 409);
+
+    // No-op rename does not start cooldown
+    let noop = change(&mut user_client, &id, "OLD_HANDLE");
+    assert_eq!(noop.status, 200);
+    assert!(noop.json()["user"]["username_next_change_at"].is_null());
+
+    // Valid rename succeeds and sets 30-day cooldown
+    let renamed = change(&mut user_client, &id, "New.Handle_99");
+    assert_eq!(renamed.status, 200);
+    let updated = renamed.json()["user"].clone();
+    assert_eq!(updated["username"], "new.handle_99");
+    let unlock = updated["username_next_change_at"].as_i64().unwrap();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+    assert!((unlock - cooldown - now).abs() < 5);
+
+    // Immediate second rename is blocked with 429 + retry-after
+    let blocked = change(&mut user_client, &id, "second_try");
+    assert_eq!(blocked.status, 429);
+    assert_eq!(blocked.json()["detail"], json!({"code": "username_cooldown", "available_at": unlock}));
+    let retry: i64 = blocked.header("retry-after").unwrap().parse().unwrap();
+    assert!(cooldown - 5 < retry && retry <= cooldown);
 }

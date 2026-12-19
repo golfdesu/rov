@@ -329,6 +329,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/username": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Auth Update Username */
+        put: operations["auth_update_username_auth_username_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/billing": {
         parameters: {
             query?: never;
@@ -1781,6 +1798,13 @@ export interface components {
             stripe_sandbox_enabled: boolean;
             user?: components["schemas"]["AuthUserSchema"] | null;
         };
+        /** AuthUsernameRequest */
+        AuthUsernameRequest: {
+            /** User Id */
+            user_id: number;
+            /** Username */
+            username: string;
+        };
         /** AuthUserSchema */
         AuthUserSchema: {
             /**
@@ -1845,6 +1869,8 @@ export interface components {
             stripe_sandbox_enabled: boolean;
             /** Username */
             username: string;
+            /** Username Next Change At */
+            username_next_change_at?: number | null;
         };
         /** BillingOrder */
         BillingOrder: {
@@ -4721,6 +4747,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth_update_username_auth_username_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthUsernameRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

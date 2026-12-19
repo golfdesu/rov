@@ -2905,4 +2905,13 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ม่วงเข้ม": "Midnight Violet",
   "ถ่านอุ่น": "Warm Onyx",
   "กรมท่าเข้ม": "Deep Navy",
+  "ชื่อผู้ใช้ (@username)": "Username (@username)",
+  "ใส่ชื่อผู้ใช้ 3–32 ตัวอักษร (a-z, 0-9, _, ., -)": "Enter 3–32 characters (a-z, 0-9, _, ., -)",
+  "ชื่อผู้ใช้นี้มีคนใช้แล้ว": "This username is already taken",
+  "ยังไม่ถึงเวลาเปลี่ยนชื่อผู้ใช้ครั้งถัดไป": "Username cooldown is still active",
+  "บัญชีผู้ดูแลระบบไม่สามารถเปลี่ยนชื่อผู้ใช้ได้": "Admin account username cannot be changed",
+  "บันทึกชื่อผู้ใช้ไม่สำเร็จ กรุณาลองใหม่": "Failed to save username, please try again",
+  "แก้ไขชื่อผู้ใช้": "Edit username",
+  "บันทึกชื่อผู้ใช้แล้ว": "Username saved",
+  "เปลี่ยนชื่อผู้ใช้ได้ (หลังบันทึกต้องรอ 30 วัน)": "Username can be changed (30-day cooldown after saving)",
 };

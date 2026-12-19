@@ -13,11 +13,15 @@ import { StableButtonLabel } from "./StableButtonLabel";
 
 interface ProfileViewProps {
   user: AuthUser;
+  isAdmin?: boolean;
   onSaveDisplayName: (displayName: string) => Promise<void>;
+  onSaveUsername: (username: string) => Promise<void>;
   onOpenHeroPools: () => void;
 }
 
 const DISPLAY_NAME_HINT = "ใส่ชื่อที่แสดง 1–40 ตัวอักษร";
+const USERNAME_HINT = "ใส่ชื่อผู้ใช้ 3–32 ตัวอักษร (a-z, 0-9, _, ., -)";
+const USERNAME_PATTERN = /^[a-zA-Z0-9_.-]+$/;
 const BUTTON_CLASS = "inline-flex min-h-9 items-center justify-center gap-2 border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold";
 
 function displayNameError(error: unknown): string {
@@ -30,7 +34,23 @@ function displayNameError(error: unknown): string {
   return "บันทึกชื่อที่แสดงไม่สำเร็จ กรุณาลองใหม่";
 }
 
-export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: ProfileViewProps) {
+function usernameError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่";
+    if (error.status === 403) return "บัญชีผู้ดูแลระบบไม่สามารถเปลี่ยนชื่อผู้ใช้ได้";
+    if (error.status === 409) {
+      const detail = typeof error.detail === "string" ? error.detail : error.message;
+      return detail.toLowerCase().includes("already taken")
+        ? "ชื่อผู้ใช้นี้มีคนใช้แล้ว"
+        : "ข้อมูลบัญชีเปลี่ยนไป กรุณาโหลดหน้าใหม่";
+    }
+    if (error.status === 422) return USERNAME_HINT;
+    if (error.status === 429) return "ยังไม่ถึงเวลาเปลี่ยนชื่อผู้ใช้ครั้งถัดไป";
+  }
+  return "บันทึกชื่อผู้ใช้ไม่สำเร็จ กรุณาลองใหม่";
+}
+
+export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUsername, onOpenHeroPools }: ProfileViewProps) {
   const { language, t } = useLanguage();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -46,11 +66,28 @@ export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: Profil
   const [copiedUsername, setCopiedUsername] = useState(false);
   const [now, setNow] = useState(Date.now);
   const [retryAt, setRetryAt] = useState<number | null>(null);
+  const [editingUsername, setEditingUsername] = useState(false);
+  const [usernameInput, setUsernameInput] = useState("");
+  const [savingUsername, setSavingUsername] = useState(false);
+  const [usernameErr, setUsernameErr] = useState<string | null>(null);
+  const [savedUsername, setSavedUsername] = useState(false);
+  const [usernameRetryAt, setUsernameRetryAt] = useState<number | null>(null);
+  const usernameInputRef = useRef<HTMLInputElement>(null);
+  const usernameEditRef = useRef<HTMLButtonElement>(null);
+  const usernameQuotaRef = useRef<HTMLParagraphElement>(null);
+  const returnToUsernameEditRef = useRef(false);
   const [activeTheme, setActiveTheme] = useState<AppTheme>(getStoredTheme);
   const accountName = accountLabel(user);
   const freeChanges = retryAt === null ? user.display_name_changes_remaining ?? 3 : 0;
   const unlockAt = Math.max(user.display_name_next_change_at ?? 0, retryAt ?? 0) * 1000;
   const coolingDown = unlockAt > now;
+  const usernameUnlockAt = Math.max(user.username_next_change_at ?? 0, usernameRetryAt ?? 0) * 1000;
+  const usernameCoolingDown = usernameUnlockAt > now;
+  const usernameQuotaMessage = isAdmin
+    ? t("บัญชีผู้ดูแลระบบไม่สามารถเปลี่ยนชื่อผู้ใช้ได้")
+    : usernameCoolingDown
+      ? t("เปลี่ยนได้อีกครั้ง {0}", new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(usernameUnlockAt))
+      : t("เปลี่ยนชื่อผู้ใช้ได้ (หลังบันทึกต้องรอ 30 วัน)");
   const quotaMessage = coolingDown
     ? t("เปลี่ยนได้อีกครั้ง {0}", new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(unlockAt))
     : freeChanges > 0
@@ -65,10 +102,14 @@ export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: Profil
     [],
   );
   useEffect(() => {
-    if (!coolingDown) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(Math.max(0, unlockAt - Date.now()), 2_147_483_647));
+    const nextUnlock = Math.min(
+      coolingDown ? unlockAt : Number.POSITIVE_INFINITY,
+      usernameCoolingDown ? usernameUnlockAt : Number.POSITIVE_INFINITY,
+    );
+    if (!Number.isFinite(nextUnlock)) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(Math.max(0, nextUnlock - Date.now()), 2_147_483_647));
     return () => window.clearTimeout(timer);
-  }, [coolingDown, now, unlockAt]);
+  }, [coolingDown, now, unlockAt, usernameCoolingDown, usernameUnlockAt]);
 
   useEffect(() => {
     if (editing) {
@@ -79,6 +120,54 @@ export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: Profil
       returnToEditRef.current = false;
     }
   }, [editing]);
+
+  useEffect(() => {
+    if (editingUsername) {
+      usernameInputRef.current?.focus();
+    } else if (returnToUsernameEditRef.current) {
+      if (usernameEditRef.current?.disabled) usernameQuotaRef.current?.focus();
+      else usernameEditRef.current?.focus();
+      returnToUsernameEditRef.current = false;
+    }
+  }, [editingUsername]);
+
+  function closeUsernameEditor() {
+    returnToUsernameEditRef.current = true;
+    setEditingUsername(false);
+    setUsernameErr(null);
+  }
+
+  async function saveUsername(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (savingUsername || usernameCoolingDown || isAdmin) return;
+    const nextUsername = usernameInput.trim().replace(/^@/, "").toLowerCase();
+    if (nextUsername.length < 3 || nextUsername.length > 32 || !USERNAME_PATTERN.test(nextUsername)) {
+      setUsernameErr(USERNAME_HINT);
+      usernameInputRef.current?.focus();
+      return;
+    }
+    if (nextUsername === user.username) {
+      closeUsernameEditor();
+      return;
+    }
+    setSavingUsername(true);
+    setUsernameErr(null);
+    try {
+      await onSaveUsername(nextUsername);
+      closeUsernameEditor();
+      setSavedUsername(true);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 429) {
+        const detail = error.detail;
+        if (detail && typeof detail === "object" && "available_at" in detail && typeof detail.available_at === "number") {
+          setUsernameRetryAt(detail.available_at);
+        }
+      }
+      setUsernameErr(usernameError(error));
+    } finally {
+      setSavingUsername(false);
+    }
+  }
 
   function closeEditor() {
     returnToEditRef.current = true;
@@ -234,6 +323,70 @@ export function ProfileView({ user, onSaveDisplayName, onOpenHeroPools }: Profil
               {quotaMessage}
             </p>
             {saved && <p role="status" className="text-sm text-good">{t("บันทึกชื่อที่แสดงแล้ว")}</p>}
+          </div>
+          <div className="mt-4 space-y-3 border-t border-line/60 pt-4">
+            <h2 className="font-brand text-sm font-bold tracking-wide text-ink">{t("ชื่อผู้ใช้ (@username)")}</h2>
+            {editingUsername ? (
+              <form className="space-y-3" onSubmit={saveUsername} aria-busy={savingUsername} noValidate>
+                <label className="block space-y-1.5 text-sm font-semibold text-ink">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-normal text-muted">{t("ชื่อผู้ใช้ (@username)")}</span>
+                    <span className="font-mono text-xs font-normal tabular-nums text-dim">{usernameInput.trim().replace(/^@/, "").length}/32</span>
+                  </span>
+                  <div className="flex min-w-0 items-center clip-chamfer-sm border border-transparent bg-panel-2 focus-within:border-gold/60">
+                    <span className="pl-3 font-mono text-sm text-dim" aria-hidden="true">@</span>
+                    <input
+                      ref={usernameInputRef}
+                      type="text"
+                      required
+                      autoCapitalize="none"
+                      autoComplete="username"
+                      spellCheck={false}
+                      maxLength={33}
+                      value={usernameInput}
+                      readOnly={savingUsername}
+                      aria-invalid={usernameErr ? true : undefined}
+                      aria-describedby={usernameErr ? "profile-username-error" : undefined}
+                      onChange={(event) => { setUsernameInput(event.target.value); setUsernameErr(null); }}
+                      className="min-h-10 w-full min-w-0 bg-transparent px-2 font-mono text-base text-ink focus:outline-none"
+                    />
+                  </div>
+                </label>
+                {usernameErr && <div id="profile-username-error"><Alert>{t(usernameErr)}</Alert></div>}
+                <div className="flex justify-end gap-2">
+                  <button type="button" disabled={savingUsername} onClick={closeUsernameEditor} className={`${BUTTON_CLASS} clip-chamfer-sm border-transparent bg-line text-ink hover:bg-line-strong disabled:opacity-50`}>
+                    <StableButtonLabel message="ยกเลิก" />
+                  </button>
+                  <button type="submit" disabled={savingUsername || usernameCoolingDown || isAdmin} className={`${BUTTON_CLASS} clip-chamfer-sm border-gold bg-gold text-bg hover:bg-gold/90 disabled:opacity-50`}>
+                    <StableButtonLabel message={savingUsername ? "กำลังบันทึก…" : "บันทึก"} alternatives={["บันทึก", "กำลังบันทึก…"]} />
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <p className="min-w-0 break-all font-mono text-sm font-semibold text-ink">@{user.username}</p>
+                <button
+                  ref={usernameEditRef}
+                  type="button"
+                  aria-label={t("แก้ไขชื่อผู้ใช้")}
+                  aria-describedby="profile-username-quota"
+                  disabled={usernameCoolingDown || isAdmin}
+                  onClick={() => {
+                    setUsernameInput(user.username);
+                    setSavedUsername(false);
+                    setEditingUsername(true);
+                  }}
+                  className={`${BUTTON_CLASS} shrink-0 clip-chamfer-sm border-transparent bg-line text-ink enabled:hover:bg-line-strong disabled:opacity-50`}
+                >
+                  <Pen className="size-3.5 shrink-0" aria-hidden="true" />
+                  <StableButtonLabel message="แก้ไข" />
+                </button>
+              </div>
+            )}
+            <p id="profile-username-quota" ref={usernameQuotaRef} role="status" tabIndex={-1} className="text-xs text-muted">
+              {usernameQuotaMessage}
+            </p>
+            {savedUsername && <p role="status" className="text-sm text-good">{t("บันทึกชื่อผู้ใช้แล้ว")}</p>}
           </div>
         </section>
         <section className="clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">

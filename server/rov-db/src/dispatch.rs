@@ -15,6 +15,7 @@ pub fn user_json(u: &AuthUser) -> Value {
         "display_name_change_count": u.display_name_change_count,
         "display_name_changed_at": u.display_name_changed_at, "display_label": u.display_label(),
         "changes_remaining": u.display_name_changes_remaining(), "next_change_at": u.display_name_next_change_at(),
+        "username_changed_at": u.username_changed_at, "username_next_change_at": u.username_next_change_at(),
     })
 }
 
@@ -27,6 +28,10 @@ pub fn error_json(e: &DbError) -> Value {
         DbError::Lookup(m) => json!({"error": "LookupError", "msg": m}),
         DbError::DisplayNameCooldown { available_at, retry_after } => json!({
             "error": "DisplayNameCooldownError", "msg": e.to_string(),
+            "available_at": available_at, "retry_after": retry_after,
+        }),
+        DbError::UsernameCooldown { available_at, retry_after } => json!({
+            "error": "UsernameCooldownError", "msg": e.to_string(),
             "available_at": available_at, "retry_after": retry_after,
         }),
         DbError::DraftStateConflict(cur) => {

@@ -329,6 +329,33 @@ export function App() {
     broadcastAuthChange(user.username);
   };
 
+  const handleSaveUsername = async (username: string) => {
+    if (!authUser) throw new ApiError(401, "Session expired or logged out");
+    const prevUsername = authUser.username;
+    const { user } = await putJson<AuthStatusResponse>("/auth/username", {
+      user_id: authUser.id,
+      username,
+    });
+    if (!user) throw new ApiError(401, "Session expired or logged out");
+    if (user.username !== prevUsername) {
+      for (const prefix of ["rov_draft_session_v1", "minidraft_custom_tier_list_v1", "minidraft_rank_sync_v1"]) {
+        try {
+          const oldKey = `${prefix}:user:${prevUsername}`;
+          const newKey = `${prefix}:user:${user.username}`;
+          const value = browserStorage.getItem(oldKey);
+          if (value !== null && browserStorage.getItem(newKey) === null) {
+            browserStorage.setItem(newKey, value);
+          }
+        } catch {
+          // Ignore storage quota or privacy-mode errors.
+        }
+      }
+      setExpectedAuthUser(user.username);
+    }
+    setAuthUser((prev) => (prev?.id === user.id ? user : prev));
+    broadcastAuthChange(user.username);
+  };
+
   const handleLogout = async () => {
     authRefreshAbortRef.current?.abort();
     pendingForceRefreshRef.current = false;
@@ -636,6 +663,7 @@ export function App() {
         onOpenGuide={() => setGuideModalOpen(true)}
         onOpenMobileDrawer={() => setMobileDrawerOpen(true)}
         onSaveDisplayName={handleSaveDisplayName}
+        onSaveUsername={handleSaveUsername}
       />
       {migrationNoticeFor && migrationNoticeFor === authUser?.username && (
         <Suspense fallback={null}>

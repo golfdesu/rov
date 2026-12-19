@@ -128,7 +128,6 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                   <td className="max-w-[260px] px-3 py-2">
                     <div className="truncate font-bold text-gold">@{item.username}</div>
                     <div className="truncate text-xs text-ink">{item.display_name}</div>
-                    {item.email && <div className="truncate text-[11px] text-dim">{item.email}</div>}
                   </td>
                   <td className="px-3 py-2">
                     <span className="inline-block clip-chamfer-sm border border-transparent bg-line px-2 py-0.5 font-display text-xs font-bold text-ink">

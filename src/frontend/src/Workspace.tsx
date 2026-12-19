@@ -70,6 +70,7 @@ export interface WorkspaceProps {
   onOpenGuide: () => void;
   onOpenMobileDrawer: () => void;
   onSaveDisplayName: (displayName: string) => Promise<void>;
+  onSaveUsername: (username: string) => Promise<void>;
 }
 
 export function Workspace({
@@ -93,6 +94,7 @@ export function Workspace({
   onOpenGuide,
   onOpenMobileDrawer,
   onSaveDisplayName,
+  onSaveUsername,
 }: WorkspaceProps) {
   const { language, t } = useLanguage();
   const updateAvailable = useAppUpdateAvailable();
@@ -438,7 +440,13 @@ export function Workspace({
             onBack={() => selectTab("draft")}
           />
         ) : tab === "profile" && authUser ? (
-          <ProfileView user={authUser} onSaveDisplayName={onSaveDisplayName} onOpenHeroPools={onOpenHeroPools} />
+          <ProfileView
+            user={authUser}
+            isAdmin={isAdmin}
+            onSaveDisplayName={onSaveDisplayName}
+            onSaveUsername={onSaveUsername}
+            onOpenHeroPools={onOpenHeroPools}
+          />
         ) : tab === "plans" && authUser?.stripe_sandbox_enabled ? (
           <BillingSandbox key={authUser.id} username={authUser.username} view="plans" livemode={Boolean(authUser.stripe_livemode)} />
         ) : tab === "plans" && !authUser && sandboxBilling ? (

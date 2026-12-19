@@ -85,6 +85,44 @@ pub async fn update_profile(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byt
     .await
 }
 
+pub async fn update_username(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+    blocking(&st, move |st| {
+        let user = optional_user(st, &ctx)?;
+        let mut f = Fields::body(read_body(&ctx.headers, &body)?)?;
+        let user_id = f.int("user_id", Int { gt: Some(0), ..Int::default() });
+        let username =
+            f.string("username", Str { min: Some(3), max: Some(32), strip: true, pattern: Some("^[a-zA-Z0-9_.-]+$") });
+        f.forbid_extra(&["user_id", "username"]);
+        f.finish()?;
+        let (user_id, username) = (user_id.unwrap(), username.unwrap());
+        let Some(user) = user else { return Err(ApiError::new(401, "Session expired or logged out")) };
+        if user.id != user_id {
+            return Err(ApiError::new(409, "Active account changed in another session"));
+        }
+        if st.config.is_admin_username(&user.username) {
+            return Err(ApiError::new(403, "Admin account username cannot be changed"));
+        }
+        let norm = username.to_lowercase();
+        if st.config.is_admin_username(&norm) {
+            return Err(ApiError::new(409, "Username is already taken"));
+        }
+        let updated = match st.db.update_username(&user, &norm) {
+            Err(DbError::UsernameCooldown { available_at, retry_after }) => {
+                return Err(ApiError::new(429, json!({"code": "username_cooldown", "available_at": available_at}))
+                    .with_header("retry-after", &retry_after.to_string()));
+            }
+            Err(DbError::Value(msg)) => {
+                let status = if msg.to_lowercase().contains("already taken") { 409 } else { 400 };
+                return Err(ApiError::new(status, msg));
+            }
+            other => other?,
+        };
+        let Some(updated) = updated else { return Err(ApiError::new(401, "Account no longer exists")) };
+        Ok(PyJson::ok(status_response(st, Some(&updated))?))
+    })
+    .await
+}
+
 /// Wait up to 2 s for one of the four password-hash slots.
 async fn scrypt_permit(st: &AppState) -> ApiResult<tokio::sync::SemaphorePermit<'_>> {
     match tokio::time::timeout(Duration::from_secs(2), st.scrypt_permits.acquire()).await {
