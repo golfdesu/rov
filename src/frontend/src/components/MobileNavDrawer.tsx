@@ -79,7 +79,7 @@ interface MobileNavDrawerProps<T extends string> {
   onClose: () => void;
 }
 
-/** Accessible right-side slide-out drawer for utility controls and mobile navigation. */
+/** Accessible centered sheet that rises from the bottom for utility controls and mobile navigation. */
 export function MobileNavDrawer<T extends string>({
   tabs,
   activeTab,
@@ -116,13 +116,14 @@ export function MobileNavDrawer<T extends string>({
   const onCloseRef = useRef(onClose);
   const closeTimerRef = useRef<number | null>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
   const requestClose = useCallback((afterClose?: () => void) => {
-    setIsVisible(false);
+    setIsClosing(true);
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
@@ -140,7 +141,7 @@ export function MobileNavDrawer<T extends string>({
       closeTimerRef.current = null;
       onCloseRef.current();
       afterClose?.();
-    }, 180);
+    }, 260);
   }, []);
 
   useEffect(() => {
@@ -149,8 +150,11 @@ export function MobileNavDrawer<T extends string>({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     (closeButtonRef.current ?? panel)?.focus();
-    const rafId = window.requestAnimationFrame(() => {
-      setIsVisible(true);
+    let secondRafId: number | null = null;
+    const firstRafId = window.requestAnimationFrame(() => {
+      secondRafId = window.requestAnimationFrame(() => {
+        setIsVisible(true);
+      });
     });
 
     function onKeyDown(e: KeyboardEvent) {
@@ -175,7 +179,8 @@ export function MobileNavDrawer<T extends string>({
 
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(firstRafId);
+      if (secondRafId !== null) window.cancelAnimationFrame(secondRafId);
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
         closeTimerRef.current = null;
@@ -207,8 +212,8 @@ export function MobileNavDrawer<T extends string>({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-[2px] transition-opacity duration-200 ease-out motion-reduce:transition-none lg:bg-black/35 lg:pb-16 lg:backdrop-blur-[1px] ${
-        isVisible ? "opacity-100" : "opacity-0"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-[2px] transition-opacity duration-300 ease-out motion-reduce:transition-none sm:p-4 lg:bg-black/35 lg:backdrop-blur-[1px] ${
+        isVisible && !isClosing ? "opacity-100" : "opacity-0"
       }`}
       onClick={(e) => {
         if (e.target === e.currentTarget) requestClose();
@@ -220,8 +225,10 @@ export function MobileNavDrawer<T extends string>({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`flex max-h-[82dvh] w-full max-w-md min-w-0 flex-col clip-chamfer surface-card border border-white/[0.16] bg-panel/95 backdrop-blur-xl surface-overlay outline-none transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none lg:max-h-[calc(100dvh-5rem)] lg:max-w-sm ${
-          isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+        className={`flex max-h-[82dvh] w-full max-w-md min-w-0 flex-col clip-chamfer surface-card border border-white/[0.16] bg-panel/95 backdrop-blur-xl surface-overlay outline-none transition-[opacity,transform,translate] motion-reduce:transition-none lg:max-h-[calc(100dvh-5rem)] lg:max-w-sm ${
+          isClosing
+            ? "translate-y-12 opacity-0 duration-[260ms] ease-in"
+            : `duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${isVisible ? "translate-y-0 opacity-100" : "translate-y-20 opacity-0"}`
         }`}
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-3 sm:px-4">
