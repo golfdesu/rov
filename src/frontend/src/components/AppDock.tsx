@@ -3,7 +3,6 @@ import {
   ChartColumn,
   ChartLine,
   ChevronDown,
-  ChevronUp,
   CirclePlay,
   Crown,
   Gift,
@@ -112,29 +111,27 @@ export function AppDock({
   return (
     <div
       aria-label={t("โหมด")}
-      className="pointer-events-none fixed bottom-3 left-1/2 z-40 hidden max-w-[calc(100vw-1.5rem)] -translate-x-1/2 lg:flex"
+      className="pointer-events-none fixed inset-x-0 bottom-3 z-40 hidden justify-center px-3 lg:flex"
     >
       <div className="relative max-w-full drop-shadow-[0_14px_28px_rgba(0,0,0,0.92)]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 -top-1 -bottom-2 -z-10 bg-bg/85 blur-xl"
         />
-        {minimized ? (
-          <button
-            type="button"
-            onClick={toggleMinimized}
-            aria-label={t("ขยายแถบเมนู")}
-            title={t("ขยายแถบเมนู")}
-            className="pointer-events-auto inline-flex h-9 items-center gap-2 clip-chamfer border border-white/[0.24] bg-[color-mix(in_oklab,var(--color-panel-2)_88%,white_8%)] px-3.5 text-ink backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26)] transition-all hover:-translate-y-0.5 hover:border-gold/70 focus-visible:outline-2 focus-visible:outline-gold"
-          >
-            <MiniDraftLogo className="size-4.5 shrink-0" />
-            <span className="font-brand text-xs font-bold tracking-widest">
-              MINI<span className="text-gold">DRAFT</span>
-            </span>
-            <ChevronUp className="size-4 text-muted" aria-hidden="true" />
-          </button>
-        ) : (
-          <div className="pointer-events-auto flex max-w-full items-center gap-1 clip-chamfer border border-white/[0.24] bg-[color-mix(in_oklab,var(--color-panel-2)_88%,white_8%)] px-2.5 py-1.5 backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26)]">
+        <div
+          className={`pointer-events-auto flex max-w-full items-center clip-chamfer border border-white/[0.24] bg-[color-mix(in_oklab,var(--color-panel-2)_88%,white_8%)] backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26)] transition-[padding] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${minimized ? "px-2.5 py-1" : "px-2.5 py-1.5"}`}
+        >
+          {minimized ? (
+            <button
+              type="button"
+              onClick={toggleMinimized}
+              aria-label={t("ขยายแถบเมนู")}
+              title={t("ขยายแถบเมนู")}
+              className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm transition-all hover:-translate-y-0.5 hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-gold"
+            >
+              <MiniDraftLogo className="size-5.5 shrink-0" />
+            </button>
+          ) : (
             <a
               href="/"
               onClick={(event) => handleSpaLinkClick(event, "/")}
@@ -144,137 +141,166 @@ export function AppDock({
             >
               <MiniDraftLogo className="size-5.5 shrink-0" />
             </a>
+          )}
 
-            <span className="mx-0.5 h-5 w-px shrink-0 bg-white/[0.14]" aria-hidden="true" />
-
-            <nav aria-label={t("เมนูหลัก")} className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
-              {tabs.map((item) => {
-                const pair = TAB_ICONS[item.key] ?? { idle: Swords, active: SwordsFill };
-                const active = activeTab === item.key;
-                const Icon = active ? pair.active : pair.idle;
-                return (
-                  <a
-                    key={item.key}
-                    href={tabPath(item.key)}
-                    onClick={(event) => handleSpaLinkClick(event, tabPath(item.key))}
-                    aria-current={active ? "page" : undefined}
-                    className={`inline-flex h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm px-3 font-display text-xs whitespace-nowrap transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-gold ${
-                      active
-                        ? "bg-gold font-bold text-bg shadow-[0_0_18px_-4px_rgba(245,196,81,0.55)]"
-                        : "font-semibold text-ink/80 hover:bg-white/[0.08] hover:text-ink"
-                    }`}
-                  >
-                    <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span>{t(item.label)}</span>
-                  </a>
-                );
-              })}
-            </nav>
-
-            <span className="mx-0.5 h-5 w-px shrink-0 bg-white/[0.14]" aria-hidden="true" />
-
-            <div className="flex shrink-0 items-center gap-1">
-            {showFreePromoBadge ? (
+          <div
+            className={`grid transition-[grid-template-columns,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${minimized ? "grid-cols-[1fr] opacity-100" : "grid-cols-[0fr] opacity-0 pointer-events-none"}`}
+          >
+            <div className="min-w-0 overflow-hidden">
               <button
                 type="button"
-                onClick={onOpenPromo}
-                title={t("รับ Pro ฟรีถึง {0}", freePromoShortDate)}
-                aria-label={t("รับ Pro ฟรีถึง {0}", freePromoShortDate)}
-                className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm bg-gold/15 text-gold transition-all hover:-translate-y-0.5 hover:bg-gold/25 focus-visible:outline-2 focus-visible:outline-gold"
+                tabIndex={minimized ? 0 : -1}
+                aria-hidden={!minimized}
+                onClick={toggleMinimized}
+                className="inline-flex h-8 items-center whitespace-nowrap px-1.5 font-brand text-xs font-bold tracking-widest text-ink"
               >
-                <Gift className="size-4 shrink-0" aria-hidden="true" />
+                MINI<span className="text-gold">DRAFT</span>
               </button>
-            ) : showFreePromoExpiryWarning ? (
-              <button
-                type="button"
-                onClick={onSelectPlans}
-                title={t("Pro ฟรีหมดอายุ {0} · ต่อแพ็ก", freePromoShortDate)}
-                aria-label={t("Pro ฟรีหมดอายุ {0} · ต่อแพ็ก", freePromoShortDate)}
-                className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm bg-gold/20 text-gold transition-all hover:-translate-y-0.5 hover:bg-gold/30 focus-visible:outline-2 focus-visible:outline-gold"
-              >
-                <Gift className="size-4 shrink-0" aria-hidden="true" />
-              </button>
-            ) : null}
-
-            <button
-              type="button"
-              onClick={onOpenGuide}
-              aria-label={t("คู่มือการใช้งาน")}
-              title={t("คู่มือการใช้งาน")}
-              className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
-            >
-              <CirclePlay className="size-4 shrink-0" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenInbox}
-              aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : t("กล่องข้อความ")}
-              title={t("กล่องข้อความ")}
-              className="relative inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
-            >
-              <Mail className="size-4 shrink-0" aria-hidden="true" />
-              {unreadInbox > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-red px-1 text-center font-mono text-[10px] leading-4 font-bold text-bg"
-                >
-                  {unreadInbox}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenMobileDrawer}
-              aria-label={unreadInbox > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
-              title={t("เมนูเพิ่มเติม")}
-              className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
-            >
-              <Menu className="size-4 shrink-0" aria-hidden="true" />
-            </button>
-
-            {authLoading ? null : isAuthenticated ? (
-              <a
-                href="/profile"
-                onClick={(e) => handleSpaLinkClick(e, "/profile")}
-                aria-label={t("เปิดโปรไฟล์ของ {0}", accountName)}
-                aria-current={activeTab === "profile" ? "page" : undefined}
-                title={t("เปิดโปรไฟล์ของ {0}", accountName)}
-                className={`inline-flex h-9 shrink-0 items-center gap-1.5 border clip-chamfer-sm px-2.5 font-mono text-[11px] font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-gold ${profileButtonClass}`}
-              >
-                {isAdmin ? (
-                  <Crown className="size-3.5 shrink-0" aria-hidden="true" />
-                ) : (
-                  <User className="size-3.5 shrink-0" aria-hidden="true" />
-                )}
-                <span className="max-w-[96px] truncate">{accountName}</span>
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={onOpenAuthModal}
-                aria-label={t("เข้าสู่ระบบ")}
-                title={t("เข้าสู่ระบบ")}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm bg-gold/15 px-3 font-display text-xs font-bold whitespace-nowrap text-gold transition-all hover:-translate-y-0.5 hover:bg-gold/25 focus-visible:outline-2 focus-visible:outline-gold"
-              >
-                <LogIn className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{t("เข้าสู่ระบบ")}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={toggleMinimized}
-              aria-label={t("ย่อแถบเมนู")}
-              title={t("ย่อแถบเมนู")}
-              className="inline-flex size-8 shrink-0 items-center justify-center clip-chamfer-sm text-dim transition-colors hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
-            >
-              <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-            </button>
+            </div>
           </div>
+
+          <div
+            className={`grid min-w-0 transition-[grid-template-columns,opacity,visibility] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${minimized ? "grid-cols-[0fr] opacity-0 pointer-events-none invisible" : "grid-cols-[1fr] opacity-100 visible"}`}
+          >
+            <div
+              className="flex min-w-0 items-center gap-1 overflow-hidden"
+              inert={minimized || undefined}
+              aria-hidden={minimized || undefined}
+            >
+              <span className="mx-1 h-5 w-px shrink-0 bg-white/[0.14]" aria-hidden="true" />
+
+              <nav aria-label={t("เมนูหลัก")} className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+                {tabs.map((item) => {
+                  const pair = TAB_ICONS[item.key] ?? { idle: Swords, active: SwordsFill };
+                  const active = activeTab === item.key;
+                  const Icon = active ? pair.active : pair.idle;
+                  return (
+                    <a
+                      key={item.key}
+                      href={tabPath(item.key)}
+                      onClick={(event) => handleSpaLinkClick(event, tabPath(item.key))}
+                      aria-current={active ? "page" : undefined}
+                      className={`inline-flex h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm px-3 font-display text-xs whitespace-nowrap transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-gold ${
+                        active
+                          ? "bg-gold font-bold text-bg shadow-[0_0_18px_-4px_rgba(245,196,81,0.55)]"
+                          : "font-semibold text-ink/80 hover:bg-white/[0.08] hover:text-ink"
+                      }`}
+                    >
+                      <Icon className="size-4 shrink-0" aria-hidden="true" />
+                      <span>{t(item.label)}</span>
+                    </a>
+                  );
+                })}
+              </nav>
+
+              <span className="mx-0.5 h-5 w-px shrink-0 bg-white/[0.14]" aria-hidden="true" />
+
+              <div className="flex shrink-0 items-center gap-1 pr-1">
+                {showFreePromoBadge ? (
+                  <button
+                    type="button"
+                    onClick={onOpenPromo}
+                    title={t("รับ Pro ฟรีถึง {0}", freePromoShortDate)}
+                    aria-label={t("รับ Pro ฟรีถึง {0}", freePromoShortDate)}
+                    className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm bg-gold/15 text-gold transition-all hover:-translate-y-0.5 hover:bg-gold/25 focus-visible:outline-2 focus-visible:outline-gold"
+                  >
+                    <Gift className="size-4 shrink-0" aria-hidden="true" />
+                  </button>
+                ) : showFreePromoExpiryWarning ? (
+                  <button
+                    type="button"
+                    onClick={onSelectPlans}
+                    title={t("Pro ฟรีหมดอายุ {0} · ต่อแพ็ก", freePromoShortDate)}
+                    aria-label={t("Pro ฟรีหมดอายุ {0} · ต่อแพ็ก", freePromoShortDate)}
+                    className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm bg-gold/20 text-gold transition-all hover:-translate-y-0.5 hover:bg-gold/30 focus-visible:outline-2 focus-visible:outline-gold"
+                  >
+                    <Gift className="size-4 shrink-0" aria-hidden="true" />
+                  </button>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={onOpenGuide}
+                  aria-label={t("คู่มือการใช้งาน")}
+                  title={t("คู่มือการใช้งาน")}
+                  className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                >
+                  <CirclePlay className="size-4 shrink-0" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenInbox}
+                  aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : t("กล่องข้อความ")}
+                  title={t("กล่องข้อความ")}
+                  className="relative inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                >
+                  <Mail className="size-4 shrink-0" aria-hidden="true" />
+                  {unreadInbox > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-red px-1 text-center font-mono text-[10px] leading-4 font-bold text-bg"
+                    >
+                      {unreadInbox}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenMobileDrawer}
+                  aria-label={unreadInbox > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
+                  title={t("เมนูเพิ่มเติม")}
+                  className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                >
+                  <Menu className="size-4 shrink-0" aria-hidden="true" />
+                </button>
+
+                {authLoading ? null : isAuthenticated ? (
+                  <a
+                    href="/profile"
+                    onClick={(e) => handleSpaLinkClick(e, "/profile")}
+                    aria-label={t("เปิดโปรไฟล์ของ {0}", accountName)}
+                    aria-current={activeTab === "profile" ? "page" : undefined}
+                    title={t("เปิดโปรไฟล์ของ {0}", accountName)}
+                    className={`inline-flex h-9 shrink-0 items-center gap-1.5 border clip-chamfer-sm px-2.5 font-mono text-[11px] font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-gold ${profileButtonClass}`}
+                  >
+                    {isAdmin ? (
+                      <Crown className="size-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <User className="size-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="max-w-[96px] truncate">{accountName}</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onOpenAuthModal}
+                    aria-label={t("เข้าสู่ระบบ")}
+                    title={t("เข้าสู่ระบบ")}
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm bg-gold/15 px-3 font-display text-xs font-bold whitespace-nowrap text-gold transition-all hover:-translate-y-0.5 hover:bg-gold/25 focus-visible:outline-2 focus-visible:outline-gold"
+                  >
+                    <LogIn className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{t("เข้าสู่ระบบ")}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={toggleMinimized}
+            aria-label={minimized ? t("ขยายแถบเมนู") : t("ย่อแถบเมนู")}
+            title={minimized ? t("ขยายแถบเมนู") : t("ย่อแถบเมนู")}
+            aria-expanded={!minimized}
+            className="inline-flex size-8 shrink-0 items-center justify-center clip-chamfer-sm text-dim transition-colors hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+          >
+            <ChevronDown
+              className={`size-4 shrink-0 transition-transform duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${minimized ? "rotate-180" : "rotate-0"}`}
+              aria-hidden="true"
+            />
+          </button>
         </div>
-        )}
       </div>
     </div>
   );
