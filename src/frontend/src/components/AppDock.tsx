@@ -122,7 +122,7 @@ export function AppDock({
     >
       <div className="relative max-w-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.7)]">
         <div
-          className={`pointer-events-auto flex max-w-full items-center clip-chamfer border border-white/[0.24] bg-[color-mix(in_oklab,var(--color-panel-2)_94%,white_6%)] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26)] transition-[padding] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${minimized ? "px-2.5 py-1" : "px-2.5 py-1.5"}`}
+          className={`pointer-events-auto flex max-w-full items-center clip-chamfer border border-white/[0.24] bg-panel-2/95 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26)] transition-[padding] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${minimized ? "px-2.5 py-1" : "px-2.5 py-1.5"}`}
         >
           {minimized ? (
             <button
