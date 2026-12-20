@@ -117,6 +117,11 @@ async fn authenticate(
         let _ = socket.send(Message::Close(None)).await;
         return None;
     }
+    if room.is_closed() {
+        let _ = send_error(socket, "room_closed", "Room was closed by its owner").await;
+        let _ = socket.send(Message::Close(None)).await;
+        return None;
+    }
     let is_owner = match room.host_user_id {
         Some(owner_uid) => match authed_user_id {
             Some(uid) => uid == owner_uid,
@@ -205,6 +210,11 @@ pub async fn handle_socket(
     loop {
         tokio::select! {
             _ = ping_tick.tick() => {
+                if room.is_closed() {
+                    let _ = send_error(&mut socket, "room_closed", "Room was closed by its owner").await;
+                    let _ = socket.send(Message::Close(None)).await;
+                    break;
+                }
                 if room.is_expired(current_time_secs()) {
                     let _ = send_error(&mut socket, "room_expired", "Room has expired").await;
                     let _ = socket.send(Message::Close(None)).await;
@@ -218,6 +228,10 @@ pub async fn handle_socket(
                 match broadcast {
                     Ok(payload) => {
                         if socket.send(Message::Text(payload.into())).await.is_err() {
+                            break;
+                        }
+                        if room.is_closed() {
+                            let _ = socket.send(Message::Close(None)).await;
                             break;
                         }
                     }
@@ -410,6 +424,7 @@ fn apply_action(
         }
         "start" | "force_start" => state.start_draft(config, actor, now_ms),
         "force_next_game" => state.force_next_game(config, actor, false, now_ms),
+        "restart_series" => state.restart_series(config, actor),
         "update_config" => {
             if !actor.is_owner {
                 return Err(RoomActionError::Forbidden);

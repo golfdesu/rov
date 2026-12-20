@@ -82,6 +82,8 @@ export interface LiveRoomState {
   paused_remaining_ms: number | null;
   pending_swap: SwapRequest | null;
   next_blue_side_team: TeamId | null;
+  /** Server time when the start countdown ends; absent in rooms saved before it existed. */
+  countdown_until_ms?: number | null;
 }
 
 export interface ParticipantInfo {
@@ -170,6 +172,10 @@ export type RoomServerMessage =
   | {
       type: "pong";
       server_now_ms: number;
+    }
+  | {
+      type: "room_closed";
+      room_code: string;
     }
   | {
       type: "error";

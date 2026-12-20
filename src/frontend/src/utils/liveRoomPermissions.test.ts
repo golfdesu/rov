@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { coachA, coachB, config, completed, owner, seats, state } from "./roomTestFixtures";
-import { canOwnerAct, canPause, canReady, canRequestSwap, canSaveHistory, controlsSide, globalBanActive, isSwapApprover, type RoomSide } from "./liveRoomPermissions";
+import { canOwnerAct, canPause, canReady, canRequestSwap, canSaveHistory, controlsSide, globalBanActive, isSwapApprover, sideOfSeat, upcomingSideOfSeat, type RoomSide } from "./liveRoomPermissions";
 
 describe("live room permissions", () => {
   const empty = { team_a: null, team_b: null };
@@ -38,6 +38,13 @@ describe("live room permissions", () => {
     expect(isSwapApprover(coachA, pending, seats)).toBe(false);
     expect(isSwapApprover(owner, pending, seats)).toBe(false);
     expect(isSwapApprover(owner, pending, { ...seats, team_b: null })).toBe(true);
+  });
+
+  it("shows an accepted between-games swap as the upcoming side only", () => {
+    const swapped = { ...completed, next_blue_side_team: "B" as const };
+    expect([sideOfSeat("team_a", swapped), upcomingSideOfSeat("team_a", swapped)]).toEqual(["blue", "red"]);
+    expect([upcomingSideOfSeat("team_b", swapped), upcomingSideOfSeat("spectator", swapped)]).toEqual(["blue", null]);
+    expect(upcomingSideOfSeat("team_a", completed)).toBe("blue");
   });
 
   it("disables Global Ban in the Bo7 decider only", () => {

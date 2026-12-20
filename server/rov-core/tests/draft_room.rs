@@ -1,12 +1,14 @@
 use std::collections::HashSet;
 
 use rov_core::draft_room::{
-    Actor, RoomActionError, RoomConfig, RoomRole, RoomState, RoomStatus, SeatHolder, SeatId, TeamId, TimeoutMode,
-    global_ban_active, step_timer_seconds,
+    Actor, RoomActionError, RoomConfig, RoomRole, RoomState, RoomStatus, START_COUNTDOWN_MS, SeatHolder, SeatId,
+    TeamId, TimeoutMode, global_ban_active, step_timer_seconds,
 };
 use rov_core::draft_steps::DRAFT_STEPS;
 
 const NOW: i64 = 1_000_000;
+/// Start time whose countdown ends exactly at `NOW`.
+const STARTS: i64 = NOW - START_COUNTDOWN_MS;
 const OWNER: Actor = Actor { is_owner: true, seat: None };
 const A: Actor = Actor { is_owner: false, seat: Some(TeamId::A) };
 const B: Actor = Actor { is_owner: false, seat: Some(TeamId::B) };
@@ -29,9 +31,10 @@ fn heroes() -> HashSet<String> {
     (0..60).map(hero).collect()
 }
 
+/// Starts the draft so its countdown ends exactly at `NOW`.
 fn started(cfg: &RoomConfig) -> RoomState {
     let mut state = RoomState::new(cfg);
-    state.start_draft(cfg, OWNER, NOW).unwrap();
+    state.start_draft(cfg, OWNER, STARTS).unwrap();
     state
 }
 
@@ -39,6 +42,15 @@ fn lock_steps(state: &mut RoomState, cfg: &RoomConfig, valid: &HashSet<String>, 
     while state.step_index < until {
         let index = state.step_index;
         state.lock_hero(cfg, OWNER, &hero(offset + index), state.rev, valid, NOW).unwrap();
+    }
+}
+
+/// Locks the remaining steps as the seated coach of whichever team acts next.
+fn lock_seated(state: &mut RoomState, cfg: &RoomConfig, valid: &HashSet<String>, offset: usize) {
+    while let Some(step) = state.current_step() {
+        let actor = Actor { is_owner: false, seat: Some(state.team_on_side(step.side)) };
+        let index = state.step_index;
+        state.lock_hero(cfg, actor, &hero(offset + index), state.rev, valid, NOW).unwrap();
     }
 }
 
@@ -57,9 +69,10 @@ fn both_ready_and_all_eighteen_steps_complete_the_game() {
     assert!(state.blue_ready);
     assert!(!state.red_ready);
     assert_eq!(state.status, RoomStatus::Lobby);
-    state.set_ready(&cfg, B, true, NOW + 1).unwrap();
+    state.set_ready(&cfg, B, true, STARTS + 1).unwrap();
     assert!(state.blue_ready && state.red_ready);
     assert_eq!(state.status, RoomStatus::Drafting);
+    assert_eq!(state.countdown_until_ms, Some(NOW + 1));
     assert_eq!(state.turn_deadline_ms, Some(NOW + 40_001));
 
     let starting_rev = state.rev;
@@ -111,7 +124,7 @@ fn global_bans_follow_teams_across_side_swap_and_allow_banning_used_heroes() {
 
     state.global_bans.universal_bans.push(hero(50));
     let pools = state.global_bans.clone();
-    state.force_next_game(&cfg, OWNER, true, NOW).unwrap();
+    state.force_next_game(&cfg, OWNER, true, STARTS).unwrap();
     assert_eq!(state.status, RoomStatus::Drafting);
     assert_eq!(state.game_number, 2);
     assert_eq!(state.blue_side_team, TeamId::B);
@@ -183,7 +196,7 @@ fn roles_enforce_permissions_and_host_controls_the_draft() {
     assert_eq!(state.set_ready(&cfg, spectator, true, NOW), Err(RoomActionError::Forbidden));
     assert_eq!(state.start_draft(&cfg, spectator, NOW), Err(RoomActionError::Forbidden));
     assert_eq!(state, before);
-    state.start_draft(&cfg, host, NOW).unwrap();
+    state.start_draft(&cfg, host, STARTS).unwrap();
 
     let before = state.clone();
     assert_eq!(state.set_hover(&cfg, spectator, Some(hero(0)), &valid), Err(RoomActionError::Forbidden));
@@ -215,7 +228,7 @@ fn roles_enforce_permissions_and_host_controls_the_draft() {
     assert_eq!(state.set_winner(&cfg, spectator, Some("blue")), Err(RoomActionError::Forbidden));
     state.set_winner(&cfg, host, Some("blue")).unwrap();
     assert_eq!(state.force_next_game(&cfg, spectator, false, NOW), Err(RoomActionError::Forbidden));
-    state.force_next_game(&cfg, host, false, NOW).unwrap();
+    state.force_next_game(&cfg, host, false, STARTS).unwrap();
     assert_eq!(state.status, RoomStatus::Drafting);
 }
 
@@ -321,12 +334,12 @@ fn winner_changes_can_reopen_a_decided_series() {
     assert!(state.set_winner(&cfg, OWNER, Some("invalid")).is_err());
     state.set_winner(&cfg, OWNER, Some("blue")).unwrap();
     assert_eq!(state.series_score(), (1, 0));
-    state.force_next_game(&cfg, OWNER, false, NOW).unwrap();
+    state.force_next_game(&cfg, OWNER, false, STARTS).unwrap();
     lock_steps(&mut state, &cfg, &valid, 18, 20);
     state.set_winner(&cfg, OWNER, Some("blue")).unwrap();
     assert_eq!(state.series_score(), (2, 0));
     assert_eq!(state.status, RoomStatus::SeriesComplete);
-    assert!(state.force_next_game(&cfg, OWNER, false, NOW).is_err());
+    assert!(state.force_next_game(&cfg, OWNER, false, STARTS).is_err());
     state.set_winner(&cfg, OWNER, None).unwrap();
     assert_eq!(state.series_score(), (1, 0));
     assert_eq!(state.status, RoomStatus::GameComplete);
@@ -343,7 +356,7 @@ fn best_of_three_ends_with_all_winners_unset() {
     for game in 0..3 {
         lock_steps(&mut state, &cfg, &heroes(), 18, game * 20);
         if game < 2 {
-            state.force_next_game(&cfg, OWNER, false, NOW).unwrap();
+            state.force_next_game(&cfg, OWNER, false, STARTS).unwrap();
         }
     }
     assert_eq!(state.status, RoomStatus::SeriesComplete);
@@ -436,7 +449,7 @@ fn swap_approval_cancellation_and_ready_next_game() {
     state.respond_swap(&cfg, B, true).unwrap();
     assert_eq!(state.blue_side_team, TeamId::B);
     assert!(!state.blue_ready && !state.red_ready);
-    state.start_draft(&cfg, OWNER, NOW).unwrap();
+    state.start_draft(&cfg, OWNER, STARTS).unwrap();
     let valid = heroes();
     for (i, step) in DRAFT_STEPS.iter().enumerate() {
         let actor = if step.side == 0 { B } else { A };
@@ -449,7 +462,7 @@ fn swap_approval_cancellation_and_ready_next_game() {
     assert_eq!(state.next_blue_side_team, Some(TeamId::A));
     state.set_ready(&cfg, A, true, NOW).unwrap();
     assert_eq!(state.status, RoomStatus::GameComplete);
-    state.set_ready(&cfg, B, true, NOW).unwrap();
+    state.set_ready(&cfg, B, true, STARTS).unwrap();
     assert_eq!(state.status, RoomStatus::Drafting);
     assert_eq!(state.game_number, 2);
     assert_eq!(state.blue_side_team, TeamId::A);
@@ -480,7 +493,7 @@ fn bo7_decider_allows_used_heroes_and_does_not_extend_pools() {
     let mut state = started(&cfg);
     for game in 0..6 {
         lock_steps(&mut state, &cfg, &valid, 18, game * 18);
-        state.force_next_game(&cfg, OWNER, false, NOW).unwrap();
+        state.force_next_game(&cfg, OWNER, false, STARTS).unwrap();
     }
     assert_eq!(state.game_number, 7);
     assert!(!global_ban_active(&cfg, 7));
@@ -523,4 +536,71 @@ fn final_timed_pick_records_game_and_decides_single_game_series() {
     assert_eq!(state.games[0].winner_side, None);
     assert_eq!(state.games[0].completed_at_ms, deadline);
     assert_eq!(state.global_bans.team_b_used, state.red_picks);
+}
+
+#[test]
+fn start_countdown_delays_first_timer_and_blocks_locks_and_pauses() {
+    let cfg = RoomConfig::default();
+    let valid = heroes();
+    let mut state = RoomState::new(&cfg);
+    fill_seats(&mut state);
+    state.set_ready(&cfg, A, true, NOW).unwrap();
+    state.set_ready(&cfg, B, true, NOW).unwrap();
+    assert_eq!(state.status, RoomStatus::Drafting);
+    assert_eq!(state.countdown_until_ms, Some(NOW + START_COUNTDOWN_MS));
+    assert_eq!(state.turn_deadline_ms, Some(NOW + START_COUNTDOWN_MS + 40_000));
+    assert!(state.countdown_active(NOW + START_COUNTDOWN_MS - 1));
+    assert!(!state.countdown_active(NOW + START_COUNTDOWN_MS));
+
+    let before = state.clone();
+    let early = NOW + START_COUNTDOWN_MS - 1;
+    assert_eq!(
+        state.lock_hero(&cfg, A, &hero(0), state.rev, &valid, early),
+        Err(RoomActionError::InvalidState("draft is starting"))
+    );
+    assert_eq!(state.pause(OWNER, early), Err(RoomActionError::InvalidState("draft is starting")));
+    state.set_hover(&cfg, A, Some(hero(0)), &valid).unwrap();
+    assert_eq!(state.blue_hover, Some(hero(0)));
+    state.blue_hover = None;
+    assert_eq!(state, before);
+
+    state.lock_hero(&cfg, A, &hero(0), state.rev, &valid, NOW + START_COUNTDOWN_MS).unwrap();
+    assert_eq!(state.countdown_until_ms, None);
+
+    // Every later game starts with the same countdown, and undo resumes without one.
+    lock_seated(&mut state, &cfg, &valid, 0);
+    state.force_next_game(&cfg, OWNER, false, NOW).unwrap();
+    assert_eq!(state.countdown_until_ms, Some(NOW + START_COUNTDOWN_MS));
+    assert_eq!(state.turn_deadline_ms, Some(NOW + START_COUNTDOWN_MS + 40_000));
+}
+
+#[test]
+fn owner_restarts_a_finished_series_in_the_lobby_with_seats_kept() {
+    let cfg = RoomConfig { best_of: 1, ..RoomConfig::default() };
+    let valid = heroes();
+    let mut state = RoomState::new(&cfg);
+    fill_seats(&mut state);
+    assert_eq!(state.restart_series(&cfg, OWNER), Err(RoomActionError::InvalidState("series is not complete")));
+    state.request_swap(&cfg, A, NOW).unwrap();
+    state.respond_swap(&cfg, B, true).unwrap();
+    state.start_draft(&cfg, OWNER, STARTS).unwrap();
+    lock_seated(&mut state, &cfg, &valid, 0);
+    assert_eq!(state.status, RoomStatus::SeriesComplete);
+    let seats = state.seats.clone();
+    let rev = state.rev;
+
+    let before = state.clone();
+    assert_eq!(state.restart_series(&cfg, A), Err(RoomActionError::Forbidden));
+    assert_eq!(state, before);
+    state.restart_series(&cfg, OWNER).unwrap();
+    assert_eq!(state.status, RoomStatus::Lobby);
+    assert_eq!(state.game_number, 1);
+    assert_eq!(state.step_index, 0);
+    assert_eq!(state.blue_side_team, cfg.blue_side_team);
+    assert!(state.games.is_empty());
+    assert!(state.blue_picks.is_empty() && state.red_bans.is_empty());
+    assert!(state.global_bans.team_a_used.is_empty() && state.global_bans.team_b_used.is_empty());
+    assert_eq!((state.turn_deadline_ms, state.countdown_until_ms), (None, None));
+    assert_eq!(state.seats, seats);
+    assert_eq!(state.rev, rev + 1);
 }

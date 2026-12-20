@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LiveRoomSwapDialog } from "./LiveRoomSwapDialog";
 import { coachA, coachB, config, owner, seats, state } from "../../utils/roomTestFixtures";
@@ -23,4 +23,12 @@ it("lets the requester cancel and hides the prompt from other participants", () 
   expect(props.onRespond).toHaveBeenCalledWith(false);
   view.rerender(<LiveRoomSwapDialog {...props} you={owner} />);
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("shows which team is on Blue now and after the swap", () => {
+  render(<LiveRoomSwapDialog {...props} you={coachB} />);
+  const now = screen.getByText("ตอนนี้").closest("div")!.parentElement!;
+  const after = screen.getByText("ถ้ายอมรับ").closest("div")!.parentElement!;
+  expect(within(now).getAllByText(/Alpha|Bravo/).map((node) => node.textContent)).toEqual(["Alpha", "Bravo"]);
+  expect(within(after).getAllByText(/Alpha|Bravo/).map((node) => node.textContent)).toEqual(["Bravo", "Alpha"]);
 });

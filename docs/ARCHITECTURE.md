@@ -285,18 +285,21 @@ ROV/
 │   │       ├── PracticeDraftView.tsx # Draft vs AI practice board, Bo1-Bo7 series & synced history
 │   │       ├── practice/            # PracticeHeaderBar (series length, game and weekly quota chips, side switcher, hints, new round)
 │   │       ├── room/                # Live Room creation, team seat management and synchronized draft
-│   │       │   ├── LiveRoomView.tsx # Room routing, connection header and state-driven screens
+│   │       │   ├── LiveRoomView.tsx # Room routing, connection header, state-driven screens, closed-room notice and swap toast
+│   │       │   ├── LiveRoomCountdown.tsx # Five-second start countdown overlay with the game's Blue and Red teams
+│   │       │   ├── LiveRoomSides.tsx # Blue and Red side boxes with team names and a swapped badge
 │   │       │   ├── LiveRoomLobby.tsx # Room creation with fixed tournament timer toggle and join form
 │   │       │   ├── LiveRoomWaitingRoom.tsx # Team seat cards, spectators, readiness and lobby actions
 │   │       │   ├── LiveRoomRulesPanel.tsx # Owner-only lobby config editor and read-only rule summary
 │   │       │   ├── LiveRoomBoard.tsx # Live turn, hero grid and team-specific draft permissions
 │   │       │   ├── LiveRoomHostBar.tsx # LiveRoomControlBar: pause, resume and owner undo
 │   │       │   ├── LiveRoomShareModal.tsx # Shared join link and private owner link
-│   │       │   ├── LiveRoomGameCompleteModal.tsx # Optional winner, next-game readiness, history and series score
-│   │       │   ├── LiveRoomSwapDialog.tsx # Opposing coach or owner approval and requester cancellation
+│   │       │   ├── LiveRoomGameCompleteModal.tsx # Optional winner, next-game sides, readiness, history, series score and owner series restart
+│   │       │   ├── LiveRoomSwapDialog.tsx # Current and swapped sides, opposing coach or owner approval and requester cancellation
 │   │       │   ├── LiveRoomWaitingRoom.test.tsx # Seat claims and rule editing permissions
-│   │       │   ├── LiveRoomGameCompleteModal.test.tsx # Optional winner, minimization, ready and history actions
-│   │       │   └── LiveRoomSwapDialog.test.tsx # Approval and cancellation permissions
+│   │       │   ├── LiveRoomCountdown.test.tsx # Countdown seconds and sides
+│   │       │   ├── LiveRoomGameCompleteModal.test.tsx # Optional winner, minimization, ready, history, swapped sides and restart actions
+│   │       │   └── LiveRoomSwapDialog.test.tsx # Approval, cancellation and before/after sides
 │   │       ├── PracticeReview.tsx   # Post-match practice review with the lazy share card modal
 │   │       ├── practiceShared.ts    # Practice side labels and shared button class
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)
@@ -414,6 +417,7 @@ ROV/
 │   │   ├── src/ranked/types.rs      # RankedPredictRequest / RankedPredictResponse
 │   │   ├── src/draft_steps.rs       # 18 tournament draft steps, find_matching_step and last_action (the step that placed the last hero)
 │   │   ├── src/draft_room.rs        # Authoritative live room draft state machine, revision, role permissions, timers and series score
+│   │   ├── src/draft_room/flow.rs   # Ready-up, five-second start countdown, next game and owner series restart
 │   │   ├── src/encoding.rs          # ModelInput, sequence_events, encode_batch (training layout)
 │   │   ├── src/league.rs            # League id and 4-dim regional vector
 │   │   ├── src/model.rs             # ONNX Runtime session, numpy-order masked softmax and sigmoid

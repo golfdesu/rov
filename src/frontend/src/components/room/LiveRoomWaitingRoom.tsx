@@ -3,7 +3,7 @@ import { useState } from "react";
 import { formatRoomCode } from "../../api/rooms";
 import { useLanguage } from "../../i18n/language";
 import type { LiveRoomConfig, LiveRoomState, ParticipantInfo, RoomConfigUpdate, RoomSeatsPublic, RoomYou, SeatId, TeamSeat } from "../../types/rooms";
-import { canReady, canRequestSwap, seatReady, sideOfSeat } from "../../utils/liveRoomPermissions";
+import { canReady, canRequestSwap, seatReady, upcomingSideOfSeat } from "../../utils/liveRoomPermissions";
 import { Button } from "../ui/Button";
 import { LiveRoomRulesPanel } from "./LiveRoomRulesPanel";
 
@@ -26,7 +26,7 @@ export function LiveRoomSeats({ config, state, seats, you, participants, onClaim
     <div className="min-w-0 space-y-2">
       <div className="grid min-w-0 grid-cols-2 gap-2 sm:gap-3">
         {(["team_a", "team_b"] as const).map((seat) => {
-          const side = sideOfSeat(seat, state);
+          const side = upcomingSideOfSeat(seat, state);
           const holder = seats[seat];
           const name = seat === "team_a" ? config.team_a_name : config.team_b_name;
           const ownSeat = you.seat === seat;
@@ -36,7 +36,7 @@ export function LiveRoomSeats({ config, state, seats, you, participants, onClaim
             <section key={seat} aria-label={name} className={`flex min-w-0 flex-col gap-3 clip-chamfer border border-line border-t-2 bg-panel p-3 sm:p-4 ${side === "blue" ? "border-t-blue" : "border-t-red"}`}>
               <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
                 <span className="text-xs text-muted">{seat === "team_a" ? t("ทีม A") : t("ทีม B")}</span>
-                <span className={`rounded-sm px-2 py-0.5 text-xs font-bold ${side === "blue" ? "bg-blue/15 text-blue" : "bg-red/15 text-red"}`}>
+                <span key={side} className={`animate-side-swap-flash rounded-sm px-2.5 py-0.5 font-display text-sm font-bold ${side === "blue" ? "bg-blue/20 text-blue" : "bg-red/20 text-red"}`}>
                   {side === "blue" ? "Blue" : "Red"}
                 </span>
               </div>

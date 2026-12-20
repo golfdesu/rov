@@ -1,10 +1,11 @@
-import { ArrowLeftRight, Check, ChevronUp, Minus, Play, Save, Trophy } from "@keyline-icons/react/sharp";
+import { ArrowLeftRight, Check, ChevronUp, Minus, Play, RotateCcw, Save, Trophy } from "@keyline-icons/react/sharp";
 import { useId, useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import { canAdvance, canReady, canRequestSwap, canSaveHistory, seatReady, seriesWins } from "../../utils/liveRoomPermissions";
 import { Modal } from "../Modal";
 import { Button } from "../ui/Button";
 import { SegmentedControl } from "../ui/SegmentedControl";
+import { LiveRoomSides } from "./LiveRoomSides";
 import { LiveRoomSeats, type RoomSeatProps } from "./LiveRoomWaitingRoom";
 
 interface Props extends RoomSeatProps {
@@ -14,9 +15,10 @@ interface Props extends RoomSeatProps {
   onForceNextGame: () => void;
   onRequestSwap: () => void;
   onSaveHistory: () => void;
+  onRestartSeries: () => void;
 }
 
-export function LiveRoomGameCompleteModal({ savedCount, onSetWinner, onReady, onForceNextGame, onRequestSwap, onSaveHistory, ...room }: Props) {
+export function LiveRoomGameCompleteModal({ savedCount, onSetWinner, onReady, onForceNextGame, onRequestSwap, onSaveHistory, onRestartSeries, ...room }: Props) {
   const { t } = useLanguage();
   const titleId = useId();
   const [minimized, setMinimized] = useState(false);
@@ -73,7 +75,7 @@ export function LiveRoomGameCompleteModal({ savedCount, onSetWinner, onReady, on
         </section>
         {canAdvance(config, state) && (
           <>
-            <p className="text-xs font-semibold text-blue">{t("เกมถัดไป {0} อยู่ฝั่ง Blue", nextBlue === "A" ? config.team_a_name : config.team_b_name)}</p>
+            <LiveRoomSides config={config} blueTeam={nextBlue} label={t("เกมถัดไป")} swapped={nextBlue !== state.blue_side_team} />
             <LiveRoomSeats {...room} />
             <div className="flex min-w-0 flex-wrap gap-2">
               {canReady(you, config, state) && <Button variant={ready ? "secondary" : "primary"} icon={Check} onClick={() => onReady(!ready)}>{ready ? t("ยกเลิกพร้อม") : t("พร้อมเกมถัดไป")}</Button>}
@@ -87,6 +89,10 @@ export function LiveRoomGameCompleteModal({ savedCount, onSetWinner, onReady, on
             {savedCount === state.games.length ? t("บันทึกแล้ว ({0})", savedCount) : t("บันทึกลงประวัติ")}
           </Button>
         )}
+        {complete && you.is_owner && (
+          <Button fullWidth variant="secondary" icon={RotateCcw} onClick={onRestartSeries}>{t("เริ่มซีรีส์ใหม่")}</Button>
+        )}
+        {complete && !you.is_owner && <p className="text-center text-xs text-muted">{t("รอเจ้าของห้องเริ่มซีรีส์ใหม่หรือปิดห้อง")}</p>}
       </div>
     </Modal>
   );

@@ -299,7 +299,9 @@ pub async fn delete_room(
     })
     .await?;
 
-    st.rooms.remove_room(&code).await;
+    if let Some(room) = st.rooms.remove_room(&code).await {
+        room.close().await;
+    }
     Ok(PyJson::ok(json!({ "deleted": deleted, "room_code": code })))
 }
 

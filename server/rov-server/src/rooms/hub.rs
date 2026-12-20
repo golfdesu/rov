@@ -1,7 +1,7 @@
 //! In-memory Live Draft Room registry, token verification, connection limits, and authoritative timer loop.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -104,6 +104,7 @@ pub struct ActiveRoom {
     pub last_activity_ms: AtomicI64,
     active_conns: Mutex<usize>,
     timer_gen: AtomicU64,
+    closed: AtomicBool,
 }
 
 impl ActiveRoom {
@@ -141,11 +142,23 @@ impl ActiveRoom {
             last_activity_ms: AtomicI64::new(current_time_ms()),
             active_conns: Mutex::new(0),
             timer_gen: AtomicU64::new(0),
+            closed: AtomicBool::new(false),
         })
     }
 
     pub fn is_expired(&self, now_secs: i64) -> bool {
         now_secs >= self.expires_at
+    }
+
+    pub fn is_closed(&self) -> bool {
+        self.closed.load(Ordering::Acquire)
+    }
+
+    /// Mark the room closed by its owner and tell every connected client to leave.
+    pub async fn close(&self) {
+        self.closed.store(true, Ordering::Release);
+        self.timer_gen.fetch_add(1, Ordering::AcqRel);
+        self.broadcast_json(&json!({ "type": "room_closed", "room_code": self.code })).await;
     }
 
     pub fn touch(&self) {
@@ -301,6 +314,7 @@ impl ActiveRoom {
                 | "force_start"
                 | "force_next_game"
                 | "update_config"
+                | "restart_series"
         ) || matches!(status, RoomStatus::GameComplete | RoomStatus::SeriesComplete)
     }
 

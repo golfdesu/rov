@@ -93,7 +93,14 @@ The local `tools/aic_runes/` utility samples Garena RoV Thailand broadcasts. Its
 
 ## Decisions & experiments
 
-### Live Room 2.0 backend (2026-12-20)
+### Live Room start countdown, series restart and room close (2026-12-20)
+
+- **Chosen:** Every game start (both sides ready, owner force start, next game) sets `countdown_until_ms` five seconds ahead in the server state. The first turn timer starts when the countdown ends, and the server rejects locks and pauses until then. Undo resumes without a countdown. Clients show a full-screen countdown from that server time.
+- **Chosen:** After a decided series, the owner sends `restart_series`, which returns the room to the Game 1 lobby with the same seats and rules and clears games, Global Ban pools and sides. Closing a room (`DELETE /rooms/{code}`) now broadcasts `room_closed` and closes every socket; clients stop reconnecting, forget the room and return to `/room` with a notice.
+- **Chosen:** Side swaps show Blue and Red boxes with team names. The swap prompt shows the sides now and after approval, seat cards and the game summary show the upcoming sides (`next_blue_side_team`), and every client gets a "Sides swapped" toast.
+- **Why:** Owner feedback: drafts started with no warning, a finished series offered only Close room, closing left other participants stranded in a dead room, and a swap was announced only by one small line.
+- **Tried:** A client-only countdown was rejected because the turn timer and lock acceptance must agree for every participant.
+
 
 - **Chosen:** Room-scoped hashed client IDs bind coaches to Team A or Team B across side swaps and reconnects. The spectator token serves as the join token and permits claiming any empty team seat. The host token alone authorizes owner actions, including clearing disconnected seats and acting for an empty side. Legacy blue and red tokens auto-claim their current team when available.
 - **Why:** Coaches retain their team and Global Ban pool when sides change. Public snapshots expose display names, seat occupancy and connection status, while the internal client keys stay in persisted room state.

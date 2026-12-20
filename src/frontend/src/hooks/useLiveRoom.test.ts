@@ -105,12 +105,14 @@ describe("useLiveRoom", () => {
       result.current.sendSetWinner("red");
       result.current.sendForceStart();
       result.current.sendForceNextGame();
+      result.current.sendRestartSeries();
     });
     expect(socket.sent.slice(1)).toEqual([
       { type: "claim_seat", seat: "team_b" }, { type: "clear_seat", seat: "team_a" },
       { type: "update_config", timer_seconds: null, best_of: 3 }, { type: "request_swap" },
       { type: "respond_swap", accept: false }, { type: "set_winner", winner_side: null },
       { type: "set_winner", winner_side: "red" }, { type: "force_start" }, { type: "force_next_game" },
+      { type: "restart_series" },
     ]);
   });
 
@@ -173,6 +175,41 @@ describe("useLiveRoom", () => {
     expect(result.current.lastError?.code).toBe("rev_conflict");
     act(() => result.current.clearError());
     expect(result.current.lastError).toBeNull();
+  });
+
+  it("counts down before the first turn and holds the turn clock at full time", () => {
+    const { result, socket } = connect();
+    act(() => socket.message(snapshot({ countdown_until_ms: now + 5_000, turn_deadline_ms: now + 45_000 })));
+    expect(result.current.countdownMs).toBe(3_000);
+    expect(result.current.remainingMs).toBe(40_000);
+    act(() => vi.advanceTimersByTime(2_000));
+    expect(result.current.countdownMs).toBe(1_000);
+    expect(result.current.remainingMs).toBe(40_000);
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(result.current.countdownMs).toBeNull();
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(result.current.remainingMs).toBe(39_000);
+  });
+
+  it("announces a change of upcoming sides but not a new game", () => {
+    const { result, socket } = connect();
+    act(() => socket.message(snapshot({ status: "game_complete" })));
+    expect(result.current.sideSwapKey).toBe(0);
+    act(() => socket.message(snapshot({ status: "game_complete", next_blue_side_team: "B" })));
+    expect(result.current.sideSwapKey).toBe(1);
+    act(() => socket.message(snapshot({ status: "drafting", game_number: 2, blue_side_team: "B" })));
+    expect(result.current.sideSwapKey).toBe(1);
+  });
+
+  it("leaves without reconnecting when the owner closes the room", () => {
+    const { result, socket } = connect();
+    act(() => socket.message(snapshot()));
+    act(() => socket.message({ type: "room_closed", room_code: "ABCD2345" }));
+    expect(result.current.status).toBe("closed");
+    expect(socket.readyState).toBe(3);
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(MockWebSocket.instances).toHaveLength(1);
+    expect(result.current.status).toBe("closed");
   });
 
   it("stops reconnecting after invalid_token", () => {

@@ -21,7 +21,7 @@ import { controlsSide, sideOfSeat } from "../utils/liveRoomPermissions";
 const HOVER_DEBOUNCE_MS = 120;
 const BASE_RECONNECT_MS = 1000;
 const MAX_RECONNECT_MS = 15000;
-const FATAL_ERROR_CODES = new Set(["invalid_token", "room_expired"]);
+const FATAL_ERROR_CODES = new Set(["invalid_token", "room_expired", "room_closed"]);
 
 export interface UseLiveRoomOptions {
   roomCode: string | null;
@@ -41,6 +41,10 @@ export interface UseLiveRoomResult {
   decider: boolean;
   rulesChanged: boolean;
   remainingMs: number | null;
+  /** Milliseconds left in the start countdown, or null when no countdown is running. */
+  countdownMs: number | null;
+  /** Increments whenever the upcoming Blue/Red sides change, so the view can announce it. */
+  sideSwapKey: number;
   lastError: RoomErrorEvent | null;
   clearError: () => void;
   sendReady: (ready: boolean) => void;
@@ -61,6 +65,7 @@ export interface UseLiveRoomResult {
   sendSetWinner: (side: "blue" | "red" | null) => void;
   sendForceStart: () => void;
   sendForceNextGame: () => void;
+  sendRestartSeries: () => void;
   aiPrediction: DraftPredictionResponse | null;
   aiLoading: boolean;
 }
@@ -72,6 +77,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
   const [globalBanActive, setGlobalBanActive] = useState(false);
   const [decider, setDecider] = useState(false);
   const [rulesChanged, setRulesChanged] = useState(false);
+  const [sideSwapKey, setSideSwapKey] = useState(0);
   const [config, setConfig] = useState<LiveRoomConfig | null>(null);
   const [state, setState] = useState<LiveRoomState | null>(null);
   const [participants, setParticipants] = useState<ParticipantInfo[]>([]);
@@ -177,6 +183,11 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
           }
           attempt = 0;
           if (msg.you) authenticatedRef.current = true;
+          const prev = stateRef.current;
+          if (prev && prev.game_number === msg.state.game_number && prev.status === msg.state.status &&
+              (prev.next_blue_side_team ?? prev.blue_side_team) !== (msg.state.next_blue_side_team ?? msg.state.blue_side_team)) {
+            setSideSwapKey((key) => key + 1);
+          }
           if (msg.state.status === "lobby" && configRef.current &&
               JSON.stringify(configRef.current) !== JSON.stringify(msg.config)) {
             setRulesChanged(true);
@@ -206,11 +217,15 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
           );
         } else if (msg.type === "pong") {
           setClockOffsetMs(msg.server_now_ms - Date.now());
+        } else if (msg.type === "room_closed") {
+          fatalRef.current = true;
+          setStatus("closed");
+          ws.close();
         } else if (msg.type === "error") {
           setLastError({ code: msg.code, message: roomErrorMessageFromCode(msg.code) });
           if (FATAL_ERROR_CODES.has(msg.code)) {
             fatalRef.current = true;
-            setStatus("error");
+            setStatus(msg.code === "room_closed" ? "closed" : "error");
             ws.close();
           }
         }
@@ -222,7 +237,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
           authenticatedRef.current = false;
         }
         if (disposed || fatalRef.current) {
-          if (!disposed && fatalRef.current) setStatus("error");
+          if (!disposed && fatalRef.current) setStatus((prev) => (prev === "closed" ? prev : "error"));
           return;
         }
         clearTimers();
@@ -252,16 +267,24 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
 
   // Smooth local countdown synced to server_now_ms while drafting.
   useEffect(() => {
-    if (state?.status !== "drafting" || state.turn_deadline_ms === null) return;
+    if (state?.status !== "drafting" || (state.turn_deadline_ms === null && !state.countdown_until_ms)) return;
     const id = window.setInterval(() => setNowTickMs(Date.now()), 200);
     return () => window.clearInterval(id);
-  }, [state?.status, state?.turn_deadline_ms]);
+  }, [state?.status, state?.turn_deadline_ms, state?.countdown_until_ms]);
+
+  const countdownMs = useMemo(() => {
+    if (state?.status !== "drafting" || !state.countdown_until_ms) return null;
+    const left = state.countdown_until_ms - (nowTickMs + clockOffsetMs);
+    return left > 0 ? left : null;
+  }, [state, nowTickMs, clockOffsetMs]);
 
   const remainingMs = useMemo(() => {
     if (!state) return null;
     if (state.status === "paused") return state.paused_remaining_ms;
     if (state.status !== "drafting" || state.turn_deadline_ms === null) return null;
-    return Math.max(0, state.turn_deadline_ms - (nowTickMs + clockOffsetMs));
+    // During the start countdown the clock holds at the full turn time.
+    const startsAt = Math.max(nowTickMs + clockOffsetMs, state.countdown_until_ms ?? 0);
+    return Math.max(0, state.turn_deadline_ms - startsAt);
   }, [state, nowTickMs, clockOffsetMs]);
 
   const step = state ? CANONICAL_DRAFT_STEPS[state.step_index] : undefined;
@@ -369,6 +392,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
   const sendSetWinner = useCallback((side: "blue" | "red" | null) => sendRaw({ type: "set_winner", winner_side: side }), [sendRaw]);
   const sendForceStart = useCallback(() => sendRaw({ type: "force_start" }), [sendRaw]);
   const sendForceNextGame = useCallback(() => sendRaw({ type: "force_next_game" }), [sendRaw]);
+  const sendRestartSeries = useCallback(() => sendRaw({ type: "restart_series" }), [sendRaw]);
 
   return {
     status,
@@ -382,6 +406,8 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     decider,
     rulesChanged,
     remainingMs,
+    countdownMs,
+    sideSwapKey,
     lastError,
     clearError,
     sendReady,
@@ -402,6 +428,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     sendSetWinner,
     sendForceStart,
     sendForceNextGame,
+    sendRestartSeries,
     aiPrediction,
     aiLoading,
   };

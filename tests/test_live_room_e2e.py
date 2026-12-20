@@ -1,6 +1,7 @@
 """Exercise the real Live Draft Room UI over separate coach and spectator sessions."""
 
 import os
+import re
 from contextlib import ExitStack
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -117,16 +118,22 @@ def test_live_room_multi_client(tmp_path):
                     expect(
                         blue.get_by_role("region", name="Spectators").get_by_role("button", name="Move to spectators")
                     ).to_be_visible()
-                    expect(blue.get_by_role("region", name="Team A", exact=True).get_by_role("button", name="Take seat")).to_have_count(0)
+                    expect(
+                        blue.get_by_role("region", name="Team A", exact=True).get_by_role("button", name="Take seat")
+                    ).to_have_count(0)
                     blue.reload()
                     expect(
                         blue.get_by_role("region", name="Spectators").get_by_role("button", name="Move to spectators")
                     ).to_be_visible()
-                    expect(blue.get_by_role("region", name="Team A", exact=True).get_by_role("button", name="Take seat")).to_have_count(0)
+                    expect(
+                        blue.get_by_role("region", name="Team A", exact=True).get_by_role("button", name="Take seat")
+                    ).to_have_count(0)
                     blue.get_by_role("button", name="Request side swap").click()
                     expect(red.get_by_role("dialog").get_by_text("Team A wants to swap sides")).to_be_visible()
+                    expect(red.get_by_role("dialog").get_by_text("If accepted", exact=True)).to_be_visible()
                     red.get_by_role("dialog").get_by_role("button", name="Approve").click()
                     for client in clients:
+                        expect(client.get_by_text("Sides swapped", exact=True)).to_be_visible()
                         expect(
                             client.get_by_role("region", name="Team A", exact=True).get_by_text("Red", exact=True)
                         ).to_be_visible()
@@ -138,6 +145,12 @@ def test_live_room_multi_client(tmp_path):
                     red.get_by_role("button", name="Ready", exact=True).click()
                     for client in clients:
                         expect(client.get_by_text("Waiting for both sides to ready up")).to_have_count(0)
+                        expect(
+                            client.get_by_role("alertdialog", name=re.compile(r"^Draft starts in \d seconds$"))
+                        ).to_be_visible()
+                    for client in clients:
+                        # The five-second start countdown clears before the first turn.
+                        expect(client.get_by_role("alertdialog")).to_have_count(0, timeout=10_000)
                         expect(client.get_by_text("Blue Ban 1", exact=True)).to_be_visible()
 
                     hero = red.locator('[data-grid-hero="Krixi"]')
@@ -208,7 +221,17 @@ def test_live_room_multi_client(tmp_path):
                     host.get_by_role("button", name="Open game summary", exact=True).click()
                     expect(summary).to_be_visible()
                     summary.get_by_role("button", name="Start next game now", exact=True).click()
+                    expect(
+                        host.get_by_role("alertdialog", name=re.compile(r"^Draft starts in \d seconds$"))
+                    ).to_be_visible()
                     expect(host.get_by_text("Blue Ban 1", exact=True)).to_be_visible()
+
+                    # Closing the room sends every other participant back to the room list.
+                    host.get_by_role("button", name="Close room").click()
+                    expect(host.get_by_role("heading", name="Live Draft Room")).to_be_visible()
+                    for client in clients:
+                        expect(client.get_by_text("The owner closed the room", exact=True)).to_be_visible()
+                        expect(client.get_by_role("heading", name="Live Draft Room")).to_be_visible()
                     assert not errors, errors
             finally:
                 server.close()

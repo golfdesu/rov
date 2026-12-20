@@ -1,5 +1,5 @@
-import { ArrowLeft, Crown, Link2, Power, Share2, Users, Wifi, WifiX, X } from "@keyline-icons/react/sharp";
-import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
+import { ArrowLeft, ArrowLeftRight, Crown, Link2, Power, Share2, Users, Wifi, WifiX, X } from "@keyline-icons/react/sharp";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   buildRoomShareUrl,
   deleteLiveRoom,
@@ -21,6 +21,7 @@ import { StableButtonLabel } from "../StableButtonLabel";
 import { Modal } from "../Modal";
 import { Button, ButtonLink } from "../ui/Button";
 import { LiveRoomBoard } from "./LiveRoomBoard";
+import { LiveRoomCountdown } from "./LiveRoomCountdown";
 import { LiveRoomControlBar } from "./LiveRoomHostBar";
 import { LiveRoomGameCompleteModal } from "./LiveRoomGameCompleteModal";
 import { LiveRoomLobby } from "./LiveRoomLobby";
@@ -78,6 +79,9 @@ export function LiveRoomView({
   const [seriesShareOpen, setSeriesShareOpen] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
   const [historyResult, setHistoryResult] = useState<ReturnType<LiveRoomViewProps["onImportGames"]> | null>(null);
+  const [closedNotice, setClosedNotice] = useState(false);
+  const [swapNoticeKey, setSwapNoticeKey] = useState(0);
+  const closedByMeRef = useRef(false);
 
   useEffect(() => {
     setCachedTokens((prev) => prev?.roomCode === roomCode ? prev : roomCode ? loadRoomTokens(roomCode) : null);
@@ -95,24 +99,58 @@ export function LiveRoomView({
     displayName: authUser ? accountLabel(authUser) : "",
   });
 
+  // The owner closed the room: everyone else leaves too and sees why.
+  useEffect(() => {
+    if (room.status !== "closed" || !roomCode) return;
+    removeStoredRoom(roomCode);
+    if (!closedByMeRef.current) setClosedNotice(true);
+    navigateTo("/room");
+  }, [room.status, roomCode]);
+
+  useEffect(() => {
+    if (!roomCode) return;
+    closedByMeRef.current = false;
+    setClosedNotice(false);
+  }, [roomCode]);
+
+  useEffect(() => {
+    if (room.sideSwapKey === 0) return;
+    setSwapNoticeKey(room.sideSwapKey);
+    const timer = window.setTimeout(() => setSwapNoticeKey(0), 3000);
+    return () => window.clearTimeout(timer);
+  }, [room.sideSwapKey]);
+
+  // A restarted series clears the recorded games, so the saved count starts over.
+  const shownSavedCount = Math.min(savedCount, room.state?.games.length ?? 0);
+
   if (!roomCode) {
     return (
-      <LiveRoomLobby
-        isPaid={isPaid}
-        sandboxBilling={sandboxBilling}
-        onOpenPlans={onOpenPlans}
-        onRoomCreated={(resp) => {
-          saveRoomTokens(resp);
-          setCachedTokens({
-            roomCode: resp.room_code,
-            expiresAt: resp.expires_at,
-            hostToken: resp.host_token,
-            blueToken: resp.blue_token,
-            redToken: resp.red_token,
-            spectatorToken: resp.spectator_token,
-          });
-        }}
-      />
+      <>
+        {closedNotice && (
+          <output className="flex shrink-0 items-center justify-between gap-2 bg-gold/10 px-3 py-2 text-xs text-gold sm:px-4">
+            <span className="min-w-0">{t("เจ้าของห้องปิดห้องแล้ว")}</span>
+            <button type="button" onClick={() => setClosedNotice(false)} aria-label={t("ปิด")} className="inline-flex size-6 shrink-0 items-center justify-center clip-chamfer-sm hover:bg-gold/15">
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          </output>
+        )}
+        <LiveRoomLobby
+          isPaid={isPaid}
+          sandboxBilling={sandboxBilling}
+          onOpenPlans={onOpenPlans}
+          onRoomCreated={(resp) => {
+            saveRoomTokens(resp);
+            setCachedTokens({
+              roomCode: resp.room_code,
+              expiresAt: resp.expires_at,
+              hostToken: resp.host_token,
+              blueToken: resp.blue_token,
+              redToken: resp.red_token,
+              spectatorToken: resp.spectator_token,
+            });
+          }}
+        />
+      </>
     );
   }
 
@@ -140,6 +178,7 @@ export function LiveRoomView({
 
   async function handleCloseRoom() {
     if (!roomCode || closing) return;
+    closedByMeRef.current = true;
     setClosing(true);
     try {
       await deleteLiveRoom(roomCode, roomTokens?.hostToken);
@@ -292,13 +331,27 @@ export function LiveRoomView({
         <LiveRoomGameCompleteModal
           key={roomSeatProps.state.game_number}
           {...roomSeatProps}
-          savedCount={savedCount}
+          savedCount={shownSavedCount}
           onReady={room.sendReady}
           onSetWinner={room.sendSetWinner}
           onForceNextGame={room.sendForceNextGame}
           onRequestSwap={room.sendRequestSwap}
           onSaveHistory={handleSaveHistory}
+          onRestartSeries={room.sendRestartSeries}
         />
+      )}
+
+      {room.config && room.state && room.countdownMs !== null && (
+        <LiveRoomCountdown config={room.config} state={room.state} countdownMs={room.countdownMs} />
+      )}
+
+      {swapNoticeKey > 0 && (
+        <div className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center p-2">
+          <output key={swapNoticeKey} className="inline-flex animate-side-swap-flash items-center gap-2 clip-chamfer-sm border border-gold/50 bg-panel surface-overlay px-4 py-2 font-display text-sm font-bold text-gold">
+            <ArrowLeftRight className="size-4 shrink-0" aria-hidden="true" />
+            {t("สลับฝั่งแล้ว")}
+          </output>
+        </div>
       )}
 
       {seatsOpen && roomSeatProps && (

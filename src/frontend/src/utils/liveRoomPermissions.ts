@@ -12,6 +12,12 @@ export function sideOfSeat(seat: SeatId, state: LiveRoomState): RoomSide | null 
   return seat === teamSeat(state.blue_side_team) ? "blue" : "red";
 }
 
+/** The side a team seat plays next: an accepted swap between games shows before the game starts. */
+export function upcomingSideOfSeat(seat: SeatId, state: LiveRoomState): RoomSide | null {
+  if (seat === "spectator") return null;
+  return seat === teamSeat(state.next_blue_side_team ?? state.blue_side_team) ? "blue" : "red";
+}
+
 export function controlsSide(you: RoomYou, state: LiveRoomState, seats: RoomSeatsPublic, side: RoomSide): boolean {
   const blue = teamSeat(state.blue_side_team);
   const seat = side === "blue" ? blue : blue === "team_a" ? "team_b" : "team_a";

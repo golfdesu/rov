@@ -397,6 +397,11 @@ fn websocket_multi_client_draft_revisions_permissions_and_reconnect() {
         send(&mut red, json!({"type": "ready", "ready": true})).await;
         let drafting = snapshot_all([&mut host, &mut blue, &mut red, &mut spectator]).await;
         assert_eq!(drafting["status"], "drafting");
+        assert!(drafting["countdown_until_ms"].is_i64());
+        send(&mut blue, json!({"type": "lock", "hero": first, "rev": drafting["rev"]})).await;
+        assert_eq!(receive(&mut blue, "error").await["code"], "invalid_state");
+        let countdown_ms = drafting["countdown_until_ms"].as_i64().unwrap() - now() * 1000;
+        tokio::time::sleep(Duration::from_millis(countdown_ms.max(0) as u64 + 1_050)).await;
         assert_eq!(drafting["red_ready"], true);
         assert_eq!(drafting["step_index"], 0);
         let rev = drafting["rev"].as_u64().unwrap();
@@ -467,6 +472,15 @@ async fn action(socket: &mut Socket, msg: Value) -> Value {
     assert!(snapshot.get("you").is_none());
     assert!(!snapshot.to_string().contains("client_key"));
     snapshot
+}
+
+/// Waits out the start countdown in a snapshot so the first lock or pause is accepted.
+async fn wait_for_countdown(snapshot: &Value) {
+    let until = snapshot["state"]["countdown_until_ms"].as_i64().unwrap_or(0);
+    let wait_ms = until - snapshot["server_now_ms"].as_i64().unwrap() + 50;
+    if wait_ms > 0 {
+        tokio::time::sleep(Duration::from_millis(wait_ms as u64)).await;
+    }
 }
 
 async fn action_error(socket: &mut Socket, msg: Value, code: &str) {
@@ -561,10 +575,11 @@ fn legacy_blue_token_seat_follows_team_after_swap_and_coach_can_pause() {
         for socket in [&mut host, &mut red, &mut blue, &mut spectator] {
             presence(socket, 4).await;
         }
-        action(&mut host, json!({"type":"force_start"})).await;
+        let started = action(&mut host, json!({"type":"force_start"})).await;
         for socket in [&mut red, &mut blue, &mut spectator] {
             receive(socket, "snapshot").await;
         }
+        wait_for_countdown(&started).await;
         action_error(&mut spectator, json!({"type":"pause"}), "forbidden").await;
         let paused = action(&mut blue, json!({"type":"pause"})).await;
         assert_eq!(paused["state"]["status"], "paused");
@@ -624,6 +639,7 @@ fn legacy_finish_and_next_game_aliases_record_optional_winner_and_advance() {
         let server = WsServer::start(&app).await;
         let (mut host, _) = auth_client(&server, &room, "host", Some("owner-legacy")).await;
         let mut snapshot = action(&mut host, json!({"type":"start"})).await;
+        wait_for_countdown(&snapshot).await;
         for (i, hero) in app.st.rooms.valid_heroes.iter().take(18).enumerate() {
             if i % 4 == 0 {
                 tokio::time::sleep(Duration::from_secs(1)).await;
@@ -865,4 +881,54 @@ fn room_lookup_is_rate_limited_per_ip() {
     assert_error(prober.get("/rooms/ZZZZ2346"), 429, "Too many room lookups");
     // Another IP is unaffected.
     assert_eq!(app.client().with_fresh_ip().get("/rooms/ZZZZ2345").status, 404);
+}
+
+#[test]
+fn owner_restarts_finished_series_and_closing_the_room_disconnects_everyone() {
+    let app = TestApp::new();
+    let room = app.client().post("/rooms", json!({"best_of":1, "timer_seconds":null})).json();
+    let code = room["room_code"].as_str().unwrap().to_string();
+    RT.block_on(async {
+        let server = WsServer::start(&app).await;
+        let (mut host, _) = auth_client(&server, &room, "host", Some("owner-restart")).await;
+        let (mut spectator, _) = auth_client(&server, &room, "spectator", Some("viewer-restart")).await;
+        presence(&mut host, 2).await;
+        presence(&mut spectator, 2).await;
+        action_error(&mut host, json!({"type":"restart_series"}), "invalid_state").await;
+
+        let mut snapshot = action(&mut host, json!({"type":"force_start"})).await;
+        receive(&mut spectator, "snapshot").await;
+        wait_for_countdown(&snapshot).await;
+        for (i, hero) in app.st.rooms.valid_heroes.iter().take(18).enumerate() {
+            if i % 4 == 0 {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+            snapshot = action(&mut host, json!({"type":"lock", "hero":hero, "rev":snapshot["state"]["rev"]})).await;
+            receive(&mut spectator, "snapshot").await;
+        }
+        assert_eq!(snapshot["state"]["status"], "series_complete");
+        action_error(&mut spectator, json!({"type":"restart_series"}), "forbidden").await;
+        let restarted = action(&mut host, json!({"type":"restart_series"})).await;
+        assert_eq!(restarted["state"]["status"], "lobby");
+        assert_eq!(restarted["state"]["game_number"], 1);
+        assert_eq!(restarted["state"]["games"], json!([]));
+        assert_eq!(receive(&mut spectator, "snapshot").await["state"], restarted["state"]);
+        let stored = app.db().get_live_room(&code).unwrap().unwrap();
+        assert_eq!(stored.status, "lobby");
+
+        let request = Request::builder()
+            .method("DELETE")
+            .uri(format!("/rooms/{code}"))
+            .header("origin", ORIGIN.1)
+            .header("x-room-token", room["host_token"].as_str().unwrap())
+            .body(Body::empty())
+            .unwrap();
+        let response = rov_server::build_app(app.st.clone()).oneshot(request).await.unwrap();
+        assert_eq!(response.status().as_u16(), 200);
+        for socket in [&mut spectator, &mut host] {
+            assert_eq!(receive(socket, "room_closed").await["room_code"], code.as_str());
+            let closed = tokio::time::timeout(TIMEOUT, socket.next()).await.expect("socket stayed open");
+            assert!(matches!(closed, None | Some(Ok(Message::Close(_))) | Some(Err(_))), "{closed:?}");
+        }
+    });
 }

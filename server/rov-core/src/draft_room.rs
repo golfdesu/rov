@@ -8,6 +8,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::draft_steps::{DRAFT_STEPS, DraftStep};
 
+mod flow;
+
+pub use flow::START_COUNTDOWN_MS;
+
 pub const ROOM_LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
 pub const ROOM_LEAGUES: [&str; 5] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
 pub const BAN_TIMER_SECONDS: u16 = 40;
@@ -300,6 +304,9 @@ pub struct RoomState {
     pub pending_swap: Option<SwapRequest>,
     #[serde(default)]
     pub next_blue_side_team: Option<TeamId>,
+    /// Server time when the start countdown ends; locks and pauses wait for it.
+    #[serde(default)]
+    pub countdown_until_ms: Option<i64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -403,6 +410,7 @@ impl RoomState {
             seats: RoomSeats::default(),
             pending_swap: None,
             next_blue_side_team: None,
+            countdown_until_ms: None,
         }
     }
 
@@ -631,54 +639,6 @@ impl RoomState {
         Ok(())
     }
 
-    pub fn set_ready(
-        &mut self,
-        cfg: &RoomConfig,
-        actor: Actor,
-        ready: bool,
-        now_ms: i64,
-    ) -> Result<(), RoomActionError> {
-        let team = actor.seat.ok_or(RoomActionError::Forbidden)?;
-        if self.status != RoomStatus::Lobby
-            && !(self.status == RoomStatus::GameComplete && self.game_number < cfg.best_of && !self.series_decided(cfg))
-        {
-            return Err(RoomActionError::InvalidState("cannot ready in current status"));
-        }
-        if team == self.blue_side_team {
-            self.blue_ready = ready;
-        } else {
-            self.red_ready = ready;
-        }
-        if self.blue_ready && self.red_ready && self.seats.team_a.is_some() && self.seats.team_b.is_some() {
-            if self.status == RoomStatus::Lobby {
-                self.begin_draft(cfg, now_ms);
-            } else {
-                self.advance_game(cfg, now_ms);
-            }
-        }
-        self.rev += 1;
-        Ok(())
-    }
-
-    fn begin_draft(&mut self, cfg: &RoomConfig, now_ms: i64) {
-        self.status = RoomStatus::Drafting;
-        self.pending_swap = None;
-        self.turn_deadline_ms = arm_deadline(cfg, self.step_index, now_ms);
-        self.paused_remaining_ms = None;
-    }
-
-    pub fn start_draft(&mut self, cfg: &RoomConfig, actor: Actor, now_ms: i64) -> Result<(), RoomActionError> {
-        if !actor.is_owner {
-            return Err(RoomActionError::Forbidden);
-        }
-        if self.status != RoomStatus::Lobby {
-            return Err(RoomActionError::InvalidState("draft can only be started from lobby"));
-        }
-        self.begin_draft(cfg, now_ms);
-        self.rev += 1;
-        Ok(())
-    }
-
     /// Ephemeral hover preview: does not increment `rev` so previewing never collides with locking.
     pub fn set_hover(
         &mut self,
@@ -739,6 +699,9 @@ impl RoomState {
         if !self.controls_side(actor, step.side) {
             return Err(RoomActionError::Forbidden);
         }
+        if self.countdown_active(now_ms) {
+            return Err(RoomActionError::InvalidState("draft is starting"));
+        }
         if !valid_heroes.contains(hero) {
             return Err(RoomActionError::InvalidHero(hero.to_string()));
         }
@@ -749,6 +712,7 @@ impl RoomState {
 
     fn commit_step_value(&mut self, cfg: &RoomConfig, step: DraftStep, hero: String, now_ms: i64) {
         self.slot_list_mut(step).push(hero);
+        self.countdown_until_ms = None;
         self.blue_hover = None;
         self.red_hover = None;
         self.step_index += 1;
@@ -846,6 +810,9 @@ impl RoomState {
         }
         if self.status != RoomStatus::Drafting {
             return Err(RoomActionError::InvalidState("can only pause while drafting"));
+        }
+        if self.countdown_active(now_ms) {
+            return Err(RoomActionError::InvalidState("draft is starting"));
         }
         self.paused_remaining_ms = self.turn_deadline_ms.map(|d| (d - now_ms).max(0));
         self.turn_deadline_ms = None;
@@ -994,43 +961,5 @@ impl RoomState {
             }
         }
         (wins_a, wins_b)
-    }
-
-    pub fn force_next_game(
-        &mut self,
-        cfg: &RoomConfig,
-        actor: Actor,
-        swap_sides: bool,
-        now_ms: i64,
-    ) -> Result<(), RoomActionError> {
-        if !actor.is_owner {
-            return Err(RoomActionError::Forbidden);
-        }
-        if self.status != RoomStatus::GameComplete || self.game_number >= cfg.best_of || self.series_decided(cfg) {
-            return Err(RoomActionError::InvalidState("cannot start next game in current status"));
-        }
-        if swap_sides {
-            self.next_blue_side_team = Some(self.blue_side_team.flip());
-        }
-        self.advance_game(cfg, now_ms);
-        self.rev += 1;
-        Ok(())
-    }
-
-    fn advance_game(&mut self, cfg: &RoomConfig, now_ms: i64) {
-        if let Some(team) = self.next_blue_side_team.take() {
-            self.blue_side_team = team;
-        }
-        self.game_number += 1;
-        self.step_index = 0;
-        self.blue_picks.clear();
-        self.red_picks.clear();
-        self.blue_bans.clear();
-        self.red_bans.clear();
-        self.pick_lanes.clear();
-        self.blue_hover = None;
-        self.red_hover = None;
-        self.reset_ready_and_swap();
-        self.begin_draft(cfg, now_ms);
     }
 }

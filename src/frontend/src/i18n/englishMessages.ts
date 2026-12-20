@@ -2988,4 +2988,12 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "คัดลอกรหัส": "Copy code",
   "คัดลอกรหัสแล้ว": "Code copied",
   "ปิดห้อง": "Close room",
+  "สลับฝั่งแล้ว": "Sides swapped",
+  "ตอนนี้": "Now",
+  "ถ้ายอมรับ": "If accepted",
+  "เริ่มซีรีส์ใหม่": "Start a new series",
+  "รอเจ้าของห้องเริ่มซีรีส์ใหม่หรือปิดห้อง": "Waiting for the owner to start a new series or close the room",
+  "เจ้าของห้องปิดห้องแล้ว": "The owner closed the room",
+  "ดราฟต์เริ่มใน {0} วินาที": "Draft starts in {0} seconds",
+  "เกม {0} · เตรียมพร้อม": "Game {0} · Get ready",
 };
