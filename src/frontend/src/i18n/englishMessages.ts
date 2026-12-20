@@ -2949,4 +2949,5 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "คัดลอกลิงก์ผู้ชม": "Copy spectator link",
   "ดราฟต์จะเริ่มอัตโนมัติทันทีเมื่อทั้งสองฝั่งกดพร้อม": "Draft starts automatically once both coaches ready up",
   "ทับทิม": "Crimson",
+  "เปลี่ยนธีมสีได้เฉพาะแพ็กเกจ Pro ขึ้นไป": "Theme switching is available on Pro plans and above",
 };

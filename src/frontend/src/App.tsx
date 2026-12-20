@@ -67,6 +67,7 @@ import { navigateTo } from "./utils/navigation";
 import { flushTelemetryNow, trackTelemetryEvent } from "./utils/telemetry";
 import { useDropPrerender, usePageMeta } from "./utils/pageMeta";
 import { notePageView } from "./utils/pageUsage";
+import { applyTheme, DEFAULT_THEME, getStoredTheme } from "./utils/theme";
 
 import { initialTab, tabPath, visibleTabs, type DraftToolModal, type Tab } from "./appTabs";
 import { useAuthSession } from "./hooks/useAuthSession";
@@ -184,6 +185,12 @@ export function App() {
     if (authLoading) return;
     notePageView(tab, authUser?.username ?? "guest");
   }, [authLoading, tab, authUser?.username]);
+
+  const canChangeTheme = Boolean(authUser && (authUser.is_paid || isAdminUser));
+  // Restore a saved theme only after confirming access.
+  useEffect(() => {
+    applyTheme(canChangeTheme ? getStoredTheme() : DEFAULT_THEME);
+  }, [canChangeTheme]);
 
   // Lightweight first-party daily visit ping (at most once per UTC+7 day per browser/user,
   // gated on visible tab + first real user interaction so background/suspended tab reloads do not inflate DAU)

@@ -1,11 +1,11 @@
 import { SegmentedControl } from "./ui/SegmentedControl";
-import { Check, Copy, Pen, User } from "@keyline-icons/react/sharp";
+import { Check, Copy, Lock, Pen, User } from "@keyline-icons/react/sharp";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
-import { type AppTheme, getStoredTheme, setTheme, THEME_OPTIONS } from "../utils/theme";
+import { type AppTheme, DEFAULT_THEME, getStoredTheme, setTheme, THEME_OPTIONS } from "../utils/theme";
 import { Alert } from "./Alert";
 import { BillingSandbox } from "./BillingSandbox";
 import { TeamSandbox } from "./TeamSandbox";
@@ -18,6 +18,7 @@ interface ProfileViewProps {
   onSaveDisplayName: (displayName: string) => Promise<void>;
   onSaveUsername: (username: string) => Promise<void>;
   onOpenHeroPools: () => void;
+  onOpenPlans?: () => void;
 }
 
 const DISPLAY_NAME_HINT = "ใส่ชื่อที่แสดง 1–40 ตัวอักษร";
@@ -50,7 +51,7 @@ function usernameError(error: unknown): string {
   return "บันทึกชื่อผู้ใช้ไม่สำเร็จ กรุณาลองใหม่";
 }
 
-export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUsername, onOpenHeroPools }: ProfileViewProps) {
+export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUsername, onOpenHeroPools, onOpenPlans }: ProfileViewProps) {
   const { language, t } = useLanguage();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -77,6 +78,8 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
   const usernameQuotaRef = useRef<HTMLParagraphElement>(null);
   const returnToUsernameEditRef = useRef(false);
   const [activeTheme, setActiveTheme] = useState<AppTheme>(getStoredTheme);
+  const canChangeTheme = Boolean(user.is_paid || isAdmin);
+  const displayedTheme = canChangeTheme ? activeTheme : DEFAULT_THEME;
   const accountName = accountLabel(user);
   const freeChanges = retryAt === null ? user.display_name_changes_remaining ?? 3 : 0;
   const unlockAt = Math.max(user.display_name_next_change_at ?? 0, retryAt ?? 0) * 1000;
@@ -382,7 +385,15 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
         </section>
         <section className="clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">
           <div className="mb-3 space-y-0.5">
-            <h2 className="font-brand text-sm font-bold tracking-wide text-ink">{t("ธีมสี")}</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-brand text-sm font-bold tracking-wide text-ink">{t("ธีมสี")}</h2>
+              {!canChangeTheme && (
+                <span className="inline-flex shrink-0 items-center gap-1 clip-chamfer-sm border border-gold/30 bg-gold/12 px-2 py-0.5 font-display text-[11px] font-bold text-gold">
+                  <Lock className="size-3 shrink-0" aria-hidden="true" />
+                  <span>Pro</span>
+                </span>
+              )}
+            </div>
             <p className="text-xs text-muted">{t("เลือกสีพื้นหลังและการ์ดที่เหมาะกับสายตา")}</p>
           </div>
           <SegmentedControl
@@ -390,6 +401,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
               value: option.id,
               ariaLabel: t(option.label),
               title: t(option.label),
+              disabled: !canChangeTheme && option.id !== DEFAULT_THEME,
               label: (
                 <span aria-hidden="true" className="flex h-6 w-full max-w-12 overflow-hidden clip-chamfer-sm border border-white/15">
                   <span className="flex-1" style={{ backgroundColor: option.swatchBg }} />
@@ -398,12 +410,25 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                 </span>
               ),
             }))}
-            value={activeTheme}
-            onChange={(theme) => setActiveTheme(setTheme(theme))}
+            value={displayedTheme}
+            onChange={(theme) => {
+              if (!canChangeTheme) return;
+              setActiveTheme(setTheme(theme));
+            }}
             ariaLabel={t("ธีมสี")}
             fullWidth
             optionClassName="min-h-11! px-2!"
           />
+          {!canChangeTheme && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">
+              <p className="text-xs text-muted">{t("เปลี่ยนธีมสีได้เฉพาะแพ็กเกจ Pro ขึ้นไป")}</p>
+              {onOpenPlans && (
+                <Button type="button" variant="primary" size="sm" onClick={onOpenPlans} className="shrink-0">
+                  {t("ดูแพ็กเกจ")}
+                </Button>
+              )}
+            </div>
+          )}
         </section>
         </div>
         {user.stripe_sandbox_enabled && (

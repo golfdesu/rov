@@ -11,6 +11,8 @@ export interface ThemeOption {
   themeColor: string;
 }
 
+export const DEFAULT_THEME: AppTheme = "violet";
+
 const THEME_STORAGE_KEY = "minidraft_theme_v1";
 
 export const THEME_OPTIONS: readonly ThemeOption[] = [
@@ -55,16 +57,16 @@ function isAppTheme(value: string | null): value is AppTheme {
 export function getStoredTheme(): AppTheme {
   try {
     const raw = browserStorage.getItem(THEME_STORAGE_KEY);
-    return isAppTheme(raw) ? raw : "violet";
+    return isAppTheme(raw) ? raw : DEFAULT_THEME;
   } catch {
-    return "violet";
+    return DEFAULT_THEME;
   }
 }
 
 export function applyTheme(theme: AppTheme): AppTheme {
   const option = THEME_OPTIONS.find((item) => item.id === theme) ?? THEME_OPTIONS[0];
   if (typeof document !== "undefined") {
-    if (option.id === "violet") {
+    if (option.id === DEFAULT_THEME) {
       document.documentElement.removeAttribute("data-theme");
     } else {
       document.documentElement.setAttribute("data-theme", option.id);
@@ -88,5 +90,5 @@ export function setTheme(theme: AppTheme): AppTheme {
 }
 
 export function initTheme(): AppTheme {
-  return applyTheme(getStoredTheme());
+  return applyTheme(DEFAULT_THEME);
 }

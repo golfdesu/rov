@@ -673,6 +673,7 @@ export function Workspace({
             onSaveDisplayName={onSaveDisplayName}
             onSaveUsername={onSaveUsername}
             onOpenHeroPools={onOpenHeroPools}
+            onOpenPlans={authUser.stripe_sandbox_enabled ? () => selectTab("plans") : undefined}
           />
         ) : tab === "plans" && authUser?.stripe_sandbox_enabled ? (
           <BillingSandbox key={authUser.id} username={authUser.username} view="plans" livemode={Boolean(authUser.stripe_livemode)} />
