@@ -11,13 +11,13 @@ For file locations use the [architecture map](../../docs/ARCHITECTURE.md); for u
 
 | Article | Topic | Purpose |
 | :--- | :--- | :--- |
-| [`system_architecture_and_data.md`](system_architecture_and_data.md) | **System Architecture & SSOT Data** | End-to-end map of the 130-hero dataset, screenshot provenance, `RoVDraftGNNTransformer`, Rust (axum) + SQLite/OAuth backend, and React 19 UI |
+| [`system_architecture_and_data.md`](system_architecture_and_data.md) | **System Architecture & SSOT Data** | End-to-end map of the 130-hero dataset, screenshot provenance, `RoVDraftGNNTransformer`, Rust (axum) + SQLite/OAuth backend, Live Draft Room, React 19 UI, and uv/Node 24 tooling and CI |
 | [`sota_v2_architecture_and_principles.md`](sota_v2_architecture_and_principles.md) | **SOTA v2 Architecture & Principles** | Parsimonious SOTA v2 upgrades, research foundations (R-GCN, AlphaZero/JueWuDraft, Temperature Scaling, Label Smoothing), Dual Global Ban, and anti-symmetric value head |
 | [`draft_invariants_and_pitfalls.md`](draft_invariants_and_pitfalls.md) | **Draft Invariants & Pitfalls** | Ranked matchup evidence, tournament Flex lanes, chronological picks, and dataset guardrails |
 | [`production_hyperparameters_and_hpo.md`](production_hyperparameters_and_hpo.md) | **Production Hyperparameters & HPO** | Served SOTA v2 Trial #62 (45d Winter-2025-cutoff full refit), verified selector metrics, and model capacity locks |
-| [`erawan_hpc_playbook.md`](erawan_hpc_playbook.md) | **ERAWAN HPC & H100 Playbook** | `compute4` (`gpu-h100`) SLURM rules, `torch.compile()` ban, `GPUTensorBatcher`, and vectorized evaluation requirements |
+| [`erawan_hpc_playbook.md`](erawan_hpc_playbook.md) | **ERAWAN HPC & H100 Playbook** | `compute4` (`gpu-h100`) SLURM rules, `torch.compile()` ban, fail-fast and CUDA guards in every `.sbatch`, `GPUTensorBatcher`, and vectorized evaluation requirements |
 | [`combat_engine_and_mechanics.md`](combat_engine_and_mechanics.md) | **Combat Engine & 130x130 Matchups** | Mitigation math, stat stacking, `skill_mechanics.py` passives/overrides, 16,770 matchup duels, 235 counter-item flips, and known data gaps |
-| [`production_deployment_and_ui.md`](production_deployment_and_ui.md) | **Production Deployment & UI/UX** | ONNX serving, Ranked telemetry, account quotas, Practice state, and SQLite operations |
+| [`production_deployment_and_ui.md`](production_deployment_and_ui.md) | **Production Deployment & UI/UX** | ONNX serving, Ranked telemetry, account quotas, Practice state, SQLite operations, navigation, themes, page transitions, shared UI primitives, and what is held on `design-2.0` |
 
 ---
 

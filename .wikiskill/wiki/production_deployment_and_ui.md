@@ -42,10 +42,16 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
    - **Mobile Sub-Header (`< 640px`)**: Fits in a single `39px` row (`BoX <select>`, `G1/7`, `BLUE/RED`, icon-first `>= 28px` buttons) with zero horizontal overflow.
    - **Visual Icon Distinction**: `"เริ่มรอบใหม่"` (new series) uses solid gold `PlusCircle`; current-game `RESET` uses red `RotateCcw`.
    - **Active round lifecycle**: Bo1, Bo3, Bo5, and Bo7 use browser-local draft state and round metadata for progression, side selection, Global Bans, and previous win estimates. `practice_started` and `practice_completed_18` measure actual play. Completion deduplication accepts older saved signatures. The app no longer creates or synchronizes a Practice history list. The legacy `/draft/practice-history` API and `user_practice_histories` table remain for compatibility.
-4. **Assistant Toggle & Unified Drawer (`Workspace.tsx`, `MobileNavDrawer.tsx`)**:
+4. **Assistant Toggle & Navigation (`Workspace.tsx`, `AppDock.tsx`, `AppBottomNav.tsx`, `MobileNavDrawer.tsx`)**:
    - Turning **`ตัวช่วย` (`Assistant`)** OFF skips `/predict` requests and shows Draft Progress in the center bar.
-   - `≡` slide-out menu drawer renders across all viewports (`LanguageSwitch`, `Stats`, `Feedback`, `Donate`, `Logout`).
+   - Desktop (`>= 1024px`) uses the floating bottom dock `AppDock` with a sliding active indicator; phones and tablets use `AppBottomNav` with a gold sliding pill. Both open the full menu (`≡` / "more").
+   - The full menu (`MobileNavDrawer.tsx`, lazy-loaded from `App.tsx`) is a centered command sheet dialog (`role="dialog"`, `overlay-scrim`) with `LanguageSwitch`, `Stats`, `Feedback`, `Donate` and `Logout`, not a slide-out drawer.
    - Dialogs and the drawer share the `overlay-scrim` utility and a reference-counted body scroll lock. Close actions use `IconButton`; `ModalHeader` supports titles and additional actions, including the Scouting Report copy and print controls.
+   - **Themes (`utils/theme.ts`)**: `violet` ("สนธยา", default), `onyx` ("ชาร์โคล"), `navy` ("กรมท่า") and `crimson` ("ทับทิม"), stored under `minidraft_theme_v1`. Only paid members and admins can switch (`canChangeTheme` in `App.tsx`); everyone else gets the default theme, and `ProfileView` shows the other swatches locked with a Pro badge.
+   - **Page transitions (`Workspace.tsx`)**: Tab changes animate the panes with the Web Animations API instead of View Transitions, so no page snapshot is taken. Below `1024px` the pages slide fully sideways in `300ms`; on desktop the new page fades in with a `20px` nudge in `140ms`.
+   - **Low-spec rendering**: No `backdrop-blur-*`; animations change only `transform` and `opacity`; cards and buttons stay flat (shadows only on dialogs, menus and toasts).
+   - **Shared primitives (`components/ui/`)**: `Badge`, `Button`, `Card`, `EmptyState`, `FormField`, `HeroTile`, `IconButton`, `LaneBar`, `MenuRow`, `ModalHeader`, `SearchField`, `SegmentedControl`, `Select`, `Spinner`, `Tabs`, `TextInput`, `TierBadge`, `ToggleChip` and `tableStyles`. Use them before writing a one-off control.
+   - **Fixed-height boards**: The Draft Board and the Live Room board keep a fixed height at every width, so `HeroGrid` scrolls inside its own frame instead of scrolling the page.
 5. **Owner Analytics Dashboard (`/admin`, `AdminDashboardView.tsx`, `server/rov-db/src/analytics.rs`)**:
    - **Access & Navigation**: The Stats menu opens `/admin` in the same tab. The dashboard reads feedback from `GET /admin/feedback` and supports the owner inbox through `/admin/inbox/messages`. Owner-only API endpoints return HTTP `404` for guests and non-owner accounts. Demo accounts in `config.test_usernames` (`minidraft`) get no admin rights; their activity, passes and orders are left out of every report except the per-user list (`/admin/users`).
    - **Owner activity**: `exclude_owner_activity()` (`server/rov-db/src/analytics.rs`) defines SQL `is_owner()` and `is_owner_client()`, so accounts in `ROV_ADMIN_USERNAMES` and the browsers they signed in on stay out of every count. The user list and the feedback inbox still show their rows.
@@ -194,10 +200,11 @@ None — all previous hotfixes over `4dbc614` were reconciled into `main` during
 
 ### Dev-Only Features (Not Yet Deployed to Production)
 
-These features exist in the local workspace (`main`) and remain **excluded** from `minidraft.app` while `VITE_DRAFT_ONLY=true`:
+These features exist in the local workspace (`main`) and remain **excluded** from `minidraft.app` while `VITE_DRAFT_ONLY=true` (`vite.config.ts` defines `__DRAFT_ONLY__` from it, and `deploy/compose.yaml` sets it to `"true"`):
 
 - **MetaLab & Combat Lab (`MetaLab.tsx`, `CombatLab.tsx`):** Hidden in production while `VITE_DRAFT_ONLY=true`.
 - **Ranked 10-Ban Mode (`docs/archive/ranked_10_ban_mode/`):** Archived patch; not active in main Draft Board.
+- **Design 2.0 branch (`design-2.0`)**: Live Room 2.0 (single join link, team seats, start countdown, series restart, closing the room for everyone, turn cue) and the frameless redesign are held on the local `design-2.0` branch for a later release. `main` is production; check `docs/releases/` for the live commit before assuming a design-2.0 feature is deployed.
 
 ### VM Specs, Cost & Read-Only Diagnostic Commands
 

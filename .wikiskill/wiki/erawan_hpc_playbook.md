@@ -15,6 +15,11 @@ This project executes heavy Optuna HPO and full `RoVDraftGNNTransformer` trainin
    - Never call `torch.cuda.set_per_process_memory_fraction(...)` on H100 nodes; use the full 80GB HBM3 for resident dataset caching.
 4. **Hopper TF32 & Determinism Environment Variables**:
    - SLURM scripts export `NVIDIA_TF32_OVERRIDE=1`, `TORCH_CUDA_ARCH_LIST="9.0"`, `CUDA_DEVICE_ORDER="PCI_BUS_ID"`, and `PYTHONUNBUFFERED=1`.
+5. **Fail fast and keep the CUDA environment**:
+   - Every `run_*.sbatch` starts with `set -eo pipefail`, so a failed step (including one piped into `tee`) ends the job instead of training on bad output.
+   - Before any work each script asserts `torch.cuda.is_available()` and aborts with a message if PyTorch is the CPU build.
+   - The scripts activate the first virtualenv found: `.venv`, `$HOME/project/HPO/.venv`, `../environment/.venv`, `../.venv`, `$HOME/project/my-model/.venv`, then `$HOME/.venv`; otherwise they warn and use the default `python`.
+   - Never run the local CPU `uv sync` inside the ERAWAN checkout: it replaces the CUDA PyTorch build with the CPU one.
 
 ---
 
@@ -33,6 +38,8 @@ This project executes heavy Optuna HPO and full `RoVDraftGNNTransformer` trainin
 | :--- | :--- | :--- |
 | `run_hpo_rov_h100.sbatch` | 100-trial Optuna HPO (`14` epochs/trial, 60-day half-life), comparison with production on new seeds, half-life ablation and full refit. Writes `cand_*` files only | `sbatch run_hpo_rov_h100.sbatch` |
 | `run_sota_rov_h100.sbatch` | Direct SOTA training with `--preset h100 --use-safest` + hardware H100 check | `sbatch run_sota_rov_h100.sbatch` |
+| `run_cand_w2025_h100.sbatch` | Trains the selected trial with the `--train-from 2025-08-01` cutoff. Writes `best_params/cand_w2025_metrics.json` and `models/cand_w2025_sota_draft_gnn_transformer.pt` only | `sbatch run_cand_w2025_h100.sbatch` |
+| `run_ablate_window_h100.sbatch` | Tournament-boundary training window and recency-floor ablation. Writes `best_params/ablate_window_*.json` only | `sbatch run_ablate_window_h100.sbatch` |
 | `run_hpo_heuristic_h100.sbatch` | 50-trial ablation HPO on 0% true pick order (`matches_training_heuristic.json`) | `sbatch run_hpo_heuristic_h100.sbatch` |
 
 ---
