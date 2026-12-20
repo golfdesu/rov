@@ -138,7 +138,9 @@ export function RankedSuggestionStrip({
         : opponentCount === 0 ? t("พิกต้น {0}%", Math.round(hero.early_safety_pct)) : null;
       const detailLines = cardDetailLines(hero, t);
       return (
-        <div key={index} className={`${HAND_CARD_SIZE} snap-start ${featured ? "drop-shadow-[0_5px_7px_rgba(245,196,81,0.26)]" : "motion-safe:transition-transform motion-safe:duration-150 motion-safe:lg:hover:-translate-y-0.5"}`}>
+        <div key={locked ? `${position}-${index}-${hero.hero_name}` : `${position}-${hero.hero_name}`}
+          className={`${HAND_CARD_SIZE} snap-start motion-safe:animate-ai-card-enter motion-safe:transition-transform motion-safe:duration-150 motion-safe:lg:hover:-translate-y-0.5 motion-safe:active:scale-[0.97] ${featured ? "drop-shadow-[0_5px_7px_rgba(245,196,81,0.26)]" : ""}`}
+          style={{ animationDelay: `${index * 35}ms` }}>
         <article className={`relative flex h-full w-full flex-col justify-between overflow-hidden border bg-panel clip-chamfer-sm surface-card ${featured ? "border-gold/90" : locked ? "border-gold/45" : "border-line-strong"}`}>
           {locked ? (
             <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-panel-2 via-panel to-bg">
@@ -147,7 +149,7 @@ export function RankedSuggestionStrip({
             </div>
           ) : (
             <>
-              <div key={hero.hero_name} className="absolute inset-0 motion-safe:animate-lock-in">
+              <div key={hero.hero_name} className="absolute inset-0">
                 <HeroPortrait name={hero.hero_name} {...cardArtwork(hero.hero_name)} alt="" />
               </div>
               <span aria-hidden="true" className={`pointer-events-none absolute inset-0 z-10 ring-1 ring-inset ${featured ? "bg-linear-to-b from-gold/20 via-transparent to-transparent ring-gold/40" : "ring-white/10"}`} />

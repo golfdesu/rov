@@ -175,9 +175,9 @@ function RankedHeroPickerContent({
                     resultsRef.current?.scrollTo(0, 0);
                   }
                 }}
-                  className={`relative grid min-w-0 justify-items-center gap-1 border p-1 text-ink focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 ${active ? "border-transparent bg-gold/15" : "border-line bg-bg hover:bg-line-strong"}`}>
+                  className={`group relative grid min-w-0 justify-items-center gap-1 border p-1 text-ink focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 ${disabled ? "" : "transition-[transform,scale,background-color] duration-150 motion-safe:active:scale-[0.96]"} ${active ? "border-transparent bg-gold/15" : `border-line bg-bg hover:bg-line-strong ${side === "enemy" ? "enabled:hover:border-red/70" : "enabled:hover:border-blue/70"}`}`}>
                   <span className="aspect-square w-full overflow-hidden clip-chamfer-sm">
-                    <HeroPortrait name={hero.name} hero={hero} alt="" />
+                    <HeroPortrait name={hero.name} hero={hero} alt="" className={disabled ? "" : "transition-transform duration-150 ease-out motion-safe:group-hover:scale-[1.06]"} />
                   </span>
                   <span className={`w-full min-w-0 text-center text-[11px] ${embedded ? "min-h-7 wrap-break-word leading-tight" : "truncate"}`}>
                     {displayName(hero.name)}
