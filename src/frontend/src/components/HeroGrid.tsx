@@ -214,7 +214,7 @@ export const HeroGrid = memo(
             buttonClassName="shrink-0 tracking-wide sm:min-h-7.5 sm:px-3 max-sm:[&_svg]:size-3.5"
             getButtonProps={(key) => key === "All" ? {} : { "data-grid-lane": key }}
           />
-          <span className="ml-auto shrink-0 pl-2 font-mono text-[11px] whitespace-nowrap text-dim">
+          <span data-grid-legend className="ml-auto shrink-0 pl-2 font-mono text-[11px] whitespace-nowrap text-dim">
             {t("#1 = AI แนะนำ · S+–C = Tier")}
           </span>
         </div>

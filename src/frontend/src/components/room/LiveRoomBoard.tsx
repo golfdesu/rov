@@ -137,7 +137,7 @@ export function LiveRoomBoard({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 pt-2 pb-2 sm:px-4 sm:pt-2.5">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-2 pt-2 pb-2 sm:px-4 sm:pt-2.5">
       <div className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-2 sm:gap-3">
         {/* Broadcast Turn & Score Banner */}
         <section
@@ -400,8 +400,7 @@ export function LiveRoomBoard({
                 </Suspense>
               </div>
             ) : (
-              // Keeps about three hero rows under the filters; on short phones the board scrolls to reveal them.
-              <div className="flex min-h-80 flex-1 flex-col">
+              <div className="flex min-h-0 flex-1 flex-col">
                 <HeroGrid
                   heroes={heroes}
                   unavailableHeroes={unavailableHeroes}
@@ -415,6 +414,7 @@ export function LiveRoomBoard({
                   currentStep={currentStep}
                   allowLock={canAct}
                   isHeroesLoading={isHeroesLoading}
+                  compactFiltersOnShortScreens
                   turnSide={canAct ? currentStep?.side ?? null : null}
                   onLockHero={handleSelectHero}
                 />

@@ -595,6 +595,7 @@ ROV/
     ├── test_aic_runes.py            # AIC screenshot utility and its link to archived matches
     ├── test_server_smoke.py         # Drives the real binaries: rov-cli restore-games against a running rov-server; identical answers across two server starts; Google sign-in with signed ID tokens
     ├── test_live_room_e2e.py        # Real server and isolated Playwright host/coach/spectator contexts, hover and lock synchronization, mobile overflow
+    ├── test_mobile_boards_e2e.py    # Phone viewports: Draft Board and Draft vs AI keep the hero grid tall, menu moves to the header
     ├── conftest.py                  # rust_backend fixture: start rov-server + rov-cli db with config overrides; marks tests ml/server/frontend/scripts for `verify.py changed`
     ├── rust_backend.py              # RustServer (rov-server on a free port) and RustDb (UserDatabase calls via rov-cli)
     ├── rust_combat.py               # RustCombat: the combat engine through `rov-cli combat` for Python scripts and the regression guard (Build, build_stats, skill_damage, duel, catalog, presets, fast_duel)

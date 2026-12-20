@@ -438,6 +438,11 @@
   .draft-hero-filters {
     @apply grid grid-cols-[minmax(0,1fr)_auto] items-center py-1.5;
   }
+
+  /* Search and lanes share one row here, so the legend gives the search field its width. */
+  .draft-hero-filters [data-grid-legend] {
+    @apply hidden;
+  }
 }
 
 :root[data-theme="onyx"] {

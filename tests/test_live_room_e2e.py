@@ -172,18 +172,19 @@ def test_live_room_multi_client(tmp_path):
                         expect(client.locator('[data-grid-hero="Krixi"]')).to_be_disabled()
                     expect(spectator.get_by_role("button", name="Confirm hero")).to_have_count(0)
 
-                    # The hero grid keeps about three rows and scrolls inside its own frame at every size;
-                    # on short phones the board scrolls first to reveal it.
-                    grid_ok = """() => {
+                    # As on the Draft Board, only the hero grid scrolls; the board itself keeps a fixed height.
+                    grid_height = """() => {
                         const grid = document.querySelector('[data-grid-hero]').closest('.overflow-y-auto');
-                        return grid.clientHeight >= 200 && grid.scrollHeight > grid.clientHeight
-                            && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
+                        const outer = [...document.querySelectorAll('*')].some(el => el !== grid && el.contains(grid)
+                            && /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 2);
+                        const wide = document.documentElement.scrollWidth > document.documentElement.clientWidth;
+                        return grid.scrollHeight > grid.clientHeight && !outer && !wide ? grid.clientHeight : 0;
                     }"""
                     for page in (spectator, blue):  # blue acts on Red Ban 1 after the swap
-                        for width, height in ((390, 664), (360, 560), (1024, 768)):
+                        for width, height, floor in ((390, 664, 200), (360, 560, 120), (1024, 768, 200)):
                             page.set_viewport_size({"width": width, "height": height})
                             expect(page.get_by_text("Red Ban 1", exact=True)).to_be_visible()
-                            assert page.evaluate(grid_ok), f"hero grid is too short at {width}x{height}"
+                            assert page.evaluate(grid_height) >= floor, f"hero grid is too short at {width}x{height}"
                         page.set_viewport_size({"width": 1280, "height": 800})
                     spectator.set_viewport_size({"width": 375, "height": 812})
 

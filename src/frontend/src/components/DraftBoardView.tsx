@@ -425,16 +425,6 @@ export function DraftBoardView({
         </Suspense>
       )}
 
-      <DraftBoardMobileNav
-        mobileView={mobileView}
-        setMobileView={setMobileView}
-        setIsGamePlanOpen={setIsGamePlanOpen}
-        assistantEnabled={assistantEnabled}
-        topRecommendation={recommendations[0]?.hero_name}
-        heroesCount={heroes.length}
-        usedBoardCount={bUsed.length + rUsed.length}
-      />
-
       <DraftBoardWorkspace
         draft={draft}
         editingSlot={editingSlot}
@@ -496,6 +486,16 @@ export function DraftBoardView({
         editingHero={editingHero}
         laneResetKey={laneResetKey}
         setSlotEditor={setSlotEditor}
+      />
+
+      <DraftBoardMobileNav
+        mobileView={mobileView}
+        setMobileView={setMobileView}
+        setIsGamePlanOpen={setIsGamePlanOpen}
+        assistantEnabled={assistantEnabled}
+        topRecommendation={recommendations[0]?.hero_name}
+        heroesCount={heroes.length}
+        usedBoardCount={bUsed.length + rUsed.length}
       />
 
       {savedToast && (
