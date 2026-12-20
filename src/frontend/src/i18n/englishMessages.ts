@@ -2730,7 +2730,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "กรุณาเปิดห้องผ่านลิงก์ที่มีสิทธิ์จากผู้สร้างห้อง": "Open the invite link shared by the host.",
   "กรุณาใส่รหัสห้องหรือวางลิงก์ห้อง": "Enter a room code or paste an invite link.",
   "กลับ": "Back",
-  "กลับหน้าห้อง": "Back to rooms",
   "กำลังคำนวณ…": "Calculating…",
   "กำลังสร้างห้อง…": "Creating room…",
   "กำลังเชื่อมต่อห้องดราฟต์สด…": "Connecting to the live draft room…",
@@ -2770,7 +2769,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ส่งเฉพาะลิงก์ของฝั่งที่เกี่ยวข้อง เก็บลิงก์ผู้สร้างห้องไว้เป็นความลับ": "Share only the appropriate invite links. Keep the host link private.",
   "หยุดชั่วคราว": "Paused",
   "ห้องดราฟต์สด": "Live Draft Room",
-  "ห้องทั้งหมด": "All rooms",
   "เข้าร่วมห้อง": "Join a room",
   "เข้าสู่ห้อง": "Join room",
   "เชื่อมต่อแล้ว": "Connected",
@@ -3001,4 +2999,5 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "รอ {0} เลือก": "Waiting for {0} to pick",
   "ถึงตาคุณแล้ว": "It's your turn",
   "ถึงตาคุณ": "Your turn",
+  "ออกจากห้อง": "Leave",
 };

@@ -263,7 +263,7 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 
 - **Tried:** The Live Room lives in the non-kept pane, so another page unmounts it and closes its WebSocket; its code and seat token lived only in the URL, and the Live tab always opened `/room`.
 - **Result:** A coach who checked another page mid-draft landed in the room list. The host could rejoin from the stored room list, but a coach who joined from a link had to use the browser back button or reopen the link. The server kept the seat, hover and turn the whole time.
-- **Chosen:** `utils/lastLiveRoom.ts` keeps the joined room path (with its token) in session storage once the socket connects; `tabPath("room")` returns it, so the Live tab reconnects to the same seat and turn. It is forgotten on "Back to rooms", when the room closes or is forgotten, and on a fatal room error.
+- **Chosen:** `utils/lastLiveRoom.ts` keeps the joined room path (with its token) in session storage once the socket connects; `tabPath("room")` returns it, so the Live tab reconnects to the same seat and turn. It is forgotten on the room header's Leave button (door icon; renamed from "All rooms" because it now leaves rather than browses), when the room closes or is forgotten, and on a fatal room error.
 - **Why:** Switching pages must not leave a draft; the server already holds the seat by client ID, so only the way back was missing.
 - **Not changed:** The socket still disconnects while another page is open, so a running turn timer keeps counting and can lock a hovered hero.
 - **Sources:** December 20 [changelog](../../docs/changelog/2026-12-20.md).

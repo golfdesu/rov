@@ -193,8 +193,18 @@ def test_live_room_multi_client(tmp_path):
                     expect(blue).to_have_url(re.compile(r"/tier$"))
                     blue.get_by_role("link", name="Live Draft Room", exact=True).click()
                     expect(blue).to_have_url(re.compile(r"/room/[A-Z0-9]{8}#t="))
+                    blue_room_url = blue.url
                     expect(blue.locator("[data-my-turn]").get_by_text("Your turn · Ban", exact=True)).to_be_visible()
                     expect(blue.get_by_text("Red Ban 1", exact=True)).to_be_visible()
+                    # Leave forgets the room, so the Live tab opens the room list; the room link still rejoins.
+                    blue.get_by_role("button", name="Leave", exact=True).click()
+                    expect(blue).to_have_url(re.compile(r"/room$"))
+                    blue.get_by_role("link", name="Tier List", exact=True).click()
+                    blue.get_by_role("link", name="Live Draft Room", exact=True).click()
+                    expect(blue).to_have_url(re.compile(r"/room$"))
+                    expect(blue.get_by_role("heading", name="Live Draft Room")).to_be_visible()
+                    blue.goto(blue_room_url)
+                    expect(blue.locator("[data-my-turn]").get_by_text("Your turn · Ban", exact=True)).to_be_visible()
 
                     # Finish Game 1 through the team-bound controls and exercise the real summary overlay.
                     for turn in (

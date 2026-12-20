@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowLeftRight, Crown, Link2, Power, Share2, Users, Wifi, WifiX, X } from "@keyline-icons/react/sharp";
+import { ArrowLeftRight, Crown, DoorOpen, Link2, Power, Share2, Users, Wifi, WifiX, X } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   buildRoomPath,
@@ -213,8 +213,8 @@ export function LiveRoomView({
       {/* Compact Room Header */}
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-panel px-3 py-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
-          <Button size="toolbar" icon={ArrowLeft} onClick={leaveRoom} aria-label={t("กลับหน้าห้อง")}>
-            <span className="hidden sm:inline">{t("ห้องทั้งหมด")}</span>
+          <Button size="toolbar" icon={DoorOpen} onClick={leaveRoom} aria-label={t("ออกจากห้อง")}>
+            <span className="hidden sm:inline">{t("ออกจากห้อง")}</span>
           </Button>
           <span className="font-mono text-xs font-bold tabular-nums text-gold">{formatRoomCode(roomCode)}</span>
           {room.you && (
