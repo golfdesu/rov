@@ -151,7 +151,7 @@ export function AppDock({
   return (
     <div
       aria-label={t("โหมด")}
-      className="pointer-events-none fixed inset-x-0 bottom-3 z-40 hidden justify-center px-3 [view-transition-name:app-dock] lg:flex"
+      className="pointer-events-none fixed inset-x-0 bottom-3 z-40 hidden justify-center px-3 lg:flex"
     >
       <div className="relative max-w-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.7)]">
         <div

@@ -12,7 +12,7 @@ import { useLanguage } from "./i18n/language";
 import type { AuthUser, PricingSurveyChoice } from "./types/auth";
 import { DRAFT_STORAGE_PREFIX } from "./utils/appStorage";
 import { accountLabel } from "./utils/auth";
-import { computeTransitionDir, handleSpaLinkClick, shouldUseViewTransition } from "./utils/navigation";
+import { computeTransitionDir, handleSpaLinkClick, type TransitionDir } from "./utils/navigation";
 import { useAppUpdateAvailable } from "./utils/pwa";
 import { Button } from "./components/ui/Button";
 
@@ -258,10 +258,33 @@ export function Workspace({
     return () => window.clearTimeout(timer);
   }, []);
 
-  const hasDraft = tab === "draft" || visitedTabs.includes("draft");
-  const hasRank = tab === "rank" || visitedTabs.includes("rank");
-  const hasTier = tab === "tier" || visitedTabs.includes("tier");
-  const hasPractice = tab === "practice" || visitedTabs.includes("practice");
+  const [transition, setTransition] = useState<{
+    tab: Tab;
+    leaving: Tab | null;
+    dir: TransitionDir;
+    seq: number;
+  }>({ tab, leaving: null, dir: "none", seq: 0 });
+  if (transition.tab !== tab) {
+    const prev = transition.tab;
+    const reduced =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const dir = computeTransitionDir(tabPath(prev), tabPath(tab));
+    const isMobile = typeof window !== "undefined" && window.innerWidth < 1024;
+    setTransition({
+      tab,
+      leaving: isMobile && !reduced && KEEP_ALIVE_TABS.has(prev) ? prev : null,
+      dir,
+      seq: transition.seq + 1,
+    });
+  }
+  const leavingTab = transition.leaving;
+
+  const hasDraft = tab === "draft" || leavingTab === "draft" || visitedTabs.includes("draft");
+  const hasRank = tab === "rank" || leavingTab === "rank" || visitedTabs.includes("rank");
+  const hasTier = tab === "tier" || leavingTab === "tier" || visitedTabs.includes("tier");
+  const hasPractice = tab === "practice" || leavingTab === "practice" || visitedTabs.includes("practice");
 
   const draft = useDraft({
     storageKey: `${DRAFT_STORAGE_PREFIX}:${scope}`,
@@ -273,30 +296,103 @@ export function Workspace({
   });
 
   const navTabs = visibleTabs(sandboxBilling);
-  const contentRef = useRef<HTMLDivElement | null>(null);
-  const prevTabRef = useRef<Tab>(tab);
+  const paneRefs = useRef<Partial<Record<Tab, HTMLDivElement | null>>>({});
+  const otherPaneRef = useRef<HTMLDivElement | null>(null);
+  const lastAnimatedSeqRef = useRef(0);
+  const setPaneRef = (key: Tab) => (node: HTMLDivElement | null) => {
+    paneRefs.current[key] = node;
+  };
   useLayoutEffect(() => {
-    if (prevTabRef.current === tab) return;
-    const prev = prevTabRef.current;
-    prevTabRef.current = tab;
-    if (shouldUseViewTransition()) return;
-    const el = contentRef.current;
-    if (!el || typeof el.animate !== "function") return;
+    const { seq, dir, tab: nextTab, leaving } = transition;
+    if (seq === 0 || lastAnimatedSeqRef.current === seq) return;
+    lastAnimatedSeqRef.current = seq;
     const reduced =
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
-    const dir = computeTransitionDir(tabPath(prev), tabPath(tab));
-    const kf: Keyframe[] =
-      dir === "right"
-        ? [{ opacity: 0, transform: "translate3d(20px, 0, 0)" }, { opacity: 1, transform: "translate3d(0, 0, 0)" }]
-        : dir === "left"
-          ? [{ opacity: 0, transform: "translate3d(-20px, 0, 0)" }, { opacity: 1, transform: "translate3d(0, 0, 0)" }]
-          : [{ opacity: 0 }, { opacity: 1 }];
-    el.getAnimations?.().forEach((a) => a.cancel());
-    el.animate(kf, { duration: 140, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
-  }, [tab]);
+
+    for (const node of Object.values(paneRefs.current)) {
+      node?.getAnimations?.().forEach((a) => a.cancel());
+    }
+    otherPaneRef.current?.getAnimations?.().forEach((a) => a.cancel());
+
+    const inEl = KEEP_ALIVE_TABS.has(nextTab) ? paneRefs.current[nextTab] : otherPaneRef.current;
+    const outEl = leaving && KEEP_ALIVE_TABS.has(leaving) ? paneRefs.current[leaving] : null;
+    if (!inEl || typeof inEl.animate !== "function") return;
+
+    const mobile = typeof window !== "undefined" && window.innerWidth < 1024;
+    let inAnim: Animation;
+    let outAnim: Animation | null = null;
+
+    if (mobile) {
+      const opts: KeyframeAnimationOptions = {
+        duration: dir === "none" ? 160 : 300,
+        easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+        fill: "both",
+      };
+      if (dir === "right") {
+        outAnim = outEl?.animate(
+          [{ transform: "translate3d(0, 0, 0)" }, { transform: "translate3d(-100%, 0, 0)" }],
+          opts,
+        ) ?? null;
+        inAnim = inEl.animate(
+          [{ transform: "translate3d(100%, 0, 0)" }, { transform: "translate3d(0, 0, 0)" }],
+          opts,
+        );
+      } else if (dir === "left") {
+        outAnim = outEl?.animate(
+          [{ transform: "translate3d(0, 0, 0)" }, { transform: "translate3d(100%, 0, 0)" }],
+          opts,
+        ) ?? null;
+        inAnim = inEl.animate(
+          [{ transform: "translate3d(-100%, 0, 0)" }, { transform: "translate3d(0, 0, 0)" }],
+          opts,
+        );
+      } else {
+        outAnim = outEl?.animate([{ opacity: 1 }, { opacity: 0 }], opts) ?? null;
+        inAnim = inEl.animate([{ opacity: 0 }, { opacity: 1 }], opts);
+      }
+    } else {
+      const inOpts: KeyframeAnimationOptions = {
+        duration: 140,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "both",
+      };
+      if (dir === "right") {
+        inAnim = inEl.animate(
+          [
+            { opacity: 0, transform: "translate3d(20px, 0, 0)" },
+            { opacity: 1, transform: "translate3d(0, 0, 0)" },
+          ],
+          inOpts,
+        );
+      } else if (dir === "left") {
+        inAnim = inEl.animate(
+          [
+            { opacity: 0, transform: "translate3d(-20px, 0, 0)" },
+            { opacity: 1, transform: "translate3d(0, 0, 0)" },
+          ],
+          inOpts,
+        );
+      } else {
+        inAnim = inEl.animate([{ opacity: 0 }, { opacity: 1 }], inOpts);
+      }
+    }
+
+    inAnim.onfinish = () => {
+      inAnim.cancel();
+      outAnim?.cancel();
+      setTransition((cur) => (cur.seq === seq ? { ...cur, leaving: null } : cur));
+    };
+  }, [transition]);
+
+  const paneClass = (key: Tab) =>
+    tab === key
+      ? "absolute inset-0 z-10 flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg"
+      : leavingTab === key
+        ? "absolute inset-0 z-0 flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg pointer-events-none"
+        : "hidden";
   useEffect(() => {
     if (disableShortcuts) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -471,12 +567,10 @@ export function Workspace({
         )}
 
       <ErrorBoundary resetKey={`${tab}:${scope}`}>
-        <div
-          ref={contentRef}
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden [view-transition-name:tab-content] contain-[layout_paint]"
-        >
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden contain-[layout_paint]">
         {hasDraft && (
-          <Activity mode={tab === "draft" ? "visible" : "hidden"}>
+          <div ref={setPaneRef("draft")} className={paneClass("draft")} aria-hidden={tab !== "draft" || undefined}>
+          <Activity mode={tab === "draft" || leavingTab === "draft" ? "visible" : "hidden"}>
             <Suspense fallback={null}>
               <DraftBoardView
                 key={`draft:${scope}`}
@@ -498,9 +592,11 @@ export function Workspace({
               />
             </Suspense>
           </Activity>
+          </div>
         )}
         {hasRank && RankAssistantView && (
-          <Activity mode={tab === "rank" ? "visible" : "hidden"}>
+          <div ref={setPaneRef("rank")} className={paneClass("rank")} aria-hidden={tab !== "rank" || undefined}>
+          <Activity mode={tab === "rank" || leavingTab === "rank" ? "visible" : "hidden"}>
             <Suspense fallback={null}>
               <RankAssistantView
                 key={scope}
@@ -514,9 +610,11 @@ export function Workspace({
               />
             </Suspense>
           </Activity>
+          </div>
         )}
         {hasTier && (
-          <Activity mode={tab === "tier" ? "visible" : "hidden"}>
+          <div ref={setPaneRef("tier")} className={paneClass("tier")} aria-hidden={tab !== "tier" || undefined}>
+          <Activity mode={tab === "tier" || leavingTab === "tier" ? "visible" : "hidden"}>
             <Suspense fallback={null}>
               <TierListView
                 heroes={draft.heroes}
@@ -528,9 +626,11 @@ export function Workspace({
               />
             </Suspense>
           </Activity>
+          </div>
         )}
         {hasPractice && (
-          <Activity mode={tab === "practice" ? "visible" : "hidden"}>
+          <div ref={setPaneRef("practice")} className={paneClass("practice")} aria-hidden={tab !== "practice" || undefined}>
+          <Activity mode={tab === "practice" || leavingTab === "practice" ? "visible" : "hidden"}>
             <Suspense fallback={null}>
               <PracticeDraftView
                 key={scope}
@@ -543,7 +643,10 @@ export function Workspace({
               />
             </Suspense>
           </Activity>
+          </div>
         )}
+        {!KEEP_ALIVE_TABS.has(tab) && (
+        <div ref={otherPaneRef} className="absolute inset-0 z-10 flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg">
         <Suspense fallback={null}>
         {tab === "admin" && isAdmin ? (
           <AdminDashboardView />
@@ -589,6 +692,8 @@ export function Workspace({
           />
         ) : null}
         </Suspense>
+        </div>
+        )}
         </div>
       </ErrorBoundary>
 
