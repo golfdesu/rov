@@ -86,7 +86,6 @@ export function DraftHistoryOverlays({
           confirmLabel={confirmState.confirmLabel}
           cancelLabel="ยกเลิก"
           tone="danger"
-          dangerTextOnly
           onConfirm={confirmState.onConfirm}
           onCancel={onCancelConfirm}
         />

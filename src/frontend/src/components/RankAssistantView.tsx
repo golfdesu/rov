@@ -701,7 +701,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                   {t("บัญชีฟรีซ่อนแล้วเลื่อนอันดับขึ้นมาแทนได้ {0} ครั้งต่อเกม กด เลิกซ่อน เพื่อเริ่มนับใหม่", FREE_HIDE_ALLOWANCE)}
                 </p>
               )}
-              {failed && visible.length > 0 && <button type="button" onClick={retryPrediction} className="min-h-8 shrink-0 self-start clip-chamfer-sm px-2 font-display text-xs text-gold">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</button>}
+              {failed && visible.length > 0 && <button type="button" onClick={retryPrediction} className="min-h-8 shrink-0 self-start clip-chamfer-sm border border-gold/40 bg-gold/12 px-2.5 font-display text-xs text-gold transition-colors hover:bg-gold/20">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</button>}
             </div>
           </section>
         </div>

@@ -491,7 +491,7 @@ export function GlobalBanModal({
               <button
                 type="button"
                 onClick={() => clearCategory(activeCategory)}
-                className="inline-flex min-h-7 shrink-0 items-center px-2 font-display text-[11px] font-semibold text-red transition-[filter] hover:brightness-125 focus-visible:outline-2 focus-visible:outline-gold"
+                className="inline-flex min-h-7 shrink-0 items-center clip-chamfer-sm border border-transparent bg-red/12 px-2.5 font-display text-[11px] font-semibold text-red transition-colors hover:bg-red/20 focus-visible:outline-2 focus-visible:outline-gold"
               >
                 {t("ล้างหมวดนี้ ({0})", activeList.length)}
               </button>
@@ -723,7 +723,6 @@ export function GlobalBanModal({
           confirmLabel="ล้างทั้งหมด"
           cancelLabel="ยกเลิก"
           tone="danger"
-          dangerTextOnly
           onCancel={() => setConfirmClearAllOpen(false)}
           onConfirm={() => {
             setConfirmClearAllOpen(false);

@@ -12,7 +12,6 @@ interface ConfirmDialogProps {
   cancelLabel?: Message;
   discardAction?: { label: Message; onClick: () => void };
   tone?: "gold" | "danger";
-  dangerTextOnly?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -25,7 +24,6 @@ export function ConfirmDialog({
   cancelLabel = "ยกเลิก",
   discardAction,
   tone = "gold",
-  dangerTextOnly = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -33,10 +31,8 @@ export function ConfirmDialog({
   const titleId = useId();
   const isDanger = tone === "danger";
   const confirmTone = !isDanger
-    ? "border border-gold bg-gold text-bg hover:bg-gold/90"
-    : dangerTextOnly
-      ? "text-red hover:brightness-125"
-      : "border border-red bg-red text-ink hover:bg-red/90";
+    ? "clip-chamfer-sm border border-gold bg-gold text-bg hover:bg-gold/90"
+    : "clip-chamfer-sm border border-red/45 bg-red/15 text-red hover:bg-red/25";
 
   return createPortal(
     <Modal
@@ -83,7 +79,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={discardAction.onClick}
-            className={`min-h-9 px-3 py-1.5 font-display text-xs font-semibold text-red transition-[background-color,filter] focus-visible:outline-2 focus-visible:outline-gold sm:mr-auto max-sm:order-last max-sm:col-span-2 max-sm:w-full ${dangerTextOnly ? "hover:brightness-125" : "border border-red/40 bg-red/10 hover:bg-red/20"}`}
+            className="min-h-9 clip-chamfer-sm border border-red/35 bg-red/10 px-3 py-1.5 font-display text-xs font-semibold text-red transition-colors hover:bg-red/20 focus-visible:outline-2 focus-visible:outline-gold sm:mr-auto max-sm:order-last max-sm:col-span-2 max-sm:w-full"
           >
             <StableButtonLabel message={discardAction.label} />
           </button>
@@ -91,7 +87,7 @@ export function ConfirmDialog({
         <button
           type="button"
           onClick={() => requestClose()}
-          className={`min-h-9 border border-line-strong bg-panel px-4 py-1.5 font-display text-xs font-semibold text-muted transition-colors hover:border-ink/40 hover:text-ink ${
+          className={`min-h-9 clip-chamfer-sm border border-line-strong bg-panel px-4 py-1.5 font-display text-xs font-semibold text-muted transition-colors hover:border-ink/40 hover:text-ink ${
             discardAction ? "max-sm:w-full" : ""
           }`}
         >

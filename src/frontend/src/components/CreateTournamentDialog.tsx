@@ -168,10 +168,10 @@ export function CreateTournamentDialog({ series, tournaments, onCreate, onClose 
             )}
             {error && <Alert>{error}</Alert>}
             <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="min-h-9 px-3 text-sm text-muted" disabled={busy} onClick={() => requestClose()}>
+              <button type="button" className="min-h-9 clip-chamfer-sm border border-line-strong bg-panel px-4 text-sm font-semibold text-muted transition-colors hover:border-ink/40 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold" disabled={busy} onClick={() => requestClose()}>
                 <StableButtonLabel message="ยกเลิก" />
               </button>
-              <button type="submit" disabled={busy || !tournament || selected.length === 0} className="min-h-9 border border-gold bg-gold px-3 text-sm font-bold text-bg disabled:opacity-50">
+              <button type="submit" disabled={busy || !tournament || selected.length === 0} className="min-h-9 clip-chamfer-sm border border-gold bg-gold px-3 text-sm font-bold text-bg disabled:opacity-50">
                 <StableButtonLabel
                   message={busy ? "กำลังบันทึก…" : existingTournament ? "เพิ่มเข้าทัวร์นาเมนต์" : "สร้างทัวร์นาเมนต์"}
                   alternatives={["กำลังบันทึก…", "สร้างทัวร์นาเมนต์", "เพิ่มเข้าทัวร์นาเมนต์"]}
