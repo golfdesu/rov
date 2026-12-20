@@ -5,7 +5,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import type { Hero, RoleType } from "../../types/draft";
 import { ROLES } from "../../utils/draft";
 import { displayName, matchesHeroQuery } from "../../utils/heroNames";
-import { HeroPortrait } from "../HeroPortrait";
+import { HeroTile } from "../ui/HeroTile";
 import { Modal } from "../Modal";
 
 interface HeroPickerModalProps {
@@ -159,41 +159,35 @@ export function HeroPickerModal({
               const isUnavailable = unavailableHeroes?.has(h.name);
               const dName = displayName(h.name);
               return (
-                <button
+                <HeroTile
                   key={h.name}
-                  type="button"
+                  hero={h.name}
+                  heroData={heroMap.get(h.name)}
+                  label={dName}
+                  variant="stacked"
+                  hoverTone="gold"
+                  selected={isSelected}
                   disabled={isUnavailable}
                   title={isUnavailable ? t("ฮีโร่ตัวนี้ใช้ในช่องนี้ไม่ได้") : undefined}
                   onClick={() => {
                     if (onSelect(h.name) !== false) onClose();
                   }}
-                  className={`group relative flex flex-col items-center border p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
+                  className="p-1.5 disabled:opacity-55"
+                  stateClassName={
                     isSelected
                       ? "border-gold bg-gold/15"
-                      : "border-transparent bg-bg/40 hover:border-gold/60 hover:bg-panel-2"
+                      : "border-transparent bg-bg/40 hover:bg-panel-2"
+                  }
+                  labelClassName={`mt-1.5 w-full truncate text-center text-[11px] leading-tight ${
+                    isSelected ? "font-bold text-gold" : "text-ink group-hover:text-gold"
                   }`}
                 >
-                  <div className="aspect-square w-full overflow-hidden clip-chamfer-sm">
-                    <HeroPortrait
-                      name={h.name}
-                      hero={heroMap.get(h.name)}
-                      className="transition-transform group-hover:scale-105"
-                    />
-                  </div>
-                  <span
-                    className={`mt-1.5 w-full truncate text-center text-[11px] leading-tight ${
-                      isSelected ? "font-bold text-gold" : "text-ink group-hover:text-gold"
-                    }`}
-                    title={dName}
-                  >
-                    {dName}
-                  </span>
                   {h.role && (
                     <span className="text-[9px] text-dim">
                       {t(ROLE_LABELS[h.role as RoleType] || h.role)}
                     </span>
                   )}
-                </button>
+                </HeroTile>
               );
             })}
           </div>

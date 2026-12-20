@@ -5,6 +5,7 @@ import type { Hero, LaneKey } from "../types/draft";
 import { heroLanes, LANE_CYCLE } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
+import { HeroTile } from "./ui/HeroTile";
 import { LaneBar } from "./ui/LaneBar";
 import { Modal } from "./Modal";
 
@@ -174,21 +175,16 @@ export function RankComfortPoolModal({
                 {filteredHeroes.map((hero) => {
                   const selected = activeLaneHeroSet.has(hero.name);
                   return (
-                    <button key={hero.name} type="button" aria-pressed={selected} disabled={!selected && laneFull}
+                    <HeroTile key={hero.name} hero={hero.name} heroData={hero} label={displayName(hero.name)}
+                      variant="compact" hoverTone="gold" selected={selected} portraitAlt="" disabled={!selected && laneFull}
                       onClick={() => toggleHero(hero.name)}
-                      className={`relative flex min-w-0 flex-col items-center gap-1 border p-1.5 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${selected
-                        ? "border-gold bg-gold/15 text-gold"
-                        : "border-line bg-bg text-muted enabled:hover:border-line-strong enabled:hover:text-ink"}`}>
-                      <span className="relative size-9 overflow-hidden border border-line">
-                        <HeroPortrait name={hero.name} hero={hero} alt="" />
-                        {selected && (
-                          <span className="absolute right-0 bottom-0 grid size-4 place-items-center bg-gold text-bg">
-                            <Check className="size-3" strokeWidth={3} aria-hidden="true" />
-                          </span>
-                        )}
-                      </span>
-                      <span className="w-full truncate text-[10px] font-semibold">{displayName(hero.name)}</span>
-                    </button>
+                      className="disabled:opacity-40">
+                      {selected && (
+                        <span className="absolute right-0 bottom-0 grid size-4 place-items-center bg-gold text-bg">
+                          <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                        </span>
+                      )}
+                    </HeroTile>
                   );
                 })}
                 {filteredHeroes.length === 0 && <p className="col-span-full py-6 text-center text-sm text-muted">{t("ไม่พบฮีโร่")}</p>}

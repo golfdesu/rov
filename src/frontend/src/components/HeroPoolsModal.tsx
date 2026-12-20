@@ -22,6 +22,7 @@ import { handleSpaLinkClick } from "../utils/navigation";
 import { Alert } from "./Alert";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HeroPortrait } from "./HeroPortrait";
+import { HeroTile } from "./ui/HeroTile";
 import { LaneIcon } from "./LaneIcon";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
@@ -658,27 +659,24 @@ export function HeroPoolsModal({
                 {filteredHeroes.map((hero) => {
                   const selected = activeLaneHeroSet.has(hero.name);
                   return (
-                    <button
+                    <HeroTile
                       key={hero.name}
-                      type="button"
+                      hero={hero.name}
+                      heroData={heroMap.get(hero.name)}
+                      label={displayName(hero.name)}
+                      variant="compact"
+                      hoverTone="gold"
+                      selected={selected}
                       disabled={isDuplicateName}
                       onClick={() => toggleHero(hero.name)}
-                      className={`relative flex flex-col items-center gap-1 border p-1.5 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                        selected
-                          ? "border-gold bg-gold/15 text-gold"
-                          : "border-line bg-bg text-muted enabled:hover:border-line-strong enabled:hover:text-ink"
-                      }`}
+                      className="disabled:opacity-40"
                     >
-                      <div className="relative size-9 overflow-hidden border border-line">
-                        <HeroPortrait name={hero.name} hero={heroMap.get(hero.name)} />
-                        {selected && (
-                          <span className="absolute right-0 bottom-0 grid size-4 place-items-center bg-gold text-bg">
-                            <Check className="size-3" strokeWidth={3} />
-                          </span>
-                        )}
-                      </div>
-                      <span className="w-full truncate text-[10px] font-semibold">{displayName(hero.name)}</span>
-                    </button>
+                      {selected && (
+                        <span className="absolute right-0 bottom-0 grid size-4 place-items-center bg-gold text-bg">
+                          <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                        </span>
+                      )}
+                    </HeroTile>
                   );
                 })}
               </div>

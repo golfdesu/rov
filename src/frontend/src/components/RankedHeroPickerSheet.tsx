@@ -5,6 +5,7 @@ import type { Hero, LaneKey } from "../types/draft";
 import { LANE_CYCLE, heroLanes, LANE_SHORT } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
+import { HeroTile } from "./ui/HeroTile";
 import { LaneIcon } from "./LaneIcon";
 import { Modal } from "./Modal";
 
@@ -168,22 +169,20 @@ function RankedHeroPickerContent({
               const active = selectedSet.has(hero.name);
               const disabled = !active && unavailable.has(hero.name);
               return (
-                <button key={hero.name} type="button" aria-pressed={active} disabled={disabled} onClick={() => {
+                <HeroTile key={hero.name} hero={hero.name} heroData={hero} label={displayName(hero.name)}
+                  variant="stacked" hoverTone={side === "enemy" ? "red" : "blue"} selected={active}
+                  portraitAlt="" disabled={disabled} onClick={() => {
                   onToggle(hero.name);
                   if (!active) {
                     setQuery("");
                     resultsRef.current?.scrollTo(0, 0);
                   }
                 }}
-                  className={`group relative grid min-w-0 justify-items-center gap-1 border p-1 text-ink focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-40 ${disabled ? "" : "transition-[transform,scale,background-color] duration-150 motion-safe:active:scale-[0.96]"} ${active ? "border-transparent bg-gold/15" : `border-line bg-bg hover:bg-line-strong ${side === "enemy" ? "enabled:hover:border-red/70" : "enabled:hover:border-blue/70"}`}`}>
-                  <span className="aspect-square w-full overflow-hidden clip-chamfer-sm">
-                    <HeroPortrait name={hero.name} hero={hero} alt="" className={disabled ? "" : "transition-transform duration-150 ease-out motion-safe:group-hover:scale-[1.06]"} />
-                  </span>
-                  <span className={`w-full min-w-0 text-center text-[11px] ${embedded ? "min-h-7 wrap-break-word leading-tight" : "truncate"}`}>
-                    {displayName(hero.name)}
-                  </span>
+                  className="gap-1 p-1 disabled:opacity-40"
+                  stateClassName={active ? "border-transparent bg-gold/15 text-ink" : "border-line bg-bg text-ink hover:bg-line-strong"}
+                  labelClassName={`w-full min-w-0 text-center text-[11px] ${embedded ? "min-h-7 wrap-break-word leading-tight" : "truncate"}`}>
                   {active && <Check className="absolute right-1 top-1 size-4 bg-bg text-gold" aria-hidden="true" />}
-                </button>
+                </HeroTile>
               );
             })}
           </div>

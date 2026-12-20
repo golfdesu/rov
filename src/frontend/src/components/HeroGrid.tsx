@@ -4,7 +4,7 @@ import { forwardRef, memo, type ReactNode, useDeferredValue, useMemo, useState }
 import type { DraftStep, Hero, LaneKey } from "../types/draft";
 import { LANE_SHORT, TIER_STYLE, heroLanes, laneKey, missingLaneKeys } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
-import { HeroPortrait } from "./HeroPortrait";
+import { HeroTile } from "./ui/HeroTile";
 import { LaneBar } from "./ui/LaneBar";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
 
@@ -279,9 +279,13 @@ export const HeroGrid = memo(
             const disabled = taken || !currentStep || !allowLock;
             const isReplacingCurrent = Boolean(replacingHero && hero.name === replacingHero);
             return (
-              <button
+              <HeroTile
                 key={hero.name}
-                type="button"
+                hero={hero.name}
+                heroData={hero}
+                label={displayName(hero.name)}
+                variant="overlay"
+                hoverTone={isBlueTurn ? "blue" : "red"}
                 data-grid-hero={hero.name}
                 data-recommendation-frame={rank}
                 disabled={disabled}
@@ -295,7 +299,8 @@ export const HeroGrid = memo(
                         ? t(" · {0} ใช้ไปแล้วในเกมก่อน", opponentTeamName)
                         : ""
                 }`}
-                className={`group relative aspect-square overflow-hidden clip-chamfer-sm border text-left transition-[transform,scale,opacity] duration-150 focus-visible:border-ink ${
+                className="focus-visible:border-ink"
+                stateClassName={
                   isReplacingCurrent
                     ? "border-gold bg-gold/10 ring-1 ring-gold/60 opacity-85"
                     : lockedByGlobalBan
@@ -313,26 +318,15 @@ export const HeroGrid = memo(
                                 : replacingHero
                                   ? "border-gold/30"
                                   : "border-line"
-                } ${disabled ? "cursor-not-allowed" : `motion-safe:active:scale-[0.96] ${isBlueTurn ? "enabled:hover:border-blue/70" : "enabled:hover:border-red/70"}`}`}
-              >
-                <div className="absolute inset-0 overflow-hidden">
-                  <HeroPortrait
-                    name={hero.name}
-                    hero={hero}
-                    className={disabled ? "" : "transition-transform duration-150 ease-out motion-safe:group-hover:scale-[1.06]"}
-                  />
-                </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-bg/95 via-bg/45 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-1 px-1.5 pb-1">
-                  <span className="truncate font-brand text-[11px] font-bold leading-tight tracking-wide">
-                    {displayName(hero.name)}
-                  </span>
+                }
+                labelEnd={
                   <span
                     className={`hidden shrink-0 font-mono text-[9px] font-bold xl:inline ${fillsLane ? "text-lane-missing" : "text-muted"}`}
                   >
                     {LANE_SHORT[shownLane]?.en}
                   </span>
-                </div>
+                }
+              >
                 {!(rank && !taken) && (
                   <span className="pointer-events-none absolute top-1 left-1 z-10 clip-chamfer-sm bg-bg/90">
                     <span className={`block clip-chamfer-sm border px-1.5 font-mono text-[9px] font-bold ${TIER_STYLE[shownTier] ?? TIER_STYLE.B}`}>
@@ -398,7 +392,7 @@ export const HeroGrid = memo(
                     {replacingHero ? t("เปลี่ยน") : isBan ? "BAN" : "LOCK"}
                   </span>
                 )}
-              </button>
+              </HeroTile>
             );
           })}
         </div>

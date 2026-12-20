@@ -17,6 +17,7 @@ import {
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HeroPortrait } from "./HeroPortrait";
+import { HeroTile } from "./ui/HeroTile";
 import { Modal } from "./Modal";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
 
@@ -610,65 +611,59 @@ export function GlobalBanModal({
                 const dName = displayName(h.name);
 
                 return (
-                  <button
+                  <HeroTile
                     key={h.name}
-                    type="button"
+                    hero={h.name}
+                    heroData={h}
+                    label={dName}
+                    variant="overlay"
+                    hoverTone={currentCat.shortSide === "BLUE" ? "blue" : currentCat.shortSide === "RED" ? "red" : "gold"}
+                    selected={isSelected}
                     disabled={isOnActiveBoard}
                     onClick={() => toggleHero(h.name)}
                     title={isOnActiveBoard ? t("{0} ถูกเลือก/แบนอยู่บนกระดานปัจจุบัน", dName) : dName}
-                    className={`group relative flex flex-col items-center border p-0.5 transition-all sm:p-1 ${
+                    stateClassName={
                       isSelected
                         ? currentCat.ringClass
                         : isOnActiveBoard
-                          ? "cursor-not-allowed border-line/40 bg-bg/20 opacity-40"
+                          ? "border-line/40 bg-bg/20 opacity-40"
                           : "border-line/70 bg-bg/40 hover:bg-line-strong"
+                    }
+                    portraitClassName={isSelected ? "opacity-90" : ""}
+                    labelClassName={`min-w-0 flex-1 truncate text-center text-[9px] leading-tight sm:text-[10px] ${
+                      isSelected ? "font-bold text-ink" : "text-muted group-hover:text-ink"
                     }`}
+                    labelEnd={isSelected && (
+                      <span className="flex size-4 shrink-0 items-center justify-center bg-bg/90 text-gold">
+                        <Check className="size-3" aria-hidden="true" />
+                      </span>
+                    )}
                   >
-                    <div className="relative aspect-square w-full overflow-hidden">
-                      <HeroPortrait
-                        name={h.name}
-                        hero={h}
-                        className={`transition-transform group-hover:scale-105 ${isSelected ? "opacity-90" : ""}`}
-                      />
-                      {/* Status Badges */}
-                      <div className="absolute top-0.5 left-0.5 flex flex-wrap gap-0.5">
-                        {inA && (
-                          <span
-                            className={`px-1 font-mono text-[8px] font-bold leading-tight text-bg ${
-                              teamAIsBlue ? "bg-blue" : "bg-red"
-                            }`}
-                          >
-                            {globalBans.teamAName.slice(0, 4)}
-                          </span>
-                        )}
-                        {inB && (
-                          <span
-                            className={`px-1 font-mono text-[8px] font-bold leading-tight text-bg ${
-                              !teamAIsBlue ? "bg-blue" : "bg-red"
-                            }`}
-                          >
-                            {globalBans.teamBName.slice(0, 4)}
-                          </span>
-                        )}
-                        {inUniv && (
-                          <span className="bg-gold px-1 font-mono text-[8px] font-bold leading-tight text-bg">BAN</span>
-                        )}
-                      </div>
-                      {isSelected && (
-                        <div className="absolute right-0.5 bottom-0.5 flex h-4 w-4 items-center justify-center bg-bg/90 text-gold">
-                          <Check className="h-3 w-3" />
-                        </div>
+                    {/* Status Badges */}
+                    <div className="absolute top-0.5 left-0.5 flex flex-wrap gap-0.5">
+                      {inA && (
+                        <span
+                          className={`px-1 font-mono text-[8px] font-bold leading-tight text-bg ${
+                            teamAIsBlue ? "bg-blue" : "bg-red"
+                          }`}
+                        >
+                          {globalBans.teamAName.slice(0, 4)}
+                        </span>
+                      )}
+                      {inB && (
+                        <span
+                          className={`px-1 font-mono text-[8px] font-bold leading-tight text-bg ${
+                            !teamAIsBlue ? "bg-blue" : "bg-red"
+                          }`}
+                        >
+                          {globalBans.teamBName.slice(0, 4)}
+                        </span>
+                      )}
+                      {inUniv && (
+                        <span className="bg-gold px-1 font-mono text-[8px] font-bold leading-tight text-bg">BAN</span>
                       )}
                     </div>
-                    <span
-                      className={`mt-0.5 w-full truncate text-center text-[9px] leading-tight sm:mt-1 sm:text-[10px] ${
-                        isSelected ? "font-bold text-ink" : "text-muted group-hover:text-ink"
-                      }`}
-                      title={dName}
-                    >
-                      {dName}
-                    </span>
-                  </button>
+                  </HeroTile>
                 );
               })}
             </div>
