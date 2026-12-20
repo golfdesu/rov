@@ -15,6 +15,7 @@ import {
 } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useAnimatedNumber } from "../hooks/useAnimatedNumber";
 import { type TimerPresetId } from "../hooks/useDraftTimer";
 import { type DraftStep, type LeagueCode } from "../types/draft";
 import { type PoolMode } from "../utils/draft";
@@ -181,6 +182,8 @@ export function ScoreBar({
   const safeBlue = Number.isFinite(blueWinRate) ? blueWinRate : 50.0;
   const blue = Math.min(Math.max(safeBlue, 0), 100);
   const red = 100 - blue;
+  const animatedBlue = useAnimatedNumber(blue);
+  const animatedRed = useAnimatedNumber(red);
   const blueAhead = blue >= 50;
   // Before the first ban or pick the board is an even 50/50, so show it neutral.
   const isBaseline = currentStepIndex === 0;
@@ -290,6 +293,13 @@ export function ScoreBar({
           className={`absolute inset-y-0 right-0 bg-gradient-to-l from-red-deep to-red transition-[width] duration-700 ease-out ${isBaseline ? "opacity-35" : ""}`}
           style={{ width: `${red}%` }}
         />
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 transition-transform duration-700 ease-out ${isBaseline ? "opacity-0" : ""}`}
+          style={{ transform: `translateX(${blue}%)` }}
+        >
+          <span className="absolute inset-y-0 left-0 w-0.5 -translate-x-1/2 bg-white/75 shadow-[0_0_6px_rgba(255,255,255,0.55)]" />
+        </div>
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-px -translate-x-1/2 bg-ink/70"
@@ -333,7 +343,7 @@ export function ScoreBar({
                     !isBaseline && blueAhead ? "text-blue" : "text-muted"
                   }`}
                 >
-                  {blue.toFixed(1)}
+                  {animatedBlue.toFixed(1)}
                   <span className="text-[10px] text-dim sm:text-xs">%</span>
                 </span>
               </>
@@ -383,7 +393,7 @@ export function ScoreBar({
                     !isBaseline && !blueAhead ? "text-red" : "text-muted"
                   }`}
                 >
-                  {red.toFixed(1)}
+                  {animatedRed.toFixed(1)}
                   <span className="text-[10px] text-dim sm:text-xs">%</span>
                 </span>
                 <span className="ml-1.5 hidden font-display text-[10px] font-semibold tracking-widest text-red sm:inline">
@@ -411,7 +421,7 @@ export function ScoreBar({
                   !isBaseline && blueAhead ? "text-blue" : "text-muted"
                 }`}
               >
-                {blue.toFixed(1)}
+                {animatedBlue.toFixed(1)}
                 <span className="text-[10px] text-dim sm:text-xs">%</span>
               </span>
             </>
@@ -430,7 +440,7 @@ export function ScoreBar({
                   !isBaseline && !blueAhead ? "text-red" : "text-muted"
                 }`}
               >
-                {red.toFixed(1)}
+                {animatedRed.toFixed(1)}
                 <span className="text-[10px] text-dim sm:text-xs">%</span>
               </span>
               <span className="ml-1.5 hidden font-display text-[10px] font-semibold tracking-widest text-red sm:inline">

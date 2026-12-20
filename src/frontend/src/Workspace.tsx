@@ -202,7 +202,11 @@ export function Workspace({
 
   const navTabs = visibleTabs(sandboxBilling);
   const currentTabIndex = navTabs.findIndex((item) => item.key === tab);
-  const [slideState, setSlideState] = useState<{ tab: Tab; dir: "left" | "right" | null }>({ tab, dir: null });
+  const [slideState, setSlideState] = useState<{ tab: Tab; dir: "left" | "right" | null; switched: boolean }>({
+    tab,
+    dir: null,
+    switched: false,
+  });
   if (slideState.tab !== tab) {
     const prevIdx = navTabs.findIndex((item) => item.key === slideState.tab);
     const dir =
@@ -211,7 +215,7 @@ export function Workspace({
           ? "right"
           : "left"
         : null;
-    setSlideState({ tab, dir });
+    setSlideState({ tab, dir, switched: true });
   }
   const goPrevSlide = () => {
     if (navTabs.length === 0) return;
@@ -399,7 +403,9 @@ export function Workspace({
               ? "animate-slide-from-right"
               : slideState.dir === "left"
                 ? "animate-slide-from-left"
-                : ""
+                : slideState.switched
+                  ? "animate-tab-view-enter"
+                  : ""
           }`}
         >
         <Suspense fallback={null}>

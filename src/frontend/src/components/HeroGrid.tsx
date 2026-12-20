@@ -319,7 +319,7 @@ export const HeroGrid = memo(
                         ? t(" · {0} ใช้ไปแล้วในเกมก่อน", opponentTeamName)
                         : ""
                 }`}
-                className={`group relative aspect-square overflow-hidden clip-chamfer-sm border text-left transition-[border-color,opacity,transform] active:scale-[0.97] focus-visible:border-ink ${
+                className={`group relative aspect-square overflow-hidden clip-chamfer-sm border text-left transition-[transform,scale,opacity] duration-150 focus-visible:border-ink ${
                   isReplacingCurrent
                     ? "border-gold bg-gold/10 ring-1 ring-gold/60 opacity-85"
                     : lockedByGlobalBan
@@ -329,21 +329,23 @@ export const HeroGrid = memo(
                         : rank && rank <= 3
                           ? "recommendation-rank-frame"
                           : rank && rank <= 5
-                            ? "border-gold/45 hover:border-gold"
+                            ? "border-gold/45"
                             : fillsLane
-                              ? "border-lane-missing/40 hover:border-lane-missing"
+                              ? "border-lane-missing/40"
                               : canBanToDeny
-                                ? "border-blue/50 hover:border-blue"
+                                ? "border-blue/50"
                                 : replacingHero
-                                  ? "border-gold/30 hover:border-gold hover:ring-1 hover:ring-gold/50"
-                                  : "border-line hover:border-muted"
-                } ${disabled ? "cursor-not-allowed" : "hover:scale-[1.03]"}`}
+                                  ? "border-gold/30"
+                                  : "border-line"
+                } ${disabled ? "cursor-not-allowed" : `motion-safe:active:scale-[0.96] ${isBlueTurn ? "enabled:hover:border-blue/70" : "enabled:hover:border-red/70"}`}`}
               >
-                <HeroPortrait
-                  name={hero.name}
-                  hero={hero}
-                  className="transition-transform duration-300 group-hover:scale-105"
-                />
+                <div className="absolute inset-0 overflow-hidden">
+                  <HeroPortrait
+                    name={hero.name}
+                    hero={hero}
+                    className={disabled ? "" : "transition-transform duration-150 ease-out motion-safe:group-hover:scale-[1.06]"}
+                  />
+                </div>
                 <div className="absolute inset-0 bg-gradient-to-t from-bg/95 via-bg/45 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-1 px-1.5 pb-1">
                   <span className="truncate font-brand text-[11px] font-bold leading-tight tracking-wide">

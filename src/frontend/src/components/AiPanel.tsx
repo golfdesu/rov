@@ -243,12 +243,13 @@ export const AiPanel = memo(function AiPanel({
                 return (
                   <button
                     type="button"
-                    key={rec.hero_name}
+                    key={`${currentStep.step}-${selectedLane}-${rec.hero_name}`}
                     disabled={!allowLock}
                     onClick={() => onLockHero(rec.hero_name, filteredLane)}
                     title={`#${rec.rank} ${displayName(rec.hero_name)} (${LANE_SHORT[lane]?.en ?? lane} · ${win.toFixed(1)}%)`}
                     aria-description={laneHint}
-                    className={`flex h-7 shrink-0 items-center gap-1 clip-chamfer-sm border px-2 transition-colors disabled:cursor-not-allowed ${
+                    style={{ animationDelay: `${idx * 35}ms` }}
+                    className={`flex h-7 shrink-0 items-center gap-1 clip-chamfer-sm border px-2 animate-ai-card-enter transition-transform duration-150 motion-safe:enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed ${
                       idx === 0
                         ? "border-transparent bg-gold/15 enabled:hover:bg-gold/25"
                         : "border-transparent bg-panel-2 enabled:hover:bg-line-strong"
@@ -462,7 +463,11 @@ export const AiPanel = memo(function AiPanel({
                 : "border-transparent bg-gold/10 text-gold";
 
           return (
-            <li key={rec.hero_name} className="relative min-w-0 overflow-hidden">
+            <li
+              key={`${currentStep.step}-${selectedLane}-${rec.hero_name}`}
+              className="relative min-w-0 overflow-hidden animate-ai-card-enter"
+              style={{ animationDelay: `${idx * 35}ms` }}
+            >
               <button
                 type="button"
                 disabled={!allowLock}
@@ -472,7 +477,7 @@ export const AiPanel = memo(function AiPanel({
                   e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
                   e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
                 }}
-                className={`group flex h-full w-full min-w-0 items-center gap-2.5 overflow-hidden clip-chamfer-sm px-3 py-2 text-left transition-colors enabled:hover:bg-panel-2 enabled:hover:surface-spotlight focus-visible:-outline-offset-2 disabled:cursor-not-allowed sm:px-3.5 sm:py-2.5 lg:flex-col lg:items-stretch lg:justify-between lg:gap-1 lg:p-1.5 xl:gap-1.5 xl:p-2.5 ${
+                className={`group flex h-full w-full min-w-0 items-center gap-2.5 overflow-hidden clip-chamfer-sm px-3 py-2 text-left transition-transform duration-150 motion-safe:enabled:hover:-translate-y-0.5 enabled:hover:bg-panel-2 enabled:hover:surface-spotlight focus-visible:-outline-offset-2 disabled:cursor-not-allowed sm:px-3.5 sm:py-2.5 lg:flex-col lg:items-stretch lg:justify-between lg:gap-1 lg:p-1.5 xl:gap-1.5 xl:p-2.5 ${
                   idx === 0 ? "bg-gold/[0.06]" : ""
                 }`}
               >

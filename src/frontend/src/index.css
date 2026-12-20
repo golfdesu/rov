@@ -34,8 +34,8 @@
   --animate-lock-horizon-line: lock-horizon-line 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-lock-stamp-flash: lock-stamp-flash 340ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both;
   --animate-lock-portrait-settle: lock-portrait-settle 340ms cubic-bezier(0.16, 1, 0.3, 1) 30ms both;
-  --animate-ban-lock: ban-lock 360ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
-  --animate-ban-slash: ban-slash 320ms cubic-bezier(0.22, 1, 0.36, 1) 130ms both;
+  --animate-ban-lock: ban-lock 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-ban-slash: ban-slash 240ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
   --animate-ghost-enter: ghost-enter 220ms ease-out 60ms both;
   --animate-fade-in: fade-in 250ms ease-out both;
   --animate-side-swap-flash: side-swap-flash 360ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
@@ -43,6 +43,18 @@
   --animate-tier-edit-wiggle: tier-edit-wiggle 320ms ease-in-out infinite alternate;
   --animate-slide-from-right: slide-from-right 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-slide-from-left: slide-from-left 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-ai-card-enter: ai-card-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-tab-view-enter: tab-view-enter 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes ai-card-enter {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes tab-view-enter {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 
   @keyframes slide-from-right {
     from { opacity: 0.6; transform: translateX(24px); }
@@ -205,15 +217,13 @@
   }
 
   @keyframes ban-lock {
-    0% {
+    from {
       opacity: 0;
-      transform: scale(1.14);
-      filter: brightness(1.4);
+      transform: scale(1.06);
     }
-    100% {
+    to {
       opacity: 1;
       transform: scale(1);
-      filter: brightness(1);
     }
   }
 
