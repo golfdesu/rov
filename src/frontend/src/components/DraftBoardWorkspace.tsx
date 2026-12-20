@@ -459,39 +459,6 @@ export function DraftBoardWorkspace({
 
           {/* Center / Split-View Workspace: AI Suggestions + Hero Grid */}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 md:col-span-12 md:grid md:grid-cols-12 md:gap-2.5 lg:order-2 lg:col-span-1 lg:flex lg:flex-col lg:gap-2">
-            {/* Phone draft completion summary; live picks stay in the AI tab and the #1–#5 badges on the hero grid */}
-            {mobileView === "draft" && assistantEnabled && !showGamePlan && !currentStep && (
-              <div
-                aria-hidden={Boolean(editingSlot)}
-                className={`shrink-0 transition-opacity md:hidden ${
-                  editingSlot ? "pointer-events-none select-none opacity-30" : ""
-                }`}
-              >
-                <AiPanel
-                  variant="ribbon"
-                  quota={draft.predictQuota}
-                  quotaBlocked={draft.predictQuotaBlocked}
-                  onSignIn={onOpenAuthModal}
-                  recommendations={recommendations}
-                  banUnlockedHeroes={banUnlockedHeroes}
-                  missingAllyLanes={missingAllyLanes}
-                  currentStep={currentStep}
-                  heroMap={heroMap}
-                  isLoading={isLoading}
-                  blueWinRate={blueWinRate}
-                  winHistory={winHistory}
-                  allowLock={!editingSlot && !isCurrentGameLocked}
-                  onLockHero={handleSelectOrLockHero}
-                  allyPoolName={activeAllyPool?.team_name}
-                  allyPoolHeroes={activeAllyPoolHeroes}
-                  allyPoolHeroLanes={effectivePoolHeroLanes}
-                  enemyPoolName={activeEnemyPool?.team_name}
-                  enemyPoolHeroes={activeEnemyPoolHeroes}
-                  filterByAllyPool={poolMode === "high"}
-                />
-              </div>
-            )}
-
             {/* Full AI Panel: Shown on Mobile 'ai' view, iPad left pane (5 cols), and Laptop top deck */}
             {assistantEnabled ? (
               <div
