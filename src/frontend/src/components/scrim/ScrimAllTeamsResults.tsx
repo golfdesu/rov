@@ -6,6 +6,7 @@ import { LANE_SHORT } from "../../utils/draft";
 import { displayName } from "../../utils/heroNames";
 import type { ScrimCardToggleProps, ScrimDashboardResultsProps } from "./ScrimDashboardResults";
 import { HeroPortrait } from "../HeroPortrait";
+import { Badge } from "../ui/Badge";
 import {
   CollapsibleCard,
   CompArchetypeCard,
@@ -446,9 +447,7 @@ export function ScrimAllTeamsResults({
                             </div>
                             <span className="font-brand font-semibold text-ink">{displayName(row.hero)}</span>
                             {row.flexLaneCount >= 2 && (
-                              <span className="clip-chamfer-sm border border-transparent bg-blue/10 px-1 py-0.5 font-display text-[9px] font-bold text-blue">
-                                FLEX {row.flexLaneCount}
-                              </span>
+                              <Badge tone="blue" className="px-1 py-0.5">FLEX {row.flexLaneCount}</Badge>
                             )}
                           </div>
                         </td>

@@ -1,4 +1,5 @@
 import { SearchField } from "../ui/SearchField";
+import { Select } from "../ui/Select";
 import { ArrowUpDown } from "@keyline-icons/react/sharp";
 import type { AdminUserActivityItem, AdminUsersResponse, UserBtydScore } from "../../types/auth";
 import { FREE_WEEKLY_GAME_PLAN_LIMIT, FREE_WEEKLY_PREDICT_LIMIT } from "../../utils/gamePlanQuota";
@@ -89,12 +90,10 @@ export function AdminUsersTable({
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <label className="flex min-w-0 max-w-full items-center gap-1.5 font-display text-xs text-muted">
           <span>กลุ่มผู้ใช้</span>
-          <select
+          <Select
             value={filterMode}
             onChange={(e) => onFilterModeChange(e.currentTarget.value as UserFilterMode)}
-            className={`clip-chamfer-sm h-9 min-w-0 border bg-panel-2 px-2.5 font-display text-xs font-semibold focus:border-gold focus:outline-none ${
-              filterMode !== "all" ? "border-gold/70 text-gold" : "border-line/60 text-ink"
-            }`}
+            className={filterMode !== "all" ? "border-gold/70 text-gold" : "border-line/60 text-ink"}
           >
             <option value="all">ทั้งหมด</option>
             <option value="paid">เติมเงินจริง</option>
@@ -106,19 +105,17 @@ export function AdminUsersTable({
             <option value="practice_played">เล่น vs AI</option>
             <option value="willing">พร้อมจ่าย</option>
             <option value="not_willing">ไม่พร้อม</option>
-          </select>
+          </Select>
         </label>
         <label className="flex min-w-0 max-w-full items-center gap-1.5 font-display text-xs text-muted">
           <span>สมัครเมื่อ</span>
-          <select
+          <Select
             value={signupRange}
             onChange={(e) => {
               const range = e.currentTarget.value as SignupRange;
               if (range !== "custom") onSignupRangeSelect(range);
             }}
-            className={`clip-chamfer-sm h-9 min-w-0 border bg-panel-2 px-2.5 font-display text-xs font-semibold focus:border-gold focus:outline-none ${
-              signupRange !== "all" ? "border-gold/70 text-gold" : "border-line/60 text-ink"
-            }`}
+            className={signupRange !== "all" ? "border-gold/70 text-gold" : "border-line/60 text-ink"}
           >
             <option value="all">ทั้งหมด</option>
             <option value="today">วันนี้</option>
@@ -126,7 +123,7 @@ export function AdminUsersTable({
             <option value="7d">7 วัน</option>
             <option value="30d">30 วัน</option>
             <option value="custom" disabled>กำหนดเอง</option>
-          </select>
+          </Select>
         </label>
         <label className="flex min-w-0 max-w-full items-center gap-1.5 font-display text-xs text-muted">
           <span>ตั้งแต่</span>

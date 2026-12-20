@@ -1,4 +1,5 @@
 import { SearchField } from "../ui/SearchField";
+import { TABLE_HEAD_CLASS } from "../ui/tableStyles";
 import { useEffect, useState } from "react";
 import { getJson } from "../../api/client";
 import type { components } from "../../api/generated";
@@ -87,7 +88,7 @@ export function AdminHistoryLog() {
       <div className="max-h-96 min-w-0 overflow-auto">
         <table className="w-full border-collapse text-left text-xs sm:text-sm">
           <thead>
-            <tr className="font-display border-b border-line bg-panel-2/70 text-xs whitespace-nowrap text-muted">
+            <tr className={`${TABLE_HEAD_CLASS} whitespace-nowrap`}>
               <th className="px-3 py-2">{t("เวลา")}</th>
               <th className="px-3 py-2">{t("บัญชี")}</th>
               <th className="px-3 py-2">{t("เหตุการณ์")}</th>

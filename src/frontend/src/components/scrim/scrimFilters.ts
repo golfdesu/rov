@@ -8,7 +8,7 @@ export const SAVED_FILTERS_KEY_PREFIX = "minidraft_scrim_filters_v1:";
 export const DEFAULT_SAMPLE_TOURNAMENT_ID: SampleDatasetId = "rpl-2026-winter";
 export const DEFAULT_SAMPLE_TEAM = "BRU";
 
-export const FILTER_CONTROL_CLASS = "min-h-9 min-w-0 w-full border border-transparent bg-panel-2 px-2.5 font-display text-base font-semibold text-ink focus-visible:outline-2 focus-visible:outline-gold sm:text-xs";
+export const FILTER_CONTROL_CLASS = "min-h-9 min-w-0 w-full border border-transparent bg-panel-2 px-2.5 font-display text-base font-semibold text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold sm:text-xs";
 
 export const VALID_DATE_PRESETS: ReadonlySet<DatePreset> = new Set(["all", "last7", "last30", "custom"]);
 export const VALID_LANE_FILTERS: ReadonlySet<LaneFilterKey> = new Set(["ALL", ...LANES]);

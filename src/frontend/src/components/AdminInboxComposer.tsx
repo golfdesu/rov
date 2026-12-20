@@ -3,6 +3,8 @@ import { ApiError, postJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
 import { INBOX_CATEGORY_LABEL, type InboxCategory, type SentInboxMessage } from "../types/inbox";
 import { Button } from "./ui/Button";
+import { Select } from "./ui/Select";
+import { TextInput } from "./ui/TextInput";
 
 interface ReplyTarget {
   id: number;
@@ -25,7 +27,7 @@ interface AdminInboxComposerProps {
   onSent: (item: SentInboxMessage) => void;
 }
 
-const FIELD_CLASS = "min-h-9 w-full min-w-0 border border-line-strong bg-bg px-2.5 py-1.5 text-sm text-ink focus-visible:outline-gold";
+const TEXTAREA_CLASS = "clip-chamfer-sm min-h-9 w-full min-w-0 border border-line-strong bg-bg px-2.5 py-1.5 text-base sm:text-sm text-ink transition-colors focus-visible:border-gold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold disabled:opacity-50";
 const GLOBAL_CATEGORIES: InboxCategory[] = ["update", "promo", "billing"];
 const PERSONAL_CATEGORIES: InboxCategory[] = ["direct", ...GLOBAL_CATEGORIES];
 
@@ -72,40 +74,40 @@ export function AdminInboxComposer({ reply, preset, onCancel, onSent }: AdminInb
         <div className="grid min-w-0 gap-2.5 sm:grid-cols-2">
           <label className="grid min-w-0 gap-1 text-xs font-semibold text-muted">
             {t("ผู้รับ")}
-            <select value={mode} disabled={busy} className={FIELD_CLASS} onChange={(event) => {
+            <Select size="lg" className="w-full" value={mode} disabled={busy} onChange={(event) => {
               const next = event.target.value as typeof mode;
               setMode(next);
               setCategory(next === "global" ? "update" : "direct");
             }}>
               <option value="global">{t("ทุกคน รวมผู้เล่นแบบ Guest")}</option>
               <option value="personal">{t("สมาชิกหนึ่งคน")}</option>
-            </select>
+            </Select>
           </label>
           <label className="grid min-w-0 gap-1 text-xs font-semibold text-muted">
             {t("ประเภทข้อความ")}
-            <select value={category} disabled={busy} className={FIELD_CLASS} onChange={(event) => setCategory(event.target.value as InboxCategory)}>
+            <Select size="lg" className="w-full" value={category} disabled={busy} onChange={(event) => setCategory(event.target.value as InboxCategory)}>
               {(mode === "global" ? GLOBAL_CATEGORIES : PERSONAL_CATEGORIES).map((kind) => (
                 <option key={kind} value={kind}>{t(INBOX_CATEGORY_LABEL[kind])}</option>
               ))}
-            </select>
+            </Select>
           </label>
           {mode === "personal" && (
             <label className="grid min-w-0 gap-1 text-xs font-semibold text-muted sm:col-span-2">
               {t("ชื่อผู้ใช้ของผู้รับ")}
-              <input required maxLength={33} value={username} disabled={busy} placeholder="@username"
-                onChange={(event) => setUsername(event.target.value)} className={FIELD_CLASS} />
+              <TextInput size="lg" className="w-full" required maxLength={33} value={username} disabled={busy} placeholder="@username"
+                onChange={(event) => setUsername(event.target.value)} />
             </label>
           )}
         </div>
       )}
       <label className="grid min-w-0 gap-1 text-xs font-semibold text-muted">
         {t("หัวข้อข้อความ")}
-        <input required maxLength={160} value={title} disabled={busy} onChange={(event) => setTitle(event.target.value)} className={FIELD_CLASS} />
+        <TextInput size="lg" className="w-full" required maxLength={160} value={title} disabled={busy} onChange={(event) => setTitle(event.target.value)} />
       </label>
       <label className="grid min-w-0 gap-1 text-xs font-semibold text-muted">
         {t("ข้อความ")}
         <textarea required maxLength={2000} rows={3} value={body} disabled={busy} onChange={(event) => setBody(event.target.value)}
-          className={`${FIELD_CLASS} resize-y`} />
+          className={`${TEXTAREA_CLASS} resize-y`} />
       </label>
       <div className="flex flex-wrap items-center justify-end gap-2">
         {notice && (

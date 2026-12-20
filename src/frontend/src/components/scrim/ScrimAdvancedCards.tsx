@@ -8,6 +8,7 @@ import { HeroPortrait } from "../HeroPortrait";
 import { LaneIcon } from "../LaneIcon";
 import { wrText } from "./scrimCardFormat";
 import { CardExpandButton, CollapsibleCard } from "./ScrimCardShell";
+import { Badge } from "../ui/Badge";
 import { Tabs } from "../ui/Tabs";
 
 export { CollapsibleCard } from "./ScrimCardShell";
@@ -215,9 +216,7 @@ export function FlexEffectivenessCard({
                       <HeroPortrait name={fh.hero} hero={heroMap.get(fh.hero)} />
                     </div>
                     <span className="font-brand truncate font-semibold text-ink">{displayName(fh.hero)}</span>
-                    <span className="clip-chamfer-sm border border-transparent bg-blue/10 px-1 py-0.5 font-display text-[9px] font-bold text-blue">
-                      FLEX {fh.laneBreakdown.length}
-                    </span>
+                    <Badge tone="blue" className="px-1 py-0.5">FLEX {fh.laneBreakdown.length}</Badge>
                   </div>
                   <span className="shrink-0 font-mono tabular-nums">
                     <strong className={fh.wrPct !== null && fh.wrPct >= 50 ? "text-good" : "text-red"}>

@@ -17,6 +17,7 @@ import { HeroPortrait } from "../HeroPortrait";
 import { LaneIcon } from "../LaneIcon";
 import { Modal } from "../Modal";
 import { Button } from "../ui/Button";
+import { Select } from "../ui/Select";
 
 interface OpponentPrepModalProps {
   open: boolean;
@@ -153,10 +154,10 @@ export function OpponentPrepModal({
                 <span className="font-display text-[11px] font-semibold text-muted">
                   {t("เทียบกับ Hero Pool ของทีมเรา")}
                 </span>
-                <select
+                <Select
                   value={selectedPoolId}
                   onChange={(e) => setSelectedPoolId(e.target.value)}
-                  className="clip-chamfer-sm min-h-9 min-w-0 w-full border border-transparent bg-panel-2 px-2.5 font-display text-xs font-semibold text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="w-full border-transparent"
                 >
                   <option value="">{t("ไม่ใช้ Hero Pool")}</option>
                   {pools.map((pool) => (
@@ -164,7 +165,7 @@ export function OpponentPrepModal({
                       {pool.team_name} ({pool.scope === "team" ? t("ทีม") : t("ส่วนตัว")})
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
 

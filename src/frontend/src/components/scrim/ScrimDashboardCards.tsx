@@ -15,6 +15,7 @@ import type { DuoStat, EwmaPoint, HeroPerf } from "../../utils/scrimStats";
 import { HeroPortrait } from "../HeroPortrait";
 import { LaneBar } from "../ui/LaneBar";
 import { SearchField } from "../ui/SearchField";
+import { Select } from "../ui/Select";
 import { CollapsibleCard } from "./ScrimAdvancedCards";
 import {
   fmtSignedPct,
@@ -60,10 +61,11 @@ export function HeroTableToolbar({
       />
       <label className="inline-flex items-center gap-1 text-xs text-muted">
         <ArrowUpDown className="size-3.5 text-gold" />
-        <select
+        <Select
+          size="sm"
           value={sortBy}
           onChange={(e) => onSortChange(e.target.value as HeroSortKey)}
-          className="clip-chamfer-sm h-8 max-w-full border border-transparent bg-panel-2 px-2 font-display text-base text-ink sm:text-xs"
+          className="max-w-full border-transparent font-normal"
         >
           <option value="games">{t("เรียงตามจำนวนเกม")}</option>
           {includeContestSort && <option value="contest">{t("เรียงตาม Contest Rate")}</option>}
@@ -71,7 +73,7 @@ export function HeroTableToolbar({
           {showAdvanced && includeDeltaSort && <option value="delta">{t("เรียงตามส่วนต่างเทียบทีม")}</option>}
           <option value="winRate">{t("เรียงตาม Win Rate")}</option>
           <option value="phase1">{t("เรียงตาม % หยิบ Phase 1")}</option>
-        </select>
+        </Select>
       </label>
     </div>
   );

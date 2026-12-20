@@ -15,6 +15,7 @@ import { handleSpaLinkClick } from "../utils/navigation";
 import { HeroPortrait } from "./HeroPortrait";
 import { Modal } from "./Modal";
 import { Button, ButtonLink } from "./ui/Button";
+import { Select } from "./ui/Select";
 
 const REPLAY_LEAGUES: readonly LeagueCode[] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
 
@@ -240,7 +241,8 @@ export function DraftReplayModal({ game, heroMap, accountScope, onClose }: Draft
                   <span>{t("วิเคราะห์จุดเปลี่ยนด้วย AI")}</span>
                 </h3>
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
+                  <Select
+                    size="sm"
                     aria-label={t("ลีกสำหรับวิเคราะห์")}
                     value={league}
                     onChange={(e) => {
@@ -250,12 +252,12 @@ export function DraftReplayModal({ game, heroMap, accountScope, onClose }: Draft
                       setReviewError(null);
                       setReviewLoading(false);
                     }}
-                    className="min-h-8 border border-transparent bg-bg px-2 text-xs font-semibold text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                    className="border-transparent bg-bg"
                   >
                     {REPLAY_LEAGUES.map((lg) => (
                       <option key={lg} value={lg}>{lg}</option>
                     ))}
-                  </select>
+                  </Select>
                   {!review && (
                     <Button size="sm" variant="primary" disabled={reviewLoading} onClick={runAiReview}>
                       {reviewLoading ? t("กำลังวิเคราะห์…") : t("วิเคราะห์จุดเปลี่ยนด้วย AI")}

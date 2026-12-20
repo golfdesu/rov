@@ -4,6 +4,7 @@ import { type Message, useLanguage } from "../i18n/language";
 import { claimFreeProPromo, getFreeProPromoError } from "../api/billing";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { usePopover } from "./usePopover";
 import {
   findMatchingHeroPool,
   getHeroPools,
@@ -359,25 +360,8 @@ export function useDraftBoardTurn({
     redBans.length === 4;
   const isSwapMenuOpen = canSwapBoardAndTeams && swapMenuOpen && !isCurrentGameLocked;
 
-  useEffect(() => {
-    if (!isSwapMenuOpen) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!swapMenuRef.current?.contains(event.target as Node)) {
-        setSwapMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setSwapMenuOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isSwapMenuOpen]);
+  const closeSwapMenu = useCallback(() => setSwapMenuOpen(false), []);
+  usePopover({ open: isSwapMenuOpen, ref: swapMenuRef, onClose: closeSwapMenu });
 
   const handleSwapTeamOnly = () => {
     if (isCurrentGameLocked) return;

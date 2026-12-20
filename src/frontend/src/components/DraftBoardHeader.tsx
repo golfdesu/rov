@@ -14,6 +14,7 @@ import type { GlobalBanState, TournamentRef } from "../types/draft";
 import { resolveSeriesName } from "../utils/draft";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
+import { MenuRow } from "./ui/MenuRow";
 
 const MOBILE_RESULT_ALTERNATIVES = ["ล็อก", "บันทึก", "บันทึกแล้ว"] as const;
 
@@ -160,30 +161,44 @@ export function DraftBoardHeader({
                 <div
                   role="menu"
                   aria-label={t("ตัวเลือกสลับฝั่ง")}
+                  onKeyDown={(e) => {
+                    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+                    if (!items.length) return;
+                    const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      items[(idx + 1) % items.length]?.focus();
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      items[(idx <= 0 ? items.length : idx) - 1]?.focus();
+                    } else if (e.key === "Home") {
+                      e.preventDefault();
+                      items[0]?.focus();
+                    } else if (e.key === "End") {
+                      e.preventDefault();
+                      items[items.length - 1]?.focus();
+                    }
+                  }}
                   className="absolute left-1/2 top-full z-40 mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] -translate-x-1/2 whitespace-normal clip-chamfer border border-line-strong bg-panel p-1.5 surface-overlay sm:left-auto sm:right-0 sm:translate-x-0"
                 >
-                  <button
-                    type="button"
+                  <MenuRow
                     role="menuitem"
+                    size="compact"
                     onClick={handleSwapTeamOnly}
-                    className="flex min-h-10 w-full flex-col items-start gap-0.5 clip-chamfer-sm px-3 py-2 text-left transition-colors hover:bg-panel-2"
+                    className="clip-chamfer-sm px-3 py-2"
+                    description={t("สลับชื่อทีม, Global Ban และ Hero Pool (ฮีโร่บนกระดานอยู่เดิม)")}
                   >
-                    <span className="max-w-full font-display text-xs font-bold break-words text-ink">{t("สลับเฉพาะฝั่งทีม")}</span>
-                    <span className="max-w-full text-[11px] leading-snug break-words text-muted">
-                      {t("สลับชื่อทีม, Global Ban และ Hero Pool (ฮีโร่บนกระดานอยู่เดิม)")}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
+                    <span className="max-w-full text-xs font-bold break-words text-ink">{t("สลับเฉพาะฝั่งทีม")}</span>
+                  </MenuRow>
+                  <MenuRow
                     role="menuitem"
+                    size="compact"
                     onClick={handleSwapTeamAndBoard}
-                    className="mt-1 flex min-h-10 w-full flex-col items-start gap-0.5 clip-chamfer-sm px-3 py-2 text-left transition-colors hover:bg-gold/10"
+                    className="mt-1 clip-chamfer-sm px-3 py-2 hover:bg-gold/10"
+                    description={t("สลับชื่อทีม, Global Ban และย้าย Pick/Ban ทั้งหมดข้ามฝั่ง")}
                   >
-                    <span className="max-w-full font-display text-xs font-bold break-words text-gold">{t("สลับทั้งทีมและฮีโร่บนกระดาน")}</span>
-                    <span className="max-w-full text-[11px] leading-snug break-words text-muted">
-                      {t("สลับชื่อทีม, Global Ban และย้าย Pick/Ban ทั้งหมดข้ามฝั่ง")}
-                    </span>
-                  </button>
+                    <span className="max-w-full text-xs font-bold break-words text-gold">{t("สลับทั้งทีมและฮีโร่บนกระดาน")}</span>
+                  </MenuRow>
                 </div>
               )}
             </div>

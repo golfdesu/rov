@@ -1,4 +1,5 @@
 import { SegmentedControl } from "../ui/SegmentedControl";
+import { TABLE_HEAD_CLASS } from "../ui/tableStyles";
 import type { AdminBillingSummary } from "../../types/auth";
 import { formatPassTierLabel, type PassSourceFilter } from "./adminFormat";
 
@@ -83,7 +84,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
       <div className="max-h-80 min-w-0 overflow-auto">
         <table className="w-full min-w-[780px] border-collapse text-left font-mono tabular-nums text-xs sm:text-sm">
           <thead>
-            <tr className="font-display border-b border-line bg-panel-2/70 text-muted">
+            <tr className={TABLE_HEAD_CLASS}>
               <th className="px-3 py-2 text-xs font-bold text-dim">#</th>
               <th className="px-3 py-2 text-xs font-bold">บัญชี</th>
               <th className="px-3 py-2 text-xs font-bold">แพ็ก</th>
@@ -189,7 +190,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
           <div className="mt-2.5 max-h-64 min-w-0 overflow-auto border-t border-line pt-2.5">
             <table className="w-full min-w-[680px] border-collapse text-left font-mono tabular-nums text-xs">
               <thead>
-                <tr className="font-display border-b border-line bg-panel-2/70 text-muted">
+                <tr className={TABLE_HEAD_CLASS}>
                   <th className="px-2.5 py-1.5 font-bold">บัญชี</th>
                   <th className="px-2.5 py-1.5 font-bold">แพ็ก</th>
                   <th className="px-2.5 py-1.5 font-bold">ราคา</th>

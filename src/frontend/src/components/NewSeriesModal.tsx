@@ -1,9 +1,11 @@
 import { IconButton } from "./ui/IconButton";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
+import { Badge } from "./ui/Badge";
+import { usePopover } from "../hooks/usePopover";
 import { useLanguage } from "../i18n/language";
 import { ChevronDown, Info, PlusCircle, Swords, Users, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import type { TournamentRef } from "../types/draft";
 import { findDuplicateTournament, normalizeTournament } from "../utils/draft";
 import { Modal } from "./Modal";
@@ -45,27 +47,15 @@ function TeamPoolCombobox({
       ? savedPoolTeamNames
       : savedPoolTeamNames.filter((name) => name.toLowerCase().includes(query));
 
-  useEffect(() => {
-    if (!open) return;
-    const handleOutsidePointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", handleOutsidePointerDown);
-    return () => document.removeEventListener("pointerdown", handleOutsidePointerDown);
-  }, [open]);
+  const closePoolMenu = useCallback(() => setOpen(false), []);
+  usePopover({ open: open && savedPoolTeamNames.length > 0, ref: containerRef, onClose: closePoolMenu });
 
   return (
     <div ref={containerRef} className="relative flex flex-col gap-1.5">
       <label htmlFor={id} className={`flex items-center gap-1 font-display text-xs font-bold ${dotClass.includes("blue") ? "text-blue" : "text-red"}`}>
         <span className={`h-2 w-2 rounded-full ${dotClass}`} />
         <span>{label}</span>
-        {matchedPool && (
-          <span className="ml-auto border border-transparent bg-gold/15 px-1 py-0.5 font-mono text-[9px] font-bold text-gold">
-            POOL
-          </span>
-        )}
+        {matchedPool && <Badge tone="gold" className="ml-auto">POOL</Badge>}
       </label>
       <div className="relative">
         <input

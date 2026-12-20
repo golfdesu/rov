@@ -148,7 +148,7 @@ export function DraftGameNotesEditor({
           onChange={(e) => update(e.target.value, tags)}
           placeholder={t("จดโน้ตสั้นๆ เช่น แพ้เลนมังกรต้นเกม หรือคอมโบที่ได้ผล")}
           aria-label={t("โน้ตเกม")}
-          className="min-w-0 w-full resize-y border border-transparent bg-bg px-2.5 py-2 text-xs leading-relaxed text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-gold"
+          className="clip-chamfer-sm min-w-0 w-full resize-y border border-transparent bg-bg px-2.5 py-2 text-base sm:text-xs leading-relaxed text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold"
         />
         <div className="flex items-center justify-between gap-2 text-[11px] text-dim">
           <span className="min-w-0 truncate">{error ? <span role="alert" className="text-red">{error}</span> : null}</span>

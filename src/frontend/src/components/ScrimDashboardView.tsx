@@ -10,6 +10,8 @@ import { FILTER_CONTROL_CLASS, type DatePreset } from "./scrim/scrimFilters";
 import { SeriesPicker } from "./scrim/ScrimSeriesPicker";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Button, ButtonLink } from "./ui/Button";
+import { Select } from "./ui/Select";
+import { TextInput } from "./ui/TextInput";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { trackTelemetryEvent } from "../utils/telemetry";
 import { useScrimDashboard, type ScrimDashboardViewProps, ALL_TOURNAMENTS, resolveSampleDatasetId } from "./scrim/useScrimDashboard";
@@ -272,8 +274,8 @@ export function ScrimDashboardView({
               {(tournaments.length > 0 || !demoMode) && (
                 <label className="col-span-2 grid min-w-0 gap-1 text-xs text-muted sm:col-span-1 lg:min-w-[180px] lg:flex-1">
                   <span className="truncate font-display text-[11px] font-semibold">{t("ทัวร์นาเมนต์")}</span>
-                  <select
-                    className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm`}
+                  <Select
+                    className="w-full border-transparent"
                     value={showSampleData ? activeSampleDataset : `${showTeamHistory ? "team" : "personal"}:${activeTournament}`}
                     onChange={(event) => {
                       const value = event.target.value;
@@ -357,13 +359,13 @@ export function ScrimDashboardView({
                         </option>
                       ))
                     )}
-                  </select>
+                  </Select>
                 </label>
               )}
               {teamNames.length > 0 && (
                 <label className="grid min-w-0 gap-1 text-xs text-muted lg:min-w-[140px] lg:flex-1">
                   <span className="truncate font-display text-[11px] font-semibold">{t("ทีม")}</span>
-                  <select
+                  <Select
                     value={focusTeam}
                     onChange={(e) => {
                       const value = e.target.value;
@@ -374,7 +376,7 @@ export function ScrimDashboardView({
                       if (value === "" && sortBy === "delta") setSortBy("games");
                       if (value !== "" && sortBy === "contest") setSortBy("games");
                     }}
-                    className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm font-bold text-gold`}
+                    className="w-full border-transparent font-bold text-gold"
                   >
                     <option value="">{t("ทุกทีม")}</option>
                     {teamNames.map((name) => (
@@ -382,16 +384,16 @@ export function ScrimDashboardView({
                         {name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               {!allTeamsMode && teamNames.length > 0 && (
                 <label className="grid min-w-0 gap-1 text-xs text-muted lg:min-w-[140px] lg:flex-1">
                   <span className="truncate font-display text-[11px] font-semibold">{t("เจอคู่แข่ง")}</span>
-                  <select
+                  <Select
                     value={opponentFilter}
                     onChange={(e) => setOpponentFilter(e.target.value)}
-                    className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm`}
+                    className="w-full border-transparent"
                   >
                     <option value="ALL">{t("ทุกทีม")}</option>
                     {opponents.map((opp) => (
@@ -399,7 +401,7 @@ export function ScrimDashboardView({
                         {opp}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               {!showSampleData && (
@@ -409,8 +411,8 @@ export function ScrimDashboardView({
               )}
               <label className="grid min-w-0 gap-1 text-xs text-muted lg:min-w-[145px] lg:flex-1">
                 <span className="truncate font-display text-[11px] font-semibold">{t("วันที่บันทึก")}</span>
-                <select
-                  className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm`}
+                <Select
+                  className="w-full border-transparent"
                   value={showSampleData && datePreset === "custom" ? "all" : datePreset}
                   onChange={(event) => {
                     const nextPreset = event.target.value as DatePreset;
@@ -448,7 +450,7 @@ export function ScrimDashboardView({
                   <option value="last7">{t("7 วันล่าสุด")}</option>
                   <option value="last30">{t("30 วันล่าสุด")}</option>
                   {!showSampleData && <option value="custom">{t("กำหนดวันที่เอง")}</option>}
-                </select>
+                </Select>
               </label>
               <button
                 type="button"
@@ -474,8 +476,8 @@ export function ScrimDashboardView({
               <div className="grid grid-cols-2 gap-2.5 sm:max-w-lg">
                 <label className="grid min-w-0 gap-1 text-xs text-muted">
                   <span className="truncate font-display text-[11px] font-semibold">{t("แท็ก")}</span>
-                  <select
-                    className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm`}
+                  <Select
+                    className="w-full border-transparent"
                     value={tagFilter}
                     onChange={(event) => setTagFilter(event.target.value)}
                   >
@@ -483,13 +485,13 @@ export function ScrimDashboardView({
                     {availableTags.map((tag) => (
                       <option key={tag} value={tag}>{tag}</option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="grid min-w-0 gap-1 text-xs text-muted">
                   <span className="truncate font-display text-[11px] font-semibold">{t("ค้นหาโน้ต")}</span>
-                  <input
+                  <TextInput
                     type="search"
-                    className={`${FILTER_CONTROL_CLASS} clip-chamfer-sm`}
+                    className="w-full border-transparent bg-panel-2"
                     value={noteSearch}
                     onChange={(event) => setNoteSearch(event.target.value)}
                     placeholder={t("ค้นหาในโน้ตหรือแท็ก")}

@@ -14,6 +14,7 @@ import {
 import { StableButtonLabel } from "../StableButtonLabel";
 import type { Side } from "../practiceShared";
 import { Button } from "../ui/Button";
+import { Select } from "../ui/Select";
 
 interface PracticeHeaderBarProps {
   gameCount: PracticeGameCount;
@@ -66,18 +67,19 @@ export function PracticeHeaderBar({
               </span>
             </div>
 
-            <select
+            <Select
+              size="sm"
               aria-label={t("จำนวนเกม")}
               value={gameCount}
               onChange={(e) => onUpdateMeta((prev) => ({ ...prev, gameCount: Number(e.target.value) as PracticeGameCount }))}
-              className="h-7 shrink-0 clip-chamfer-sm border border-transparent bg-bg px-1 font-mono text-[11px] tabular-nums font-bold text-gold focus:border-gold/60 focus:outline-none sm:hidden"
+              className="min-h-7 shrink-0 border-transparent bg-bg px-1.5 font-mono font-bold tabular-nums text-gold sm:hidden"
             >
               {PRACTICE_GAME_COUNTS.map((count) => (
                 <option key={count} value={count} disabled={count < gameNumber} className="bg-panel text-ink">
                   Bo{count}
                 </option>
               ))}
-            </select>
+            </Select>
 
             <SegmentedControl
               options={PRACTICE_GAME_COUNTS.map((count) => ({
@@ -123,31 +125,33 @@ export function PracticeHeaderBar({
 
           {/* Right: Persona + Difficulty + Side switcher + AI Hints + New Round */}
           <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1 sm:gap-1.5">
-            <select
+            <Select
+              size="sm"
               aria-label={t("สไตล์ AI")}
               title={t(PRACTICE_PERSONAS.find((p) => p.id === persona)?.description ?? "")}
               value={persona}
               onChange={(e) => onUpdateMeta((prev) => ({ ...prev, persona: e.target.value as PracticeBotPersona }))}
-              className="h-7 max-w-[116px] shrink-0 clip-chamfer-sm border border-transparent bg-bg px-1.5 font-display text-[11px] font-semibold text-ink focus:border-gold/60 focus:outline-none sm:max-w-none sm:px-2"
+              className="min-h-7 max-w-[116px] shrink-0 border-transparent bg-bg px-1.5 sm:max-w-none sm:px-2"
             >
               {PRACTICE_PERSONAS.map((opt) => (
                 <option key={opt.id} value={opt.id} className="bg-panel text-ink">
                   {t(opt.label)}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
+              size="sm"
               aria-label={t("ระดับความยาก")}
               value={difficulty}
               onChange={(e) => onUpdateMeta((prev) => ({ ...prev, difficulty: e.target.value as PracticeBotDifficulty }))}
-              className="h-7 max-w-[88px] shrink-0 clip-chamfer-sm border border-transparent bg-bg px-1.5 font-display text-[11px] font-semibold text-gold focus:border-gold/60 focus:outline-none sm:max-w-none sm:px-2"
+              className="min-h-7 max-w-[88px] shrink-0 border-transparent bg-bg px-1.5 text-gold sm:max-w-none sm:px-2"
             >
               {PRACTICE_DIFFICULTIES.map((opt) => (
                 <option key={opt.id} value={opt.id} className="bg-panel text-ink">
                   {t(opt.label)}
                 </option>
               ))}
-            </select>
+            </Select>
             <div className="inline-flex shrink-0 items-center clip-chamfer-sm bg-panel">
               <SegmentedControl
                 options={[

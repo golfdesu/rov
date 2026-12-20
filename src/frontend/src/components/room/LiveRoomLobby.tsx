@@ -8,6 +8,7 @@ import type { AiMode, BestOfOption, CreateLiveRoomResponse, TimeoutMode } from "
 import { navigateTo } from "../../utils/navigation";
 import { StableButtonLabel } from "../StableButtonLabel";
 import { Button } from "../ui/Button";
+import { Select } from "../ui/Select";
 
 interface LiveRoomLobbyProps {
   isPaid: boolean;
@@ -204,46 +205,49 @@ export function LiveRoomLobby({
                 <span className="block font-display text-[11px] font-semibold tracking-wider text-muted uppercase">
                   {t("เวลาต่อตา")}
                 </span>
-                <select
+                <Select
+                  size="lg"
                   value={timerSeconds === null ? "off" : String(timerSeconds)}
                   onChange={(e) => setTimerSeconds(e.target.value === "off" ? null : Number(e.target.value))}
-                  className="min-h-10 w-full clip-chamfer-sm bg-panel-2 px-3 font-mono text-xs tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="w-full border-transparent px-3 font-mono tabular-nums"
                 >
                   {TIMER_OPTIONS.map((sec) => (
                     <option key={sec === null ? "off" : sec} value={sec === null ? "off" : sec}>
                       {sec === null ? t("ปิดจับเวลา") : t("{0} วิ", sec)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
 
               <label className="block min-w-0 space-y-1.5">
                 <span className="block font-display text-[11px] font-semibold tracking-wider text-muted uppercase">
                   {t("เมื่อหมดเวลา")}
                 </span>
-                <select
+                <Select
+                  size="lg"
                   value={timeoutMode}
                   onChange={(e) => setTimeoutMode(e.target.value as TimeoutMode)}
-                  className="min-h-10 w-full clip-chamfer-sm bg-panel-2 px-3 font-display text-xs text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="w-full border-transparent px-3"
                 >
                   <option value="hover_or_pause">{t("ล็อกตัวเล็ง / พักเวลา")}</option>
                   <option value="tournament">{t("ข้ามแบน / สุ่มตัว")}</option>
-                </select>
+                </Select>
               </label>
 
               <label className="block min-w-0 space-y-1.5">
                 <span className="block font-display text-[11px] font-semibold tracking-wider text-muted uppercase">
                   {t("ลีก")}
                 </span>
-                <select
+                <Select
+                  size="lg"
                   value={league}
                   onChange={(e) => setLeague(e.target.value as LeagueCode)}
-                  className="min-h-10 w-full clip-chamfer-sm bg-panel-2 px-3 font-mono text-xs tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="w-full border-transparent px-3 font-mono tabular-nums"
                 >
                   {LEAGUES.map((item) => (
                     <option key={item} value={item}>{item}</option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
 

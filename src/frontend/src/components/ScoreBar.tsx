@@ -511,7 +511,7 @@ export function ScoreBar({
                 aria-label="Regional League Meta"
                 value={league}
                 onChange={(e) => setLeague(e.target.value as LeagueCode)}
-                className="h-full min-h-6 bg-transparent font-mono text-[11px] font-bold text-ink cursor-pointer focus:outline-none"
+                className="h-full min-h-6 bg-transparent font-mono text-[11px] font-bold text-ink cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold"
               >
                 {LEAGUE_OPTIONS.map((opt) => (
                   <option key={opt.code} value={opt.code} className="bg-panel text-ink py-1">

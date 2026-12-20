@@ -12,7 +12,9 @@ const SIZES = {
 } as const;
 
 interface MenuRowProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  /** Optional secondary line under the primary label (e.g., team swap options). */
+  description?: ReactNode;
   /** The page this row leads to is open: gold bar, gold text, `aria-current="page"`. */
   active?: boolean;
   tone?: "default" | "danger";
@@ -24,9 +26,10 @@ interface MenuRowProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
 }
 
-/** A borderless menu row: icon, label, optional trailing badge. See DESIGN.md "Actions and Menus". */
+/** A borderless menu row: optional icon, label, optional description and trailing badge. See DESIGN.md "Actions and Menus". */
 export function MenuRow({
   icon: Icon,
+  description,
   active = false,
   tone = "default",
   size = "md",
@@ -49,11 +52,14 @@ export function MenuRow({
     <button
       type={type === "submit" ? "submit" : type === "reset" ? "reset" : "button"}
       aria-current={active ? "page" : undefined}
-      className={`${ROW} ${SIZES[size].row} ${look} ${className}`}
+      className={`${ROW} ${SIZES[size].row} ${look} focus-visible:-outline-offset-2 ${className}`}
       {...rest}
     >
-      <Icon className={`${SIZES[size].icon} shrink-0 ${iconColor}`} aria-hidden="true" />
-      <span className="flex min-w-0 flex-1 items-center">{children}</span>
+      {Icon && <Icon className={`${SIZES[size].icon} shrink-0 ${iconColor}`} aria-hidden="true" />}
+      <span className={`flex min-w-0 flex-1 ${description ? "flex-col items-start gap-0.5" : "items-center"}`}>
+        {children}
+        {description && <span className="max-w-full text-[11px] font-normal leading-snug break-words text-muted">{description}</span>}
+      </span>
       {trailing}
     </button>
   );

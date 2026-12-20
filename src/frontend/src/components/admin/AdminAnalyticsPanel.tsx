@@ -2,6 +2,7 @@ import { ShieldCheck } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../../i18n/language";
 import type { AdminAnalyticsResponse, GuardrailPowerSummary, KaplanMeierPoint } from "../../types/auth";
 import { FeatureUsageBars } from "./AdminGrowthSection";
+import { TABLE_HEAD_CLASS } from "../ui/tableStyles";
 
 const FEATURE_LABELS_TH: Record<string, string> = {
   active_days: "เข้าเว็บซ้ำ (2+ วัน)",
@@ -311,7 +312,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
               <div className="min-w-0 overflow-x-auto">
               <table className="w-full min-w-[320px] border-collapse font-mono tabular-nums text-xs sm:text-sm">
                 <thead>
-                  <tr className="font-display border-b border-line bg-panel text-muted">
+                  <tr className={TABLE_HEAD_CLASS}>
                     <th className="px-2.5 py-2 text-left">กลุ่มผู้ใช้เดิม</th>
                     <th className="px-2.5 py-2 text-right">วัดจาก</th>
                     <th className="px-2.5 py-2 text-right text-good">กลับมาวันถัดไป</th>
@@ -507,7 +508,7 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
             <div className="min-w-0 overflow-x-auto bg-panel/70">
               <table className="w-full border-collapse font-mono tabular-nums text-xs sm:text-sm">
                 <thead>
-                  <tr className="font-display border-b border-line bg-panel text-muted">
+                  <tr className={TABLE_HEAD_CLASS}>
                     <th className="px-2.5 py-2 text-left">พฤติกรรมการใช้งาน</th>
                     <th className="px-2.5 py-2 text-left">ความเชื่อมโยง</th>
                     <th className="px-2.5 py-2 text-right">กลุ่มทำบ่อย</th>

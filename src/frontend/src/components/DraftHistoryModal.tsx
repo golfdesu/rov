@@ -4,6 +4,7 @@ import { IconButton } from "./ui/IconButton";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { MenuRow } from "./ui/MenuRow";
 import { SearchField } from "./ui/SearchField";
+import { Select } from "./ui/Select";
 import { formatMatchCount } from "../i18n/language";
 import {
   ArchiveRestore,
@@ -446,9 +447,10 @@ export function DraftHistoryModal({
               ) : (
                 <label className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
                   <Trophy className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
-                  <select
+                  <Select
+                    size="sm"
                     aria-label={t("ทัวร์นาเมนต์")}
-                    className="h-8 min-w-0 max-w-xs border border-line-strong bg-bg px-2 font-display text-xs font-semibold text-ink focus:border-gold focus:outline-none"
+                    className="max-w-xs border-line-strong bg-bg"
                     value={activeTournament}
                     onChange={(event) => {
                       setTournamentFilter(event.target.value);
@@ -458,7 +460,7 @@ export function DraftHistoryModal({
                     <option value={ALL_TOURNAMENTS}>{t("ทุกทัวร์นาเมนต์")}</option>
                     <option value="">{t("ไม่มีทัวร์นาเมนต์")}</option>
                     {tournaments.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                  </select>
+                  </Select>
                 </label>
               )
             )}
@@ -467,9 +469,10 @@ export function DraftHistoryModal({
           {showTeamHistory && uploaders.length > 0 && (
             <label className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
               <span className="hidden shrink-0 sm:inline">{t("กรองตามผู้บันทึก")}</span>
-              <select
+              <Select
+                size="sm"
                 aria-label={t("กรองตามผู้บันทึก")}
-                className="min-h-8 min-w-0 border border-transparent bg-line px-2 text-xs text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                className="border-transparent bg-line"
                 value={activeUploader}
                 onChange={(event) => setSelectedUploader(event.target.value)}
               >
@@ -479,7 +482,7 @@ export function DraftHistoryModal({
                     {name === UNKNOWN_UPLOADER ? t("ไม่ทราบผู้บันทึก") : `@${name}`}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
         </div>
@@ -544,11 +547,12 @@ export function DraftHistoryModal({
 
           <label className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
             <Layers className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
-            <select
+            <Select
+              size="sm"
               value={activeGroup}
               onChange={(e) => setSelectedGroup(e.target.value)}
               aria-label={t("เลือกแมตช์")}
-              className="h-8 max-w-[210px] border border-line-strong bg-bg px-2 font-display text-xs font-semibold text-ink focus:border-gold focus:outline-none sm:max-w-[260px]"
+              className="max-w-[210px] border-line-strong bg-bg sm:max-w-[260px]"
             >
               <option value="ALL">{t("ทั้งหมด ({0} เกม · {1})", totalPersonalGamesCount, formatMatchCount(t, groups.length))}</option>
               {groups.map((grp) => (
@@ -556,7 +560,7 @@ export function DraftHistoryModal({
                   {grp.name} ({grp.count})
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           {activeGroup === "ALL" && historySearch.trim() === "" && displayedGroups.length > 1 && (

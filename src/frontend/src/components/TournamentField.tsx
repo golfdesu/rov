@@ -4,7 +4,7 @@ import type { TournamentRef } from "../types/draft";
 import { createDraftGroupId, findDuplicateTournament } from "../utils/draft";
 import { StableButtonLabel } from "./StableButtonLabel";
 
-const fieldClass = "w-full min-w-0 border border-line-strong bg-bg px-2.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-gold sm:text-sm";
+const fieldClass = "clip-chamfer-sm w-full min-w-0 border border-line-strong bg-bg px-2.5 text-base text-ink focus-visible:border-gold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold sm:text-sm";
 
 export function TournamentField({
   options,

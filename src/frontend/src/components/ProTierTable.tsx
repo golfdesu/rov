@@ -8,6 +8,7 @@ import { displayName } from "../utils/heroNames";
 import { HeroLink } from "./HeroCounterPage";
 import { HeroPortrait } from "./HeroPortrait";
 import { TierBadge } from "./ui/TierBadge";
+import { TABLE_HEAD_CLASS } from "./ui/tableStyles";
 
 const TIER_ORDER: Record<Hero["tier"], number> = { "S+": 0, S: 1, A: 2, B: 3, C: 4 };
 
@@ -89,19 +90,22 @@ export function ProTierTable({ heroes, lane, stats }: ProTierTableProps) {
     </button>
   );
 
+  const ariaSort = (key: SortKey): "ascending" | "descending" | "none" =>
+    sortKey === key ? (sortAsc ? "ascending" : "descending") : "none";
+
   return (
     <div className="min-w-0 overflow-x-auto bg-panel">
       <table className="w-full min-w-[540px] border-collapse text-left text-xs">
         <thead>
-          <tr className="border-b border-line bg-panel-2/80 text-muted">
+          <tr className={TABLE_HEAD_CLASS}>
             <th className="w-10 px-2.5 py-1.5 text-center font-mono text-[11px]">#</th>
             <th className="px-2.5 py-1.5 font-display text-[11px] font-bold">{t("ฮีโร่")}</th>
-            <th className="px-2.5 py-1.5 text-center">{thButton("tier", "Tier", "center")}</th>
-            <th className="px-2.5 py-1.5 text-right">{thButton("presence", "P+B%")}</th>
-            <th className="px-2.5 py-1.5 text-right">{thButton("win", "Win Rate")}</th>
-            <th className="px-2.5 py-1.5 text-right">{thButton("pick", "Pick%")}</th>
-            <th className="px-2.5 py-1.5 text-right">{thButton("ban", "Ban%")}</th>
-            <th className="px-2.5 py-1.5 text-right">{thButton("picks", t("เกม"))}</th>
+            <th className="px-2.5 py-1.5 text-center" aria-sort={ariaSort("tier")}>{thButton("tier", "Tier", "center")}</th>
+            <th className="px-2.5 py-1.5 text-right" aria-sort={ariaSort("presence")}>{thButton("presence", "P+B%")}</th>
+            <th className="px-2.5 py-1.5 text-right" aria-sort={ariaSort("win")}>{thButton("win", "Win Rate")}</th>
+            <th className="px-2.5 py-1.5 text-right" aria-sort={ariaSort("pick")}>{thButton("pick", "Pick%")}</th>
+            <th className="px-2.5 py-1.5 text-right" aria-sort={ariaSort("ban")}>{thButton("ban", "Ban%")}</th>
+            <th className="px-2.5 py-1.5 text-right" aria-sort={ariaSort("picks")}>{thButton("picks", t("เกม"))}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line/70">

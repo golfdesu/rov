@@ -102,7 +102,7 @@ function formatAuthError(err: unknown): string {
 }
 
 const INPUT_CLASS =
-  "h-10 w-full rounded-md border border-transparent bg-bg pl-9 text-sm text-ink placeholder:text-dim transition-colors focus:border-gold/80 focus:outline-none";
+  "clip-chamfer-sm h-10 w-full border border-line/70 bg-bg pl-9 text-base sm:text-sm text-ink placeholder:text-dim transition-colors focus-visible:border-gold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold";
 
 function AuthForm({
   mode,

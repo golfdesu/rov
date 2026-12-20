@@ -1,4 +1,5 @@
 import { SegmentedControl } from "../ui/SegmentedControl";
+import { Select } from "../ui/Select";
 import { TrendingDown, TrendingUp } from "@keyline-icons/react/sharp";
 import { useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/language";
@@ -102,31 +103,33 @@ export function PeriodDiffCard({
 
         {activeMode === "tournaments" && canCompareTournaments && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <select
+            <Select
+              size="sm"
               aria-label={t("ช่วง A")}
               value={resolvedTournA}
               onChange={(e) => setTournA(e.target.value)}
-              className="clip-chamfer-sm min-h-8 border border-transparent bg-panel-2 px-2 font-display text-ink"
+              className="border-transparent font-normal"
             >
               {tournaments.map((tr) => (
                 <option key={`ta-${tr.id}`} value={tr.id}>
                   {tr.name}
                 </option>
               ))}
-            </select>
+            </Select>
             <span className="font-mono tabular-nums text-dim">vs</span>
-            <select
+            <Select
+              size="sm"
               aria-label={t("ช่วง B")}
               value={resolvedTournB}
               onChange={(e) => setTournB(e.target.value)}
-              className="clip-chamfer-sm min-h-8 border border-transparent bg-panel-2 px-2 font-display text-ink"
+              className="border-transparent font-normal"
             >
               {tournaments.map((tr) => (
                 <option key={`tb-${tr.id}`} value={tr.id}>
                   {tr.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
       </div>

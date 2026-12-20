@@ -1,4 +1,5 @@
 import type { AdminStatsResponse, AdminUsersResponse } from "../../types/auth";
+import { TABLE_HEAD_CLASS } from "../ui/tableStyles";
 
 interface AdminFooterPanelsProps {
   usersReport: AdminUsersResponse | null;
@@ -17,7 +18,7 @@ export function AdminFooterPanels({ usersReport, stats, refererRange, onRefererR
         <div className="max-h-72 min-w-0 overflow-auto">
           <table className="w-full border-collapse text-left font-mono tabular-nums text-xs sm:text-sm">
             <thead>
-              <tr className="font-display border-b border-line bg-panel-2/70 text-xs text-muted">
+              <tr className={TABLE_HEAD_CLASS}>
                 <th className="px-3 py-2">รหัสเครื่อง</th>
                 <th className="px-3 py-2 text-center">อุปกรณ์</th>
                 <th className="px-3 py-2 text-right">วันใช้งาน</th>

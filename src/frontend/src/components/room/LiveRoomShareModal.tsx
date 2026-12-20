@@ -103,7 +103,7 @@ export function LiveRoomShareModal({
                   onFocus={(e) => e.currentTarget.select()}
                   onClick={(e) => e.currentTarget.select()}
                   aria-label={t(row.label)}
-                  className="min-h-9 min-w-0 flex-1 clip-chamfer-sm bg-bg px-2.5 font-mono text-[11px] text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="min-h-9 min-w-0 flex-1 clip-chamfer-sm bg-bg px-2.5 font-mono text-base sm:text-[11px] text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold"
                 />
                 <Button
                   size="sm"

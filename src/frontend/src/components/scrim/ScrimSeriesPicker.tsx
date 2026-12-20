@@ -1,20 +1,8 @@
 import { ChevronDown } from "@keyline-icons/react/sharp";
-import { useEffect, useId, useRef, type RefObject } from "react";
+import { useCallback, useId, useRef, useState } from "react";
+import { usePopover } from "../../hooks/usePopover";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
 import { FILTER_CONTROL_CLASS } from "./scrimFilters";
-
-function useDetailsDismiss(detailsRef: RefObject<HTMLDetailsElement | null>) {
-  useEffect(() => {
-    function closeOutside(event: PointerEvent) {
-      const details = detailsRef.current;
-      if (details?.open && event.target instanceof Node && !details.contains(event.target)) {
-        details.open = false;
-      }
-    }
-    document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
-  }, [detailsRef]);
-}
 
 function handleDetailsEscape(event: React.KeyboardEvent<HTMLDetailsElement>) {
   if (event.key !== "Escape" || !event.currentTarget.open) return;
@@ -35,11 +23,15 @@ export function SeriesPicker({
   const { t } = useLanguage();
   const labelId = useId();
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  const closeDetails = useCallback(() => {
+    if (detailsRef.current?.open) detailsRef.current.open = false;
+    setOpen(false);
+  }, []);
+  usePopover({ open, ref: detailsRef, onClose: closeDetails });
   const label = selected.size > 1
     ? t("เลือกแล้ว {0}", formatMatchCount(t, selected.size))
     : options.find(({ key }) => selected.has(key))?.name ?? t("ทุกแมตช์");
-
-  useDetailsDismiss(detailsRef);
 
   return (
     <div className="grid min-w-0 gap-1 text-xs text-muted">
@@ -47,6 +39,7 @@ export function SeriesPicker({
       <details
         ref={detailsRef}
         className="group relative min-w-0"
+        onToggle={(event) => setOpen(event.currentTarget.open)}
         onKeyDown={handleDetailsEscape}
       >
         <summary
