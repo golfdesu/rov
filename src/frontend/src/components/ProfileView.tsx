@@ -1,11 +1,10 @@
 import { SegmentedControl } from "./ui/SegmentedControl";
-import { ArrowLeft, Check, Copy, Pen, User } from "@keyline-icons/react/sharp";
+import { Check, Copy, Pen, User } from "@keyline-icons/react/sharp";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
-import { handleSpaLinkClick } from "../utils/navigation";
 import { type AppTheme, getStoredTheme, setTheme, THEME_OPTIONS } from "../utils/theme";
 import { Alert } from "./Alert";
 import { BillingSandbox } from "./BillingSandbox";
@@ -226,15 +225,6 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
   return (
     <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:py-8 lg:pb-24">
       <div className={`mx-auto space-y-5 ${user.stripe_sandbox_enabled ? "max-w-5xl" : "max-w-2xl"}`}>
-        <a
-          href="/"
-          onClick={(e) => handleSpaLinkClick(e, "/")}
-          className="inline-flex min-h-9 items-center gap-2 clip-chamfer-sm px-2 text-sm text-muted transition-colors hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
-        >
-          <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-          {t("กลับไปหน้าดราฟต์")}
-        </a>
-
         {/* Command-Center Identity Banner */}
         <header className="clip-chamfer surface-card flex flex-wrap items-center justify-between gap-4 border border-line/70 bg-panel bg-linear-to-r from-gold/[0.10] via-transparent to-transparent p-4 sm:p-6">
           <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">

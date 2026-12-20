@@ -1,5 +1,5 @@
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { ArrowLeft, Lock, Radio } from "@keyline-icons/react/sharp";
+import { Lock, Radio } from "@keyline-icons/react/sharp";
 import { type FormEvent, useState } from "react";
 import { buildRoomPath, createLiveRoom, normalizeRoomCode, parseRoomLocation, roomErrorMessage } from "../../api/rooms";
 import { useLanguage } from "../../i18n/language";
@@ -14,7 +14,6 @@ interface LiveRoomLobbyProps {
   isPaid: boolean;
   sandboxBilling: boolean;
   onOpenPlans: () => void;
-  onBack: () => void;
   onRoomCreated: (resp: CreateLiveRoomResponse) => void;
 }
 
@@ -26,7 +25,6 @@ export function LiveRoomLobby({
   isPaid,
   sandboxBilling,
   onOpenPlans,
-  onBack,
   onRoomCreated,
 }: LiveRoomLobbyProps) {
   const { t } = useLanguage();
@@ -104,11 +102,7 @@ export function LiveRoomLobby({
     <main className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 lg:pb-24">
       <div className="mx-auto max-w-4xl space-y-5">
         <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-2.5">
-            <Button size="sm" icon={ArrowLeft} onClick={onBack} aria-label={t("กลับหน้ากระดานดราฟต์")}>
-              <span className="hidden sm:inline">{t("กระดานดราฟต์")}</span>
-            </Button>
-            <div className="min-w-0">
+          <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h1 className="font-brand text-xl font-bold tracking-wide text-ink sm:text-2xl">
                   {t("ห้องดราฟต์สด")}
@@ -119,7 +113,6 @@ export function LiveRoomLobby({
                 {t("ดราฟต์พร้อมกันแบบเรียลไทม์ผ่านลิงก์แยกฝั่ง ไม่ต้องล็อกอินเพื่อเข้าร่วม")}
               </p>
             </div>
-          </div>
           {gatingActive && (
             <Button size="sm" variant="secondary" onClick={onOpenPlans}>
               <StableButtonLabel message="ดูแพ็กเกจ" />

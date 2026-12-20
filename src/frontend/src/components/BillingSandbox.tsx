@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, CreditCard, Crosshair, Gift, Users, Users3 } from "@keyline-icons/react/sharp";
+import { ArrowRight, Check, CreditCard, Crosshair, Gift, Users, Users3 } from "@keyline-icons/react/sharp";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, getJson, postJson } from "../api/client";
 import { claimFreeProPromo, getFreeProPromoError } from "../api/billing";
@@ -408,16 +408,6 @@ export function BillingSandbox({
         className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,var(--color-panel-2),transparent_32rem)] px-4 pt-3 pb-8 sm:px-6 sm:pt-6 sm:pb-12 lg:pb-24"
       >
         <div className={`mx-auto space-y-4 sm:space-y-6 ${new Set(allDisplayPackages.map((pass) => pass.tier)).size > 2 ? "max-w-6xl" : "max-w-4xl"}`}>
-          {!guest && (
-            <a
-              href="/profile"
-              onClick={(e) => handleSpaLinkClick(e, "/profile")}
-              className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
-            >
-              <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-              <StableButtonLabel message="กลับไปหน้าโปรไฟล์" />
-            </a>
-          )}
           <header className="space-y-2 px-2 text-center sm:space-y-3 sm:py-2">
             <h1
               ref={headingRef}

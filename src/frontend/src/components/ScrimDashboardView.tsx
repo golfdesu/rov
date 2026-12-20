@@ -1,4 +1,4 @@
-import { ArrowLeft, FileText, Gift, RotateCcw, Share2, Target } from "@keyline-icons/react/sharp";
+import { FileText, Gift, RotateCcw, Share2, Target } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useState } from "react";
 import { getGameSeriesKey } from "../utils/draft";
 import { localCalendarDate, recordedGameTime } from "../utils/scrimStats";
@@ -41,7 +41,6 @@ export function ScrimDashboardView({
   defaultTeamName,
   onStartPrepDraft,
   onOpenAuthModal,
-  onBack,
 }: ScrimDashboardViewProps) {
   const [prepOpen, setPrepOpen] = useState(false);
   const {
@@ -149,11 +148,7 @@ export function ScrimDashboardView({
       <div className="mx-auto max-w-[1600px] space-y-5">
         {/* Top Header */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <Button size="sm" icon={ArrowLeft} onClick={onBack} aria-label={t("กลับหน้ากระดานดราฟต์")} className="shrink-0">
-              <span className="hidden sm:inline"><StableButtonLabel message="กลับหน้ากระดานดราฟต์" /></span>
-            </Button>
-            <div className="min-w-0">
+          <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-brand text-base font-bold tracking-wide text-ink sm:text-xl">
                   {t("วิเคราะห์ซ้อมทีม")}
@@ -166,7 +161,6 @@ export function ScrimDashboardView({
                 {t("อัตราชนะ ฟอร์ม คอมโบ และคู่แข่งของทีม")}
               </p>
             </div>
-          </div>
 
           {displayScopedCount > 0 && (
             <div className="flex flex-wrap items-center gap-2">

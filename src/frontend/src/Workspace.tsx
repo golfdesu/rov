@@ -411,7 +411,7 @@ export function Workspace({
         >
         <Suspense fallback={null}>
         {tab === "admin" && isAdmin ? (
-          <AdminDashboardView onBack={() => selectTab("draft")} />
+          <AdminDashboardView />
         ) : tab === "analytics" && sandboxBilling ? (
           <ScrimDashboardView
             personalGames={draft.seriesGames}
@@ -427,7 +427,6 @@ export function Workspace({
               selectTab("draft");
             }}
             onOpenAuthModal={onOpenAuthModal}
-            onBack={() => selectTab("draft")}
           />
         ) : tab === "profile" && authUser ? (
           <ProfileView
@@ -471,7 +470,6 @@ export function Workspace({
             onOpenAuthModal={onOpenAuthModal}
             onOpenPlans={() => selectTab("plans")}
             onImportGames={draft.importSeriesGames}
-            onBack={() => selectTab("draft")}
           />
         ) : tab === "rank" && RankAssistantView ? (
           <RankAssistantView

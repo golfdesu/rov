@@ -1,4 +1,4 @@
-import { ArrowLeft, RefreshCw } from "@keyline-icons/react/sharp";
+import { RefreshCw } from "@keyline-icons/react/sharp";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, deleteJson, getJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
@@ -29,10 +29,6 @@ import type {
   AdminUsersResponse,
 } from "../types/auth";
 
-interface AdminDashboardViewProps {
-  onBack: () => void;
-}
-
 const SIGNUP_RANGE_DAYS: Record<"today" | "3d" | "7d" | "30d", number> = { today: 1, "3d": 3, "7d": 7, "30d": 30 };
 
 // Bangkok calendar date (YYYY-MM-DD) `daysAgo` days before today; signups are stamped in UTC+7.
@@ -40,7 +36,7 @@ function bangkokDate(daysAgo = 0): string {
   return new Date(Date.now() + 7 * 3_600_000 - daysAgo * 86_400_000).toISOString().slice(0, 10);
 }
 
-export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
+export function AdminDashboardView() {
   const { language, t } = useLanguage();
   const inboxDates = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
     dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok",
@@ -337,14 +333,6 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
           >
             <RefreshCw className={`h-4 w-4 text-gold ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
             <span>รีเฟรช</span>
-          </button>
-          <button
-            type="button"
-            onClick={onBack}
-            className="clip-chamfer-sm inline-flex h-9 items-center gap-1.5 border border-transparent bg-gold/10 px-3.5 font-display text-xs font-bold text-gold transition-colors hover:bg-gold/25 sm:text-sm"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>กลับหน้า Draft</span>
           </button>
         </div>
       </header>

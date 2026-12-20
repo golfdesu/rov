@@ -36,7 +36,6 @@ export interface LiveRoomViewProps {
   onOpenAuthModal: () => void;
   onOpenPlans: () => void;
   onImportGames: (games: RecordedDraftGame[]) => { imported: number; skipped: number; error?: "history_full" };
-  onBack: () => void;
 }
 
 const ROLE_LABELS: Record<RoomRole, string> = {
@@ -56,7 +55,6 @@ export function LiveRoomView({
   onOpenAuthModal,
   onOpenPlans,
   onImportGames,
-  onBack,
 }: LiveRoomViewProps) {
   const { language, t } = useLanguage();
   const locationKey = useLocationKey();
@@ -114,7 +112,6 @@ export function LiveRoomView({
         isPaid={isPaid}
         sandboxBilling={sandboxBilling}
         onOpenPlans={onOpenPlans}
-        onBack={onBack}
         onRoomCreated={(resp) => {
           saveRoomTokens(resp);
           setCachedTokens({

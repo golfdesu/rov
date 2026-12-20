@@ -48,7 +48,6 @@ export interface ScrimDashboardViewProps {
   defaultTeamName?: string;
   onStartPrepDraft?: (ourTeamName: string, opponentName: string) => void;
   onOpenAuthModal?: () => void;
-  onBack: () => void;
 }
 
 type TeamHistory = {
