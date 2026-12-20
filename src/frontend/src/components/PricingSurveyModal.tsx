@@ -4,6 +4,7 @@ import { useLanguage } from "../i18n/language";
 import { ArrowRight, BarChart3, Check, Gift, Megaphone, Send, Sparkles, X } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { Modal } from "./Modal";
+import { Button } from "./ui/Button";
 
 interface PricingSurveyModalProps {
   busy: boolean;
@@ -146,7 +147,7 @@ export function PricingSurveyModal({
                   </div>
                 </div>
                 {onOpenPromoProfile && (
-                  <button
+                  <Button
                     type="button"
                     disabled={locked}
                     onClick={() => {
@@ -157,14 +158,14 @@ export function PricingSurveyModal({
                         onOpenPromoProfile();
                       });
                     }}
-                    className="inline-flex min-h-9 w-full items-center justify-between gap-2 border border-gold bg-gold px-3 py-1.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                    variant="primary" fullWidth
                   >
                     <StableButtonLabel
                       message={isAuthenticated ? "ไปรับ Pro ฟรีที่หน้าโปรไฟล์" : "เข้าสู่ระบบเพื่อรับ Pro ฟรี"}
                       alternatives={["ไปรับ Pro ฟรีที่หน้าโปรไฟล์", "เข้าสู่ระบบเพื่อรับ Pro ฟรี"]}
                     />
-                    <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  </button>
+                    <ArrowRight className="ml-auto h-4 w-4 shrink-0" aria-hidden="true" />
+                  </Button>
                 )}
               </div>
             )}
@@ -182,7 +183,7 @@ export function PricingSurveyModal({
             </ul>
 
             {onOpenAnalytics && (
-              <button
+              <Button
                 type="button"
                 disabled={locked}
                 onClick={() => {
@@ -193,14 +194,14 @@ export function PricingSurveyModal({
                     onOpenAnalytics();
                   });
                 }}
-                className="inline-flex min-h-10 w-full items-center justify-between gap-2 border border-transparent bg-gold/10 px-3 py-2 font-display text-xs font-bold text-gold transition-colors hover:bg-gold/25 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                variant="secondary" fullWidth bold
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <BarChart3 className="h-4 w-4 shrink-0" />
                   <span><StableButtonLabel message="ลองดูวิเคราะห์ซ้อมทีม" /></span>
                 </span>
-                <ArrowRight className="h-4 w-4 shrink-0" />
-              </button>
+                <ArrowRight className="ml-auto h-4 w-4 shrink-0" />
+              </Button>
             )}
 
             <form onSubmit={(e) => void handleSubmit(e, requestClose)} className="flex flex-col gap-2.5">
@@ -232,15 +233,15 @@ export function PricingSurveyModal({
               )}
 
               <div className="grid grid-cols-1 gap-2 pt-0.5 sm:grid-cols-2">
-                <button
+                <Button
                   type="submit"
                   disabled={locked || trimmedLength < 2}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-gold bg-gold px-3 py-2 font-display text-sm font-bold text-bg transition-colors hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-50"
+                  variant="primary"
                 >
                   <Send className="h-4 w-4 shrink-0" />
                   <span><StableButtonLabel message="ส่ง Feedback" /></span>
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   disabled={locked}
                   onClick={() => {
@@ -248,10 +249,9 @@ export function PricingSurveyModal({
                     setClosing(true);
                     requestClose(onAcknowledge);
                   }}
-                  className="inline-flex min-h-10 items-center justify-center border border-transparent bg-line px-3 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
                 >
                   <StableButtonLabel message="รับทราบ / ปิด" />
-                </button>
+                </Button>
               </div>
             </form>
           </div>

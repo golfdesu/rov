@@ -11,6 +11,7 @@ import {
 } from "../utils/shareCardBase";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button } from "./ui/Button";
 
 type ShareAction = "native_share" | "copy" | "download";
 
@@ -162,9 +163,9 @@ export function ShareCardModal<T>({
               ) : currentRender?.failed ? (
                 <div role="alert" className="flex h-full min-h-32 flex-col items-center justify-center gap-2 px-4 text-center text-xs text-red sm:text-sm">
                   <p>{t("สร้างรูปการ์ดไม่สำเร็จ ลองใหม่อีกครั้ง")}</p>
-                  <button type="button" onClick={() => setRenderAttempt((attempt) => attempt + 1)} className="min-h-8 border border-line-strong px-3 text-ink hover:border-gold">
+                  <Button type="button" onClick={() => setRenderAttempt((attempt) => attempt + 1)} size="sm">
                     {t("ลองใหม่")}
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <div role="status" className="flex h-full min-h-32 items-center justify-center font-mono text-xs text-muted">
@@ -185,23 +186,22 @@ export function ShareCardModal<T>({
 
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-3 py-2.5 sm:px-4">
               {supportsNativeShare && (
-                <button
+                <Button
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleNativeShare()}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-gold bg-gold px-4 py-2 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-50"
+                  variant="primary"
                 >
                   <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <StableButtonLabel message="แชร์รูป" />
-                </button>
+                </Button>
               )}
 
               {supportsClipboardCopy && (
-                <button
+                <Button
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleCopy()}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 border border-line-strong bg-panel-2 px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:border-gold/60 hover:text-gold disabled:opacity-50"
                 >
                   {copyStatus === "copied" ? (
                     <Check className="h-4 w-4 shrink-0 text-good" aria-hidden="true" />
@@ -212,18 +212,14 @@ export function ShareCardModal<T>({
                     message={copyStatus === "copied" ? "คัดลอกแล้ว" : "คัดลอกรูป"}
                     alternatives={["คัดลอกแล้ว", "คัดลอกรูป"]}
                   />
-                </button>
+                </Button>
               )}
 
-              <button
+              <Button
                 type="button"
                 disabled={!rendered}
                 onClick={handleDownload}
-                className={`inline-flex min-h-10 items-center justify-center gap-1.5 border px-4 py-2 font-display text-xs font-bold transition-colors disabled:opacity-50 ${
-                  supportsNativeShare
-                    ? "border-line-strong bg-panel-2 text-ink hover:border-gold/60 hover:text-gold"
-                    : "border-gold bg-gold text-bg hover:bg-gold/90"
-                }`}
+                variant={supportsNativeShare ? "ghost" : "primary"} bold
               >
                 {downloadDone ? (
                   <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -234,7 +230,7 @@ export function ShareCardModal<T>({
                   message={downloadDone ? "ดาวน์โหลดแล้ว" : "ดาวน์โหลด PNG"}
                   alternatives={["ดาวน์โหลดแล้ว", "ดาวน์โหลด PNG"]}
                 />
-              </button>
+              </Button>
           </div>
         </>
       )}

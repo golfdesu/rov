@@ -16,6 +16,7 @@ import { HeroPortrait } from "../HeroPortrait";
 import { LaneIcon } from "../LaneIcon";
 import { Modal } from "../Modal";
 import { ModalHeader } from "../ui/ModalHeader";
+import { Button } from "../ui/Button";
 
 function wrPct(wins: number, decided: number): string {
   return decided > 0 ? `${((wins / decided) * 100).toFixed(1)}%` : "—";
@@ -121,23 +122,23 @@ export function ScoutingReportModal({
             closeLabel={t("ปิดหน้าต่าง")}
             actions={
               <>
-                <button
+                <Button
                   type="button"
                   onClick={handleCopy}
-                  className="clip-chamfer-sm inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-gold/10 px-3 font-display text-xs font-bold text-gold hover:bg-gold/20"
+                  variant="secondary" size="sm" bold
                 >
                   {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
                   <span>{t(copied ? "คัดลอกแล้ว" : "คัดลอกข้อความสรุป")}</span>
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   disabled={printing}
                   onClick={() => void handlePrintPdf()}
-                  className="clip-chamfer-sm inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-line px-3 font-display text-xs font-bold text-ink hover:bg-line-strong hover:text-gold disabled:opacity-60"
+                  size="sm" bold
                 >
                   <Printer className="size-3.5" />
                   <span>{t(printing ? "กำลังเตรียม PDF…" : "พิมพ์ / บันทึก PDF")}</span>
-                </button>
+                </Button>
               </>
             }
           />

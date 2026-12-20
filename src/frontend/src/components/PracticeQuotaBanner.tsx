@@ -1,6 +1,7 @@
 import { Lock } from "lucide-react";
 import { useLanguage } from "../i18n/language";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button } from "./ui/Button";
 
 interface PracticeQuotaBannerProps {
   isAuthenticated: boolean;
@@ -40,23 +41,23 @@ export function PracticeQuotaBanner({
 
       {isAuthenticated ? (
         onOpenPlans && (
-          <button
+          <Button
             type="button"
             onClick={onOpenPlans}
-            className="inline-flex min-h-8 shrink-0 items-center justify-center border border-gold bg-gold px-3.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90"
+            variant="primary" size="sm" className="shrink-0"
           >
             <StableButtonLabel message="ซื้อแพ็ก Pro" />
-          </button>
+          </Button>
         )
       ) : (
         onOpenAuthModal && (
-          <button
+          <Button
             type="button"
             onClick={onOpenAuthModal}
-            className="inline-flex min-h-8 shrink-0 items-center justify-center border border-gold bg-gold px-3.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90"
+            variant="primary" size="sm" className="shrink-0"
           >
             <StableButtonLabel message="เข้าสู่ระบบฟรี" />
-          </button>
+          </Button>
         )
       )}
     </section>

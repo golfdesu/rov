@@ -10,6 +10,7 @@ import { handleSpaLinkClick } from "../../utils/navigation";
 import { HeroPortrait } from "../HeroPortrait";
 import { Modal } from "../Modal";
 import { StableButtonLabel } from "../StableButtonLabel";
+import { Button, ButtonLink } from "../ui/Button";
 
 type DeletedGame = components["schemas"]["DeletedGame"];
 type RestoreResult = Omit<components["schemas"]["RestoreGamesResponse"], "session"> & {
@@ -127,13 +128,13 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
           {games?.some((game) => game.status === "pass_required") && (
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-transparent bg-gold/10 px-4 py-2">
               <p className="min-w-0 flex-1 basis-48 text-xs text-ink">{t("กู้คืนเกมที่ลบได้เมื่อมีแพ็ก Pro, Duo หรือ Business")}</p>
-              <a
+              <ButtonLink
                 href="/plans"
                 onClick={(event) => handleSpaLinkClick(event, "/plans")}
-                className="inline-flex min-h-8 items-center border border-gold bg-gold px-3 font-display text-xs font-bold text-bg hover:bg-gold/90"
+                variant="primary" size="sm"
               >
                 <StableButtonLabel message="ดูแพ็ก" />
-              </a>
+              </ButtonLink>
             </div>
           )}
           {notice && (
@@ -177,15 +178,15 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
                     {game.status === "pass_required" ? (
                       <Lock className="mt-1 size-4 shrink-0 text-dim" role="img" aria-label={t("ต้องมีแพ็ก")} />
                     ) : game.status === "ready" && (
-                      <button
+                      <Button
                         type="button"
                         disabled={busy}
                         onClick={() => void restore([game.id])}
                         aria-label={t("กู้คืน {0}", label)}
-                        className="min-h-8 shrink-0 border border-transparent bg-gold/10 px-2.5 font-display text-xs font-bold text-gold enabled:hover:bg-gold/25 disabled:opacity-50"
+                        variant="secondary" size="sm" bold className="shrink-0"
                       >
                         <StableButtonLabel message="กู้คืน" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                   <div className="mt-1.5 grid gap-1 sm:grid-cols-2">
@@ -210,22 +211,22 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
 
           {ready.length > 1 && (
             <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line bg-bg px-4 py-2.5">
-              <button
+              <Button
                 type="button"
                 disabled={busy}
                 onClick={() => setSelected(new Set(allChosen ? [] : ready.map((game) => game.id)))}
-                className="min-h-8 border border-transparent bg-line px-3 font-display text-xs font-semibold text-muted hover:text-ink"
+                size="sm"
               >
                 <StableButtonLabel message={allChosen ? "ล้างการเลือก" : "เลือกทั้งหมด"} alternatives={["ล้างการเลือก", "เลือกทั้งหมด"]} />
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 disabled={busy || chosen.length === 0}
                 onClick={() => void restore(chosen)}
-                className="min-h-8 border border-gold bg-gold px-3.5 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-40"
+                variant="primary" size="sm"
               >
                 {t("กู้คืนที่เลือก ({0})", chosen.length)}
-              </button>
+              </Button>
             </div>
           )}
         </>

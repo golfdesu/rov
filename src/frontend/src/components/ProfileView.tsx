@@ -10,6 +10,7 @@ import { Alert } from "./Alert";
 import { BillingSandbox } from "./BillingSandbox";
 import { TeamSandbox } from "./TeamSandbox";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button } from "./ui/Button";
 
 interface ProfileViewProps {
   user: AuthUser;
@@ -22,7 +23,6 @@ interface ProfileViewProps {
 const DISPLAY_NAME_HINT = "ใส่ชื่อที่แสดง 1–40 ตัวอักษร";
 const USERNAME_HINT = "ใส่ชื่อผู้ใช้ 3–32 ตัวอักษร (a-z, 0-9, _, ., -)";
 const USERNAME_PATTERN = /^[a-zA-Z0-9_.-]+$/;
-const BUTTON_CLASS = "inline-flex min-h-9 items-center justify-center gap-2 border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold";
 
 function displayNameError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -288,12 +288,12 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                 </label>
                 {error && <div id="profile-display-name-error"><Alert>{t(error)}</Alert></div>}
                 <div className="flex justify-end gap-2">
-                  <button type="button" disabled={saving} onClick={closeEditor} className={`${BUTTON_CLASS} clip-chamfer-sm border-transparent bg-line text-ink hover:bg-line-strong disabled:opacity-50`}>
+                  <Button type="button" disabled={saving} onClick={closeEditor} size="sm">
                     <StableButtonLabel message="ยกเลิก" />
-                  </button>
-                  <button type="submit" disabled={saving || coolingDown} className={`${BUTTON_CLASS} clip-chamfer-sm border-gold bg-gold text-bg hover:bg-gold/90 disabled:opacity-50`}>
+                  </Button>
+                  <Button type="submit" disabled={saving || coolingDown} variant="primary" size="sm">
                     <StableButtonLabel message={saving ? "กำลังบันทึก…" : "บันทึก"} alternatives={["บันทึก", "กำลังบันทึก…"]} />
-                  </button>
+                  </Button>
                 </div>
               </form>
             ) : (
@@ -301,7 +301,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                 <div className="min-w-0">
                   <p className="break-words text-sm font-semibold text-ink">{accountName}</p>
                 </div>
-                <button
+                <Button
                   ref={editRef}
                   type="button"
                   aria-label={t("แก้ไขชื่อที่แสดง")}
@@ -312,11 +312,11 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                     setSaved(false);
                     setEditing(true);
                   }}
-                  className={`${BUTTON_CLASS} shrink-0 clip-chamfer-sm border-transparent bg-line text-ink enabled:hover:bg-line-strong disabled:opacity-50`}
+                  size="sm" className="shrink-0"
                 >
                   <Pen className="size-3.5 shrink-0" aria-hidden="true" />
                   <StableButtonLabel message="แก้ไข" />
-                </button>
+                </Button>
               </div>
             )}
             <p id="profile-display-name-quota" ref={quotaRef} role="status" tabIndex={-1} className="text-xs text-muted">
@@ -354,18 +354,18 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                 </label>
                 {usernameErr && <div id="profile-username-error"><Alert>{t(usernameErr)}</Alert></div>}
                 <div className="flex justify-end gap-2">
-                  <button type="button" disabled={savingUsername} onClick={closeUsernameEditor} className={`${BUTTON_CLASS} clip-chamfer-sm border-transparent bg-line text-ink hover:bg-line-strong disabled:opacity-50`}>
+                  <Button type="button" disabled={savingUsername} onClick={closeUsernameEditor} size="sm">
                     <StableButtonLabel message="ยกเลิก" />
-                  </button>
-                  <button type="submit" disabled={savingUsername || usernameCoolingDown || isAdmin} className={`${BUTTON_CLASS} clip-chamfer-sm border-gold bg-gold text-bg hover:bg-gold/90 disabled:opacity-50`}>
+                  </Button>
+                  <Button type="submit" disabled={savingUsername || usernameCoolingDown || isAdmin} variant="primary" size="sm">
                     <StableButtonLabel message={savingUsername ? "กำลังบันทึก…" : "บันทึก"} alternatives={["บันทึก", "กำลังบันทึก…"]} />
-                  </button>
+                  </Button>
                 </div>
               </form>
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 break-all font-mono text-sm font-semibold text-ink">@{user.username}</p>
-                <button
+                <Button
                   ref={usernameEditRef}
                   type="button"
                   aria-label={t("แก้ไขชื่อผู้ใช้")}
@@ -376,11 +376,11 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                     setSavedUsername(false);
                     setEditingUsername(true);
                   }}
-                  className={`${BUTTON_CLASS} shrink-0 clip-chamfer-sm border-transparent bg-line text-ink enabled:hover:bg-line-strong disabled:opacity-50`}
+                  size="sm" className="shrink-0"
                 >
                   <Pen className="size-3.5 shrink-0" aria-hidden="true" />
                   <StableButtonLabel message="แก้ไข" />
-                </button>
+                </Button>
               </div>
             )}
             <p id="profile-username-quota" ref={usernameQuotaRef} role="status" tabIndex={-1} className="text-xs text-muted">

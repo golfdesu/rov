@@ -9,6 +9,7 @@ import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { TournamentField } from "./TournamentField";
 import type { HistoryNameEditor } from "../types/historyNames";
+import { Button } from "./ui/Button";
 export type { HistoryNameEditor } from "../types/historyNames";
 
 const editLabels = {
@@ -129,12 +130,12 @@ export function RenameHistoryItemDialog(props: HistoryNameEditor & { onClose: ()
             {error && <Alert className="col-span-2">{error}</Alert>}
           </div>
           <footer className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-2 border-t border-line bg-bg/60 px-4 py-3 sm:flex sm:justify-end sm:px-5">
-            <button type="button" className="min-h-10 min-w-0 border border-line-strong bg-panel px-3 text-sm font-semibold text-ink hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-gold" disabled={busy} onClick={() => requestClose()}>
+            <Button type="button" disabled={busy} onClick={() => requestClose()}>
               <StableButtonLabel message="ยกเลิก" />
-            </button>
-            <button type="submit" disabled={busy || !valid || !changed} className="min-h-10 min-w-0 border border-gold bg-gold px-3 text-sm font-bold text-bg hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50">
+            </Button>
+            <Button type="submit" disabled={busy || !valid || !changed} variant="primary">
               <StableButtonLabel message={busy ? "กำลังบันทึก…" : saveLabel} alternatives={["กำลังบันทึก…", saveLabel]} />
-            </button>
+            </Button>
           </footer>
         </form>
       )}

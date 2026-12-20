@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { ApiError, postJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
 import { INBOX_CATEGORY_LABEL, type InboxCategory, type SentInboxMessage } from "../types/inbox";
+import { Button } from "./ui/Button";
 
 interface ReplyTarget {
   id: number;
@@ -113,14 +114,14 @@ export function AdminInboxComposer({ reply, preset, onCancel, onSent }: AdminInb
           </p>
         )}
         {onCancel && (
-          <button type="button" onClick={onCancel} disabled={busy} className="min-h-8 border border-line-strong px-3 text-xs font-bold text-ink">
+          <Button type="button" onClick={onCancel} disabled={busy} size="sm" bold>
             {t("ยกเลิก")}
-          </button>
+          </Button>
         )}
-        <button type="submit" disabled={busy || !title.trim() || !body.trim() || (!reply && mode === "personal" && !username.trim())}
-          className="min-h-8 border border-gold bg-gold px-3 text-xs font-bold text-bg disabled:opacity-45">
+        <Button type="submit" disabled={busy || !title.trim() || !body.trim() || (!reply && mode === "personal" && !username.trim())}
+          variant="primary" size="sm">
           {t(busy ? "กำลังส่งข้อความ…" : mode === "global" ? "ส่งประกาศถึงทุกคน" : "ส่งข้อความ")}
-        </button>
+        </Button>
       </div>
     </form>
   );

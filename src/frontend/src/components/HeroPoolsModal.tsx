@@ -29,6 +29,7 @@ import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { LaneBar } from "./ui/LaneBar";
 import { SearchField } from "./ui/SearchField";
+import { Button, ButtonLink } from "./ui/Button";
 
 interface HeroPoolsModalProps {
   heroes: Hero[];
@@ -367,16 +368,16 @@ export function HeroPoolsModal({
               )}
             </div>
             {overview && !overview.is_paid && (
-              <a
+              <ButtonLink
                 href="/plans"
                 onClick={(e) => {
                   handleSpaLinkClick(e, "/plans");
                   requestClose();
                 }}
-                className="inline-flex min-h-7 items-center border border-transparent bg-gold/10 px-2.5 py-1 text-xs font-semibold text-gold transition-colors hover:bg-gold/25"
+                variant="secondary" size="sm"
               >
                 {t("Free เพิ่มได้ 2 ทีม · อัปเกรด Pro เพื่อเพิ่มได้ถึง 50 ทีม")}
-              </a>
+              </ButtonLink>
             )}
           </div>
 
@@ -392,7 +393,7 @@ export function HeroPoolsModal({
             <aside className="shrink-0 border-b border-line bg-bg/50 px-3 py-2 md:min-h-0 md:overflow-y-auto md:border-r md:border-b-0 md:p-3">
               <div className="mb-1.5 flex items-center justify-between gap-2 md:mb-2">
                 <span className="font-mono text-[11px] font-bold text-muted">{t("ทีมที่บันทึกไว้")}</span>
-                <button
+                <Button
                   type="button"
                   disabled={busy || (atLimit && (Boolean(overview?.is_paid) || scope === "team"))}
                   onClick={() => {
@@ -402,11 +403,11 @@ export function HeroPoolsModal({
                     }
                     startNew(scope);
                   }}
-                  className="inline-flex min-h-7 items-center gap-1 border border-transparent bg-gold/10 px-2 text-[11px] font-bold text-gold hover:bg-gold/25 disabled:opacity-40"
+                  variant="secondary" size="toolbar" bold
                 >
                   <Plus className="size-3" />
                   <span>{t("เพิ่มทีม")}</span>
-                </button>
+                </Button>
               </div>
               {currentList.length === 0 ? (
                 <p className="text-xs text-dim">{t("ยังไม่มี Hero Pool ในหมวดนี้")}</p>
@@ -445,16 +446,16 @@ export function HeroPoolsModal({
             ) : overview === null && error ? (
               <div className="flex min-h-[240px] flex-1 flex-col items-center justify-center gap-3 p-4 text-center">
                 <p className="text-xs text-muted">{t("โหลดข้อมูลไม่สำเร็จ")}</p>
-                <button
+                <Button
                   type="button"
                   onClick={() => {
                     setError(null);
                     setLoadAttempt((n) => n + 1);
                   }}
-                  className="min-h-8 border border-transparent bg-gold/10 px-3 text-xs font-bold text-gold hover:bg-gold/25"
+                  variant="secondary" size="sm" bold
                 >
                   {t("ลองอีกครั้ง")}
-                </button>
+                </Button>
               </div>
             ) : !isEditing && typeof selectedId === "number" ? (
               <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-3 sm:p-4">
@@ -467,19 +468,19 @@ export function HeroPoolsModal({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {scope === "personal" && overview?.team_tier && (
-                      <button
+                      <Button
                         type="button"
                         disabled={busy}
                         onClick={() => void handleCopyToTeam()}
                         title={t("คัดลอกเข้า Pool ร่วมทีม")}
                         aria-label={t("คัดลอกเข้า Pool ร่วมทีม")}
-                        className="inline-flex min-h-9 items-center gap-1.5 border border-transparent bg-line px-3 font-display text-xs font-semibold text-muted transition-colors enabled:hover:bg-line-strong enabled:hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50"
+                        size="sm"
                       >
                         <Copy className="size-3.5" aria-hidden="true" />
                         <StableButtonLabel message="คัดลอกเข้าทีม" />
-                      </button>
+                      </Button>
                     )}
-                    <button
+                    <Button
                       type="button"
                       disabled={busy}
                       onClick={() => {
@@ -487,12 +488,12 @@ export function HeroPoolsModal({
                         setNotice(null);
                         setIsEditing(true);
                       }}
-                      className="inline-flex min-h-9 items-center gap-1.5 border border-transparent bg-gold/15 px-3 font-display text-xs font-bold text-gold hover:bg-gold/25 disabled:opacity-50"
+                      variant="secondary" size="sm" bold
                     >
                       <Pencil className="size-3.5" />
                       <StableButtonLabel message="แก้ไข" />
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       disabled={busy}
                       onClick={() => {
@@ -500,11 +501,11 @@ export function HeroPoolsModal({
                         if (found) setConfirmDelete(found);
                       }}
                       aria-label={t("ลบ Pool")}
-                      className="inline-flex min-h-9 items-center gap-1 border border-transparent bg-red/10 px-3 text-xs font-semibold text-red hover:bg-red/25 disabled:opacity-50"
+                      variant="danger" size="sm"
                     >
                       <Trash2 className="size-3.5" />
                       <span>{t("ลบ")}</span>
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -560,7 +561,7 @@ export function HeroPoolsModal({
                   />
                 </label>
                 {typeof selectedId === "number" && (
-                  <button
+                  <Button
                     type="button"
                     disabled={busy}
                     onClick={() => {
@@ -568,11 +569,11 @@ export function HeroPoolsModal({
                       if (found) setConfirmDelete(found);
                     }}
                     aria-label={t("ลบ Pool")}
-                    className="inline-flex min-h-9 items-center gap-1 border border-transparent bg-red/10 px-3 text-xs font-semibold text-red hover:bg-red/25 disabled:opacity-50"
+                    variant="danger" size="sm"
                   >
                     <Trash2 className="size-3.5" />
                     <span>{t("ลบ")}</span>
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -584,13 +585,13 @@ export function HeroPoolsModal({
                   <span>
                     {t('มีชื่อทีม "{0}" อยู่แล้วในหมวดนี้ กรุณาเปลี่ยนชื่อก่อนเพิ่มฮีโร่', duplicatePool.team_name)}
                   </span>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => loadPool(duplicatePool, true)}
-                    className="border border-transparent bg-red/10 px-2 py-1 font-semibold text-red hover:bg-red/20"
+                    variant="danger" size="sm"
                   >
                     {t('เปิดแก้ไข "{0}"', duplicatePool.team_name)}
-                  </button>
+                  </Button>
                 </div>
               )}
 
@@ -684,22 +685,22 @@ export function HeroPoolsModal({
               {/* Sticky Footer Bar for Save / Cancel */}
               <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-bg/90 px-3 py-2 sm:px-4 sm:py-2.5">
                 {(typeof selectedId === "number" || currentList.length > 0) && (
-                  <button
+                  <Button
                     type="button"
                     disabled={busy}
                     onClick={handleCancelEdit}
-                    className="inline-flex min-h-9 items-center border border-transparent bg-line px-3.5 font-display text-xs font-semibold text-muted hover:text-ink disabled:opacity-50"
+                    size="sm"
                   >
                     <StableButtonLabel message="ยกเลิก" />
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   type="submit"
                   disabled={busy || !teamName.trim() || isDuplicateName || (selectedId === "new" && atLimit)}
-                  className="min-h-9 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-50"
+                  variant="primary" size="sm"
                 >
                   <StableButtonLabel message="บันทึก Pool" /> ({totalHeroesCount})
-                </button>
+                </Button>
               </div>
             </form>
             )}
@@ -752,17 +753,17 @@ export function HeroPoolsModal({
                     <p className="mx-auto max-w-md text-xs text-muted">
                       {t("อัปเกรดเป็น Pro, Duo หรือ Business เพื่อเก็บสูงสุด 50 ทีม พร้อมซิงก์ตามชื่อทีมและให้ AI จัดอันดับตาม Pool")}
                     </p>
-                    <a
+                    <ButtonLink
                       href="/plans"
                       onClick={(e) => {
                         handleSpaLinkClick(e, "/plans");
                         setUpgradeModalOpen(false);
                         requestClose();
                       }}
-                      className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-5 font-display text-xs font-bold text-bg hover:bg-gold/90"
+                      variant="primary"
                     >
                       <StableButtonLabel message="ดูแพ็ก" />
-                    </a>
+                    </ButtonLink>
                   </div>
                 </>
               )}

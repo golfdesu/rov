@@ -4,6 +4,7 @@ import { useId } from "react";
 import { useLanguage } from "../i18n/language";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button, ButtonLink } from "./ui/Button";
 
 const GUIDE_VIDEO_ID = "4Pe_FV8t_QY";
 // youtube-nocookie must stay allowed in the API's CSP frame-src (src/api.py).
@@ -14,9 +15,6 @@ const GUIDE_TIKTOK_URL = "https://vt.tiktok.com/ZSGLdssfh/";
 interface UserGuideModalProps {
   onClose: () => void;
 }
-
-const linkClass =
-  "inline-flex min-h-9 items-center gap-1.5 border border-transparent bg-line px-3 py-1.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold";
 
 /** User guide: the tutorial video (YouTube embed) plus links to watch it on YouTube or TikTok. */
 export function UserGuideModal({ onClose }: UserGuideModalProps) {
@@ -58,21 +56,21 @@ export function UserGuideModal({ onClose }: UserGuideModalProps) {
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line bg-panel-2/40 px-4 py-3 sm:px-5">
-            <a href={GUIDE_YOUTUBE_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
+            <ButtonLink href={GUIDE_YOUTUBE_URL} target="_blank" rel="noopener noreferrer" size="sm">
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <StableButtonLabel message="ดูบน YouTube" />
-            </a>
-            <a href={GUIDE_TIKTOK_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
+            </ButtonLink>
+            <ButtonLink href={GUIDE_TIKTOK_URL} target="_blank" rel="noopener noreferrer" size="sm">
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <StableButtonLabel message="ดูบน TikTok" />
-            </a>
-            <button
+            </ButtonLink>
+            <Button
               type="button"
               onClick={() => requestClose()}
-              className="min-h-9 border border-gold bg-gold px-4 py-1.5 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90"
+              variant="primary" size="sm"
             >
               <StableButtonLabel message="ปิด" />
-            </button>
+            </Button>
           </div>
         </>
       )}

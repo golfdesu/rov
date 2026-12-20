@@ -6,6 +6,7 @@ import { isLocalTestHost, TIMER_PRESETS } from "../hooks/useDraftTimer";
 import { Modal } from "./Modal";
 import type { DraftTimerControlProps } from "./ScoreBar";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button } from "./ui/Button";
 
 /** Draft timer settings dialog, loaded only when a user opens it. */
 export default function TimerSettingsDialog({
@@ -138,24 +139,24 @@ export default function TimerSettingsDialog({
           </div>
 
           <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line bg-panel-2/40 px-4 py-2.5">
-            <button
+            <Button
               type="button"
               onClick={() => {
                 timer.onResetTurn();
                 requestClose();
               }}
-              className="inline-flex min-h-7 items-center gap-1 border border-line-strong bg-panel px-3 py-1 font-display text-xs font-semibold text-muted transition-colors hover:text-ink"
+              size="sm"
             >
               <TimerReset className="h-3.5 w-3.5" />
               <span><StableButtonLabel message="รีเซ็ตเวลาเทิร์น" /></span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => requestClose()}
-              className="min-h-7 border border-gold bg-gold px-4 py-1 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90"
+              variant="primary" size="sm"
             >
               <StableButtonLabel message="เสร็จสิ้น" />
-            </button>
+            </Button>
           </div>
         </>
       )}

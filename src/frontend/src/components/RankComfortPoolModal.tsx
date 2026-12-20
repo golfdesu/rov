@@ -12,6 +12,7 @@ import { SearchField } from "./ui/SearchField";
 import { Modal } from "./Modal";
 
 import { RANK_POOL_LANE_LIMIT } from "./rankPoolLimits";
+import { Button } from "./ui/Button";
 
 export { RANK_POOL_LANE_LIMIT };
 const NO_HEROES: readonly string[] = [];
@@ -161,10 +162,10 @@ export function RankComfortPoolModal({
               {laneFull && (proLimited ? (
                 <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border border-transparent bg-gold/10 px-2 py-1.5" aria-live="polite">
                   <p className="min-w-0 text-[11px] text-ink">{t("ครบ {0} ตัวแล้ว · Pro ตั้งได้เลนละ {1} ตัว", limit, RANK_POOL_LANE_LIMIT)}</p>
-                  <button type="button" onClick={() => onUpgrade(lanes)}
-                    className="inline-flex min-h-7 shrink-0 items-center border border-gold bg-gold px-2.5 font-display text-[11px] font-bold text-bg hover:bg-gold/90">
+                  <Button type="button" onClick={() => onUpgrade(lanes)}
+                    variant="primary" size="sm" className="shrink-0">
                     {t("ดูแพ็กเกจ")}
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <p className="shrink-0 text-[11px] text-gold" aria-live="polite">{t("ครบ {0} ตัวแล้ว แตะตัวที่เลือกเพื่อเอาออก", limit)}</p>
@@ -200,19 +201,19 @@ export function RankComfortPoolModal({
               )}
               <div className="flex shrink-0 items-center gap-2">
                 {confirmDiscard ? (
-                  <button type="button" onClick={() => requestClose()}
-                    className="inline-flex min-h-9 items-center border border-transparent bg-red/10 px-3.5 font-display text-xs font-semibold text-red hover:bg-red/25">
+                  <Button type="button" onClick={() => requestClose()}
+                    variant="danger" size="sm">
                     {t("ทิ้งการแก้ไข")}
-                  </button>
+                  </Button>
                 ) : (
-                  <button type="button" onClick={attemptClose}
-                    className="inline-flex min-h-9 items-center border border-transparent bg-line px-3.5 font-display text-xs font-semibold text-muted hover:text-ink">
+                  <Button type="button" onClick={attemptClose}
+                    size="sm">
                     {t("ยกเลิก")}
-                  </button>
+                  </Button>
                 )}
-                <button type="submit" className="min-h-9 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg hover:bg-gold/90">
+                <Button type="submit" variant="primary" size="sm">
                   {t("บันทึก")}
-                </button>
+                </Button>
               </div>
             </div>
           </form>

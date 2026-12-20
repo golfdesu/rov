@@ -14,6 +14,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
 import type { LateHeroMap, PromoClaimState, NewSeriesContext, BoardConfirm } from "../types/draftBoard";
+import { Button, ButtonLink } from "./ui/Button";
 export type { LateHeroMap, PromoClaimState, NewSeriesContext, BoardConfirm } from "../types/draftBoard";
 
 const DraftHistoryModal = lazy(() =>
@@ -442,18 +443,18 @@ export function DraftBoardModals({
                 <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                   {isFreePromoActive ? (
                     <>
-                      <button
+                      <Button
                         type="button"
                         disabled={isClaimingPromo}
                         onClick={() => {
                           if (isAuthenticated) void handleDraftPromo("history_limit", () => requestClose());
                           else requestClose(() => void handleDraftPromo("history_limit"));
                         }}
-                        className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-4 font-display text-xs font-bold text-bg hover:bg-gold/90 disabled:opacity-60"
+                        variant="primary"
                       >
                         <StableButtonLabel message={promoClaimButton} alternatives={["กำลังรับสิทธิ์…", "รับ Pro ฟรี เก็บได้ 500 เกม", "เข้าสู่ระบบเพื่อรับ Pro ฟรี"]} />
-                      </button>
-                      <a
+                      </Button>
+                      <ButtonLink
                         href="/plans"
                         onClick={(event) => {
                           if (!isAuthenticated && onOpenAuthModal) {
@@ -464,38 +465,36 @@ export function DraftBoardModals({
                           handleSpaLinkClick(event, "/plans");
                           requestClose();
                         }}
-                        className="inline-flex min-h-10 items-center justify-center border border-transparent bg-line px-4 font-display text-xs font-semibold text-ink hover:bg-line-strong hover:text-gold"
                       >
                         <StableButtonLabel message="ดูแพ็ก" />
-                      </a>
+                      </ButtonLink>
                     </>
                   ) : !isAuthenticated && onOpenAuthModal ? (
-                    <button
+                    <Button
                       type="button"
                       onClick={() => requestClose(() => onOpenAuthModal())}
-                      className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-5 font-display text-xs font-bold text-bg hover:bg-gold/90"
+                      variant="primary"
                     >
                       <StableButtonLabel message="เข้าสู่ระบบ" />
-                    </button>
+                    </Button>
                   ) : (
-                    <a
+                    <ButtonLink
                       href="/plans"
                       onClick={(e) => {
                         handleSpaLinkClick(e, "/plans");
                         requestClose();
                       }}
-                      className="inline-flex min-h-10 items-center justify-center border border-gold bg-gold px-5 font-display text-xs font-bold text-bg hover:bg-gold/90"
+                      variant="primary"
                     >
                       <StableButtonLabel message="ดูแพ็ก" />
-                    </a>
+                    </ButtonLink>
                   )}
-                  <button
+                  <Button
                     type="button"
                     onClick={() => requestClose(() => setIsHistoryModalOpen(true))}
-                    className="inline-flex min-h-10 items-center justify-center border border-transparent bg-line px-4 font-display text-xs font-semibold text-ink hover:bg-line-strong hover:text-gold"
                   >
                     <StableButtonLabel message="จัดการประวัติ" />
-                  </button>
+                  </Button>
                 </div>
               </div>
             </>

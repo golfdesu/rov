@@ -5,6 +5,7 @@ import { useId } from "react";
 import { createPortal } from "react-dom";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button } from "./ui/Button";
 
 interface ConfirmDialogProps {
   title: string;
@@ -31,9 +32,6 @@ export function ConfirmDialog({
   const { t } = useLanguage();
   const titleId = useId();
   const isDanger = tone === "danger";
-  const confirmTone = !isDanger
-    ? "clip-chamfer-sm border border-gold bg-gold text-bg hover:bg-gold/90"
-    : "clip-chamfer-sm border border-red/45 bg-red/15 text-red hover:bg-red/25";
 
   return createPortal(
     <Modal
@@ -76,30 +74,28 @@ export function ConfirmDialog({
         }`}
       >
         {discardAction && (
-          <button
+          <Button
             type="button"
             onClick={discardAction.onClick}
-            className="min-h-9 clip-chamfer-sm border border-red/35 bg-red/10 px-3 py-1.5 font-display text-xs font-semibold text-red transition-colors hover:bg-red/20 focus-visible:outline-2 focus-visible:outline-gold sm:mr-auto max-sm:order-last max-sm:col-span-2 max-sm:w-full"
+            variant="danger" size="sm" className="sm:mr-auto max-sm:order-last max-sm:col-span-2 max-sm:w-full"
           >
             <StableButtonLabel message={discardAction.label} />
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           type="button"
           onClick={() => requestClose()}
-          className={`min-h-9 clip-chamfer-sm border border-line-strong bg-panel px-4 py-1.5 font-display text-xs font-semibold text-muted transition-colors hover:border-ink/40 hover:text-ink ${
-            discardAction ? "max-sm:w-full" : ""
-          }`}
+          size="sm" className={discardAction ? "max-sm:w-full" : ""}
         >
           <StableButtonLabel message={cancelLabel} />
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={onConfirm}
-          className={`min-h-9 px-4 py-1.5 font-display text-xs font-bold transition-[background-color,filter] focus-visible:outline-2 focus-visible:outline-gold ${discardAction ? "max-sm:w-full" : ""} ${confirmTone}`}
+          variant={isDanger ? "danger" : "primary"} size="sm" bold className={discardAction ? "max-sm:w-full" : ""}
         >
           <StableButtonLabel message={confirmLabel} />
-        </button>
+        </Button>
       </div>
         </>
       )}

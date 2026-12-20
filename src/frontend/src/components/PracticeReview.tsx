@@ -13,8 +13,9 @@ import { displayName } from "../utils/heroNames";
 import { type PracticeGameCount } from "../utils/practiceHistory";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
-import { BUTTON_CLASS, SIDES, type Side } from "./practiceShared";
+import { SIDES, type Side } from "./practiceShared";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button } from "./ui/Button";
 
 const DraftShareModal = lazy(() =>
   import("./DraftShareModal").then((m) => ({ default: m.DraftShareModal })),
@@ -111,9 +112,9 @@ export function PracticeReview({
               ) : draft.predictQuotaBlocked ? null : evaluationFailed ? (
                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-red">
                   <span>{t("ยังประเมินดราฟต์ไม่ได้")}</span>
-                  <button type="button" className={`${BUTTON_CLASS} border-transparent bg-line text-ink`} onClick={draft.retryPredict}>
+                  <Button type="button" size="sm" onClick={draft.retryPredict}>
                     <StableButtonLabel message="ลองอีกครั้ง" />
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <p role="status" className="text-xs text-muted">{t("กำลังประเมินดราฟต์…")}</p>
@@ -138,14 +139,14 @@ export function PracticeReview({
                 </div>
               </div>
             )}
-            <button
+            <Button
               type="button"
               onClick={() => setIsShareModalOpen(true)}
-              className={`${BUTTON_CLASS} border-transparent bg-gold/10 text-gold hover:bg-gold/25`}
+              variant="secondary" size="sm"
             >
               <Share2 className="size-3.5 shrink-0" aria-hidden="true" />
               <StableButtonLabel message="แชร์รูป" />
-            </button>
+            </Button>
           </div>
         </div>
         {isShareModalOpen && (
@@ -180,15 +181,15 @@ export function PracticeReview({
               </div>
             </fieldset>
 
-            <button
+            <Button
               type="button"
-              className="inline-flex min-h-8 items-center justify-center gap-1.5 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-50"
+              variant="primary" size="sm"
               disabled={quotaExhausted || (playerEstimate === null && !evaluationFailed)}
               onClick={() => onNextGame(nextSide)}
             >
               <StableButtonLabel message="เกมถัดไป" />
               <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         )}
       </section>

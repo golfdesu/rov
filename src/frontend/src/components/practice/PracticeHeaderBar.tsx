@@ -11,9 +11,7 @@ import {
 } from "../../utils/practicePersona";
 import { StableButtonLabel } from "../StableButtonLabel";
 import type { Side } from "../practiceShared";
-
-const HEADER_ACTION_CLASS =
-  "inline-flex min-h-7 min-w-7 items-center justify-center gap-1 clip-chamfer-sm border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:gap-1.5 sm:px-2.5";
+import { Button } from "../ui/Button";
 
 interface PracticeHeaderBarProps {
   gameCount: PracticeGameCount;
@@ -205,7 +203,7 @@ export function PracticeHeaderBar({
             </div>
 
             {currentStep && (
-              <button
+              <Button
                 type="button"
                 aria-pressed={showHints}
                 aria-label={t("ตัวช่วย")}
@@ -214,18 +212,14 @@ export function PracticeHeaderBar({
                   if (showHints) trackTelemetryEvent("feat_practice_hints_off");
                   onUpdateMeta((prev) => ({ ...prev, showHints: !prev.showHints }));
                 }}
-                className={`${HEADER_ACTION_CLASS} ${
-                  showHints
-                    ? "border-transparent bg-gold/10 text-gold hover:bg-gold/20"
-                    : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
-                }`}
+                variant={showHints ? "secondary" : "ghost"} size="toolbar"
               >
                 <Sparkles className={`size-3.5 shrink-0 ${showHints ? "text-gold" : "text-dim"}`} aria-hidden="true" />
                 <span><StableButtonLabel message="ตัวช่วย" /></span>
-              </button>
+              </Button>
             )}
 
-            <button
+            <Button
               type="button"
               onClick={() => {
                 if (hasAnyAction || gameNumber > 1) {
@@ -236,12 +230,12 @@ export function PracticeHeaderBar({
               }}
               aria-label={t("เริ่มรอบใหม่")}
               title={t("เริ่มรอบใหม่")}
-              className={`${HEADER_ACTION_CLASS} border-transparent bg-line font-semibold text-ink hover:bg-line-strong hover:text-gold`}
+              size="toolbar"
             >
               <CirclePlus className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
               <span className="sm:hidden"><StableButtonLabel message="รอบใหม่" /></span>
               <span className="hidden sm:inline"><StableButtonLabel message="เริ่มรอบใหม่" /></span>
-            </button>
+            </Button>
           </div>
         </div>
       </div>

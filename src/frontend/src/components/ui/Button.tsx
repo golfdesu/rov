@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ComponentType, ReactNode } from "react";
+import type { ComponentPropsWithRef, ComponentType, ReactNode } from "react";
 
 type IconComponent = ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
 
@@ -27,7 +27,7 @@ const SIZES: Record<ButtonSize, { button: string; icon: string }> = {
   toolbar: { button: "h-8 shrink-0 gap-1 px-1.5 text-xs whitespace-nowrap sm:h-7 sm:gap-1.5 sm:px-2.5", icon: "size-3.5" },
 };
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ComponentPropsWithRef<"button"> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: IconComponent;
@@ -78,7 +78,7 @@ export function Button({
   );
 }
 
-interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement>, Omit<ButtonStyle, "settled"> {
+interface ButtonLinkProps extends ComponentPropsWithRef<"a">, Omit<ButtonStyle, "settled"> {
   href: string;
   icon?: IconComponent;
   children: ReactNode;

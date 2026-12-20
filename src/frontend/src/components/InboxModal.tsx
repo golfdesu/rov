@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import { INBOX_CATEGORY_LABEL, type InboxCategory, type InboxMessage } from "../types/inbox";
 import { Modal } from "./Modal";
+import { Button } from "./ui/Button";
 
 const CATEGORY_COLOR: Record<InboxCategory, string> = {
   update: "border-transparent bg-blue/10 text-blue",
@@ -112,9 +113,9 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
             ) : failed ? (
               <div role="status" className="grid justify-items-center gap-2 py-6 text-sm text-muted">
                 <p>{t("โหลดกล่องข้อความไม่สำเร็จ")}</p>
-                <button type="button" onClick={retry} className="min-h-8 border border-transparent bg-line px-3 text-ink">
+                <Button type="button" onClick={retry} size="sm">
                   {t("ลองอีกครั้ง")}
-                </button>
+                </Button>
               </div>
             ) : visibleMessages.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted">
@@ -156,11 +157,11 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
             )}
           </div>
           <footer className="flex justify-end border-t border-line px-4 py-3">
-            <button type="button" onClick={() => close(onOpenFeedback)}
-              className="inline-flex min-h-9 items-center gap-2 border border-transparent bg-line px-3 text-sm font-bold text-ink hover:bg-line-strong hover:text-gold">
+            <Button type="button" onClick={() => close(onOpenFeedback)}
+              size="sm" bold>
               <MessageSquare className="size-4" aria-hidden="true" />
               {t("ส่งความคิดเห็น")}
-            </button>
+            </Button>
           </footer>
         </>
       )}
@@ -216,20 +217,20 @@ export function AnnouncementPopupModal({ message, onDismiss, onOpenInbox }: Anno
             </p>
           </div>
           <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3">
-            <button
+            <Button
               type="button"
               onClick={() => close(onOpenInbox)}
-              className="min-h-9 border border-transparent bg-line px-3 text-xs font-semibold text-muted transition-colors hover:bg-line-strong hover:text-ink sm:text-sm"
+              size="sm"
             >
               {t("ดูทั้งหมดในกล่องข้อความ")}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               onClick={() => close()}
-              className="min-h-9 border border-gold bg-gold px-4 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/85 sm:text-sm"
+              variant="primary" size="sm"
             >
               {t("รับทราบ")}
-            </button>
+            </Button>
           </footer>
         </>
       )}

@@ -11,6 +11,7 @@ import type { AuthStatusResponse, AuthUser } from "../types/auth";
 import { Alert } from "./Alert";
 import { Modal } from "./Modal";
 import { MiniDraftLogo } from "./MiniDraftLogo";
+import { Button } from "./ui/Button";
 
 const SHOWCASE_BLUE = [
   { name: "Florentino", src: "/avatars/Florentino.jpg" },
@@ -332,14 +333,14 @@ function AuthForm({
             </div>
           </label>
 
-          <button
+          <Button
             type="submit"
             disabled={submitting}
-            className="mt-0.5 flex h-11 w-full items-center justify-center gap-2 rounded-md bg-gold px-4 font-display text-sm font-bold text-bg transition-colors hover:bg-[#f8d27a] active:bg-[#e9b73f] disabled:opacity-50"
+            variant="primary" fullWidth className="mt-0.5"
           >
             {mode === "login" ? <LogIn className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
             <span><StableButtonLabel message={submitting ? "กำลังดำเนินการ…" : mode === "login" ? "เข้าสู่ระบบ" : "สร้างบัญชี"} alternatives={["กำลังดำเนินการ…", "เข้าสู่ระบบ", "สร้างบัญชี"]} /></span>
-          </button>
+          </Button>
         </form>
       )}
 
@@ -525,14 +526,14 @@ export function AuthLanding({
                   <span><StableButtonLabel message="เข้าใช้งานแบบ Guest ทันที" /></span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0 text-blue transition-transform group-hover:translate-x-0.5" />
                 </button>
-                <button
+                <Button
                   type="button"
                   onClick={() => loginCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-md border border-gold bg-gold px-4 py-2.5 font-display text-[13px] font-bold text-bg transition-colors hover:bg-[#f8d27a] lg:hidden"
+                  variant="primary" className="lg:hidden"
                 >
                   <LogIn className="h-4 w-4 shrink-0" />
                   <span><StableButtonLabel message="เข้าสู่ระบบ" /></span>
-                </button>
+                </Button>
               </div>
             </div>
 

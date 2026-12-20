@@ -19,6 +19,7 @@ import { useAnimatedNumber } from "../hooks/useAnimatedNumber";
 import { type TimerPresetId } from "../hooks/useDraftTimer";
 import { type DraftStep, type LeagueCode } from "../types/draft";
 import { type PoolMode } from "../utils/draft";
+import { Button } from "./ui/Button";
 
 const POOL_SHORT_LABELS = ["เฉพาะ", "เน้น", "ไม่ใช้"] as const;
 const POOL_FULL_LABELS = ["Pool: เฉพาะ", "Pool: เน้น", "Pool: ปิด"] as const;
@@ -596,17 +597,17 @@ export function ScoreBar({
           >
             <Redo2 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
           </button>
-          <button
+          <Button
             type="button"
             onClick={onReset}
             disabled={!canReset}
             title={t("รีเซ็ตเกมนี้")}
             aria-label={t("รีเซ็ตเกมนี้")}
-            className="flex h-8 w-8 items-center justify-center gap-1.5 clip-chamfer-sm border border-transparent bg-red/12 font-display text-xs font-semibold text-red transition-colors hover:bg-red/20 focus-visible:outline-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-45 sm:h-8.5 sm:w-auto sm:px-3"
+            variant="danger" size="toolbar" className="w-8 disabled:pointer-events-none sm:h-8.5 sm:w-auto sm:px-3"
           >
             <RotateCcw className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
             <span className="hidden xl:inline">{t("รีเซ็ต")}</span>
-          </button>
+          </Button>
         </div>
       </div>
 

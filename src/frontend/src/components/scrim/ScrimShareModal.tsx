@@ -13,6 +13,7 @@ import {
 import { renderScrimShareCard, type ScrimShareCardData } from "../../utils/scrimShareCard";
 import { Modal } from "../Modal";
 import { StableButtonLabel } from "../StableButtonLabel";
+import { Button } from "../ui/Button";
 
 interface ScrimShareModalProps {
   data: ScrimShareCardData;
@@ -161,13 +162,13 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
               ) : renderFailed ? (
                 <div role="alert" className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-red sm:text-sm">
                   <p>{t("สร้างรูปการ์ดไม่สำเร็จ ลองใหม่อีกครั้ง")}</p>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setRenderAttempt((attempt) => attempt + 1)}
-                    className="clip-chamfer-sm min-h-8 border border-transparent bg-line px-3 font-display text-ink hover:bg-line-strong"
+                    size="sm"
                   >
                     {t("ลองใหม่")}
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <div role="status" className="flex h-full items-center justify-center font-mono tabular-nums text-xs text-muted">
@@ -184,23 +185,22 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
 
             <div className="flex flex-wrap items-center justify-end gap-2">
               {supportsNativeShare && (
-                <button
+                <Button
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleNativeShare()}
-                  className="clip-chamfer-sm inline-flex min-h-10 items-center justify-center gap-1.5 border border-gold bg-gold px-4 py-2 font-display text-xs font-bold text-bg transition-colors hover:bg-gold/90 disabled:opacity-50"
+                  variant="primary"
                 >
                   <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <StableButtonLabel message="แชร์เลย" />
-                </button>
+                </Button>
               )}
 
               {supportsClipboardCopy && (
-                <button
+                <Button
                   type="button"
                   disabled={!rendered}
                   onClick={() => void handleCopy()}
-                  className="clip-chamfer-sm inline-flex min-h-10 items-center justify-center gap-1.5 border border-transparent bg-line px-4 py-2 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold disabled:opacity-50"
                 >
                   {copyStatus === "copied" ? (
                     <Check className="h-4 w-4 shrink-0 text-good" aria-hidden="true" />
@@ -211,18 +211,14 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                     message={copyStatus === "copied" ? "คัดลอกแล้ว" : "คัดลอกรูป"}
                     alternatives={["คัดลอกแล้ว", "คัดลอกรูป"]}
                   />
-                </button>
+                </Button>
               )}
 
-              <button
+              <Button
                 type="button"
                 disabled={!rendered}
                 onClick={handleDownload}
-                className={`clip-chamfer-sm inline-flex min-h-10 items-center justify-center gap-1.5 border px-4 py-2 font-display text-xs font-bold transition-colors disabled:opacity-50 ${
-                  supportsNativeShare
-                    ? "border-transparent bg-line text-ink hover:bg-line-strong hover:text-gold"
-                    : "border-gold bg-gold text-bg hover:bg-gold/90"
-                }`}
+                variant={supportsNativeShare ? "ghost" : "primary"} bold
               >
                 {downloadDone ? (
                   <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -233,7 +229,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
                   message={downloadDone ? "ดาวน์โหลดแล้ว" : "ดาวน์โหลด PNG"}
                   alternatives={["ดาวน์โหลดแล้ว", "ดาวน์โหลด PNG"]}
                 />
-              </button>
+              </Button>
             </div>
           </div>
         </>

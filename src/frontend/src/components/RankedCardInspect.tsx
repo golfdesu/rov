@@ -7,6 +7,7 @@ import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { Modal } from "./Modal";
 import { REASONS } from "./rankedReasons";
+import { Button } from "./ui/Button";
 
 export type RankInspection = { hero: RankedRecommendation; rank: number; hasEnemies: boolean; hasAllies: boolean };
 
@@ -239,28 +240,28 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
                     <div className="border border-line px-2 py-1 text-[11px] text-gold">Medallion of Troy · Curse of Death</div>
                   </div>
                   <div className="absolute inset-0 flex items-center justify-center bg-bg/40 p-2">
-                    <button
+                    <Button
                       type="button"
                       onClick={() => {
                         close();
                         onUpgrade();
                       }}
-                      className="inline-flex min-h-9 items-center gap-1.5 border border-gold bg-gold px-3 text-xs font-bold text-bg shadow-md hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold"
+                      variant="primary" size="sm"
                     >
                       <Lock className="size-3" aria-hidden="true" />
                       {t("ปลดล็อก Pro (เริ่ม 19 บ./7 วัน)")}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
             </section>
           </div>
           <footer className="flex min-w-0 flex-wrap justify-end gap-2 border-t border-line px-4 py-3">
-            <button type="button" disabled={!canHide} onClick={() => { onHide(hero.hero_name); close(); }}
-              className="inline-flex min-h-11 items-center gap-1.5 border border-transparent bg-line px-3 text-sm font-semibold text-ink hover:bg-line-strong disabled:opacity-45">
+            <Button type="button" disabled={!canHide} onClick={() => { onHide(hero.hero_name); close(); }}
+>
               <EyeOff className="size-4" aria-hidden="true" />{t("ซ่อนตัวนี้ในเกมนี้")}
-            </button>
-            <button ref={closeButtonRef} type="button" onClick={() => close()} className="min-h-11 border border-gold bg-gold px-4 text-sm font-bold text-bg">{t("ปิด")}</button>
+            </Button>
+            <Button ref={closeButtonRef} type="button" onClick={() => close()} variant="primary">{t("ปิด")}</Button>
           </footer>
         </>
       )}

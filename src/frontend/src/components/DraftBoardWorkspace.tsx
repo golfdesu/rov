@@ -221,16 +221,16 @@ export function DraftBoardWorkspace({
                     {" ("}{displayName(globalBanConflict.hero)}{")"}
                   </span>
                 </span>
-                <button
+                <Button
                   type="button"
                   aria-label={t("แก้เทิร์นนี้")}
                   aria-haspopup={isMobileViewport ? "dialog" : undefined}
                   onClick={() => openHeroReplace(globalBanConflict.slot)}
-                  className="min-h-7 min-w-12 shrink-0 border border-transparent bg-gold/10 px-2 font-bold text-gold hover:bg-gold/20 sm:min-h-6"
+                  variant="secondary" size="toolbar" bold className="min-w-12"
                 >
                   <StableButtonLabel message="แก้" className="sm:hidden" />
                   <StableButtonLabel message="แก้เทิร์นนี้" className="hidden sm:inline-grid" />
-                </button>
+                </Button>
               </div>
             </Alert>
           </div>
@@ -240,13 +240,13 @@ export function DraftBoardWorkspace({
             <Alert>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>{translateMessage(t, error)}</span>
-                <button
+                <Button
                   type="button"
                   onClick={retryPredict}
-                  className="inline-flex min-h-7 items-center border border-transparent bg-red/15 px-2.5 font-display text-[11px] font-bold text-ink transition-colors hover:bg-red/25"
+                  variant="danger" size="toolbar" bold
                 >
                   <StableButtonLabel message="ลองใหม่" />
-                </button>
+                </Button>
               </div>
             </Alert>
           </div>
@@ -276,12 +276,12 @@ export function DraftBoardWorkspace({
               onRename={(name) => renameTeamOnBoard(blueTeamId, name)} />
             <span className="min-w-6 shrink-0 clip-chamfer-sm bg-blue/15 px-1.5 py-0.5 text-center font-mono text-xs font-bold tabular-nums">{blueWins}</span>
           </div>
-          <button
+          <Button
             type="button"
             onClick={() => setSeriesNavOpen((open) => !open)}
             aria-expanded={seriesNavOpen}
             aria-controls={seriesNavId}
-            className="inline-flex min-h-7 items-center gap-1 clip-chamfer-sm border border-transparent bg-gold/15 px-3 font-display text-xs font-bold whitespace-nowrap text-gold tabular-nums focus-visible:outline-2 focus-visible:outline-gold md:pointer-events-none md:min-h-6"
+            variant="secondary" size="toolbar" bold className="tabular-nums md:pointer-events-none"
           >
             <span className="inline-grid place-items-center">
               <span
@@ -298,7 +298,7 @@ export function DraftBoardWorkspace({
               aria-hidden="true"
               className={`size-3.5 shrink-0 md:hidden motion-safe:transition-transform ${seriesNavOpen ? "rotate-180" : ""}`}
             />
-          </button>
+          </Button>
           <div className="col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-1.5 text-red md:col-start-4">
             <span className="min-w-6 shrink-0 clip-chamfer-sm bg-red/15 px-1.5 py-0.5 text-center font-mono text-xs font-bold tabular-nums">{redWins}</span>
             <InlineTeamName key={redTeamId} name={rName} side="red" locked={isCurrentGameLocked}
@@ -659,22 +659,22 @@ export function DraftBoardWorkspace({
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
                         {editingSlot.action === "pick" && (
-                          <button
+                          <Button
                             type="button"
                             onClick={() => setSlotEditor({ slot: editingSlot, view: "lane" })}
-                            className="min-h-7 clip-chamfer-sm border border-transparent bg-panel-2 px-3 font-display text-[11px] font-bold text-ink transition-colors hover:bg-line-strong hover:text-gold"
+                            size="toolbar" bold
                           >
                             <StableButtonLabel message="เปลี่ยนเลน" />
-                          </button>
+                          </Button>
                         )}
-                        <button
+                        <Button
                           type="button"
                           onClick={closeSlotEditor}
-                          className="inline-flex min-h-7 items-center gap-1 clip-chamfer-sm border border-transparent bg-gold/15 px-3 font-display text-[11px] font-bold text-gold transition-colors hover:bg-gold/25"
+                          variant="secondary" size="toolbar" bold
                         >
                           <X className="size-3.5 shrink-0" aria-hidden="true" />
                           <StableButtonLabel message="ยกเลิก" />
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   ) : null

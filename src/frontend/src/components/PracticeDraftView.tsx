@@ -38,12 +38,13 @@ import { Alert } from "./Alert";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HeroGrid } from "./HeroGrid";
 import { StableButtonLabel } from "./StableButtonLabel";
-import { BUTTON_CLASS, type Side } from "./practiceShared";
+import type { Side } from "./practiceShared";
 import { PracticeHeaderBar } from "./practice/PracticeHeaderBar";
 import { PracticeQuotaBanner } from "./PracticeQuotaBanner";
 import { PredictQuotaNotice } from "./PredictQuotaNotice";
 import { PracticeReview } from "./PracticeReview";
 import { TeamColumn } from "./TeamColumn";
+import { Button } from "./ui/Button";
 
 const EMPTY_MISSING_LANES: string[] = [];
 
@@ -592,28 +593,28 @@ function PracticeRound({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            <button
+            <Button
               type="button"
               disabled={!canUndoPlayerTurn}
               onClick={handleUndoPlayerTurn}
               title={t("ย้อนเทิร์นของคุณ")}
               aria-label={t("ย้อนเทิร์นของคุณ")}
-              className="flex h-8 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-line px-2.5 font-display text-xs font-bold text-ink transition-colors hover:bg-line-strong disabled:pointer-events-none disabled:opacity-35 sm:h-8.5"
+              size="sm" bold className="disabled:pointer-events-none sm:h-8.5"
             >
               <Undo className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline"><StableButtonLabel message="ย้อนกลับ" /></span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={!hasAnyAction}
               onClick={() => setConfirmAction("reset")}
               title={t("รีเซ็ตเกมนี้")}
               aria-label={t("รีเซ็ตเกมนี้")}
-              className="flex h-8 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-red/10 px-2.5 font-display text-xs font-bold text-red transition-colors hover:bg-red/25 disabled:pointer-events-none disabled:opacity-35 sm:h-8.5"
+              variant="danger" size="sm" bold className="disabled:pointer-events-none sm:h-8.5"
             >
               <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden xl:inline">{t("รีเซ็ต")}</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -641,16 +642,16 @@ function PracticeRound({
           <div className="shrink-0">
             <Alert className="flex flex-wrap items-center justify-between gap-2">
               <span>{translateMessage(t, aiError)}</span>
-              <button
+              <Button
                 type="button"
-                className={`${BUTTON_CLASS} clip-chamfer-sm border-transparent bg-red/15 text-ink hover:bg-red/25`}
+                variant="danger" size="sm"
                 onClick={() => {
                   bot.restartThinking();
                   draft.retryPredict();
                 }}
               >
                 <StableButtonLabel message="ให้ AI ลองอีกครั้ง" />
-              </button>
+              </Button>
             </Alert>
           </div>
         )}

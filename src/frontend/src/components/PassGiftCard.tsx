@@ -1,6 +1,7 @@
 import { Gift } from "lucide-react";
 import type { components } from "../api/generated";
 import { useLanguage } from "../i18n/language";
+import { Button } from "./ui/Button";
 
 interface PassGiftCardProps {
   gift: components["schemas"]["PassGift"];
@@ -11,13 +12,9 @@ interface PassGiftCardProps {
   view: "profile" | "plans";
   onClaim: (giftId: number) => void;
   onRefresh: () => void;
-  /** Base button class shared with the rest of the billing page. */
-  actionClass: string;
-  /** Primary (gold) button class shared with the rest of the billing page. */
-  primaryActionClass: string;
 }
 
-export function PassGiftCard({ gift, tierName, dateFormat, busy, processing, view, onClaim, onRefresh, actionClass, primaryActionClass }: PassGiftCardProps) {
+export function PassGiftCard({ gift, tierName, dateFormat, busy, processing, view, onClaim, onRefresh }: PassGiftCardProps) {
   const { t } = useLanguage();
   const blocked = gift.blocked_reason != null;
   const deadline = dateFormat.format(gift.claim_by * 1000);
@@ -52,13 +49,13 @@ export function PassGiftCard({ gift, tierName, dateFormat, busy, processing, vie
         </div>
       </div>
       {blocked ? (
-        <button type="button" className={`${actionClass} w-full shrink-0 border-line-strong text-muted hover:bg-panel-2 hover:text-ink sm:w-auto`} onClick={onRefresh}>
+        <Button type="button" className="w-full shrink-0 sm:w-auto" onClick={onRefresh}>
           {t("ตรวจสอบอีกครั้ง")}
-        </button>
+        </Button>
       ) : (
-        <button type="button" disabled={busy} className={`${primaryActionClass} w-full shrink-0 sm:w-auto`} onClick={() => onClaim(gift.id)}>
+        <Button type="button" disabled={busy} variant="primary" className="w-full shrink-0 sm:w-auto" onClick={() => onClaim(gift.id)}>
           <span>{processing === "gift" ? t("กำลังรับสิทธิ์…") : t("รับสิทธิ์")}</span>
-        </button>
+        </Button>
       )}
     </div>
   );

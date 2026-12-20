@@ -10,6 +10,7 @@ import { Alert } from "./Alert";
 import { PassGiftCard } from "./PassGiftCard";
 import { PlanComparisonTable } from "./PlanComparisonTable";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { Button, ButtonLink } from "./ui/Button";
 
 type Tier = "pro" | "duo" | "business";
 type OrderStatus = "pending" | "paid" | "closed";
@@ -50,7 +51,6 @@ interface TierDetails {
   Icon: typeof Crosshair;
   cardClass: string;
   iconClass: string;
-  actionClass: string;
 }
 
 const tierNames: Record<Tier, string> = { pro: "Pro", duo: "Duo", business: "Business" };
@@ -69,7 +69,6 @@ const tierDetails: Record<Tier, TierDetails> = {
     Icon: Crosshair,
     cardClass: "border-gold/50 from-gold/12 ring-1 ring-gold/25",
     iconClass: "border-transparent bg-gold/15 text-gold",
-    actionClass: "border-gold bg-gold text-bg enabled:hover:bg-gold/90",
   },
   duo: {
     description: "สำหรับ 2 บัญชี",
@@ -82,7 +81,6 @@ const tierDetails: Record<Tier, TierDetails> = {
     Icon: Users,
     cardClass: "border-good/30 from-good/10",
     iconClass: "border-transparent bg-good/10 text-good",
-    actionClass: "border-good bg-good text-bg enabled:hover:bg-good/90",
   },
   business: {
     description: "สำหรับทีมสูงสุด 5 บัญชี",
@@ -97,7 +95,6 @@ const tierDetails: Record<Tier, TierDetails> = {
     Icon: Users3,
     cardClass: "border-blue/35 from-blue/10",
     iconClass: "border-transparent bg-blue/10 text-blue",
-    actionClass: "border-blue bg-blue text-bg enabled:hover:bg-blue/90",
   },
 };
 const passDurations = [7, 30, 90] as const;
@@ -106,8 +103,6 @@ const statusMessages: Record<OrderStatus, string> = {
   paid: "จ่ายสำเร็จ",
   closed: "ปิดรายการแล้ว",
 };
-const actionClass = "inline-flex min-h-10 items-center justify-center border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50";
-const primaryAction = `${actionClass} border-gold bg-gold text-bg enabled:hover:bg-gold/90`;
 
 export function BillingSandbox({
   username,
@@ -355,8 +350,6 @@ export function BillingSandbox({
       view={view}
       onClaim={(giftId) => void claimGift(giftId)}
       onRefresh={() => setRefresh((value) => value + 1)}
-      actionClass={actionClass}
-      primaryActionClass={primaryAction}
     />
   );
 
@@ -386,23 +379,22 @@ export function BillingSandbox({
           </p>
           <div className="flex flex-wrap gap-2">
             {canResume && (
-              <button
+              <Button
                 type="button"
                 disabled={busy}
-                className={primaryAction}
+                variant="primary"
                 onClick={() => void checkout(pending)}
               >
                 <StableButtonLabel message="จ่ายต่อ" />
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
               disabled={busy}
-              className={`${actionClass} border-transparent bg-line text-ink hover:bg-line-strong`}
               onClick={() => void cancel(pending)}
             >
               <StableButtonLabel message="ปิดรายการ" />
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -466,14 +458,14 @@ export function BillingSandbox({
                   </p>
                 </div>
               </div>
-              <button
+              <Button
                 type="button"
                 disabled={busy}
-                className={`${primaryAction} w-full shrink-0 sm:w-auto`}
+                variant="primary" className="w-full shrink-0 sm:w-auto"
                 onClick={() => void claimPromo()}
               >
                 <span>{processing === "promo" ? t("กำลังรับสิทธิ์…") : t("รับสิทธิ์ Pro ฟรี")}</span>
-              </button>
+              </Button>
             </div>
           )}
           {showPromoExpiringAlert && activePass && (
@@ -588,18 +580,18 @@ export function BillingSandbox({
                         )}
                       </p>
                       {isLockedCurrentTier ? (
-                        <button
+                        <Button
                           type="button"
                           disabled
-                          className={`${actionClass} mt-3 w-full cursor-not-allowed border-transparent bg-line text-muted opacity-80`}
+                          settled fullWidth className="mt-3 text-muted"
                         >
                           <span>{t("แพ็กเกจปัจจุบัน")}</span>
-                        </button>
+                        </Button>
                       ) : (
-                        <button
+                        <Button
                           type="button"
                           disabled={busy || isOwnerAccount}
-                          className={`${actionClass} mt-3 w-full gap-2 transition-colors ${details.actionClass} ${isOwnerAccount ? "cursor-not-allowed opacity-70" : ""}`}
+                          variant="primary" fullWidth className={`mt-3 ${pass.tier === "duo" ? "bg-good!" : pass.tier === "business" ? "bg-blue!" : ""}`}
                           onClick={() => {
                             if (guest) onRequireAuth?.();
                             else if (!isOwnerAccount) void checkout(pass);
@@ -613,7 +605,7 @@ export function BillingSandbox({
                                 : t("เลือก {0}", name)}
                           </span>
                           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-                        </button>
+                        </Button>
                       )}
                       <ul className="mt-4 space-y-2 border-t border-line-strong/70 pt-3 text-sm text-ink sm:mt-5 sm:pt-4">
                         {details.benefits.map((benefit) => (
@@ -720,35 +712,35 @@ export function BillingSandbox({
               </p>
             </div>
           </div>
-          <button
+          <Button
             type="button"
             disabled={busy}
-            className={`${primaryAction} w-full sm:w-auto`}
+            variant="primary" className="w-full sm:w-auto"
             onClick={() => void claimPromo()}
           >
             <span>{processing === "promo" ? t("กำลังรับสิทธิ์…") : t("รับสิทธิ์ Pro ฟรี")}</span>
-          </button>
+          </Button>
         </div>
       )}
       {isOwnerAccount && !pending && (
-        <a
+        <ButtonLink
           href="/plans"
           onClick={(e) => handleSpaLinkClick(e, "/plans")}
-          className={`${actionClass} w-full gap-2 border-transparent bg-purple-500/12 text-purple-300 hover:bg-purple-500/20 sm:w-auto`}
+          className="w-full bg-purple-500/12 text-purple-300 hover:bg-purple-500/20 sm:w-auto"
         >
           <span>{t("ดูหน้าแพ็กเกจ")}</span>
           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-        </a>
+        </ButtonLink>
       )}
       {!isOwnerAccount && !pending && (packages.length > 0 ? (
-        <a
+        <ButtonLink
           href="/plans"
           onClick={(e) => handleSpaLinkClick(e, "/plans")}
-          className={`${actionClass} w-full gap-2 border-transparent bg-gold/15 text-gold hover:bg-gold/25 sm:w-auto`}
+          variant="secondary" className="w-full sm:w-auto"
         >
           <StableButtonLabel message={activePass ? "จัดการ / เปลี่ยนแพ็ก" : "ดูแพ็ก"} alternatives={["จัดการ / เปลี่ยนแพ็ก", "ดูแพ็ก"]} />
           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-        </a>
+        </ButtonLink>
       ) : activePass && (
         <p className="text-xs text-muted">{t("ต่ออายุหรือเปลี่ยนแพ็กได้อีกครั้งหลังหมดอายุ")}</p>
       ))}

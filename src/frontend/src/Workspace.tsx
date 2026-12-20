@@ -14,6 +14,7 @@ import { DRAFT_STORAGE_PREFIX } from "./utils/appStorage";
 import { accountLabel } from "./utils/auth";
 import { handleSpaLinkClick } from "./utils/navigation";
 import { useAppUpdateAvailable } from "./utils/pwa";
+import { Button } from "./components/ui/Button";
 
 const loadDraftBoardView = () => import("./components/DraftBoardView");
 const DraftBoardView = lazy(() =>
@@ -275,23 +276,23 @@ export function Workspace({
 
             <div className="flex shrink-0 items-center gap-1.5">
               {showFreePromoBadge ? (
-                <button
+                <Button
                   type="button"
                   onClick={handleOpenPromo}
-                  className="hidden min-h-8 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-gold/15 px-3 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold/25 focus-visible:outline-2 focus-visible:outline-gold sm:inline-flex"
+                  variant="secondary" size="sm" bold className="max-sm:hidden whitespace-nowrap px-3"
                 >
                   <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t("รับ Pro ฟรีถึง {0}", freePromoShortDate)}</span>
-                </button>
+                </Button>
               ) : showFreePromoExpiryWarning && (
-                <button
+                <Button
                   type="button"
                   onClick={() => selectTab("plans")}
-                  className="hidden min-h-8 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-gold/20 px-3 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold/30 focus-visible:outline-2 focus-visible:outline-gold sm:inline-flex"
+                  variant="secondary" size="sm" bold className="max-sm:hidden whitespace-nowrap px-3"
                 >
                   <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{t("Pro ฟรีหมดอายุ {0} · ต่อแพ็ก", freePromoShortDate)}</span>
-                </button>
+                </Button>
               )}
               {authLoading ? null : isAuthenticated ? (
                 <a
@@ -310,14 +311,14 @@ export function Workspace({
                   <span className="max-w-[76px] truncate sm:max-w-[120px]">{accountName}</span>
                 </a>
               ) : (
-                <button
+                <Button
                   type="button"
                   onClick={onOpenAuthModal}
-                  className="inline-flex min-h-8 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-gold/15 px-3 font-display text-xs font-bold whitespace-nowrap text-gold transition-colors hover:bg-gold/25"
+                  variant="secondary" size="sm" bold className="whitespace-nowrap px-3"
                 >
                   <LogIn className="h-3.5 w-3.5 shrink-0" />
                   <span><StableButtonLabel message="เข้าสู่ระบบ" /></span>
-                </button>
+                </Button>
               )}
               <button
                 type="button"
@@ -332,25 +333,25 @@ export function Workspace({
             </div>
           </div>
           {showFreePromoBadge ? (
-            <button
+            <Button
               type="button"
               onClick={handleOpenPromo}
-              className="flex min-h-7 w-full items-center justify-center gap-1.5 border-t border-gold/25 bg-gold/10 px-3 py-1 font-display text-[11px] font-bold text-gold transition-colors hover:bg-gold/20 sm:hidden"
+              variant="secondary" size="sm" bold fullWidth className="sm:hidden"
             >
               <Gift className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>{t("รับ Pro ฟรีถึง {0}", freePromoShortDate)}</span>
               <span aria-hidden="true">·</span>
               <span className="underline underline-offset-2">{t("กดรับเลย")}</span>
-            </button>
+            </Button>
           ) : showFreePromoExpiryWarning && (
-            <button
+            <Button
               type="button"
               onClick={() => selectTab("plans")}
-              className="flex min-h-7 w-full items-center justify-center gap-1.5 border-t border-gold/40 bg-gold/15 px-3 py-1 font-display text-[11px] font-bold text-gold transition-colors hover:bg-gold/25 sm:hidden"
+              variant="secondary" size="sm" bold fullWidth className="sm:hidden"
             >
               <Gift className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>{t("Pro ฟรีหมดอายุ {0} · ต่อแพ็ก", freePromoShortDate)}</span>
-            </button>
+            </Button>
           )}
         </header>
 
@@ -364,13 +365,13 @@ export function Workspace({
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
-              <button
+              <Button
                 type="button"
                 onClick={() => selectTab("plans")}
-                className="inline-flex min-h-7 items-center clip-chamfer-sm border border-gold bg-gold px-3 font-display text-[11px] font-bold text-bg hover:bg-gold/90"
+                variant="primary" size="sm"
               >
                 {t("รับ Pro ฟรีเลย")}
-              </button>
+              </Button>
               <button
                 type="button"
                 onClick={onDismissWillingNudge}
@@ -385,13 +386,13 @@ export function Workspace({
         {updateAvailable && (
           <div role="status" className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-gold/30 bg-gold/10 px-3 py-1.5 text-xs text-ink sm:px-4">
             <span className="min-w-0">{t("มีเวอร์ชันใหม่")}</span>
-            <button
+            <Button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex min-h-7 shrink-0 items-center clip-chamfer-sm border border-gold bg-gold px-3 font-display text-[11px] font-bold text-bg hover:bg-gold/90"
+              variant="primary" size="sm" className="shrink-0"
             >
               {t("รีโหลด")}
-            </button>
+            </Button>
           </div>
         )}
 

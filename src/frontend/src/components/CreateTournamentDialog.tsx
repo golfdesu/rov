@@ -7,6 +7,7 @@ import { Alert } from "./Alert";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { TournamentField } from "./TournamentField";
+import { Button } from "./ui/Button";
 
 interface SeriesChoice {
   key: string;
@@ -113,14 +114,14 @@ export function CreateTournamentDialog({ series, tournaments, onCreate, onClose 
             <span id={selectionId} className="min-w-0 font-display text-xs font-semibold text-muted">
               {t("เลือกแมตช์ที่จะเข้าทัวร์นาเมนต์")}
             </span>
-            <button
+            <Button
               type="button"
               disabled={busy || visibleSelectableKeys.length === 0}
               onClick={toggleVisibleSelection}
-              className="min-h-8 shrink-0 border border-line-strong bg-panel px-2 font-display text-xs font-bold text-ink hover:border-gold/50 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-45"
+              size="sm" bold className="shrink-0"
             >
               <StableButtonLabel message={allVisibleSelected ? "ล้างการเลือก" : "เพิ่มทั้งหมด"} alternatives={["ล้างการเลือก", "เพิ่มทั้งหมด"]} />
-            </button>
+            </Button>
           </div>
           <div className="min-h-0 overflow-y-auto px-4 py-3">
             <fieldset aria-labelledby={selectionId} className="min-w-0 space-y-1.5" disabled={busy}>
@@ -168,15 +169,15 @@ export function CreateTournamentDialog({ series, tournaments, onCreate, onClose 
             )}
             {error && <Alert>{error}</Alert>}
             <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="min-h-9 clip-chamfer-sm border border-line-strong bg-panel px-4 text-sm font-semibold text-muted transition-colors hover:border-ink/40 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold" disabled={busy} onClick={() => requestClose()}>
+              <Button type="button" size="sm" disabled={busy} onClick={() => requestClose()}>
                 <StableButtonLabel message="ยกเลิก" />
-              </button>
-              <button type="submit" disabled={busy || !tournament || selected.length === 0} className="min-h-9 clip-chamfer-sm border border-gold bg-gold px-3 text-sm font-bold text-bg disabled:opacity-50">
+              </Button>
+              <Button type="submit" disabled={busy || !tournament || selected.length === 0} variant="primary" size="sm">
                 <StableButtonLabel
                   message={busy ? "กำลังบันทึก…" : existingTournament ? "เพิ่มเข้าทัวร์นาเมนต์" : "สร้างทัวร์นาเมนต์"}
                   alternatives={["กำลังบันทึก…", "สร้างทัวร์นาเมนต์", "เพิ่มเข้าทัวร์นาเมนต์"]}
                 />
-              </button>
+              </Button>
             </div>
           </div>
         </form>
