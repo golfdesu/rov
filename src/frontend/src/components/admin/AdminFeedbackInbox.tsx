@@ -1,4 +1,5 @@
-import { Search } from "@keyline-icons/react/sharp";
+import { SearchField } from "../ui/SearchField";
+import { SegmentedControl } from "../ui/SegmentedControl";
 import type { Dispatch, SetStateAction } from "react";
 import { useLanguage } from "../../i18n/language";
 import type { SentInboxMessage } from "../../types/inbox";
@@ -44,37 +45,25 @@ export function AdminFeedbackInbox({
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-dim" />
-            <input
-              type="search"
-              value={feedbackQuery}
-              onChange={(e) => onFeedbackQueryChange(e.target.value)}
-              placeholder={t("ค้นหาข้อความหรือชื่อผู้ใช้")}
-              aria-label={t("ค้นหาข้อความหรือชื่อผู้ใช้")}
-              className="clip-chamfer-sm h-9 w-full border border-transparent bg-line pr-3 pl-9 font-display text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
-            />
-          </div>
-          {(
-            [
-              ["all", "ทั้งหมด"],
-              ["member", "เฉพาะสมาชิก"],
-              ["guest", "ผู้เล่นแบบ Guest"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => onFeedbackFilterChange(key)}
-              className={`clip-chamfer-sm h-9 border px-3 font-display text-xs font-semibold transition-colors ${
-                feedbackFilter === key
-                  ? "border-transparent bg-gold/15 font-bold text-gold"
-                  : "border-transparent bg-line text-muted hover:text-ink"
-              }`}
-            >
-              {t(label)}
-            </button>
-          ))}
+          <SearchField
+            value={feedbackQuery}
+            onChange={onFeedbackQueryChange}
+            placeholder={t("ค้นหาข้อความหรือชื่อผู้ใช้")}
+            ariaLabel={t("ค้นหาข้อความหรือชื่อผู้ใช้")}
+            className="flex-1 sm:w-72 sm:flex-none"
+            inputClassName="font-display"
+          />
+          <SegmentedControl
+            options={[
+              { value: "all", label: t("ทั้งหมด") },
+              { value: "member", label: t("เฉพาะสมาชิก") },
+              { value: "guest", label: t("ผู้เล่นแบบ Guest") },
+            ]}
+            value={feedbackFilter}
+            onChange={onFeedbackFilterChange}
+            ariaLabel={t("ความคิดเห็นจากผู้ใช้")}
+            className="max-w-full"
+          />
         </div>
       </div>
 

@@ -1,7 +1,8 @@
+import { SegmentedControl } from "./ui/SegmentedControl";
+import { SearchField } from "./ui/SearchField";
 import {
   ArrowDown,
   ArrowUp,
-  Search,
   Settings2,
   Trash2,
   X,
@@ -353,32 +354,17 @@ function TierListBuilderInner({
         onOpenShare={() => setShowShareModal(true)}
       />
 
-      <div
-        role="group"
-        aria-label={t("สลับมุมมองตารางและคลังฮีโร่")}
-        className="grid grid-cols-2 bg-panel p-0.5 lg:hidden"
-      >
-        <button
-          type="button"
-          aria-pressed={mobilePane === "board"}
-          onClick={() => setMobilePane("board")}
-          className={`min-h-8 font-display text-xs font-semibold transition-colors ${
-            mobilePane === "board" ? "bg-gold/15 text-gold" : "text-muted hover:text-ink"
-          }`}
-        >
-          {t("ตาราง Tier ({0})", placedCount)}
-        </button>
-        <button
-          type="button"
-          aria-pressed={mobilePane === "pool"}
-          onClick={() => setMobilePane("pool")}
-          className={`min-h-8 font-display text-xs font-semibold transition-colors ${
-            mobilePane === "pool" ? "bg-gold/15 text-gold" : "text-muted hover:text-ink"
-          }`}
-        >
-          {t("คลังฮีโร่ ({0})", poolHeroes.length)}
-        </button>
-      </div>
+      <SegmentedControl
+        options={[
+          { value: "board", label: t("ตาราง Tier ({0})", placedCount) },
+          { value: "pool", label: t("คลังฮีโร่ ({0})", poolHeroes.length) },
+        ]}
+        value={mobilePane}
+        onChange={setMobilePane}
+        ariaLabel={t("สลับมุมมองตารางและคลังฮีโร่")}
+        fullWidth
+        className="lg:hidden"
+      />
 
       <div className="space-y-3 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(340px,0.85fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-3 lg:space-y-0 xl:grid-cols-[minmax(0,1.55fr)_minmax(380px,0.9fr)]">
         <section
@@ -597,17 +583,13 @@ function TierListBuilderInner({
             <h2 className="font-display text-sm font-bold text-ink">
               {t("คลังฮีโร่ ({0})", poolHeroes.length)}
             </h2>
-            <label className="relative min-w-0 flex-1 sm:max-w-64">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-dim" aria-hidden="true" />
-              <input
-                type="search"
-                value={poolSearch}
-                onChange={(event) => setPoolSearch(event.target.value)}
-                placeholder={t("ค้นหาฮีโร่…")}
-                aria-label={t("ค้นหาฮีโร่ในคลัง")}
-                className="min-h-9 w-full border border-transparent bg-panel-2 pr-2.5 pl-8 text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none"
-              />
-            </label>
+            <SearchField
+              value={poolSearch}
+              onChange={setPoolSearch}
+              placeholder={t("ค้นหาฮีโร่…")}
+              ariaLabel={t("ค้นหาฮีโร่ในคลัง")}
+              className="flex-1 sm:max-w-64"
+            />
           </div>
 
           <LaneBar

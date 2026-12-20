@@ -1,4 +1,6 @@
-import { Layers, Loader, Search, Swords, TrendingUp, Users } from "@keyline-icons/react/sharp";
+import { SegmentedControl } from "./ui/SegmentedControl";
+import { SearchField } from "./ui/SearchField";
+import { Layers, Loader, Swords, TrendingUp, Users } from "@keyline-icons/react/sharp";
 import { useEffect, useMemo, useState } from "react";
 import {
   fetchMetaExplorer,
@@ -136,56 +138,41 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
         {/* Controls: League + Search + Sub-tabs */}
         <section className="clip-chamfer surface-card border border-line/60 space-y-2.5 bg-panel p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t("เลือกลีก")}>
-              {LEAGUES.map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={league === code}
-                  onClick={() => setLeague(code)}
-                  className={`clip-chamfer-sm min-h-8 border border-transparent px-2.5 font-display text-xs font-bold transition-colors ${
-                    league === code ? "bg-gold/15 text-gold" : "bg-panel-2 text-muted hover:text-ink"
-                  }`}
-                >
-                  {code === "ALL" ? t("ทุกลีก") : code}
-                </button>
-              ))}
-            </div>
-            <label className="relative flex min-w-0 basis-full items-center sm:flex-1 sm:max-w-xs">
-              <Search className="pointer-events-none absolute left-2.5 size-3.5 text-dim" aria-hidden="true" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("ค้นหาฮีโร่…")}
-                aria-label={t("ค้นหาฮีโร่")}
-                className="clip-chamfer-sm min-h-8 min-w-0 w-full border border-transparent bg-panel-2 pl-8 pr-2.5 font-display text-xs text-ink placeholder:text-dim focus-visible:outline-2 focus-visible:outline-gold"
-              />
-            </label>
+            <SegmentedControl
+              options={LEAGUES.map((code) => ({ value: code, label: code === "ALL" ? t("ทุกลีก") : code }))}
+              value={league}
+              onChange={setLeague}
+              ariaLabel={t("เลือกลีก")}
+              className="max-w-full flex! flex-wrap"
+            />
+            <SearchField
+              size="sm"
+              value={query}
+              onChange={setQuery}
+              placeholder={t("ค้นหาฮีโร่…")}
+              ariaLabel={t("ค้นหาฮีโร่")}
+              className="basis-full sm:flex-1 sm:max-w-xs"
+              inputClassName="font-display"
+            />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1">
-              {([
+            <SegmentedControl
+              options={([
                 { id: "heroes", label: "ภาพรวมฮีโร่", icon: TrendingUp },
                 { id: "duos", label: "คู่หู Synergy", icon: Users },
                 { id: "counters", label: "เคาน์เตอร์", icon: Swords },
                 { id: "flex", label: "ตัว Flex", icon: Layers },
-              ] as const).map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={activeTab === id}
-                  onClick={() => setActiveTab(id)}
-                  className={`clip-chamfer-sm inline-flex min-h-8 items-center gap-1.5 border border-transparent px-2.5 font-display text-xs font-semibold transition-colors ${
-                    activeTab === id ? "bg-gold/15 text-gold" : "bg-panel-2 text-muted hover:text-ink"
-                  }`}
-                >
-                  <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t(label)}</span>
-                </button>
-              ))}
-            </div>
+              ] as const).map(({ id, label, icon: Icon }) => ({
+                value: id,
+                label: t(label),
+                icon: <Icon className="size-3.5 shrink-0" aria-hidden="true" />,
+              }))}
+              value={activeTab}
+              onChange={setActiveTab}
+              ariaLabel={t("มุมมองเมต้า")}
+              className="max-w-full flex! flex-wrap"
+            />
 
             {(activeTab === "heroes" || activeTab === "flex") && (
               <LaneBar value={lane} onChange={setLane} includeAll allValue="ALL" allLabel={t("ทุกเลน")} size="sm" ariaLabel={t("เลน")} />

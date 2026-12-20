@@ -1,4 +1,5 @@
-import { ArrowUpDown, Search } from "@keyline-icons/react/sharp";
+import { SearchField } from "../ui/SearchField";
+import { ArrowUpDown } from "@keyline-icons/react/sharp";
 import type { AdminUserActivityItem, AdminUsersResponse, UserBtydScore } from "../../types/auth";
 import { FREE_WEEKLY_GAME_PLAN_LIMIT, FREE_WEEKLY_PREDICT_LIMIT } from "../../utils/gamePlanQuota";
 import { FREE_WEEKLY_PRACTICE_LIMIT } from "../../utils/practiceHistory";
@@ -76,16 +77,13 @@ export function AdminUsersTable({
           </h2>
         </div>
 
-        <div className="relative w-full sm:w-80">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-dim" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="ค้นหา @username, ชื่อ..."
-            className="clip-chamfer-sm h-9 w-full border border-transparent bg-line pr-3 pl-9 font-display text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-sm"
-          />
-        </div>
+        <SearchField
+          value={query}
+          onChange={onQueryChange}
+          placeholder="ค้นหา @username, ชื่อ..."
+          className="w-full sm:w-80"
+          inputClassName="font-display"
+        />
       </div>
 
       <div className="flex min-w-0 flex-wrap items-center gap-2">

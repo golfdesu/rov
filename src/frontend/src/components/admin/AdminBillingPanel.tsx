@@ -1,3 +1,4 @@
+import { SegmentedControl } from "../ui/SegmentedControl";
 import type { AdminBillingSummary } from "../../types/auth";
 import { formatPassTierLabel, type PassSourceFilter } from "./adminFormat";
 
@@ -16,33 +17,21 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
             สิทธิ์ Pro ที่ใช้งานอยู่
           </h2>
         </div>
-        <div className="flex flex-wrap items-center gap-1">
-          {(
-            [
-              ["all", `ทั้งหมด (${billing.active_total.toLocaleString()})`],
-              ["paid", `เติมเงินจริง (${billing.active_paid_users.toLocaleString()})`],
-              ["team_member", `สมาชิกทีม (${(billing.active_team_members ?? 0).toLocaleString()})`],
-              ["promo_free", `รับ Pro ฟรี (${billing.active_promo_users.toLocaleString()})`],
-              ...((billing.active_admin_passes ?? 0) > 0
-                ? ([["admin_test", `แอดมิน / Owner (${(billing.active_admin_passes ?? 0).toLocaleString()})`]] as const)
-                : []),
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => onPassSourceFilterChange(key)}
-              aria-pressed={passSourceFilter === key}
-              className={`relative h-8 clip-chamfer-sm px-2 font-display text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
-                passSourceFilter === key
-                  ? "text-gold after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:bg-gold"
-                  : "text-muted hover:text-ink"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl<PassSourceFilter>
+          options={[
+            { value: "all", label: `ทั้งหมด (${billing.active_total.toLocaleString()})` },
+            { value: "paid", label: `เติมเงินจริง (${billing.active_paid_users.toLocaleString()})` },
+            { value: "team_member", label: `สมาชิกทีม (${(billing.active_team_members ?? 0).toLocaleString()})` },
+            { value: "promo_free", label: `รับ Pro ฟรี (${billing.active_promo_users.toLocaleString()})` },
+            ...((billing.active_admin_passes ?? 0) > 0
+              ? [{ value: "admin_test" as const, label: `แอดมิน / Owner (${(billing.active_admin_passes ?? 0).toLocaleString()})` }]
+              : []),
+          ]}
+          value={passSourceFilter}
+          onChange={onPassSourceFilterChange}
+          ariaLabel="สิทธิ์ Pro ที่ใช้งานอยู่"
+          className="max-w-full flex! flex-wrap"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

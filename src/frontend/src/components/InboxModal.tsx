@@ -1,3 +1,4 @@
+import { Tabs } from "./ui/Tabs";
 import { IconButton } from "./ui/IconButton";
 import { Mail, MessageSquare, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -73,41 +74,35 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
               <X className="size-4" aria-hidden="true" />
             </IconButton>
           </header>
-          <div role="tablist" aria-label={t("กล่องข้อความ")} className="grid grid-cols-2 border-b border-line bg-bg/50 px-4">
-            {(
-              [
-                { id: "announcements", label: "ประกาศ", unread: announcementUnread },
-                { id: "direct", label: "ข้อความส่วนตัว", unread: directUnread },
-              ] as const
-            ).map((tab) => {
-              const selected = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => {
-                    setReadFailed(false);
-                    setTabState({ locked: true, value: tab.id });
-                  }}
-                  className={`inline-flex min-h-10 items-center justify-center gap-1.5 border-b-2 px-2 font-display text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-gold sm:text-sm ${
-                    selected
-                      ? "border-gold text-gold"
-                      : "border-transparent text-muted hover:text-ink"
-                  }`}
-                >
+          <Tabs<InboxTab>
+            items={([
+              { id: "announcements", label: "ประกาศ", unread: announcementUnread },
+              { id: "direct", label: "ข้อความส่วนตัว", unread: directUnread },
+            ] as const).map((tab) => ({
+              key: tab.id,
+              id: `${titleId}-${tab.id}-tab`,
+              controls: `${titleId}-panel`,
+              label: (
+                <>
                   <span>{t(tab.label)}</span>
                   {tab.unread > 0 && (
                     <span className="min-w-4 rounded-full bg-red px-1.5 text-center font-mono text-[10px] leading-4 font-bold text-white">
                       {tab.unread}
                     </span>
                   )}
-                </button>
-              );
-            })}
-          </div>
-          <div role="tabpanel" className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-3">
+                </>
+              ),
+            }))}
+            value={activeTab}
+            onChange={(tab) => {
+              setReadFailed(false);
+              setTabState({ locked: true, value: tab });
+            }}
+            label={t("กล่องข้อความ")}
+            className="bg-bg/50 px-4"
+            tabClassName="flex-1 gap-1.5"
+          />
+          <div role="tabpanel" id={`${titleId}-panel`} aria-labelledby={`${titleId}-${activeTab}-tab`} className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-3">
             {loading ? (
               <p role="status" className="py-8 text-center text-sm text-muted">{t("กำลังโหลดข้อความ…")}</p>
             ) : failed ? (

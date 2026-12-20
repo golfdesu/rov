@@ -1,3 +1,4 @@
+import { SegmentedControl } from "./ui/SegmentedControl";
 import { ArrowRight, RotateCcw, Share2, Trophy } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
 import type { useDraft } from "../hooks/useDraft";
@@ -161,24 +162,16 @@ export function PracticeReview({
             <fieldset className="flex flex-wrap items-center gap-2">
               <legend className="sr-only">{t("ฝั่งเกมถัดไป")}</legend>
               <span className="font-display text-xs font-semibold text-muted">{t("ฝั่งเกมถัดไป")}:</span>
-              <div className="inline-flex bg-bg p-0.5">
-                {SIDES.map(({ value, label, color }) => {
-                  const selected = nextSide === value;
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setNextSide(value)}
-                      className={`h-7 px-3 font-display text-xs font-bold transition-colors ${
-                        selected ? `bg-gold/15 ${color} ring-1 ring-gold/60 ring-inset` : "text-muted hover:text-ink"
-                      }`}
-                    >
-                      <StableButtonLabel message={label} />
-                    </button>
-                  );
-                })}
-              </div>
+              <SegmentedControl
+                options={SIDES.map(({ value, label, color }) => ({
+                  value,
+                  label: <span className={nextSide === value ? color : undefined}><StableButtonLabel message={label} /></span>,
+                }))}
+                value={nextSide}
+                onChange={setNextSide}
+                ariaLabel={t("ฝั่งเกมถัดไป")}
+                size="sm"
+              />
             </fieldset>
 
             <Button

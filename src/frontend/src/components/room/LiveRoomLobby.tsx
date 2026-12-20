@@ -1,3 +1,4 @@
+import { SegmentedControl } from "../ui/SegmentedControl";
 import { ArrowLeft, Lock, Radio } from "@keyline-icons/react/sharp";
 import { type FormEvent, useState } from "react";
 import { buildRoomPath, createLiveRoom, normalizeRoomCode, parseRoomLocation, roomErrorMessage } from "../../api/rooms";
@@ -166,48 +167,35 @@ export function LiveRoomLobby({
                 <span className="block font-display text-[11px] font-semibold tracking-wider text-muted uppercase">
                   {t("รูปแบบซีรีส์")}
                 </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {BEST_OF_OPTIONS.map((opt) => {
-                    const locked = gatingActive && opt > 3;
-                    const active = bestOf === opt;
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        disabled={locked}
-                        aria-pressed={active}
-                        onClick={() => setBestOf(opt)}
-                        className={`inline-flex min-h-9 items-center gap-1 clip-chamfer-sm border border-transparent px-3 font-mono text-xs tabular-nums font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-45 ${
-                          active ? "bg-gold/15 text-gold" : "bg-panel-2 text-muted hover:text-ink"
-                        }`}
-                      >
-                        Bo{opt}
-                        {locked && <Lock className="size-3" aria-hidden="true" />}
-                      </button>
-                    );
-                  })}
-                </div>
+                <SegmentedControl
+                  options={BEST_OF_OPTIONS.map((opt) => ({
+                    value: opt,
+                    label: <span className="font-mono tabular-nums">Bo{opt}</span>,
+                    disabled: gatingActive && opt > 3,
+                    icon: gatingActive && opt > 3 ? <Lock className="size-3" aria-hidden="true" /> : undefined,
+                  }))}
+                  value={bestOf}
+                  onChange={setBestOf}
+                  ariaLabel={t("รูปแบบซีรีส์")}
+                  optionClassName="min-h-9"
+                />
               </div>
 
               <div className="min-w-0 space-y-1.5">
                 <span className="block font-display text-[11px] font-semibold tracking-wider text-muted uppercase">
                   {t("ฝั่ง Blue เกม 1")}
                 </span>
-                <div className="flex gap-1.5">
-                  {(["A", "B"] as const).map((side) => (
-                    <button
-                      key={side}
-                      type="button"
-                      aria-pressed={blueSideTeam === side}
-                      onClick={() => setBlueSideTeam(side)}
-                      className={`min-h-9 min-w-0 flex-1 break-words clip-chamfer-sm border border-transparent px-3 font-display text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
-                        blueSideTeam === side ? "bg-blue/20 text-blue" : "bg-panel-2 text-muted hover:text-ink"
-                      }`}
-                    >
-                      {side === "A" ? teamAName.trim() || "Team A" : teamBName.trim() || "Team B"}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedControl
+                  options={[
+                    { value: "A", label: teamAName.trim() || "Team A" },
+                    { value: "B", label: teamBName.trim() || "Team B" },
+                  ]}
+                  value={blueSideTeam}
+                  onChange={setBlueSideTeam}
+                  ariaLabel={t("ฝั่ง Blue เกม 1")}
+                  fullWidth
+                  optionClassName="min-h-9! wrap-anywhere aria-checked:bg-blue/20 aria-checked:text-blue"
+                />
               </div>
             </div>
 

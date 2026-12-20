@@ -1,3 +1,4 @@
+import { ToggleChip } from "./ui/ToggleChip";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "../i18n/language";
@@ -88,17 +89,14 @@ export function DraftGameNotesEditor({
         {PRESET_DRAFT_TAGS.map((preset) => {
           const active = hasTag(preset);
           return (
-            <button
+            <ToggleChip
               key={preset}
-              type="button"
-              aria-pressed={active}
+              active={active}
+              size="sm"
               onClick={() => toggleTag(preset)}
-              className={`min-h-7 border border-transparent px-2.5 font-display text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
-                active ? "bg-gold/20 text-gold" : "bg-panel text-muted hover:text-ink"
-              }`}
             >
               {preset}
-            </button>
+            </ToggleChip>
           );
         })}
         {customTags.map((tag) => (

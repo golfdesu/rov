@@ -69,7 +69,7 @@ def test_live_room_multi_client(tmp_path):
                     expect(host.get_by_role("button", name="Create live draft room")).to_be_visible()
                     assert host.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
                     host.set_viewport_size({"width": 1280, "height": 800})
-                    host.get_by_role("button", name="Bo3", exact=True).click()
+                    host.get_by_role("radio", name="Bo3", exact=True).click()
                     host.get_by_label("Turn time").select_option("off")
                     host.get_by_role("button", name="Create live draft room").click()
                     dialog = host.get_by_role("dialog")

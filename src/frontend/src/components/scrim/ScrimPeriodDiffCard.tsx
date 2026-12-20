@@ -1,3 +1,4 @@
+import { SegmentedControl } from "../ui/SegmentedControl";
 import { TrendingDown, TrendingUp } from "@keyline-icons/react/sharp";
 import { useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/language";
@@ -84,34 +85,20 @@ export function PeriodDiffCard({
       title={t("เทียบฟอร์มตามช่วงเวลา")}
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            aria-pressed={activeMode === "split_half"}
-            onClick={() => setSelectedMode("split_half")}
-            className="clip-chamfer-sm min-h-8 border border-transparent bg-bg px-2.5 font-display text-xs font-semibold text-muted aria-pressed:bg-gold/15 aria-pressed:text-gold"
-          >
-            {t("ครึ่งแรก vs ครึ่งหลัง")}
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeMode === "last7_vs_prev"}
-            onClick={() => setSelectedMode("last7_vs_prev")}
-            className="clip-chamfer-sm min-h-8 border border-transparent bg-bg px-2.5 font-display text-xs font-semibold text-muted aria-pressed:bg-gold/15 aria-pressed:text-gold"
-          >
-            {t("7 วันล่าสุด vs ก่อนหน้า")}
-          </button>
-          {canCompareTournaments && (
-            <button
-              type="button"
-              aria-pressed={activeMode === "tournaments"}
-              onClick={() => setMode("tournaments")}
-              className="clip-chamfer-sm min-h-8 border border-transparent bg-bg px-2.5 font-display text-xs font-semibold text-muted aria-pressed:bg-gold/15 aria-pressed:text-gold"
-            >
-              {t("เทียบ 2 ทัวร์นาเมนต์")}
-            </button>
-          )}
-        </div>
+        <SegmentedControl<PeriodDiffMode>
+          options={[
+            { value: "split_half", label: t("ครึ่งแรก vs ครึ่งหลัง") },
+            { value: "last7_vs_prev", label: t("7 วันล่าสุด vs ก่อนหน้า") },
+            ...(canCompareTournaments ? [{ value: "tournaments" as const, label: t("เทียบ 2 ทัวร์นาเมนต์") }] : []),
+          ]}
+          value={activeMode}
+          onChange={(next) => {
+            if (next === "tournaments") setMode(next);
+            else setSelectedMode(next);
+          }}
+          ariaLabel={t("เทียบฟอร์มตามช่วงเวลา")}
+          className="max-w-full flex! flex-wrap"
+        />
 
         {activeMode === "tournaments" && canCompareTournaments && (
           <div className="flex flex-wrap items-center gap-2 text-xs">

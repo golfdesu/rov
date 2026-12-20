@@ -1,7 +1,9 @@
+import { ToggleChip } from "../ui/ToggleChip";
+import { SearchField } from "../ui/SearchField";
 import { IconButton } from "../ui/IconButton";
 import { StableButtonLabel } from "../StableButtonLabel";
 import { useLanguage } from "../../i18n/language";
-import { Search, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import type { Hero, RoleType } from "../../types/draft";
 import { ROLES } from "../../utils/draft";
@@ -77,58 +79,30 @@ export function HeroPickerModal({
 
       {/* Search & Filters */}
       <div className="flex flex-col gap-2.5 border-b border-line bg-panel-2/40 p-3">
-        <div className="relative flex items-center">
-          <Search size={16} className="pointer-events-none absolute left-3 text-dim" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("ค้นหาชื่อฮีโร่ (เช่น Valhein, มอร์ตอส, มูราด...)")}
-            aria-label={t("ค้นหาฮีโร่")}
-            className="min-h-8 w-full border border-transparent bg-bg py-1.5 pl-9 pr-8 text-xs font-medium text-ink placeholder-dim outline-none transition-colors focus:border-gold"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery("");
-                searchInputRef.current?.focus();
-              }}
-              title={t("ล้างคำค้นหา")}
-              aria-label={t("ล้างคำค้นหา")}
-              className="absolute right-1 grid size-6 place-items-center text-dim hover:text-ink"
-            >
-              <X size={14} />
-            </button>
-          )}
-        </div>
+        <SearchField
+          ref={searchInputRef}
+          size="sm"
+          value={query}
+          onChange={setQuery}
+          placeholder={t("ค้นหาชื่อฮีโร่ (เช่น Valhein, มอร์ตอส, มูราด...)")}
+          ariaLabel={t("ค้นหาฮีโร่")}
+          clearLabel={t("ล้างคำค้นหา")}
+          inputClassName="font-medium"
+        />
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setRole(null)}
-            className={`min-h-8 px-2.5 py-1 text-[11px] font-medium transition-colors ${
-              role === null
-                ? "border border-transparent bg-gold/15 font-bold text-gold"
-                : "border border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
-            }`}
-          >
+          <ToggleChip active={role === null} inactiveTone="line" onClick={() => setRole(null)}>
             <StableButtonLabel message="ทั้งหมด" />
-          </button>
+          </ToggleChip>
           {ROLES.map((r) => (
-            <button
+            <ToggleChip
               key={r}
-              type="button"
+              active={role === r}
+              inactiveTone="line"
               onClick={() => setRole(role === r ? null : r)}
-              className={`min-h-8 px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                role === r
-                  ? "border border-transparent bg-gold/15 font-bold text-gold"
-                  : "border border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
-              }`}
             >
               <StableButtonLabel message={ROLE_LABELS[r]} />
-            </button>
+            </ToggleChip>
           ))}
         </div>
       </div>

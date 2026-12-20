@@ -1,5 +1,6 @@
+import { SearchField } from "../ui/SearchField";
 import { IconButton } from "../ui/IconButton";
-import { Search, Upload, X } from "lucide-react";
+import { Upload, X } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import { createPortal } from "react-dom";
 import { formatMatchCount, useLanguage } from "../../i18n/language";
@@ -103,16 +104,12 @@ export function DraftHistoryExportPicker({
 
             {exportGroups.length > 6 && (
               <div className="border-b border-line px-4 py-2">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-dim" />
-                  <input
-                    type="text"
-                    value={exportSearch}
-                    onChange={(e) => onExportSearchChange(e.target.value)}
-                    placeholder={t("ค้นหาแมตช์ / ทีม / ฮีโร่…")}
-                    className="h-8 w-full border border-line-strong bg-bg pr-3 pl-8 text-xs text-ink focus:border-gold focus:outline-none"
-                  />
-                </div>
+                <SearchField
+                  size="sm"
+                  value={exportSearch}
+                  onChange={onExportSearchChange}
+                  placeholder={t("ค้นหาแมตช์ / ทีม / ฮีโร่…")}
+                />
               </div>
             )}
 

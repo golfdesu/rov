@@ -1,3 +1,4 @@
+import { SegmentedControl } from "./ui/SegmentedControl";
 import { ArrowRight, CircleCheck, ChevronDown, ClipboardList, Grid2x2, Lock, Sparkles, X } from "@keyline-icons/react/sharp";
 import {
   type ComponentProps,
@@ -547,28 +548,15 @@ export function DraftBoardWorkspace({
             >
               {canShowGamePlan && (
                 <div className="mb-1 flex min-w-0 shrink-0 flex-wrap items-center gap-1">
-                  <button
-                    type="button"
-                    aria-pressed={!showGamePlan}
-                    onClick={() => setIsGamePlanOpen(false)}
-                    className={`inline-flex min-h-8 min-w-0 items-center gap-1.5 clip-chamfer-sm border px-3 font-display text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
-                      showGamePlan ? "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink" : "border-transparent bg-ink text-bg"
-                    }`}
-                  >
-                    <Grid2x2 className="size-3.5 shrink-0" aria-hidden="true" />
-                    <StableButtonLabel message="ฮีโร่" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={showGamePlan}
-                    onClick={() => setIsGamePlanOpen(true)}
-                    className={`inline-flex min-h-8 min-w-0 items-center gap-1.5 clip-chamfer-sm border px-3 font-display text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
-                      showGamePlan ? "border-transparent bg-ink text-bg" : "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink"
-                    }`}
-                  >
-                    <ClipboardList className="size-3.5 shrink-0" aria-hidden="true" />
-                    <StableButtonLabel message="แผนการเล่น" />
-                  </button>
+                  <SegmentedControl
+                    options={[
+                      { value: false, label: <StableButtonLabel message="ฮีโร่" />, icon: <Grid2x2 className="size-3.5 shrink-0" aria-hidden="true" /> },
+                      { value: true, label: <StableButtonLabel message="แผนการเล่น" />, icon: <ClipboardList className="size-3.5 shrink-0" aria-hidden="true" /> },
+                    ]}
+                    value={showGamePlan}
+                    onChange={setIsGamePlanOpen}
+                    ariaLabel={t("รูปแบบการแสดงผล")}
+                  />
                   {hasUnsavedCompleteDraft && (
                     <Button
                       size="sm"

@@ -1,3 +1,5 @@
+import { SegmentedControl } from "../ui/SegmentedControl";
+import { ToggleChip } from "../ui/ToggleChip";
 import { Bot, CirclePlus, Shuffle, Sparkles } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../../i18n/language";
 import type { DraftStep } from "../../types/draft";
@@ -77,31 +79,18 @@ export function PracticeHeaderBar({
               ))}
             </select>
 
-            <div
-              role="radiogroup"
-              aria-label={t("จำนวนเกม")}
-              className="hidden shrink-0 items-center clip-chamfer-sm bg-bg p-0.5 sm:inline-flex"
-            >
-              {PRACTICE_GAME_COUNTS.map((count) => {
-                const lockedBelowCurrent = count < gameNumber;
-                const active = gameCount === count;
-                return (
-                  <button
-                    key={count}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    disabled={lockedBelowCurrent}
-                    onClick={() => onUpdateMeta((prev) => ({ ...prev, gameCount: count }))}
-                    className={`h-7 min-w-8 clip-chamfer-sm px-2 font-mono text-[11px] tabular-nums font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
-                      active ? "bg-gold/15 text-gold" : "text-muted hover:bg-line hover:text-ink"
-                    }`}
-                  >
-                    Bo{count}
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedControl
+              options={PRACTICE_GAME_COUNTS.map((count) => ({
+                value: count,
+                label: <span className="font-mono tabular-nums">Bo{count}</span>,
+                disabled: count < gameNumber,
+              }))}
+              value={gameCount}
+              onChange={(count) => onUpdateMeta((prev) => ({ ...prev, gameCount: count }))}
+              ariaLabel={t("จำนวนเกม")}
+              size="sm"
+              className="shrink-0 max-sm:hidden"
+            />
 
             <span className="shrink-0 clip-chamfer-sm border border-transparent bg-line px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-ink sm:px-2">
               <span>{t("เกม {0}/{1}", gameNumber, gameCount)}</span>
@@ -159,37 +148,28 @@ export function PracticeHeaderBar({
                 </option>
               ))}
             </select>
-            <div className="inline-flex shrink-0 items-center clip-chamfer-sm bg-bg p-0.5">
-              <button
-                type="button"
-                aria-pressed={playerSide === "blue"}
-                aria-label={t("ฝั่งน้ำเงิน")}
-                title={t("ฝั่งน้ำเงิน")}
-                onClick={() => requestSwitchSide("blue")}
-                className={`h-7 clip-chamfer-sm px-1.5 font-display text-[11px] font-bold transition-colors sm:px-2 ${
-                  playerSide === "blue"
-                    ? "bg-blue/20 text-blue"
-                    : "text-muted hover:text-blue"
-                }`}
-              >
-                <span className="sm:hidden">{t("น้ำเงิน")}</span>
-                <span className="hidden sm:inline"><StableButtonLabel message="ฝั่งน้ำเงิน" /></span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={playerSide === "red"}
-                aria-label={t("ฝั่งแดง")}
-                title={t("ฝั่งแดง")}
-                onClick={() => requestSwitchSide("red")}
-                className={`h-7 clip-chamfer-sm px-1.5 font-display text-[11px] font-bold transition-colors sm:px-2 ${
-                  playerSide === "red"
-                    ? "bg-red/20 text-red"
-                    : "text-muted hover:text-red"
-                }`}
-              >
-                <span className="sm:hidden">{t("แดง")}</span>
-                <span className="hidden sm:inline"><StableButtonLabel message="ฝั่งแดง" /></span>
-              </button>
+            <div className="inline-flex shrink-0 items-center clip-chamfer-sm bg-panel">
+              <SegmentedControl
+                options={[
+                  {
+                    value: "blue",
+                    label: <><span className="sm:hidden">{t("น้ำเงิน")}</span><span className="hidden sm:inline"><StableButtonLabel message="ฝั่งน้ำเงิน" /></span></>,
+                    ariaLabel: t("ฝั่งน้ำเงิน"),
+                    title: t("ฝั่งน้ำเงิน"),
+                  },
+                  {
+                    value: "red",
+                    label: <><span className="sm:hidden">{t("แดง")}</span><span className="hidden sm:inline"><StableButtonLabel message="ฝั่งแดง" /></span></>,
+                    ariaLabel: t("ฝั่งแดง"),
+                    title: t("ฝั่งแดง"),
+                  },
+                ]}
+                value={playerSide}
+                onChange={requestSwitchSide}
+                ariaLabel={t("เลือกฝั่งที่ต้องการดู")}
+                size="sm"
+                optionClassName="max-sm:px-1.5 first:aria-checked:bg-blue/20 first:aria-checked:text-blue last:aria-checked:bg-red/20 last:aria-checked:text-red"
+              />
               <button
                 type="button"
                 title={t("สุ่มฝั่ง")}
@@ -203,20 +183,19 @@ export function PracticeHeaderBar({
             </div>
 
             {currentStep && (
-              <Button
-                type="button"
-                aria-pressed={showHints}
+              <ToggleChip
+                active={showHints}
+                size="sm"
                 aria-label={t("ตัวช่วย")}
                 title={t("ตัวช่วย")}
                 onClick={() => {
                   if (showHints) trackTelemetryEvent("feat_practice_hints_off");
                   onUpdateMeta((prev) => ({ ...prev, showHints: !prev.showHints }));
                 }}
-                variant={showHints ? "secondary" : "ghost"} size="toolbar"
               >
                 <Sparkles className={`size-3.5 shrink-0 ${showHints ? "text-gold" : "text-dim"}`} aria-hidden="true" />
                 <span><StableButtonLabel message="ตัวช่วย" /></span>
-              </Button>
+              </ToggleChip>
             )}
 
             <Button

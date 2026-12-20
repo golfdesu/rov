@@ -1,3 +1,4 @@
+import { SearchField } from "../ui/SearchField";
 import { useEffect, useState } from "react";
 import { getJson } from "../../api/client";
 import type { components } from "../../api/generated";
@@ -68,14 +69,14 @@ export function AdminHistoryLog() {
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink">
-        <input
-          type="search"
+        <SearchField
           value={username}
           maxLength={40}
-          onChange={(event) => setUsername(event.target.value)}
+          onChange={setUsername}
           placeholder={t("ชื่อบัญชี")}
-          aria-label={t("ชื่อบัญชี")}
-          className="clip-chamfer-sm h-10 min-w-0 max-w-full border border-transparent bg-line px-3 font-display text-ink placeholder:text-dim"
+          ariaLabel={t("ชื่อบัญชี")}
+          className="min-h-10 max-w-full"
+          inputClassName="font-display"
         />
         <label className="flex min-h-10 items-center gap-2 font-display">
           <input className="clip-chamfer-sm" type="checkbox" checked={onlyUnknown} onChange={(event) => setOnlyUnknown(event.target.checked)} />

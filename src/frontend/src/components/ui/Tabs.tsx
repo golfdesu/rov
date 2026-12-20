@@ -5,6 +5,9 @@ export type TabTone = "gold" | "blue" | "red" | "good";
 export interface TabItem<K extends string> {
   key: K;
   label: ReactNode;
+  ariaLabel?: string;
+  id?: string;
+  controls?: string;
   /** Color of the selected tab's text and underline; gold by default. In-card tabs use it for data colors. */
   tone?: TabTone;
 }
@@ -31,6 +34,7 @@ interface TabsProps<K extends string> {
   label: string;
   size?: keyof typeof SIZE;
   className?: string;
+  tabClassName?: string;
 }
 
 /**
@@ -38,7 +42,7 @@ interface TabsProps<K extends string> {
  * colored text and a 2px underline (gold unless the item sets a tone). Arrow keys, Home
  * and End move between tabs. Scrolls sideways when the labels do not fit. See DESIGN.md "Page Layout".
  */
-export function Tabs<K extends string>({ items, value, onChange, label, size = "md", className = "" }: TabsProps<K>) {
+export function Tabs<K extends string>({ items, value, onChange, label, size = "md", className = "", tabClassName = "" }: TabsProps<K>) {
   const listRef = useRef<HTMLDivElement>(null);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -50,7 +54,7 @@ export function Tabs<K extends string>({ items, value, onChange, label, size = "
       : event.key === "Home" ? 0
       : event.key === "End" ? last
       : -1;
-    if (next < 0) return;
+    if (next < 0 || !items.length) return;
     event.preventDefault();
     onChange(items[next].key);
     listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
@@ -71,6 +75,9 @@ export function Tabs<K extends string>({ items, value, onChange, label, size = "
             key={item.key}
             type="button"
             role="tab"
+            id={item.id}
+            aria-controls={item.controls}
+            aria-label={item.ariaLabel}
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.key)}
@@ -78,7 +85,7 @@ export function Tabs<K extends string>({ items, value, onChange, label, size = "
               selected
                 ? `after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 ${TONE[item.tone ?? "gold"]}`
                 : "text-muted hover:text-ink"
-            }`}
+            } ${tabClassName}`}
           >
             {item.label}
           </button>

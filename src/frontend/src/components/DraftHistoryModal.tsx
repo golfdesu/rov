@@ -1,3 +1,5 @@
+import { SegmentedControl } from "./ui/SegmentedControl";
+import { ToggleChip } from "./ui/ToggleChip";
 import { IconButton } from "./ui/IconButton";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { MenuRow } from "./ui/MenuRow";
@@ -393,66 +395,53 @@ export function DraftHistoryModal({
         <div className="flex shrink-0 flex-col gap-2 border-b border-line bg-panel/70 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:flex-1 sm:justify-start">
             {team && (
-              <div className="grid grid-cols-2 gap-0.5 border border-transparent bg-line p-0.5">
-                {(["personal", "team"] as const).map((option) => {
-                  const Icon = option === "team" ? UsersRound : UserRound;
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      aria-pressed={destination === option}
-                      onClick={() => {
-                        if (destination === option) return;
-                        setDestination(option);
-                        setTournamentFilter(ALL_TOURNAMENTS);
-                        setSelectedGroup("ALL");
-                      }}
-                      className="inline-flex min-h-8 items-center justify-center gap-1.5 border border-transparent px-2.5 font-display text-xs font-semibold text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-gold aria-pressed:border-gold/40 aria-pressed:bg-gold/10 aria-pressed:text-gold"
-                    >
-                      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-                      <StableButtonLabel message={option === "team" ? "ประวัติทีม" : "ประวัติส่วนตัว"} />
-                    </button>
-                  );
-                })}
-              </div>
+              <SegmentedControl
+                options={[
+                  { value: "personal", label: <StableButtonLabel message="ประวัติส่วนตัว" />, icon: <UserRound className="size-3.5 shrink-0" aria-hidden="true" /> },
+                  { value: "team", label: <StableButtonLabel message="ประวัติทีม" />, icon: <UsersRound className="size-3.5 shrink-0" aria-hidden="true" /> },
+                ]}
+                value={destination}
+                onChange={(option) => {
+                  if (destination === option) return;
+                  setDestination(option);
+                  setTournamentFilter(ALL_TOURNAMENTS);
+                  setSelectedGroup("ALL");
+                }}
+              />
             )}
 
 
             {tournaments.length > 0 && (
               tournamentSummaries.length <= 5 ? (
                 <div role="group" aria-label={t("ทัวร์นาเมนต์")} className="flex w-full min-w-0 items-center gap-1 overflow-x-auto pb-0.5 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
-                  <button
-                    type="button"
-                    aria-pressed={activeTournament === ALL_TOURNAMENTS}
+                  <ToggleChip
+                    active={activeTournament === ALL_TOURNAMENTS}
+                    inactiveTone="line"
                     onClick={() => {
                       setTournamentFilter(ALL_TOURNAMENTS);
                       setSelectedGroup("ALL");
                     }}
-                    className="inline-flex min-h-8 shrink-0 items-center gap-1.5 border border-transparent bg-line px-2.5 font-display text-xs font-semibold whitespace-nowrap text-muted transition-colors hover:bg-line-strong hover:text-ink aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:text-gold"
+                    className="shrink-0"
                   >
                     <span>{t("ทั้งหมด")}</span>
                     <span className="font-mono text-[10px] opacity-80">{scopeGroupsCount}</span>
-                  </button>
-                  {tournamentSummaries.map((bucket) => {
-                    const isActive = activeTournament === bucket.id;
-                    const isNamed = bucket.tournament !== null;
-                    return (
-                      <button
-                        key={bucket.id || "__none"}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => {
-                          setTournamentFilter(bucket.id);
-                          setSelectedGroup("ALL");
-                        }}
-                        className="inline-flex min-h-8 max-w-[200px] shrink-0 items-center gap-1.5 border border-transparent bg-line px-2.5 font-display text-xs font-semibold whitespace-nowrap text-muted transition-colors hover:bg-line-strong hover:text-ink aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:text-gold"
-                      >
-                        {isNamed && <Trophy className="size-3 shrink-0 text-gold" aria-hidden="true" />}
-                        <span className="truncate">{bucket.tournament?.name ?? t("ไม่มีทัวร์นาเมนต์")}</span>
-                        <span className="shrink-0 font-mono text-[10px] opacity-80">{bucket.groups.length}</span>
-                      </button>
-                    );
-                  })}
+                  </ToggleChip>
+                  {tournamentSummaries.map((bucket) => (
+                    <ToggleChip
+                      key={bucket.id || "__none"}
+                      active={activeTournament === bucket.id}
+                      inactiveTone="line"
+                      onClick={() => {
+                        setTournamentFilter(bucket.id);
+                        setSelectedGroup("ALL");
+                      }}
+                      className="max-w-[200px] shrink-0"
+                    >
+                      {bucket.tournament !== null && <Trophy className="size-3 shrink-0 text-gold" aria-hidden="true" />}
+                      <span className="truncate">{bucket.tournament?.name ?? t("ไม่มีทัวร์นาเมนต์")}</span>
+                      <span className="shrink-0 font-mono text-[10px] opacity-80">{bucket.groups.length}</span>
+                    </ToggleChip>
+                  ))}
                 </div>
               ) : (
                 <label className="flex min-w-0 items-center gap-1.5 text-xs text-muted">

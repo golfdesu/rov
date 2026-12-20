@@ -1,3 +1,4 @@
+import { ToggleChip } from "./ui/ToggleChip";
 import {
   Check,
   Cloud,
@@ -98,20 +99,16 @@ export function TierListToolbar({
               const isActive = item.id === board.id;
               const heroCount = countPlacedHeroes(item);
               return (
-                <button
+                <ToggleChip
                   key={item.id}
-                  type="button"
-                  aria-pressed={isActive}
+                  active={isActive}
+                  inactiveTone="line"
                   onClick={() => onSelectList(item.id)}
-                  className={`inline-flex min-h-8 max-w-44 shrink-0 items-center gap-1.5 border px-2.5 text-xs font-medium transition-colors ${
-                    isActive
-                      ? "border-transparent bg-gold/15 font-semibold text-gold"
-                      : "border-transparent bg-line text-muted hover:text-ink"
-                  }`}
+                  className="max-w-44 shrink-0"
                 >
                   <span className="truncate">{item.title.trim() || DEFAULT_TIER_LIST_TITLE}</span>
                   <span className="shrink-0 text-[10px] opacity-80">({heroCount})</span>
-                </button>
+                </ToggleChip>
               );
             })}
           </div>

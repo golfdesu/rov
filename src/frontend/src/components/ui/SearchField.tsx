@@ -15,6 +15,7 @@ export interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElem
 }
 
 const SIZES = { sm: "min-h-8", md: "min-h-9" };
+const FONT_SIZE = /^text-(?:xs|sm|base|lg|\d*xl|\[(?:length:|\d)[^\]]+\])(?:\/\S+)?!?$/;
 
 export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField({
   value,
@@ -36,6 +37,9 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
   const inputRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => inputRef.current!, []);
   const clear = onClear ?? (() => onChange(""));
+  const inputClasses = inputClassName.split(/\s+/);
+  const baseTextSize = inputClasses.some((name) => FONT_SIZE.test(name)) ? "" : "text-base";
+  const desktopTextSize = inputClasses.some((name) => name.startsWith("sm:") && FONT_SIZE.test(name.slice(3))) ? "" : "sm:text-xs";
 
   return (
     <div className={`clip-chamfer-sm flex min-w-0 items-center gap-2 border border-line/70 bg-panel px-2.5 text-xs focus-within:border-gold ${SIZES[size]} ${className}`}>
@@ -59,7 +63,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
           }
           onKeyDown?.(e);
         }}
-        className={`w-full min-w-0 flex-1 self-stretch bg-transparent text-ink placeholder:text-dim focus:outline-none ${inputClassName}`}
+        className={`w-full min-w-0 flex-1 self-stretch bg-transparent text-ink placeholder:text-dim focus:outline-none ${baseTextSize} ${desktopTextSize} ${inputClassName}`}
         {...rest}
       />
       {value.length > 0 && (

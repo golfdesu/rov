@@ -1,3 +1,5 @@
+import { SegmentedControl } from "./ui/SegmentedControl";
+import { Tabs } from "./ui/Tabs";
 import { Grid2x2, Loader, Table, TrendingUp } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { getCachedTierStats, getTierStats, type TierStatsResponse } from "../api/tierStats";
@@ -133,38 +135,16 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
             <TrendingUp className="size-3.5 shrink-0" aria-hidden="true" />
             <span>Pro Meta</span>
           </a>
-          <div
-            role="group"
-            aria-label={t("โหมด Tier List")}
-            className="clip-chamfer-sm inline-grid min-w-0 max-w-full grid-cols-2 justify-self-start bg-panel p-0.5"
-          >
-            <span
-              aria-hidden="true"
-              className={`clip-chamfer-sm pointer-events-none col-start-1 row-start-1 bg-gold/15 transition-transform duration-200 ease-out motion-reduce:transition-none ${
-                mode === "custom" ? "translate-x-full" : ""
-              }`}
-            />
-            <button
-              type="button"
-              aria-pressed={mode === "pro"}
-              onClick={() => selectMode("pro")}
-              className={`clip-chamfer-sm relative col-start-1 row-start-1 min-h-8 min-w-0 px-3 font-display text-xs font-semibold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-gold motion-reduce:transition-none ${
-                mode === "pro" ? "text-gold" : "text-muted hover:text-ink"
-              }`}
-            >
-              <StableButtonLabel message="Pro Tier List" />
-            </button>
-            <button
-              type="button"
-              aria-pressed={mode === "custom"}
-              onClick={() => selectMode("custom")}
-              className={`clip-chamfer-sm relative col-start-2 row-start-1 min-h-8 min-w-0 px-3 font-display text-xs font-semibold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-gold motion-reduce:transition-none ${
-                mode === "custom" ? "text-gold" : "text-muted hover:text-ink"
-              }`}
-            >
-              <StableButtonLabel message="สร้าง Tier List เอง" />
-            </button>
-          </div>
+          <SegmentedControl
+            options={[
+              { value: "pro", label: <StableButtonLabel message="Pro Tier List" /> },
+              { value: "custom", label: <StableButtonLabel message="สร้าง Tier List เอง" /> },
+            ]}
+            value={mode}
+            onChange={selectMode}
+            ariaLabel={t("โหมด Tier List")}
+            className="max-w-full"
+          />
           </div>
         </header>
         {mode === "custom" && <div ref={setQuickAssignHost} className="mx-auto max-w-[1920px] pt-2 empty:hidden" />}
@@ -244,36 +224,17 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                     className="flex-1 sm:w-52 sm:flex-none"
                     inputClassName="font-display"
                   />
-                  <div
-                    role="tablist"
-                    aria-label={t("รูปแบบการแสดงผล")}
-                    className="clip-chamfer-sm inline-grid shrink-0 grid-cols-2 bg-panel p-0.5"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={proView === "grid"}
-                      onClick={() => setProView("grid")}
-                      className={`clip-chamfer-sm inline-flex min-h-8 items-center gap-1 px-2.5 font-display text-xs font-semibold transition-colors ${
-                        proView === "grid" ? "bg-gold/15 text-gold" : "text-muted hover:text-ink"
-                      }`}
-                    >
-                      <Grid2x2 className="size-3.5" aria-hidden="true" />
-                      <span>{t("การ์ด")}</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={proView === "table"}
-                      onClick={() => setProView("table")}
-                      className={`clip-chamfer-sm inline-flex min-h-8 items-center gap-1 px-2.5 font-display text-xs font-semibold transition-colors ${
-                        proView === "table" ? "bg-gold/15 text-gold" : "text-muted hover:text-ink"
-                      }`}
-                    >
-                      <Table className="size-3.5" aria-hidden="true" />
-                      <span>{t("ตาราง")}</span>
-                    </button>
-                  </div>
+                  <Tabs
+                    items={[
+                      { key: "grid", label: <><Grid2x2 className="size-3.5" aria-hidden="true" />{t("การ์ด")}</> },
+                      { key: "table", label: <><Table className="size-3.5" aria-hidden="true" />{t("ตาราง")}</> },
+                    ]}
+                    value={proView}
+                    onChange={setProView}
+                    label={t("รูปแบบการแสดงผล")}
+                    size="sm"
+                    className="shrink-0"
+                  />
                 </div>
               </div>
 

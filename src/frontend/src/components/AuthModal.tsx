@@ -1,9 +1,10 @@
+import { Tabs } from "./ui/Tabs";
 import { IconButton } from "./ui/IconButton";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { useLanguage } from "../i18n/language";
 import { LanguageSwitch } from "../i18n/LanguageProvider";
 import { ArrowRight, Eye, EyeOff, Lock, LogIn, Sparkles, User, UserCheck, UserPlus, X } from "lucide-react";
-import { type FormEvent, type RefObject, useRef, useState } from "react";
+import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
 import { postJson } from "../api/client";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { flushTelemetryNow } from "../utils/telemetry";
@@ -118,6 +119,7 @@ function AuthForm({
   hideGuestOnDesktop = false,
 }: AuthFormProps) {
   const { t } = useLanguage();
+  const credentialsId = useId();
   const hasOAuth = googleLoginEnabled || discordLoginEnabled;
   const [showCredentials, setShowCredentials] = useState(!hasOAuth);
   const [username, setUsername] = useState("");
@@ -168,11 +170,6 @@ function AuthForm({
     }
   };
 
-  const tabClass = (active: boolean) =>
-    `-mb-px border-b-2 py-3 font-display text-sm font-semibold transition-colors lg:text-[15px] ${
-      active ? "border-gold text-ink" : "border-transparent text-muted hover:text-ink"
-    }`;
-
   return (
     <div className="flex flex-col gap-4 px-6 py-5">
       {error && <Alert>{t(error)}</Alert>}
@@ -217,130 +214,119 @@ function AuthForm({
 
       {showCredentials && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 rounded-md bg-bg/50 p-3.5 pt-2">
-          <div role="tablist" className="grid grid-cols-2 border-b border-line">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "login"}
-              onClick={() => {
-                onModeChange("login");
-                setError(null);
-              }}
-              className={tabClass(mode === "login")}
-            >
-              <StableButtonLabel message="เข้าสู่ระบบ" />
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "register"}
-              onClick={() => {
-                onModeChange("register");
-                setError(null);
-              }}
-              className={tabClass(mode === "register")}
-            >
-              <StableButtonLabel message="สมัครสมาชิก" />
-            </button>
-          </div>
-          {hasOAuth && (
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-gold lg:text-[13px]">
-                <User className="h-3.5 w-3.5" />
-                <span>{mode === "login" ? t("เข้าสู่ระบบด้วย Username") : t("สมัครด้วย Username")}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCredentials(false);
-                  setError(null);
-                }}
-                className="inline-flex min-h-6 min-w-6 items-center justify-center px-1.5 text-xs text-dim underline underline-offset-2 hover:text-ink lg:text-[13px]"
-              >
-                <StableButtonLabel message="ซ่อน" />
-              </button>
-            </div>
-          )}
+          <Tabs
+            items={[
+              { key: "login", label: <StableButtonLabel message="เข้าสู่ระบบ" />, id: `${credentialsId}-login`, controls: `${credentialsId}-panel` },
+              { key: "register", label: <StableButtonLabel message="สมัครสมาชิก" />, id: `${credentialsId}-register`, controls: `${credentialsId}-panel` },
+            ]}
+            value={mode}
+            onChange={(next) => {
+              onModeChange(next);
+              setError(null);
+            }}
+            label={t("ใช้ Username / Password")}
+            tabClassName="flex-1 text-sm! lg:text-[15px]!"
+          />
+          <div role="tabpanel" id={`${credentialsId}-panel`} aria-labelledby={`${credentialsId}-${mode}`} className="flex flex-col gap-3.5">
+            {hasOAuth && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-gold lg:text-[13px]">
+                  <User className="h-3.5 w-3.5" />
+                  <span>{mode === "login" ? t("เข้าสู่ระบบด้วย Username") : t("สมัครด้วย Username")}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCredentials(false);
+                    setError(null);
+                  }}
+                  className="inline-flex min-h-6 min-w-6 items-center justify-center px-1.5 text-xs text-dim underline underline-offset-2 hover:text-ink lg:text-[13px]"
+                >
+                  <StableButtonLabel message="ซ่อน" />
+                </button>
+              </div>
+            )}
 
-          <label className="flex flex-col gap-1.5">
-            <span className="flex items-center justify-between text-xs font-medium text-ink/90 sm:text-sm">
-              <span>{t("ชื่อผู้ใช้")}</span>
-              <span className="font-mono text-[11px] text-dim sm:text-xs">a-z 0-9 _ - .</span>
-            </span>
-            <div className="relative flex items-center">
-              <User className="pointer-events-none absolute left-3 h-4 w-4 text-dim" />
-              <input
-                ref={usernameRef}
-                type="text"
-                autoComplete="username"
-                required
-                minLength={3}
-                maxLength={32}
-                pattern="^[a-zA-Z0-9_.\-]+$"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder={t("เช่น coach_pro")}
-                className={`${INPUT_CLASS} pr-3 font-mono`}
-              />
-            </div>
-          </label>
-
-          {mode === "register" && (
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-ink/90 sm:text-sm">
-                {t("ชื่อที่แสดง")} <span className="font-normal text-dim">{t("(ไม่บังคับ)")}</span>
+              <span className="flex items-center justify-between text-xs font-medium text-ink/90 sm:text-sm">
+                <span>{t("ชื่อผู้ใช้")}</span>
+                <span className="font-mono text-[11px] text-dim sm:text-xs">a-z 0-9 _ - .</span>
               </span>
               <div className="relative flex items-center">
-                <Sparkles className="pointer-events-none absolute left-3 h-4 w-4 text-dim" />
+                <User className="pointer-events-none absolute left-3 h-4 w-4 text-dim" />
                 <input
+                  ref={usernameRef}
                   type="text"
-                  maxLength={40}
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder={t("เช่น Coach A")}
-                  className={`${INPUT_CLASS} pr-3`}
+                  autoComplete="username"
+                  required
+                  minLength={3}
+                  maxLength={32}
+                  pattern="^[a-zA-Z0-9_.\-]+$"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder={t("เช่น coach_pro")}
+                  className={`${INPUT_CLASS} pr-3 font-mono`}
                 />
               </div>
             </label>
-          )}
 
-          <label className="flex flex-col gap-1.5">
-            <span className="flex items-center justify-between text-xs font-medium text-ink/90 sm:text-sm">
-              <span>{t("รหัสผ่าน")}</span>
-              {mode === "register" && <span className="font-mono text-[11px] text-dim sm:text-xs">{t("อย่างน้อย 6 ตัวอักษร")}</span>}
-            </span>
-            <div className="relative flex items-center">
-              <Lock className="pointer-events-none absolute left-3 h-4 w-4 text-dim" />
-              <input
-                type={showPassword ? "text" : "password"}
-                autoComplete={mode === "register" ? "new-password" : "current-password"}
-                required
-                minLength={mode === "register" ? 6 : 1}
-                maxLength={128}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className={`${INPUT_CLASS} pr-10 font-mono`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? t("ซ่อนรหัสผ่าน") : t("แสดงรหัสผ่าน")}
-                className="absolute right-2 p-1.5 text-dim transition-colors hover:text-ink"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </label>
+            {mode === "register" && (
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-ink/90 sm:text-sm">
+                  {t("ชื่อที่แสดง")} <span className="font-normal text-dim">{t("(ไม่บังคับ)")}</span>
+                </span>
+                <div className="relative flex items-center">
+                  <Sparkles className="pointer-events-none absolute left-3 h-4 w-4 text-dim" />
+                  <input
+                    type="text"
+                    maxLength={40}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder={t("เช่น Coach A")}
+                    className={`${INPUT_CLASS} pr-3`}
+                  />
+                </div>
+              </label>
+            )}
 
-          <Button
-            type="submit"
-            disabled={submitting}
-            variant="primary" fullWidth className="mt-0.5"
-          >
-            {mode === "login" ? <LogIn className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-            <span><StableButtonLabel message={submitting ? "กำลังดำเนินการ…" : mode === "login" ? "เข้าสู่ระบบ" : "สร้างบัญชี"} alternatives={["กำลังดำเนินการ…", "เข้าสู่ระบบ", "สร้างบัญชี"]} /></span>
-          </Button>
+            <label className="flex flex-col gap-1.5">
+              <span className="flex items-center justify-between text-xs font-medium text-ink/90 sm:text-sm">
+                <span>{t("รหัสผ่าน")}</span>
+                {mode === "register" && <span className="font-mono text-[11px] text-dim sm:text-xs">{t("อย่างน้อย 6 ตัวอักษร")}</span>}
+              </span>
+              <div className="relative flex items-center">
+                <Lock className="pointer-events-none absolute left-3 h-4 w-4 text-dim" />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={mode === "register" ? "new-password" : "current-password"}
+                  required
+                  minLength={mode === "register" ? 6 : 1}
+                  maxLength={128}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className={`${INPUT_CLASS} pr-10 font-mono`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? t("ซ่อนรหัสผ่าน") : t("แสดงรหัสผ่าน")}
+                  className="absolute right-2 p-1.5 text-dim transition-colors hover:text-ink"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </label>
+
+            <Button
+              type="submit"
+              disabled={submitting}
+              variant="primary" fullWidth className="mt-0.5"
+            >
+              {mode === "login" ? <LogIn className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+              <span><StableButtonLabel message={submitting ? "กำลังดำเนินการ…" : mode === "login" ? "เข้าสู่ระบบ" : "สร้างบัญชี"} alternatives={["กำลังดำเนินการ…", "เข้าสู่ระบบ", "สร้างบัญชี"]} /></span>
+            </Button>
+          </div>
         </form>
       )}
 

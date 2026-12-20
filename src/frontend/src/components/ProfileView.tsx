@@ -1,3 +1,4 @@
+import { SegmentedControl } from "./ui/SegmentedControl";
 import { ArrowLeft, Check, Copy, Pen, User } from "@keyline-icons/react/sharp";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
@@ -394,45 +395,30 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
             <h2 className="font-brand text-sm font-bold tracking-wide text-ink">{t("ธีมสี")}</h2>
             <p className="text-xs text-muted">{t("เลือกสีพื้นหลังและการ์ดที่เหมาะกับสายตา")}</p>
           </div>
-          <div
-            role="radiogroup"
-            aria-label={t("ธีมสี")}
-            className="grid grid-cols-1 gap-2"
-          >
-            {THEME_OPTIONS.map((option) => {
-              const selected = activeTheme === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setActiveTheme(setTheme(option.id))}
-                  className={`flex min-h-11 min-w-0 items-center justify-between gap-2 clip-chamfer-sm border px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-gold ${
-                    selected
-                      ? "border-gold/70 bg-gold/10 text-ink"
-                      : "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink"
-                  }`}
-                >
+          <SegmentedControl
+            options={THEME_OPTIONS.map((option) => ({
+              value: option.id,
+              label: (
+                <span className="flex w-full min-w-0 items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className="flex h-5 w-7 shrink-0 overflow-hidden clip-chamfer-sm border border-white/15"
-                    >
+                    <span aria-hidden="true" className="flex h-5 w-7 shrink-0 overflow-hidden clip-chamfer-sm border border-white/15">
                       <span className="flex-1" style={{ backgroundColor: option.swatchBg }} />
                       <span className="flex-1" style={{ backgroundColor: option.swatchPanel }} />
                       <span className="flex-1" style={{ backgroundColor: option.swatchPanel2 }} />
                     </span>
-                    <span className="truncate font-display text-xs font-semibold">{t(option.label)}</span>
+                    <span className="truncate">{t(option.label)}</span>
                   </span>
-                  <Check
-                    className={`size-3.5 shrink-0 text-gold ${selected ? "opacity-100" : "opacity-0"}`}
-                    aria-hidden="true"
-                  />
-                </button>
-              );
-            })}
-          </div>
+                  <Check className={`size-3.5 shrink-0 text-gold ${activeTheme === option.id ? "opacity-100" : "opacity-0"}`} aria-hidden="true" />
+                </span>
+              ),
+            }))}
+            value={activeTheme}
+            onChange={(theme) => setActiveTheme(setTheme(theme))}
+            ariaLabel={t("ธีมสี")}
+            fullWidth
+            className="grid-flow-row! grid-cols-1 gap-2"
+            optionClassName="min-h-11! py-2 text-left"
+          />
         </section>
         </div>
         {user.stripe_sandbox_enabled && (

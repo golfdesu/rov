@@ -1,3 +1,4 @@
+import { ToggleChip } from "./ui/ToggleChip";
 import { IconButton } from "./ui/IconButton";
 import { Check, X } from "lucide-react";
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -31,10 +32,6 @@ interface RankedHeroPickerProps {
 
 const HERO_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base" });
 const DRAFT_TARGETS = ["enemy", "ally"] as const;
-const ACTIVE_TARGET_TONE: Record<RankedPickerSide, string> = {
-  enemy: "border-transparent bg-red/10 text-ink",
-  ally: "border-transparent bg-blue/10 text-ink",
-};
 
 function RankedHeroPickerContent({
   heroes, side, activeLane, sideSlots, reservedLane, selected, unavailable, enemyCount, allyCount,
@@ -99,16 +96,23 @@ function RankedHeroPickerContent({
           </IconButton>}
         </div>
         <div className="grid min-w-0 grid-cols-2 gap-1">
-            {DRAFT_TARGETS.map((target) => (
-              <button
-                key={target} type="button" aria-pressed={side === target} disabled={target === "ally" && !reservedLane}
-                onClick={() => { setMovingTarget(null); if (target !== side) setQuery(""); onSwitchSide(target); }}
-                className={`min-h-10 min-w-0 border px-1 text-xs font-bold disabled:opacity-50 ${side === target
-                  ? embedded ? ACTIVE_TARGET_TONE[target] : "border-transparent bg-gold/10 text-gold" : "border-line text-muted hover:text-ink"}`}
-              >
-                {target === "enemy" ? t("ฝั่งตรงข้าม ({0}/5)", enemyCount) : t("ทีมเรา ({0}/4)", allyCount)}
-              </button>
-            ))}
+          {DRAFT_TARGETS.map((target) => (
+            <ToggleChip
+              key={target}
+              active={side === target}
+              disabled={target === "ally" && !reservedLane}
+              onClick={() => {
+                setMovingTarget(null);
+                if (target !== side) setQuery("");
+                onSwitchSide(target);
+              }}
+              className={`min-h-10! px-1! ${embedded
+                ? target === "enemy" ? "aria-pressed:bg-red/10 aria-pressed:text-ink" : "aria-pressed:bg-blue/10 aria-pressed:text-ink"
+                : ""}`}
+            >
+              {target === "enemy" ? t("ฝั่งตรงข้าม ({0}/5)", enemyCount) : t("ทีมเรา ({0}/4)", allyCount)}
+            </ToggleChip>
+          ))}
         </div>
         <SearchField
           value={query}
@@ -153,11 +157,11 @@ function RankedHeroPickerContent({
             );
           })}
           {moveKey && (
-            <button type="button" aria-pressed={movingLane}
+            <ToggleChip active={movingLane}
               onClick={() => setMovingTarget(movingLane ? null : moveKey)}
-              className={`ml-auto h-9 shrink-0 border px-2 text-xs font-semibold ${movingLane ? "border-gold bg-gold text-bg" : "border-line text-muted hover:text-ink"}`}>
+              className="ml-auto h-9 shrink-0">
               {t("ย้ายเลน")}
-            </button>
+            </ToggleChip>
           )}
         </div>
         {movingLane && selected[0] && (

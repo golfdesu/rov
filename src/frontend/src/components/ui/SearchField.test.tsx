@@ -28,9 +28,24 @@ it("forwards the input ref and native input attributes", () => {
   expect(document.activeElement).toBe(input);
   expect(input.getAttribute("autocomplete")).toBe("off");
   expect(input.getAttribute("data-search")).toBe("heroes");
+  expect(input.classList.contains("text-base")).toBe(true);
+  expect(input.classList.contains("sm:text-xs")).toBe(true);
   expect(screen.getByPlaceholderText("Find a hero")).toBe(input);
   expect(screen.getByText("/")).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("keeps caller font sizes effective at their respective breakpoints", () => {
+  const { rerender } = render(<SearchField value="" onChange={vi.fn()} inputClassName="font-display sm:text-sm" />);
+  const input = screen.getByRole("searchbox");
+  expect(input.classList.contains("text-base")).toBe(true);
+  expect(input.classList.contains("sm:text-xs")).toBe(false);
+  expect(input.classList.contains("sm:text-sm")).toBe(true);
+
+  rerender(<SearchField value="" onChange={vi.fn()} inputClassName="text-lg" />);
+  expect(input.classList.contains("text-base")).toBe(false);
+  expect(input.classList.contains("text-lg")).toBe(true);
+  expect(input.classList.contains("sm:text-xs")).toBe(true);
 });
 
 it("forwards typed values and clears the controlled input on click", () => {

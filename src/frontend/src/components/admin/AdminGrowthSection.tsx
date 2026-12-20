@@ -1,3 +1,4 @@
+import { ToggleChip } from "../ui/ToggleChip";
 import { Send } from "@keyline-icons/react/sharp";
 import { useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/language";
@@ -337,14 +338,14 @@ function PromoWinbackPanel({
         </div>
         <div className="flex flex-wrap gap-1.5">
           {filters.map(([key, label]) => (
-            <button
+            <ToggleChip
               key={key}
-              type="button"
+              active={filter === key}
+              inactiveTone="line"
               onClick={() => setFilter(key)}
-              className={`clip-chamfer-sm min-h-8 border px-2.5 font-display text-xs font-semibold ${filter === key ? "border-transparent bg-gold/15 font-bold text-gold" : "border-transparent bg-line text-muted hover:text-ink"}`}
             >
               {label}
-            </button>
+            </ToggleChip>
           ))}
         </div>
       </div>
