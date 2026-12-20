@@ -459,8 +459,8 @@ export function DraftBoardWorkspace({
 
           {/* Center / Split-View Workspace: AI Suggestions + Hero Grid */}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 md:col-span-12 md:grid md:grid-cols-12 md:gap-2.5 lg:order-2 lg:col-span-1 lg:flex lg:flex-col lg:gap-2">
-            {/* Mobile live AI ribbon & draft completion summary */}
-            {mobileView === "draft" && assistantEnabled && !showGamePlan && (
+            {/* Phone draft completion summary; live picks stay in the AI tab and the #1–#5 badges on the hero grid */}
+            {mobileView === "draft" && assistantEnabled && !showGamePlan && !currentStep && (
               <div
                 aria-hidden={Boolean(editingSlot)}
                 className={`shrink-0 transition-opacity md:hidden ${
