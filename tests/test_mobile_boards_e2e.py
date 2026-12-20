@@ -1,11 +1,12 @@
 """Phone layout of the draft boards: only the hero grid scrolls and the bottom navigation floats over it."""
 
 import os
+import re
 from pathlib import Path
 
 import pytest
 
-from tests.rust_backend import ROOT, SERVER_BIN, RustServer
+from tests.rust_backend import ROOT, SERVER_BIN, RustDb, RustServer
 
 # Grid scroll-area floors in px; main measured Draft Board 171 / 74 and Draft vs AI 197 / 100. Phones have no top bar
 # and the Draft Board's view switch shares the win-rate row, so both now measure well above main (301 / 204, 233 / 136).
@@ -79,6 +80,81 @@ def test_draft_boards_keep_the_hero_grid_tall_on_phones(tmp_path):
             expect(page.locator("[data-grid-hero]").first).to_be_visible()
             page.goto(server.base_url + "/tier", wait_until="domcontentloaded")
             expect(page.locator("[data-bottom-nav]")).to_have_attribute("data-bottom-nav", "docked")
+            assert not errors, errors
+        finally:
+            server.close()
+            browser.close()
+
+
+# The Draft Board toolbar: its right edge, the page width and the reset button's right edge.
+TOOLBAR_FIT = """() => {
+    const reset = document.querySelector('[aria-label="Reset this game"]');
+    const bar = reset.parentElement.parentElement;
+    return [bar.getBoundingClientRect().right, bar.scrollWidth - bar.clientWidth, reset.getBoundingClientRect().right,
+        document.documentElement.clientWidth];
+}"""
+
+
+@pytest.mark.frontend
+def test_draft_board_toolbar_fits_phones_with_a_hero_pool(tmp_path):
+    playwright = pytest.importorskip("playwright.sync_api")
+    expect = playwright.expect
+    if not SERVER_BIN.is_file():
+        pytest.skip("rov-server release binary is missing; run cargo build --release")
+    if not (ROOT / "src/frontend/dist/index.html").is_file():
+        pytest.skip("frontend bundle is missing; run npm.cmd run build")
+
+    with playwright.sync_playwright() as pw:
+        executable = os.environ.get("ROV_PLAYWRIGHT_CHROMIUM_EXECUTABLE")
+        if executable and not Path(executable).is_file():
+            pytest.skip("Playwright Chromium is not installed")
+        try:
+            browser = pw.chromium.launch(executable_path=executable)
+        except playwright.Error as exc:
+            if "Executable doesn't exist" in str(exc):
+                pytest.skip("Playwright Chromium is not installed")
+            raise
+        db_path = tmp_path / "pool.db"
+        # Test Stripe keys switch on the billing features, which hero pools need; nothing reaches Stripe.
+        server = RustServer(db_path, stripe_secret_key="sk_test_e2e", stripe_webhook_secret="whsec_e2e")
+        try:
+            db = RustDb(db_path)
+            coach = db.register_user("pool_coach", "pool-password")
+            token = db.create_session(coach.id)
+            with server.client() as api:
+                api.cookies.set("rov_session", token)
+                lanes = {"DS_Lane": ["Krixi"], "Jungle": [], "Mid": [], "Dragon_Lane": [], "Roam": []}
+                for team in ("TEAM A", "TEAM B"):
+                    saved = api.put(
+                        "/billing/hero-pools",
+                        json={"scope": "personal", "team_name": team, "lanes": lanes},
+                        headers={"Origin": "http://localhost:3000"},
+                    )
+                    assert saved.status_code == 200, saved.text
+            context = browser.new_context(
+                viewport={"width": 393, "height": 643}, is_mobile=True, has_touch=True, service_workers="block"
+            )
+            context.add_cookies([{"name": "rov_session", "value": token, "url": server.base_url}])
+            context.add_init_script("localStorage.setItem('minidraft_language', 'en')")
+            context.route(
+                "https://fonts.googleapis.com/**", lambda route: route.fulfill(content_type="text/css", body="")
+            )
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            page.goto(server.base_url + "/", wait_until="domcontentloaded")
+            pool = page.get_by_role("button", name=re.compile(r"^Pool: "))
+            expect(pool).to_be_visible()
+            # Phones show the pool mode as an icon; the status note still names the mode after a tap.
+            pool.click()
+            expect(page.get_by_role("status").filter(has_text="Pool: ")).to_be_visible()
+            for width in (393, 375, 360):
+                page.set_viewport_size({"width": width, "height": 643})
+                page.wait_for_timeout(150)
+                right, overflow, reset_right, page_width = page.evaluate(TOOLBAR_FIT)
+                assert overflow <= 0 and right <= page_width and reset_right <= page_width, (
+                    f"toolbar overflows at {width}px: bar {right}, reset {reset_right}, overflow {overflow}"
+                )
             assert not errors, errors
         finally:
             server.close()

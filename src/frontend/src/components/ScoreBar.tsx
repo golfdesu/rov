@@ -21,7 +21,6 @@ import { type DraftStep, type LeagueCode } from "../types/draft";
 import { type PoolMode } from "../utils/draft";
 import { Button } from "./ui/Button";
 
-const POOL_SHORT_LABELS = ["เฉพาะ", "เน้น", "ไม่ใช้"] as const;
 const POOL_FULL_LABELS = ["Pool: เฉพาะ", "Pool: เน้น", "Pool: ปิด"] as const;
 
 const TimerSettingsDialog = lazy(() => import("./TimerSettingsDialog"));
@@ -562,12 +561,8 @@ export function ScoreBar({
               }`}
             >
               <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {/* Every mode's label is laid out in one grid cell, so the button keeps one width. */}
-              <StableButtonLabel
-                message={poolToggle.mode === "high" ? "เฉพาะ" : poolToggle.mode === "low" ? "เน้น" : "ไม่ใช้"}
-                alternatives={POOL_SHORT_LABELS}
-                className="inline-grid text-[10px] font-bold sm:hidden"
-              />
+              {/* Phones show the icon only (the colour carries the mode, the status note names it) so the
+                  bar fits 320px wide; every mode's label shares one grid cell, so the button keeps one width. */}
               <StableButtonLabel
                 message={poolToggle.mode === "high" ? "Pool: เฉพาะ" : poolToggle.mode === "low" ? "Pool: เน้น" : "Pool: ปิด"}
                 alternatives={POOL_FULL_LABELS}
@@ -590,13 +585,14 @@ export function ScoreBar({
           >
             <Undo2 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
           </button>
+          {/* Phones under 375px drop redo so the toolbar fits beside the pool and league controls. */}
           <button
             type="button"
             onClick={onRedo}
             disabled={!canRedo}
             title={t("ทำซ้ำ (Ctrl+Y)")}
             aria-label={t("ทำซ้ำ")}
-            className="flex h-8 w-8 items-center justify-center clip-chamfer-sm border border-transparent bg-panel-2 text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-45 sm:h-8.5 sm:w-8.5"
+            className="flex h-8 w-8 items-center justify-center max-[374px]:hidden clip-chamfer-sm border border-transparent bg-panel-2 text-ink transition-colors hover:bg-line-strong hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-45 sm:h-8.5 sm:w-8.5"
           >
             <Redo2 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
           </button>
