@@ -24,9 +24,11 @@ import argparse
 import collections
 import csv
 import datetime
+import importlib.util
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -189,8 +191,13 @@ def update_agents_md(content: str, m: dict) -> str:
 
     # Rule 13
     content = re.sub(
-        r"data/matches_draft_full\.json` \([0-9,]+ games\)",
-        f"data/matches_draft_full.json` ({tot_m} games)",
+        r"data/matches_draft_full\.json` \([0-9,]+ games(, 2024–2026)?\)",
+        lambda _m: f"data/matches_draft_full.json` ({tot_m} games{_m.group(1) or ''})",
+        content,
+    )
+    content = re.sub(
+        r"data/matches_training\.json` \([0-9,]+ games, 2025-08-01\.\.2026; [0-9.]+% true pick order\)",
+        f"data/matches_training.json` ({train_m} games, 2025-08-01..2026; {pct} true pick order)",
         content,
     )
     content = re.sub(
@@ -355,6 +362,7 @@ def update_rov_data_guardian_md(content: str, m: dict) -> str:
     pct = f"{m['true_order_pct']:.1f}%"
     tot_h = str(m["total_heroes"])
     m_2024 = str(m["matches_by_year"]["2024"])
+    m_2026 = f"{m['matches_by_year']['2026']:,}"
 
     content = re.sub(
         r"Audits, validates, and updates the \d+ RoV hero skill database, the [0-9,]+ professional",
@@ -376,9 +384,49 @@ def update_rov_data_guardian_md(content: str, m: dict) -> str:
         f"All {m_2024} games from 2024 are excluded",
         content,
     )
+    content = re.sub(
+        r"Includes all [0-9,]+ games from 2026",
+        f"Includes all {m_2026} games from 2026",
+        content,
+    )
+    content = re.sub(
+        r"across all [0-9,]+ games",
+        f"across all {tot_m} games",
+        content,
+    )
     return re.sub(
         r"True Pick Order coverage is [0-9.]+%\s*\([0-9,]+ / [0-9,]+ games\)",
         f"True Pick Order coverage is {pct} ({true_m} / {train_m} games)",
+        content,
+    )
+
+
+def update_moba_meta_intel_md(content: str, m: dict) -> str:
+    """Synchronize moba-meta-intel SKILL.md metrics."""
+    tot_m = f"{m['total_matches']:,}"
+    return re.sub(
+        r"across \*\*[0-9,]+ professional games\*\*",
+        f"across **{tot_m} professional games**",
+        content,
+    )
+
+
+def update_query_meta_intel_py(content: str, m: dict) -> str:
+    """Synchronize query_meta_intel.py docstring match count."""
+    tot_m = f"{m['total_matches']:,}"
+    return re.sub(
+        r"across [0-9,]+ professional games",
+        f"across {tot_m} professional games",
+        content,
+    )
+
+
+def update_rov_draft_serving_md(content: str, m: dict) -> str:
+    """Synchronize rov-draft-serving SKILL.md metrics."""
+    tot_m = f"{m['total_matches']:,}"
+    return re.sub(
+        r"across all [0-9,]+ games",
+        f"across all {tot_m} games",
         content,
     )
 
@@ -550,6 +598,18 @@ def sync_metadata(check: bool = False, quiet: bool = False) -> dict:
             update_draft_screenshot_reader_md,
         ),
         (
+            AGENTS_SKILLS_DIR / "moba-meta-intel" / "SKILL.md",
+            update_moba_meta_intel_md,
+        ),
+        (
+            AGENTS_SKILLS_DIR / "moba-meta-intel" / "scripts" / "query_meta_intel.py",
+            update_query_meta_intel_py,
+        ),
+        (
+            AGENTS_SKILLS_DIR / "rov-draft-serving" / "SKILL.md",
+            update_rov_draft_serving_md,
+        ),
+        (
             REPO_ROOT / ".wikiskill" / "wiki" / "system_architecture_and_data.md",
             update_wikiskill_arch_md,
         ),
@@ -636,6 +696,99 @@ def sync_metadata(check: bool = False, quiet: bool = False) -> dict:
     return metrics
 
 
+PRO_EXPORT_COPY_MAP = [
+    ("counter_matchups_2026.csv", "pro_counter_matchups.csv"),
+    ("direct_lane_counters_2026.csv", "pro_direct_lane_counters.csv"),
+    ("synergy_combos_2026.csv", "pro_synergy_combos.csv"),
+]
+
+
+def _copy_pro_seo_csvs() -> None:
+    """Copy verified raw_csv exports into data/pro_*.csv after checking headers match."""
+    raw_dir = REPO_ROOT / "exports" / "RoV_Pro_Draft_Intelligence_2026" / "raw_csv"
+    for src_name, dst_name in PRO_EXPORT_COPY_MAP:
+        src = raw_dir / src_name
+        dst = DATA_DIR / dst_name
+        if not src.is_file():
+            raise FileNotFoundError(f"Expected export CSV not found: {src}")
+        src_header = src.read_text(encoding="utf-8-sig").splitlines()[0]
+        if dst.is_file():
+            dst_header = dst.read_text(encoding="utf-8-sig").splitlines()[0]
+            if src_header != dst_header:
+                raise ValueError(f"CSV header mismatch between {src_name} and {dst_name}:\n  src: {src_header}\n  dst: {dst_header}")
+        shutil.copy2(src, dst)
+        print(f"[SYNC] Copied {src.relative_to(REPO_ROOT)} -> {dst.relative_to(REPO_ROOT)}")
+
+
+def _run_step(label: str, args: list[str]) -> None:
+    print(f"\n==> {label}")
+    subprocess.run([sys.executable, *args], cwd=REPO_ROOT, check=True)
+
+
+def rebuild_derived() -> None:
+    """Run the full post-ingest derived data, Excel export, metadata sync, and audit pipeline."""
+    # Pre-flight checks before mutating derived artifacts
+    rov_cli = REPO_ROOT / "server" / "target" / "release" / ("rov-cli.exe" if sys.platform == "win32" else "rov-cli")
+    if not rov_cli.is_file():
+        print(
+            f"[FAIL] Missing required binary: {rov_cli}\n"
+            "Build it first with: cargo build --release -p rov-cli (in server/)",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    meta_builds = DATA_DIR / "hero_meta_builds.json"
+    if not meta_builds.is_file():
+        print(
+            f"[FAIL] Missing required build presets: {meta_builds}\n"
+            "Running discover_mechanical_matchups.py without it would silently fall back to "
+            "archetype_fallback and overwrite real matchup builds.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    if importlib.util.find_spec("openpyxl") is None:
+        print(
+            "[FAIL] Missing 'openpyxl' in current Python interpreter "
+            f"({sys.executable}).\n"
+            "Skipping Excel export would leave data/heroes_130_summary.csv (meta_tier_2026) "
+            "and data/pro_*.csv stale.\n"
+            "Run with: uv run --group tools python scripts/sync_metadata.py --rebuild-derived",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    try:
+        _run_step(
+            "1/8 Build training dataset (2025-08-01..present)",
+            ["src/ml/build_training_dataset.py", "--min-year", "2025", "--min-date", "2025-08-01"],
+        )
+        _run_step("2/8 Build recency-weighted draft stats & BT matrices", ["src/ml/build_draft_stats.py"])
+        _run_step("3/8 Build macro knowledge config", ["scripts/build_macro_knowledge.py"])
+        _run_step("4/8 Discover mechanical matchups (via rov-cli)", ["scripts/discover_mechanical_matchups.py"])
+        _run_step("5/8 Export commercial Excel/CSV/ZIP package", ["scripts/export_commercial_package.py"])
+        print("\n==> 6/8 Copy SEO CSV tables into data/pro_*.csv")
+        _copy_pro_seo_csvs()
+        _run_step("7/8 Export sample Excel package", ["scripts/export_sample_package.py"])
+    except subprocess.CalledProcessError as exc:
+        print(f"\n[FAIL] Step exited with status {exc.returncode}. Stopping without final metadata sync.", file=sys.stderr)
+        sys.exit(exc.returncode)
+
+    print("\n==> 8/8 Synchronize metadata/docs/skills and run data audit")
+    sync_metadata(check=False, quiet=False)
+    sync_metadata(check=True, quiet=False)
+    _run_step("Audit data integrity", [".agents/skills/rov-data-guardian/scripts/audit_rov_data.py"])
+
+    print("\nFollow-up (manual review required; not auto-updated):")
+    print("  1. Rebuild server:   cd server && cargo build --release")
+    print("  2. Predictor golden: cd server && UPDATE_SNAPSHOTS=1 cargo test --release -p rov-server --test api predictor_golden")
+    print("  3. SEO parity:       cd server && UPDATE_SNAPSHOTS=1 cargo test --release -p rov-core --test seo_parity")
+    print("  4. Review data diff: git status -s data/")
+    status = subprocess.run(["git", "status", "-s", "data/"], cwd=REPO_ROOT, capture_output=True, text=True)
+    if status.stdout.strip():
+        print(status.stdout.rstrip())
+
+
 def main():
     parser = argparse.ArgumentParser(description="Synchronize dataset metadata and documentation")
     parser.add_argument(
@@ -643,8 +796,17 @@ def main():
         action="store_true",
         help="Check whether documentation and metadata are up to date without modifying files",
     )
+    parser.add_argument(
+        "--rebuild-derived",
+        action="store_true",
+        help="Rebuild training dataset, stats, macro/matchup tables, Excel exports, data/pro_*.csv, metadata, and audit",
+    )
     parser.add_argument("--quiet", action="store_true", help="Suppress console output")
     args = parser.parse_args()
+
+    if args.rebuild_derived:
+        rebuild_derived()
+        return
 
     sync_metadata(check=args.check, quiet=args.quiet)
 

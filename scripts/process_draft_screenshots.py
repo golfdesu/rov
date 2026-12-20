@@ -211,6 +211,7 @@ INTERNATIONAL_STAGE_CONFIGS = {
         ("Wildcard", "wildcard", "wc"),
         ("Swiss_Stage", "swiss_stage", "ss"),
         ("Knockout_Stage", "knockout_stage", "ko"),
+        ("Playoffs", "playoffs", "po"),
     ],
 }
 

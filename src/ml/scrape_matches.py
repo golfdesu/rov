@@ -41,7 +41,7 @@ TOURNAMENT_PAGES = [
     # Arena of Valor International Championship (International) 2024-2026
     "Arena of Valor International Championship/2026/Wildcard",
     "Arena of Valor International Championship/2026/Swiss Stage",
-    "Arena of Valor International Championship/2026/Knockout Stage",
+    "Arena of Valor International Championship/2026/Playoffs",
     "Arena of Valor International Championship/2025/Group Stage",
     "Arena of Valor International Championship/2025/Knockout Stage",
     "Arena of Valor International Championship/2024/Swiss Stage",

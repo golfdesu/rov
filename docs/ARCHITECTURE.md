@@ -123,7 +123,7 @@ ROV/
 ├── run_sota_rov_h100.sbatch         # SLURM job: Direct SOTA training on ERAWAN H100
 ├── .agents/
 │   └── skills/                      # Progressive-disclosure workspace skills (SOURCE OF TRUTH)
-│       ├── rov-data-guardian/       # Data integrity: 130 heroes, 4,448 matches, true_pick_order.json & tier overrides audit
+│       ├── rov-data-guardian/       # Data integrity: 130 heroes, 4,493 matches, true_pick_order.json & tier overrides audit
 │       ├── hpo-parsimony-selector/  # Top-5 HPO parsimony selector + served-checkpoint vs config check
 │       ├── erawan-hpc-ops/          # ERAWAN HPC H100 SLURM, MLflow & Git sync runbook
 │       ├── rov-draft-serving/       # CLI, rov-server + web UI, golden test & pytest runbook
@@ -163,15 +163,15 @@ ROV/
 │   ├── dataset_metadata.json        # Auto-generated SSOT metrics (matches, heroes, skills, true order %)
 │   ├── heroes_130_full.json         # Full 130 RoV heroes + skills + capability flags
 │   ├── heroes_130_summary.csv       # Tabular summary of all 130 heroes
-│   ├── matches_training.json        # Curated training set: 2,739 games (2025–2026 only, 2024 excluded, 70.4% true order)
+│   ├── matches_training.json        # Curated training set: 2,784 games (2025–2026 only, 2024 excluded, 70.9% true order)
 │   ├── matches_training_heuristic.json # 0% true pick order experiment set (3,483 games, lane-heuristic order only)
-│   ├── matches_draft_full.json      # Full historical archive: 4,448 pro tournament draft games (2024–2026)
+│   ├── matches_draft_full.json      # Full historical archive: 4,493 pro tournament draft games (2024–2026)
 │   ├── matches_draft_flat.csv       # Flattened match draft table
-│   ├── true_pick_order.json         # 1,929 screenshot-verified chronological pick orders (draft-screenshot-reader)
+│   ├── true_pick_order.json         # 1,974 screenshot-verified chronological pick orders (draft-screenshot-reader)
 │   ├── screenshots_manifest.json    # Hero skill/status & item card screenshot manifest (scripts/build_screenshots_manifest.py)
 │   ├── hero_draft_stats.csv         # 5-lane distributions, pick/ban/win/presence rates
-│   ├── synergy_matrix.csv           # Pairwise ally synergy matrix (2,394 pairs)
-│   ├── counter_matrix.csv           # Pairwise enemy counter matrix (5,620 pairs)
+│   ├── synergy_matrix.csv           # Pairwise ally synergy matrix (2,410 pairs)
+│   ├── counter_matrix.csv           # Pairwise enemy counter matrix (5,650 pairs)
 │   ├── mechanical_matchups_130x130.csv # 16,770 directional 1v1 combat matchups across Lv.4, Lv.10, Lv.15
 │   ├── counter_item_flips.csv       # 235 Lv.15 single-item adaptation matchup reversals
 │   ├── mechanical_matchup_summary.json # Structured summary of same-lane, cross-lane, hidden gems & item flips
@@ -497,7 +497,7 @@ ROV/
 │   ├── build_screenshots_manifest.py # Hero skill/status + item card screenshots -> data/screenshots_manifest.json
 │   ├── normalize_team_names.py      # Team abbreviation normalization across datasets
 │   ├── export_commercial_package.py # 2026 analytics bundle export
-│   ├── sync_metadata.py             # SSOT dataset metadata generator & automatic documentation synchronizer
+│   ├── sync_metadata.py             # SSOT dataset metadata syncer + `--rebuild-derived` post-ingest pipeline
 │   ├── start_public_15d.ps1         # Launches the release rov-server + Cloudflare Tunnel (minidraft.app) with auto-restart
 │   ├── build_broadcast_templates.py # Hero card templates from verified pro draft screenshots
 │   ├── build_macro_knowledge.py     # configs/macro_knowledge.json from match durations, map rules & macro profiles
@@ -510,7 +510,7 @@ ROV/
 │   ├── merge_and_apply_items.py     # Merge extracted item cards into data/items.json (+ items_overrides.json)
 │   └── update_lv15_status.py        # Apply level-15 status panels -> data/hero_status_lv15.json
 └── tests/
-    ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,448 match mappings, and item catalog
+    ├── test_data_integrity.py       # Verifies 130 heroes, skills, 4,493 match mappings, and item catalog
     ├── test_load_test.py            # scripts/load_test.py: local targets only, statistics, paced latency
     ├── test_model_pipeline.py       # Training code, the PyTorch checkpoint, the draft CLI, and the served predictor over HTTP
     ├── test_compare_candidates.py   # Rules for replacing the production hyperparameters; the HPO job never writes production files

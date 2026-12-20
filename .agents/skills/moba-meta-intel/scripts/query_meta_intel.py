@@ -2,7 +2,7 @@
 """RoV MOBA Meta Intelligence CLI (Patch-Aware & Recency-Weighted).
 
 Analyzes contested pick/ban rates, flex picks, duo synergies, and hero statistics
-across 4,329 professional games (RPL, APL, AIC, AOG, GCS). Incorporates
+across 4,493 professional games (RPL, APL, AIC, AOG, GCS). Incorporates
 patch history (data/hero_patch_history.json),
 recency weighting, and Laplace Bayesian smoothed win rates.
 

@@ -1,21 +1,21 @@
 {
-  "updated_at": "2026-12-14T07:57:35.241090+00:00",
+  "updated_at": "2026-12-20T16:58:13.824872+00:00",
   "total_heroes": 130,
   "total_skills": 534,
-  "total_matches": 4448,
+  "total_matches": 4493,
   "matches_by_year": {
     "2024": 817,
     "2025": 1702,
-    "2026": 1929
+    "2026": 1974
   },
-  "training_matches": 2739,
-  "training_true_order": 1929,
-  "true_order_pct": 70.4,
-  "tpo_games": 1929,
+  "training_matches": 2784,
+  "training_true_order": 1974,
+  "true_order_pct": 70.9,
+  "tpo_games": 1974,
   "patch_changes": 363,
   "patch_heroes": 101,
-  "synergy_pairs": 2394,
-  "counter_pairs": 5620,
+  "synergy_pairs": 2410,
+  "counter_pairs": 5650,
   "arcana_tier3": 30,
   "enchantments": 33,
   "flowborn_mage_matches": 9

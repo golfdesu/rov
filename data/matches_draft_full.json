@@ -263454,5 +263454,2845 @@
       "Valhein",
       "Toro"
     ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1160",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 17, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "21:23",
+    "blue_team": "ANK",
+    "red_team": "TEN",
+    "blue_win": 1,
+    "blue_bans": [
+      "Y'bneth",
+      "Alice",
+      "Airi",
+      "Mina"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Marja",
+      "Florentino"
+    ],
+    "blue_picks": [
+      "Qi",
+      "Astrid",
+      "Evita",
+      "Eland'orr",
+      "Enzo"
+    ],
+    "red_picks": [
+      "Zanis",
+      "Nakroth",
+      "Iggy",
+      "Capheny",
+      "TeeMee"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1160",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 17, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "16:58",
+    "blue_team": "TEN",
+    "red_team": "ANK",
+    "blue_win": 1,
+    "blue_bans": [
+      "Baldum",
+      "Zanis",
+      "Aoi",
+      "Fennik"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Omen",
+      "Eland'orr"
+    ],
+    "blue_picks": [
+      "Marja",
+      "Zephys",
+      "Alice",
+      "Valhein",
+      "Y'bneth"
+    ],
+    "red_picks": [
+      "Airi",
+      "Bolt Baron",
+      "Lorion",
+      "Edras",
+      "Veres"
+    ],
+    "blue_global_bans": [
+      "Zanis",
+      "Nakroth",
+      "Iggy",
+      "Capheny",
+      "TeeMee"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Astrid",
+      "Evita",
+      "Eland'orr",
+      "Enzo"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1160",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 17, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 3,
+    "is_ultimate_battle": false,
+    "length": "13:02",
+    "blue_team": "TEN",
+    "red_team": "ANK",
+    "blue_win": 1,
+    "blue_bans": [
+      "Y'bneth",
+      "Alice",
+      "Nakroth",
+      "Marja"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Sinestrea",
+      "Riktor"
+    ],
+    "blue_picks": [
+      "Airi",
+      "Zuka",
+      "Evita",
+      "Violet",
+      "Thane"
+    ],
+    "red_picks": [
+      "Ryoma",
+      "TeeMee",
+      "Yue",
+      "Flowborn (Marksman)",
+      "Zephys"
+    ],
+    "blue_global_bans": [
+      "Zanis",
+      "Nakroth",
+      "Iggy",
+      "Capheny",
+      "TeeMee",
+      "Marja",
+      "Zephys",
+      "Alice",
+      "Valhein",
+      "Y'bneth"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Astrid",
+      "Evita",
+      "Eland'orr",
+      "Enzo",
+      "Airi",
+      "Bolt Baron",
+      "Lorion",
+      "Edras",
+      "Veres"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1160",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 17, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 4,
+    "is_ultimate_battle": false,
+    "length": "12:05",
+    "blue_team": "TEN",
+    "red_team": "ANK",
+    "blue_win": 0,
+    "blue_bans": [
+      "Alice",
+      "Violet",
+      "Marja",
+      "Zanis"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Qi",
+      "Biron"
+    ],
+    "blue_picks": [
+      "Skud",
+      "Billow",
+      "Annette",
+      "Eland'orr",
+      "Baldum"
+    ],
+    "red_picks": [
+      "Riktor",
+      "Aoi",
+      "Liliana",
+      "Valhein",
+      "Y'bneth"
+    ],
+    "blue_global_bans": [
+      "Zanis",
+      "Nakroth",
+      "Iggy",
+      "Capheny",
+      "TeeMee",
+      "Marja",
+      "Zephys",
+      "Alice",
+      "Valhein",
+      "Y'bneth",
+      "Airi",
+      "Zuka",
+      "Evita",
+      "Violet",
+      "Thane"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Astrid",
+      "Evita",
+      "Eland'orr",
+      "Enzo",
+      "Airi",
+      "Bolt Baron",
+      "Lorion",
+      "Edras",
+      "Veres",
+      "Ryoma",
+      "TeeMee",
+      "Yue",
+      "Flowborn (Marksman)",
+      "Zephys"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1160",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 17, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 5,
+    "is_ultimate_battle": false,
+    "length": "14:56",
+    "blue_team": "TEN",
+    "red_team": "ANK",
+    "blue_win": 0,
+    "blue_bans": [
+      "Alice",
+      "Zanis",
+      "Nakroth",
+      "Sinestrea"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Riktor",
+      "Astrid"
+    ],
+    "blue_picks": [
+      "Biron",
+      "Keera",
+      "Liliana",
+      "Flowborn (Marksman)",
+      "Wiro"
+    ],
+    "red_picks": [
+      "Mina",
+      "Fennik",
+      "Zata",
+      "Yena",
+      "Thane"
+    ],
+    "blue_global_bans": [
+      "Zanis",
+      "Nakroth",
+      "Iggy",
+      "Capheny",
+      "TeeMee",
+      "Marja",
+      "Zephys",
+      "Alice",
+      "Valhein",
+      "Y'bneth",
+      "Airi",
+      "Zuka",
+      "Evita",
+      "Violet",
+      "Thane",
+      "Skud",
+      "Billow",
+      "Annette",
+      "Eland'orr",
+      "Baldum"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Astrid",
+      "Evita",
+      "Eland'orr",
+      "Enzo",
+      "Airi",
+      "Bolt Baron",
+      "Lorion",
+      "Edras",
+      "Veres",
+      "Ryoma",
+      "TeeMee",
+      "Yue",
+      "Flowborn (Marksman)",
+      "Zephys",
+      "Riktor",
+      "Aoi",
+      "Liliana",
+      "Valhein",
+      "Y'bneth"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1161",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 17, 2026 - 16:00",
+    "bestof": 5,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "27:28",
+    "blue_team": "HKA",
+    "red_team": "BOOM",
+    "blue_win": 0,
+    "blue_bans": [
+      "Dolia",
+      "Baldum",
+      "Omen",
+      "Marja"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Edras",
+      "Nakroth"
+    ],
+    "blue_picks": [
+      "Airi",
+      "Astrid",
+      "Yue",
+      "Eland'orr",
+      "Y'bneth"
+    ],
+    "red_picks": [
+      "Ryoma",
+      "Zephys",
+      "Alice",
+      "Violet",
+      "TeeMee"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1161",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 17, 2026 - 16:00",
+    "bestof": 5,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "23:00",
+    "blue_team": "BOOM",
+    "red_team": "HKA",
+    "blue_win": 1,
+    "blue_bans": [
+      "Marja",
+      "Flowborn (Marksman)",
+      "Maloch",
+      "Omen"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Stuart",
+      "Riktor"
+    ],
+    "blue_picks": [
+      "Qi",
+      "Tachi",
+      "Annette",
+      "Valhein",
+      "Dolia"
+    ],
+    "red_picks": [
+      "Florentino",
+      "Billow",
+      "Alice",
+      "Ryoma",
+      "Thane"
+    ],
+    "blue_global_bans": [
+      "Ryoma",
+      "Zephys",
+      "Alice",
+      "Violet",
+      "TeeMee"
+    ],
+    "red_global_bans": [
+      "Airi",
+      "Astrid",
+      "Yue",
+      "Eland'orr",
+      "Y'bneth"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1161",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 17, 2026 - 16:00",
+    "bestof": 5,
+    "game_number": 3,
+    "is_ultimate_battle": false,
+    "length": "11:03",
+    "blue_team": "HKA",
+    "red_team": "BOOM",
+    "blue_win": 0,
+    "blue_bans": [
+      "Y'bneth",
+      "Baldum",
+      "Omen",
+      "Marja"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Zata",
+      "Liliana"
+    ],
+    "blue_picks": [
+      "Biron",
+      "Nakroth",
+      "Evita",
+      "Violet",
+      "TeeMee"
+    ],
+    "red_picks": [
+      "Veres",
+      "Sinestrea",
+      "Lorion",
+      "Flowborn (Marksman)",
+      "Toro"
+    ],
+    "blue_global_bans": [
+      "Airi",
+      "Astrid",
+      "Yue",
+      "Eland'orr",
+      "Y'bneth",
+      "Florentino",
+      "Billow",
+      "Alice",
+      "Ryoma",
+      "Thane"
+    ],
+    "red_global_bans": [
+      "Ryoma",
+      "Zephys",
+      "Alice",
+      "Violet",
+      "TeeMee",
+      "Qi",
+      "Tachi",
+      "Annette",
+      "Valhein",
+      "Dolia"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1162",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 18, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "12:53",
+    "blue_team": "ONE",
+    "red_team": "FPL",
+    "blue_win": 0,
+    "blue_bans": [
+      "Alice",
+      "Y'bneth",
+      "Edras",
+      "Qi"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Nakroth",
+      "Keera"
+    ],
+    "blue_picks": [
+      "Marja",
+      "Astrid",
+      "Evita",
+      "Valhein",
+      "Wiro"
+    ],
+    "red_picks": [
+      "Biron",
+      "Zanis",
+      "Lorion",
+      "Fennik",
+      "Thane"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1162",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 18, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "15:24",
+    "blue_team": "FPL",
+    "red_team": "ONE",
+    "blue_win": 1,
+    "blue_bans": [
+      "Lorion",
+      "Y'bneth",
+      "Yena",
+      "Airi"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Florentino",
+      "Marja"
+    ],
+    "blue_picks": [
+      "Maloch",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee"
+    ],
+    "red_picks": [
+      "Riktor",
+      "Sinestrea",
+      "Aya",
+      "Fennik",
+      "Toro"
+    ],
+    "blue_global_bans": [
+      "Biron",
+      "Zanis",
+      "Lorion",
+      "Fennik",
+      "Thane"
+    ],
+    "red_global_bans": [
+      "Marja",
+      "Astrid",
+      "Evita",
+      "Valhein",
+      "Wiro"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1162",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 18, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 3,
+    "is_ultimate_battle": false,
+    "length": "13:55",
+    "blue_team": "FPL",
+    "red_team": "ONE",
+    "blue_win": 1,
+    "blue_bans": [
+      "Zanis",
+      "Alice",
+      "Nakroth",
+      "Omen"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Marja",
+      "Sinestrea"
+    ],
+    "blue_picks": [
+      "Yena",
+      "Billow",
+      "Liliana",
+      "Violet",
+      "Y'bneth"
+    ],
+    "red_picks": [
+      "Airi",
+      "Zephys",
+      "Annette",
+      "Flowborn (Marksman)",
+      "TeeMee"
+    ],
+    "blue_global_bans": [
+      "Biron",
+      "Zanis",
+      "Lorion",
+      "Fennik",
+      "Thane",
+      "Maloch",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee"
+    ],
+    "red_global_bans": [
+      "Marja",
+      "Astrid",
+      "Evita",
+      "Valhein",
+      "Wiro",
+      "Riktor",
+      "Sinestrea",
+      "Aya",
+      "Fennik",
+      "Toro"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1163",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 18, 2026 - 16:00",
+    "bestof": 5,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "14:14",
+    "blue_team": "BRU",
+    "red_team": "FS",
+    "blue_win": 1,
+    "blue_bans": [
+      "Alice",
+      "Y'bneth",
+      "Florentino",
+      "Marja"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Zanis",
+      "Airi"
+    ],
+    "blue_picks": [
+      "Skud",
+      "Zephys",
+      "Evita",
+      "Valhein",
+      "Wiro"
+    ],
+    "red_picks": [
+      "Maloch",
+      "Eland'orr",
+      "Lorion",
+      "Edras",
+      "Dyadia"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1163",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 18, 2026 - 16:00",
+    "bestof": 5,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "34:47",
+    "blue_team": "FS",
+    "red_team": "BRU",
+    "blue_win": 1,
+    "blue_bans": [
+      "Lorion",
+      "Y'bneth",
+      "Flowborn (Marksman)",
+      "Fennik"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Airi",
+      "Valhein"
+    ],
+    "blue_picks": [
+      "Qi",
+      "Keera",
+      "Alice",
+      "Violet",
+      "TeeMee"
+    ],
+    "red_picks": [
+      "Riktor",
+      "Billow",
+      "Annette",
+      "Capheny",
+      "Toro"
+    ],
+    "blue_global_bans": [
+      "Maloch",
+      "Eland'orr",
+      "Lorion",
+      "Edras",
+      "Dyadia"
+    ],
+    "red_global_bans": [
+      "Skud",
+      "Zephys",
+      "Evita",
+      "Valhein",
+      "Wiro"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1163",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 18, 2026 - 16:00",
+    "bestof": 5,
+    "game_number": 3,
+    "is_ultimate_battle": false,
+    "length": "15:02",
+    "blue_team": "BRU",
+    "red_team": "FS",
+    "blue_win": 1,
+    "blue_bans": [
+      "Baldum",
+      "Evita",
+      "Marja",
+      "Florentino"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Lorion",
+      "Zata"
+    ],
+    "blue_picks": [
+      "Zanis",
+      "Aoi",
+      "Iggy",
+      "Violet",
+      "Y'bneth"
+    ],
+    "red_picks": [
+      "Airi",
+      "Nakroth",
+      "Liliana",
+      "Stuart",
+      "Thane"
+    ],
+    "blue_global_bans": [
+      "Skud",
+      "Zephys",
+      "Evita",
+      "Valhein",
+      "Wiro",
+      "Riktor",
+      "Billow",
+      "Annette",
+      "Capheny",
+      "Toro"
+    ],
+    "red_global_bans": [
+      "Maloch",
+      "Eland'orr",
+      "Lorion",
+      "Edras",
+      "Dyadia",
+      "Qi",
+      "Keera",
+      "Alice",
+      "Violet",
+      "TeeMee"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1163",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 18, 2026 - 16:00",
+    "bestof": 5,
+    "game_number": 4,
+    "is_ultimate_battle": false,
+    "length": "16:31",
+    "blue_team": "FS",
+    "red_team": "BRU",
+    "blue_win": 1,
+    "blue_bans": [
+      "Thane",
+      "Alice",
+      "Liliana",
+      "Marja"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Flowborn (Marksman)",
+      "Ryoma"
+    ],
+    "blue_picks": [
+      "Florentino",
+      "Billow",
+      "Zata",
+      "Hayate",
+      "Baldum"
+    ],
+    "red_picks": [
+      "Airi",
+      "Tachi",
+      "Yue",
+      "Fennik",
+      "Dolia"
+    ],
+    "blue_global_bans": [
+      "Maloch",
+      "Eland'orr",
+      "Lorion",
+      "Edras",
+      "Dyadia",
+      "Qi",
+      "Keera",
+      "Alice",
+      "Violet",
+      "TeeMee",
+      "Airi",
+      "Nakroth",
+      "Liliana",
+      "Stuart",
+      "Thane"
+    ],
+    "red_global_bans": [
+      "Skud",
+      "Zephys",
+      "Evita",
+      "Valhein",
+      "Wiro",
+      "Riktor",
+      "Billow",
+      "Annette",
+      "Capheny",
+      "Toro",
+      "Zanis",
+      "Aoi",
+      "Iggy",
+      "Violet",
+      "Y'bneth"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1163",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 18, 2026 - 16:00",
+    "bestof": 5,
+    "game_number": 5,
+    "is_ultimate_battle": false,
+    "length": "18:04",
+    "blue_team": "BRU",
+    "red_team": "FS",
+    "blue_win": 0,
+    "blue_bans": [
+      "Evita",
+      "Valhein",
+      "Sinestrea",
+      "Zephys"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Zata",
+      "Liliana"
+    ],
+    "blue_picks": [
+      "Marja",
+      "Nakroth",
+      "Lorion",
+      "Eland'orr",
+      "Baldum"
+    ],
+    "red_picks": [
+      "Ryoma",
+      "Murad",
+      "Iggy",
+      "Fennik",
+      "Y'bneth"
+    ],
+    "blue_global_bans": [
+      "Skud",
+      "Zephys",
+      "Evita",
+      "Valhein",
+      "Wiro",
+      "Riktor",
+      "Billow",
+      "Annette",
+      "Capheny",
+      "Toro",
+      "Zanis",
+      "Aoi",
+      "Iggy",
+      "Violet",
+      "Y'bneth",
+      "Airi",
+      "Tachi",
+      "Yue",
+      "Fennik",
+      "Dolia"
+    ],
+    "red_global_bans": [
+      "Maloch",
+      "Eland'orr",
+      "Lorion",
+      "Edras",
+      "Dyadia",
+      "Qi",
+      "Keera",
+      "Alice",
+      "Violet",
+      "TeeMee",
+      "Airi",
+      "Nakroth",
+      "Liliana",
+      "Stuart",
+      "Thane",
+      "Florentino",
+      "Billow",
+      "Zata",
+      "Hayate",
+      "Baldum"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1164",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 17, 2026 - 19:30",
+    "bestof": 5,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "13:00",
+    "blue_team": "TEN",
+    "red_team": "HKA",
+    "blue_win": 1,
+    "blue_bans": [
+      "Y'bneth",
+      "Alice",
+      "Eland'orr",
+      "Fennik"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Maloch",
+      "Toro"
+    ],
+    "blue_picks": [
+      "Marja",
+      "Nakroth",
+      "Evita",
+      "Valhein",
+      "Cresht"
+    ],
+    "red_picks": [
+      "Qi",
+      "Edras",
+      "Iggy",
+      "Stuart",
+      "Thane"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1164",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 17, 2026 - 19:30",
+    "bestof": 5,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "14:48",
+    "blue_team": "HKA",
+    "red_team": "TEN",
+    "blue_win": 0,
+    "blue_bans": [
+      "Dolia",
+      "Baldum",
+      "Flowborn (Marksman)",
+      "Eland'orr"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Marja",
+      "Airi"
+    ],
+    "blue_picks": [
+      "Roxie",
+      "Nakroth",
+      "Liliana",
+      "Valhein",
+      "Y'bneth"
+    ],
+    "red_picks": [
+      "Riktor",
+      "Zanis",
+      "Alice",
+      "Violet",
+      "TeeMee"
+    ],
+    "blue_global_bans": [
+      "Qi",
+      "Edras",
+      "Iggy",
+      "Stuart",
+      "Thane"
+    ],
+    "red_global_bans": [
+      "Marja",
+      "Nakroth",
+      "Evita",
+      "Valhein",
+      "Cresht"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1164",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 17, 2026 - 19:30",
+    "bestof": 5,
+    "game_number": 3,
+    "is_ultimate_battle": false,
+    "length": "16:47",
+    "blue_team": "TEN",
+    "red_team": "HKA",
+    "blue_win": 1,
+    "blue_bans": [
+      "Baldum",
+      "Alice",
+      "TeeMee",
+      "Airi"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Edras",
+      "Omen"
+    ],
+    "blue_picks": [
+      "Ryoma",
+      "Aoi",
+      "Yue",
+      "Eland'orr",
+      "Y'bneth"
+    ],
+    "red_picks": [
+      "Riktor",
+      "Billow",
+      "Annette",
+      "Violet",
+      "Maloch"
+    ],
+    "blue_global_bans": [
+      "Marja",
+      "Nakroth",
+      "Evita",
+      "Valhein",
+      "Cresht",
+      "Riktor",
+      "Zanis",
+      "Alice",
+      "Violet",
+      "TeeMee"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Edras",
+      "Iggy",
+      "Stuart",
+      "Thane",
+      "Roxie",
+      "Nakroth",
+      "Liliana",
+      "Valhein",
+      "Y'bneth"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1165",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 18, 2026 - 19:30",
+    "bestof": 5,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "13:23",
+    "blue_team": "BRU",
+    "red_team": "ONE",
+    "blue_win": 1,
+    "blue_bans": [
+      "Y'bneth",
+      "Alice",
+      "Marja",
+      "Valhein"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Eland'orr",
+      "Stuart"
+    ],
+    "blue_picks": [
+      "Zanis",
+      "Aoi",
+      "Evita",
+      "Capheny",
+      "Cresht"
+    ],
+    "red_picks": [
+      "Airi",
+      "Billow",
+      "Iggy",
+      "Violet",
+      "Wiro"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1165",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 18, 2026 - 19:30",
+    "bestof": 5,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "21:14",
+    "blue_team": "ONE",
+    "red_team": "BRU",
+    "blue_win": 0,
+    "blue_bans": [
+      "Y'bneth",
+      "Lorion",
+      "Marja",
+      "Riktor"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Stuart",
+      "Valhein"
+    ],
+    "blue_picks": [
+      "Yena",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "Baldum"
+    ],
+    "red_picks": [
+      "Skud",
+      "Billow",
+      "Liliana",
+      "Violet",
+      "TeeMee"
+    ],
+    "blue_global_bans": [
+      "Airi",
+      "Billow",
+      "Iggy",
+      "Violet",
+      "Wiro"
+    ],
+    "red_global_bans": [
+      "Zanis",
+      "Aoi",
+      "Evita",
+      "Capheny",
+      "Cresht"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1165",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 18, 2026 - 19:30",
+    "bestof": 5,
+    "game_number": 3,
+    "is_ultimate_battle": false,
+    "length": "16:57",
+    "blue_team": "ONE",
+    "red_team": "BRU",
+    "blue_win": 0,
+    "blue_bans": [
+      "Alice",
+      "Y'bneth",
+      "Florentino",
+      "Airi"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Evita",
+      "Yue"
+    ],
+    "blue_picks": [
+      "Biron",
+      "Sinestrea",
+      "Ignis",
+      "Maloch",
+      "Thane"
+    ],
+    "red_picks": [
+      "Qi",
+      "Keera",
+      "Annette",
+      "Valhein",
+      "Wiro"
+    ],
+    "blue_global_bans": [
+      "Airi",
+      "Billow",
+      "Iggy",
+      "Violet",
+      "Wiro",
+      "Yena",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "Baldum"
+    ],
+    "red_global_bans": [
+      "Zanis",
+      "Aoi",
+      "Evita",
+      "Capheny",
+      "Cresht",
+      "Skud",
+      "Billow",
+      "Liliana",
+      "Violet",
+      "TeeMee"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1166",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 19, 2026 - 13:00",
+    "bestof": 7,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "14:18",
+    "blue_team": "ANK",
+    "red_team": "BOOM",
+    "blue_win": 1,
+    "blue_bans": [
+      "Y'bneth",
+      "Alice",
+      "Qi",
+      "Flowborn (Marksman)"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Airi",
+      "Marja"
+    ],
+    "blue_picks": [
+      "Florentino",
+      "Fennik",
+      "Evita",
+      "Ryoma",
+      "Wiro"
+    ],
+    "red_picks": [
+      "Riktor",
+      "Zanis",
+      "Yue",
+      "Eland'orr",
+      "Thane"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1166",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 19, 2026 - 13:00",
+    "bestof": 7,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "10:56",
+    "blue_team": "ANK",
+    "red_team": "BOOM",
+    "blue_win": 1,
+    "blue_bans": [
+      "Y'bneth",
+      "Lorion",
+      "Mina",
+      "Omen"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Airi",
+      "Nakroth"
+    ],
+    "blue_picks": [
+      "Qi",
+      "Astrid",
+      "Alice",
+      "Eland'orr",
+      "Thane"
+    ],
+    "red_picks": [
+      "Skud",
+      "Zephys",
+      "Liliana",
+      "Flowborn (Marksman)",
+      "TeeMee"
+    ],
+    "blue_global_bans": [
+      "Florentino",
+      "Fennik",
+      "Evita",
+      "Ryoma",
+      "Wiro"
+    ],
+    "red_global_bans": [
+      "Riktor",
+      "Zanis",
+      "Yue",
+      "Eland'orr",
+      "Thane"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1166",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 19, 2026 - 13:00",
+    "bestof": 7,
+    "game_number": 3,
+    "is_ultimate_battle": false,
+    "length": "15:52",
+    "blue_team": "ANK",
+    "red_team": "BOOM",
+    "blue_win": 1,
+    "blue_bans": [
+      "Y'bneth",
+      "Annette",
+      "Omen",
+      "Zata"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Marja",
+      "Riktor"
+    ],
+    "blue_picks": [
+      "Yan",
+      "Aoi",
+      "Lorion",
+      "Bolt Baron",
+      "Krizzix"
+    ],
+    "red_picks": [
+      "Airi",
+      "Tachi",
+      "Maloch",
+      "Edras",
+      "Dolia"
+    ],
+    "blue_global_bans": [
+      "Florentino",
+      "Fennik",
+      "Evita",
+      "Ryoma",
+      "Wiro",
+      "Qi",
+      "Astrid",
+      "Alice",
+      "Eland'orr",
+      "Thane"
+    ],
+    "red_global_bans": [
+      "Riktor",
+      "Zanis",
+      "Yue",
+      "Eland'orr",
+      "Thane",
+      "Skud",
+      "Zephys",
+      "Liliana",
+      "Flowborn (Marksman)",
+      "TeeMee"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1166",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 19, 2026 - 13:00",
+    "bestof": 7,
+    "game_number": 4,
+    "is_ultimate_battle": false,
+    "length": "11:51",
+    "blue_team": "BOOM",
+    "red_team": "ANK",
+    "blue_win": 1,
+    "blue_bans": [
+      "Edras",
+      "Zanis",
+      "Zephys",
+      "Billow"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Omen",
+      "Mina"
+    ],
+    "blue_picks": [
+      "Yena",
+      "Sinestrea",
+      "Lorion",
+      "Fennik",
+      "Y'bneth"
+    ],
+    "red_picks": [
+      "Airi",
+      "Tachi",
+      "Zata",
+      "Valhein",
+      "Enzo"
+    ],
+    "blue_global_bans": [
+      "Riktor",
+      "Zanis",
+      "Yue",
+      "Eland'orr",
+      "Thane",
+      "Skud",
+      "Zephys",
+      "Liliana",
+      "Flowborn (Marksman)",
+      "TeeMee",
+      "Airi",
+      "Tachi",
+      "Maloch",
+      "Edras",
+      "Dolia"
+    ],
+    "red_global_bans": [
+      "Florentino",
+      "Fennik",
+      "Evita",
+      "Ryoma",
+      "Wiro",
+      "Qi",
+      "Astrid",
+      "Alice",
+      "Eland'orr",
+      "Thane",
+      "Yan",
+      "Aoi",
+      "Lorion",
+      "Bolt Baron",
+      "Krizzix"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1166",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 19, 2026 - 13:00",
+    "bestof": 7,
+    "game_number": 5,
+    "is_ultimate_battle": false,
+    "length": "17:19",
+    "blue_team": "ANK",
+    "red_team": "BOOM",
+    "blue_win": 1,
+    "blue_bans": [
+      "Florentino",
+      "Alice",
+      "Keera",
+      "Ignis"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Liliana",
+      "Flowborn (Marksman)"
+    ],
+    "blue_picks": [
+      "Mina",
+      "Sinestrea",
+      "Yue",
+      "Elsu",
+      "Y'bneth"
+    ],
+    "red_picks": [
+      "Marja",
+      "Taara",
+      "Iggy",
+      "Veres",
+      "Baldum"
+    ],
+    "blue_global_bans": [
+      "Florentino",
+      "Fennik",
+      "Evita",
+      "Ryoma",
+      "Wiro",
+      "Qi",
+      "Astrid",
+      "Alice",
+      "Eland'orr",
+      "Thane",
+      "Yan",
+      "Aoi",
+      "Lorion",
+      "Bolt Baron",
+      "Krizzix",
+      "Airi",
+      "Tachi",
+      "Zata",
+      "Valhein",
+      "Enzo"
+    ],
+    "red_global_bans": [
+      "Riktor",
+      "Zanis",
+      "Yue",
+      "Eland'orr",
+      "Thane",
+      "Skud",
+      "Zephys",
+      "Liliana",
+      "Flowborn (Marksman)",
+      "TeeMee",
+      "Airi",
+      "Tachi",
+      "Maloch",
+      "Edras",
+      "Dolia",
+      "Yena",
+      "Sinestrea",
+      "Lorion",
+      "Fennik",
+      "Y'bneth"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1167",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 19, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "22:55",
+    "blue_team": "FS",
+    "red_team": "FPL",
+    "blue_win": 0,
+    "blue_bans": [
+      "Y'bneth",
+      "Lorion",
+      "Fennik",
+      "Airi"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Florentino",
+      "Hayate"
+    ],
+    "blue_picks": [
+      "Qi",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee"
+    ],
+    "red_picks": [
+      "Riktor",
+      "Billow",
+      "Aya",
+      "Violet",
+      "Toro"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1167",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 19, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "14:44",
+    "blue_team": "FPL",
+    "red_team": "FS",
+    "blue_win": 1,
+    "blue_bans": [
+      "Y'bneth",
+      "Lorion",
+      "Marja",
+      "Omen"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Flowborn (Marksman)",
+      "Qi"
+    ],
+    "blue_picks": [
+      "Ryoma",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee"
+    ],
+    "red_picks": [
+      "Airi",
+      "Billow",
+      "D'Arcy",
+      "Eland'orr",
+      "Wiro"
+    ],
+    "blue_global_bans": [
+      "Riktor",
+      "Billow",
+      "Aya",
+      "Violet",
+      "Toro"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1167",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 19, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 3,
+    "is_ultimate_battle": false,
+    "length": "15:58",
+    "blue_team": "FS",
+    "red_team": "FPL",
+    "blue_win": 0,
+    "blue_bans": [
+      "Lorion",
+      "Zanis",
+      "Airi",
+      "Marja"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Nakroth",
+      "Ryoma"
+    ],
+    "blue_picks": [
+      "Florentino",
+      "Murad",
+      "Evita",
+      "Stuart",
+      "Baldum"
+    ],
+    "red_picks": [
+      "Qi",
+      "Tachi",
+      "Liliana",
+      "Fennik",
+      "Dolia"
+    ],
+    "blue_global_bans": [
+      "Qi",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee",
+      "Airi",
+      "Billow",
+      "D'Arcy",
+      "Eland'orr",
+      "Wiro"
+    ],
+    "red_global_bans": [
+      "Riktor",
+      "Billow",
+      "Aya",
+      "Violet",
+      "Toro",
+      "Ryoma",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1167",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 19, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 4,
+    "is_ultimate_battle": false,
+    "length": "15:19",
+    "blue_team": "FPL",
+    "red_team": "FS",
+    "blue_win": 0,
+    "blue_bans": [
+      "Dolia",
+      "Violet",
+      "Ryoma",
+      "Fennik"
+    ],
+    "red_bans": [
+      "Annette",
+      "Baldum",
+      "Rouie",
+      "Tamyn"
+    ],
+    "blue_picks": [
+      "Marja",
+      "Zanis",
+      "Ignis",
+      "Flowborn (Marksman)",
+      "Thane"
+    ],
+    "red_picks": [
+      "Yena",
+      "Sinestrea",
+      "Lorion",
+      "Elsu",
+      "Y'bneth"
+    ],
+    "blue_global_bans": [
+      "Riktor",
+      "Billow",
+      "Aya",
+      "Violet",
+      "Toro",
+      "Ryoma",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee",
+      "Qi",
+      "Tachi",
+      "Liliana",
+      "Fennik",
+      "Dolia"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee",
+      "Airi",
+      "Billow",
+      "D'Arcy",
+      "Eland'orr",
+      "Wiro",
+      "Florentino",
+      "Murad",
+      "Evita",
+      "Stuart",
+      "Baldum"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1167",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 19, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 5,
+    "is_ultimate_battle": false,
+    "length": "14:57",
+    "blue_team": "FPL",
+    "red_team": "FS",
+    "blue_win": 0,
+    "blue_bans": [
+      "Marja",
+      "Dolia",
+      "Omen",
+      "Annette"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Y'bneth",
+      "Airi"
+    ],
+    "blue_picks": [
+      "Maloch",
+      "Nakroth",
+      "Lorion",
+      "Eland'orr",
+      "Wiro"
+    ],
+    "red_picks": [
+      "Ryoma",
+      "Zanis",
+      "Iggy",
+      "Fennik",
+      "Thane"
+    ],
+    "blue_global_bans": [
+      "Riktor",
+      "Billow",
+      "Aya",
+      "Violet",
+      "Toro",
+      "Ryoma",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee",
+      "Qi",
+      "Tachi",
+      "Liliana",
+      "Fennik",
+      "Dolia",
+      "Marja",
+      "Zanis",
+      "Ignis",
+      "Flowborn (Marksman)",
+      "Thane"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee",
+      "Airi",
+      "Billow",
+      "D'Arcy",
+      "Eland'orr",
+      "Wiro",
+      "Florentino",
+      "Murad",
+      "Evita",
+      "Stuart",
+      "Baldum",
+      "Yena",
+      "Sinestrea",
+      "Lorion",
+      "Elsu",
+      "Y'bneth"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1167",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 19, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 6,
+    "is_ultimate_battle": false,
+    "length": "12:51",
+    "blue_team": "FPL",
+    "red_team": "FS",
+    "blue_win": 1,
+    "blue_bans": [
+      "Marja",
+      "Dolia",
+      "Omen",
+      "Riktor"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Airi",
+      "Florentino"
+    ],
+    "blue_picks": [
+      "Skud",
+      "Butterfly",
+      "Annette",
+      "Valhein",
+      "Y'bneth"
+    ],
+    "red_picks": [
+      "Mina",
+      "Nakroth",
+      "Ignis",
+      "Edras",
+      "Cresht"
+    ],
+    "blue_global_bans": [
+      "Riktor",
+      "Billow",
+      "Aya",
+      "Violet",
+      "Toro",
+      "Ryoma",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee",
+      "Qi",
+      "Tachi",
+      "Liliana",
+      "Fennik",
+      "Dolia",
+      "Marja",
+      "Zanis",
+      "Ignis",
+      "Flowborn (Marksman)",
+      "Thane",
+      "Maloch",
+      "Nakroth",
+      "Lorion",
+      "Eland'orr",
+      "Wiro"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Keera",
+      "Alice",
+      "Capheny",
+      "TeeMee",
+      "Airi",
+      "Billow",
+      "D'Arcy",
+      "Eland'orr",
+      "Wiro",
+      "Florentino",
+      "Murad",
+      "Evita",
+      "Stuart",
+      "Baldum",
+      "Yena",
+      "Sinestrea",
+      "Lorion",
+      "Elsu",
+      "Y'bneth",
+      "Ryoma",
+      "Zanis",
+      "Iggy",
+      "Fennik",
+      "Thane"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1168",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 20, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "17:25",
+    "blue_team": "FS",
+    "red_team": "TEN",
+    "blue_win": 0,
+    "blue_bans": [
+      "Y'bneth",
+      "Aoi",
+      "Riktor",
+      "Astrid"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Keera",
+      "Nakroth"
+    ],
+    "blue_picks": [
+      "Qi",
+      "Billow",
+      "Alice",
+      "Violet",
+      "TeeMee"
+    ],
+    "red_picks": [
+      "Skud",
+      "Tachi",
+      "Maloch",
+      "Eland'orr",
+      "Dolia"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1168",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 20, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "14:16",
+    "blue_team": "FS",
+    "red_team": "TEN",
+    "blue_win": 0,
+    "blue_bans": [
+      "Alice",
+      "Y'bneth",
+      "Zanis",
+      "Mina"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Nakroth",
+      "Marja"
+    ],
+    "blue_picks": [
+      "Riktor",
+      "Murad",
+      "Evita",
+      "Valhein",
+      "Wiro"
+    ],
+    "red_picks": [
+      "Biron",
+      "Edras",
+      "Iggy",
+      "Fennik",
+      "TeeMee"
+    ],
+    "blue_global_bans": [
+      "Qi",
+      "Billow",
+      "Alice",
+      "Violet",
+      "TeeMee"
+    ],
+    "red_global_bans": [
+      "Skud",
+      "Tachi",
+      "Maloch",
+      "Eland'orr",
+      "Dolia"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1168",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 20, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 3,
+    "is_ultimate_battle": false,
+    "length": "11:51",
+    "blue_team": "TEN",
+    "red_team": "FS",
+    "blue_win": 0,
+    "blue_bans": [
+      "Zanis",
+      "Baldum",
+      "Ryoma",
+      "Zata"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Alice",
+      "Aya",
+      "Elsu"
+    ],
+    "blue_picks": [
+      "Marja",
+      "Tamyn",
+      "Liliana",
+      "Capheny",
+      "Toro"
+    ],
+    "red_picks": [
+      "Biron",
+      "Sinestrea",
+      "Annette",
+      "Stuart",
+      "Y'bneth"
+    ],
+    "blue_global_bans": [
+      "Skud",
+      "Tachi",
+      "Maloch",
+      "Eland'orr",
+      "Dolia",
+      "Biron",
+      "Edras",
+      "Iggy",
+      "Fennik",
+      "TeeMee"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Billow",
+      "Alice",
+      "Violet",
+      "TeeMee",
+      "Riktor",
+      "Murad",
+      "Evita",
+      "Valhein",
+      "Wiro"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1168",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 20, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 4,
+    "is_ultimate_battle": false,
+    "length": "30:33",
+    "blue_team": "FS",
+    "red_team": "TEN",
+    "blue_win": 1,
+    "blue_bans": [
+      "Alice",
+      "Y'bneth",
+      "Zanis",
+      "Riktor"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Florentino",
+      "Edras"
+    ],
+    "blue_picks": [
+      "Mina",
+      "Aoi",
+      "Iggy",
+      "Fennik",
+      "Thane"
+    ],
+    "red_picks": [
+      "Yena",
+      "Nakroth",
+      "Yue",
+      "Violet",
+      "Cresht"
+    ],
+    "blue_global_bans": [
+      "Qi",
+      "Billow",
+      "Alice",
+      "Violet",
+      "TeeMee",
+      "Riktor",
+      "Murad",
+      "Evita",
+      "Valhein",
+      "Wiro",
+      "Biron",
+      "Sinestrea",
+      "Annette",
+      "Stuart",
+      "Y'bneth"
+    ],
+    "red_global_bans": [
+      "Skud",
+      "Tachi",
+      "Maloch",
+      "Eland'orr",
+      "Dolia",
+      "Biron",
+      "Edras",
+      "Iggy",
+      "Fennik",
+      "TeeMee",
+      "Marja",
+      "Tamyn",
+      "Liliana",
+      "Capheny",
+      "Toro"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1168",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 20, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 5,
+    "is_ultimate_battle": false,
+    "length": "14:45",
+    "blue_team": "TEN",
+    "red_team": "FS",
+    "blue_win": 0,
+    "blue_bans": [
+      "Tamyn",
+      "Aya",
+      "Marja",
+      "Florentino"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Alice",
+      "Billow",
+      "Valhein"
+    ],
+    "blue_picks": [
+      "Zanis",
+      "Aoi",
+      "Annette",
+      "Flowborn (Marksman)",
+      "Thane"
+    ],
+    "red_picks": [
+      "Airi",
+      "Tachi",
+      "Zata",
+      "Eland'orr",
+      "Dolia"
+    ],
+    "blue_global_bans": [
+      "Skud",
+      "Tachi",
+      "Maloch",
+      "Eland'orr",
+      "Dolia",
+      "Biron",
+      "Edras",
+      "Iggy",
+      "Fennik",
+      "TeeMee",
+      "Marja",
+      "Tamyn",
+      "Liliana",
+      "Capheny",
+      "Toro",
+      "Yena",
+      "Nakroth",
+      "Yue",
+      "Violet",
+      "Cresht"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Billow",
+      "Alice",
+      "Violet",
+      "TeeMee",
+      "Riktor",
+      "Murad",
+      "Evita",
+      "Valhein",
+      "Wiro",
+      "Biron",
+      "Sinestrea",
+      "Annette",
+      "Stuart",
+      "Y'bneth",
+      "Mina",
+      "Aoi",
+      "Iggy",
+      "Fennik",
+      "Thane"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1168",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 20, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 6,
+    "is_ultimate_battle": false,
+    "length": "24:19",
+    "blue_team": "FS",
+    "red_team": "TEN",
+    "blue_win": 0,
+    "blue_bans": [
+      "Alice",
+      "Valhein",
+      "Airi",
+      "Mganga"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Tamyn",
+      "Astrid",
+      "Keera"
+    ],
+    "blue_picks": [
+      "Ryoma",
+      "Edras",
+      "Liliana",
+      "Elsu",
+      "Cresht"
+    ],
+    "red_picks": [
+      "Riktor",
+      "Sinestrea",
+      "Lorion",
+      "Hayate",
+      "Wiro"
+    ],
+    "blue_global_bans": [
+      "Qi",
+      "Billow",
+      "Alice",
+      "Violet",
+      "TeeMee",
+      "Riktor",
+      "Murad",
+      "Evita",
+      "Valhein",
+      "Wiro",
+      "Biron",
+      "Sinestrea",
+      "Annette",
+      "Stuart",
+      "Y'bneth",
+      "Mina",
+      "Aoi",
+      "Iggy",
+      "Fennik",
+      "Thane",
+      "Airi",
+      "Tachi",
+      "Zata",
+      "Eland'orr",
+      "Dolia"
+    ],
+    "red_global_bans": [
+      "Skud",
+      "Tachi",
+      "Maloch",
+      "Eland'orr",
+      "Dolia",
+      "Biron",
+      "Edras",
+      "Iggy",
+      "Fennik",
+      "TeeMee",
+      "Marja",
+      "Tamyn",
+      "Liliana",
+      "Capheny",
+      "Toro",
+      "Yena",
+      "Nakroth",
+      "Yue",
+      "Violet",
+      "Cresht",
+      "Zanis",
+      "Aoi",
+      "Annette",
+      "Flowborn (Marksman)",
+      "Thane"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1168",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 20, 2026 - 17:00",
+    "bestof": 5,
+    "game_number": 7,
+    "is_ultimate_battle": false,
+    "length": "20:41",
+    "blue_team": "TEN",
+    "red_team": "FS",
+    "blue_win": 1,
+    "blue_bans": [
+      "Y'bneth",
+      "Aya",
+      "Sinestrea",
+      "Florentino"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Alice",
+      "Maloch",
+      "Valhein"
+    ],
+    "blue_picks": [
+      "Riktor",
+      "Tamyn",
+      "Zata",
+      "Eland'orr",
+      "Dolia"
+    ],
+    "red_picks": [
+      "Zanis",
+      "Murad",
+      "Annette",
+      "Stuart",
+      "TeeMee"
+    ],
+    "blue_global_bans": [
+      "Skud",
+      "Tachi",
+      "Maloch",
+      "Eland'orr",
+      "Dolia",
+      "Biron",
+      "Edras",
+      "Iggy",
+      "Fennik",
+      "TeeMee",
+      "Marja",
+      "Tamyn",
+      "Liliana",
+      "Capheny",
+      "Toro",
+      "Yena",
+      "Nakroth",
+      "Yue",
+      "Violet",
+      "Cresht",
+      "Zanis",
+      "Aoi",
+      "Annette",
+      "Flowborn (Marksman)",
+      "Thane",
+      "Riktor",
+      "Sinestrea",
+      "Lorion",
+      "Hayate",
+      "Wiro"
+    ],
+    "red_global_bans": [
+      "Qi",
+      "Billow",
+      "Alice",
+      "Violet",
+      "TeeMee",
+      "Riktor",
+      "Murad",
+      "Evita",
+      "Valhein",
+      "Wiro",
+      "Biron",
+      "Sinestrea",
+      "Annette",
+      "Stuart",
+      "Y'bneth",
+      "Mina",
+      "Aoi",
+      "Iggy",
+      "Fennik",
+      "Thane",
+      "Airi",
+      "Tachi",
+      "Zata",
+      "Eland'orr",
+      "Dolia",
+      "Ryoma",
+      "Edras",
+      "Liliana",
+      "Elsu",
+      "Cresht"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1169",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 20, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 1,
+    "is_ultimate_battle": false,
+    "length": "12:01",
+    "blue_team": "BRU",
+    "red_team": "BOOM",
+    "blue_win": 0,
+    "blue_bans": [
+      "Y'bneth",
+      "Alice",
+      "Lorion",
+      "Qi"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Marja",
+      "Nakroth"
+    ],
+    "blue_picks": [
+      "Ryoma",
+      "Zephys",
+      "Evita",
+      "Flowborn (Marksman)",
+      "Thane"
+    ],
+    "red_picks": [
+      "Omen",
+      "Tachi",
+      "Annette",
+      "Valhein",
+      "Dolia"
+    ],
+    "blue_global_bans": [],
+    "red_global_bans": []
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1169",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 20, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 2,
+    "is_ultimate_battle": false,
+    "length": "19:56",
+    "blue_team": "BRU",
+    "red_team": "BOOM",
+    "blue_win": 1,
+    "blue_bans": [
+      "Y'bneth",
+      "Flowborn (Marksman)",
+      "Marja",
+      "Lorion"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Astrid",
+      "Billow"
+    ],
+    "blue_picks": [
+      "Airi",
+      "Keera",
+      "Alice",
+      "Valhein",
+      "Toro"
+    ],
+    "red_picks": [
+      "Yena",
+      "Violet",
+      "Ignis",
+      "Maloch",
+      "TeeMee"
+    ],
+    "blue_global_bans": [
+      "Ryoma",
+      "Zephys",
+      "Evita",
+      "Flowborn (Marksman)",
+      "Thane"
+    ],
+    "red_global_bans": [
+      "Omen",
+      "Tachi",
+      "Annette",
+      "Valhein",
+      "Dolia"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1169",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 20, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 3,
+    "is_ultimate_battle": false,
+    "length": "09:58",
+    "blue_team": "BOOM",
+    "red_team": "BRU",
+    "blue_win": 0,
+    "blue_bans": [
+      "Dolia",
+      "Baldum",
+      "Omen",
+      "Fennik"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Alice",
+      "Eland'orr",
+      "Marja"
+    ],
+    "blue_picks": [
+      "Airi",
+      "Tamyn",
+      "Lorion",
+      "Elsu",
+      "Thane"
+    ],
+    "red_picks": [
+      "Zanis",
+      "Astrid",
+      "Iggy",
+      "Stuart",
+      "Y'bneth"
+    ],
+    "blue_global_bans": [
+      "Omen",
+      "Tachi",
+      "Annette",
+      "Valhein",
+      "Dolia",
+      "Yena",
+      "Violet",
+      "Ignis",
+      "Maloch",
+      "TeeMee"
+    ],
+    "red_global_bans": [
+      "Ryoma",
+      "Zephys",
+      "Evita",
+      "Flowborn (Marksman)",
+      "Thane",
+      "Airi",
+      "Keera",
+      "Alice",
+      "Valhein",
+      "Toro"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1169",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 20, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 4,
+    "is_ultimate_battle": false,
+    "length": "18:27",
+    "blue_team": "BRU",
+    "red_team": "BOOM",
+    "blue_win": 1,
+    "blue_bans": [
+      "Sinestrea",
+      "Alice",
+      "Zephys",
+      "Ryoma"
+    ],
+    "red_bans": [
+      "Tamyn",
+      "Rouie",
+      "Yue",
+      "Liliana"
+    ],
+    "blue_picks": [
+      "Marja",
+      "Eland'orr",
+      "Annette",
+      "Edras",
+      "Baldum"
+    ],
+    "red_picks": [
+      "Biron",
+      "Astrid",
+      "Zata",
+      "Stuart",
+      "Y'bneth"
+    ],
+    "blue_global_bans": [
+      "Ryoma",
+      "Zephys",
+      "Evita",
+      "Flowborn (Marksman)",
+      "Thane",
+      "Airi",
+      "Keera",
+      "Alice",
+      "Valhein",
+      "Toro",
+      "Zanis",
+      "Astrid",
+      "Iggy",
+      "Stuart",
+      "Y'bneth"
+    ],
+    "red_global_bans": [
+      "Omen",
+      "Tachi",
+      "Annette",
+      "Valhein",
+      "Dolia",
+      "Yena",
+      "Violet",
+      "Ignis",
+      "Maloch",
+      "TeeMee",
+      "Airi",
+      "Tamyn",
+      "Lorion",
+      "Elsu",
+      "Thane"
+    ]
+  },
+  {
+    "series_id": "Arena_of_Valor_International_Championship_2026_Playoffs_S1169",
+    "league": "Arena of Valor International Championship",
+    "year": "2026",
+    "stage": "Playoffs",
+    "date": "December 20, 2026 - 13:00",
+    "bestof": 5,
+    "game_number": 5,
+    "is_ultimate_battle": false,
+    "length": "18:59",
+    "blue_team": "BOOM",
+    "red_team": "BRU",
+    "blue_win": 0,
+    "blue_bans": [
+      "Tamyn",
+      "Violet",
+      "Maloch",
+      "Riktor"
+    ],
+    "red_bans": [
+      "Rouie",
+      "Alice",
+      "Marja",
+      "Liliana"
+    ],
+    "blue_picks": [
+      "Florentino",
+      "Fennik",
+      "Yue",
+      "Edras",
+      "Cresht"
+    ],
+    "red_picks": [
+      "Murad",
+      "Tachi",
+      "Zata",
+      "Elsu",
+      "Dolia"
+    ],
+    "blue_global_bans": [
+      "Omen",
+      "Tachi",
+      "Annette",
+      "Valhein",
+      "Dolia",
+      "Yena",
+      "Violet",
+      "Ignis",
+      "Maloch",
+      "TeeMee",
+      "Airi",
+      "Tamyn",
+      "Lorion",
+      "Elsu",
+      "Thane",
+      "Biron",
+      "Astrid",
+      "Zata",
+      "Stuart",
+      "Y'bneth"
+    ],
+    "red_global_bans": [
+      "Ryoma",
+      "Zephys",
+      "Evita",
+      "Flowborn (Marksman)",
+      "Thane",
+      "Airi",
+      "Keera",
+      "Alice",
+      "Valhein",
+      "Toro",
+      "Zanis",
+      "Astrid",
+      "Iggy",
+      "Stuart",
+      "Y'bneth",
+      "Marja",
+      "Eland'orr",
+      "Annette",
+      "Edras",
+      "Baldum"
+    ]
   }
 ]
