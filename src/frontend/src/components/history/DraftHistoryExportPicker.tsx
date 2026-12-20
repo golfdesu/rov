@@ -1,3 +1,4 @@
+import { IconButton } from "../ui/IconButton";
 import { Search, Upload, X } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import { createPortal } from "react-dom";
@@ -61,14 +62,13 @@ export function DraftHistoryExportPicker({
                   {t("เลือกแมตช์ที่ต้องการส่งออก")}
                 </h3>
               </div>
-              <button
+              <IconButton
                 type="button"
                 onClick={() => closePicker()}
                 aria-label={t("ปิด")}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-dim hover:bg-panel-2 hover:text-ink"
               >
-                <X size={18} />
-              </button>
+                <X size={18} aria-hidden="true" />
+              </IconButton>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-panel-2/60 px-4 py-2">

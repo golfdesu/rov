@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { CheckCircle2, PlusCircle, StickyNote, Trophy, X } from "lucide-react";
 import { useId, useState } from "react";
 import { useLanguage } from "../i18n/language";
@@ -68,14 +69,13 @@ export function FinishGameModal({
                 <p className="truncate text-xs text-muted">{t("เกม {0}", gameNumber)} · {seriesName}</p>
               </div>
             </div>
-            <button
+            <IconButton
               type="button"
               onClick={() => requestClose()}
               aria-label={t("ปิดหน้าต่าง")}
-              className="grid size-8 shrink-0 place-items-center text-muted transition-colors hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
             >
               <X className="size-4" aria-hidden="true" />
-            </button>
+            </IconButton>
           </header>
 
           <div className="grid gap-2.5 p-4 sm:gap-3 sm:p-5">

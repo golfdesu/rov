@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { MenuRow } from "./ui/MenuRow";
 import { SearchField } from "./ui/SearchField";
@@ -189,14 +190,13 @@ export function DraftHistoryModal({
             </div>
           </div>
 
-          <button
+          <IconButton
             type="button"
             onClick={() => requestClose()}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-dim transition-colors hover:bg-panel-2 hover:text-ink sm:hidden"
-            aria-label={t("ปิด")}
+            aria-label={t("ปิด")} className="sm:hidden"
           >
-            <X size={18} />
-          </button>
+            <X size={18} aria-hidden="true" />
+          </IconButton>
         </div>
 
         <div className="relative flex min-w-0 flex-wrap items-center gap-1.5 sm:shrink-0 sm:gap-2">
@@ -372,14 +372,13 @@ export function DraftHistoryModal({
               </div>
             )}
           </div>
-          <button
+          <IconButton
             type="button"
             onClick={() => requestClose()}
-            className="hidden h-8 w-8 shrink-0 items-center justify-center text-dim transition-colors hover:bg-panel-2 hover:text-ink sm:inline-flex"
-            aria-label={t("ปิด")}
+            aria-label={t("ปิด")} className="max-sm:hidden"
           >
-            <X size={18} />
-          </button>
+            <X size={18} aria-hidden="true" />
+          </IconButton>
         </div>
       </div>
 

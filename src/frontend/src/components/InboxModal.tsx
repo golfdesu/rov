@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { Mail, MessageSquare, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
@@ -59,7 +60,7 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
   }, [markRead, visibleMessages]);
 
   return (
-    <Modal labelledBy={titleId} mobileSheet className="max-w-lg" onClose={onClose}>
+    <Modal labelledBy={titleId} className="max-w-lg" onClose={onClose}>
       {(close) => (
         <>
           <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
@@ -67,10 +68,9 @@ export function InboxModal({ messages, loading, failed, retry, markRead, onOpenF
               <Mail className="size-4 text-gold" aria-hidden="true" />
               {t("กล่องข้อความ")}
             </h2>
-            <button type="button" aria-label={t("ปิด")} onClick={() => close()}
-              className="grid size-8 place-items-center text-muted hover:bg-panel-2 hover:text-ink">
+            <IconButton type="button" aria-label={t("ปิด")} onClick={() => close()}>
               <X className="size-4" aria-hidden="true" />
-            </button>
+            </IconButton>
           </header>
           <div role="tablist" aria-label={t("กล่องข้อความ")} className="grid grid-cols-2 border-b border-line bg-bg/50 px-4">
             {(
@@ -183,7 +183,7 @@ export function AnnouncementPopupModal({ message, onDismiss, onOpenInbox }: Anno
   });
 
   return (
-    <Modal labelledBy={titleId} mobileSheet className="max-w-md" onClose={onDismiss}>
+    <Modal labelledBy={titleId} className="max-w-md" onClose={onDismiss}>
       {(close) => (
         <>
           <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
@@ -196,14 +196,13 @@ export function AnnouncementPopupModal({ message, onDismiss, onOpenInbox }: Anno
                 {t(INBOX_CATEGORY_LABEL[message.category])}
               </span>
             </div>
-            <button
+            <IconButton
               type="button"
               aria-label={t("ปิด")}
               onClick={() => close()}
-              className="grid size-8 shrink-0 place-items-center text-muted hover:bg-panel-2 hover:text-ink"
             >
               <X className="size-4" aria-hidden="true" />
-            </button>
+            </IconButton>
           </header>
           <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-3">
             <time dateTime={message.created_at} className="text-[11px] text-muted">

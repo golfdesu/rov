@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { type Message, useLanguage } from "../i18n/language";
 import { AlertTriangle, X } from "lucide-react";
 import { useId } from "react";
@@ -56,14 +57,13 @@ export function ConfirmDialog({
             {title}
           </h2>
         </div>
-        <button
+        <IconButton
           type="button"
           onClick={() => requestClose()}
           aria-label={t("ปิด")}
-          className="min-h-7 min-w-7 shrink-0 rounded p-1 text-dim transition-colors hover:bg-panel-2 hover:text-ink"
         >
-          <X className="h-4 w-4" />
-        </button>
+          <X className="h-4 w-4" aria-hidden="true" />
+        </IconButton>
       </div>
 
       <div className="px-5 py-4">

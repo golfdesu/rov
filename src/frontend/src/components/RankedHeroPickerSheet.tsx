@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { Check, X } from "lucide-react";
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
@@ -93,9 +94,9 @@ function RankedHeroPickerContent({
           <h2 id={titleId} className="font-display text-sm font-bold text-ink">
             {header}
           </h2>
-          {onDismiss && <button type="button" onClick={onDismiss} aria-label={t("ปิด")} className="grid size-9 place-items-center text-muted hover:text-ink">
+          {onDismiss && <IconButton type="button" onClick={onDismiss} aria-label={t("ปิด")} size="md">
             <X className="size-4" aria-hidden="true" />
-          </button>}
+          </IconButton>}
         </div>
         <div className="grid min-w-0 grid-cols-2 gap-1">
             {DRAFT_TARGETS.map((target) => (
@@ -212,7 +213,7 @@ export function RankedHeroPickerPanel(props: RankedHeroPickerProps) {
 export function RankedHeroPickerSheet({ onClose, ...props }: RankedHeroPickerProps & { onClose: () => void }) {
   const titleId = useId();
   return (
-    <Modal labelledBy={titleId} mobileSheet className="max-w-xl overflow-hidden" onClose={onClose}>
+    <Modal labelledBy={titleId} className="max-w-xl overflow-hidden" onClose={onClose}>
       {(close) => <RankedHeroPickerContent {...props} titleId={titleId} onDismiss={() => close()} />}
     </Modal>
   );

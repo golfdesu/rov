@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { useLanguage } from "../i18n/language";
 import { ArrowRight, BarChart3, Check, Gift, Megaphone, Send, Sparkles, X } from "lucide-react";
@@ -103,7 +104,7 @@ export function PricingSurveyModal({
                 {t("อัปเดตใหม่ & Feedback MINIDRAFT")}
               </h2>
             </div>
-            <button
+            <IconButton
               type="button"
               disabled={locked}
               onClick={() => {
@@ -111,11 +112,10 @@ export function PricingSurveyModal({
                 setClosing(true);
                 requestClose();
               }}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-dim transition-colors hover:bg-panel-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
               aria-label={t("ปิดหน้าต่าง")}
             >
-              <X size={18} />
-            </button>
+              <X size={18} aria-hidden="true" />
+            </IconButton>
           </div>
 
           <div className="flex flex-col gap-3.5 overflow-y-auto p-4 sm:p-5">

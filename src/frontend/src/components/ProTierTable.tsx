@@ -7,15 +7,9 @@ import { heroLanes, LANE_SHORT } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { HeroLink } from "./HeroCounterPage";
 import { HeroPortrait } from "./HeroPortrait";
+import { TierBadge } from "./ui/TierBadge";
 
 const TIER_ORDER: Record<Hero["tier"], number> = { "S+": 0, S: 1, A: 2, B: 3, C: 4 };
-const TIER_BADGE: Record<Hero["tier"], string> = {
-  "S+": "bg-gold/20 text-gold border-gold/40",
-  S: "bg-amber-500/20 text-amber-300 border-amber-400/35",
-  A: "bg-sky-500/20 text-sky-300 border-sky-400/35",
-  B: "bg-emerald-500/20 text-emerald-300 border-emerald-400/35",
-  C: "bg-panel-2 text-dim border-line",
-};
 
 type SortKey = "tier" | "presence" | "win" | "pick" | "ban" | "picks";
 
@@ -143,11 +137,7 @@ export function ProTierTable({ heroes, lane, stats }: ProTierTableProps) {
                     </HeroLink>
                   </td>
                   <td className="px-2.5 py-2 text-center">
-                    <span
-                      className={`inline-flex min-w-8 items-center justify-center border px-1.5 py-0.5 font-display text-xs font-bold ${TIER_BADGE[effectiveTier]}`}
-                    >
-                      {effectiveTier}
-                    </span>
+                    <TierBadge tier={effectiveTier} size="sm" />
                   </td>
                   <td className="px-2.5 py-2 text-right font-mono font-bold text-ink tabular-nums">
                     {stat ? `${stat.presence_pct.toFixed(1)}%` : "—"}

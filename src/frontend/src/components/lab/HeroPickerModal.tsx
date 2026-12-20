@@ -1,3 +1,4 @@
+import { IconButton } from "../ui/IconButton";
 import { StableButtonLabel } from "../StableButtonLabel";
 import { useLanguage } from "../../i18n/language";
 import { Search, X } from "lucide-react";
@@ -13,7 +14,6 @@ interface HeroPickerModalProps {
   currentHero: string;
   heroMap: Map<string, Hero>;
   title?: string;
-  mobileSheet?: boolean;
   unavailableHeroes?: ReadonlySet<string>;
   onSelect: (name: string) => void | boolean;
   onClose: () => void;
@@ -35,7 +35,6 @@ export function HeroPickerModal({
   currentHero,
   heroMap,
   title,
-  mobileSheet,
   unavailableHeroes,
   onSelect,
   onClose,
@@ -58,7 +57,6 @@ export function HeroPickerModal({
     <Modal
       labelledBy={titleId}
       className="max-w-3xl"
-      mobileSheet={mobileSheet}
       initialFocusRef={window.matchMedia("(any-pointer: coarse)").matches ? undefined : searchInputRef}
       onClose={onClose}
     >
@@ -68,14 +66,13 @@ export function HeroPickerModal({
           <span id={titleId} className="font-display text-sm font-bold tracking-wider text-ink">{title ?? t("เลือกฮีโร่")}</span>
           <span className="font-mono text-xs text-dim">({filtered.length} / {heroes.length})</span>
         </div>
-        <button
+        <IconButton
           type="button"
           onClick={onClose}
-          className="grid size-8 place-items-center text-dim transition-colors hover:bg-line hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
           aria-label={t("ปิด")}
         >
-          <X size={18} />
-        </button>
+          <X size={18} aria-hidden="true" />
+        </IconButton>
       </div>
 
       {/* Search & Filters */}

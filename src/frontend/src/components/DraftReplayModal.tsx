@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { AlertTriangle, ChevronLeft, ChevronRight, Lock, Pause, Play, Sparkles, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ApiError, getExpectedAuthUser } from "../api/client";
@@ -122,14 +123,13 @@ export function DraftReplayModal({ game, heroMap, accountScope, onClose }: Draft
                 </div>
               )}
             </div>
-            <button
+            <IconButton
               type="button"
               onClick={() => requestClose()}
               aria-label={t("ปิดหน้าต่าง")}
-              className="grid size-8 shrink-0 place-items-center text-muted transition-colors hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
             >
               <X className="size-4" aria-hidden="true" />
-            </button>
+            </IconButton>
           </header>
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">

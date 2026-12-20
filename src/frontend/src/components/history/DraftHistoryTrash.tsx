@@ -1,3 +1,4 @@
+import { IconButton } from "../ui/IconButton";
 import { Lock, Trash2, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
@@ -111,14 +112,13 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
                 {t(scope === "team" ? "ถังขยะของทีม" : "ถังขยะ")}
               </h3>
             </div>
-            <button
+            <IconButton
               type="button"
               onClick={() => requestClose()}
               aria-label={t("ปิด")}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-dim hover:bg-panel-2 hover:text-ink"
             >
-              <X size={18} />
-            </button>
+              <X size={18} aria-hidden="true" />
+            </IconButton>
           </div>
 
           <p className="shrink-0 border-b border-line bg-panel-2/60 px-4 py-2 text-xs text-muted">

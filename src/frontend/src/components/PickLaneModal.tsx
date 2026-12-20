@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
 import { useLanguage } from "../i18n/language";
@@ -49,7 +50,7 @@ export function PickLaneModal({
   const isDefaultTaken = Boolean(defaultLockedBy && defaultLockedBy !== heroName);
 
   return (
-    <Modal labelledBy="pick-lane-title" className="sm:max-w-sm" mobileSheet onClose={onClose}>
+    <Modal labelledBy="pick-lane-title" className="sm:max-w-sm" onClose={onClose}>
       {(requestClose) => {
         const handleSelect = (lane?: LaneKey) => {
           onSelectLane(lane);
@@ -74,14 +75,13 @@ export function PickLaneModal({
             </p>
           </div>
         </div>
-        <button
+        <IconButton
           type="button"
           onClick={() => requestClose()}
-          aria-label={t("ปิดหน้าต่างเลือกเลน")}
-          className="flex h-9 w-9 shrink-0 items-center justify-center border border-transparent bg-line text-muted transition-colors hover:bg-line-strong hover:text-ink"
+          aria-label={t("ปิดหน้าต่างเลือกเลน")} size="md" variant="subtle"
         >
-          <X className="h-4 w-4" />
-        </button>
+          <X className="h-4 w-4" aria-hidden="true" />
+        </IconButton>
       </div>
 
       <div className="flex flex-col gap-2 p-4">

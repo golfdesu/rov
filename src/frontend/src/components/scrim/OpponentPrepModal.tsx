@@ -1,3 +1,4 @@
+import { IconButton } from "../ui/IconButton";
 import { Check, Copy, Radio, ShieldAlert, Swords, Target, X } from "@keyline-icons/react/sharp";
 import { useEffect, useId, useMemo, useState } from "react";
 import { getHeroPools, type HeroPoolItem } from "../../api/heroPools";
@@ -137,14 +138,13 @@ export function OpponentPrepModal({
                 </p>
               </div>
             </div>
-            <button
+            <IconButton
               type="button"
               onClick={() => requestClose()}
               aria-label={t("ปิดหน้าต่าง")}
-              className="clip-chamfer-sm grid size-8 shrink-0 place-items-center text-muted transition-colors hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
             >
               <X className="size-4" aria-hidden="true" />
-            </button>
+            </IconButton>
           </header>
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">

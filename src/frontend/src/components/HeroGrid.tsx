@@ -1,9 +1,10 @@
 import { useLanguage } from "../i18n/language";
 import { forwardRef, memo, type ReactNode, useDeferredValue, useMemo, useState } from "react";
 import type { DraftStep, Hero, LaneKey } from "../types/draft";
-import { LANE_SHORT, TIER_STYLE, heroLanes, laneKey, missingLaneKeys } from "../utils/draft";
+import { LANE_SHORT, heroLanes, laneKey, missingLaneKeys } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { HeroTile } from "./ui/HeroTile";
+import { TierBadge } from "./ui/TierBadge";
 import { LaneBar } from "./ui/LaneBar";
 import { SearchField } from "./ui/SearchField";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
@@ -309,9 +310,7 @@ export const HeroGrid = memo(
               >
                 {!(rank && !taken) && (
                   <span className="pointer-events-none absolute top-1 left-1 z-10 clip-chamfer-sm bg-bg/90">
-                    <span className={`block clip-chamfer-sm border px-1.5 font-mono text-[9px] font-bold ${TIER_STYLE[shownTier] ?? TIER_STYLE.B}`}>
-                      {shownTier}
-                    </span>
+                    <TierBadge tier={shownTier} size="xs" />
                   </span>
                 )}
                 {rank && !taken && (

@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { Check, Users, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useLanguage } from "../i18n/language";
@@ -74,7 +75,7 @@ export function RankComfortPoolModal({
 
   return (
     // Unsaved edits: Esc/backdrop are ignored and ✕/Cancel ask before discarding.
-    <Modal labelledBy={titleId} mobileSheet dismissDisabled={dirty} className="h-[92dvh] max-w-4xl overflow-hidden md:h-[85dvh]" onClose={onClose}>
+    <Modal labelledBy={titleId} dismissDisabled={dirty} className="h-[92dvh] max-w-4xl overflow-hidden md:h-[85dvh]" onClose={onClose}>
       {(requestClose) => {
         const attemptClose = () => (dirty ? setConfirmDiscard(true) : requestClose());
         return (
@@ -89,10 +90,9 @@ export function RankComfortPoolModal({
                 <p className="hidden text-[11px] text-dim sm:block">{t("ตั้งฮีโร่ที่เล่นเป็นแยกตามเลน เลนละไม่เกิน {0} ตัว", limit)}</p>
               </div>
             </div>
-            <button type="button" onClick={attemptClose} aria-label={t("ปิด")}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-dim hover:bg-panel-2 hover:text-ink">
+            <IconButton type="button" onClick={attemptClose} aria-label={t("ปิด")}>
               <X size={18} aria-hidden="true" />
-            </button>
+            </IconButton>
           </div>
 
           <form

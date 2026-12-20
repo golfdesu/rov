@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { Check, Copy, Download, Image as ImageIcon, Share2, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
@@ -138,14 +139,13 @@ export function ShareCardModal<T>({
                 </h2>
               </div>
             </div>
-            <button
+            <IconButton
               type="button"
               onClick={() => requestClose()}
               aria-label={t("ปิดหน้าต่าง")}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-muted transition-colors hover:bg-panel-2 hover:text-ink"
             >
-              <X className="h-4 w-4" />
-            </button>
+              <X className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
           </div>
 
           <div className="min-h-0 min-w-0 space-y-3 overflow-y-auto p-3 sm:p-4">

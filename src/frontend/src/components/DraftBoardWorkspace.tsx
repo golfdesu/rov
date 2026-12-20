@@ -198,7 +198,7 @@ export function DraftBoardWorkspace({
         <div
           aria-hidden="true"
           data-replace-backdrop
-          className="fixed inset-0 z-30 bg-black/65 backdrop-blur-[1px]"
+          className="fixed inset-0 z-30 overlay-scrim"
         />
       )}
 

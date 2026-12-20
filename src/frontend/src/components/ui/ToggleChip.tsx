@@ -38,7 +38,7 @@ export function ToggleChip({
       {...rest}
       type={type === "submit" ? "submit" : type === "reset" ? "reset" : "button"}
       aria-pressed={active}
-      className={`inline-flex min-w-0 items-center justify-center gap-1 whitespace-nowrap clip-chamfer-sm border border-transparent font-display transition-[transform,scale,color,background-color] duration-150 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-45 disabled:cursor-not-allowed ${size === "lg" ? "" : "font-semibold"} ${SIZES[size]} ${tone} ${className}`}
+      className={`inline-flex min-w-0 items-center justify-center gap-1 whitespace-nowrap clip-chamfer-sm border border-transparent font-display transition-[transform,scale,color,background-color] duration-150 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold disabled:opacity-45 disabled:cursor-not-allowed ${size === "lg" ? "" : "font-semibold"} ${SIZES[size]} ${tone} ${className}`}
     >
       {children}
     </button>

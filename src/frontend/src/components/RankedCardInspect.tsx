@@ -83,7 +83,7 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
     : t(REASONS[hero.reason_code], names);
 
   return (
-    <Modal labelledBy={titleId} mobileSheet className="max-w-sm" initialFocusRef={closeButtonRef} onClose={onClose}>
+    <Modal labelledBy={titleId} className="max-w-sm" initialFocusRef={closeButtonRef} onClose={onClose}>
       {(close) => (
         <>
           <div className="grid min-w-0 gap-4 p-4">

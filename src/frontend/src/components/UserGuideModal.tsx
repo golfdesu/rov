@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { CirclePlay, ExternalLink, X } from "lucide-react";
 import { useId } from "react";
 import { useLanguage } from "../i18n/language";
@@ -23,7 +24,7 @@ export function UserGuideModal({ onClose }: UserGuideModalProps) {
   const titleId = useId();
 
   return (
-    <Modal labelledBy={titleId} className="max-w-2xl" mobileSheet onClose={onClose}>
+    <Modal labelledBy={titleId} className="max-w-2xl" onClose={onClose}>
       {(requestClose) => (
         <>
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
@@ -33,14 +34,13 @@ export function UserGuideModal({ onClose }: UserGuideModalProps) {
                 {t("คู่มือการใช้งาน")}
               </h2>
             </div>
-            <button
+            <IconButton
               type="button"
               onClick={() => requestClose()}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-dim transition-colors hover:bg-panel-2 hover:text-ink"
               aria-label={t("ปิด")}
             >
-              <X size={18} />
-            </button>
+              <X size={18} aria-hidden="true" />
+            </IconButton>
           </div>
 
           <div className="min-w-0 flex-1 overflow-y-auto px-4 py-3.5 sm:px-5 sm:py-4">

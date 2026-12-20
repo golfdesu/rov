@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { History, Trophy, X } from "lucide-react";
 import { type Dispatch, type ReactNode, type RefObject, type SetStateAction, lazy, Suspense, useId } from "react";
 import type { HeroPoolOverview } from "../api/heroPools";
@@ -328,7 +329,6 @@ export function DraftBoardModals({
               activeSlotEditor.slot.index + 1,
               displayName(editingHero),
             )}
-            mobileSheet
             unavailableHeroes={getUnavailableHeroesForSlot(activeSlotEditor.slot)}
             onSelect={(hero) => {
               if (!replaceHero(activeSlotEditor.slot, hero)) return false;
@@ -412,14 +412,13 @@ export function DraftBoardModals({
                     {t("ประวัติเกมเต็มแล้ว")}
                   </h2>
                 </div>
-                <button
+                <IconButton
                   type="button"
                   onClick={() => requestClose()}
                   aria-label={t("ปิด")}
-                  className="inline-flex h-8 w-8 items-center justify-center text-dim hover:bg-panel-2 hover:text-ink"
                 >
-                  <X size={18} />
-                </button>
+                  <X size={18} aria-hidden="true" />
+                </IconButton>
               </div>
               <div className="space-y-4 p-6 text-center">
                 <Trophy className="mx-auto size-10 text-gold" aria-hidden="true" />

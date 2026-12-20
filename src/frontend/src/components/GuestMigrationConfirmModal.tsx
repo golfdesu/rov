@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { X } from "lucide-react";
 import { useId } from "react";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
@@ -37,14 +38,13 @@ export function GuestMigrationConfirmModal({
           {t("พบข้อมูลดราฟต์จากโหมด Guest")}
         </h2>
         {!migrationBusy && (
-          <button
+          <IconButton
             type="button"
             onClick={onIgnore}
             aria-label={t("ปิด")}
-            className="inline-flex h-8 w-8 items-center justify-center text-dim transition-colors hover:bg-panel-2 hover:text-ink"
           >
-            <X size={18} />
-          </button>
+            <X size={18} aria-hidden="true" />
+          </IconButton>
         )}
       </div>
       <div className="space-y-3 px-5 py-4 text-xs leading-relaxed text-muted sm:text-sm">

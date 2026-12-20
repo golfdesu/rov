@@ -32,7 +32,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
 
 1. **Responsive Hero Replacement (`DraftBoardView.tsx`, `DraftBoardModals.tsx`, `DraftBoardWorkspace.tsx`, `HeroGrid.tsx`, `TeamColumn.tsx`)**:
    - **Desktop/iPad (`>= 768px`)**: Uses inline **Spotlight Replace Mode** inside `HeroGrid` (`AiPanel` dimmed `opacity-30`, opposite team dimmed `opacity-45`, zero `HeroGrid` height shift, full-screen focus-lock backdrop `data-replace-backdrop`, `Tab`/`Shift+Tab` trap, two-step `Esc` cancel).
-   - **Phone (`< 768px`)**: Uses `<HeroPickerModal mobileSheet />` bottom-sheet popup without forcing tab switches.
+   - **Phone (`< 768px`)**: Uses the centered `HeroPickerModal` dialog without forcing tab switches.
 2. **Draft Turn Timer (`useDraftTimer.ts`, `ScoreBar.tsx`)**:
    - Official RoV turn presets (`0:40`, `0:60`; `3s` test preset hidden off localhost), optional sound cues & auto-lock.
    - **Auto-Stop Lifecycle**: `localStorage` saves only `preset`, `soundEnabled`, `autoLock`. A running clock is kept in `sessionStorage` when the board closes (another tab of the app, another page or a reload) and continues from the same second on the same turn and game; it stands still meanwhile. The timer hides controls and turns `enabled = false` when `currentStep === null` (`18/18 COMPLETE`), on draft reset, or on game/series transition (`FinishGameModal`).
@@ -45,6 +45,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
 4. **Assistant Toggle & Unified Drawer (`Workspace.tsx`, `MobileNavDrawer.tsx`)**:
    - Turning **`ตัวช่วย` (`Assistant`)** OFF skips `/predict` requests and shows Draft Progress in the center bar.
    - `≡` slide-out menu drawer renders across all viewports (`LanguageSwitch`, `Stats`, `Feedback`, `Donate`, `Logout`).
+   - Dialogs and the drawer share the `overlay-scrim` utility and a reference-counted body scroll lock. Close actions use `IconButton`; `ModalHeader` supports titles and additional actions, including the Scouting Report copy and print controls.
 5. **Owner Analytics Dashboard (`/admin`, `AdminDashboardView.tsx`, `server/rov-db/src/analytics.rs`)**:
    - **Access & Navigation**: The Stats menu opens `/admin` in the same tab. The dashboard reads feedback from `GET /admin/feedback` and supports the owner inbox through `/admin/inbox/messages`. Owner-only API endpoints return HTTP `404` for guests and non-owner accounts. Demo accounts in `config.test_usernames` (`minidraft`) get no admin rights; their activity, passes and orders are left out of every report except the per-user list (`/admin/users`).
    - **Owner activity**: `exclude_owner_activity()` (`server/rov-db/src/analytics.rs`) defines SQL `is_owner()` and `is_owner_client()`, so accounts in `ROV_ADMIN_USERNAMES` and the browsers they signed in on stay out of every count. The user list and the feedback inbox still show their rows.

@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
 import { MenuRow as SharedMenuRow } from "./ui/MenuRow";
@@ -29,6 +30,7 @@ import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
 import { usePwaInstall } from "../utils/pwa";
 import { MiniDraftLogo } from "./MiniDraftLogo";
+import { acquireBodyScrollLock } from "../utils/scrollLock";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])';
@@ -147,8 +149,7 @@ export function MobileNavDrawer<T extends string>({
   useEffect(() => {
     const panel = panelRef.current;
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const releaseScrollLock = acquireBodyScrollLock();
     (closeButtonRef.current ?? panel)?.focus();
     let secondRafId: number | null = null;
     const firstRafId = window.requestAnimationFrame(() => {
@@ -158,7 +159,12 @@ export function MobileNavDrawer<T extends string>({
     });
 
     function onKeyDown(e: KeyboardEvent) {
+      if (e.defaultPrevented || (e.key !== "Escape" && e.key !== "Tab")) return;
+      const topDialog = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'))
+        .findLast((dialog) => dialog.getClientRects().length > 0 && window.getComputedStyle(dialog).visibility === "visible");
+      if (topDialog !== panel) return;
       if (e.key === "Escape") {
+        e.preventDefault();
         e.stopPropagation();
         requestClose();
         return;
@@ -186,8 +192,10 @@ export function MobileNavDrawer<T extends string>({
         closeTimerRef.current = null;
       }
       window.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = prevOverflow;
-      previouslyFocused?.focus();
+      releaseScrollLock();
+      if (document.activeElement === document.body || panel?.contains(document.activeElement)) {
+        previouslyFocused?.focus();
+      }
     };
   }, [requestClose]);
 
@@ -212,7 +220,7 @@ export function MobileNavDrawer<T extends string>({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-[2px] transition-opacity duration-300 ease-out motion-reduce:transition-none sm:p-4 lg:bg-black/35 lg:backdrop-blur-[1px] ${
+      className={`fixed inset-0 z-50 flex items-center justify-center overlay-scrim p-3 transition-opacity duration-300 ease-out motion-reduce:transition-none sm:p-4 ${
         isVisible && !isClosing ? "opacity-100" : "opacity-0"
       }`}
       onClick={(e) => {
@@ -240,15 +248,14 @@ export function MobileNavDrawer<T extends string>({
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <LanguageSwitch />
-            <button
+            <IconButton
               ref={closeButtonRef}
               type="button"
               onClick={() => requestClose()}
               aria-label={t("ปิดเมนู")}
-              className="inline-flex size-8 items-center justify-center clip-chamfer-sm text-dim transition-colors hover:bg-panel-2 hover:text-ink"
             >
-              <X size={18} />
-            </button>
+              <X size={18} aria-hidden="true" />
+            </IconButton>
           </div>
         </div>
 

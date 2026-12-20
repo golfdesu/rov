@@ -1,3 +1,4 @@
+import { IconButton } from "../ui/IconButton";
 import { Check, Copy, X } from "@keyline-icons/react/sharp";
 import { useId, useState } from "react";
 import { buildRoomShareUrl } from "../../api/rooms";
@@ -76,14 +77,13 @@ export function LiveRoomShareModal({
           </h2>
           <p className="text-xs text-muted">{t("ส่งเฉพาะลิงก์ของฝั่งที่เกี่ยวข้อง เก็บลิงก์ผู้สร้างห้องไว้เป็นความลับ")}</p>
         </div>
-        <button
+        <IconButton
           type="button"
           onClick={onClose}
           aria-label={t("ปิด")}
-          className="inline-flex size-8 shrink-0 items-center justify-center clip-chamfer-sm text-muted hover:bg-panel-2 hover:text-ink"
         >
           <X className="size-4" aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
       <div className="divide-y divide-line/60 px-5 py-2">
         {rows.map((row) => {

@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { Check, Copy, Pencil, Plus, Trash2, Trophy, Users, X } from "lucide-react";
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { ApiError } from "../api/client";
@@ -307,7 +308,7 @@ export function HeroPoolsModal({
   const totalHeroesCount = POOL_LANES.reduce((acc, l) => acc + (lanes[l]?.length ?? 0), 0);
 
   return (
-    <Modal labelledBy={titleId} mobileSheet className="h-[92dvh] max-w-4xl overflow-hidden md:h-[85dvh]" onClose={onClose}>
+    <Modal labelledBy={titleId} className="h-[92dvh] max-w-4xl overflow-hidden md:h-[85dvh]" onClose={onClose}>
       {(requestClose) => (
         <>
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2 sm:px-4 sm:py-3">
@@ -322,14 +323,13 @@ export function HeroPoolsModal({
                 </p>
               </div>
             </div>
-            <button
+            <IconButton
               type="button"
               onClick={() => requestClose()}
               aria-label={t("ปิด")}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-dim hover:bg-panel-2 hover:text-ink"
             >
-              <X size={18} />
-            </button>
+              <X size={18} aria-hidden="true" />
+            </IconButton>
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-panel-2/60 px-3 py-1.5 sm:px-4 sm:py-2">
@@ -736,14 +736,13 @@ export function HeroPoolsModal({
                         {t("Hero Pool เต็มแล้ว")}
                       </h2>
                     </div>
-                    <button
+                    <IconButton
                       type="button"
                       onClick={() => requestUpgradeClose()}
                       aria-label={t("ปิด")}
-                      className="inline-flex h-8 w-8 items-center justify-center text-dim hover:bg-panel-2 hover:text-ink"
                     >
-                      <X size={18} />
-                    </button>
+                      <X size={18} aria-hidden="true" />
+                    </IconButton>
                   </div>
                   <div className="space-y-4 p-6 text-center">
                     <Trophy className="mx-auto size-10 text-gold" aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
 import { useLanguage } from "../i18n/language";
@@ -260,14 +261,13 @@ export function NewSeriesModal({
             </p>
           </div>
         </div>
-        <button
+        <IconButton
           type="button"
           onClick={() => requestClose()}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-dim transition-colors hover:bg-panel-2 hover:text-ink"
           aria-label={t("ปิด")}
         >
-          <X size={18} />
-        </button>
+          <X size={18} aria-hidden="true" />
+        </IconButton>
       </div>
 
       <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">

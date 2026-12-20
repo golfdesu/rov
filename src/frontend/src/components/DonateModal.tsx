@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { useLanguage } from "../i18n/language";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Coffee, Download, X } from "lucide-react";
@@ -24,14 +25,13 @@ export function DonateModal({ onClose }: DonateModalProps) {
             {t("สนับสนุนผู้พัฒนา MINIDRAFT")}
           </h2>
         </div>
-        <button
+        <IconButton
           type="button"
           onClick={() => requestClose()}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-dim transition-colors hover:bg-panel-2 hover:text-ink"
           aria-label={t("ปิด")}
         >
-          <X size={18} />
-        </button>
+          <X size={18} aria-hidden="true" />
+        </IconButton>
       </div>
 
       <div className="flex shrink-0 flex-col items-center gap-3.5 p-4 text-center sm:p-5">

@@ -1,11 +1,9 @@
 import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { acquireBodyScrollLock } from "../utils/scrollLock";
 
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
 const MODAL = '[role="dialog"][aria-modal="true"]';
-
-let activeModalScrollLocks = 0;
-let savedBodyOverflow = "";
 
 function isVisible(element: HTMLElement): boolean {
   return element.getClientRects().length > 0 && window.getComputedStyle(element).visibility === "visible";
@@ -22,7 +20,6 @@ interface ModalProps {
   labelledBy: string;
   /** Classes for the dialog panel (size); shared chrome is applied here */
   className?: string;
-  mobileSheet?: boolean;
   /** Element to focus on open; defaults to the first focusable element */
   initialFocusRef?: RefObject<HTMLElement | null>;
   dismissDisabled?: boolean;
@@ -36,14 +33,12 @@ interface ModalProps {
 export function Modal({
   labelledBy,
   className = "",
-  mobileSheet: _mobileSheet = false,
   initialFocusRef,
   dismissDisabled = false,
   isClosing = false,
   onClose,
   children,
 }: ModalProps) {
-  void _mobileSheet;
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const dismissDisabledRef = useRef(dismissDisabled);
@@ -86,11 +81,7 @@ export function Modal({
     const panel = panelRef.current;
     if (!panel) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    if (activeModalScrollLocks === 0) {
-      savedBodyOverflow = document.body.style.overflow;
-    }
-    activeModalScrollLocks += 1;
-    document.body.style.overflow = "hidden";
+    const releaseScrollLock = acquireBodyScrollLock();
     const isCoarsePointer =
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
@@ -108,10 +99,7 @@ export function Modal({
     });
     return () => {
       window.cancelAnimationFrame(rafId);
-      activeModalScrollLocks = Math.max(0, activeModalScrollLocks - 1);
-      if (activeModalScrollLocks === 0) {
-        document.body.style.overflow = savedBodyOverflow;
-      }
+      releaseScrollLock();
       previouslyFocused?.focus();
     };
   }, [initialFocusRef]);
@@ -157,7 +145,7 @@ export function Modal({
   const show = isEntered && !isClosing && !internalClosing;
   const content = (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm transition-opacity duration-200 ease-out motion-reduce:transition-none ${
+      className={`fixed inset-0 z-50 flex items-center justify-center overlay-scrim p-3 transition-opacity duration-200 ease-out motion-reduce:transition-none ${
         show ? "opacity-100" : "opacity-0"
       }`}
       onMouseDown={(e) => {

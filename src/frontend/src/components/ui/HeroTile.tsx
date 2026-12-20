@@ -23,7 +23,7 @@ interface HeroTileProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const BASE =
-  "group relative min-w-0 clip-chamfer-sm border focus-visible:outline-2 focus-visible:outline-gold transition-[transform,scale,border-color,background-color,opacity] duration-150 motion-safe:active:scale-[0.96] disabled:cursor-not-allowed disabled:active:scale-100";
+  "group relative min-w-0 clip-chamfer-sm border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold transition-[transform,scale,border-color,background-color,opacity] duration-150 motion-safe:active:scale-[0.96] disabled:cursor-not-allowed disabled:active:scale-100";
 
 const LAYOUTS: Record<HeroTileVariant, string> = {
   overlay: "aspect-square overflow-hidden text-left",

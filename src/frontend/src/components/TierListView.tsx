@@ -5,7 +5,7 @@ import { useTierListViewState } from "../hooks/useTierListViewState";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import type { Hero } from "../types/draft";
-import { heroLanes } from "../utils/draft";
+import { TIER_STYLE, heroLanes } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { heroSlug, heroSlugFromPath } from "../utils/heroPages";
 import { handleSpaLinkClick, usePathname } from "../utils/navigation";
@@ -25,13 +25,6 @@ const MetaExplorerView = lazy(() =>
 );
 
 const TIERS: readonly Hero["tier"][] = ["S+", "S", "A", "B", "C"];
-const TIER_STYLE: Record<Hero["tier"], string> = {
-  "S+": "bg-gold/20 text-gold",
-  S: "bg-amber-500/20 text-amber-300",
-  A: "bg-sky-500/20 text-sky-300",
-  B: "bg-emerald-500/20 text-emerald-300",
-  C: "bg-panel-2 text-dim",
-};
 
 interface TierListViewProps {
   heroes: Hero[];
@@ -293,7 +286,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                     if (row.length === 0) return null;
                     return (
                       <div key={tier} data-tier-row={tier} className="clip-chamfer surface-card flex min-w-0 border border-line/60 bg-panel">
-                        <h2 className={`flex w-10 shrink-0 flex-col items-center justify-center border-r border-line py-2 font-brand text-base font-bold sm:w-12 ${TIER_STYLE[tier]}`}>
+                        <h2 className={`flex w-10 shrink-0 flex-col items-center justify-center border-r py-2 font-brand text-base font-bold sm:w-12 ${TIER_STYLE[tier]}`}>
                           <span>{tier}</span>
                           <span className="font-mono tabular-nums text-[10px] font-normal opacity-75">{row.length}</span>
                         </h2>

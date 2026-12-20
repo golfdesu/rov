@@ -6,7 +6,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "md" | "sm" | "toolbar";
 
 const BASE =
-  "inline-flex min-w-0 items-center justify-center clip-chamfer-sm font-display transition-[background-color,border-color,color,filter,transform] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:active:scale-100";
+  "inline-flex min-w-0 items-center justify-center clip-chamfer-sm font-display transition-[background-color,border-color,color,filter,transform] active:scale-[0.98] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:active:scale-100";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   // The one action a screen wants most: solid gold, dark text. Use at most one per screen.

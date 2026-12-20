@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { useLanguage } from "../i18n/language";
 import { Timer, TimerReset, Volume2, VolumeX, X, Zap } from "lucide-react";
 import { useId } from "react";
@@ -28,14 +29,13 @@ export default function TimerSettingsDialog({
                 {t("ตั้งค่าตัวจับเวลาดราฟต์")}
               </h2>
             </div>
-            <button
+            <IconButton
               type="button"
               onClick={() => requestClose()}
               aria-label={t("ปิดตั้งค่าเวลา")}
-              className="inline-flex h-7 w-7 items-center justify-center text-dim transition-colors hover:bg-panel-2 hover:text-ink"
             >
-              <X className="h-4 w-4" />
-            </button>
+              <X className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
           </div>
 
           <div className="space-y-4 p-4 text-xs">

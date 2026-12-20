@@ -1,3 +1,4 @@
+import { IconButton } from "./ui/IconButton";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { useLanguage } from "../i18n/language";
 import { LanguageSwitch } from "../i18n/LanguageProvider";
@@ -679,14 +680,13 @@ export function AuthModal({
             <p className="truncate text-xs text-muted sm:text-[13px]">{t("ซิงก์ประวัติดราฟต์ข้ามอุปกรณ์")}</p>
           </div>
         </div>
-        <button
+        <IconButton
           type="button"
           onClick={() => requestClose()}
           aria-label={t("ปิดหน้าต่างบัญชีผู้ใช้")}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-dim transition-colors hover:bg-panel-2 hover:text-ink"
         >
-          <X className="h-4.5 w-4.5" />
-        </button>
+          <X className="h-4.5 w-4.5" aria-hidden="true" />
+        </IconButton>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">

@@ -214,6 +214,7 @@ ROV/
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
 │   │   │   ├── draft.ts             # Pure draftReducer, Global Ban helpers & payload builder
+│   │   │   ├── draftSeries.ts       # Series identity, tournament grouping, scores, game unlocks and Global Ban reconciliation
 │   │   │   ├── draftSession.ts      # Session normalization, guest migration and saved snapshots
 │   │   │   ├── draftImport.ts       # History JSON import parser (loaded with the history window)
 │   │   │   ├── gameNotes.ts         # Game notes/tags normalization, unique-tag collection and filtering (`gameNotes.test.ts`)
@@ -242,10 +243,14 @@ ROV/
 │   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync, customTierList, analytics; heroPools.test.ts and gameLanes.test.ts are in api/, useDraft.test.ts and useTierListSync.test.ts are in hooks/ and run in jsdom with Testing Library)
 │   │   │   ├── telemetry.ts         # Client ID persistence, device detection & batched /telemetry/event emitter
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching
+│   │   │   ├── scrollLock.ts        # Reference-counted body scroll lock for dialogs and drawers
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards (draft, series, scrim, tier) & printable scouting report
 │   │   └── components/
 │   │       ├── ui/                 # Shared UI primitives
 │   │       │   ├── Button.tsx       # Button / ButtonLink action hierarchy
+│   │       │   ├── IconButton.tsx   # Accessible icon-only actions with inset focus rings
+│   │       │   ├── ModalHeader.tsx  # Dialog titles, subtitles, actions and localized close controls
+│   │       │   ├── TierBadge.tsx    # Token-based tier labels with compact or standard sizing
 │   │       │   ├── MenuRow.tsx      # Borderless menu rows
 │   │       │   ├── Tabs.tsx         # Underlined tabs
 │   │       │   ├── ToggleChip.tsx   # Selectable filter chips with consistent active and inactive styles
