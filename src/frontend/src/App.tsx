@@ -63,7 +63,7 @@ import {
   type AnnouncementStorage,
   type PendingGuestDraft,
 } from "./utils/appStorage";
-import { navigateTo } from "./utils/navigation";
+import { computeTransitionDir, navigateTo, runViewTransition } from "./utils/navigation";
 import { flushTelemetryNow, trackTelemetryEvent } from "./utils/telemetry";
 import { useDropPrerender, usePageMeta } from "./utils/pageMeta";
 import { notePageView } from "./utils/pageUsage";
@@ -314,8 +314,12 @@ export function App() {
   }, [isSignedIn, authLoading, refreshAuthSession]);
 
   const selectTab = (next: Tab) => {
-    setTab(next);
-    navigateTo(tabPath(next));
+    const nextPath = tabPath(next);
+    const dir = computeTransitionDir(window.location.pathname, nextPath);
+    runViewTransition(() => {
+      setTab(next);
+      navigateTo(nextPath, false, false);
+    }, dir);
   };
 
   const handleSaveDisplayName = async (displayName: string) => {

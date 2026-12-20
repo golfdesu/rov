@@ -70,6 +70,7 @@ export interface AppDockProps {
   onOpenGuide: () => void;
   onOpenInbox: () => void;
   onOpenMobileDrawer: () => void;
+  onPreloadTab?: (tab: Tab) => void;
 }
 
 export function AppDock({
@@ -90,6 +91,7 @@ export function AppDock({
   onOpenGuide,
   onOpenInbox,
   onOpenMobileDrawer,
+  onPreloadTab,
 }: AppDockProps) {
   const { language, t } = useLanguage();
   const [minimized, setMinimized] = useState<boolean>(readInitialMinimized);
@@ -149,15 +151,11 @@ export function AppDock({
   return (
     <div
       aria-label={t("โหมด")}
-      className="pointer-events-none fixed inset-x-0 bottom-3 z-40 hidden justify-center px-3 lg:flex"
+      className="pointer-events-none fixed inset-x-0 bottom-3 z-40 hidden justify-center px-3 [view-transition-name:app-dock] lg:flex"
     >
-      <div className="relative max-w-full drop-shadow-[0_14px_28px_rgba(0,0,0,0.92)]">
+      <div className="relative max-w-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.7)]">
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-1 -bottom-2 -z-10 bg-bg/85 blur-xl"
-        />
-        <div
-          className={`pointer-events-auto flex max-w-full items-center clip-chamfer border border-white/[0.24] bg-[color-mix(in_oklab,var(--color-panel-2)_88%,white_8%)] backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26)] transition-[padding] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${minimized ? "px-2.5 py-1" : "px-2.5 py-1.5"}`}
+          className={`pointer-events-auto flex max-w-full items-center clip-chamfer border border-white/[0.24] bg-[color-mix(in_oklab,var(--color-panel-2)_94%,white_6%)] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.26)] transition-[padding] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${minimized ? "px-2.5 py-1" : "px-2.5 py-1.5"}`}
         >
           {minimized ? (
             <button
@@ -216,7 +214,7 @@ export function AppDock({
                   aria-hidden="true"
                   className={`pointer-events-none absolute inset-y-0 left-0 z-0 clip-chamfer-sm bg-gold shadow-[0_0_18px_-4px_rgba(245,196,81,0.55)] motion-reduce:transition-none ${
                     indicator.animate
-                      ? "transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      ? "transition-[transform,width,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       : "transition-opacity duration-150"
                   } ${indicator.visible ? "opacity-100" : "opacity-0"}`}
                   style={{
@@ -235,6 +233,8 @@ export function AppDock({
                         tabRefs.current[item.key] = node;
                       }}
                       href={tabPath(item.key)}
+                      onPointerEnter={() => onPreloadTab?.(item.key)}
+                      onFocus={() => onPreloadTab?.(item.key)}
                       onClick={(event) => handleSpaLinkClick(event, tabPath(item.key))}
                       aria-current={active ? "page" : undefined}
                       className={`relative z-10 inline-flex h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm px-3 font-display text-xs whitespace-nowrap transition-[color,background-color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-gold ${

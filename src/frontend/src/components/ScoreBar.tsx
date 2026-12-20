@@ -456,7 +456,7 @@ export function ScoreBar({
     );
 
   return (
-    <header ref={headerRef} className="relative z-30 shrink-0 border-b border-line bg-panel/80 backdrop-blur-md">
+    <header ref={headerRef} className="relative z-30 shrink-0 border-b border-line bg-panel/95">
       <div className="mx-auto flex max-w-[1920px] items-center justify-between gap-2 px-2.5 py-1.5 sm:gap-4 sm:px-4 sm:py-2">
         {/* Turn indicator + Desktop/Tablet Timer */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">

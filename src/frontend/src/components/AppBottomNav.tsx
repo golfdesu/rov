@@ -26,10 +26,10 @@ export function AppBottomNav({ activeTab, unreadInbox, onOpenMore }: AppBottomNa
   const { t } = useLanguage();
 
   return (
-    <div className="shrink-0 bg-gradient-to-t from-bg via-bg/85 to-transparent px-3 pt-1.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
+    <div className="shrink-0 bg-gradient-to-t from-bg via-bg/85 to-transparent px-3 pt-1.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] [view-transition-name:app-bottom-nav] lg:hidden">
       <nav
         aria-label={t("เมนูหลัก")}
-        className="mx-auto grid max-w-md grid-cols-5 gap-1 clip-chamfer border border-white/[0.16] bg-panel-2/95 p-1 backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_12px_30px_rgba(0,0,0,0.85),0_0_0_1px_rgba(5,8,16,0.9)]"
+        className="mx-auto grid max-w-md grid-cols-5 gap-1 clip-chamfer border border-white/[0.16] bg-panel-2/95 p-1 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_12px_30px_rgba(0,0,0,0.85),0_0_0_1px_rgba(5,8,16,0.9)]"
       >
         {BOTTOM_ITEMS.map(({ key, label, idle: IdleIcon, active: ActiveIcon }) => {
           const active = activeTab === key;

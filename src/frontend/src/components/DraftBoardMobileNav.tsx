@@ -25,7 +25,7 @@ export function DraftBoardMobileNav({
 }: DraftBoardMobileNavProps) {
   const { t } = useLanguage();
   return (
-    <div className="shrink-0 border-b border-line bg-bg/90 px-2 py-1.5 backdrop-blur-sm md:hidden">
+    <div className="shrink-0 border-b border-line bg-bg/95 px-2 py-1.5 md:hidden">
       <Tabs<MobileDraftView>
         items={[
           {

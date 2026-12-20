@@ -459,7 +459,7 @@ export function AuthLanding({
       />
 
       {/* Top bar */}
-      <header className="relative z-10 border-b border-line bg-bg/80 backdrop-blur-sm">
+      <header className="relative z-10 border-b border-line bg-bg/95">
         <div className="h-px w-full bg-gold/70" />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5">

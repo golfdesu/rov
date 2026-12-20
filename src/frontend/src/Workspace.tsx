@@ -1,6 +1,6 @@
 import { CirclePlay, Crown, Gift, LogIn, User, X } from "@keyline-icons/react/sharp";
-import { lazy, Suspense, useEffect, useState } from "react";
-import { TABS, visibleTabs, initialTab, type DraftToolModal, type Tab } from "./appTabs";
+import { Activity, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { TABS, tabPath, visibleTabs, initialTab, type DraftToolModal, type Tab } from "./appTabs";
 import { AppBottomNav } from "./components/AppBottomNav";
 import { AppDock } from "./components/AppDock";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -12,11 +12,17 @@ import { useLanguage } from "./i18n/language";
 import type { AuthUser, PricingSurveyChoice } from "./types/auth";
 import { DRAFT_STORAGE_PREFIX } from "./utils/appStorage";
 import { accountLabel } from "./utils/auth";
-import { handleSpaLinkClick } from "./utils/navigation";
+import { computeTransitionDir, handleSpaLinkClick, shouldUseViewTransition } from "./utils/navigation";
 import { useAppUpdateAvailable } from "./utils/pwa";
 import { Button } from "./components/ui/Button";
 
 const loadDraftBoardView = () => import("./components/DraftBoardView");
+const loadPracticeDraftView = () => import("./components/PracticeDraftView");
+const loadRankAssistantView = () => import("./components/RankAssistantView");
+const loadTierListView = () => import("./components/TierListView");
+const loadLiveRoomView = () => import("./components/room/LiveRoomView");
+const loadScrimDashboardView = () => import("./components/ScrimDashboardView");
+
 const DraftBoardView = lazy(() =>
   loadDraftBoardView().then((m) => ({ default: m.DraftBoardView })),
 );
@@ -32,23 +38,54 @@ const BillingSandbox = lazy(() =>
   import("./components/BillingSandbox").then((m) => ({ default: m.BillingSandbox })),
 );
 const PracticeDraftView = lazy(() =>
-  import("./components/PracticeDraftView").then((m) => ({ default: m.PracticeDraftView })),
+  loadPracticeDraftView().then((m) => ({ default: m.PracticeDraftView })),
 );
 const RankAssistantView = lazy(() =>
-  import("./components/RankAssistantView").then((m) => ({ default: m.RankAssistantView })),
+  loadRankAssistantView().then((m) => ({ default: m.RankAssistantView })),
 );
 const ProfileView = lazy(() =>
   import("./components/ProfileView").then((m) => ({ default: m.ProfileView })),
 );
 const TierListView = lazy(() =>
-  import("./components/TierListView").then((m) => ({ default: m.TierListView })),
+  loadTierListView().then((m) => ({ default: m.TierListView })),
 );
 const ScrimDashboardView = lazy(() =>
-  import("./components/ScrimDashboardView").then((m) => ({ default: m.ScrimDashboardView })),
+  loadScrimDashboardView().then((m) => ({ default: m.ScrimDashboardView })),
 );
 const LiveRoomView = lazy(() =>
-  import("./components/room/LiveRoomView").then((m) => ({ default: m.LiveRoomView })),
+  loadLiveRoomView().then((m) => ({ default: m.LiveRoomView })),
 );
+
+const KEEP_ALIVE_TABS: ReadonlySet<Tab> = new Set<Tab>(["draft", "rank", "tier", "practice"]);
+
+interface NavigatorWithHints extends Navigator {
+  deviceMemory?: number;
+  connection?: { saveData?: boolean; effectiveType?: string };
+}
+
+function isLowMemoryDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const mem = (navigator as NavigatorWithHints).deviceMemory;
+  return typeof mem === "number" && mem <= 2;
+}
+
+function shouldSkipIdlePreload(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const nav = navigator as NavigatorWithHints;
+  if (nav.connection?.saveData) return true;
+  const eff = nav.connection?.effectiveType;
+  if (eff === "2g" || eff === "slow-2g") return true;
+  return isLowMemoryDevice();
+}
+
+function preloadTab(tab: Tab): void {
+  if (tab === "draft") void loadDraftBoardView();
+  else if (tab === "rank") void loadRankAssistantView();
+  else if (tab === "tier") void loadTierListView();
+  else if (tab === "practice") void loadPracticeDraftView();
+  else if (tab === "room") void loadLiveRoomView();
+  else if (tab === "analytics") void loadScrimDashboardView();
+}
 
 export interface WorkspaceProps {
   tab: Tab;
@@ -192,6 +229,40 @@ export function Workspace({
 
   // Unified Draft Machine isolated per user account (or local-only in Guest mode)
   const [assistantEnabled, setAssistantEnabled] = useState(true);
+  const maxKeepAlive = isLowMemoryDevice() ? 2 : KEEP_ALIVE_TABS.size;
+  const [visitedTabs, setVisitedTabs] = useState<Tab[]>(() =>
+    KEEP_ALIVE_TABS.has(tab) ? [tab] : [],
+  );
+  useEffect(() => {
+    if (!KEEP_ALIVE_TABS.has(tab)) return;
+    setVisitedTabs((prev) => {
+      if (prev[prev.length - 1] === tab && prev.length <= maxKeepAlive) return prev;
+      const next = [...prev.filter((t) => t !== tab), tab];
+      return next.length > maxKeepAlive ? next.slice(next.length - maxKeepAlive) : next;
+    });
+  }, [tab, maxKeepAlive]);
+
+  useEffect(() => {
+    if (shouldSkipIdlePreload()) return;
+    const warm = () => {
+      void loadDraftBoardView();
+      void loadRankAssistantView();
+      void loadTierListView();
+      void loadPracticeDraftView();
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(warm, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const hasDraft = tab === "draft" || visitedTabs.includes("draft");
+  const hasRank = tab === "rank" || visitedTabs.includes("rank");
+  const hasTier = tab === "tier" || visitedTabs.includes("tier");
+  const hasPractice = tab === "practice" || visitedTabs.includes("practice");
+
   const draft = useDraft({
     storageKey: `${DRAFT_STORAGE_PREFIX}:${scope}`,
     persistSession: isAuthenticated,
@@ -202,32 +273,30 @@ export function Workspace({
   });
 
   const navTabs = visibleTabs(sandboxBilling);
-  const currentTabIndex = navTabs.findIndex((item) => item.key === tab);
-  const [slideState, setSlideState] = useState<{ tab: Tab; dir: "left" | "right" | null; switched: boolean }>({
-    tab,
-    dir: null,
-    switched: false,
-  });
-  if (slideState.tab !== tab) {
-    const prevIdx = navTabs.findIndex((item) => item.key === slideState.tab);
-    const dir =
-      prevIdx >= 0 && currentTabIndex >= 0 && prevIdx !== currentTabIndex
-        ? currentTabIndex > prevIdx
-          ? "right"
-          : "left"
-        : null;
-    setSlideState({ tab, dir, switched: true });
-  }
-  const goPrevSlide = () => {
-    if (navTabs.length === 0) return;
-    const base = currentTabIndex >= 0 ? currentTabIndex : 0;
-    selectTab(navTabs[(base - 1 + navTabs.length) % navTabs.length].key);
-  };
-  const goNextSlide = () => {
-    if (navTabs.length === 0) return;
-    const base = currentTabIndex >= 0 ? currentTabIndex : -1;
-    selectTab(navTabs[(base + 1) % navTabs.length].key);
-  };
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const prevTabRef = useRef<Tab>(tab);
+  useLayoutEffect(() => {
+    if (prevTabRef.current === tab) return;
+    const prev = prevTabRef.current;
+    prevTabRef.current = tab;
+    if (shouldUseViewTransition()) return;
+    const el = contentRef.current;
+    if (!el || typeof el.animate !== "function") return;
+    const reduced =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+    const dir = computeTransitionDir(tabPath(prev), tabPath(tab));
+    const kf: Keyframe[] =
+      dir === "right"
+        ? [{ opacity: 0, transform: "translate3d(20px, 0, 0)" }, { opacity: 1, transform: "translate3d(0, 0, 0)" }]
+        : dir === "left"
+          ? [{ opacity: 0, transform: "translate3d(-20px, 0, 0)" }, { opacity: 1, transform: "translate3d(0, 0, 0)" }]
+          : [{ opacity: 0 }, { opacity: 1 }];
+    el.getAnimations?.().forEach((a) => a.cancel());
+    el.animate(kf, { duration: 140, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+  }, [tab]);
   useEffect(() => {
     if (disableShortcuts) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -242,23 +311,28 @@ export function Workspace({
       ) {
         return;
       }
+      const tabs = visibleTabs(sandboxBilling);
+      if (tabs.length === 0) return;
+      const currentIdx = tabs.findIndex((item) => item.key === tab);
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        goPrevSlide();
+        const base = currentIdx >= 0 ? currentIdx : 0;
+        selectTab(tabs[(base - 1 + tabs.length) % tabs.length].key);
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
-        goNextSlide();
+        const base = currentIdx >= 0 ? currentIdx : -1;
+        selectTab(tabs[(base + 1) % tabs.length].key);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, [disableShortcuts, sandboxBilling, tab, selectTab]);
 
   return (
     <div className="flex h-dvh max-h-dvh flex-col overflow-hidden bg-bg">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {/* Mobile slim glass header */}
-        <header className="relative z-10 shrink-0 border-b border-line bg-panel/85 backdrop-blur-md lg:hidden" aria-label={t("โหมด")}>
+        <header className="relative z-10 shrink-0 border-b border-line bg-panel/95 lg:hidden" aria-label={t("โหมด")}>
           <div className="mx-auto flex items-center justify-between gap-2 px-3 py-2">
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <a
@@ -398,17 +472,78 @@ export function Workspace({
 
       <ErrorBoundary resetKey={`${tab}:${scope}`}>
         <div
-          key={tab}
-          className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
-            slideState.dir === "right"
-              ? "animate-slide-from-right"
-              : slideState.dir === "left"
-                ? "animate-slide-from-left"
-                : slideState.switched
-                  ? "animate-tab-view-enter"
-                  : ""
-          }`}
+          ref={contentRef}
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden [view-transition-name:tab-content] contain-[layout_paint]"
         >
+        {hasDraft && (
+          <Activity mode={tab === "draft" ? "visible" : "hidden"}>
+            <Suspense fallback={null}>
+              <DraftBoardView
+                key={`draft:${scope}`}
+                draft={draft}
+                teamHistoryUsername={authUser?.stripe_sandbox_enabled ? authUser.username : undefined}
+                isPaidUser={Boolean(authUser?.is_paid)}
+                isAuthenticated={isAuthenticated}
+                sandboxBilling={sandboxBilling}
+                freePromoUntil={showFreePromoBadge ? freePromoUntil : null}
+                freePromoShortDate={freePromoShortDate}
+                promoClaimUsername={showFreePromoBadge ? authUser?.username : undefined}
+                onOpenAuthModal={onOpenAuthModal}
+                activeDraftTool={activeDraftTool}
+                onCloseDraftTool={onCloseDraftTool}
+                isActiveTab={tab === "draft"}
+                disableShortcuts={disableShortcuts}
+                assistantEnabled={assistantEnabled}
+                onToggleAssistant={() => setAssistantEnabled((prev) => !prev)}
+              />
+            </Suspense>
+          </Activity>
+        )}
+        {hasRank && RankAssistantView && (
+          <Activity mode={tab === "rank" ? "visible" : "hidden"}>
+            <Suspense fallback={null}>
+              <RankAssistantView
+                key={scope}
+                scope={scope}
+                signedIn={isAuthenticated}
+                isPaid={Boolean(authUser?.is_paid)}
+                comfortPoolLimit={!sandboxBilling || authUser?.is_paid ? RANK_POOL_LANE_LIMIT : FREE_RANK_POOL_LANE_LIMIT}
+                onOpenAuthModal={onOpenAuthModal}
+                heroes={draft.heroes}
+                heroMap={draft.heroMap}
+              />
+            </Suspense>
+          </Activity>
+        )}
+        {hasTier && (
+          <Activity mode={tab === "tier" ? "visible" : "hidden"}>
+            <Suspense fallback={null}>
+              <TierListView
+                heroes={draft.heroes}
+                heroMap={draft.heroMap}
+                isLoading={draft.isHeroesLoading}
+                unavailable={draft.heroesFallback}
+                authUser={authUser}
+                onOpenPlans={() => selectTab("plans")}
+              />
+            </Suspense>
+          </Activity>
+        )}
+        {hasPractice && (
+          <Activity mode={tab === "practice" ? "visible" : "hidden"}>
+            <Suspense fallback={null}>
+              <PracticeDraftView
+                key={scope}
+                scope={scope}
+                authUser={authUser}
+                isAuthenticated={isAuthenticated}
+                billingEnabled={sandboxBilling}
+                onOpenAuthModal={onOpenAuthModal}
+                onOpenPlans={() => selectTab("plans")}
+              />
+            </Suspense>
+          </Activity>
+        )}
         <Suspense fallback={null}>
         {tab === "admin" && isAdmin ? (
           <AdminDashboardView />
@@ -440,25 +575,6 @@ export function Workspace({
           <BillingSandbox key={authUser.id} username={authUser.username} view="plans" livemode={Boolean(authUser.stripe_livemode)} />
         ) : tab === "plans" && !authUser && sandboxBilling ? (
           <BillingSandbox key="guest" username="" view="plans" livemode guest onRequireAuth={onOpenAuthModal} />
-        ) :tab === "practice" ? (
-          <PracticeDraftView
-            key={scope}
-            scope={scope}
-            authUser={authUser}
-            isAuthenticated={isAuthenticated}
-            billingEnabled={sandboxBilling}
-            onOpenAuthModal={onOpenAuthModal}
-            onOpenPlans={() => selectTab("plans")}
-          />
-        ) : tab === "tier" ? (
-          <TierListView
-            heroes={draft.heroes}
-            heroMap={draft.heroMap}
-            isLoading={draft.isHeroesLoading}
-            unavailable={draft.heroesFallback}
-            authUser={authUser}
-            onOpenPlans={() => selectTab("plans")}
-          />
         ) : tab === "room" ? (
           <LiveRoomView
             heroes={draft.heroes}
@@ -471,37 +587,7 @@ export function Workspace({
             onOpenPlans={() => selectTab("plans")}
             onImportGames={draft.importSeriesGames}
           />
-        ) : tab === "rank" && RankAssistantView ? (
-          <RankAssistantView
-            key={scope}
-            scope={scope}
-            signedIn={isAuthenticated}
-            isPaid={Boolean(authUser?.is_paid)}
-            comfortPoolLimit={!sandboxBilling || authUser?.is_paid ? RANK_POOL_LANE_LIMIT : FREE_RANK_POOL_LANE_LIMIT}
-            onOpenAuthModal={onOpenAuthModal}
-            heroes={draft.heroes}
-            heroMap={draft.heroMap}
-          />
-        ) : (
-          <DraftBoardView
-            key={`draft:${scope}`}
-            draft={draft}
-            teamHistoryUsername={authUser?.stripe_sandbox_enabled ? authUser.username : undefined}
-            isPaidUser={Boolean(authUser?.is_paid)}
-            isAuthenticated={isAuthenticated}
-            sandboxBilling={sandboxBilling}
-            freePromoUntil={showFreePromoBadge ? freePromoUntil : null}
-            freePromoShortDate={freePromoShortDate}
-            promoClaimUsername={showFreePromoBadge ? authUser?.username : undefined}
-            onOpenAuthModal={onOpenAuthModal}
-            activeDraftTool={activeDraftTool}
-            onCloseDraftTool={onCloseDraftTool}
-            isActiveTab={tab === "draft"}
-            disableShortcuts={disableShortcuts}
-            assistantEnabled={assistantEnabled}
-            onToggleAssistant={() => setAssistantEnabled((prev) => !prev)}
-          />
-        )}
+        ) : null}
         </Suspense>
         </div>
       </ErrorBoundary>
@@ -528,6 +614,7 @@ export function Workspace({
         onOpenGuide={onOpenGuide}
         onOpenInbox={onOpenInbox}
         onOpenMobileDrawer={onOpenMobileDrawer}
+        onPreloadTab={preloadTab}
       />
     </div>
   );

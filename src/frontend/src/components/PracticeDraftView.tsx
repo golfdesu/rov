@@ -564,7 +564,7 @@ function PracticeRound({
       />
 
       {/* Broadcast Score & Turn Status Header (Matches ScoreBar layout) */}
-      <header className="shrink-0 border-b border-line bg-bg/95 backdrop-blur-md">
+      <header className="shrink-0 border-b border-line bg-bg/95">
         <div className="mx-auto flex max-w-[1920px] items-center justify-between gap-2 px-2.5 py-1.5 sm:gap-4 sm:px-4 sm:py-2">
           <div
             role="status"
