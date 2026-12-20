@@ -576,7 +576,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             {/* While hidden the note is only sr-only: its border, padding, width and chamfer classes would override
                 sr-only and leave an empty outlined box under the button. */}
             <span role="status" className={poolNoteVisible ? "absolute top-full left-0 z-30 mt-1 w-max max-w-[min(16rem,calc(100vw-10.5rem))] whitespace-normal clip-chamfer-sm border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink surface-overlay" : "sr-only"}>
-              {poolNoteVisible && `${t(POOL_MODE_CODES[mode].full)} · ${t(POOL_MODE_NOTES[mode])}`}
+              {poolNoteVisible && t(POOL_MODE_NOTES[mode])}
             </span>
             </span>
           </div>

@@ -169,9 +169,11 @@ def test_draft_board_toolbar_fits_phones_with_a_hero_pool(tmp_path):
                 ".map(el => el.getBoundingClientRect()).filter(r => r.width > 1 || r.height > 1).length"
             )
             assert idle == 0, "an empty status region still draws a box"
-            # Phones show the pool mode as an icon; the status note still names the mode after a tap.
+            # Phones show the pool mode as an icon; after a tap the status note names it once, without the button label.
             pool.click()
-            expect(page.get_by_role("status").filter(has_text="Pool: ")).to_be_visible()
+            note = page.get_by_role("status").filter(has_text=re.compile(r"'s pool"))
+            expect(note).to_be_visible()
+            assert "Pool:" not in note.inner_text()
             for width in (393, 375, 360):
                 page.set_viewport_size({"width": width, "height": 643})
                 page.wait_for_timeout(150)
