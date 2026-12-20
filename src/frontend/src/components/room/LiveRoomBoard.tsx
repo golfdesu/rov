@@ -137,14 +137,14 @@ export function LiveRoomBoard({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-2 pt-2.5 pb-2 sm:px-4">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 pt-2 pb-2 sm:px-4 sm:pt-2.5">
       <div className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-2 sm:gap-3">
         {/* Broadcast Turn & Score Banner */}
         <section
           aria-label={t("สกอร์บอร์ด")}
           className="shrink-0 overflow-hidden clip-chamfer border border-line-strong bg-panel"
         >
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-2 sm:gap-4 sm:px-5 sm:py-2.5">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-2.5 py-1.5 sm:gap-4 sm:px-5 sm:py-2.5">
             {/* Blue Side */}
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <span aria-hidden="true" className={`h-8 w-1 shrink-0 ${activeRole === "blue" ? "bg-blue" : "bg-blue/45"}`} />
@@ -289,7 +289,7 @@ export function LiveRoomBoard({
               <div
                 key={canAct ? `turn-${turnCueKey}` : "waiting"}
                 data-my-turn={canAct || undefined}
-                className={`flex shrink-0 flex-wrap items-center justify-between gap-2 clip-chamfer border px-3 py-2 ${
+                className={`flex shrink-0 items-center justify-between gap-2 clip-chamfer border px-2.5 py-1.5 sm:px-3 sm:py-2 ${
                   !canAct
                     ? "border-line-strong bg-panel"
                     : currentStep.side === "blue"
@@ -297,7 +297,7 @@ export function LiveRoomBoard({
                       : "animate-side-swap-flash border-red bg-red/15"
                 }`}
               >
-                <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
                   <span
                     className={`shrink-0 font-brand text-sm font-bold sm:text-base ${
                       !canAct ? "text-muted" : currentStep.side === "blue" ? "text-blue" : "text-red"
@@ -311,18 +311,18 @@ export function LiveRoomBoard({
                   </span>
                   {activeHover && heroMap.get(activeHover) ? (
                     <>
-                      <div className="size-9 shrink-0 overflow-hidden clip-chamfer-sm">
+                      <div className="size-8 shrink-0 overflow-hidden clip-chamfer-sm sm:size-9">
                         <HeroPortrait name={activeHover} hero={heroMap.get(activeHover)} />
                       </div>
                       <div className="min-w-0">
-                        <span className="block font-display text-[11px] font-semibold text-muted">{t("กำลังเล็ง")}</span>
+                        <span className="hidden font-display text-[11px] font-semibold text-muted sm:block">{t("กำลังเล็ง")}</span>
                         <span className="block truncate font-brand text-sm font-bold text-ink">
                           {displayName(activeHover)}
                         </span>
                       </div>
                     </>
                   ) : canAct ? (
-                    <span className="min-w-0 text-xs text-muted">{t("แตะฮีโร่ด้านล่างเพื่อเล็งก่อนกดยืนยัน")}</span>
+                    <span className="hidden min-w-0 text-xs text-muted sm:inline">{t("แตะฮีโร่ด้านล่างเพื่อเล็งก่อนกดยืนยัน")}</span>
                   ) : null}
                 </div>
 
@@ -332,6 +332,7 @@ export function LiveRoomBoard({
                     icon={Lock}
                     disabled={!pendingCandidate}
                     onClick={handleConfirmLock}
+                    className="shrink-0 max-sm:min-h-10 max-sm:px-3"
                   >
                     <StableButtonLabel message="ยืนยันตัวละคร" />
                   </Button>
@@ -399,7 +400,8 @@ export function LiveRoomBoard({
                 </Suspense>
               </div>
             ) : (
-              <div className="flex min-h-0 flex-1 flex-col">
+              // Keeps about three hero rows under the filters; on short phones the board scrolls to reveal them.
+              <div className="flex min-h-80 flex-1 flex-col">
                 <HeroGrid
                   heroes={heroes}
                   unavailableHeroes={unavailableHeroes}

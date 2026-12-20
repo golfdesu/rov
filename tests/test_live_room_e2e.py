@@ -172,21 +172,20 @@ def test_live_room_multi_client(tmp_path):
                         expect(client.locator('[data-grid-hero="Krixi"]')).to_be_disabled()
                     expect(spectator.get_by_role("button", name="Confirm hero")).to_have_count(0)
 
-                    # Below the three-column breakpoint the hero grid scrolls inside its own frame.
-                    for width, height in ((375, 812), (1024, 768)):
-                        spectator.set_viewport_size({"width": width, "height": height})
-                        expect(spectator.get_by_text("Red Ban 1", exact=True)).to_be_visible()
-                        assert spectator.evaluate(
-                            "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
-                        )
-                        assert spectator.evaluate(
-                            """() => {
-                                const grid = document.querySelector('[data-grid-hero]').closest('.overflow-y-auto');
-                                const box = grid.getBoundingClientRect();
-                                return grid.clientHeight > 100 && grid.scrollHeight > grid.clientHeight
-                                    && box.bottom <= window.innerHeight + 1;
-                            }"""
-                        ), f"hero grid does not scroll on its own at {width}px"
+                    # The hero grid keeps about three rows and scrolls inside its own frame at every size;
+                    # on short phones the board scrolls first to reveal it.
+                    grid_ok = """() => {
+                        const grid = document.querySelector('[data-grid-hero]').closest('.overflow-y-auto');
+                        return grid.clientHeight >= 200 && grid.scrollHeight > grid.clientHeight
+                            && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
+                    }"""
+                    for page in (spectator, blue):  # blue acts on Red Ban 1 after the swap
+                        for width, height in ((390, 664), (360, 560), (1024, 768)):
+                            page.set_viewport_size({"width": width, "height": height})
+                            expect(page.get_by_text("Red Ban 1", exact=True)).to_be_visible()
+                            assert page.evaluate(grid_ok), f"hero grid is too short at {width}x{height}"
+                        page.set_viewport_size({"width": 1280, "height": 800})
+                    spectator.set_viewport_size({"width": 375, "height": 812})
 
                     # Finish Game 1 through the team-bound controls and exercise the real summary overlay.
                     for turn in (

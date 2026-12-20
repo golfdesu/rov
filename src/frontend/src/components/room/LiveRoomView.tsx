@@ -221,20 +221,45 @@ export function LiveRoomView({
         </div>
 
         <div className="flex items-center gap-1.5">
-          {roomSeatProps && roomSeatProps.state.status !== "lobby" && (
-            <Button size="toolbar" icon={Users} onClick={() => setSeatsOpen(true)}>{t("ที่นั่ง")}</Button>
+          {room.you && room.state && room.state.status !== "lobby" && (
+            <LiveRoomControlBar
+              state={room.state}
+              you={room.you}
+              onPause={room.sendPause}
+              onResume={room.sendResume}
+              onUndo={room.sendUndo}
+            />
           )}
-          {recordedGames.length > 0 && (
-            <Button size="toolbar" icon={Share2} onClick={() => setSeriesShareOpen(true)}>
-              <StableButtonLabel message="แชร์ผล" />
+          {roomSeatProps && roomSeatProps.state.status !== "lobby" && (
+            <Button size="toolbar" icon={Users} onClick={() => setSeatsOpen(true)} aria-label={t("ที่นั่ง")}>
+              <span className="hidden sm:inline">{t("ที่นั่ง")}</span>
             </Button>
           )}
-          <Button size="toolbar" variant="secondary" icon={Link2} disabled={!room.you && !roomTokens} onClick={() => setShareOpen(true)}>
-            <StableButtonLabel message="ลิงก์ห้อง" />
+          {recordedGames.length > 0 && (
+            <Button size="toolbar" icon={Share2} onClick={() => setSeriesShareOpen(true)} aria-label={t("แชร์ผล")}>
+              <span className="hidden sm:inline"><StableButtonLabel message="แชร์ผล" /></span>
+            </Button>
+          )}
+          <Button
+            size="toolbar"
+            variant="secondary"
+            icon={Link2}
+            disabled={!room.you && !roomTokens}
+            onClick={() => setShareOpen(true)}
+            aria-label={t("ลิงก์ห้อง")}
+          >
+            <span className="hidden sm:inline"><StableButtonLabel message="ลิงก์ห้อง" /></span>
           </Button>
           {isOwner && (
-            <Button size="toolbar" variant="danger" icon={Power} disabled={closing} onClick={() => void handleCloseRoom()}>
-              <StableButtonLabel message="ปิดห้อง" />
+            <Button
+              size="toolbar"
+              variant="danger"
+              icon={Power}
+              disabled={closing}
+              onClick={() => void handleCloseRoom()}
+              aria-label={t("ปิดห้อง")}
+            >
+              <span className="hidden sm:inline"><StableButtonLabel message="ปิดห้อง" /></span>
             </Button>
           )}
         </div>
@@ -274,16 +299,6 @@ export function LiveRoomView({
             <X className="size-3.5" aria-hidden="true" />
           </button>
         </div>
-      )}
-
-      {room.you && room.state && room.state.status !== "lobby" && (
-        <LiveRoomControlBar
-          state={room.state}
-          you={room.you}
-          onPause={room.sendPause}
-          onResume={room.sendResume}
-          onUndo={room.sendUndo}
-        />
       )}
 
       {roomSeatProps && roomSeatProps.state.status === "lobby" ? (
