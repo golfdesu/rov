@@ -2948,4 +2948,5 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "คัดลอกลิงก์ Red": "Copy Red link",
   "คัดลอกลิงก์ผู้ชม": "Copy spectator link",
   "ดราฟต์จะเริ่มอัตโนมัติทันทีเมื่อทั้งสองฝั่งกดพร้อม": "Draft starts automatically once both coaches ready up",
+  "ทับทิม": "Crimson",
 };

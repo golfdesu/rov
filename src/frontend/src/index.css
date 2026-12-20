@@ -439,6 +439,16 @@
   --color-dim: #8696b8;
 }
 
+:root[data-theme="crimson"] {
+  --color-bg: #0d0608;
+  --color-panel: #190c10;
+  --color-panel-2: #28141a;
+  --color-line: #3d1f28;
+  --color-line-strong: #582d3a;
+  --color-muted: #c2a7b0;
+  --color-dim: #a38790;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -80,7 +80,8 @@ export function ScrimDashboardResults({
       ? "ฝั่ง Blue ชนะบ่อยกว่าในชุดนี้"
       : "ฝั่ง Red ชนะบ่อยกว่าในชุดนี้";
 
-  const tabs = <ScrimTabBar activeTab={activeTab} onSelectTab={setActiveTab} />;
+  const teamLabel = allStats ? t("ทุกทีม") : focusTeam || t("ทีมของคุณ");
+  const tabs = <ScrimTabBar activeTab={activeTab} onSelectTab={setActiveTab} teamLabel={teamLabel} />;
   const draftDetails = (
     <section className="min-w-0 space-y-4">
       <BlindCounterSlotCard advanced={advancedStats} heroMap={heroMap} />

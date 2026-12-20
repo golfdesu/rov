@@ -1,6 +1,6 @@
 import { browserStorage } from "./storage";
 
-export type AppTheme = "violet" | "onyx" | "navy";
+export type AppTheme = "violet" | "onyx" | "navy" | "crimson";
 
 export interface ThemeOption {
   id: AppTheme;
@@ -38,10 +38,18 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
     swatchPanel2: "#141f36",
     themeColor: "#05070b",
   },
+  {
+    id: "crimson",
+    label: "ทับทิม",
+    swatchBg: "#0d0608",
+    swatchPanel: "#190c10",
+    swatchPanel2: "#28141a",
+    themeColor: "#0d0608",
+  },
 ];
 
 function isAppTheme(value: string | null): value is AppTheme {
-  return value === "violet" || value === "onyx" || value === "navy";
+  return value === "violet" || value === "onyx" || value === "navy" || value === "crimson";
 }
 
 export function getStoredTheme(): AppTheme {

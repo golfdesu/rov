@@ -388,17 +388,13 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
           <SegmentedControl
             options={THEME_OPTIONS.map((option) => ({
               value: option.id,
+              ariaLabel: t(option.label),
+              title: t(option.label),
               label: (
-                <span className="flex w-full min-w-0 items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span aria-hidden="true" className="flex h-5 w-7 shrink-0 overflow-hidden clip-chamfer-sm border border-white/15">
-                      <span className="flex-1" style={{ backgroundColor: option.swatchBg }} />
-                      <span className="flex-1" style={{ backgroundColor: option.swatchPanel }} />
-                      <span className="flex-1" style={{ backgroundColor: option.swatchPanel2 }} />
-                    </span>
-                    <span className="truncate">{t(option.label)}</span>
-                  </span>
-                  <Check className={`size-3.5 shrink-0 text-gold ${activeTheme === option.id ? "opacity-100" : "opacity-0"}`} aria-hidden="true" />
+                <span aria-hidden="true" className="flex h-6 w-full max-w-12 overflow-hidden clip-chamfer-sm border border-white/15">
+                  <span className="flex-1" style={{ backgroundColor: option.swatchBg }} />
+                  <span className="flex-1" style={{ backgroundColor: option.swatchPanel }} />
+                  <span className="flex-1" style={{ backgroundColor: option.swatchPanel2 }} />
                 </span>
               ),
             }))}
@@ -406,8 +402,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
             onChange={(theme) => setActiveTheme(setTheme(theme))}
             ariaLabel={t("ธีมสี")}
             fullWidth
-            className="grid-flow-row! grid-cols-1 gap-2"
-            optionClassName="min-h-11! py-2 text-left"
+            optionClassName="min-h-11! px-2!"
           />
         </section>
         </div>

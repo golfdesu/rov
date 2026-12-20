@@ -487,20 +487,32 @@ export function EwmaSparkline({
 export function ScrimTabBar({
   activeTab,
   onSelectTab,
+  teamLabel,
 }: {
   activeTab: ScrimDashboardTab;
   onSelectTab: (tab: ScrimDashboardTab) => void;
+  teamLabel?: string;
 }) {
   const { t } = useLanguage();
   return (
-    <Tabs
-      label={t("หมวดวิเคราะห์สถิติ")}
-      items={SCRIM_TABS.map(([key, label]) => ({ key, label: t(label) }))}
-      value={activeTab}
-      onChange={onSelectTab}
-      className="lg:sticky lg:-top-5 lg:z-20 lg:border-line-strong lg:bg-panel lg:pt-3"
-      tabClassName="first:ml-auto"
-    />
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 clip-chamfer-sm border-b border-line-strong bg-panel px-3 lg:sticky lg:-top-5 lg:z-20 lg:pt-2">
+      {teamLabel && (
+        <div className="flex min-w-0 max-w-full items-center gap-2 py-2 lg:max-w-[40%]">
+          <span aria-hidden="true" className="h-3.5 w-0.5 shrink-0 bg-gold" />
+          <span className="truncate font-brand text-sm font-bold text-ink" title={teamLabel}>
+            {teamLabel}
+          </span>
+        </div>
+      )}
+      <Tabs
+        label={t("หมวดวิเคราะห์สถิติ")}
+        items={SCRIM_TABS.map(([key, label]) => ({ key, label: t(label) }))}
+        value={activeTab}
+        onChange={onSelectTab}
+        className="min-w-0 flex-1 border-b-0"
+        tabClassName="first:ml-auto"
+      />
+    </div>
   );
 }
 
