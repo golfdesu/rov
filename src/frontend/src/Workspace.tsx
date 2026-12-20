@@ -1,18 +1,16 @@
-import { CirclePlay, Crown, Gift, LogIn, User, X } from "@keyline-icons/react/sharp";
+import { Gift, X } from "@keyline-icons/react/sharp";
 import { Activity, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { TABS, tabPath, visibleTabs, initialTab, type DraftToolModal, type Tab } from "./appTabs";
+import { tabPath, visibleTabs, initialTab, type DraftToolModal, type Tab } from "./appTabs";
 import { AppBottomNav } from "./components/AppBottomNav";
 import { AppDock } from "./components/AppDock";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { MiniDraftLogo } from "./components/MiniDraftLogo";
 import { FREE_RANK_POOL_LANE_LIMIT, RANK_POOL_LANE_LIMIT } from "./components/rankPoolLimits";
-import { StableButtonLabel } from "./components/StableButtonLabel";
 import { useDraft } from "./hooks/useDraft";
 import { useLanguage } from "./i18n/language";
 import type { AuthUser, PricingSurveyChoice } from "./types/auth";
 import { DRAFT_STORAGE_PREFIX } from "./utils/appStorage";
 import { accountLabel } from "./utils/auth";
-import { computeTransitionDir, handleSpaLinkClick, type TransitionDir } from "./utils/navigation";
+import { computeTransitionDir, type TransitionDir } from "./utils/navigation";
 import { useAppUpdateAvailable } from "./utils/pwa";
 import { Button } from "./components/ui/Button";
 
@@ -211,21 +209,6 @@ export function Workspace({
       onOpenAuthModal();
     }
   };
-  const activeTabLabel = t(
-    tab === "profile"
-      ? "โปรไฟล์"
-      : tab === "plans"
-        ? "แพ็ก"
-        : tab === "analytics"
-          ? "วิเคราะห์ซ้อมทีม"
-          : tab === "admin"
-            ? "สถิติระบบ"
-            : tab === "tier"
-            ? "Tier List"
-            : tab === "room"
-              ? "ห้องดราฟต์สด"
-              : TABS.find((item) => item.key === tab)?.label ?? "กระดานดราฟต์",
-  );
 
   // Unified Draft Machine isolated per user account (or local-only in Guest mode)
   const [assistantEnabled, setAssistantEnabled] = useState(true);
@@ -430,103 +413,33 @@ export function Workspace({
   return (
     <div className="flex h-dvh max-h-dvh flex-col overflow-hidden bg-bg">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Mobile slim glass header */}
-        <header className="relative z-10 shrink-0 border-b border-line bg-panel/95 lg:hidden" aria-label={t("โหมด")}>
-          <div className="mx-auto flex items-center justify-between gap-2 px-3 py-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <a
-                href="/"
-                onClick={(event) => handleSpaLinkClick(event, "/")}
-                aria-label="MiniDraft Home"
-                className="inline-flex min-h-8 shrink-0 items-center gap-1.5 text-left transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-gold"
-              >
-                <MiniDraftLogo className="h-6 w-6 shrink-0" />
-              </a>
-              <span className="min-w-0 truncate font-display text-sm font-bold text-ink">
-                {activeTabLabel}
-              </span>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-1.5">
-              {showFreePromoBadge ? (
-                <Button
-                  type="button"
-                  onClick={handleOpenPromo}
-                  variant="secondary" size="sm" bold className="max-sm:hidden whitespace-nowrap px-3"
-                >
-                  <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t("รับ Pro ฟรีถึง {0}", freePromoShortDate)}</span>
-                </Button>
-              ) : showFreePromoExpiryWarning && (
-                <Button
-                  type="button"
-                  onClick={() => selectTab("plans")}
-                  variant="secondary" size="sm" bold className="max-sm:hidden whitespace-nowrap px-3"
-                >
-                  <Gift className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t("Pro ฟรีหมดอายุ {0} · ต่อแพ็ก", freePromoShortDate)}</span>
-                </Button>
-              )}
-              {authLoading ? null : isAuthenticated ? (
-                <a
-                  href="/profile"
-                  onClick={(e) => handleSpaLinkClick(e, "/profile")}
-                  aria-label={t("เปิดโปรไฟล์ของ {0}", accountName)}
-                  aria-current={tab === "profile" ? "page" : undefined}
-                  title={t("เปิดโปรไฟล์ของ {0}", accountName)}
-                  className={`inline-flex min-h-8 items-center gap-1.5 clip-chamfer-sm border px-3 font-mono text-[11px] font-bold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-gold ${profileButtonClass}`}
-                >
-                  {isAdmin ? (
-                    <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  )}
-                  <span className="max-w-[76px] truncate sm:max-w-[120px]">{accountName}</span>
-                </a>
-              ) : (
-                <Button
-                  type="button"
-                  onClick={onOpenAuthModal}
-                  variant="secondary" size="sm" bold className="whitespace-nowrap px-3"
-                >
-                  <LogIn className="h-3.5 w-3.5 shrink-0" />
-                  <span><StableButtonLabel message="เข้าสู่ระบบ" /></span>
-                </Button>
-              )}
-              <button
+        {/* Phones and tablets have no top bar: profile, sign-in and the guide live in the bottom nav's menu.
+            Only an active Pro promo keeps a slim row here, since the menu has no promo entry. */}
+        {(showFreePromoBadge || showFreePromoExpiryWarning) && (
+          <header className="relative z-10 shrink-0 border-b border-line bg-panel/95 px-3 py-1.5 lg:hidden" aria-label={t("โหมด")}>
+            {showFreePromoBadge ? (
+              <Button
                 type="button"
-                onClick={onOpenGuide}
-                aria-label={t("คู่มือการใช้งาน")}
-                title={t("คู่มือการใช้งาน")}
-                className="inline-flex h-8 min-w-8 items-center justify-center gap-1.5 clip-chamfer-sm border border-transparent bg-panel-2 text-ink transition-colors hover:bg-line-strong hover:text-gold sm:px-3"
+                onClick={handleOpenPromo}
+                variant="secondary" size="sm" bold fullWidth
               >
-                <CirclePlay className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="hidden text-xs font-semibold sm:inline">{t("วิดีโอสอน")}</span>
-              </button>
-            </div>
-          </div>
-          {showFreePromoBadge ? (
-            <Button
-              type="button"
-              onClick={handleOpenPromo}
-              variant="secondary" size="sm" bold fullWidth className="sm:hidden"
-            >
-              <Gift className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>{t("รับ Pro ฟรีถึง {0}", freePromoShortDate)}</span>
-              <span aria-hidden="true">·</span>
-              <span className="underline underline-offset-2">{t("กดรับเลย")}</span>
-            </Button>
-          ) : showFreePromoExpiryWarning && (
-            <Button
-              type="button"
-              onClick={() => selectTab("plans")}
-              variant="secondary" size="sm" bold fullWidth className="sm:hidden"
-            >
-              <Gift className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>{t("Pro ฟรีหมดอายุ {0} · ต่อแพ็ก", freePromoShortDate)}</span>
-            </Button>
-          )}
-        </header>
+                <Gift className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>{t("รับ Pro ฟรีถึง {0}", freePromoShortDate)}</span>
+                <span aria-hidden="true">·</span>
+                <span className="underline underline-offset-2">{t("กดรับเลย")}</span>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={() => selectTab("plans")}
+                variant="secondary" size="sm" bold fullWidth
+              >
+                <Gift className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>{t("Pro ฟรีหมดอายุ {0} · ต่อแพ็ก", freePromoShortDate)}</span>
+              </Button>
+            )}
+          </header>
+        )}
 
         {/* Cross-viewport promo nudge & app update banners */}
         {showWillingPromoNudge && (

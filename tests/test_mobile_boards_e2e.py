@@ -7,9 +7,9 @@ import pytest
 
 from tests.rust_backend import ROOT, SERVER_BIN, RustServer
 
-# Grid scroll-area floors in px, a little under what main measured (Draft Board 171 / 74, Draft vs AI 197 / 100);
-# the Draft Board now measures above main because its view switch shares the win-rate row.
-FLOORS = {"/": {(390, 664): 190, (360, 560): 95}, "/practice": {(390, 664): 160, (360, 560): 75}}
+# Grid scroll-area floors in px; main measured Draft Board 171 / 74 and Draft vs AI 197 / 100. Phones have no top bar
+# and the Draft Board's view switch shares the win-rate row, so both now measure well above main (301 / 204, 233 / 136).
+FLOORS = {"/": {(390, 664): 280, (360, 560): 185}, "/practice": {(390, 664): 210, (360, 560): 115}}
 
 GRID_HEIGHT = """() => {
     const grid = document.querySelector('[data-grid-hero]').closest('.overflow-y-auto');
@@ -56,6 +56,8 @@ def test_draft_boards_keep_the_hero_grid_tall_on_phones(tmp_path):
             for path, floors in FLOORS.items():
                 page.goto(server.base_url + path, wait_until="domcontentloaded")
                 expect(page.locator("[data-grid-hero]").first).to_be_visible()
+                # Phones have no top bar; profile, sign-in and the guide live in the bottom navigation's menu.
+                expect(page.get_by_role("link", name="MiniDraft Home")).to_be_hidden()
                 # The bottom navigation floats over the grid, slides away while the grid scrolls down and returns on scroll up.
                 bar = page.locator("[data-bottom-nav]")
                 expect(bar).to_have_attribute("data-bottom-nav", "shown")
