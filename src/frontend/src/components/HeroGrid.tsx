@@ -5,7 +5,7 @@ import type { DraftStep, Hero, LaneKey } from "../types/draft";
 import { LANE_SHORT, TIER_STYLE, heroLanes, laneKey, missingLaneKeys } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
-import { LaneIcon } from "./LaneIcon";
+import { LaneBar } from "./ui/LaneBar";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
 
 interface HeroGridProps {
@@ -30,7 +30,6 @@ interface HeroGridProps {
   onLockHero: (name: string) => void | boolean;
 }
 
-const LANE_KEYS = Object.keys(LANE_SHORT);
 const HERO_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base" });
 
 export const HeroGrid = memo(
@@ -147,13 +146,6 @@ export const HeroGrid = memo(
         HERO_COLLATOR.compare(parsedHeroMeta.get(a.name)?.label ?? a.name, parsedHeroMeta.get(b.name)?.label ?? b.name),
     );
   }, [heroes, parsedHeroMeta, deferredQuery, lane, unavailableHeroes, recommendedRanks, missing, allyPoolHeroLanes]);
-  const chip = (active: boolean) =>
-    `relative h-7 shrink-0 clip-chamfer-sm border px-2.5 font-display text-[10px] font-semibold tracking-wide transition-colors sm:h-7.5 sm:px-3 sm:text-[11px] ${
-      active
-        ? "border-transparent bg-ink text-bg"
-        : "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink"
-    }`;
-
   return (
     <section
       className={`flex min-h-0 flex-1 flex-col clip-chamfer border bg-panel surface-card transition-shadow ${
@@ -222,33 +214,17 @@ export const HeroGrid = memo(
         </div>
 
         <div className="flex flex-wrap items-center gap-1 pb-0.5">
-          <button type="button" aria-pressed={lane === null} className={chip(lane === null)} onClick={() => setLane(null)}>
-            {t("ทั้งหมด")}
-          </button>
-          {LANE_KEYS.map((k) => {
-            const isMissingLane = !isBan && missing.size < 5 && missing.has(k);
-            const laneName = t(LANE_SHORT[k].th);
-            const laneStatus = isMissingLane ? t(" (เลนที่ทีมยังขาด)") : undefined;
-            return (
-              <button
-                key={k}
-                type="button"
-                data-grid-lane={k}
-                aria-pressed={lane === k}
-                title={`${laneName}${laneStatus ?? ""}`}
-                aria-label={laneName}
-                aria-description={laneStatus?.trim()}
-                className={`${chip(lane === k)} inline-flex items-center gap-1`}
-                onClick={() => setLane(lane === k ? null : k)}
-              >
-                <LaneIcon lane={k} className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
-                <span className="hidden sm:inline">{LANE_SHORT[k].en}</span>
-                {isMissingLane && (
-                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-lane-missing" />
-                )}
-              </button>
-            );
-          })}
+          <LaneBar
+            value={lane ?? "All"}
+            onChange={(key) => setLane(key === "All" || lane === key ? null : key)}
+            includeAll
+            size="sm"
+            hideTextOnMobile
+            missingLanes={missing}
+            ariaLabel={t("เลน")}
+            buttonClassName="shrink-0 tracking-wide sm:min-h-7.5 sm:px-3 max-sm:[&_svg]:size-3.5"
+            getButtonProps={(key) => key === "All" ? {} : { "data-grid-lane": key }}
+          />
           <span className="ml-auto shrink-0 pl-2 font-mono text-[11px] whitespace-nowrap text-dim">
             {t("#1 = AI แนะนำ · S+–C = Tier")}
           </span>

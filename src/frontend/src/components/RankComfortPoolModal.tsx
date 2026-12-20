@@ -2,10 +2,10 @@ import { Check, Search, Users, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
-import { heroLanes, LANE_CYCLE, LANE_SHORT } from "../utils/draft";
+import { heroLanes, LANE_CYCLE } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
-import { LaneIcon } from "./LaneIcon";
+import { LaneBar } from "./ui/LaneBar";
 import { Modal } from "./Modal";
 
 import { RANK_POOL_LANE_LIMIT } from "./rankPoolLimits";
@@ -102,22 +102,16 @@ export function RankComfortPoolModal({
             className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
           >
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-3 sm:gap-3 sm:p-4">
-              <div className="grid shrink-0 grid-cols-5 gap-1 border-b border-line pb-2 sm:flex sm:flex-wrap sm:gap-1.5" role="group" aria-label={t("ตำแหน่ง")}>
-                {LANE_CYCLE.map((lane) => {
-                  const isCurrent = activeLane === lane;
-                  const count = Math.min(lanes[lane]?.length ?? 0, limit); // only picks this account can use
-                  return (
-                    <button key={lane} type="button" aria-pressed={isCurrent} onClick={() => { setActiveLane(lane); setSearch(""); }}
-                      className={`inline-flex min-h-8 min-w-0 items-center justify-center gap-0.5 border px-1 font-mono text-[11px] font-bold transition-colors sm:gap-1.5 sm:px-2.5 sm:text-xs ${isCurrent
-                        ? "border-transparent bg-gold/15 text-gold"
-                        : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"}`}>
-                      <LaneIcon lane={lane} className="hidden size-3.5 shrink-0 sm:inline-block" />
-                      <span>{LANE_SHORT[lane]?.en ?? lane}</span>
-                      <span className={isCurrent ? "text-bg/80" : "text-gold"}>({count})</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <LaneBar
+                value={activeLane}
+                onChange={(lane) => { setActiveLane(lane); setSearch(""); }}
+                counts={Object.fromEntries(LANE_CYCLE.map((lane) => [lane, Math.min(lanes[lane]?.length ?? 0, limit)]))}
+                layout="grid"
+                inactiveTone="line"
+                ariaLabel={t("ตำแหน่ง")}
+                className="shrink-0 border-b border-line pb-2 sm:flex sm:flex-wrap sm:gap-1.5"
+                buttonClassName="max-sm:gap-0.5 max-sm:px-1 max-sm:text-[11px] max-sm:[&_svg]:hidden sm:gap-1.5"
+              />
 
               {activeLaneHeroes.length > 0 && (
                 <div className="flex max-h-20 shrink-0 flex-wrap gap-1 overflow-y-auto bg-bg/50 p-1.5 sm:max-h-20">

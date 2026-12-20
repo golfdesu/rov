@@ -11,16 +11,14 @@ import {
 import { useState } from "react";
 import { translateMessage, useLanguage } from "../../i18n/language";
 import type { Hero } from "../../types/draft";
-import { LANE_SHORT } from "../../utils/draft";
 import { displayName } from "../../utils/heroNames";
 import type { ScrimInsight } from "../../utils/scrimInsights";
 import type { DuoStat, EwmaPoint, HeroPerf } from "../../utils/scrimStats";
 import { HeroPortrait } from "../HeroPortrait";
-import { LaneIcon } from "../LaneIcon";
+import { LaneBar } from "../ui/LaneBar";
 import { CollapsibleCard } from "./ScrimAdvancedCards";
 import {
   fmtSignedPct,
-  LANES,
   SCRIM_TABS,
   wrPct,
   type HeroSortKey,
@@ -52,28 +50,7 @@ export function HeroTableToolbar({
   const { t } = useLanguage();
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
-      <div className="flex flex-wrap gap-1">
-        <button
-          type="button"
-          aria-pressed={laneFilter === "ALL"}
-          onClick={() => onLaneChange("ALL")}
-          className="clip-chamfer-sm min-h-8 border border-transparent bg-bg px-2 font-display text-[11px] font-bold text-muted aria-pressed:bg-gold/15 aria-pressed:text-gold"
-        >
-          ALL
-        </button>
-        {LANES.map((lane) => (
-          <button
-            key={lane}
-            type="button"
-            aria-pressed={laneFilter === lane}
-            onClick={() => onLaneChange(lane)}
-            className="clip-chamfer-sm inline-flex min-h-8 items-center gap-1 border border-transparent bg-bg px-2 font-display text-[11px] font-bold text-muted aria-pressed:bg-gold/15 aria-pressed:text-gold"
-          >
-            <LaneIcon lane={lane} className="size-3" />
-            <span>{LANE_SHORT[lane]?.en ?? lane}</span>
-          </button>
-        ))}
-      </div>
+      <LaneBar value={laneFilter} onChange={onLaneChange} includeAll allValue="ALL" size="sm" ariaLabel={t("เลน")} buttonClassName="min-h-8" />
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-dim" />
         <input

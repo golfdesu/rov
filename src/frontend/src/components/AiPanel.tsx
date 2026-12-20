@@ -1,5 +1,4 @@
 import { useLanguage } from "../i18n/language";
-import { StableButtonLabel } from "./StableButtonLabel";
 import {
   Flame,
   Link2,
@@ -16,18 +15,11 @@ import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, miss
 import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
+import { LaneBar } from "./ui/LaneBar";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
 import { PredictQuotaCounter, PredictQuotaNotice } from "./PredictQuotaNotice";
 
-const LANE_FILTER_TABS = [
-  { key: "ALL", short: "ALL", label: "ALL" },
-  { key: "DS_Lane", short: "DSL", label: "DSL" },
-  { key: "Jungle", short: "JGL", label: "JGL" },
-  { key: "Mid", short: "MID", label: "MID" },
-  { key: "Dragon_Lane", short: "ADL", label: "ADL" },
-  { key: "Roam", short: "SUP", label: "SUP" },
-] as const;
-type LaneFilter = (typeof LANE_FILTER_TABS)[number]["key"];
+type LaneFilter = LaneKey | "ALL";
 
 interface AiPanelProps {
   recommendations: HeroRecommendation[];
@@ -337,38 +329,19 @@ export const AiPanel = memo(function AiPanel({
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 lg:shrink-0 lg:flex-nowrap">
           {/* Interactive Lane Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-1 lg:flex-nowrap" role="group" aria-label={t("กรองตำแหน่งที่แนะนำ")}>
-            {LANE_FILTER_TABS.map((tab) => {
-              const active = selectedLane === tab.key;
-              const isMissing = !isBan && tab.key !== "ALL" && missing.size < 5 && missing.has(tab.key);
-              return (
-                <button
-                  type="button"
-                  key={tab.key}
-                  aria-pressed={active}
-                  onClick={() => toggleLane(tab.key)}
-                  title={
-                    tab.key === "ALL"
-                      ? t("แสดงคำแนะนำทุกตำแหน่ง")
-                      : t("กรองเฉพาะตำแหน่ง {0}{1}", t(tab.label), isMissing ? t(" (เลนที่ทีมยังขาด)") : "")
-                  }
-                  className={`border h-8 sm:h-7 clip-chamfer-sm px-2.5 sm:px-2 font-mono text-xs sm:text-[10px] font-bold transition-colors touch-manipulation inline-flex min-w-6 items-center justify-center gap-1 shrink-0 focus-visible:outline-2 focus-visible:outline-gold ${
-                    active
-                      ? "border-transparent bg-ink text-bg"
-                      : "border-transparent bg-panel-2 text-muted hover:bg-line-strong hover:text-ink"
-                  }`}
-                >
-                  {tab.key !== "ALL" && <LaneIcon lane={tab.key} className="h-3.5 w-3.5 sm:h-3 sm:w-3" />}
-                  <span className={tab.key === "ALL" ? undefined : "hidden sm:inline"}>
-                    <StableButtonLabel message={tab.label} />
-                  </span>
-                  {isMissing && (
-                    <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-lane-missing" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          <LaneBar
+            value={selectedLane}
+            onChange={toggleLane}
+            includeAll
+            allValue="ALL"
+            size="sm"
+            hideTextOnMobile
+            missingLanes={missing.size < 5 ? missing : undefined}
+            ariaLabel={t("กรองตำแหน่งที่แนะนำ")}
+            className="gap-1.5 sm:gap-1 lg:flex-nowrap"
+            buttonClassName="shrink-0 touch-manipulation max-sm:min-h-8 max-sm:px-2.5 max-sm:[&_svg]:size-3.5"
+            getButtonProps={(key) => key === "ALL" ? { title: t("แสดงคำแนะนำทุกตำแหน่ง") } : {}}
+          />
         </div>
       </div>
 

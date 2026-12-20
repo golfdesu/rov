@@ -25,6 +25,7 @@ import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
+import { LaneBar } from "./ui/LaneBar";
 
 interface HeroPoolsModalProps {
   heroes: Hero[];
@@ -592,28 +593,16 @@ export function HeroPoolsModal({
               )}
 
               {/* Lane tabs (single 5-column row on mobile, flex wrap on sm+) */}
-              <div className="grid shrink-0 grid-cols-5 gap-1 border-b border-line pb-2 sm:flex sm:flex-wrap sm:gap-1.5">
-                {POOL_LANES.map((lane) => {
-                  const isCurrent = activeLane === lane;
-                  const count = lanes[lane]?.length ?? 0;
-                  return (
-                    <button
-                      key={lane}
-                      type="button"
-                      onClick={() => setActiveLane(lane)}
-                      className={`inline-flex min-h-8 min-w-0 items-center justify-center gap-0.5 border px-1 font-mono text-[11px] font-bold transition-colors sm:gap-1.5 sm:px-2.5 sm:text-xs ${
-                        isCurrent
-                          ? "border-transparent bg-gold/15 text-gold"
-                          : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
-                      }`}
-                    >
-                      <LaneIcon lane={lane} className="hidden size-3.5 shrink-0 sm:inline-block" />
-                      <span>{LANE_SHORT[lane]?.en ?? lane}</span>
-                      <span className={isCurrent ? "text-bg/80" : "text-gold"}>({count})</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <LaneBar
+                value={activeLane}
+                onChange={setActiveLane}
+                counts={Object.fromEntries(POOL_LANES.map((lane) => [lane, lanes[lane]?.length ?? 0]))}
+                layout="grid"
+                inactiveTone="line"
+                ariaLabel={t("ตำแหน่ง")}
+                className="shrink-0 border-b border-line pb-2 sm:flex sm:flex-wrap sm:gap-1.5"
+                buttonClassName="max-sm:gap-0.5 max-sm:px-1 max-sm:text-[11px] max-sm:[&_svg]:hidden sm:gap-1.5"
+              />
 
               {/* Selected chips strip (stable — avoids jumping grid tiles on click) */}
               {activeLaneHeroes.length > 0 && (

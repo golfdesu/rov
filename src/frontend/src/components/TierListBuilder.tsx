@@ -38,7 +38,8 @@ import {
   updateActiveTierList,
   updateTierRow,
 } from "../utils/customTierList";
-import { heroLanes, LANE_CYCLE, LANE_SHORT } from "../utils/draft";
+import { heroLanes } from "../utils/draft";
+import { LaneBar } from "./ui/LaneBar";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { buildTierShareUrl } from "../utils/tierShareLink";
 import { HeroPortrait } from "./HeroPortrait";
@@ -609,23 +610,18 @@ function TierListBuilderInner({
             </label>
           </div>
 
-          <div role="group" aria-label={t("กรองเลนในคลัง")} className="grid shrink-0 grid-cols-6 gap-1">
-            {[null, ...LANE_CYCLE].map((key) => (
-              <button
-                key={key ?? "all"}
-                type="button"
-                aria-pressed={poolLane === key}
-                aria-label={key ? t(LANE_SHORT[key].th) : t("ทั้งหมด")}
-                title={key ? t(LANE_SHORT[key].th) : t("ทั้งหมด")}
-                onClick={() => setPoolLane(key)}
-                className={`inline-flex min-h-8 min-w-0 items-center justify-center whitespace-nowrap border px-1 font-display text-[11px] font-semibold transition-colors ${
-                  poolLane === key ? "border-transparent bg-gold/15 text-gold" : "border-transparent bg-line text-muted hover:text-ink"
-                }`}
-              >
-                {key ? LANE_SHORT[key].en : t("ทั้งหมด")}
-              </button>
-            ))}
-          </div>
+          <LaneBar
+            value={poolLane ?? "All"}
+            onChange={(key) => setPoolLane(key === "All" ? null : key)}
+            includeAll
+            size="md"
+            layout="grid"
+            inactiveTone="line"
+            showIcons={false}
+            ariaLabel={t("กรองเลนในคลัง")}
+            className="shrink-0"
+            buttonClassName="px-1! text-[11px]!"
+          />
 
           <div data-custom-tier-pool-scroll className="min-h-0 flex-1 lg:overflow-y-auto lg:pr-1">
             {poolHeroes.length === 0 ? (

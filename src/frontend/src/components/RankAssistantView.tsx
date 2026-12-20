@@ -20,6 +20,7 @@ import { RankedHeroPickerPanel, RankedHeroPickerSheet, type RankedPickerSide } f
 import { RankedCardInspect, type RankInspection } from "./RankedCardInspect";
 import { RankedSuggestionStrip } from "./ranked/RankedSuggestionStrip";
 import { buttonClassName } from "./ui/Button";
+import { LaneBar } from "./ui/LaneBar";
 
 const MAX_HIDDEN = 40;
 // Mirrors FREE_RANK_HIDE_ALLOWANCE in src/backend/api.py: free hides that still promote the next pick.
@@ -478,7 +479,6 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
   }
 
   const slotHero = activePicker ? draft[activePicker.side][activePicker.lane] : undefined;
-  const activeLaneIndex = Math.max(0, LANE_CYCLE.indexOf(position));
   const pickerUnavailable = new Set([
     ...enemyEntries.map(([hero]) => hero), ...allyEntries.map(([hero]) => hero),
   ].filter((hero) => hero !== slotHero));
@@ -568,18 +568,8 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
 
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="hidden shrink-0 items-center gap-1.5 border border-transparent bg-gold/12 px-2.5 py-1 font-display text-xs font-bold tracking-wide text-gold clip-chamfer-sm xl:inline-flex">{t("เลือกตำแหน่ง")}</span>
-          <div className="relative grid min-w-0 flex-1 grid-cols-5 gap-1.5 xl:max-w-[520px]" role="group" aria-label={t("ตำแหน่งของคุณ")}>
-          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-0 clip-chamfer-sm border border-gold/35 bg-gold/15 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{ width: "calc((100% - 1.5rem) / 5)", transform: `translateX(calc(${activeLaneIndex} * (100% + 0.375rem)))` }} />
-          {LANE_CYCLE.map((lane) => (
-            <button key={lane} type="button" aria-pressed={position === lane} onClick={() => selectPosition(lane)}
-              aria-label={t(LANE_SHORT[lane].th)}
-              className={`relative z-10 flex min-h-11 min-w-0 items-center justify-center gap-1 overflow-hidden border px-0.5 font-display text-xs font-bold clip-chamfer-sm transition-[transform,scale,color,background-color] duration-150 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-gold ${position === lane ? "border-transparent bg-transparent text-gold" : "border-transparent bg-line/70 text-muted hover:text-ink"}`}>
-              <span aria-hidden="true" className="shrink-0"><LaneIcon lane={lane} className="size-3.5" /></span>
-              <span className="truncate">{language === "en" ? LANE_SHORT[lane].en : t(POSITION_LABELS[lane])}</span>
-            </button>
-          ))}
-          </div>
+          <LaneBar value={position} onChange={selectPosition} slidingIndicator size="lg" inactiveTone="line" layout="grid"
+            ariaLabel={t("ตำแหน่งของคุณ")} className="flex-1 xl:max-w-[520px]" buttonClassName="overflow-hidden px-0.5!" />
         </div>
         </div>
       </div>

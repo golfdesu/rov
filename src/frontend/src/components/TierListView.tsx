@@ -5,7 +5,7 @@ import { useTierListViewState } from "../hooks/useTierListViewState";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import type { Hero } from "../types/draft";
-import { heroLanes, LANE_CYCLE, LANE_SHORT } from "../utils/draft";
+import { heroLanes } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { heroSlug, heroSlugFromPath } from "../utils/heroPages";
 import { handleSpaLinkClick, usePathname } from "../utils/navigation";
@@ -14,7 +14,7 @@ import { decodeTierListShareParam } from "../utils/tierShareLink";
 import { Alert } from "./Alert";
 import { HeroCounterPage, HeroLink } from "./HeroCounterPage";
 import { HeroPortrait } from "./HeroPortrait";
-import { LaneIcon } from "./LaneIcon";
+import { LaneBar } from "./ui/LaneBar";
 import { ProTierTable, wrToneClass } from "./ProTierTable";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { TierListBuilder } from "./TierListBuilder";
@@ -44,7 +44,7 @@ interface TierListViewProps {
 
 /** The Tier List at /tier and the hero pages at /counter/{slug}. The server sends the same facts in the HTML. */
 export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser = null, onOpenPlans }: TierListViewProps) {
-  const { language, t } = useLanguage();
+  const { t } = useLanguage();
   const [quickAssignHost, setQuickAssignHost] = useState<HTMLDivElement | null>(null);
   const [proSearch, setProSearch] = useState("");
   const [proView, setProView] = useState<"grid" | "table">("grid");
@@ -230,30 +230,16 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div role="group" aria-label={t("เลน")} className="grid w-full grid-cols-6 gap-1 sm:flex sm:w-auto sm:gap-1.5">
-                  {[null, ...LANE_CYCLE].map((key) => (
-                    <button
-                      key={key ?? "all"}
-                      type="button"
-                      aria-pressed={lane === key}
-                      aria-label={key ? t(LANE_SHORT[key].th) : t("ทั้งหมด")}
-                      onClick={() => selectLane(key)}
-                      className={`clip-chamfer-sm inline-flex min-h-9 min-w-0 items-center justify-center gap-1 border px-1 font-display text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs ${
-                        lane === key ? "border-transparent bg-gold/15 text-gold" : "border-transparent bg-line text-muted hover:text-ink"
-                      }`}
-                    >
-                      {key ? (
-                        <>
-                          <span aria-hidden="true" className="hidden sm:inline"><LaneIcon lane={key} className="size-3.5" /></span>
-                          <span className="sm:hidden">{LANE_SHORT[key].en}</span>
-                          <span className="hidden sm:inline">{language === "en" ? LANE_SHORT[key].en : t(LANE_SHORT[key].th)}</span>
-                        </>
-                      ) : (
-                        t("ทั้งหมด")
-                      )}
-                    </button>
-                  ))}
-                </div>
+                <LaneBar
+                  value={lane ?? "All"}
+                  onChange={(key) => selectLane(key === "All" ? null : key)}
+                  includeAll
+                  layout="grid"
+                  inactiveTone="line"
+                  ariaLabel={t("เลน")}
+                  className="w-full sm:flex sm:w-auto sm:gap-1.5"
+                  buttonClassName="min-h-9 max-sm:px-1 max-sm:text-[11px] max-sm:[&_svg]:hidden sm:px-3"
+                />
 
                 <div className="flex w-full items-center gap-2 sm:w-auto">
                   <label className="relative min-w-0 flex-1 sm:w-52 sm:flex-none">

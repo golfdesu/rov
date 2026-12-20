@@ -8,7 +8,6 @@ import {
 } from "../api/metaExplorer";
 import { useLanguage } from "../i18n/language";
 import type { Hero } from "../types/draft";
-import { LANE_CYCLE, LANE_SHORT } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { heroSlug } from "../utils/heroPages";
 import {
@@ -20,7 +19,7 @@ import {
 import { handleSpaLinkClick, navigateTo } from "../utils/navigation";
 import { useDropPrerender, usePageMeta } from "../utils/pageMeta";
 import { HeroPortrait } from "./HeroPortrait";
-import { LaneIcon } from "./LaneIcon";
+import { LaneBar } from "./ui/LaneBar";
 import { wrToneClass } from "./ProTierTable";
 
 type MetaTab = "heroes" | "duos" | "counters" | "flex";
@@ -189,32 +188,7 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
             </div>
 
             {(activeTab === "heroes" || activeTab === "flex") && (
-              <div className="flex flex-wrap items-center gap-1">
-                <button
-                  type="button"
-                  aria-pressed={lane === "ALL"}
-                  onClick={() => setLane("ALL")}
-                  className={`clip-chamfer-sm min-h-7 border border-transparent px-2 font-display text-[11px] font-semibold ${
-                    lane === "ALL" ? "bg-line text-ink" : "bg-panel-2 text-dim hover:text-ink"
-                  }`}
-                >
-                  {t("ทุกเลน")}
-                </button>
-                {LANE_CYCLE.map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    aria-pressed={lane === l}
-                    onClick={() => setLane(l)}
-                    className={`clip-chamfer-sm inline-flex min-h-7 items-center gap-1 border border-transparent px-2 font-display text-[11px] font-semibold ${
-                      lane === l ? "bg-gold/15 text-gold" : "bg-panel-2 text-dim hover:text-ink"
-                    }`}
-                  >
-                    <LaneIcon lane={l} className="size-3" />
-                    <span>{LANE_SHORT[l][language]}</span>
-                  </button>
-                ))}
-              </div>
+              <LaneBar value={lane} onChange={setLane} includeAll allValue="ALL" allLabel={t("ทุกเลน")} size="sm" ariaLabel={t("เลน")} />
             )}
           </div>
         </section>
