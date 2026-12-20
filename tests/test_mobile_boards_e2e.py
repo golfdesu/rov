@@ -145,6 +145,12 @@ def test_draft_board_toolbar_fits_phones_with_a_hero_pool(tmp_path):
             page.goto(server.base_url + "/", wait_until="domcontentloaded")
             pool = page.get_by_role("button", name=re.compile(r"^Pool: "))
             expect(pool).to_be_visible()
+            # Hidden, the pool note is a bare screen-reader region with no box; an empty outline once showed under it.
+            idle = page.evaluate(
+                "() => [...document.querySelectorAll('[role=status]')].filter(el => !el.textContent)"
+                ".map(el => el.getBoundingClientRect()).filter(r => r.width > 1 || r.height > 1).length"
+            )
+            assert idle == 0, "an empty status region still draws a box"
             # Phones show the pool mode as an icon; the status note still names the mode after a tap.
             pool.click()
             expect(page.get_by_role("status").filter(has_text="Pool: ")).to_be_visible()

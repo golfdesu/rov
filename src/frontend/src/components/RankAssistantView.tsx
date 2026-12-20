@@ -573,7 +573,9 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
               <StableButtonLabel message={POOL_MODE_CODES[mode].full} alternatives={POOL_FULL_LABELS} className="hidden sm:inline-grid" />
             </button>
             {pool.length === 0 && <span id={poolModeHintId} className="sr-only">{t("เลนนี้ยังไม่มีฮีโร่ถนัด")}</span>}
-            <span role="status" className={`absolute top-full left-0 z-30 mt-1 w-max max-w-[min(16rem,calc(100vw-10.5rem))] whitespace-normal clip-chamfer-sm border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink surface-overlay ${poolNoteVisible ? "" : "sr-only"}`}>
+            {/* While hidden the note is only sr-only: its border, padding, width and chamfer classes would override
+                sr-only and leave an empty outlined box under the button. */}
+            <span role="status" className={poolNoteVisible ? "absolute top-full left-0 z-30 mt-1 w-max max-w-[min(16rem,calc(100vw-10.5rem))] whitespace-normal clip-chamfer-sm border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink surface-overlay" : "sr-only"}>
               {poolNoteVisible && `${t(POOL_MODE_CODES[mode].full)} · ${t(POOL_MODE_NOTES[mode])}`}
             </span>
             </span>

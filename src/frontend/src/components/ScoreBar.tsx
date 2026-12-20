@@ -569,7 +569,9 @@ export function ScoreBar({
                 className="hidden sm:inline-grid"
               />
             </button>
-            <span role="status" className={`absolute top-full right-0 z-30 mt-1.5 w-max max-w-[min(16rem,70vw)] whitespace-normal clip-chamfer-sm border border-line-strong bg-panel px-2.5 py-1.5 text-[11px] font-semibold text-ink surface-overlay ${poolNoteVisible ? "" : "sr-only"}`}>
+            {/* While hidden the note is only sr-only: its border, padding, width and chamfer classes would override
+                sr-only and leave an empty outlined box under the button. */}
+            <span role="status" className={poolNoteVisible ? "absolute top-full right-0 z-30 mt-1.5 w-max max-w-[min(16rem,70vw)] whitespace-normal clip-chamfer-sm border border-line-strong bg-panel px-2.5 py-1.5 text-[11px] font-semibold text-ink surface-overlay" : "sr-only"}>
               {poolNoteVisible && `${poolLabel} · ${poolTitle}`}
             </span>
             </span>
