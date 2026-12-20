@@ -1,8 +1,9 @@
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
+import { SearchField } from "./ui/SearchField";
 import { useLanguage } from "../i18n/language";
-import { ArrowLeftRight, Check, Layers, Search, Trash2, X } from "lucide-react";
-import { useId, useMemo, useRef, useState } from "react";
+import { ArrowLeftRight, Check, Layers, Trash2, X } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 import type { GlobalBanCategoryKey, GlobalBanState, Hero, RecordedDraftGame, RoleType } from "../types/draft";
 import {
   EMPTY_GLOBAL_BANS,
@@ -69,7 +70,6 @@ export function GlobalBanModal({
   const [limitNotice, setLimitNotice] = useState<string | null>(null);
   const [confirmClearAllOpen, setConfirmClearAllOpen] = useState(false);
   const titleId = useId();
-  const searchRef = useRef<HTMLInputElement>(null);
 
   const teamAIsBlue = globalBans.blueSideTeam === "A";
   const blueTeamNameField = teamAIsBlue ? "teamAName" : "teamBName";
@@ -539,31 +539,14 @@ export function GlobalBanModal({
 
         {/* Search & Role Filters */}
         <div className="flex shrink-0 flex-col gap-1.5 border-b border-line px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 sm:py-2.5">
-          <div className="relative flex flex-1 items-center">
-            <Search size={15} className="pointer-events-none absolute left-3 text-dim" />
-            <input
-              ref={searchRef}
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label={t("ค้นหาฮีโร่ในหน้าต่าง Global Ban")}
-              placeholder={t("ค้นหาฮีโร่ (เช่น Florentino, มอร์ตอส, ริคเตอร์...)")}
-              className="h-8 w-full border border-line bg-bg pr-8 pl-9 text-xs text-ink placeholder:text-dim focus:border-gold/60 focus:outline-none"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  searchRef.current?.focus();
-                }}
-                className="absolute right-1 grid size-6 place-items-center text-dim hover:text-ink"
-                aria-label={t("ล้างคำค้นหา")}
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            size="sm"
+            className="flex-1"
+            ariaLabel={t("ค้นหาฮีโร่ในหน้าต่าง Global Ban")}
+            placeholder={t("ค้นหาฮีโร่ (เช่น Florentino, มอร์ตอส, ริคเตอร์...)")}
+          />
 
           <div className="flex flex-nowrap items-center gap-1 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
             <button

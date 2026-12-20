@@ -1,4 +1,4 @@
-import { Check, Search, Users, X } from "lucide-react";
+import { Check, Users, X } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
@@ -7,6 +7,7 @@ import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { HeroTile } from "./ui/HeroTile";
 import { LaneBar } from "./ui/LaneBar";
+import { SearchField } from "./ui/SearchField";
 import { Modal } from "./Modal";
 
 import { RANK_POOL_LANE_LIMIT } from "./rankPoolLimits";
@@ -137,20 +138,18 @@ export function RankComfortPoolModal({
               )}
 
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-                <div className="relative min-w-0 flex-1">
-                  <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-dim" aria-hidden="true" />
-                  <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") event.preventDefault();
-                      if (event.key === "Escape" && search) {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        setSearch("");
-                      }
-                    }}
-                    placeholder={t("ค้นหาฮีโร่")} aria-label={t("ค้นหาฮีโร่")}
-                    className="min-h-8 w-full border border-transparent bg-bg pr-2.5 pl-8 text-base text-ink focus:border-gold focus:outline-none sm:text-xs" />
-                </div>
+                <SearchField
+                  value={search}
+                  onChange={setSearch}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.preventDefault();
+                  }}
+                  placeholder={t("ค้นหาฮีโร่")}
+                  ariaLabel={t("ค้นหาฮีโร่")}
+                  size="sm"
+                  className="flex-1"
+                  inputClassName="text-base sm:text-xs"
+                />
                 {activeLaneHeroes.length > 0 && (
                   <button type="button" onClick={() => setLanes((previous) => ({ ...previous, [activeLane]: [] }))}
                     className="min-h-8 border border-transparent bg-line px-2 text-[11px] text-muted hover:text-red">

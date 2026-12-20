@@ -1,4 +1,4 @@
-import { Check, Search, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
@@ -6,6 +6,7 @@ import { LANE_CYCLE, heroLanes, LANE_SHORT } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { HeroTile } from "./ui/HeroTile";
+import { SearchField } from "./ui/SearchField";
 import { LaneIcon } from "./LaneIcon";
 import { Modal } from "./Modal";
 
@@ -108,14 +109,14 @@ function RankedHeroPickerContent({
               </button>
             ))}
         </div>
-        <div className="relative min-w-0">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <input
-            type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("ค้นหาฮีโร่")} aria-label={t("ค้นหาฮีโร่")}
-            className="h-10 w-full min-w-0 border border-transparent bg-line px-3 pl-8 text-base text-ink focus-visible:outline-2 focus-visible:outline-gold sm:text-sm"
-          />
-        </div>
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder={t("ค้นหาฮีโร่")}
+          ariaLabel={t("ค้นหาฮีโร่")}
+          className="h-10 w-full"
+          inputClassName="text-base sm:text-sm"
+        />
         <div className="flex min-w-0 items-center gap-1 overflow-x-auto" role="group" aria-label={t("ตำแหน่ง")}>
           {LANE_CYCLE.map((key) => {
             const active = activeLane === key;

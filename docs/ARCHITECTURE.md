@@ -244,7 +244,14 @@ ROV/
 │   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards (draft, series, scrim, tier) & printable scouting report
 │   │   └── components/
-│   │       ├── ui/                 # Shared UI: Button / ButtonLink action hierarchy, borderless MenuRow, underlined Tabs
+│   │       ├── ui/                 # Shared UI primitives
+│   │       │   ├── Button.tsx       # Button / ButtonLink action hierarchy
+│   │       │   ├── MenuRow.tsx      # Borderless menu rows
+│   │       │   ├── Tabs.tsx         # Underlined tabs
+│   │       │   ├── ToggleChip.tsx   # Selectable filter chips with consistent active and inactive styles
+│   │       │   ├── LaneBar.tsx      # Lane selector with optional counts, All filter and sliding indicator
+│   │       │   ├── HeroTile.tsx     # Hero portrait tiles with shared variants and interaction states
+│   │       │   └── SearchField.tsx  # Controlled search input with localized clear action and Escape handling
 │   │       ├── AppDock.tsx         # Desktop elevated floating bottom navigation dock with minimize toggle & Keyline Sharp icons
 │   │       ├── AppBottomNav.tsx    # Mobile floating 5-item chamfer bottom dock (hidden on /rank playmat)
 │   │       ├── MobileNavDrawer.tsx # Mobile account, navigation, and tools using Button and MenuRow

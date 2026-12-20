@@ -1,5 +1,6 @@
 import { StableButtonLabel } from "./StableButtonLabel";
 import { MenuRow } from "./ui/MenuRow";
+import { SearchField } from "./ui/SearchField";
 import { formatMatchCount } from "../i18n/language";
 import {
   ArchiveRestore,
@@ -499,27 +500,15 @@ export function DraftHistoryModal({
       {teamNotice && <p role="status" className="px-3 py-2 text-sm text-good">{teamNotice}</p>}
       {showTeamHistory && teamGames && teamGames.length > 0 && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-panel-2/60 px-3 py-1.5 sm:px-4 sm:py-2">
-          <div className="relative min-w-[160px] flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-dim" aria-hidden="true" />
-            <input
-              type="text"
-              value={historySearch}
-              onChange={(e) => setHistorySearch(e.target.value)}
-              placeholder={t("ค้นหาแมตช์ / ทีม / ฮีโร่…")}
-              aria-label={t("ค้นหาแมตช์ / ทีม / ฮีโร่…")}
-              className="h-8 w-full border border-line-strong bg-bg pr-8 pl-8 text-base text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-xs"
-            />
-            {historySearch && (
-              <button
-                type="button"
-                onClick={() => setHistorySearch("")}
-                aria-label={t("ล้างคำค้นหา")}
-                className="absolute top-1/2 right-0.5 grid size-7 -translate-y-1/2 place-items-center text-dim hover:text-ink"
-              >
-                <X className="size-3.5" />
-              </button>
-            )}
-          </div>
+          <SearchField
+            value={historySearch}
+            onChange={setHistorySearch}
+            size="sm"
+            className="min-w-[160px] flex-1"
+            inputClassName="text-base sm:text-xs"
+            placeholder={t("ค้นหาแมตช์ / ทีม / ฮีโร่…")}
+            ariaLabel={t("ค้นหาแมตช์ / ทีม / ฮีโร่…")}
+          />
         </div>
       )}
       {showTeamHistory ? (
@@ -555,27 +544,15 @@ export function DraftHistoryModal({
       {/* Series Filter & Search Bar */}
       {groups.length > 0 && (
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-panel-2/60 px-3 py-1.5 sm:px-4 sm:py-2">
-          <div className="relative min-w-[160px] flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-dim" aria-hidden="true" />
-            <input
-              type="text"
-              value={historySearch}
-              onChange={(e) => setHistorySearch(e.target.value)}
-              placeholder={t("ค้นหาแมตช์ / ทีม / ฮีโร่…")}
-              aria-label={t("ค้นหาแมตช์ / ทีม / ฮีโร่…")}
-              className="h-8 w-full border border-line-strong bg-bg pr-8 pl-8 text-base text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:text-xs"
-            />
-            {historySearch && (
-              <button
-                type="button"
-                onClick={() => setHistorySearch("")}
-                aria-label={t("ล้างคำค้นหา")}
-                className="absolute top-1/2 right-0.5 grid size-7 -translate-y-1/2 place-items-center text-dim hover:text-ink"
-              >
-                <X className="size-3.5" />
-              </button>
-            )}
-          </div>
+          <SearchField
+            value={historySearch}
+            onChange={setHistorySearch}
+            size="sm"
+            className="min-w-[160px] flex-1"
+            inputClassName="text-base sm:text-xs"
+            placeholder={t("ค้นหาแมตช์ / ทีม / ฮีโร่…")}
+            ariaLabel={t("ค้นหาแมตช์ / ทีม / ฮีโร่…")}
+          />
 
           <label className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
             <Layers className="size-3.5 shrink-0 text-gold" aria-hidden="true" />

@@ -1,11 +1,11 @@
 import { useLanguage } from "../i18n/language";
-import { Search, X } from "@keyline-icons/react/sharp";
 import { forwardRef, memo, type ReactNode, useDeferredValue, useMemo, useState } from "react";
 import type { DraftStep, Hero, LaneKey } from "../types/draft";
 import { LANE_SHORT, TIER_STYLE, heroLanes, laneKey, missingLaneKeys } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { HeroTile } from "./ui/HeroTile";
 import { LaneBar } from "./ui/LaneBar";
+import { SearchField } from "./ui/SearchField";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
 
 interface HeroGridProps {
@@ -158,56 +158,36 @@ export const HeroGrid = memo(
       {/* Filters */}
       <div className={`flex shrink-0 flex-col gap-1.5 border-b border-line p-2 sm:p-2.5 ${compactFiltersOnShortScreens ? "draft-hero-filters" : ""}`}>
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <label className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-dim" />
-            <input
-              ref={searchRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  if (query) {
-                    e.stopPropagation();
-                    setQuery("");
-                    return;
-                  }
-                  e.currentTarget.blur();
+          <SearchField
+            ref={searchRef}
+            value={query}
+            onChange={setQuery}
+            size="sm"
+            className="h-8.5 flex-1"
+            inputClassName="sm:text-sm"
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !e.defaultPrevented) e.currentTarget.blur();
+              if (e.key === "Enter") {
+                e.stopPropagation();
+                if ((!replacingHero && isLoading) || !allowLock) return;
+                const first = filtered.find((h) => !unavailableHeroes.has(h.name));
+                if (first && currentStep) {
+                  lockHeroAndResetLane(first.name, true);
                 }
-                if (e.key === "Enter") {
-                  e.stopPropagation();
-                  if ((!replacingHero && isLoading) || !allowLock) return;
-                  const first = filtered.find((h) => !unavailableHeroes.has(h.name));
-                  if (first && currentStep) {
-                    lockHeroAndResetLane(first.name, true);
-                  }
-                }
-              }}
-              placeholder={
-                replacingHero
-                  ? t("ค้นหาฮีโร่ใหม่แทน {0}…", displayName(replacingHero))
-                  : t("ค้นหาฮีโร่…")
               }
-              aria-label={t("ค้นหาฮีโร่")}
-              className="h-8.5 w-full clip-chamfer-sm border border-line bg-bg pr-8 pl-9 text-xs text-ink placeholder:text-dim focus:border-line-strong focus:outline-none sm:pr-12 sm:text-sm"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  if (typeof searchRef !== "function") searchRef?.current?.focus();
-                }}
-                aria-label={t("ล้างคำค้นหา")}
-                className="absolute top-1/2 right-1 grid size-6 -translate-y-1/2 place-items-center clip-chamfer-sm text-dim hover:bg-panel-2 hover:text-ink"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            ) : (
-              <kbd className="hidden sm:inline-block absolute top-1/2 right-2.5 -translate-y-1/2 clip-chamfer-sm border border-line-strong px-1.5 font-mono text-[9px] text-dim">
+            }}
+            placeholder={
+              replacingHero
+                ? t("ค้นหาฮีโร่ใหม่แทน {0}…", displayName(replacingHero))
+                : t("ค้นหาฮีโร่…")
+            }
+            ariaLabel={t("ค้นหาฮีโร่")}
+            rightSlot={!query && (
+              <kbd className="hidden shrink-0 clip-chamfer-sm border border-line-strong px-1.5 font-mono text-[9px] text-dim sm:inline-block">
                 /
               </kbd>
             )}
-          </label>
+          />
           <span className="hidden font-mono text-[11px] text-dim sm:inline">
             {filtered.length}/{heroes.length}
           </span>

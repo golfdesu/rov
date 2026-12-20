@@ -1,4 +1,4 @@
-import { Check, Copy, Pencil, Plus, Search, Trash2, Trophy, Users, X } from "lucide-react";
+import { Check, Copy, Pencil, Plus, Trash2, Trophy, Users, X } from "lucide-react";
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { ApiError } from "../api/client";
 import {
@@ -27,6 +27,7 @@ import { LaneIcon } from "./LaneIcon";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { LaneBar } from "./ui/LaneBar";
+import { SearchField } from "./ui/SearchField";
 
 interface HeroPoolsModalProps {
   heroes: Hero[];
@@ -629,19 +630,17 @@ export function HeroPoolsModal({
 
               {/* Search & clear */}
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-                <div className="relative min-w-0 flex-1">
-                  <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-dim" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") e.preventDefault();
-                    }}
-                    placeholder={t("ค้นหาฮีโร่ในเลนนี้…")}
-                    className="min-h-8 w-full border border-transparent bg-bg pr-2.5 pl-8 text-base text-ink focus:border-gold focus:outline-none sm:text-xs"
-                  />
-                </div>
+                <SearchField
+                  value={search}
+                  onChange={setSearch}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.preventDefault();
+                  }}
+                  placeholder={t("ค้นหาฮีโร่ในเลนนี้…")}
+                  size="sm"
+                  className="flex-1"
+                  inputClassName="text-base sm:text-xs"
+                />
                 {activeLaneHeroes.length > 0 && (
                   <button
                     type="button"

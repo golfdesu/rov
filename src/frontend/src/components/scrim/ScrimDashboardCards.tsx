@@ -5,8 +5,6 @@ import {
   ChevronRight,
   ChevronUp,
   Info,
-  Search,
-  X,
 } from "@keyline-icons/react/sharp";
 import { useState } from "react";
 import { translateMessage, useLanguage } from "../../i18n/language";
@@ -16,6 +14,7 @@ import type { ScrimInsight } from "../../utils/scrimInsights";
 import type { DuoStat, EwmaPoint, HeroPerf } from "../../utils/scrimStats";
 import { HeroPortrait } from "../HeroPortrait";
 import { LaneBar } from "../ui/LaneBar";
+import { SearchField } from "../ui/SearchField";
 import { CollapsibleCard } from "./ScrimAdvancedCards";
 import {
   fmtSignedPct,
@@ -51,26 +50,14 @@ export function HeroTableToolbar({
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       <LaneBar value={laneFilter} onChange={onLaneChange} includeAll allValue="ALL" size="sm" ariaLabel={t("เลน")} buttonClassName="min-h-8" />
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-dim" />
-        <input
-          type="text"
-          value={heroSearch}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder={t("ค้นหาฮีโร่…")}
-          className="clip-chamfer-sm h-8 w-full border border-transparent bg-panel-2 pr-8 pl-7 font-display text-base text-ink sm:w-44 sm:text-xs"
-        />
-        {heroSearch && (
-          <button
-            type="button"
-            onClick={() => onSearchChange("")}
-            aria-label={t("ล้างคำค้นหา")}
-            className="clip-chamfer-sm absolute top-1/2 right-0.5 grid size-7 -translate-y-1/2 place-items-center text-dim hover:text-ink"
-          >
-            <X className="size-3.5" />
-          </button>
-        )}
-      </div>
+      <SearchField
+        value={heroSearch}
+        onChange={onSearchChange}
+        placeholder={t("ค้นหาฮีโร่…")}
+        size="sm"
+        className="max-w-full sm:w-44"
+        inputClassName="font-display text-base sm:text-xs"
+      />
       <label className="inline-flex items-center gap-1 text-xs text-muted">
         <ArrowUpDown className="size-3.5 text-gold" />
         <select

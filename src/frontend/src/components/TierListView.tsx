@@ -1,4 +1,4 @@
-import { Grid2x2, Loader, Search, Table, TrendingUp } from "@keyline-icons/react/sharp";
+import { Grid2x2, Loader, Table, TrendingUp } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { getCachedTierStats, getTierStats, type TierStatsResponse } from "../api/tierStats";
 import { useTierListViewState } from "../hooks/useTierListViewState";
@@ -15,6 +15,7 @@ import { Alert } from "./Alert";
 import { HeroCounterPage, HeroLink } from "./HeroCounterPage";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneBar } from "./ui/LaneBar";
+import { SearchField } from "./ui/SearchField";
 import { ProTierTable, wrToneClass } from "./ProTierTable";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { TierListBuilder } from "./TierListBuilder";
@@ -242,17 +243,14 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
                 />
 
                 <div className="flex w-full items-center gap-2 sm:w-auto">
-                  <label className="relative min-w-0 flex-1 sm:w-52 sm:flex-none">
-                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-dim" aria-hidden="true" />
-                    <input
-                      type="search"
-                      value={proSearch}
-                      onChange={(event) => setProSearch(event.target.value)}
-                      placeholder={t("ค้นหาฮีโร่…")}
-                      aria-label={t("ค้นหาฮีโร่ใน Tier List")}
-                      className="clip-chamfer-sm min-h-9 w-full border border-transparent bg-panel pr-2.5 pl-8 font-display text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none"
-                    />
-                  </label>
+                  <SearchField
+                    value={proSearch}
+                    onChange={setProSearch}
+                    placeholder={t("ค้นหาฮีโร่…")}
+                    ariaLabel={t("ค้นหาฮีโร่ใน Tier List")}
+                    className="flex-1 sm:w-52 sm:flex-none"
+                    inputClassName="font-display"
+                  />
                   <div
                     role="tablist"
                     aria-label={t("รูปแบบการแสดงผล")}
