@@ -262,6 +262,14 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 - **Follow-up:** Owner screenshots from an iPhone in Safari (about 393x643 usable) still showed only one hero row before the bar. The floating bar became icon-only (50 px instead of 63 px) and the Draft Board view tabs moved into the win-rate row; at that size the grid area went from 142 px (main 149 px) to 187 px, with 136 px visible above the bar.
 - **Sources:** December 20 [changelog](../../docs/changelog/2026-12-20.md).
 
+### Larger phone pick slots by draft-phase rows (2026-12-21, rejected)
+
+- **Tried:** On tall phones (under `640px` wide, at least `600px` high) the Draft Board's compact team cards laid picks out as P1-P3 over P4-P5 (a 6-column grid, each pick spanning 2), first at 48px slots and then 42px, against 31px in one row of five.
+- **Result:** At 393x643 the cards grew from 113px to 170-182px and the hero grid shrank from 280px to 211-223px. The owner found it unattractive: the centred pick rows did not line up with the right-aligned ban row, the two-slot second row left empty space, and three slot sizes (28 / 42 / 69px) sat close together.
+- **Also rejected:** Stacking the two team cards top and bottom (one full-width row per team) for about 44px slots, because it would not look good.
+- **Chosen:** Keep five picks in one row per card. Untried options: portrait pick slots (about 31x41px) or one shared grid for bans and picks across the card.
+- **Sources:** Owner review of `design-2.0` screenshots on 2026-12-21; not committed.
+
 ### The Live tab returns to the joined room (2026-12-20)
 
 - **Tried:** The Live Room lives in the non-kept pane, so another page unmounts it and closes its WebSocket; its code and seat token lived only in the URL, and the Live tab always opened `/room`.
