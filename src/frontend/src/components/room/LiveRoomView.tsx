@@ -247,12 +247,11 @@ export function LiveRoomView({
         </div>
       )}
 
-      {room.role === "host" && room.config && room.state && (
+      {room.role === "host" && room.config && room.state && room.state.status !== "lobby" && (
         <LiveRoomHostBar
           config={room.config}
           state={room.state}
           savedCount={savedCount}
-          onStart={room.sendStart}
           onPause={room.sendPause}
           onResume={room.sendResume}
           onUndo={room.sendUndo}
@@ -264,10 +263,12 @@ export function LiveRoomView({
 
       {room.config && room.state && room.role ? (
         <LiveRoomBoard
+          roomCode={roomCode}
           config={room.config}
           state={room.state}
           role={room.role}
           participants={room.participants}
+          hostTokens={room.role === "host" ? roomTokens : null}
           heroes={heroes}
           heroMap={heroMap}
           isHeroesLoading={isHeroesLoading}
@@ -276,6 +277,7 @@ export function LiveRoomView({
           aiPrediction={room.aiPrediction}
           aiLoading={room.aiLoading}
           onReady={room.sendReady}
+          onStart={room.role === "host" ? room.sendStart : undefined}
           onHover={room.sendHover}
           onLock={room.sendLock}
           onOpenAuthModal={onOpenAuthModal}

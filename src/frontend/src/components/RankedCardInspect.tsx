@@ -1,4 +1,4 @@
-import { EyeOff, Lock } from "lucide-react";
+import { EyeOff, Lock } from "@keyline-icons/react/sharp";
 import { useId, useRef, useState } from "react";
 import type { RankedPoolMode, RankedRecommendation } from "../api/ranked";
 import { useLanguage } from "../i18n/language";
@@ -84,11 +84,11 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
     : t(REASONS[hero.reason_code], names);
 
   return (
-    <Modal labelledBy={titleId} className="max-w-sm" initialFocusRef={closeButtonRef} onClose={onClose}>
+    <Modal labelledBy={titleId} className="max-w-sm sm:max-w-xl" initialFocusRef={closeButtonRef} onClose={onClose}>
       {(close) => (
         <>
-          <div className="grid min-w-0 gap-4 p-4">
-            <header className="flex min-w-0 items-center gap-3">
+          <div className="grid min-w-0 items-start gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+            <header className="flex min-w-0 items-center gap-3 sm:col-span-2">
               <span className="aspect-[3/5] w-12 shrink-0 overflow-hidden border border-gold/45 clip-chamfer-sm">
                 <HeroPortrait name={hero.hero_name} hero={heroData} position={artPosition} alt="" />
               </span>
@@ -103,48 +103,50 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
                 )}
               </div>
             </header>
-            <p className="border-y border-line py-2 text-sm text-ink">{summaryText}</p>
-            <dl className="grid min-w-0 gap-2.5 text-sm">
-              <div className="grid grid-cols-[1fr_auto] gap-1.5">
-                <dt className="text-muted">{t("ความปลอดภัยพิกต้น")}</dt>
-                <dd className="font-mono font-semibold text-gold">{safety}%</dd>
-                <dd className="col-span-2 h-1.5 bg-bg" aria-hidden="true"><div className="h-full bg-gold" style={{ width: `${safety}%` }} /></dd>
-              </div>
-              {strongList.length > 0 && (
-                <div className="grid grid-cols-[auto_1fr] items-start justify-between gap-2 border-t border-line pt-2">
-                  <dt className="text-muted">{t(strongOnBoard ? "ชนะทางศัตรูที่หยิบแล้ว" : "ชนะทางถ้าศัตรูหยิบ")}</dt>
-                  <dd className="min-w-0 text-right font-semibold text-good">{listFmt.format(strongList)}</dd>
+            <div className="grid min-w-0 gap-4">
+              <p className="border-y border-line py-2 text-sm text-ink">{summaryText}</p>
+              <dl className="grid min-w-0 gap-2.5 text-sm">
+                <div className="grid grid-cols-[1fr_auto] gap-1.5">
+                  <dt className="text-muted">{t("ความปลอดภัยพิกต้น")}</dt>
+                  <dd className="font-mono font-semibold text-gold">{safety}%</dd>
+                  <dd className="col-span-2 h-1.5 bg-bg" aria-hidden="true"><div className="h-full bg-gold" style={{ width: `${safety}%` }} /></dd>
                 </div>
-              )}
-              {watchList.length > 0 && (
-                <div className="grid grid-cols-[auto_1fr] items-start justify-between gap-2 border-t border-line pt-2">
-                  <dt className="text-muted">{t(hero.watch_out_on_board ? "แพ้ทางศัตรูที่หยิบแล้ว" : "ระวังถ้าศัตรูหยิบ")}</dt>
-                  <dd className="min-w-0 text-right font-semibold text-red">{listFmt.format(watchList)}</dd>
-                </div>
-              )}
-              {synergyList.length > 0 && (
-                <div className="grid grid-cols-[auto_1fr] items-start justify-between gap-2 border-t border-line pt-2">
-                  <dt className="text-muted">{t(hero.synergizes_with_on_board ? "เข้าขากับเพื่อนที่หยิบแล้ว" : "หยิบคู่ได้ดีกับ")}</dt>
-                  <dd className="min-w-0 text-right font-semibold text-blue">{listFmt.format(synergyList)}</dd>
-                </div>
-              )}
-              {hasEnemies && (
-                <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2">
-                  <dt className="text-muted">{t("เทียบฝั่งตรงข้าม")}</dt>
-                  <dd className={`shrink-0 font-semibold ${matchup >= 3.5 ? "text-good" : matchup <= -3.5 ? "text-red" : "text-ink"}`}>
-                    {matchup >= 3.5 ? t("ได้เปรียบ") : matchup <= -3.5 ? t("เสียเปรียบ") : t("สูสี")}
-                  </dd>
-                </div>
-              )}
-              {hasAllies && (
-                <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2">
-                  <dt className="text-muted">{t("เข้าขากับทีมเรา")}</dt>
-                  <dd className={`shrink-0 font-semibold ${synergy >= 2.5 ? "text-good" : "text-ink"}`}>
-                    {synergy >= 2.5 ? t("เข้ากันดี") : t("ปกติ")}
-                  </dd>
-                </div>
-              )}
-            </dl>
+                {strongList.length > 0 && (
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start justify-between gap-2 border-t border-line pt-2">
+                    <dt className="text-muted">{t(strongOnBoard ? "ชนะทางศัตรูที่หยิบแล้ว" : "ชนะทางถ้าศัตรูหยิบ")}</dt>
+                    <dd className="min-w-0 wrap-break-word text-right font-semibold text-good">{listFmt.format(strongList)}</dd>
+                  </div>
+                )}
+                {watchList.length > 0 && (
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start justify-between gap-2 border-t border-line pt-2">
+                    <dt className="text-muted">{t(hero.watch_out_on_board ? "แพ้ทางศัตรูที่หยิบแล้ว" : "ระวังถ้าศัตรูหยิบ")}</dt>
+                    <dd className="min-w-0 wrap-break-word text-right font-semibold text-red">{listFmt.format(watchList)}</dd>
+                  </div>
+                )}
+                {synergyList.length > 0 && (
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start justify-between gap-2 border-t border-line pt-2">
+                    <dt className="text-muted">{t(hero.synergizes_with_on_board ? "เข้าขากับเพื่อนที่หยิบแล้ว" : "หยิบคู่ได้ดีกับ")}</dt>
+                    <dd className="min-w-0 wrap-break-word text-right font-semibold text-blue">{listFmt.format(synergyList)}</dd>
+                  </div>
+                )}
+                {hasEnemies && (
+                  <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2">
+                    <dt className="text-muted">{t("เทียบฝั่งตรงข้าม")}</dt>
+                    <dd className={`shrink-0 font-semibold ${matchup >= 3.5 ? "text-good" : matchup <= -3.5 ? "text-red" : "text-ink"}`}>
+                      {matchup >= 3.5 ? t("ได้เปรียบ") : matchup <= -3.5 ? t("เสียเปรียบ") : t("สูสี")}
+                    </dd>
+                  </div>
+                )}
+                {hasAllies && (
+                  <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2">
+                    <dt className="text-muted">{t("เข้าขากับทีมเรา")}</dt>
+                    <dd className={`shrink-0 font-semibold ${synergy >= 2.5 ? "text-good" : "text-ink"}`}>
+                      {synergy >= 2.5 ? t("เข้ากันดี") : t("ปกติ")}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
             <section className="grid min-w-0 gap-2 border border-gold/30 bg-bg/60 p-3 clip-chamfer-sm">
               <div className="flex min-w-0 items-center justify-between gap-2">
                 <span className="font-display text-xs font-bold tracking-wide text-ink">

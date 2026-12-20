@@ -9,7 +9,6 @@ interface LiveRoomHostBarProps {
   config: LiveRoomConfig;
   state: LiveRoomState;
   savedCount: number;
-  onStart: () => void;
   onPause: () => void;
   onResume: () => void;
   onUndo: () => void;
@@ -22,7 +21,6 @@ export function LiveRoomHostBar({
   config,
   state,
   savedCount,
-  onStart,
   onPause,
   onResume,
   onUndo,
@@ -41,13 +39,18 @@ export function LiveRoomHostBar({
   const blueTeamName = state.blue_side_team === "A" ? config.team_a_name : config.team_b_name;
   const redTeamName = state.blue_side_team === "A" ? config.team_b_name : config.team_a_name;
 
+  const hasActions =
+    state.status === "drafting" ||
+    state.status === "paused" ||
+    canUndo ||
+    (state.status === "game_complete" && !currentRecorded) ||
+    canNextGame ||
+    state.games.length > 0;
+
+  if (!hasActions) return null;
+
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2 clip-chamfer surface-card border border-line/60 bg-panel px-3 py-2 text-xs">
-      {state.status === "lobby" && (
-        <Button size="toolbar" variant="primary" icon={Play} onClick={onStart}>
-          <StableButtonLabel message="เริ่มดราฟต์ทันที" />
-        </Button>
-      )}
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-panel-2 px-3 py-1.5 text-xs sm:px-4">
 
       {state.status === "drafting" && (
         <Button size="toolbar" icon={Pause} onClick={onPause}>

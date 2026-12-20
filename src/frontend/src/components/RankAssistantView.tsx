@@ -19,7 +19,7 @@ import { RankComfortPoolModal, type RankComfortLanes, RANK_POOL_LANE_LIMIT } fro
 import { RankedHeroPickerPanel, RankedHeroPickerSheet, type RankedPickerSide } from "./RankedHeroPickerSheet";
 import { RankedCardInspect, type RankInspection } from "./RankedCardInspect";
 import { RankedSuggestionStrip } from "./ranked/RankedSuggestionStrip";
-import { buttonClassName } from "./ui/Button";
+import { Button } from "./ui/Button";
 import { LaneBar } from "./ui/LaneBar";
 
 const MAX_HIDDEN = 40;
@@ -535,85 +535,75 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
   };
 
   return (
-    <main className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-2 overflow-hidden px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] [container-type:inline-size] sm:gap-3 sm:px-4 lg:px-5 lg:pt-3" aria-label={t("ตัวช่วยลงแร้งก์")}>
+    <main className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-2 overflow-hidden px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] [container-type:inline-size] sm:gap-3 sm:px-4 lg:px-5 lg:pt-3 lg:pb-[76px]" aria-label={t("ตัวช่วยลงแร้งก์")}>
       <h1 className="sr-only">{t("ตัวช่วยลงแร้งก์")}</h1>
-      <div className="shrink-0 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(380px,0.95fr)] lg:gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(420px,1fr)]">
-        <div data-rank-controls className="flex min-w-0 shrink-0 flex-col gap-2 sm:gap-3 xl:flex-row-reverse xl:items-center xl:justify-between xl:gap-3">
-        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5">
-          <span className="mr-auto hidden min-w-0 items-center gap-1.5 border border-transparent bg-gold/12 px-2.5 py-1 font-display text-xs font-bold tracking-wide text-gold clip-chamfer-sm sm:inline-flex xl:hidden">
-            <span className="truncate">{t("เลือกตำแหน่ง")}</span>
-          </span>
-          {/* Wait for the account pool to load so saving cannot overwrite it with a stale local copy. */}
-          <button type="button" disabled={heroes.length === 0 || poolLoading} onClick={() => setPoolEditorOpen(true)}
-            aria-busy={poolLoading || undefined} title={poolLoading ? t("กำลังโหลดฮีโร่ถนัด…") : undefined}
-            className="inline-flex min-h-8 min-w-0 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-line px-2.5 font-display text-xs font-semibold text-ink transition-[transform,scale,color,background-color] duration-150 motion-safe:active:scale-[0.97] hover:bg-line-strong hover:text-gold disabled:opacity-45">
-            <Users className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
-            <span className="truncate">{t("ฮีโร่ถนัด")}</span>
-            <span className="shrink-0 font-mono tabular-nums">{poolLoading ? "…" : `${pool.length}/${comfortPoolLimit}`}</span>
-            {poolLoading && <span className="sr-only">{t("กำลังโหลดฮีโร่ถนัด…")}</span>}
-          </button>
-          <span className="relative shrink-0">
-          <button type="button" disabled={pool.length === 0} onClick={cyclePoolMode}
-            aria-label={`${t(POOL_MODE_CODES[mode].full)} · ${t("โหมดฮีโร่ถนัด")}`}
-            aria-describedby={pool.length === 0 ? poolModeHintId : undefined}
-            aria-pressed={pool.length > 0 && mode !== "off"}
-            title={pool.length === 0
-              ? t("เลนนี้ยังไม่มีฮีโร่ถนัด")
-              : mode === "only" ? (poolFallback ? t("ชุดฮีโร่ถนัดไม่ครบ จึงแสดงตัวสำรองเพิ่ม") : t("เฉพาะฮีโร่ถนัด"))
-                : mode === "boost" ? t("ทุกฮีโร่ · เน้นฮีโร่ถนัด") : t("ไม่ใช้ฮีโร่ถนัด")}
-            className={`inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 clip-chamfer-sm border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-[transform,scale,color,background-color] duration-150 motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 sm:px-2.5 ${
-              pool.length > 0 && mode === "only"
-                ? "border-transparent bg-gold/10 text-gold"
-                : pool.length > 0 && mode === "boost"
-                  ? "border-transparent bg-blue/15 text-blue"
-                  : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
-            }`}>
-            <Users className="size-3.5 shrink-0" aria-hidden="true" />
-            {/* Every mode's label shares one grid cell, so the button keeps one width. */}
-            <StableButtonLabel message={POOL_MODE_CODES[mode].short} alternatives={POOL_SHORT_LABELS} className="inline-grid text-[11px] font-bold sm:hidden" />
-            <StableButtonLabel message={POOL_MODE_CODES[mode].full} alternatives={POOL_FULL_LABELS} className="hidden sm:inline-grid" />
-          </button>
-          {pool.length === 0 && <span id={poolModeHintId} className="sr-only">{t("เลนนี้ยังไม่มีฮีโร่ถนัด")}</span>}
-          <span role="status" className={`absolute top-full left-0 z-30 mt-1 w-max max-w-[min(16rem,calc(100vw-10.5rem))] whitespace-normal clip-chamfer-sm border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink surface-overlay ${poolNoteVisible ? "" : "sr-only"}`}>
-            {poolNoteVisible && `${t(POOL_MODE_CODES[mode].full)} · ${t(POOL_MODE_NOTES[mode])}`}
-          </span>
-          </span>
-          {hidden.length > 0 && <button type="button" onClick={() => { recordRankAction("unhide"); setHidden([]); }} className="min-h-8 shrink-0 clip-chamfer-sm border border-transparent bg-line px-2 font-display text-xs text-muted transition-[transform,scale,color,background-color] duration-150 motion-safe:active:scale-[0.97] hover:text-ink">{t("เลิกซ่อน ({0})", hidden.length)}</button>}
-          <button type="button" onClick={() => { recordRankAction("reset"); setDraft({ enemy: {}, ally: {} }); setHidden([]); }}
+      <div data-rank-controls className="flex min-w-0 shrink-0 flex-col gap-2 sm:gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <LaneBar value={position} onChange={selectPosition} slidingIndicator size="lg" inactiveTone="line" layout="grid"
+          ariaLabel={t("ตำแหน่งของคุณ")} className="flex-1 lg:max-w-[520px]" buttonClassName="overflow-hidden px-0.5!" />
+        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5 lg:flex-nowrap">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {/* Wait for the account pool to load so saving cannot overwrite it with a stale local copy. */}
+            <Button type="button" size="sm" disabled={heroes.length === 0 || poolLoading} onClick={() => setPoolEditorOpen(true)}
+              aria-busy={poolLoading || undefined} title={poolLoading ? t("กำลังโหลดฮีโร่ถนัด…") : undefined}
+              className="gap-1.5! whitespace-nowrap">
+              <Users className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
+              <span className="truncate">{t("ฮีโร่ถนัด")}</span>
+              <span className="shrink-0 font-mono tabular-nums">{poolLoading ? "…" : `${pool.length}/${comfortPoolLimit}`}</span>
+              {poolLoading && <span className="sr-only">{t("กำลังโหลดฮีโร่ถนัด…")}</span>}
+            </Button>
+            <span className="relative shrink-0">
+            <button type="button" disabled={pool.length === 0} onClick={cyclePoolMode}
+              aria-label={`${t(POOL_MODE_CODES[mode].full)} · ${t("โหมดฮีโร่ถนัด")}`}
+              aria-describedby={pool.length === 0 ? poolModeHintId : undefined}
+              aria-pressed={pool.length > 0 && mode !== "off"}
+              title={pool.length === 0
+                ? t("เลนนี้ยังไม่มีฮีโร่ถนัด")
+                : mode === "only" ? (poolFallback ? t("ชุดฮีโร่ถนัดไม่ครบ จึงแสดงตัวสำรองเพิ่ม") : t("เฉพาะฮีโร่ถนัด"))
+                  : mode === "boost" ? t("ทุกฮีโร่ · เน้นฮีโร่ถนัด") : t("ไม่ใช้ฮีโร่ถนัด")}
+              className={`inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 clip-chamfer-sm border px-1.5 font-display text-xs font-semibold whitespace-nowrap transition-[transform,scale,color,background-color] duration-150 motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 sm:px-2.5 ${
+                pool.length > 0 && mode === "only"
+                  ? "border-transparent bg-gold/10 text-gold"
+                  : pool.length > 0 && mode === "boost"
+                    ? "border-transparent bg-blue/15 text-blue"
+                    : "border-transparent bg-line text-muted hover:bg-line-strong hover:text-ink"
+              }`}>
+              <Users className="size-3.5 shrink-0" aria-hidden="true" />
+              {/* Every mode's label shares one grid cell, so the button keeps one width. */}
+              <StableButtonLabel message={POOL_MODE_CODES[mode].short} alternatives={POOL_SHORT_LABELS} className="inline-grid text-[11px] font-bold sm:hidden" />
+              <StableButtonLabel message={POOL_MODE_CODES[mode].full} alternatives={POOL_FULL_LABELS} className="hidden sm:inline-grid" />
+            </button>
+            {pool.length === 0 && <span id={poolModeHintId} className="sr-only">{t("เลนนี้ยังไม่มีฮีโร่ถนัด")}</span>}
+            <span role="status" className={`absolute top-full left-0 z-30 mt-1 w-max max-w-[min(16rem,calc(100vw-10.5rem))] whitespace-normal clip-chamfer-sm border border-gold/50 bg-panel-2 px-2 py-1 text-[11px] font-semibold text-ink surface-overlay ${poolNoteVisible ? "" : "sr-only"}`}>
+              {poolNoteVisible && `${t(POOL_MODE_CODES[mode].full)} · ${t(POOL_MODE_NOTES[mode])}`}
+            </span>
+            </span>
+          </div>
+          {hidden.length > 0 && <Button type="button" size="sm" onClick={() => { recordRankAction("unhide"); setHidden([]); }} className="shrink-0 whitespace-nowrap">{t("เลิกซ่อน ({0})", hidden.length)}</Button>}
+          <Button type="button" variant="danger" size="sm" onClick={() => { recordRankAction("reset"); setDraft({ enemy: {}, ally: {} }); setHidden([]); }}
             disabled={enemyEntries.length + allyEntries.length + hidden.length === 0}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 clip-chamfer-sm border border-transparent bg-line px-2 font-display text-xs font-semibold text-muted transition-[transform,scale,color,background-color] duration-150 motion-safe:active:scale-[0.97] hover:text-ink disabled:opacity-45">
+            className="ml-auto shrink-0 gap-1.5! whitespace-nowrap">
             <RotateCcw className="size-3.5" aria-hidden="true" />{t("เริ่มเกมใหม่")}
-          </button>
-        </div>
-
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="hidden shrink-0 items-center gap-1.5 border border-transparent bg-gold/12 px-2.5 py-1 font-display text-xs font-bold tracking-wide text-gold clip-chamfer-sm xl:inline-flex">{t("เลือกตำแหน่ง")}</span>
-          <LaneBar value={position} onChange={selectPosition} slidingIndicator size="lg" inactiveTone="line" layout="grid"
-            ariaLabel={t("ตำแหน่งของคุณ")} className="flex-1 xl:max-w-[520px]" buttonClassName="overflow-hidden px-0.5!" />
-        </div>
+          </Button>
         </div>
       </div>
 
-      <div data-rank-arena className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(380px,0.95fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(420px,1fr)]">
-        <div data-rank-table className="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)_min(calc((100cqw_-_0.75rem)*5/9_+_1.875rem),46dvh)] gap-2 lg:grid-rows-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-3">
-          <div data-rank-playmat className="relative flex min-h-0 min-w-0 flex-col border border-line-strong bg-panel bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--color-gold)_11%,transparent),transparent_72%)] clip-chamfer surface-card">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-2 inset-y-0 grid grid-cols-5 gap-1.5 sm:inset-x-3 lg:inset-x-4 lg:gap-2">
-              {LANE_CYCLE.map((lane) => <span key={lane} className="border-r border-white/6 last:border-r-0" />)}
-            </div>
+      <div data-rank-arena className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(340px,0.9fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(360px,0.9fr)]">
+        <div data-rank-table className="grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,min(calc((100cqw_-_2.625rem)*2/3_+_5.625rem),58%))_minmax(0,1fr)] gap-2 lg:grid-rows-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-3">
+          <div data-rank-playmat className="relative flex min-h-0 min-w-0 flex-col border border-line-strong bg-panel clip-chamfer">
             {(["enemy", "ally"] as const).map((group) => {
           const max = group === "enemy" ? 5 : 4;
           const isEnemy = group === "enemy";
           const title = isEnemy ? t("ฝั่งตรงข้าม") : t("ทีมเรา");
           const count = isEnemy ? enemyEntries.length : allyEntries.length;
-          const tone = isEnemy ? "border-red/55" : "border-blue/55";
+          const tone = isEnemy ? "border-red/50" : "border-blue/50";
           return (
             <Fragment key={group}>
               {!isEnemy && <div className="relative flex h-6 min-w-0 shrink-0 items-center justify-center gap-1.5 px-2 text-[10px] text-muted lg:h-8">
-                <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-linear-to-r from-red/40 via-gold/50 to-blue/40" />
+                <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-line-strong" />
                 <span className="relative shrink-0 clip-chamfer-sm bg-bg px-2.5 py-0.5 font-brand font-bold text-gold">VS</span>
                 {boardCue && <span key={boardCue} className={`relative min-w-0 truncate clip-chamfer-sm bg-bg px-1.5 py-0.5 font-display text-ink ${mountedRef.current ? "motion-safe:animate-fade-in" : ""}`}>{boardCue}</span>}
               </div>}
-              <section aria-label={title} className={`relative flex min-h-0 min-w-0 flex-1 flex-col gap-1 px-2 py-1.5 sm:px-3 lg:px-4 lg:py-3 ${isEnemy ? "bg-linear-to-b from-red-deep/30 to-red-deep/5" : "bg-linear-to-t from-blue-deep/30 to-blue-deep/5"}`}>
+              <section aria-label={title} className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-1 px-2 py-1.5 sm:px-3 lg:px-4 lg:py-2">
                 <div className="flex min-w-0 shrink-0 items-center gap-2">
                   <span aria-hidden="true" className={`h-3.5 w-0.5 shrink-0 ${isEnemy ? "bg-red" : "bg-blue"}`} />
                   <h2 className="font-brand text-xs font-bold tracking-wide text-ink">{title}</h2>
@@ -634,11 +624,10 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                     const isTarget = isDesktop && desktopTarget.side === group && desktopTarget.lane === lane;
                     const slotTone = isTarget ? "border-gold ring-2 ring-inset ring-gold/80" : tone;
                     if (!isEnemy && lane === position) return (
-                      <div key={lane} data-lane={lane} className={`relative grid content-center justify-items-center gap-1 overflow-hidden border border-gold/85 bg-linear-to-b from-gold/20 via-gold/8 to-bg/90 text-gold clip-chamfer-sm motion-safe:animate-slot-pulse ${PLAYMAT_CARD_SIZE}`}>
+                      <div key={lane} data-lane={lane} className={`relative grid content-center justify-items-center gap-1 overflow-hidden border border-gold bg-gold/10 text-gold clip-chamfer-sm ${PLAYMAT_CARD_SIZE}`}>
                         {visible[0] && <span aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-20">
                           <HeroPortrait name={visible[0].hero_name} {...cardArtwork(visible[0].hero_name)} alt="" />
                         </span>}
-                        <span aria-hidden="true" className="pointer-events-none absolute inset-1 border border-gold/30 clip-chamfer-sm" />
                         <span className="relative"><LaneIcon lane={lane} className="size-5 lg:size-8" /></span>
                         <span className="relative clip-chamfer-sm bg-bg/90 px-1 font-display text-xs font-bold">{t("คุณ")}</span>
                       </div>
@@ -666,8 +655,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                       <button key={lane} data-lane={lane} data-rank-target={isTarget || undefined} type="button" disabled={heroes.length === 0} onClick={() => openPicker({ side: group, lane })}
                         aria-label={isEnemy ? t("เพิ่มตัวฝั่งตรงข้ามตำแหน่ง {0}", label) : t("เพิ่มตัวทีมเราตำแหน่ง {0}", label)}
                         aria-pressed={isDesktop ? isTarget : undefined}
-                        className={`relative grid grid-rows-[minmax(0,1fr)_auto] justify-items-center overflow-hidden border bg-bg/70 pb-2 text-muted shadow-[inset_0_2px_10px_rgba(0,0,0,0.65)] clip-chamfer-sm transition-[transform,scale,border-color,background-color,color] duration-150 motion-safe:active:scale-[0.97] hover:border-gold/70 hover:bg-panel-2/80 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-60 ${slotTone} ${PLAYMAT_CARD_SIZE}`}>
-                        <span aria-hidden="true" className="pointer-events-none absolute inset-1 border border-dashed border-white/10 clip-chamfer-sm" />
+                        className={`relative grid grid-rows-[minmax(0,1fr)_auto] justify-items-center overflow-hidden border bg-bg/80 pb-2 text-muted clip-chamfer-sm transition-[transform,scale,border-color,background-color,color] duration-150 motion-safe:active:scale-[0.97] hover:border-gold/70 hover:bg-panel-2/80 hover:text-gold focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-60 ${slotTone} ${PLAYMAT_CARD_SIZE}`}>
                         <span className="relative grid min-h-0 place-items-center"><LaneIcon lane={lane} className="size-6 opacity-65 lg:size-9" /></span>
                         <span className="relative font-display text-[10px] leading-tight font-semibold lg:text-xs">{language === "en" ? LANE_SHORT[lane].en : t(POSITION_LABELS[lane])}</span>
                         <Plus className="absolute right-1.5 top-1.5 size-3 opacity-65" aria-hidden="true" />
@@ -681,7 +669,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             })}
           </div>
 
-          <section className="flex min-h-0 min-w-0 flex-col clip-chamfer surface-card lg:bg-panel lg:p-2.5" aria-label={t("ฮีโร่แนะนำ")} aria-busy={pending}>
+          <section className="flex min-h-0 min-w-0 flex-col border border-line-strong bg-panel p-1.5 clip-chamfer sm:p-2.5" aria-label={t("ฮีโร่แนะนำ")} aria-busy={pending}>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
               <header className="flex min-h-6 min-w-0 shrink-0 items-baseline justify-between gap-1.5 border-b border-line pb-1 lg:pb-1.5">
                 <h2 className="min-w-0 font-brand text-[13px] font-bold leading-tight tracking-wide text-ink lg:text-[15px]">{t("แนะนำหยิบตอนนี้")}</h2>
@@ -690,7 +678,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
               {visible.length === 0 && !pending ? (
                 <div className="flex flex-1 items-center justify-center gap-2 clip-chamfer-sm bg-panel px-3 py-2 text-sm text-muted" role="status">
                   <span>{failed ? t("โหลดฮีโร่แนะนำไม่สำเร็จ") : t("ไม่มีฮีโร่ให้แนะนำ")}</span>
-                  {failed && <button type="button" onClick={retryPrediction} className={buttonClassName({ size: "sm" })}>{t("ลองอีกครั้ง")}</button>}
+                  {failed && <Button type="button" size="sm" onClick={retryPrediction}>{t("ลองอีกครั้ง")}</Button>}
                 </div>
               ) : (
               <RankedSuggestionStrip
@@ -712,7 +700,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                   {t("บัญชีฟรีซ่อนแล้วเลื่อนอันดับขึ้นมาแทนได้ {0} ครั้งต่อเกม กด เลิกซ่อน เพื่อเริ่มนับใหม่", FREE_HIDE_ALLOWANCE)}
                 </p>
               )}
-              {failed && visible.length > 0 && <button type="button" onClick={retryPrediction} className="min-h-8 shrink-0 self-start clip-chamfer-sm border border-gold/40 bg-gold/12 px-2.5 font-display text-xs text-gold transition-colors hover:bg-gold/20">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</button>}
+              {failed && visible.length > 0 && <Button type="button" variant="secondary" size="sm" onClick={retryPrediction} className="shrink-0 self-start">{t("โหลดฮีโร่แนะนำไม่สำเร็จ ลองอีกครั้ง")}</Button>}
             </div>
           </section>
         </div>
@@ -746,19 +734,19 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
             key={upgradeToastKey}
             role="status"
             aria-live="polite"
-            className="pointer-events-auto flex max-w-md items-center gap-2 border border-gold/60 bg-panel/95 px-3 py-2 text-xs text-ink shadow-[0_12px_32px_rgba(0,0,0,0.65)] backdrop-blur-sm clip-chamfer-sm motion-safe:animate-warning-shake"
+            className="pointer-events-auto flex max-w-md items-center gap-2 border border-gold/70 bg-panel-2 px-3 py-2 text-xs text-ink clip-chamfer-sm motion-safe:animate-warning-shake"
           >
             <Lock className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
             <span className="min-w-0 flex-1 font-medium">
               {t("อันดับ #4–#5 สำหรับแพ็ก Pro (เริ่ม 19 บ./7 วัน)")}
             </span>
-            <button
+            <Button
               type="button"
               onClick={() => handleUpgradeAction("toast")}
-              className="min-h-8 shrink-0 clip-chamfer-sm border border-gold bg-gold px-2.5 font-display text-xs font-bold text-bg hover:bg-gold/90 focus-visible:outline-2 focus-visible:outline-gold"
+              variant="primary" size="sm" className="shrink-0"
             >
               {t("อัปเกรด")}
-            </button>
+            </Button>
             <button
               type="button"
               onClick={() => setShowUpgradeToast(false)}

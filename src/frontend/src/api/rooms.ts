@@ -152,6 +152,20 @@ export function loadRoomTokens(code: string): StoredRoomTokens | null {
   return readTokenList().find((item) => item.roomCode === norm) ?? null;
 }
 
+export function listStoredRooms(): StoredRoomTokens[] {
+  return readTokenList();
+}
+
+export function removeStoredRoom(code: string): void {
+  try {
+    const norm = code.trim().toUpperCase();
+    const filtered = readTokenList().filter((item) => item.roomCode !== norm);
+    browserStorage.setItem(ROOM_TOKENS_STORAGE_KEY, JSON.stringify(filtered));
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 export function toRecordedDraftGames(
   roomCode: string,
   config: LiveRoomConfig,

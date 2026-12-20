@@ -498,7 +498,8 @@ export function ScrimTabBar({
       items={SCRIM_TABS.map(([key, label]) => ({ key, label: t(label) }))}
       value={activeTab}
       onChange={onSelectTab}
-      className="lg:sticky lg:-top-5 lg:z-20 lg:bg-bg lg:pt-3"
+      className="lg:sticky lg:-top-5 lg:z-20 lg:border-line-strong lg:bg-panel lg:pt-3"
+      tabClassName="first:ml-auto"
     />
   );
 }

@@ -144,7 +144,8 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
               value={league}
               onChange={setLeague}
               ariaLabel={t("เลือกลีก")}
-              className="max-w-full flex! flex-wrap"
+              wrap
+              className="max-w-full"
             />
             <SearchField
               size="sm"
@@ -172,7 +173,8 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
               value={activeTab}
               onChange={setActiveTab}
               ariaLabel={t("มุมมองเมต้า")}
-              className="max-w-full flex! flex-wrap"
+              wrap
+              className="max-w-full"
             />
 
             {(activeTab === "heroes" || activeTab === "flex") && (

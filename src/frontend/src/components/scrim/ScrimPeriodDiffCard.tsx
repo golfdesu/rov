@@ -98,7 +98,8 @@ export function PeriodDiffCard({
             else setSelectedMode(next);
           }}
           ariaLabel={t("เทียบฟอร์มตามช่วงเวลา")}
-          className="max-w-full flex! flex-wrap"
+          wrap
+          className="max-w-full"
         />
 
         {activeMode === "tournaments" && canCompareTournaments && (

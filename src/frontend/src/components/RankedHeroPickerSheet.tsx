@@ -1,6 +1,6 @@
 import { ToggleChip } from "./ui/ToggleChip";
 import { IconButton } from "./ui/IconButton";
-import { Check, X } from "lucide-react";
+import { Check, X } from "@keyline-icons/react/sharp";
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
@@ -12,6 +12,7 @@ import { SearchField } from "./ui/SearchField";
 import { EmptyState } from "./ui/EmptyState";
 import { LaneIcon } from "./LaneIcon";
 import { Modal } from "./Modal";
+import { Button } from "./ui/Button";
 
 export type RankedPickerSide = "enemy" | "ally";
 
@@ -65,7 +66,7 @@ function RankedHeroPickerContent({
   useEffect(() => {
     if (embedded) resultsRef.current?.scrollTo(0, 0);
   }, [activeLane, embedded, side]);
-  const filtered = useMemo(() => {
+  const { preferred, fallback } = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
     const preferred: Hero[] = [];
     const fallback: Hero[] = [];
@@ -77,8 +78,12 @@ function RankedHeroPickerContent({
         fallback.push(item.hero);
       }
     }
-    return preferred.length > 0 ? [...preferred, ...fallback] : fallback;
+    return { preferred, fallback };
   }, [activeLane, deferredQuery, indexedHeroes]);
+  const showLaneGroups = !query.trim() && !deferredQuery.trim() && preferred.length > 0 && fallback.length > 0;
+  const groups = showLaneGroups
+    ? [{ heading: t("ฮีโร่เลนนี้"), heroes: preferred }, { heading: t("ฮีโร่อื่นๆ"), heroes: fallback }]
+    : [{ heading: null, heroes: [...preferred, ...fallback] }];
   const laneName = activeLane ? t(LANE_SHORT[activeLane].th) : "";
   const sideName = side === "enemy" ? t("ฝั่งตรงข้าม") : t("ทีมเรา");
   const header = embedded
@@ -89,9 +94,11 @@ function RankedHeroPickerContent({
     <>
       <div className="grid min-w-0 shrink-0 gap-2 border-b border-line px-3 py-2.5">
         <div className="flex min-w-0 items-center justify-between gap-2">
-          <h2 id={titleId} className="font-display text-sm font-bold text-ink">
-            {header}
-          </h2>
+          <div className={`min-w-0 border-l-2 py-1 pl-2.5 pr-2 ${side === "enemy" ? "border-red bg-red/10" : "border-blue bg-blue/10"}`}>
+            <h2 id={titleId} className="font-display text-sm font-bold text-ink">
+              {header}
+            </h2>
+          </div>
           {onDismiss && <IconButton type="button" onClick={onDismiss} aria-label={t("ปิด")} size="md">
             <X className="size-4" aria-hidden="true" />
           </IconButton>}
@@ -170,36 +177,41 @@ function RankedHeroPickerContent({
         )}
       </div>
       <div ref={resultsRef} className={`min-h-0 min-w-0 overflow-y-auto overscroll-contain p-3 ${embedded ? "flex-1" : ""}`}>
-        {filtered.length === 0 ? <EmptyState className="py-6 text-sm">{t("ไม่พบฮีโร่")}</EmptyState> : (
-          <div className={`grid min-w-0 gap-1.5 ${embedded ? "grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7" : "grid-cols-4 sm:grid-cols-6"}`}>
-            {filtered.map((hero) => {
-              const active = selectedSet.has(hero.name);
-              const disabled = !active && unavailable.has(hero.name);
-              return (
-                <HeroTile key={hero.name} hero={hero.name} heroData={hero} label={displayName(hero.name)}
-                  variant="stacked" hoverTone={side === "enemy" ? "red" : "blue"} selected={active}
-                  portraitAlt="" disabled={disabled} onClick={() => {
-                  onToggle(hero.name);
-                  if (!active) {
-                    setQuery("");
-                    resultsRef.current?.scrollTo(0, 0);
-                  }
-                }}
-                  className="gap-1 p-1 disabled:opacity-40"
-                  stateClassName={active ? "border-transparent bg-gold/15 text-ink" : "border-line bg-bg text-ink hover:bg-line-strong"}
-                  labelClassName={`w-full min-w-0 text-center text-[11px] ${embedded ? "min-h-7 wrap-break-word leading-tight" : "truncate"}`}>
-                  {active && <Check className="absolute right-1 top-1 size-4 bg-bg text-gold" aria-hidden="true" />}
-                </HeroTile>
-              );
-            })}
+        {preferred.length + fallback.length === 0 ? <EmptyState className="py-6 text-sm">{t("ไม่พบฮีโร่")}</EmptyState> : (
+          <div className={`grid min-w-0 gap-1.5 ${embedded ? "grid-cols-5 2xl:grid-cols-6" : "grid-cols-4 sm:grid-cols-6"}`}>
+            {groups.flatMap((group, index) => [
+              group.heading && (
+                <h3 key={group.heading} className={`col-span-full border-b border-line pb-1 text-[11px] font-semibold text-muted ${index > 0 ? "mt-2" : ""}`}>{group.heading}</h3>
+              ),
+              ...group.heroes.map((hero) => {
+                const active = selectedSet.has(hero.name);
+                const disabled = !active && unavailable.has(hero.name);
+                return (
+                  <HeroTile key={hero.name} hero={hero.name} heroData={hero} label={displayName(hero.name)}
+                    variant="stacked" hoverTone={side === "enemy" ? "red" : "blue"} selected={active}
+                    portraitAlt="" disabled={disabled} onClick={() => {
+                      onToggle(hero.name);
+                      if (!active) {
+                        setQuery("");
+                        resultsRef.current?.scrollTo(0, 0);
+                      }
+                    }}
+                    className="gap-1 p-1 disabled:opacity-40"
+                    stateClassName={active ? "border-transparent bg-gold/15 text-ink" : "border-line bg-bg text-ink hover:bg-line-strong"}
+                    labelClassName={`w-full min-w-0 text-center text-[11px] ${embedded ? "min-h-7 wrap-break-word leading-tight" : "truncate"}`}>
+                    {active && <Check className="absolute right-1 top-1 size-4 bg-bg text-gold" aria-hidden="true" />}
+                  </HeroTile>
+                );
+              }),
+            ])}
           </div>
         )}
       </div>
       {onDismiss && <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line px-3 py-2.5">
         <span className="font-mono text-xs text-muted" aria-live="polite">{(side === "enemy" ? enemyCount : allyCount)}/{limit}</span>
-        <button type="button" onClick={onDismiss} className="min-h-11 border border-gold bg-gold px-4 text-sm font-bold text-bg">
+        <Button type="button" variant="primary" onClick={onDismiss}>
           {t("เสร็จสิ้น")}
-        </button>
+        </Button>
       </div>}
     </>
   );
