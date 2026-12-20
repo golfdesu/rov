@@ -141,7 +141,7 @@ export function TierListToolbar({
               disabled={collection.lists.length <= 1}
               title={t("ลบชุด")}
               aria-label={t("ลบชุด")}
-              className="inline-flex min-h-8 min-w-8 items-center justify-center border border-transparent bg-line text-rose-400 transition-colors hover:bg-line-strong disabled:opacity-35"
+              className="inline-flex min-h-8 min-w-8 items-center justify-center border border-transparent bg-line text-red transition-colors hover:bg-line-strong disabled:opacity-35"
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
             </button>
@@ -155,7 +155,7 @@ export function TierListToolbar({
               title={t(syncBadgeLabel(syncStatus))}
               className={`inline-flex min-h-8 items-center gap-1.5 border px-2 py-0.5 text-[11px] font-medium ${
                 syncStatus === "error"
-                  ? "border-rose-400/50 bg-rose-500/10 text-rose-300"
+                  ? "border-red/50 bg-red/10 text-red"
                   : "border-transparent bg-line text-muted"
               }`}
             >

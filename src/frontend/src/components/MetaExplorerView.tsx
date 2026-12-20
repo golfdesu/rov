@@ -1,6 +1,7 @@
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { SearchField } from "./ui/SearchField";
-import { Layers, Loader, Swords, TrendingUp, Users } from "@keyline-icons/react/sharp";
+import { Spinner } from "./ui/Spinner";
+import { Layers, Swords, TrendingUp, Users } from "@keyline-icons/react/sharp";
 import { useEffect, useMemo, useState } from "react";
 import {
   fetchMetaExplorer,
@@ -182,7 +183,7 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
 
         {loading && !activeData ? (
           <div className="flex items-center justify-center clip-chamfer surface-card border border-line/60 gap-2 bg-panel p-8 text-xs text-muted">
-            <Loader className="size-4 animate-spin text-gold" aria-hidden="true" />
+            <Spinner size="md" className="text-gold" />
             <span>{t("กำลังโหลดข้อมูล {0}…", league)}</span>
           </div>
         ) : error ? (

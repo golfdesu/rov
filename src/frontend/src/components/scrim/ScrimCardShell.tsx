@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp } from "@keyline-icons/react/sharp";
 import { useState, type ReactNode } from "react";
 import { useLanguage } from "../../i18n/language";
+import { Card } from "../ui/Card";
 
 export function CollapsibleCard({
   id,
@@ -23,10 +24,8 @@ export function CollapsibleCard({
 }) {
   const { t } = useLanguage();
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
-  const Tag = as;
-
   return (
-    <Tag id={id} className={`min-w-0 clip-chamfer surface-card border border-line/60 bg-panel px-4 py-3.5 sm:px-5 sm:py-4 ${collapsed ? "self-start" : ""} ${className}`.trim()}>
+    <Card as={as} id={id} padding="md" className={`${collapsed ? "self-start" : ""} ${className}`.trim()}>
       <div className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 ${collapsed ? "" : "mb-3"}`}>
         <div className="flex min-w-0 flex-wrap items-baseline gap-2">
           <h2 className="font-brand text-[15px] font-bold tracking-wide text-ink">{title}</h2>
@@ -51,7 +50,7 @@ export function CollapsibleCard({
         </div>
       </div>
       {!collapsed && children}
-    </Tag>
+    </Card>
   );
 }
 

@@ -1,6 +1,7 @@
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { Tabs } from "./ui/Tabs";
-import { Grid2x2, Loader, Table, TrendingUp } from "@keyline-icons/react/sharp";
+import { Spinner } from "./ui/Spinner";
+import { Grid2x2, Table, TrendingUp } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { getCachedTierStats, getTierStats, type TierStatsResponse } from "../api/tierStats";
 import { useTierListViewState } from "../hooks/useTierListViewState";
@@ -186,7 +187,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
 
           {isLoading ? (
             <p role="status" className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted">
-              <Loader className="size-4 animate-spin" aria-hidden="true" />
+              <Spinner size="md" />
               {t("กำลังโหลด…")}
             </p>
           ) : unavailable ? (

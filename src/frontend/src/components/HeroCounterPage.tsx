@@ -1,4 +1,5 @@
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { Spinner } from "./ui/Spinner";
 import { useEffect, useState, type ReactNode } from "react";
 import { isAbortError } from "../api/client";
 import { getHeroCounters, type DuelVerdict, type HeroCounters, type HeroItemTip, type HeroPairing } from "../api/heroCounters";
@@ -158,7 +159,7 @@ export function HeroCounterPage({ hero, heroMap }: HeroCounterPageProps) {
             </Alert>
           ) : (
             <p role="status" className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <Spinner size="md" />
               {t("กำลังโหลด…")}
             </p>
           )}

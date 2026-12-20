@@ -7,6 +7,7 @@ import { HeroTile } from "./ui/HeroTile";
 import { TierBadge } from "./ui/TierBadge";
 import { LaneBar } from "./ui/LaneBar";
 import { SearchField } from "./ui/SearchField";
+import { EmptyState } from "./ui/EmptyState";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
 
 interface HeroGridProps {
@@ -218,7 +219,7 @@ export const HeroGrid = memo(
           {isHeroesLoading &&
             Array.from({ length: 18 }).map((_, i) => <div key={i} className="aspect-square animate-pulse bg-panel-2" />)}
           {!isHeroesLoading && filtered.length === 0 && (
-            <div className="col-span-full py-10 text-center text-sm text-muted">{t("ไม่พบฮีโร่ที่ตรงกับตัวกรอง")}</div>
+            <EmptyState className="col-span-full py-10 text-sm">{t("ไม่พบฮีโร่ที่ตรงกับตัวกรอง")}</EmptyState>
           )}
           {filtered.map((hero) => {
             const taken = unavailableHeroes.has(hero.name);

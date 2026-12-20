@@ -5,6 +5,7 @@ import { StableButtonLabel } from "./StableButtonLabel";
 import { MenuRow } from "./ui/MenuRow";
 import { SearchField } from "./ui/SearchField";
 import { Select } from "./ui/Select";
+import { EmptyState } from "./ui/EmptyState";
 import { formatMatchCount } from "../i18n/language";
 import {
   ArchiveRestore,
@@ -584,18 +585,18 @@ export function DraftHistoryModal({
       {/* Saved Games List Grouped by Tournament -> Series */}
       <div className="min-h-[240px] p-2.5 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:p-4">
         {games.length === 0 ? (
-          <div className="flex h-52 flex-col items-center justify-center gap-2 border border-dashed border-line bg-bg/40 p-6 text-center text-dim">
-            <History className="h-7 w-7 text-muted/60 lg:h-8 lg:w-8" />
+          <EmptyState variant="dashed" className="h-52 text-dim">
+            <History className="h-7 w-7 text-muted/60 lg:h-8 lg:w-8" aria-hidden="true" />
             <p className="font-display text-sm font-semibold text-muted lg:text-base">{t("ยังไม่มีประวัติเกมที่บันทึกไว้ในระบบ")}</p>
             <p className="max-w-md text-xs text-dim lg:max-w-lg lg:text-sm">
               {t("กด “บันทึกผล” หลังจบดราฟต์ หรือกด “บันทึกกระดานปัจจุบัน” เพื่อเก็บเกมไว้ที่นี่")}
             </p>
-          </div>
+          </EmptyState>
         ) : displayedGroups.length === 0 ? (
-          <div className="flex h-40 flex-col items-center justify-center gap-2 border border-dashed border-line bg-bg/40 p-6 text-center text-muted">
-            <Search className="size-6 text-dim" />
+          <EmptyState variant="dashed" className="h-40">
+            <Search className="size-6 text-dim" aria-hidden="true" />
             <p className="text-xs sm:text-sm">{t("ไม่พบแมตช์หรือฮีโร่ที่ตรงกับคำค้นหา")}</p>
-          </div>
+          </EmptyState>
         ) : (
           <DraftHistoryPersonalList
             personalTournamentBuckets={personalTournamentBuckets}

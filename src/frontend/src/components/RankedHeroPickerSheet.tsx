@@ -9,6 +9,7 @@ import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { HeroTile } from "./ui/HeroTile";
 import { SearchField } from "./ui/SearchField";
+import { EmptyState } from "./ui/EmptyState";
 import { LaneIcon } from "./LaneIcon";
 import { Modal } from "./Modal";
 
@@ -169,7 +170,7 @@ function RankedHeroPickerContent({
         )}
       </div>
       <div ref={resultsRef} className={`min-h-0 min-w-0 overflow-y-auto overscroll-contain p-3 ${embedded ? "flex-1" : ""}`}>
-        {filtered.length === 0 ? <p className="py-6 text-center text-sm text-muted">{t("ไม่พบฮีโร่")}</p> : (
+        {filtered.length === 0 ? <EmptyState className="py-6 text-sm">{t("ไม่พบฮีโร่")}</EmptyState> : (
           <div className={`grid min-w-0 gap-1.5 ${embedded ? "grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7" : "grid-cols-4 sm:grid-cols-6"}`}>
             {filtered.map((hero) => {
               const active = selectedSet.has(hero.name);

@@ -9,6 +9,7 @@ import { DraftGameNotesEditor } from "../DraftGameNotesEditor";
 import type { HistoryNameEditor } from "../RenameHistoryItemDialog";
 import { RenameHistoryButton } from "../RenameHistoryItemDialog";
 import { StableButtonLabel } from "../StableButtonLabel";
+import { EmptyState } from "../ui/EmptyState";
 import { DraftHeroPreview, ShareSeriesButton, TeamGlobalBanPreview } from "./DraftHistoryPreviews";
 
 export type TeamHistoryGroup = HistoryGroup<TeamGame> & { visibleItems: TeamGame[] };
@@ -77,14 +78,14 @@ export function DraftHistoryTeamList({
     <div className="min-h-[240px] p-3 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:p-4">
       {teamGames === null && !teamError && <p role="status">{t("กำลังโหลด…")}</p>}
       {teamGames?.length === 0 && (
-        <div className="flex flex-col items-center gap-2 border border-dashed border-line px-4 py-8 text-center">
+        <EmptyState variant="dashed" className="px-4 py-8">
           <UsersRound className="size-5 text-muted" aria-hidden="true" />
           <p className="text-sm font-semibold text-ink">{t("ยังไม่มีเกมในประวัติทีม")}</p>
           <p className="text-xs text-muted">{t("บันทึกกระดานปัจจุบัน หรือคัดลอกแมตช์จากประวัติส่วนตัว")}</p>
-        </div>
+        </EmptyState>
       )}
       {teamGames && teamGames.length > 0 && displayedTeamGroups.length === 0 && (
-        <p className="border border-dashed border-line p-4 text-center text-xs text-muted">{t("ไม่พบเกมตามตัวกรอง")}</p>
+        <EmptyState variant="dashed" className="p-4">{t("ไม่พบเกมตามตัวกรอง")}</EmptyState>
       )}
       <div className="space-y-3.5">
         {teamTournamentBuckets.map((bucket) => {

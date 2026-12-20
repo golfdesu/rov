@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 
 const TONE_STYLE = {
   error: "bg-red/10 text-red",
-  warning: "bg-yellow-500/10 text-yellow-400",
+  warning: "bg-warn/10 text-warn",
+  info: "bg-blue/10 text-blue",
+  success: "bg-good/10 text-good",
 } as const;
 
 interface AlertProps {

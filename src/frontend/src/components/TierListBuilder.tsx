@@ -561,7 +561,7 @@ function TierListBuilderInner({
                         mutateActive((prev) => removeTierRow(prev, row.id));
                         setEditingRowId(null);
                       }}
-                      className="inline-flex min-h-8 min-w-8 items-center justify-center border border-transparent bg-line text-rose-400 hover:bg-line-strong disabled:opacity-35"
+                      className="inline-flex min-h-8 min-w-8 items-center justify-center border border-transparent bg-line text-red hover:bg-line-strong disabled:opacity-35"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
                     </button>

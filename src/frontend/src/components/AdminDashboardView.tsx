@@ -335,7 +335,7 @@ export function AdminDashboardView({ onBack }: AdminDashboardViewProps) {
             onClick={() => void handleRefresh()}
             className="clip-chamfer-sm inline-flex h-9 items-center gap-1.5 border border-transparent bg-line px-3.5 font-display text-xs font-semibold text-ink transition-colors hover:bg-line-strong hover:text-gold disabled:opacity-50 sm:text-sm"
           >
-            <RefreshCw className={`h-4 w-4 text-gold ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-4 w-4 text-gold ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
             <span>รีเฟรช</span>
           </button>
           <button

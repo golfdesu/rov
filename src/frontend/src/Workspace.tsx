@@ -149,8 +149,8 @@ export function Workspace({
   const isProfileTab = tab === "profile";
   const profileButtonClass = isAdmin
     ? isProfileTab
-      ? "border-purple-400 bg-purple-500/20 text-purple-300"
-      : "border-transparent bg-purple-500/12 text-purple-300 hover:bg-purple-500/20"
+      ? "border-plan-purple bg-plan-purple/20 text-plan-purple"
+      : "border-transparent bg-plan-purple/12 text-plan-purple hover:bg-plan-purple/20"
     : authUser?.pass_tier === "business"
       ? isProfileTab
         ? "border-transparent bg-blue/20 text-blue"

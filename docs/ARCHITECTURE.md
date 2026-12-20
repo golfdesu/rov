@@ -208,6 +208,7 @@ ROV/
 │   │   ├── hooks/                   # useDraft (board state, /predict and /practice/predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useTierListSync (subscriber-only custom Tier List multi-board sync), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics), usePracticeBotTurn (Draft vs AI bot turn with a local tier-ranked pick when AI suggestions are locked)
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── hooks/useAnimatedNumber.ts # Reduced-motion-aware win percentage interpolation with frame cancellation
+│   │   ├── hooks/usePopover.ts      # Shared outside-click and Escape dismissal for menus and popovers
 │   │   ├── hooks/useLiveRoom.ts      # Authenticated room WebSocket, snapshots, revisioned locks, debounced hover, reconnect and private AI
 │   │   ├── hooks/useLiveRoom.test.ts # WebSocket mock tests for authentication, clock offset, hover, revisions and reconnect
 │   │   ├── types/rooms.ts           # Live room config, state, participants, tokens and WebSocket messages
@@ -251,9 +252,18 @@ ROV/
 │   │       │   ├── IconButton.tsx   # Accessible icon-only actions with inset focus rings
 │   │       │   ├── ModalHeader.tsx  # Dialog titles, subtitles, actions and localized close controls
 │   │       │   ├── TierBadge.tsx    # Token-based tier labels with compact or standard sizing
-│   │       │   ├── MenuRow.tsx      # Borderless menu rows
+│   │       │   ├── Badge.tsx        # Tokenized chamfered status badges/pills
+│   │       │   ├── Card.tsx         # Chamfered surface-card shell with standardized padding scale
+│   │       │   ├── EmptyState.tsx   # Polite-status empty state message (plain, dashed, card variants)
+│   │       │   ├── Spinner.tsx      # Decorative animated loading spinner (always aria-hidden)
+│   │       │   ├── MenuRow.tsx      # Borderless menu rows (optional icon and description)
 │   │       │   ├── Tabs.tsx         # Underlined tabs
 │   │       │   ├── ToggleChip.tsx   # Selectable filter chips with consistent active and inactive styles
+│   │       │   ├── SegmentedControl.tsx # Accessible radiogroup switch with roving tabIndex and arrow keys
+│   │       │   ├── Select.tsx       # Native select with >=16px mobile font and inset gold focus ring
+│   │       │   ├── TextInput.tsx    # Forward-ref text input with >=16px mobile font and inset gold focus ring
+│   │       │   ├── FormField.tsx    # Label, hint and error wrapper wired via id / aria-describedby
+│   │       │   ├── tableStyles.ts   # Shared data-table header, row and cell class constants
 │   │       │   ├── LaneBar.tsx      # Lane selector with optional counts, All filter and sliding indicator
 │   │       │   ├── HeroTile.tsx     # Hero portrait tiles with shared variants and interaction states
 │   │       │   └── SearchField.tsx  # Controlled search input with localized clear action and Escape handling

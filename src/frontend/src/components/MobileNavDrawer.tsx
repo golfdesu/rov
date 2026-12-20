@@ -233,7 +233,7 @@ export function MobileNavDrawer<T extends string>({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`flex max-h-[82dvh] w-full max-w-md min-w-0 flex-col clip-chamfer surface-card border border-white/[0.16] bg-panel/95 backdrop-blur-xl surface-overlay outline-none transition-[opacity,transform,translate] motion-reduce:transition-none lg:max-h-[calc(100dvh-5rem)] lg:max-w-sm ${
+        className={`flex max-h-[82dvh] w-full max-w-md min-w-0 flex-col clip-chamfer surface-card border border-line-strong bg-panel/95 backdrop-blur-xl surface-overlay outline-none transition-[opacity,transform,translate] motion-reduce:transition-none lg:max-h-[calc(100dvh-5rem)] lg:max-w-sm ${
           isClosing
             ? "translate-y-12 opacity-0 duration-[260ms] ease-in"
             : `duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${isVisible ? "translate-y-0 opacity-100" : "translate-y-20 opacity-0"}`

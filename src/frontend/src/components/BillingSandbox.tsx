@@ -480,7 +480,7 @@ export function BillingSandbox({
           {(summary || guest) && !pending && (allDisplayPackages.length > 0 ? (
             <>
               {isOwnerAccount && (
-                <p className="mx-auto max-w-2xl border border-purple-400/50 bg-purple-500/12 px-4 py-2 text-center text-xs text-purple-200">
+                <p className="mx-auto max-w-2xl border border-plan-purple/50 bg-plan-purple/12 px-4 py-2 text-center text-xs text-plan-purple">
                   {t("มุมมอง Owner — แสดงหน้าแพ็กเกจเหมือนผู้ใช้ทั่วไป (ปิดปุ่มชำระเงินไว้)")}
                 </p>
               )}
@@ -726,7 +726,7 @@ export function BillingSandbox({
         <ButtonLink
           href="/plans"
           onClick={(e) => handleSpaLinkClick(e, "/plans")}
-          className="w-full bg-purple-500/12 text-purple-300 hover:bg-purple-500/20 sm:w-auto"
+          className="w-full bg-plan-purple/12 text-plan-purple hover:bg-plan-purple/20 sm:w-auto"
         >
           <span>{t("ดูหน้าแพ็กเกจ")}</span>
           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />

@@ -2,13 +2,13 @@ import { useLanguage } from "../i18n/language";
 import {
   Flame,
   Link2,
-  Loader as Loader2,
   Shield,
   Sparkles,
   Swords,
   Trophy,
   Zap,
 } from "@keyline-icons/react/sharp";
+import { Spinner } from "./ui/Spinner";
 import { memo, useMemo, useState } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey, PredictQuota } from "../types/draft";
 import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, missingLaneKeys } from "../utils/draft";
@@ -210,7 +210,7 @@ export const AiPanel = memo(function AiPanel({
           <span className="font-display text-[10.5px] font-bold tracking-wider">
             AI <span className={sideText}>{isBan ? "BAN" : "PICK"}</span>
           </span>
-          {isLoading && <Loader2 className="h-3 w-3 animate-spin text-muted" />}
+          {isLoading && <Spinner size="xs" className="text-muted" />}
         </div>
 
         <div
@@ -324,7 +324,7 @@ export const AiPanel = memo(function AiPanel({
             <span className={`ml-1.5 ${sideText}`}>· {currentStep.side.toUpperCase()}</span>
           </h2>
           <span className="hidden min-w-0 truncate text-[11px] text-dim sm:inline">{t("% = ความมั่นใจของ AI")}</span>
-          {isLoading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted" />}
+          {isLoading && <Spinner size="sm" className="text-muted" />}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 lg:shrink-0 lg:flex-nowrap">

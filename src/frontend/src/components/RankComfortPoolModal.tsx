@@ -9,6 +9,7 @@ import { HeroPortrait } from "./HeroPortrait";
 import { HeroTile } from "./ui/HeroTile";
 import { LaneBar } from "./ui/LaneBar";
 import { SearchField } from "./ui/SearchField";
+import { EmptyState } from "./ui/EmptyState";
 import { Modal } from "./Modal";
 
 import { RANK_POOL_LANE_LIMIT } from "./rankPoolLimits";
@@ -187,7 +188,7 @@ export function RankComfortPoolModal({
                     </HeroTile>
                   );
                 })}
-                {filteredHeroes.length === 0 && <p className="col-span-full py-6 text-center text-sm text-muted">{t("ไม่พบฮีโร่")}</p>}
+                {filteredHeroes.length === 0 && <EmptyState className="col-span-full py-6 text-sm">{t("ไม่พบฮีโร่")}</EmptyState>}
               </div>
             </div>
 

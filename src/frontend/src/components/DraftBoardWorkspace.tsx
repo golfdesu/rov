@@ -366,7 +366,7 @@ export function DraftBoardWorkspace({
                       />
                     )}
                   </span>
-                  {isUnsaved && <span className="absolute -top-0.5 -right-0.5 z-20 size-2 rounded-full bg-amber-400 ring-1 ring-bg" aria-hidden="true" />}
+                  {isUnsaved && <span className="absolute -top-0.5 -right-0.5 z-20 size-2 rounded-full bg-warn ring-1 ring-bg" aria-hidden="true" />}
                 </button>
               );
             })}

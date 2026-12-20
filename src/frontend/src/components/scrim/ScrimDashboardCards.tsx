@@ -16,6 +16,7 @@ import { HeroPortrait } from "../HeroPortrait";
 import { LaneBar } from "../ui/LaneBar";
 import { SearchField } from "../ui/SearchField";
 import { Select } from "../ui/Select";
+import { EmptyState } from "../ui/EmptyState";
 import { CollapsibleCard } from "./ScrimAdvancedCards";
 import {
   fmtSignedPct,
@@ -360,9 +361,9 @@ export function EwmaSparkline({
   const { t } = useLanguage();
   if (points.length < 2 || currentPct === null) {
     return (
-      <div className="clip-chamfer-sm flex h-28 items-center justify-center border border-dashed border-line bg-bg/60 px-3 text-center text-xs text-dim">
+      <EmptyState variant="dashed" className="h-28 bg-bg/60 px-3 text-dim">
         {t("ต้องมีเกมที่ลงผลชนะอย่างน้อย 2 เกมเพื่อสร้างกราฟแนวโน้มฟอร์ม")}
-      </div>
+      </EmptyState>
     );
   }
 

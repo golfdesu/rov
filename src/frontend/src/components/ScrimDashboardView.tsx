@@ -12,6 +12,7 @@ import { StableButtonLabel } from "./StableButtonLabel";
 import { Button, ButtonLink } from "./ui/Button";
 import { Select } from "./ui/Select";
 import { TextInput } from "./ui/TextInput";
+import { EmptyState } from "./ui/EmptyState";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { trackTelemetryEvent } from "../utils/telemetry";
 import { useScrimDashboard, type ScrimDashboardViewProps, ALL_TOURNAMENTS, resolveSampleDatasetId } from "./scrim/useScrimDashboard";
@@ -556,19 +557,15 @@ export function ScrimDashboardView({
             </button>
           </Alert>
         ) : showSampleData && !sampleData ? (
-          <section role="status" className="clip-chamfer surface-card border border-dashed border-line bg-panel/40 p-8 text-center text-sm text-muted">
-            {t("กำลังโหลดข้อมูลตัวอย่าง…")}
-          </section>
+          <EmptyState variant="card">{t("กำลังโหลดข้อมูลตัวอย่าง…")}</EmptyState>
         ) : !demoMode && showTeamHistory && teamStatus !== "ready" ? (
           teamStatus === "loading" && (
-            <section role="status" className="clip-chamfer surface-card border border-dashed border-line bg-panel/40 p-8 text-center text-sm text-muted">
-              {t("กำลังโหลดประวัติทีม")}
-            </section>
+            <EmptyState variant="card">{t("กำลังโหลดประวัติทีม")}</EmptyState>
           )
         ) : !showSampleData && invalidDateRange ? (
           <Alert>{t("วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่มต้น")}</Alert>
         ) : (allTeamsMode ? displayScopedCount : stats.total) === 0 ? (
-          <section className="clip-chamfer surface-card space-y-3 border border-dashed border-line bg-panel/40 p-10 text-center text-sm text-muted">
+          <EmptyState variant="card" className="space-y-3 p-10">
             <p>
               {showTeamHistory && team && teamGames.length === 0
                 ? t("ยังไม่มีเกมในประวัติทีม {0} — เปิด 'ประวัติเกม' บนกระดานดราฟต์เพื่อบันทึกหรือแชร์เกมเข้าทีม", team.owner_username)
@@ -599,7 +596,7 @@ export function ScrimDashboardView({
                 <StableButtonLabel message="ล้างตัวกรอง" />
               </Button>
             )}
-          </section>
+          </EmptyState>
         ) : (
           <div
             aria-busy={showSampleData && sampleLoading}
