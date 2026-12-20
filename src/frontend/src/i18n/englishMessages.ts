@@ -2756,7 +2756,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ยืนยันตัวละคร": "Confirm hero",
   "รหัสหรือลิงก์ห้อง": "Room code or invite link",
   "รหัสห้องต้องมี 8 ตัวอักษรหรือตัวเลข": "Room codes must have 8 letters or digits.",
-  "รอฝั่งที่ถึงตาเลือกฮีโร่": "Waiting for the active side to choose a hero.",
   "รอสองฝั่งกดพร้อมเริ่ม": "Waiting for both sides to ready up",
   "รายชื่อฮีโร่": "Heroes",
   "รูปแบบซีรีส์": "Series format",
