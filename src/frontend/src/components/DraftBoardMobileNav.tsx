@@ -1,4 +1,4 @@
-import { Grid2x2, Sparkles, Users } from "@keyline-icons/react/sharp";
+import { Sparkles, User, Users } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../i18n/language";
 import { displayName } from "../utils/heroNames";
 import type { MobileDraftView } from "./DraftBoardWorkspace";
@@ -29,8 +29,8 @@ export function DraftBoardMobileNav({
     : topRecommendation
       ? `AI #1: ${displayName(topRecommendation)}`
       : t("วิเคราะห์ AI");
-  const items: { key: MobileDraftView; label: string; icon: typeof Grid2x2; count?: number }[] = [
-    { key: "draft", label: `${t("ฮีโร่")} (${heroesCount})`, icon: Grid2x2 },
+  const items: { key: MobileDraftView; label: string; icon: typeof User; count?: number }[] = [
+    { key: "draft", label: `${t("ฮีโร่")} (${heroesCount})`, icon: User },
     { key: "ai", label: aiLabel, icon: Sparkles },
     { key: "teams", label: t("กระดาน & แบน ({0})", usedBoardCount), icon: Users, count: usedBoardCount },
   ];

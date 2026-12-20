@@ -5,31 +5,27 @@ import { MenuRow as SharedMenuRow } from "./ui/MenuRow";
 import { useLanguage } from "../i18n/language";
 import { LanguageSwitch } from "../i18n/LanguageProvider";
 import {
-  Bot,
   ChartColumn,
-  ChartColumnBig,
   ChevronRight,
   CirclePlay,
   Coffee,
   Crown,
   Download,
-  Grid2x2,
-  ListOrdered,
   LogIn,
   LogOut,
   Mail,
-  Radio,
   Share,
-  Swords,
   Users,
   X,
   type IconProps,
 } from "@keyline-icons/react/sharp";
 import { type ComponentProps, type ComponentType, useCallback, useEffect, useId, useRef, useState } from "react";
+import type { Tab } from "../appTabs";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
 import { usePwaInstall } from "../utils/pwa";
 import { MiniDraftLogo } from "./MiniDraftLogo";
+import { FALLBACK_TAB_ICON, TAB_ICONS } from "./tabIcons";
 import { acquireBodyScrollLock } from "../utils/scrollLock";
 
 const FOCUSABLE =
@@ -47,14 +43,6 @@ type DrawerMenuRowProps = Omit<ComponentProps<typeof SharedMenuRow>, "icon"> & {
 };
 const MenuRow = SharedMenuRow as ComponentType<DrawerMenuRowProps>;
 
-const TAB_ICONS: Record<string, ComponentType<IconProps>> = {
-  draft: Grid2x2,
-  rank: Swords,
-  tier: ListOrdered,
-  practice: Bot,
-  room: Radio,
-  analytics: ChartColumnBig,
-};
 
 export interface MobileDrawerTabItem<T extends string> {
   key: T;
@@ -204,7 +192,7 @@ export function MobileNavDrawer<T extends string>({
       <MenuRow
         className="clip-chamfer-sm"
         key={item.key}
-        icon={TAB_ICONS[item.key] ?? Grid2x2}
+        icon={(TAB_ICONS[item.key as Tab] ?? FALLBACK_TAB_ICON).idle}
         active={activeTab === item.key}
         onClick={() => {
           onSelectTab(item.key);

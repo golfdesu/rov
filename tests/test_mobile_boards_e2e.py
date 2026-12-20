@@ -79,7 +79,25 @@ def test_draft_boards_keep_the_hero_grid_tall_on_phones(tmp_path):
             page.get_by_role("button", name="Hero (", exact=False).click()
             expect(page.locator("[data-grid-hero]").first).to_be_visible()
             page.goto(server.base_url + "/tier", wait_until="domcontentloaded")
-            expect(page.locator("[data-bottom-nav]")).to_have_attribute("data-bottom-nav", "docked")
+            bar = page.locator("[data-bottom-nav]")
+            expect(bar).to_have_attribute("data-bottom-nav", "docked")
+            # Every page's bar is icon-only; the page names stay for screen readers.
+            nav = page.get_by_role("navigation", name="Main navigation")
+            expect(nav.get_by_role("link", name="Tier", exact=True)).to_be_visible()
+            assert nav.evaluate(
+                "el => [...el.querySelectorAll('span')].filter(s => s.textContent.trim())"
+                ".every(s => s.getBoundingClientRect().width <= 1)"
+            ), "a bottom bar label is visible"
+            # The bar collapses to a small pill like the desktop dock, and the choice survives a reload.
+            nav.get_by_role("button", name="Collapse sidebar").click()
+            expect(bar).to_have_attribute("data-bottom-nav", "minimized")
+            expect(page.get_by_role("navigation", name="Main navigation")).to_have_count(0)
+            page.reload(wait_until="domcontentloaded")
+            expect(bar).to_have_attribute("data-bottom-nav", "minimized")
+            page.goto(server.base_url + "/", wait_until="domcontentloaded")
+            expect(bar).to_have_attribute("data-bottom-nav", "minimized")
+            page.get_by_role("button", name="Expand sidebar").click()
+            expect(bar).to_have_attribute("data-bottom-nav", "shown")
             assert not errors, errors
         finally:
             server.close()

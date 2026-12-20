@@ -1,48 +1,15 @@
-import {
-  Bot,
-  ChartColumn,
-  ChartLine,
-  ChevronDown,
-  CirclePlay,
-  Crown,
-  Gift,
-  LogIn,
-  Mail,
-  Menu,
-  Radio,
-  Swords,
-  Trophy,
-  User,
-  type IconProps,
-} from "@keyline-icons/react/sharp";
-import {
-  Bot as BotFill,
-  ChartColumn as ChartColumnFill,
-  ChartLine as ChartLineFill,
-  Radio as RadioFill,
-  Swords as SwordsFill,
-  Trophy as TrophyFill,
-} from "@keyline-icons/react/sharp/fill";
-import { type ComponentType, useLayoutEffect, useRef, useState } from "react";
+import { ChevronDown, CirclePlay, Crown, Gift, LogIn, Mail, Menu, User } from "@keyline-icons/react/sharp";
+import { useLayoutEffect, useRef, useState } from "react";
 import { tabPath, type Tab } from "../appTabs";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { browserStorage } from "../utils/storage";
 import { MiniDraftLogo } from "./MiniDraftLogo";
+import { FALLBACK_TAB_ICON, TAB_ICONS } from "./tabIcons";
 
 const DOCK_STORAGE_KEY = "minidraft_dock_minimized_v1";
 
-type TabIcon = ComponentType<IconProps>;
-
-const TAB_ICONS: Partial<Record<Tab, { idle: TabIcon; active: TabIcon }>> = {
-  draft: { idle: Swords, active: SwordsFill },
-  rank: { idle: Trophy, active: TrophyFill },
-  tier: { idle: ChartColumn, active: ChartColumnFill },
-  practice: { idle: Bot, active: BotFill },
-  room: { idle: Radio, active: RadioFill },
-  analytics: { idle: ChartLine, active: ChartLineFill },
-};
 
 function readInitialMinimized(): boolean {
   try {
@@ -223,7 +190,7 @@ export function AppDock({
                   }}
                 />
                 {tabs.map((item) => {
-                  const pair = TAB_ICONS[item.key] ?? { idle: Swords, active: SwordsFill };
+                  const pair = TAB_ICONS[item.key] ?? FALLBACK_TAB_ICON;
                   const active = activeTab === item.key;
                   const Icon = active ? pair.active : pair.idle;
                   return (

@@ -274,7 +274,8 @@ ROV/
 │   │       │   ├── HeroTile.tsx     # Hero portrait tiles with shared variants and interaction states
 │   │       │   └── SearchField.tsx  # Controlled search input with localized clear action and Escape handling
 │   │       ├── AppDock.tsx         # Desktop elevated floating bottom navigation dock with minimize toggle & Keyline Sharp icons
-│   │       ├── AppBottomNav.tsx    # Mobile floating 5-item chamfer bottom dock (hidden on /rank playmat); on draft boards it is icon-only, overlays the page and hides while content scrolls down
+│   │       ├── AppBottomNav.tsx    # Mobile icon-only chamfer bottom bar; collapses to a logo pill (remembered), floats over draft boards and hides while content scrolls down
+│   │       ├── tabIcons.ts         # One idle/active icon pair per page, shared by AppDock, AppBottomNav and MobileNavDrawer
 │   │       ├── MobileNavDrawer.tsx # Mobile account, navigation, and tools using Button and MenuRow
 │   │       ├── DraftBoardView.tsx   # Main broadcast-style draft board (composes header, modals, workspace, mobile nav); state lives in hooks/useDraftBoardTurn.ts and useDraftBoardSeries.ts
 │   │       ├── DraftBoardHeader.tsx # Stable-width series/history/share toolbar and draft result actions
