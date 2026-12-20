@@ -89,7 +89,7 @@ def test_draft_boards_keep_the_hero_grid_tall_on_phones(tmp_path):
                 ".every(s => s.getBoundingClientRect().width <= 1)"
             ), "a bottom bar label is visible"
             # The bar collapses to a small pill like the desktop dock, and the choice survives a reload.
-            nav.get_by_role("button", name="Collapse sidebar").click()
+            page.get_by_role("button", name="Collapse sidebar").click()
             expect(bar).to_have_attribute("data-bottom-nav", "minimized")
             expect(page.get_by_role("navigation", name="Main navigation")).to_have_count(0)
             page.reload(wait_until="domcontentloaded")

@@ -83,7 +83,10 @@ export function AppBottomNav({ activeTab, unreadInbox, onOpenMore, floating = fa
     });
   };
 
-  // Icon-only on every page, so the bar covers little; the labels stay for screen readers.
+  const ease = "duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
+
+  // Icon-only on every page, so the bar covers little; the labels stay for screen readers. Collapsing animates like
+  // the desktop dock: the tab strip folds to zero width while the MiniDraft pill opens, and the chevron turns over.
   return (
     <div
       data-bottom-nav={minimized ? "minimized" : floating ? (hidden ? "hidden" : "shown") : "docked"}
@@ -95,84 +98,93 @@ export function AppBottomNav({ activeTab, unreadInbox, onOpenMore, floating = fa
           : "shrink-0 bg-gradient-to-t from-bg via-bg/85 to-transparent"
       }`}
     >
-      {minimized ? (
-        <button
-          type="button"
-          onClick={toggleMinimized}
-          aria-label={t("ขยายแถบเมนู")}
-          aria-expanded={false}
-          title={t("ขยายแถบเมนู")}
-          className="pointer-events-auto relative mx-auto flex min-h-10 items-center gap-1.5 clip-chamfer border border-white/[0.16] bg-panel-2/95 px-3 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_12px_30px_rgba(0,0,0,0.85),0_0_0_1px_rgba(5,8,16,0.9)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold"
-        >
-          <MiniDraftLogo className="size-5 shrink-0" />
-          <span aria-hidden="true" className="font-brand text-xs font-bold tracking-widest text-ink">
-            MINI<span className="text-gold">DRAFT</span>
-          </span>
-          {unreadInbox > 0 && <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-2 rounded-full bg-red" />}
-        </button>
-      ) : (
-      <nav
-        aria-label={t("เมนูหลัก")}
+      <div
         inert={hidden || undefined}
-        className="pointer-events-auto mx-auto flex max-w-md items-stretch gap-1 clip-chamfer border border-white/[0.16] bg-panel-2/95 p-1 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_12px_30px_rgba(0,0,0,0.85),0_0_0_1px_rgba(5,8,16,0.9)]"
+        className="pointer-events-auto relative mx-auto flex w-fit max-w-md items-stretch gap-1 clip-chamfer border border-white/[0.16] bg-panel-2/95 p-1 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_12px_30px_rgba(0,0,0,0.85),0_0_0_1px_rgba(5,8,16,0.9)]"
       >
-        <div className="relative grid min-w-0 flex-1 grid-cols-5 gap-1">
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-0 left-0 z-0 clip-chamfer-sm bg-gold shadow-[0_0_16px_-4px_rgba(245,196,81,0.55)] motion-safe:transition-[transform,opacity] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              activeIndex >= 0 ? "opacity-100" : "opacity-0"
-            }`}
-            style={{
-              width: "calc((100% - 1rem) / 5)",
-              transform: `translate3d(calc(${Math.max(0, activeIndex) * 100}% + ${Math.max(0, activeIndex) * 0.25}rem), 0, 0)`,
-            }}
-          />
-          {BOTTOM_ITEMS.map(({ key, label }) => {
-            const active = activeTab === key;
-            const icons = TAB_ICONS[key] ?? FALLBACK_TAB_ICON;
-            const Icon = active ? icons.active : icons.idle;
-            return (
-              <a
-                key={key}
-                href={tabPath(key)}
-                onClick={(event) => handleSpaLinkClick(event, tabPath(key))}
-                aria-current={active ? "page" : undefined}
-                className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center clip-chamfer-sm px-1 py-1 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold ${
-                  active ? "text-bg" : "text-ink/80 hover:bg-white/[0.08] hover:text-ink"
-                }`}
-              >
-                <Icon className="size-4.5 shrink-0" aria-hidden="true" />
-                <span className="sr-only">{t(label)}</span>
-              </a>
-            );
-          })}
-          <button
-            type="button"
-            onClick={onOpenMore}
-            aria-label={unreadInbox > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
-            className="relative z-10 flex min-h-10 min-w-0 items-center justify-center clip-chamfer-sm px-1 py-1 text-ink/80 transition-colors hover:bg-white/[0.08] hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold"
-          >
-            <span className="relative inline-flex items-center justify-center">
-              <Menu className="size-4.5 shrink-0" aria-hidden="true" />
-              {unreadInbox > 0 && (
-                <span aria-hidden="true" className="absolute -top-0.5 -right-1 size-2 rounded-full bg-red" />
-              )}
-            </span>
-            <span className="sr-only">{t("เพิ่มเติม")}</span>
-          </button>
+        <div className={`grid transition-[grid-template-columns,opacity] ${ease} ${minimized ? "grid-cols-[1fr] opacity-100" : "pointer-events-none grid-cols-[0fr] opacity-0"}`}>
+          <div className="min-w-0 overflow-hidden">
+            {/* A wide tap target for the pill; the chevron is the button assistive tech uses. */}
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden="true"
+              onClick={toggleMinimized}
+              className="flex min-h-10 items-center gap-1.5 whitespace-nowrap px-2"
+            >
+              <MiniDraftLogo className="size-5 shrink-0" />
+              <span className="font-brand text-xs font-bold tracking-widest text-ink">
+                MINI<span className="text-gold">DRAFT</span>
+              </span>
+            </button>
+          </div>
         </div>
+
+        <div className={`grid min-w-0 transition-[grid-template-columns,opacity,visibility] ${ease} ${minimized ? "invisible pointer-events-none grid-cols-[0fr] opacity-0" : "visible grid-cols-[1fr] opacity-100"}`}>
+          <div className="min-w-0 overflow-hidden" inert={minimized || undefined} aria-hidden={minimized || undefined}>
+            {/* A fixed strip width (the screen minus the side padding, frame and chevron) lets the grid fold it smoothly. */}
+            <nav aria-label={t("เมนูหลัก")} className="w-[calc(min(100vw-1.5rem,28rem)-2.5rem-2px)]">
+              <div className="relative grid grid-cols-5 gap-1">
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-y-0 left-0 z-0 clip-chamfer-sm bg-gold shadow-[0_0_16px_-4px_rgba(245,196,81,0.55)] motion-safe:transition-[transform,opacity] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    activeIndex >= 0 ? "opacity-100" : "opacity-0"
+                  }`}
+                  style={{
+                    width: "calc((100% - 1rem) / 5)",
+                    transform: `translate3d(calc(${Math.max(0, activeIndex) * 100}% + ${Math.max(0, activeIndex) * 0.25}rem), 0, 0)`,
+                  }}
+                />
+                {BOTTOM_ITEMS.map(({ key, label }) => {
+                  const active = activeTab === key;
+                  const icons = TAB_ICONS[key] ?? FALLBACK_TAB_ICON;
+                  const Icon = active ? icons.active : icons.idle;
+                  return (
+                    <a
+                      key={key}
+                      href={tabPath(key)}
+                      onClick={(event) => handleSpaLinkClick(event, tabPath(key))}
+                      aria-current={active ? "page" : undefined}
+                      className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center clip-chamfer-sm px-1 py-1 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold ${
+                        active ? "text-bg" : "text-ink/80 hover:bg-white/[0.08] hover:text-ink"
+                      }`}
+                    >
+                      <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+                      <span className="sr-only">{t(label)}</span>
+                    </a>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={onOpenMore}
+                  aria-label={unreadInbox > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
+                  className="relative z-10 flex min-h-10 min-w-0 items-center justify-center clip-chamfer-sm px-1 py-1 text-ink/80 transition-colors hover:bg-white/[0.08] hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold"
+                >
+                  <span className="relative inline-flex items-center justify-center">
+                    <Menu className="size-4.5 shrink-0" aria-hidden="true" />
+                    {unreadInbox > 0 && (
+                      <span aria-hidden="true" className="absolute -top-0.5 -right-1 size-2 rounded-full bg-red" />
+                    )}
+                  </span>
+                  <span className="sr-only">{t("เพิ่มเติม")}</span>
+                </button>
+              </div>
+            </nav>
+          </div>
+        </div>
+
         <button
           type="button"
           onClick={toggleMinimized}
-          aria-label={t("ย่อแถบเมนู")}
-          aria-expanded={true}
-          title={t("ย่อแถบเมนู")}
+          aria-label={minimized ? t("ขยายแถบเมนู") : t("ย่อแถบเมนู")}
+          aria-expanded={!minimized}
+          title={minimized ? t("ขยายแถบเมนู") : t("ย่อแถบเมนู")}
           className="relative z-10 flex min-h-10 w-7 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-colors hover:bg-white/[0.08] hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold"
         >
-          <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+          <ChevronDown className={`size-4 shrink-0 transition-transform ${ease} ${minimized ? "rotate-180" : "rotate-0"}`} aria-hidden="true" />
+          {minimized && unreadInbox > 0 && <span aria-hidden="true" className="absolute top-1.5 right-1 size-2 rounded-full bg-red" />}
         </button>
-      </nav>
-      )}
+      </div>
     </div>
   );
 }
