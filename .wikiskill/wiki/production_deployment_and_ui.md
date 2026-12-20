@@ -259,6 +259,15 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 - **Follow-up:** Owner screenshots from an iPhone in Safari (about 393x643 usable) still showed only one hero row before the bar. The floating bar became icon-only (50 px instead of 63 px) and the Draft Board view tabs moved into the win-rate row; at that size the grid area went from 142 px (main 149 px) to 187 px, with 136 px visible above the bar.
 - **Sources:** December 20 [changelog](../../docs/changelog/2026-12-20.md).
 
+### The Live tab returns to the joined room (2026-12-20)
+
+- **Tried:** The Live Room lives in the non-kept pane, so another page unmounts it and closes its WebSocket; its code and seat token lived only in the URL, and the Live tab always opened `/room`.
+- **Result:** A coach who checked another page mid-draft landed in the room list. The host could rejoin from the stored room list, but a coach who joined from a link had to use the browser back button or reopen the link. The server kept the seat, hover and turn the whole time.
+- **Chosen:** `utils/lastLiveRoom.ts` keeps the joined room path (with its token) in session storage once the socket connects; `tabPath("room")` returns it, so the Live tab reconnects to the same seat and turn. It is forgotten on "Back to rooms", when the room closes or is forgotten, and on a fatal room error.
+- **Why:** Switching pages must not leave a draft; the server already holds the seat by client ID, so only the way back was missing.
+- **Not changed:** The socket still disconnects while another page is open, so a running turn timer keeps counting and can lock a hovered hero.
+- **Sources:** December 20 [changelog](../../docs/changelog/2026-12-20.md).
+
 ### Persist application state in SQLite (2026-11-15)
 
 - **Tried:** Retained a file-based fallback for unauthenticated API usage/tests while moving account-scoped state to SQLite. During the Rust port, the previous Python SQLite implementation was replaced.

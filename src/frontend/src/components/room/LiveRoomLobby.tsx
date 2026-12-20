@@ -14,6 +14,7 @@ import {
 import { useLanguage } from "../../i18n/language";
 import type { LeagueCode, TeamId } from "../../types/draft";
 import type { AiMode, BestOfOption, CreateLiveRoomResponse, StoredRoomTokens, TimeoutMode } from "../../types/rooms";
+import { forgetLastRoom } from "../../utils/lastLiveRoom";
 import { navigateTo } from "../../utils/navigation";
 import { StableButtonLabel } from "../StableButtonLabel";
 import { Button } from "../ui/Button";
@@ -131,6 +132,7 @@ export function LiveRoomLobby({
       // Still forget locally if the server already purged or rejected the room.
     } finally {
       removeStoredRoom(item.roomCode);
+      forgetLastRoom(item.roomCode);
       setStoredRooms(listStoredRooms());
     }
   }

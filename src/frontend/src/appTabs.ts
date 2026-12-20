@@ -1,3 +1,5 @@
+import { lastRoomPath } from "./utils/lastLiveRoom";
+
 export type Tab = "draft" | "practice" | "rank" | "tier" | "room" | "profile" | "plans" | "analytics" | "admin";
 export type DraftToolModal = "pools";
 
@@ -19,6 +21,8 @@ export function visibleTabs(sandboxBilling: boolean): { key: Tab; label: string 
 }
 
 export function tabPath(tab: Tab): string {
+  // The Live tab returns to the room this browser tab is still in, so leaving a draft never drops the seat.
+  if (tab === "room") return lastRoomPath() ?? "/room";
   return tab === "draft" ? "/" : `/${tab}`;
 }
 

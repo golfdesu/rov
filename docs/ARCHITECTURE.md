@@ -215,6 +215,8 @@ ROV/
 │   │   ├── types/rooms.ts           # Live room config, state, public seats, participants, tokens and WebSocket messages
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
+│   │   │   ├── lastLiveRoom.ts      # Per-tab memory of the joined live room, so the Live tab returns to the draft
+│   │   │   ├── lastLiveRoom.test.ts # Remember, validate and forget the last room path
 │   │   │   ├── liveRoomPermissions.ts # Team-seat control, readiness, swap approval, series score and Global Ban rules
 │   │   │   ├── liveRoomPermissions.test.ts # Permission truth table and Global Ban decider tests
 │   │   │   ├── roomTestFixtures.ts  # Shared room state, seats and actors for frontend tests

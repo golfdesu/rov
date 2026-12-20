@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowLeftRight, Crown, Link2, Power, Share2, Users, Wifi, WifiX, X } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
+  buildRoomPath,
   buildRoomShareUrl,
   deleteLiveRoom,
   formatRoomCode,
@@ -16,6 +17,7 @@ import type { AuthUser } from "../../types/auth";
 import type { Hero, RecordedDraftGame } from "../../types/draft";
 import type { SeatId, StoredRoomTokens } from "../../types/rooms";
 import { accountLabel } from "../../utils/auth";
+import { forgetLastRoom, rememberLastRoom } from "../../utils/lastLiveRoom";
 import { handleSpaLinkClick, navigateTo, useLocationKey } from "../../utils/navigation";
 import { StableButtonLabel } from "../StableButtonLabel";
 import { Modal } from "../Modal";
@@ -99,9 +101,22 @@ export function LiveRoomView({
     displayName: authUser ? accountLabel(authUser) : "",
   });
 
+  // Remember the joined room so the Live tab returns to this draft after a visit to another page.
+  useEffect(() => {
+    if (!roomCode) return;
+    if (room.status === "connected") rememberLastRoom(buildRoomPath(roomCode, effectiveToken || null));
+    else if (room.status === "error") forgetLastRoom(roomCode);
+  }, [room.status, roomCode, effectiveToken]);
+
+  function leaveRoom() {
+    if (roomCode) forgetLastRoom(roomCode);
+    navigateTo("/room");
+  }
+
   // The owner closed the room: everyone else leaves too and sees why.
   useEffect(() => {
     if (room.status !== "closed" || !roomCode) return;
+    forgetLastRoom(roomCode);
     removeStoredRoom(roomCode);
     if (!closedByMeRef.current) setClosedNotice(true);
     navigateTo("/room");
@@ -187,7 +202,7 @@ export function LiveRoomView({
     } finally {
       removeStoredRoom(roomCode);
       setClosing(false);
-      navigateTo("/room");
+      leaveRoom();
     }
   }
 
@@ -198,7 +213,7 @@ export function LiveRoomView({
       {/* Compact Room Header */}
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-panel px-3 py-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
-          <Button size="toolbar" icon={ArrowLeft} onClick={() => navigateTo("/room")} aria-label={t("กลับหน้าห้อง")}>
+          <Button size="toolbar" icon={ArrowLeft} onClick={leaveRoom} aria-label={t("กลับหน้าห้อง")}>
             <span className="hidden sm:inline">{t("ห้องทั้งหมด")}</span>
           </Button>
           <span className="font-mono text-xs font-bold tabular-nums text-gold">{formatRoomCode(roomCode)}</span>

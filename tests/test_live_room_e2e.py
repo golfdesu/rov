@@ -188,6 +188,14 @@ def test_live_room_multi_client(tmp_path):
                         page.set_viewport_size({"width": 1280, "height": 800})
                     spectator.set_viewport_size({"width": 375, "height": 812})
 
+                    # A coach who opens another page mid-draft returns through the Live tab to the same seat and turn.
+                    blue.get_by_role("link", name="Tier List", exact=True).click()
+                    expect(blue).to_have_url(re.compile(r"/tier$"))
+                    blue.get_by_role("link", name="Live Draft Room", exact=True).click()
+                    expect(blue).to_have_url(re.compile(r"/room/[A-Z0-9]{8}#t="))
+                    expect(blue.locator("[data-my-turn]").get_by_text("Your turn · Ban", exact=True)).to_be_visible()
+                    expect(blue.get_by_text("Red Ban 1", exact=True)).to_be_visible()
+
                     # Finish Game 1 through the team-bound controls and exercise the real summary overlay.
                     for turn in (
                         "Red Ban 1",
@@ -248,6 +256,11 @@ def test_live_room_multi_client(tmp_path):
                     for client in clients:
                         expect(client.get_by_text("The owner closed the room", exact=True)).to_be_visible()
                         expect(client.get_by_role("heading", name="Live Draft Room")).to_be_visible()
+                    # A closed room is forgotten, so the Live tab opens the room list again.
+                    blue.get_by_role("link", name="Tier List", exact=True).click()
+                    blue.get_by_role("link", name="Live Draft Room", exact=True).click()
+                    expect(blue).to_have_url(re.compile(r"/room$"))
+                    expect(blue.get_by_role("heading", name="Live Draft Room")).to_be_visible()
                     assert not errors, errors
             finally:
                 server.close()
