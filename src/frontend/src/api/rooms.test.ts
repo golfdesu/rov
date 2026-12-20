@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CreateLiveRoomResponse, LiveRoomConfig, LiveRoomState } from "../types/rooms";
 import { browserStorage } from "../utils/storage";
-import { buildRoomPath, buildRoomShareUrl, buildRoomWsUrl, loadRoomTokens, parseRoomLocation, saveRoomTokens, toRecordedDraftGames } from "./rooms";
+import { buildRoomPath, buildRoomShareUrl, buildRoomWsUrl, formatRoomCode, getOrCreateRoomClientId, normalizeRoomCode, loadRoomTokens, parseRoomLocation, roomErrorMessageFromCode, saveRoomTokens, toRecordedDraftGames } from "./rooms";
 
 const config: LiveRoomConfig = {
   best_of: 3, global_ban: true, timer_seconds: 45, ai_mode: "off", timeout_mode: "hover_or_pause",
@@ -56,7 +56,42 @@ describe("room links", () => {
   });
 });
 
+describe("room codes", () => {
+  it.each(["k7mr-2wqh", "K7MR 2WQH", " K7MR2WQH ", "k7mr - 2wqh"])("normalizes %j", (raw) => {
+    expect(normalizeRoomCode(raw)).toBe("K7MR2WQH");
+  });
+
+  it.each(["K7MR-2WQ", "K7MR_2WQH", "K7MR2WQH9", ""])("rejects %j", (raw) => {
+    expect(normalizeRoomCode(raw)).toBeNull();
+  });
+
+  it("formats codes as XXXX-XXXX and keeps paths canonical", () => {
+    expect(formatRoomCode("K7MR2WQH")).toBe("K7MR-2WQH");
+    expect(formatRoomCode("k7mr-2wqh")).toBe("K7MR-2WQH");
+    expect(formatRoomCode(" abc ")).toBe("ABC");
+    expect(parseRoomLocation("/room/k7mr-2wqh", "")).toEqual({ code: "K7MR2WQH", token: null });
+    expect(buildRoomPath("K7MR2WQH")).toBe("/room/K7MR2WQH");
+  });
+});
+
 describe("room tokens", () => {
+  it("creates a valid room identity and reuses it from storage", () => {
+    const first = getOrCreateRoomClientId();
+    expect(first).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+    expect(browserStorage.getItem("minidraft_room_client_id_v1")).toBe(first);
+    expect(getOrCreateRoomClientId()).toBe(first);
+    browserStorage.setItem("minidraft_room_client_id_v1", "previous-client");
+    expect(getOrCreateRoomClientId()).toBe("previous-client");
+  });
+
+  it.each([
+    ["seat_taken", "ที่นั่งนี้มีคนนั่งแล้ว"],
+    ["swap_pending", "มีคำขอสลับฝั่งค้างอยู่"],
+    ["no_pending_swap", "ไม่มีคำขอสลับฝั่งค้างอยู่"],
+    ["config_locked", "แก้กติกาได้เฉพาะก่อนเริ่มเกมแรก"],
+    ["paid_required_best_of", "โหมด Bo5 และ Bo7 ใช้ได้สำหรับแพ็กเกจ Pro, Duo และ Business"],
+    ["paid_required_private_ai", "โหมด AI ส่วนตัวใช้ได้สำหรับแพ็กเกจ Pro, Duo และ Business"],
+  ])("localizes %s", (code, message) => expect(roomErrorMessageFromCode(code)).toBe(message));
   it("persists all role tokens, replaces matching rooms, and drops expired entries on save", () => {
     saveRoomTokens(room("abcd2345"));
     expect(loadRoomTokens(" ABCD2345 ")).toEqual({ roomCode: "ABCD2345", expiresAt: now / 1000 + 60, hostToken: "host", blueToken: "blue", redToken: "red", spectatorToken: "spectator" });
@@ -86,6 +121,7 @@ it("converts recorded games with their own side, lane assignments, winners and p
     blue_picks: ["Krixi"], red_picks: ["Aoi"], blue_bans: [], red_bans: [], pick_lanes: {},
     blue_hover: null, red_hover: null, blue_ready: true, red_ready: true, rev: 40,
     turn_deadline_ms: null, paused_remaining_ms: null,
+    pending_swap: null, next_blue_side_team: null,
     global_bans: { team_a_used: ["Murad", "Aoi"], team_b_used: ["Iggy", "Krixi"], universal_bans: ["Marja"] },
     games: [
       { game_number: 1, blue_side_team: "A", blue_picks: ["Murad"], red_picks: ["Iggy"], blue_bans: ["Maloch"], red_bans: ["Omen"], pick_lanes: { Murad: "Jungle", Iggy: "Mid" }, winner_side: "blue", completed_at_ms: now },

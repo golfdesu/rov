@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as client from "../api/client";
 import type { LiveRoomConfig, LiveRoomState, RoomServerMessage } from "../types/rooms";
 import { useLiveRoom } from "./useLiveRoom";
 
@@ -47,12 +48,15 @@ const state: LiveRoomState = {
   blue_hover: null, red_hover: null, blue_ready: true, red_ready: true,
   global_bans: { team_a_used: [], team_b_used: [], universal_bans: [] }, games: [], rev: 7,
   turn_deadline_ms: now + 47_000, paused_remaining_ms: null,
+  pending_swap: null, next_blue_side_team: null,
 };
 const options = { roomCode: "ABCD2345", token: "tok123", displayName: " Coach Blue " };
-const participants = [{ id: 1, role: "blue" as const, display_name: "Coach Blue" }];
+const participants = [{ id: 1, role: "blue" as const, display_name: "Coach Blue", is_owner: false, seat: "team_a" as const }];
+const you = { participant_id: 1, is_owner: false, seat: "team_a" as const };
+const seats = { team_a: { display_name: "Coach Blue", is_owner: false, connected: true }, team_b: null };
 
 function snapshot(overrides: Partial<LiveRoomState> = {}): RoomServerMessage {
-  return { type: "snapshot", room_code: "ABCD2345", role: "blue", config, state: { ...state, ...overrides }, participants, server_now_ms: now + 2000 };
+  return { type: "snapshot", room_code: "ABCD2345", role: "blue", config, state: { ...state, ...overrides }, participants, you, seats, global_ban_active: true, decider: false, server_now_ms: now + 2000 };
 }
 
 function connect() {
@@ -72,6 +76,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -79,12 +84,56 @@ describe("useLiveRoom", () => {
   it("authenticates with the first frame and hydrates a clock-synced snapshot", () => {
     const { result, socket } = connect();
     expect(socket.url).toMatch(/\/rooms\/ABCD2345\/ws$/);
-    expect(socket.sent).toEqual([{ type: "auth", token: "tok123", display_name: "Coach Blue" }]);
+    expect(socket.sent).toEqual([{ type: "auth", token: "tok123", display_name: "Coach Blue", client_id: expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/) }]);
     expect(result.current.status).toBe("connecting");
     act(() => socket.message(snapshot()));
-    expect(result.current).toMatchObject({ status: "connected", role: "blue", config, state, participants, remainingMs: 45_000 });
+    expect(result.current).toMatchObject({ status: "connected", role: "blue", config, state, participants, you, seats, globalBanActive: true, decider: false, remainingMs: 45_000 });
     act(() => vi.advanceTimersByTime(1000));
     expect(result.current.remainingMs).toBe(44_000);
+  });
+
+  it("sends the Stage 2 actions with exact wire keys", () => {
+    const { result, socket } = connect();
+    act(() => socket.message(snapshot()));
+    act(() => {
+      result.current.sendClaimSeat("team_b");
+      result.current.sendClearSeat("team_a");
+      result.current.sendUpdateConfig({ timer_seconds: null, best_of: 3 });
+      result.current.sendRequestSwap();
+      result.current.sendRespondSwap(false);
+      result.current.sendSetWinner(null);
+      result.current.sendSetWinner("red");
+      result.current.sendForceStart();
+      result.current.sendForceNextGame();
+    });
+    expect(socket.sent.slice(1)).toEqual([
+      { type: "claim_seat", seat: "team_b" }, { type: "clear_seat", seat: "team_a" },
+      { type: "update_config", timer_seconds: null, best_of: 3 }, { type: "request_swap" },
+      { type: "respond_swap", accept: false }, { type: "set_winner", winner_side: null },
+      { type: "set_winner", winner_side: "red" }, { type: "force_start" }, { type: "force_next_game" },
+    ]);
+  });
+
+  it("tracks the same participant through broadcast snapshots and presence updates", () => {
+    const { result, socket } = connect();
+    act(() => socket.message(snapshot()));
+    const broadcast = snapshot({ blue_side_team: "B" });
+    if (broadcast.type !== "snapshot") throw new Error("expected snapshot");
+    act(() => socket.message({ ...broadcast, you: undefined, role: undefined, participants: [{ ...participants[0], role: "red" }] }));
+    expect(result.current.you).toEqual(you);
+    expect(result.current.role).toBe("red");
+    act(() => socket.message({ type: "presence", participants: [{ ...participants[0], role: "spectator", seat: "spectator" }], server_now_ms: now }));
+    expect(result.current.you?.seat).toBe("spectator");
+  });
+
+  it("uses the team's current side for private AI and excludes Global Ban pools in the decider", () => {
+    const post = vi.spyOn(client, "postJson").mockRejectedValue(new Error("offline"));
+    const { result, socket } = connect();
+    const message = snapshot({ blue_side_team: "B", game_number: 7, global_bans: { team_a_used: ["Krixi"], team_b_used: ["Aoi"], universal_bans: ["Marja"] } });
+    if (message.type !== "snapshot") throw new Error("expected snapshot");
+    act(() => socket.message({ ...message, config: { ...config, best_of: 7, ai_mode: "private" }, global_ban_active: false, decider: true, participants: [{ ...participants[0], role: "red" }] }));
+    expect(result.current).toMatchObject({ decider: true, globalBanActive: false });
+    expect(post).toHaveBeenCalledWith("/predict", expect.objectContaining({ side: "red", global_bans: [], enemy_global_bans: [], universal_bans: [] }), expect.any(AbortSignal));
   });
 
   it("debounces hover for 120 ms and applies hover broadcasts without changing revision", () => {

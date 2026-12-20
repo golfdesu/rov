@@ -1,9 +1,25 @@
 use std::collections::HashSet;
 
-use rov_core::draft_room::{RoomActionError, RoomConfig, RoomRole, RoomState, RoomStatus, TeamId, TimeoutMode};
+use rov_core::draft_room::{
+    Actor, RoomActionError, RoomConfig, RoomRole, RoomState, RoomStatus, SeatHolder, SeatId, TeamId, TimeoutMode,
+    global_ban_active, step_timer_seconds,
+};
 use rov_core::draft_steps::DRAFT_STEPS;
 
 const NOW: i64 = 1_000_000;
+const OWNER: Actor = Actor { is_owner: true, seat: None };
+const A: Actor = Actor { is_owner: false, seat: Some(TeamId::A) };
+const B: Actor = Actor { is_owner: false, seat: Some(TeamId::B) };
+const SPECTATOR: Actor = Actor { is_owner: false, seat: None };
+
+fn holder(key: &str) -> SeatHolder {
+    SeatHolder { client_key: key.into(), display_name: key.into(), is_owner: false, ephemeral: false }
+}
+
+fn fill_seats(state: &mut RoomState) {
+    state.claim_seat(SeatId::TeamA, holder("a")).unwrap();
+    state.claim_seat(SeatId::TeamB, holder("b")).unwrap();
+}
 
 fn hero(index: usize) -> String {
     format!("Hero{index:02}")
@@ -15,14 +31,14 @@ fn heroes() -> HashSet<String> {
 
 fn started(cfg: &RoomConfig) -> RoomState {
     let mut state = RoomState::new(cfg);
-    state.start_draft(cfg, RoomRole::Host, NOW).unwrap();
+    state.start_draft(cfg, OWNER, NOW).unwrap();
     state
 }
 
 fn lock_steps(state: &mut RoomState, cfg: &RoomConfig, valid: &HashSet<String>, until: usize, offset: usize) {
     while state.step_index < until {
         let index = state.step_index;
-        state.lock_hero(cfg, RoomRole::Host, &hero(offset + index), state.rev, valid, NOW).unwrap();
+        state.lock_hero(cfg, OWNER, &hero(offset + index), state.rev, valid, NOW).unwrap();
     }
 }
 
@@ -36,21 +52,22 @@ fn both_ready_and_all_eighteen_steps_complete_the_game() {
     assert_eq!(state.active_side(), None);
     assert_eq!(state.turn_deadline_ms, None);
 
-    state.set_ready(&cfg, RoomRole::Blue, true, NOW).unwrap();
+    fill_seats(&mut state);
+    state.set_ready(&cfg, A, true, NOW).unwrap();
     assert!(state.blue_ready);
     assert!(!state.red_ready);
     assert_eq!(state.status, RoomStatus::Lobby);
-    state.set_ready(&cfg, RoomRole::Red, true, NOW + 1).unwrap();
+    state.set_ready(&cfg, B, true, NOW + 1).unwrap();
     assert!(state.blue_ready && state.red_ready);
     assert_eq!(state.status, RoomStatus::Drafting);
-    assert_eq!(state.turn_deadline_ms, Some(NOW + 45_001));
+    assert_eq!(state.turn_deadline_ms, Some(NOW + 40_001));
 
     let starting_rev = state.rev;
     for (index, step) in DRAFT_STEPS.iter().enumerate() {
-        let role = if step.side == 0 { RoomRole::Blue } else { RoomRole::Red };
+        let role = if step.side == 0 { A } else { B };
         assert_eq!(state.step_index, index);
         assert_eq!(state.current_step(), Some(*step));
-        assert_eq!(state.active_side(), Some(role));
+        assert_eq!(state.active_side(), Some(if step.side == 0 { RoomRole::Blue } else { RoomRole::Red }));
         let name = hero(index);
         state.set_hover(&cfg, role, Some(name.clone()), &valid).unwrap();
         state.lock_hero(&cfg, role, &name, state.rev, &valid, NOW + index as i64 + 2).unwrap();
@@ -59,7 +76,10 @@ fn both_ready_and_all_eighteen_steps_complete_the_game() {
         assert_eq!((state.blue_hover.as_ref(), state.red_hover.as_ref()), (None, None));
         if index < 17 {
             assert_eq!(state.status, RoomStatus::Drafting);
-            assert_eq!(state.turn_deadline_ms, Some(NOW + index as i64 + 45_002));
+            assert_eq!(
+                state.turn_deadline_ms,
+                Some(NOW + index as i64 + 2 + i64::from(step_timer_seconds(&cfg, index + 1).unwrap()) * 1000)
+            );
         }
     }
     assert_eq!(state.status, RoomStatus::GameComplete);
@@ -70,7 +90,10 @@ fn both_ready_and_all_eighteen_steps_complete_the_game() {
     assert_eq!(state.red_bans, [1, 3, 10, 12].map(hero));
     assert_eq!(state.blue_picks, [4, 7, 8, 15, 16].map(hero));
     assert_eq!(state.red_picks, [5, 6, 9, 14, 17].map(hero));
-    assert!(state.games.is_empty());
+    assert_eq!(state.games.len(), 1);
+    assert_eq!(state.games[0].winner_side, None);
+    assert_eq!(state.global_bans.team_a_used, state.blue_picks);
+    assert_eq!(state.global_bans.team_b_used, state.red_picks);
 }
 
 #[test]
@@ -81,51 +104,50 @@ fn global_bans_follow_teams_across_side_swap_and_allow_banning_used_heroes() {
     lock_steps(&mut state, &cfg, &valid, 18, 0);
     let a_picks = state.blue_picks.clone();
     let b_picks = state.red_picks.clone();
-    state.finish_game(&cfg, RoomRole::Host, "blue", NOW).unwrap();
+    state.set_winner(&cfg, OWNER, Some("blue")).unwrap();
     assert_eq!(state.global_bans.team_a_used, a_picks);
     assert_eq!(state.global_bans.team_b_used, b_picks);
     assert_eq!(state.series_score(), (1, 0));
 
     state.global_bans.universal_bans.push(hero(50));
     let pools = state.global_bans.clone();
-    state.next_game(&cfg, RoomRole::Host, true).unwrap();
-    assert_eq!(state.status, RoomStatus::Lobby);
+    state.force_next_game(&cfg, OWNER, true, NOW).unwrap();
+    assert_eq!(state.status, RoomStatus::Drafting);
     assert_eq!(state.game_number, 2);
     assert_eq!(state.blue_side_team, TeamId::B);
     assert_eq!(state.global_bans, pools);
     assert_eq!(state.step_index, 0);
     assert!(state.blue_picks.is_empty() && state.red_picks.is_empty());
     assert!(state.blue_bans.is_empty() && state.red_bans.is_empty());
-    state.start_draft(&cfg, RoomRole::Host, NOW).unwrap();
 
     // Both sides may ban a hero Team A used, even when Team A is now Red.
-    state.lock_hero(&cfg, RoomRole::Blue, &a_picks[0], state.rev, &valid, NOW).unwrap();
-    state.lock_hero(&cfg, RoomRole::Red, &a_picks[1], state.rev, &valid, NOW).unwrap();
+    state.lock_hero(&cfg, B, &a_picks[0], state.rev, &valid, NOW).unwrap();
+    state.lock_hero(&cfg, A, &a_picks[1], state.rev, &valid, NOW).unwrap();
     lock_steps(&mut state, &cfg, &valid, 4, 20);
 
     let before = state.clone();
     assert_eq!(
-        state.lock_hero(&cfg, RoomRole::Blue, &hero(50), state.rev, &valid, NOW),
+        state.lock_hero(&cfg, B, &hero(50), state.rev, &valid, NOW),
         Err(RoomActionError::HeroUnavailable(hero(50)))
     );
     assert_eq!(
-        state.lock_hero(&cfg, RoomRole::Blue, &b_picks[0], state.rev, &valid, NOW),
+        state.lock_hero(&cfg, B, &b_picks[0], state.rev, &valid, NOW),
         Err(RoomActionError::HeroUnavailable(b_picks[0].clone()))
     );
     assert_eq!(state, before);
-    state.lock_hero(&cfg, RoomRole::Blue, &a_picks[2], state.rev, &valid, NOW).unwrap();
+    state.lock_hero(&cfg, B, &a_picks[2], state.rev, &valid, NOW).unwrap();
 
     let before = state.clone();
     assert_eq!(
-        state.lock_hero(&cfg, RoomRole::Red, &a_picks[3], state.rev, &valid, NOW),
+        state.lock_hero(&cfg, A, &a_picks[3], state.rev, &valid, NOW),
         Err(RoomActionError::HeroUnavailable(a_picks[3].clone()))
     );
     assert_eq!(
-        state.lock_hero(&cfg, RoomRole::Red, &hero(50), state.rev, &valid, NOW),
+        state.lock_hero(&cfg, A, &hero(50), state.rev, &valid, NOW),
         Err(RoomActionError::HeroUnavailable(hero(50)))
     );
     assert_eq!(state, before);
-    state.lock_hero(&cfg, RoomRole::Red, &b_picks[0], state.rev, &valid, NOW).unwrap();
+    state.lock_hero(&cfg, A, &b_picks[0], state.rev, &valid, NOW).unwrap();
 }
 
 #[test]
@@ -134,15 +156,15 @@ fn hover_does_not_change_revision_and_simultaneous_locks_conflict() {
     let valid = heroes();
     let mut state = started(&cfg);
     let rev = state.rev;
-    state.set_hover(&cfg, RoomRole::Blue, Some(hero(0)), &valid).unwrap();
+    state.set_hover(&cfg, A, Some(hero(0)), &valid).unwrap();
     assert_eq!(state.blue_hover, Some(hero(0)));
-    state.set_hover(&cfg, RoomRole::Blue, Some(hero(1)), &valid).unwrap();
+    state.set_hover(&cfg, A, Some(hero(1)), &valid).unwrap();
     assert_eq!(state.blue_hover, Some(hero(1)));
     assert_eq!(state.rev, rev);
-    state.lock_hero(&cfg, RoomRole::Blue, &hero(1), rev, &valid, NOW).unwrap();
+    state.lock_hero(&cfg, A, &hero(1), rev, &valid, NOW).unwrap();
     let before = state.clone();
     assert_eq!(
-        state.lock_hero(&cfg, RoomRole::Host, &hero(2), rev, &valid, NOW),
+        state.lock_hero(&cfg, OWNER, &hero(2), rev, &valid, NOW),
         Err(RoomActionError::RevConflict { expected: rev, actual: rev + 1 })
     );
     assert_eq!(state, before);
@@ -155,8 +177,8 @@ fn roles_enforce_permissions_and_host_controls_the_draft() {
     let cfg = RoomConfig::default();
     let valid = heroes();
     let mut state = RoomState::new(&cfg);
-    let spectator = RoomRole::Spectator;
-    let host = RoomRole::Host;
+    let spectator = SPECTATOR;
+    let host = OWNER;
     let before = state.clone();
     assert_eq!(state.set_ready(&cfg, spectator, true, NOW), Err(RoomActionError::Forbidden));
     assert_eq!(state.start_draft(&cfg, spectator, NOW), Err(RoomActionError::Forbidden));
@@ -171,33 +193,30 @@ fn roles_enforce_permissions_and_host_controls_the_draft() {
     assert_eq!(state, before);
     state.pause(host, NOW + 5_000).unwrap();
     assert_eq!(state.status, RoomStatus::Paused);
-    assert_eq!(state.paused_remaining_ms, Some(40_000));
+    assert_eq!(state.paused_remaining_ms, Some(35_000));
     assert_eq!(state.turn_deadline_ms, None);
     assert_eq!(state.resume(&cfg, spectator, NOW), Err(RoomActionError::Forbidden));
     state.resume(&cfg, host, NOW + 20_000).unwrap();
     assert_eq!(state.status, RoomStatus::Drafting);
-    assert_eq!(state.turn_deadline_ms, Some(NOW + 60_000));
+    assert_eq!(state.turn_deadline_ms, Some(NOW + 55_000));
     state.lock_hero(&cfg, host, &hero(0), state.rev, &valid, NOW).unwrap();
     assert_eq!(state.active_side(), Some(RoomRole::Red));
-    assert_eq!(
-        state.lock_hero(&cfg, RoomRole::Blue, &hero(1), state.rev, &valid, NOW),
-        Err(RoomActionError::Forbidden)
-    );
+    assert_eq!(state.lock_hero(&cfg, A, &hero(1), state.rev, &valid, NOW), Err(RoomActionError::Forbidden));
     state.undo(&cfg, host, NOW).unwrap();
     assert_eq!(state.step_index, 0);
     lock_steps(&mut state, &cfg, &valid, 6, 0);
 
     let before = state.clone();
     assert_eq!(state.assign_lane(spectator, &hero(5), "Mid"), Err(RoomActionError::Forbidden));
-    assert_eq!(state.assign_lane(RoomRole::Blue, &hero(5), "Mid"), Err(RoomActionError::Forbidden));
+    assert_eq!(state.assign_lane(A, &hero(5), "Mid"), Err(RoomActionError::Forbidden));
     assert_eq!(state, before);
     state.assign_lane(host, &hero(5), "Mid").unwrap();
     lock_steps(&mut state, &cfg, &valid, 18, 0);
-    assert_eq!(state.finish_game(&cfg, spectator, "blue", NOW), Err(RoomActionError::Forbidden));
-    state.finish_game(&cfg, host, "blue", NOW).unwrap();
-    assert_eq!(state.next_game(&cfg, spectator, false), Err(RoomActionError::Forbidden));
-    state.next_game(&cfg, host, false).unwrap();
-    assert_eq!(state.status, RoomStatus::Lobby);
+    assert_eq!(state.set_winner(&cfg, spectator, Some("blue")), Err(RoomActionError::Forbidden));
+    state.set_winner(&cfg, host, Some("blue")).unwrap();
+    assert_eq!(state.force_next_game(&cfg, spectator, false, NOW), Err(RoomActionError::Forbidden));
+    state.force_next_game(&cfg, host, false, NOW).unwrap();
+    assert_eq!(state.status, RoomStatus::Drafting);
 }
 
 #[test]
@@ -206,7 +225,7 @@ fn hover_or_pause_timeout_locks_valid_hover_then_pauses_without_one() {
     let mut state = started(&cfg);
     let names: Vec<_> = (0..60).map(hero).collect();
     let valid = heroes();
-    state.set_hover(&cfg, RoomRole::Blue, Some(hero(5)), &valid).unwrap();
+    state.set_hover(&cfg, A, Some(hero(5)), &valid).unwrap();
     let deadline = state.turn_deadline_ms.unwrap();
     let before = state.clone();
     assert!(!state.on_timeout(&cfg, &names, &valid, deadline - 1, 0).unwrap());
@@ -233,7 +252,7 @@ fn tournament_timeout_skips_bans_and_selects_deterministic_available_pick() {
     let names: Vec<_> = (0..60).map(hero).collect();
     let valid = heroes();
     let mut state = started(&cfg);
-    state.lock_hero(&cfg, RoomRole::Blue, &hero(0), state.rev, &valid, NOW).unwrap();
+    state.lock_hero(&cfg, A, &hero(0), state.rev, &valid, NOW).unwrap();
     for index in 1..4 {
         assert!(state.on_timeout(&cfg, &names, &valid, state.turn_deadline_ms.unwrap(), 0).unwrap());
         assert_eq!(state.step_index, index + 1);
@@ -259,72 +278,249 @@ fn lane_validation_and_undo_clear_removed_pick_and_reopen_completed_draft() {
     let cfg = RoomConfig::default();
     let valid = heroes();
     let mut state = started(&cfg);
-    assert!(matches!(state.undo(&cfg, RoomRole::Host, NOW), Err(RoomActionError::InvalidState(_))));
+    assert!(matches!(state.undo(&cfg, OWNER, NOW), Err(RoomActionError::InvalidState(_))));
     lock_steps(&mut state, &cfg, &valid, 5, 0);
     let before = state.clone();
-    assert_eq!(
-        state.assign_lane(RoomRole::Blue, &hero(4), "invalid"),
-        Err(RoomActionError::InvalidLane("invalid".into()))
-    );
-    assert_eq!(state.assign_lane(RoomRole::Host, &hero(0), "Mid"), Err(RoomActionError::Forbidden));
-    assert_eq!(state.assign_lane(RoomRole::Host, &hero(59), "Mid"), Err(RoomActionError::Forbidden));
+    assert_eq!(state.assign_lane(A, &hero(4), "invalid"), Err(RoomActionError::InvalidLane("invalid".into())));
+    assert_eq!(state.assign_lane(OWNER, &hero(0), "Mid"), Err(RoomActionError::Forbidden));
+    assert_eq!(state.assign_lane(OWNER, &hero(59), "Mid"), Err(RoomActionError::Forbidden));
     assert_eq!(state, before);
-    state.assign_lane(RoomRole::Blue, &hero(4), "Jungle").unwrap();
+    state.assign_lane(A, &hero(4), "Jungle").unwrap();
     assert_eq!(state.pick_lanes.get(&hero(4)).map(String::as_str), Some("Jungle"));
     assert_eq!(state.rev, before.rev + 1);
-    state.undo(&cfg, RoomRole::Host, NOW).unwrap();
+    state.undo(&cfg, OWNER, NOW).unwrap();
     assert_eq!(state.step_index, 4);
     assert_eq!(state.active_side(), Some(RoomRole::Blue));
     assert!(state.blue_picks.is_empty());
     assert!(state.pick_lanes.is_empty());
-    assert_eq!(state.turn_deadline_ms, Some(NOW + 45_000));
+    assert_eq!(state.turn_deadline_ms, Some(NOW + 60_000));
 
     lock_steps(&mut state, &cfg, &valid, 18, 0);
-    state.assign_lane(RoomRole::Red, &hero(17), "Roam").unwrap();
-    state.undo(&cfg, RoomRole::Host, NOW).unwrap();
+    state.assign_lane(B, &hero(17), "Roam").unwrap();
+    assert_eq!(state.games[0].pick_lanes.get(&hero(17)).map(String::as_str), Some("Roam"));
+    state.undo(&cfg, OWNER, NOW).unwrap();
     assert_eq!(state.status, RoomStatus::Drafting);
     assert_eq!(state.step_index, 17);
     assert_eq!(state.red_picks.len(), 4);
     assert!(state.pick_lanes.is_empty());
     lock_steps(&mut state, &cfg, &valid, 18, 0);
-    state.finish_game(&cfg, RoomRole::Host, "blue", NOW).unwrap();
-    let before = state.clone();
-    assert!(matches!(state.undo(&cfg, RoomRole::Host, NOW), Err(RoomActionError::InvalidState(_))));
-    assert_eq!(state, before);
+    state.set_winner(&cfg, OWNER, Some("blue")).unwrap();
+    state.undo(&cfg, OWNER, NOW).unwrap();
+    assert_eq!(state.status, RoomStatus::Drafting);
+    assert!(state.games.is_empty());
+    assert!(state.global_bans.team_a_used.is_empty());
+    assert!(state.global_bans.team_b_used.is_empty());
 }
 
 #[test]
-fn best_of_three_completes_at_two_team_wins_and_rejects_duplicate_results() {
+fn winner_changes_can_reopen_a_decided_series() {
     let cfg = RoomConfig::default();
     let valid = heroes();
     let mut state = started(&cfg);
     lock_steps(&mut state, &cfg, &valid, 18, 0);
-    assert!(state.next_game(&cfg, RoomRole::Host, true).is_err());
-    assert!(state.finish_game(&cfg, RoomRole::Host, "invalid", NOW).is_err());
-    assert!(state.games.is_empty());
-    state.finish_game(&cfg, RoomRole::Host, "blue", NOW).unwrap();
-    assert_eq!(state.status, RoomStatus::GameComplete);
+    assert!(state.set_winner(&cfg, OWNER, Some("invalid")).is_err());
+    state.set_winner(&cfg, OWNER, Some("blue")).unwrap();
     assert_eq!(state.series_score(), (1, 0));
-    let before = state.clone();
-    assert!(matches!(state.finish_game(&cfg, RoomRole::Host, "red", NOW), Err(RoomActionError::InvalidState(_))));
-    assert_eq!(state, before);
-    assert_eq!(state.games[0].blue_picks, state.blue_picks);
-    assert_eq!(state.games[0].winner_side.as_deref(), Some("blue"));
-
-    state.next_game(&cfg, RoomRole::Host, true).unwrap();
-    assert_eq!(state.blue_side_team, TeamId::B);
-    assert!(!state.blue_ready && !state.red_ready);
-    state.start_draft(&cfg, RoomRole::Host, NOW).unwrap();
+    state.force_next_game(&cfg, OWNER, false, NOW).unwrap();
     lock_steps(&mut state, &cfg, &valid, 18, 20);
-    state.finish_game(&cfg, RoomRole::Host, "red", NOW + 1).unwrap();
+    state.set_winner(&cfg, OWNER, Some("blue")).unwrap();
     assert_eq!(state.series_score(), (2, 0));
     assert_eq!(state.status, RoomStatus::SeriesComplete);
+    assert!(state.force_next_game(&cfg, OWNER, false, NOW).is_err());
+    state.set_winner(&cfg, OWNER, None).unwrap();
+    assert_eq!(state.series_score(), (1, 0));
+    assert_eq!(state.status, RoomStatus::GameComplete);
+    state.set_winner(&cfg, OWNER, Some("red")).unwrap();
+    assert_eq!(state.series_score(), (1, 1));
+    assert_eq!(state.status, RoomStatus::GameComplete);
     assert_eq!(state.games.len(), 2);
-    assert_eq!(state.games[1].game_number, 2);
-    assert_eq!(state.games[1].blue_side_team, TeamId::B);
-    assert_eq!(state.games[1].winner_side.as_deref(), Some("red"));
-    let before = state.clone();
-    assert!(state.finish_game(&cfg, RoomRole::Host, "red", NOW).is_err());
-    assert!(state.next_game(&cfg, RoomRole::Host, true).is_err());
-    assert_eq!(state, before);
+}
+
+#[test]
+fn best_of_three_ends_with_all_winners_unset() {
+    let cfg = RoomConfig::default();
+    let mut state = started(&cfg);
+    for game in 0..3 {
+        lock_steps(&mut state, &cfg, &heroes(), 18, game * 20);
+        if game < 2 {
+            state.force_next_game(&cfg, OWNER, false, NOW).unwrap();
+        }
+    }
+    assert_eq!(state.status, RoomStatus::SeriesComplete);
+    assert_eq!(state.series_score(), (0, 0));
+    assert!(state.games.iter().all(|g| g.winner_side.is_none()));
+    assert_eq!(state.games.len(), 3);
+    state.undo(&cfg, OWNER, NOW).unwrap();
+    assert_eq!(state.status, RoomStatus::Drafting);
+    assert_eq!(state.games.len(), 2);
+    assert_eq!(state.global_bans.team_a_used.len(), 10);
+    assert_eq!(state.global_bans.team_b_used.len(), 10);
+}
+
+#[test]
+fn legacy_unrecorded_complete_game_normalizes_once() {
+    let cfg = RoomConfig::default();
+    let mut state = started(&cfg);
+    lock_steps(&mut state, &cfg, &heroes(), 18, 0);
+    let mut legacy = serde_json::to_value(&state).unwrap();
+    for key in ["seats", "pending_swap", "next_blue_side_team"] {
+        legacy.as_object_mut().unwrap().remove(key);
+    }
+    legacy["games"] = serde_json::json!([]);
+    let mut restored: RoomState = serde_json::from_value(legacy).unwrap();
+    assert_eq!(restored.seats, Default::default());
+    assert_eq!(restored.pending_swap, None);
+    restored.normalize_legacy();
+    restored.normalize_legacy();
+    assert_eq!(restored.games.len(), 1);
+    assert_eq!(restored.games[0].winner_side, None);
+    assert_eq!(restored.games[0].blue_picks, state.blue_picks);
+}
+
+#[test]
+fn timer_uses_action_duration_and_paused_undo_restores_it() {
+    let cfg = RoomConfig { timer_seconds: Some(15), ..RoomConfig::default() };
+    let valid = heroes();
+    let mut state = started(&cfg);
+    assert_eq!(state.turn_deadline_ms, Some(NOW + 40_000));
+    lock_steps(&mut state, &cfg, &valid, 4, 0);
+    assert_eq!(state.turn_deadline_ms, Some(NOW + 60_000));
+    lock_steps(&mut state, &cfg, &valid, 5, 0);
+    state.pause(A, NOW).unwrap();
+    state.undo(&cfg, OWNER, NOW).unwrap();
+    assert_eq!(state.paused_remaining_ms, Some(60_000));
+    state.undo(&cfg, OWNER, NOW).unwrap();
+    assert_eq!(state.paused_remaining_ms, Some(40_000));
+    let cfg = RoomConfig { timer_seconds: None, ..cfg };
+    let mut state = started(&cfg);
+    assert_eq!(state.turn_deadline_ms, None);
+    lock_steps(&mut state, &cfg, &valid, 5, 0);
+    assert_eq!(state.turn_deadline_ms, None);
+    state.pause(A, NOW).unwrap();
+    state.undo(&cfg, OWNER, NOW).unwrap();
+    assert_eq!(state.paused_remaining_ms, None);
+}
+
+#[test]
+fn controls_side_truth_table() {
+    let mut state = RoomState::new(&RoomConfig::default());
+    let owner_a = Actor { is_owner: true, seat: Some(TeamId::A) };
+    let assert_controls = |state: &RoomState, actor, expected| {
+        assert_eq!((state.controls_side(actor, 0), state.controls_side(actor, 1)), expected);
+    };
+    assert_controls(&state, OWNER, (true, true));
+    assert_controls(&state, SPECTATOR, (false, false));
+    state.claim_seat(SeatId::TeamA, holder("a")).unwrap();
+    assert_controls(&state, A, (true, false));
+    assert_controls(&state, owner_a, (true, true));
+    assert_controls(&state, OWNER, (false, true));
+    state.claim_seat(SeatId::TeamB, holder("b")).unwrap();
+    assert_controls(&state, B, (false, true));
+    assert_controls(&state, owner_a, (true, false));
+    assert_controls(&state, OWNER, (false, false));
+}
+
+#[test]
+fn swap_approval_cancellation_and_ready_next_game() {
+    let cfg = RoomConfig::default();
+    let mut state = RoomState::new(&cfg);
+    fill_seats(&mut state);
+    state.set_ready(&cfg, A, true, NOW).unwrap();
+    assert_eq!(state.respond_swap(&cfg, B, true), Err(RoomActionError::NoPendingSwap));
+    state.request_swap(&cfg, A, NOW).unwrap();
+    assert_eq!(state.request_swap(&cfg, B, NOW), Err(RoomActionError::SwapPending));
+    assert_eq!(state.respond_swap(&cfg, A, true), Err(RoomActionError::Forbidden));
+    state.respond_swap(&cfg, A, false).unwrap();
+    assert!(state.pending_swap.is_none() && !state.blue_ready);
+    state.request_swap(&cfg, A, NOW).unwrap();
+    state.respond_swap(&cfg, B, true).unwrap();
+    assert_eq!(state.blue_side_team, TeamId::B);
+    assert!(!state.blue_ready && !state.red_ready);
+    state.start_draft(&cfg, OWNER, NOW).unwrap();
+    let valid = heroes();
+    for (i, step) in DRAFT_STEPS.iter().enumerate() {
+        let actor = if step.side == 0 { B } else { A };
+        state.lock_hero(&cfg, actor, &hero(i), state.rev, &valid, NOW).unwrap();
+    }
+    state.request_swap(&cfg, B, NOW).unwrap();
+    state.respond_swap(&cfg, A, true).unwrap();
+    assert_eq!(state.blue_side_team, TeamId::B);
+    assert_eq!(state.games[0].blue_side_team, TeamId::B);
+    assert_eq!(state.next_blue_side_team, Some(TeamId::A));
+    state.set_ready(&cfg, A, true, NOW).unwrap();
+    assert_eq!(state.status, RoomStatus::GameComplete);
+    state.set_ready(&cfg, B, true, NOW).unwrap();
+    assert_eq!(state.status, RoomStatus::Drafting);
+    assert_eq!(state.game_number, 2);
+    assert_eq!(state.blue_side_team, TeamId::A);
+    assert_eq!(state.next_blue_side_team, None);
+    assert!(!state.blue_ready && !state.red_ready);
+    assert_eq!(state.turn_deadline_ms, Some(NOW + 40_000));
+    assert!(state.controls_side(A, 0) && !state.controls_side(B, 0));
+}
+
+#[test]
+fn seated_owner_swaps_immediately_when_opposing_seat_empty() {
+    let cfg = RoomConfig::default();
+    let mut state = RoomState::new(&cfg);
+    let owner = Actor { is_owner: true, seat: Some(TeamId::A) };
+    state.claim_seat(SeatId::TeamA, holder("owner")).unwrap();
+    state.request_swap(&cfg, owner, NOW).unwrap();
+    assert_eq!(state.blue_side_team, TeamId::B);
+    assert!(state.pending_swap.is_none());
+    state.request_swap(&cfg, A, NOW).unwrap();
+    state.respond_swap(&cfg, OWNER, true).unwrap();
+    assert_eq!(state.blue_side_team, TeamId::A);
+}
+
+#[test]
+fn bo7_decider_allows_used_heroes_and_does_not_extend_pools() {
+    let cfg = RoomConfig { best_of: 7, ..RoomConfig::default() };
+    let valid: HashSet<_> = (0..126).map(hero).collect();
+    let mut state = started(&cfg);
+    for game in 0..6 {
+        lock_steps(&mut state, &cfg, &valid, 18, game * 18);
+        state.force_next_game(&cfg, OWNER, false, NOW).unwrap();
+    }
+    assert_eq!(state.game_number, 7);
+    assert!(!global_ban_active(&cfg, 7));
+    let pools = state.global_bans.clone();
+    assert!(pools.team_a_used.contains(&hero(4)));
+    lock_steps(&mut state, &cfg, &valid, 18, 0);
+    assert_eq!(state.status, RoomStatus::SeriesComplete);
+    assert_eq!(state.global_bans, pools);
+}
+
+#[test]
+fn changing_lobby_rules_clears_ready_and_pending_swap_without_changing_sides() {
+    let mut cfg = RoomConfig::default();
+    let mut state = RoomState::new(&cfg);
+    fill_seats(&mut state);
+    state.set_ready(&cfg, A, true, NOW).unwrap();
+    state.request_swap(&cfg, B, NOW).unwrap();
+    let updated =
+        RoomConfig { timer_seconds: None, team_a_name: " Alpha ".into(), blue_side_team: TeamId::B, ..cfg.clone() };
+    state.update_config(&mut cfg, OWNER, updated, true).unwrap();
+    assert_eq!(cfg.timer_seconds, None);
+    assert_eq!(cfg.blue_side_team, TeamId::A);
+    assert_eq!(state.blue_side_team, TeamId::A);
+    assert_eq!(cfg.team_a_name, "Alpha");
+    assert!(!state.blue_ready && !state.red_ready);
+    assert!(state.pending_swap.is_none());
+}
+
+#[test]
+fn final_timed_pick_records_game_and_decides_single_game_series() {
+    let cfg = RoomConfig { best_of: 1, timeout_mode: TimeoutMode::Tournament, ..RoomConfig::default() };
+    let valid = heroes();
+    let names: Vec<_> = (0..60).map(hero).collect();
+    let mut state = started(&cfg);
+    lock_steps(&mut state, &cfg, &valid, 17, 0);
+    let deadline = state.turn_deadline_ms.unwrap();
+    assert!(state.on_timeout(&cfg, &names, &valid, deadline, 0).unwrap());
+    assert_eq!(state.status, RoomStatus::SeriesComplete);
+    assert_eq!(state.games.len(), 1);
+    assert_eq!(state.games[0].winner_side, None);
+    assert_eq!(state.games[0].completed_at_ms, deadline);
+    assert_eq!(state.global_bans.team_b_used, state.red_picks);
 }

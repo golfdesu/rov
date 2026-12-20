@@ -31,6 +31,8 @@ pub struct Limiters {
     pub page_visit: RateLimiter,
     pub page_visit_daily: RateLimiter,
     pub rooms: RateLimiter,
+    /// `GET /rooms/{code}` and `/rooms/{code}/ws` per IP, so room codes cannot be brute-forced.
+    pub room_lookup: RateLimiter,
 }
 
 impl Limiters {
@@ -53,6 +55,7 @@ impl Limiters {
             page_visit: RateLimiter::new(30, 60),
             page_visit_daily: RateLimiter::new(600, 86400),
             rooms: RateLimiter::new(20, 60),
+            room_lookup: RateLimiter::new(30, 60),
         }
     }
 }

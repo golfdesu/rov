@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use rov_db::{FixedTokens, LiveRoomRecord, NewLiveRoom, TestClock, UserDatabase, hash_room_token};
+use rov_db::{
+    FixedTokens, LiveRoomRecord, NewLiveRoom, TestClock, UserDatabase, hash_room_token, is_room_code_conflict,
+};
 
 const NOW: i64 = 1_800_000_000;
 
@@ -146,4 +148,42 @@ fn purge_removes_only_expired_rooms_and_returns_deleted_count() {
     assert_eq!(db.purge_expired_live_rooms().unwrap(), 1);
     assert!(db.get_live_room("ACTIVE01").unwrap().is_none());
     assert!(db.get_live_room("FINISHED").unwrap().is_some());
+}
+
+#[test]
+fn config_and_state_update_are_atomic_and_bump_timestamp() {
+    let (db, clock) = database("config-and-state");
+    let created = db.create_live_room(&room("CONFIG01", None, Some("guest-client"), "lobby", NOW + 100)).unwrap();
+    clock.set((NOW + 10) as f64);
+    let config = r#"{"best_of":1,"timer_seconds":null}"#;
+    let state = r#"{"rev":2,"status":"drafting"}"#;
+    assert!(db.update_live_room_config_and_state("CONFIG01", config, state, "drafting").unwrap());
+    assert_eq!(
+        db.get_live_room("CONFIG01").unwrap(),
+        Some(LiveRoomRecord {
+            config_json: config.into(),
+            state_json: state.into(),
+            status: "drafting".into(),
+            updated_at: NOW + 10,
+            ..created
+        })
+    );
+    assert!(!db.update_live_room_config_and_state("MISSING1", config, state, "drafting").unwrap());
+}
+
+#[test]
+fn duplicate_room_code_is_reported_as_a_code_conflict() {
+    let (db, _) = database("code-conflict");
+    db.create_live_room(&room("TAKEN234", None, Some("first-guest"), "lobby", NOW + 3600)).unwrap();
+
+    let err = db
+        .create_live_room_if_under_limit(&room("TAKEN234", None, Some("second-guest"), "lobby", NOW + 3600), Some(1))
+        .unwrap_err();
+    assert!(is_room_code_conflict(&err), "{err:?}");
+    // The per-host limit is still a normal `None`, never a conflict.
+    let limited = db
+        .create_live_room_if_under_limit(&room("OTHER234", None, Some("first-guest"), "lobby", NOW + 3600), Some(1))
+        .unwrap();
+    assert!(limited.is_none());
+    assert!(!is_room_code_conflict(&rov_db::DbError::Runtime("live_rooms.room_code".into())));
 }

@@ -8,7 +8,8 @@ use std::time::{Duration, Instant};
 
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket};
-use rov_core::draft_room::{RoomActionError, RoomRole};
+use rov_core::draft_room::{RoomActionError, RoomConfig, RoomRole, RoomState, SeatId};
+use rov_db::{hash_room_token, valid_predict_client_id};
 use serde_json::{Value, json};
 use tokio::sync::broadcast::error::RecvError;
 
@@ -73,7 +74,12 @@ async fn send_error(socket: &mut WebSocket, code: &str, message: &str) -> bool {
     send_json(socket, &json!({ "type": "error", "code": code, "message": message })).await
 }
 
-async fn authenticate(socket: &mut WebSocket, room: &ActiveRoom) -> Option<(RoomRole, String)> {
+async fn authenticate(
+    socket: &mut WebSocket,
+    room: &ActiveRoom,
+    conn_id: u64,
+    authed_user_id: Option<i64>,
+) -> Option<ParticipantInfo> {
     let frame = tokio::time::timeout(AUTH_TIMEOUT, socket.recv()).await.ok()??;
     let Ok(Message::Text(text)) = frame else {
         let _ = send_error(socket, "auth_required", "Expected auth frame").await;
@@ -95,36 +101,101 @@ async fn authenticate(socket: &mut WebSocket, room: &ActiveRoom) -> Option<(Room
         let _ = socket.send(Message::Close(None)).await;
         return None;
     }
-    let token = msg.get("token").and_then(Value::as_str).unwrap_or("");
-    let Some(role) = room.verify_token(token) else {
-        let _ = send_error(socket, "invalid_token", "Invalid room token").await;
-        let _ = socket.send(Message::Close(None)).await;
-        return None;
+    let token = msg.get("token").and_then(Value::as_str).unwrap_or("").trim();
+    let role = if token.is_empty() {
+        RoomRole::Spectator
+    } else {
+        let Some(role) = room.verify_token(token) else {
+            let _ = send_error(socket, "invalid_token", "Invalid room token").await;
+            let _ = socket.send(Message::Close(None)).await;
+            return None;
+        };
+        role
     };
     if room.is_expired(current_time_secs()) {
         let _ = send_error(socket, "room_expired", "Room has expired").await;
         let _ = socket.send(Message::Close(None)).await;
         return None;
     }
-    let display_name = sanitize_display_name(msg.get("display_name").and_then(Value::as_str), role);
-    Some((role, display_name))
+    let is_owner = match room.host_user_id {
+        Some(owner_uid) => match authed_user_id {
+            Some(uid) => uid == owner_uid,
+            None => role == RoomRole::Host,
+        },
+        None => role == RoomRole::Host,
+    };
+    let effective_role = if is_owner {
+        RoomRole::Host
+    } else if role == RoomRole::Host {
+        RoomRole::Spectator
+    } else {
+        role
+    };
+    let display_name = sanitize_display_name(msg.get("display_name").and_then(Value::as_str), effective_role);
+    let client_key = msg
+        .get("client_id")
+        .and_then(Value::as_str)
+        .and_then(valid_predict_client_id)
+        .map_or_else(|| format!("conn:{conn_id}"), |id| hash_room_token(&format!("{}:{id}", room.code)));
+    Some(ParticipantInfo {
+        id: conn_id,
+        role: effective_role,
+        display_name,
+        is_owner,
+        seat: SeatId::Spectator,
+        client_key,
+    })
 }
 
-pub async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>, room: Arc<ActiveRoom>, _guard: WsConnGuard) {
-    let Some((role, display_name)) = authenticate(&mut socket, &room).await else {
+pub async fn handle_socket(
+    mut socket: WebSocket,
+    st: Arc<AppState>,
+    room: Arc<ActiveRoom>,
+    _guard: WsConnGuard,
+    authed_user_id: Option<i64>,
+) {
+    let conn_id = st.rooms.next_participant_id();
+    let Some(participant) = authenticate(&mut socket, &room, conn_id, authed_user_id).await else {
         return;
     };
-    let conn_id = st.rooms.next_participant_id();
-    let mut rx = room.tx.subscribe();
-    room.participants.write().await.insert(conn_id, ParticipantInfo { id: conn_id, role, display_name });
-    room.touch();
-
-    let snapshot = room.snapshot_message(Some(role)).await;
+    let (mut rx, snapshot) = {
+        let mut state = room.state.write().await;
+        let config = room.config.read().await;
+        let mut next = state.clone();
+        let team = next.seats.team_for_key(&participant.client_key).or_else(|| {
+            let team = match participant.role {
+                RoomRole::Blue => next.team_on_side(0),
+                RoomRole::Red => next.team_on_side(1),
+                _ => return None,
+            };
+            next.seats.get(team).is_none().then_some(team)
+        });
+        if let Some(team) = team {
+            next.claim_seat(SeatId::from_team(Some(team)), participant.holder()).expect("resolved available seat");
+        }
+        if next != *state {
+            if !room.persist_locked(&st, &next, None).await {
+                drop(config);
+                drop(state);
+                let _ = send_error(&mut socket, "invalid_state", "Could not persist room seat").await;
+                let _ = socket.send(Message::Close(None)).await;
+                return;
+            }
+            *state = next;
+        }
+        room.participants.write().await.insert(conn_id, participant.clone());
+        room.touch();
+        let broadcast = room.snapshot_locked(&state, &config, None).await;
+        room.broadcast_json(&broadcast).await;
+        let rx = room.tx.subscribe();
+        room.broadcast_presence(&state).await;
+        room.schedule_timer(st.clone(), &state);
+        (rx, room.snapshot_locked(&state, &config, Some(conn_id)).await)
+    };
     if !send_json(&mut socket, &snapshot).await {
-        room.participants.write().await.remove(&conn_id);
+        room.release_ephemeral_seats(&st, &participant.client_key, conn_id).await;
         return;
     }
-    room.broadcast_presence().await;
 
     let mut hover_limiter = WindowCounter::new(HOVER_LIMIT_PER_SEC);
     let mut action_limiter = WindowCounter::new(ACTION_LIMIT_PER_SEC);
@@ -151,7 +222,7 @@ pub async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>, room: Arc<A
                         }
                     }
                     Err(RecvError::Lagged(_)) => {
-                        let snap = room.snapshot_message(Some(role)).await;
+                        let snap = room.snapshot_message(Some(conn_id)).await;
                         if !send_json(&mut socket, &snap).await {
                             break;
                         }
@@ -174,7 +245,7 @@ pub async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>, room: Arc<A
                             }
                             continue;
                         };
-                        if !handle_client_message(&mut socket, &st, &room, role, &msg, &mut hover_limiter, &mut action_limiter).await {
+                        if !handle_client_message(&mut socket, &st, &room, &participant, &msg, &mut hover_limiter, &mut action_limiter).await {
                             break;
                         }
                     }
@@ -190,15 +261,14 @@ pub async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>, room: Arc<A
         }
     }
 
-    room.participants.write().await.remove(&conn_id);
-    room.broadcast_presence().await;
+    room.release_ephemeral_seats(&st, &participant.client_key, conn_id).await;
 }
 
 async fn handle_client_message(
     socket: &mut WebSocket,
     st: &Arc<AppState>,
     room: &Arc<ActiveRoom>,
-    role: RoomRole,
+    participant: &ParticipantInfo,
     msg: &Value,
     hover_limiter: &mut WindowCounter,
     action_limiter: &mut WindowCounter,
@@ -212,52 +282,76 @@ async fn handle_client_message(
             return send_error(socket, "rate_limited", "Too many hover updates").await;
         }
         let hero = msg.get("hero").and_then(Value::as_str).map(String::from);
-        let res = {
-            let mut state = room.state.write().await;
-            state
-                .set_hover(&room.config, role, hero, &st.rooms.valid_hero_set)
-                .map(|()| (state.blue_hover.clone(), state.red_hover.clone()))
-        };
-        match res {
-            Ok((blue_hover, red_hover)) => {
+        let mut state = room.state.write().await;
+        let config = room.config.read().await;
+        let actor = participant.actor(&state);
+        match state.set_hover(&config, actor, hero, &st.rooms.valid_hero_set) {
+            Ok(()) => {
                 room.touch();
                 room.broadcast_json(&json!({
                     "type": "hover",
-                    "blue_hover": blue_hover,
-                    "red_hover": red_hover,
+                    "blue_hover": state.blue_hover,
+                    "red_hover": state.red_hover,
                     "server_now_ms": current_time_ms(),
                 }))
                 .await;
                 true
             }
-            Err(err) => send_error(socket, err.code(), &err.message()).await,
+            Err(err) => {
+                drop(config);
+                drop(state);
+                send_error(socket, err.code(), &err.message()).await
+            }
         }
     } else {
         if !action_limiter.allow() {
             return send_error(socket, "rate_limited", "Too many room actions").await;
         }
-        let now_ms = current_time_ms();
         let outcome = {
             let mut state = room.state.write().await;
-            let result = apply_action(&mut state, room, role, msg_type, msg, &st.rooms.valid_hero_set, now_ms);
-            result.map(|()| state.clone())
+            let mut config = room.config.write().await;
+            let mut next_state = state.clone();
+            let mut next_config = config.clone();
+            let participants = room.participants.read().await;
+            let result = apply_action(
+                &mut next_state,
+                &mut next_config,
+                room.is_paid,
+                participant,
+                &participants,
+                msg_type,
+                msg,
+                &st.rooms.valid_hero_set,
+                current_time_ms(),
+            );
+            drop(participants);
+            if result.is_ok() {
+                if ActiveRoom::should_persist(next_state.status, msg_type)
+                    && !room
+                        .persist_locked(st, &next_state, (msg_type == "update_config").then_some(&next_config))
+                        .await
+                {
+                    Err(RoomActionError::InvalidState("could not persist room"))
+                } else {
+                    *state = next_state;
+                    *config = next_config;
+                    room.touch();
+                    let snapshot = room.snapshot_locked(&state, &config, None).await;
+                    room.broadcast_json(&snapshot).await;
+                    room.schedule_timer(st.clone(), &state);
+                    Ok(())
+                }
+            } else {
+                result
+            }
         };
         match outcome {
-            Ok(next_state) => {
-                room.touch();
-                let snapshot = room.snapshot_message(None).await;
-                room.broadcast_json(&snapshot).await;
-                if ActiveRoom::should_persist(next_state.status, msg_type) {
-                    room.persist_state(st).await;
-                }
-                room.schedule_timer(st.clone(), &next_state);
-                true
-            }
+            Ok(()) => true,
             Err(err @ RoomActionError::RevConflict { .. }) => {
                 if !send_error(socket, err.code(), &err.message()).await {
                     return false;
                 }
-                let snap = room.snapshot_message(Some(role)).await;
+                let snap = room.snapshot_message(Some(participant.id)).await;
                 send_json(socket, &snap).await
             }
             Err(err) => send_error(socket, err.code(), &err.message()).await,
@@ -265,41 +359,102 @@ async fn handle_client_message(
     }
 }
 
+fn merged_config(cfg: &RoomConfig, msg: &Value) -> Result<RoomConfig, RoomActionError> {
+    let mut merged = serde_json::to_value(cfg).expect("RoomConfig is serializable");
+    for key in
+        ["best_of", "global_ban", "timer_seconds", "timeout_mode", "ai_mode", "team_a_name", "team_b_name", "league"]
+    {
+        if let Some(value) = msg.get(key) {
+            merged[key] = value.clone();
+        }
+    }
+    serde_json::from_value(merged).map_err(|_| RoomActionError::InvalidConfig("invalid room rule value"))
+}
+
+fn requested_seat(msg: &Value) -> Result<SeatId, RoomActionError> {
+    serde_json::from_value(msg["seat"].clone()).map_err(|_| RoomActionError::InvalidState("invalid seat"))
+}
+
+#[allow(clippy::too_many_arguments)]
 fn apply_action(
-    state: &mut rov_core::draft_room::RoomState,
-    room: &ActiveRoom,
-    role: RoomRole,
+    state: &mut RoomState,
+    config: &mut RoomConfig,
+    is_paid: bool,
+    participant: &ParticipantInfo,
+    participants: &std::collections::HashMap<u64, ParticipantInfo>,
     msg_type: &str,
     msg: &Value,
     valid_heroes: &std::collections::HashSet<String>,
     now_ms: i64,
 ) -> Result<(), RoomActionError> {
+    let actor = participant.actor(state);
     match msg_type {
+        "claim_seat" => state.claim_seat(requested_seat(msg)?, participant.holder()),
+        "clear_seat" => {
+            if !actor.is_owner {
+                return Err(RoomActionError::Forbidden);
+            }
+            let team = requested_seat(msg)?.team().ok_or(RoomActionError::InvalidState("invalid team seat"))?;
+            if state
+                .seats
+                .get(team)
+                .is_some_and(|holder| participants.values().any(|p| p.client_key == holder.client_key))
+            {
+                return Err(RoomActionError::InvalidState("seat holder is connected"));
+            }
+            state.clear_seat(actor, team)
+        }
         "ready" => {
             let ready = msg.get("ready").and_then(Value::as_bool).unwrap_or(true);
-            state.set_ready(&room.config, role, ready, now_ms)
+            state.set_ready(config, actor, ready, now_ms)
         }
-        "start" => state.start_draft(&room.config, role, now_ms),
+        "start" | "force_start" => state.start_draft(config, actor, now_ms),
+        "force_next_game" => state.force_next_game(config, actor, false, now_ms),
+        "update_config" => {
+            if !actor.is_owner {
+                return Err(RoomActionError::Forbidden);
+            }
+            if state.status != rov_core::draft_room::RoomStatus::Lobby
+                || state.game_number != 1
+                || state.step_index != 0
+            {
+                return Err(RoomActionError::ConfigLocked);
+            }
+            let merged = merged_config(config, msg)?;
+            state.update_config(config, actor, merged, is_paid)
+        }
+        "request_swap" => state.request_swap(config, actor, now_ms),
+        "respond_swap" => {
+            let accept = msg
+                .get("accept")
+                .and_then(Value::as_bool)
+                .ok_or(RoomActionError::InvalidState("accept must be a boolean"))?;
+            state.respond_swap(config, actor, accept)
+        }
         "lock" => {
             let hero = msg.get("hero").and_then(Value::as_str).unwrap_or("");
             let expected_rev = msg.get("rev").and_then(Value::as_u64).unwrap_or(0);
-            state.lock_hero(&room.config, role, hero, expected_rev, valid_heroes, now_ms)
+            state.lock_hero(config, actor, hero, expected_rev, valid_heroes, now_ms)
         }
         "assign_lane" => {
             let hero = msg.get("hero").and_then(Value::as_str).unwrap_or("");
             let lane = msg.get("lane").and_then(Value::as_str).unwrap_or("");
-            state.assign_lane(role, hero, lane)
+            state.assign_lane(actor, hero, lane)
         }
-        "pause" => state.pause(role, now_ms),
-        "resume" => state.resume(&room.config, role, now_ms),
-        "undo" => state.undo(&room.config, role, now_ms),
-        "finish_game" => {
-            let winner_side = msg.get("winner_side").and_then(Value::as_str).unwrap_or("");
-            state.finish_game(&room.config, role, winner_side, now_ms)
+        "pause" => state.pause(actor, now_ms),
+        "resume" => state.resume(config, actor, now_ms),
+        "undo" => state.undo(config, actor, now_ms),
+        "finish_game" | "set_winner" => {
+            let winner_side = match msg.get("winner_side") {
+                Some(Value::Null) => None,
+                Some(Value::String(side)) => Some(side.as_str()),
+                _ => return Err(RoomActionError::InvalidState("winner_side must be blue, red, or null")),
+            };
+            state.set_winner(config, actor, winner_side)
         }
         "next_game" => {
             let swap_sides = msg.get("swap_sides").and_then(Value::as_bool).unwrap_or(true);
-            state.next_game(&room.config, role, swap_sides)
+            state.force_next_game(config, actor, swap_sides, now_ms)
         }
         _ => Err(RoomActionError::InvalidState("unknown message type")),
     }

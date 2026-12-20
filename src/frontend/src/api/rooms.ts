@@ -8,12 +8,33 @@ import type {
   StoredRoomTokens,
 } from "../types/rooms";
 import { browserStorage } from "../utils/storage";
+import { globalBanActive } from "../utils/liveRoomPermissions";
 import { ApiError, getJson, postJson } from "./client";
 
 const ROOM_TOKENS_STORAGE_KEY = "minidraft_live_room_tokens_v1";
 const MAX_STORED_ROOMS = 10;
 const ROOM_CODE_PATTERN = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/;
 const LOOSE_CODE_PATTERN = /^[A-Z0-9]{8}$/;
+const ROOM_CLIENT_ID_KEY = "minidraft_room_client_id_v1";
+const ROOM_CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+let fallbackClientId: string | undefined;
+
+export function getOrCreateRoomClientId(): string {
+  try {
+    const stored = browserStorage.getItem(ROOM_CLIENT_ID_KEY);
+    if (stored && ROOM_CLIENT_ID_PATTERN.test(stored)) return stored;
+  } catch {
+    // Keep the same identity through reconnects when storage is unavailable.
+  }
+  const id = fallbackClientId ??= globalThis.crypto?.randomUUID?.() ??
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  try {
+    browserStorage.setItem(ROOM_CLIENT_ID_KEY, id);
+  } catch {
+    // The in-memory ID still works until reload.
+  }
+  return id;
+}
 
 export function createLiveRoom(payload: CreateLiveRoomPayload): Promise<CreateLiveRoomResponse> {
   return postJson<CreateLiveRoomResponse>("/rooms", payload);
@@ -21,6 +42,18 @@ export function createLiveRoom(payload: CreateLiveRoomPayload): Promise<CreateLi
 
 export function getLiveRoom(code: string, signal?: AbortSignal): Promise<LiveRoomPublicInfo> {
   return getJson<LiveRoomPublicInfo>(`/rooms/${encodeURIComponent(code)}`, signal);
+}
+
+export async function deleteLiveRoom(code: string, hostToken?: string | null): Promise<void> {
+  const headers: Record<string, string> = {};
+  if (hostToken) headers["X-Room-Token"] = hostToken;
+  const res = await fetch(`/rooms/${encodeURIComponent(code)}`, {
+    method: "DELETE",
+    headers,
+  });
+  if (!res.ok && res.status !== 404) {
+    throw new ApiError(res.status, `Server returned ${res.status}`);
+  }
 }
 
 const ROOM_ERROR_MESSAGES: Record<string, string> = {
@@ -36,6 +69,10 @@ const ROOM_ERROR_MESSAGES: Record<string, string> = {
   invalid_hero: "ไม่พบฮีโร่นี้ในระบบ",
   invalid_lane: "เลนที่เลือกไม่ถูกต้อง",
   rate_limited: "ส่งคำสั่งเร็วเกินไป ลองอีกครั้งในอีกครู่",
+  seat_taken: "ที่นั่งนี้มีคนนั่งแล้ว",
+  swap_pending: "มีคำขอสลับฝั่งค้างอยู่",
+  no_pending_swap: "ไม่มีคำขอสลับฝั่งค้างอยู่",
+  config_locked: "แก้กติกาได้เฉพาะก่อนเริ่มเกมแรก",
 };
 
 export function roomErrorMessageFromCode(code: string): string {
@@ -57,11 +94,18 @@ export function roomErrorMessage(error: unknown): string {
 }
 
 export function normalizeRoomCode(raw: string): string | null {
-  const code = raw.trim().toUpperCase();
+  const code = raw.trim().replace(/[\s-]+/g, "").toUpperCase();
   if (ROOM_CODE_PATTERN.test(code) || LOOSE_CODE_PATTERN.test(code)) {
     return code;
   }
   return null;
+}
+
+/** Display form `XXXX-XXXX` for an 8-character code; other input is only trimmed and uppercased. */
+export function formatRoomCode(code: string): string {
+  const normalized = normalizeRoomCode(code);
+  if (!normalized) return code.trim().toUpperCase();
+  return `${normalized.slice(0, 4)}-${normalized.slice(4)}`;
 }
 
 /**
@@ -96,7 +140,7 @@ export function buildRoomPath(code: string, token?: string | null): string {
   return `/room/${safeCode}#t=${encodeURIComponent(token)}`;
 }
 
-export function buildRoomShareUrl(code: string, token: string): string {
+export function buildRoomShareUrl(code: string, token?: string | null): string {
   return `${window.location.origin}${buildRoomPath(code, token)}`;
 }
 
@@ -210,7 +254,7 @@ export function toRecordedDraftGames(
       blueWinRate: 50,
       winner,
     };
-    if (config.global_ban) {
+    if (globalBanActive(config, game.game_number)) {
       const blueUsed = game.blue_side_team === "A" ? teamAUsed : teamBUsed;
       const redUsed = game.blue_side_team === "A" ? teamBUsed : teamAUsed;
       game.blue_picks.forEach((hero) => blueUsed.add(hero));

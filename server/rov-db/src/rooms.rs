@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 
 use crate::conn::Begin;
 use crate::util::scalar_i64;
-use crate::{DbResult, UserDatabase};
+use crate::{DbError, DbResult, UserDatabase};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NewLiveRoom {
@@ -48,6 +48,19 @@ pub fn hash_room_token(token: &str) -> String {
     let mut hasher = Sha256::new();
     hasher.update(token.as_bytes());
     hex::encode(hasher.finalize())
+}
+
+/// True when `err` is the `live_rooms.room_code` primary-key conflict, so the caller can retry with a new code.
+pub fn is_room_code_conflict(err: &DbError) -> bool {
+    match err {
+        DbError::Sqlite(rusqlite::Error::SqliteFailure(failure, message)) => {
+            failure.code == rusqlite::ErrorCode::ConstraintViolation
+                && [rusqlite::ffi::SQLITE_CONSTRAINT_PRIMARYKEY, rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE]
+                    .contains(&failure.extended_code.get())
+                && message.as_deref().is_some_and(|m| m.contains("live_rooms.room_code"))
+        }
+        _ => false,
+    }
 }
 
 fn row_to_room(r: &Row<'_>) -> rusqlite::Result<LiveRoomRecord> {
@@ -176,6 +189,24 @@ impl UserDatabase {
         })
     }
 
+    pub fn update_live_room_config_and_state(
+        &self,
+        room_code: &str,
+        config_json: &str,
+        state_json: &str,
+        status: &str,
+    ) -> DbResult<bool> {
+        self.ensure_schema()?;
+        let now = self.now();
+        self.tx(Begin::Immediate, |conn| {
+            let changed = conn.execute(
+                "UPDATE live_rooms SET config_json = ?, state_json = ?, status = ?, updated_at = ? WHERE room_code = ?",
+                params![config_json, state_json, status, now, room_code],
+            )?;
+            Ok(changed > 0)
+        })
+    }
+
     /// Count unexpired, unfinished rooms belonging to an authenticated user or guest client id.
     pub fn count_active_live_rooms(&self, host_user_id: Option<i64>, host_client_id: Option<&str>) -> DbResult<i64> {
         self.ensure_schema()?;
@@ -206,5 +237,13 @@ impl UserDatabase {
         self.ensure_schema()?;
         let now = self.now();
         self.tx(Begin::Immediate, |conn| Ok(conn.execute("DELETE FROM live_rooms WHERE expires_at <= ?", [now])?))
+    }
+
+    /// Delete a specific room immediately (used when the owner closes a room).
+    pub fn delete_live_room(&self, room_code: &str) -> DbResult<bool> {
+        self.ensure_schema()?;
+        self.tx(Begin::Immediate, |conn| {
+            Ok(conn.execute("DELETE FROM live_rooms WHERE room_code = ?", [room_code])? > 0)
+        })
     }
 }

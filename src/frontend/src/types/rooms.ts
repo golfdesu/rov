@@ -6,6 +6,30 @@ export type AiMode = "off" | "private";
 export type TimeoutMode = "hover_or_pause" | "tournament";
 export type BestOfOption = 1 | 3 | 5 | 7;
 export type RoomConnectionStatus = "idle" | "connecting" | "connected" | "reconnecting" | "closed" | "error";
+export type SeatId = "team_a" | "team_b" | "spectator";
+export type TeamSeat = Exclude<SeatId, "spectator">;
+
+export interface PublicSeat {
+  display_name: string;
+  is_owner: boolean;
+  connected: boolean;
+}
+
+export interface RoomSeatsPublic {
+  team_a: PublicSeat | null;
+  team_b: PublicSeat | null;
+}
+
+export interface SwapRequest {
+  from_team: TeamId;
+  requested_at_ms: number;
+}
+
+export interface RoomYou {
+  participant_id: number;
+  is_owner: boolean;
+  seat: SeatId;
+}
 
 export interface LiveRoomConfig {
   best_of: BestOfOption;
@@ -56,13 +80,19 @@ export interface LiveRoomState {
   rev: number;
   turn_deadline_ms: number | null;
   paused_remaining_ms: number | null;
+  pending_swap: SwapRequest | null;
+  next_blue_side_team: TeamId | null;
 }
 
 export interface ParticipantInfo {
   id: number;
   role: RoomRole;
   display_name: string;
+  is_owner: boolean;
+  seat: SeatId;
 }
+
+export type RoomConfigUpdate = Partial<Omit<LiveRoomConfig, "blue_side_team">>;
 
 export interface CreateLiveRoomPayload {
   best_of: BestOfOption;
@@ -119,6 +149,10 @@ export type RoomServerMessage =
       role?: RoomRole;
       config: LiveRoomConfig;
       state: LiveRoomState;
+      seats: RoomSeatsPublic;
+      you?: RoomYou;
+      global_ban_active: boolean;
+      decider: boolean;
       participants: ParticipantInfo[];
       server_now_ms: number;
     }

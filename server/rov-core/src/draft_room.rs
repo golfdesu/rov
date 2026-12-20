@@ -10,6 +10,8 @@ use crate::draft_steps::{DRAFT_STEPS, DraftStep};
 
 pub const ROOM_LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
 pub const ROOM_LEAGUES: [&str; 5] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
+pub const BAN_TIMER_SECONDS: u16 = 40;
+pub const PICK_TIMER_SECONDS: u16 = 60;
 pub const MIN_TIMER_SECONDS: u16 = 15;
 pub const MAX_TIMER_SECONDS: u16 = 120;
 pub const MAX_TEAM_NAME_CHARS: usize = 32;
@@ -111,6 +113,79 @@ impl TeamId {
             Self::B => "B",
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SeatId {
+    TeamA,
+    TeamB,
+    Spectator,
+}
+
+impl SeatId {
+    pub fn team(self) -> Option<TeamId> {
+        match self {
+            Self::TeamA => Some(TeamId::A),
+            Self::TeamB => Some(TeamId::B),
+            Self::Spectator => None,
+        }
+    }
+
+    pub fn from_team(team: Option<TeamId>) -> Self {
+        match team {
+            Some(TeamId::A) => Self::TeamA,
+            Some(TeamId::B) => Self::TeamB,
+            None => Self::Spectator,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SeatHolder {
+    pub client_key: String,
+    pub display_name: String,
+    pub is_owner: bool,
+    #[serde(default)]
+    pub ephemeral: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoomSeats {
+    pub team_a: Option<SeatHolder>,
+    pub team_b: Option<SeatHolder>,
+}
+
+impl RoomSeats {
+    pub fn get(&self, team: TeamId) -> Option<&SeatHolder> {
+        match team {
+            TeamId::A => self.team_a.as_ref(),
+            TeamId::B => self.team_b.as_ref(),
+        }
+    }
+
+    fn get_mut(&mut self, team: TeamId) -> &mut Option<SeatHolder> {
+        match team {
+            TeamId::A => &mut self.team_a,
+            TeamId::B => &mut self.team_b,
+        }
+    }
+
+    pub fn team_for_key(&self, client_key: &str) -> Option<TeamId> {
+        [TeamId::A, TeamId::B].into_iter().find(|&team| self.get(team).is_some_and(|h| h.client_key == client_key))
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SwapRequest {
+    pub from_team: TeamId,
+    pub requested_at_ms: i64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Actor {
+    pub is_owner: bool,
+    pub seat: Option<TeamId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -219,6 +294,12 @@ pub struct RoomState {
     pub rev: u64,
     pub turn_deadline_ms: Option<i64>,
     pub paused_remaining_ms: Option<i64>,
+    #[serde(default)]
+    pub seats: RoomSeats,
+    #[serde(default)]
+    pub pending_swap: Option<SwapRequest>,
+    #[serde(default)]
+    pub next_blue_side_team: Option<TeamId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -230,6 +311,11 @@ pub enum RoomActionError {
     InvalidHero(String),
     HeroUnavailable(String),
     InvalidLane(String),
+    SeatTaken,
+    SwapPending,
+    NoPendingSwap,
+    ConfigLocked,
+    PaidRequired(&'static str),
 }
 
 impl RoomActionError {
@@ -242,6 +328,11 @@ impl RoomActionError {
             Self::InvalidHero(_) => "invalid_hero",
             Self::HeroUnavailable(_) => "hero_unavailable",
             Self::InvalidLane(_) => "invalid_lane",
+            Self::SeatTaken => "seat_taken",
+            Self::SwapPending => "swap_pending",
+            Self::NoPendingSwap => "no_pending_swap",
+            Self::ConfigLocked => "config_locked",
+            Self::PaidRequired(code) => code,
         }
     }
 
@@ -256,6 +347,11 @@ impl RoomActionError {
             Self::InvalidHero(hero) => format!("Unknown hero: {hero}"),
             Self::HeroUnavailable(hero) => format!("Hero is unavailable: {hero}"),
             Self::InvalidLane(lane) => format!("Invalid lane: {lane}"),
+            Self::SeatTaken => "This seat is taken".to_string(),
+            Self::SwapPending => "A side swap request is already pending".to_string(),
+            Self::NoPendingSwap => "No side swap request is pending".to_string(),
+            Self::ConfigLocked => "Rules can only change before Game 1 starts".to_string(),
+            Self::PaidRequired(_) => "This option requires paid access".to_string(),
         }
     }
 }
@@ -266,8 +362,21 @@ fn push_unique(list: &mut Vec<String>, hero: &str) {
     }
 }
 
-fn arm_deadline(cfg: &RoomConfig, now_ms: i64) -> Option<i64> {
-    cfg.timer_seconds.map(|s| now_ms.saturating_add(i64::from(s) * 1000))
+pub fn step_timer_seconds(cfg: &RoomConfig, step_index: usize) -> Option<u16> {
+    cfg.timer_seconds?;
+    Some(if DRAFT_STEPS.get(step_index).is_some_and(|s| s.action == 0) {
+        BAN_TIMER_SECONDS
+    } else {
+        PICK_TIMER_SECONDS
+    })
+}
+
+fn arm_deadline(cfg: &RoomConfig, step_index: usize, now_ms: i64) -> Option<i64> {
+    step_timer_seconds(cfg, step_index).map(|s| now_ms.saturating_add(i64::from(s) * 1000))
+}
+
+pub fn global_ban_active(cfg: &RoomConfig, game_number: u8) -> bool {
+    cfg.global_ban && !(cfg.best_of == 7 && game_number == 7)
 }
 
 impl RoomState {
@@ -291,6 +400,9 @@ impl RoomState {
             rev: 1,
             turn_deadline_ms: None,
             paused_remaining_ms: None,
+            seats: RoomSeats::default(),
+            pending_swap: None,
+            next_blue_side_team: None,
         }
     }
 
@@ -316,7 +428,184 @@ impl RoomState {
     }
 
     fn acting_team(&self, step: DraftStep) -> TeamId {
-        if step.side == 0 { self.blue_side_team } else { self.blue_side_team.flip() }
+        self.team_on_side(step.side)
+    }
+
+    pub fn team_on_side(&self, side: u8) -> TeamId {
+        if side == 0 { self.blue_side_team } else { self.blue_side_team.flip() }
+    }
+
+    pub fn side_of_team(&self, team: TeamId) -> RoomRole {
+        if team == self.blue_side_team { RoomRole::Blue } else { RoomRole::Red }
+    }
+
+    pub fn controls_side(&self, actor: Actor, side: u8) -> bool {
+        let team = self.team_on_side(side);
+        actor.seat == Some(team) || (actor.is_owner && self.seats.get(team).is_none())
+    }
+
+    fn clear_ready(&mut self, team: TeamId) {
+        if team == self.blue_side_team {
+            self.blue_ready = false;
+        } else {
+            self.red_ready = false;
+        }
+    }
+
+    fn reset_ready_and_swap(&mut self) {
+        self.blue_ready = false;
+        self.red_ready = false;
+        self.pending_swap = None;
+    }
+
+    fn vacate_seat(&mut self, team: TeamId) {
+        *self.seats.get_mut(team) = None;
+        self.clear_ready(team);
+        if self.pending_swap.as_ref().is_some_and(|swap| swap.from_team == team) {
+            self.pending_swap = None;
+        }
+    }
+
+    pub fn claim_seat(&mut self, seat: SeatId, holder: SeatHolder) -> Result<(), RoomActionError> {
+        let previous = self.seats.team_for_key(&holder.client_key);
+        let target = seat.team();
+        if let Some(team) = target {
+            if self.seats.get(team).is_some_and(|h| h.client_key != holder.client_key) {
+                return Err(RoomActionError::SeatTaken);
+            }
+            if previous.is_some_and(|old| old != team)
+                && matches!(self.status, RoomStatus::Drafting | RoomStatus::Paused)
+            {
+                return Err(RoomActionError::InvalidState("cannot switch teams during a draft"));
+            }
+        }
+        if previous != target {
+            if let Some(team) = previous {
+                self.vacate_seat(team);
+            }
+            if let Some(team) = target {
+                self.clear_ready(team);
+            }
+        }
+        if let Some(team) = target {
+            *self.seats.get_mut(team) = Some(holder);
+        }
+        Ok(())
+    }
+
+    pub fn clear_seat(&mut self, actor: Actor, team: TeamId) -> Result<(), RoomActionError> {
+        if !actor.is_owner {
+            return Err(RoomActionError::Forbidden);
+        }
+        self.vacate_seat(team);
+        Ok(())
+    }
+
+    pub fn release_ephemeral_seats(&mut self, client_key: &str) -> bool {
+        if let Some(team) = self.seats.team_for_key(client_key)
+            && self.seats.get(team).is_some_and(|h| h.ephemeral)
+        {
+            self.vacate_seat(team);
+            return true;
+        }
+        false
+    }
+
+    pub fn normalize_legacy(&mut self) {
+        if self.status == RoomStatus::GameComplete && self.games.len() < usize::from(self.game_number) {
+            self.record_current_game(0);
+            self.reset_ready_and_swap();
+        }
+        // Ephemeral connection IDs cannot survive a hub restart.
+        for team in [TeamId::A, TeamId::B] {
+            if self.seats.get(team).is_some_and(|holder| holder.ephemeral) {
+                self.vacate_seat(team);
+            }
+        }
+    }
+
+    pub fn update_config(
+        &mut self,
+        cfg: &mut RoomConfig,
+        actor: Actor,
+        new_cfg: RoomConfig,
+        is_paid: bool,
+    ) -> Result<(), RoomActionError> {
+        if !actor.is_owner {
+            return Err(RoomActionError::Forbidden);
+        }
+        if self.status != RoomStatus::Lobby || self.game_number != 1 || self.step_index != 0 {
+            return Err(RoomActionError::ConfigLocked);
+        }
+        let mut new_cfg = new_cfg;
+        new_cfg.blue_side_team = cfg.blue_side_team;
+        let new_cfg = new_cfg.validate()?;
+        if !is_paid && new_cfg.best_of > 3 {
+            return Err(RoomActionError::PaidRequired("paid_required_best_of"));
+        }
+        if !is_paid && new_cfg.ai_mode == AiMode::Private {
+            return Err(RoomActionError::PaidRequired("paid_required_private_ai"));
+        }
+        if *cfg != new_cfg {
+            if cfg.global_ban != new_cfg.global_ban || cfg.best_of != new_cfg.best_of {
+                self.rebuild_global_bans(&new_cfg);
+            }
+            *cfg = new_cfg;
+            self.reset_ready_and_swap();
+        }
+        self.rev += 1;
+        Ok(())
+    }
+
+    fn check_swap_status(&self, cfg: &RoomConfig) -> Result<(), RoomActionError> {
+        if (self.status == RoomStatus::Lobby && self.game_number == 1 && self.step_index == 0)
+            || (self.status == RoomStatus::GameComplete && !self.series_decided(cfg))
+        {
+            Ok(())
+        } else {
+            Err(RoomActionError::InvalidState("cannot swap sides in current status"))
+        }
+    }
+
+    fn apply_swap(&mut self) {
+        if self.status == RoomStatus::Lobby {
+            self.blue_side_team = self.blue_side_team.flip();
+        } else {
+            self.next_blue_side_team = Some(self.next_blue_side_team.unwrap_or(self.blue_side_team).flip());
+        }
+        self.reset_ready_and_swap();
+    }
+
+    pub fn request_swap(&mut self, cfg: &RoomConfig, actor: Actor, now_ms: i64) -> Result<(), RoomActionError> {
+        let team = actor.seat.ok_or(RoomActionError::Forbidden)?;
+        self.check_swap_status(cfg)?;
+        if self.pending_swap.is_some() {
+            return Err(RoomActionError::SwapPending);
+        }
+        if actor.is_owner && self.seats.get(team.flip()).is_none() {
+            self.apply_swap();
+        } else {
+            self.pending_swap = Some(SwapRequest { from_team: team, requested_at_ms: now_ms });
+        }
+        self.rev += 1;
+        Ok(())
+    }
+
+    pub fn respond_swap(&mut self, cfg: &RoomConfig, actor: Actor, accept: bool) -> Result<(), RoomActionError> {
+        self.check_swap_status(cfg)?;
+        let requester = self.pending_swap.as_ref().ok_or(RoomActionError::NoPendingSwap)?.from_team;
+        let opponent = requester.flip();
+        let approver = if self.seats.get(opponent).is_some() { actor.seat == Some(opponent) } else { actor.is_owner };
+        if !(approver || (!accept && actor.seat == Some(requester))) {
+            return Err(RoomActionError::Forbidden);
+        }
+        if accept {
+            self.apply_swap();
+        } else {
+            self.reset_ready_and_swap();
+        }
+        self.rev += 1;
+        Ok(())
     }
 
     pub fn is_hero_available(&self, cfg: &RoomConfig, step: DraftStep, hero: &str) -> Result<(), RoomActionError> {
@@ -327,7 +616,7 @@ impl RoomState {
         {
             return Err(RoomActionError::HeroUnavailable(hero.to_string()));
         }
-        if cfg.global_ban && step.action == 1 {
+        if global_ban_active(cfg, self.game_number) && step.action == 1 {
             if self.global_bans.universal_bans.iter().any(|h| h == hero) {
                 return Err(RoomActionError::HeroUnavailable(hero.to_string()));
             }
@@ -345,37 +634,47 @@ impl RoomState {
     pub fn set_ready(
         &mut self,
         cfg: &RoomConfig,
-        role: RoomRole,
+        actor: Actor,
         ready: bool,
         now_ms: i64,
     ) -> Result<(), RoomActionError> {
-        if self.status != RoomStatus::Lobby {
-            return Err(RoomActionError::InvalidState("ready can only be toggled in lobby"));
+        let team = actor.seat.ok_or(RoomActionError::Forbidden)?;
+        if self.status != RoomStatus::Lobby
+            && !(self.status == RoomStatus::GameComplete && self.game_number < cfg.best_of && !self.series_decided(cfg))
+        {
+            return Err(RoomActionError::InvalidState("cannot ready in current status"));
         }
-        match role {
-            RoomRole::Blue => self.blue_ready = ready,
-            RoomRole::Red => self.red_ready = ready,
-            RoomRole::Host | RoomRole::Spectator => return Err(RoomActionError::Forbidden),
+        if team == self.blue_side_team {
+            self.blue_ready = ready;
+        } else {
+            self.red_ready = ready;
         }
-        if self.blue_ready && self.red_ready {
-            self.status = RoomStatus::Drafting;
-            self.turn_deadline_ms = arm_deadline(cfg, now_ms);
-            self.paused_remaining_ms = None;
+        if self.blue_ready && self.red_ready && self.seats.team_a.is_some() && self.seats.team_b.is_some() {
+            if self.status == RoomStatus::Lobby {
+                self.begin_draft(cfg, now_ms);
+            } else {
+                self.advance_game(cfg, now_ms);
+            }
         }
         self.rev += 1;
         Ok(())
     }
 
-    pub fn start_draft(&mut self, cfg: &RoomConfig, role: RoomRole, now_ms: i64) -> Result<(), RoomActionError> {
-        if role != RoomRole::Host {
+    fn begin_draft(&mut self, cfg: &RoomConfig, now_ms: i64) {
+        self.status = RoomStatus::Drafting;
+        self.pending_swap = None;
+        self.turn_deadline_ms = arm_deadline(cfg, self.step_index, now_ms);
+        self.paused_remaining_ms = None;
+    }
+
+    pub fn start_draft(&mut self, cfg: &RoomConfig, actor: Actor, now_ms: i64) -> Result<(), RoomActionError> {
+        if !actor.is_owner {
             return Err(RoomActionError::Forbidden);
         }
         if self.status != RoomStatus::Lobby {
             return Err(RoomActionError::InvalidState("draft can only be started from lobby"));
         }
-        self.status = RoomStatus::Drafting;
-        self.turn_deadline_ms = arm_deadline(cfg, now_ms);
-        self.paused_remaining_ms = None;
+        self.begin_draft(cfg, now_ms);
         self.rev += 1;
         Ok(())
     }
@@ -384,7 +683,7 @@ impl RoomState {
     pub fn set_hover(
         &mut self,
         cfg: &RoomConfig,
-        role: RoomRole,
+        actor: Actor,
         hero: Option<String>,
         valid_heroes: &HashSet<String>,
     ) -> Result<(), RoomActionError> {
@@ -392,17 +691,10 @@ impl RoomState {
             return Err(RoomActionError::InvalidState("hover is only allowed during draft"));
         }
         let step = self.current_step().ok_or(RoomActionError::InvalidState("draft already finished"))?;
-        let target_side = match role {
-            RoomRole::Blue => RoomRole::Blue,
-            RoomRole::Red => RoomRole::Red,
-            RoomRole::Host => {
-                if step.side == 0 {
-                    RoomRole::Blue
-                } else {
-                    RoomRole::Red
-                }
-            }
-            RoomRole::Spectator => return Err(RoomActionError::Forbidden),
+        let target_side = if self.controls_side(actor, step.side) {
+            if step.side == 0 { RoomRole::Blue } else { RoomRole::Red }
+        } else {
+            self.side_of_team(actor.seat.ok_or(RoomActionError::Forbidden)?)
         };
         if let Some(ref h) = hero {
             if !valid_heroes.contains(h) {
@@ -431,7 +723,7 @@ impl RoomState {
     pub fn lock_hero(
         &mut self,
         cfg: &RoomConfig,
-        role: RoomRole,
+        actor: Actor,
         hero: &str,
         expected_rev: u64,
         valid_heroes: &HashSet<String>,
@@ -444,8 +736,7 @@ impl RoomState {
             return Err(RoomActionError::RevConflict { expected: expected_rev, actual: self.rev });
         }
         let step = self.current_step().ok_or(RoomActionError::InvalidState("draft already finished"))?;
-        let needed_role = if step.side == 0 { RoomRole::Blue } else { RoomRole::Red };
-        if role != needed_role && role != RoomRole::Host {
+        if !self.controls_side(actor, step.side) {
             return Err(RoomActionError::Forbidden);
         }
         if !valid_heroes.contains(hero) {
@@ -463,11 +754,14 @@ impl RoomState {
         self.step_index += 1;
         self.rev += 1;
         if self.step_index >= DRAFT_STEPS.len() {
-            self.status = RoomStatus::GameComplete;
+            self.record_current_game(now_ms);
+            self.rebuild_global_bans(cfg);
+            self.reset_ready_and_swap();
+            self.status = if self.series_decided(cfg) { RoomStatus::SeriesComplete } else { RoomStatus::GameComplete };
             self.turn_deadline_ms = None;
             self.paused_remaining_ms = None;
         } else {
-            self.turn_deadline_ms = arm_deadline(cfg, now_ms);
+            self.turn_deadline_ms = arm_deadline(cfg, self.step_index, now_ms);
             self.paused_remaining_ms = None;
         }
     }
@@ -526,28 +820,28 @@ impl RoomState {
         }
     }
 
-    pub fn assign_lane(&mut self, role: RoomRole, hero: &str, lane: &str) -> Result<(), RoomActionError> {
+    pub fn assign_lane(&mut self, actor: Actor, hero: &str, lane: &str) -> Result<(), RoomActionError> {
         if !ROOM_LANES.contains(&lane) {
             return Err(RoomActionError::InvalidLane(lane.to_string()));
         }
         let in_blue = self.blue_picks.iter().any(|h| h == hero);
         let in_red = self.red_picks.iter().any(|h| h == hero);
-        let allowed = match role {
-            RoomRole::Host => in_blue || in_red,
-            RoomRole::Blue => in_blue,
-            RoomRole::Red => in_red,
-            RoomRole::Spectator => false,
-        };
-        if !allowed {
+        if !((in_blue && self.controls_side(actor, 0)) || (in_red && self.controls_side(actor, 1))) {
             return Err(RoomActionError::Forbidden);
         }
+        if self.status == RoomStatus::Lobby {
+            return Err(RoomActionError::InvalidState("cannot assign lanes in lobby"));
+        }
         self.pick_lanes.insert(hero.to_string(), lane.to_string());
+        if let Some(game) = self.games.last_mut().filter(|game| game.game_number == self.game_number) {
+            game.pick_lanes = self.pick_lanes.clone();
+        }
         self.rev += 1;
         Ok(())
     }
 
-    pub fn pause(&mut self, role: RoomRole, now_ms: i64) -> Result<(), RoomActionError> {
-        if role != RoomRole::Host {
+    pub fn pause(&mut self, actor: Actor, now_ms: i64) -> Result<(), RoomActionError> {
+        if !actor.is_owner && actor.seat.is_none() {
             return Err(RoomActionError::Forbidden);
         }
         if self.status != RoomStatus::Drafting {
@@ -560,33 +854,41 @@ impl RoomState {
         Ok(())
     }
 
-    pub fn resume(&mut self, cfg: &RoomConfig, role: RoomRole, now_ms: i64) -> Result<(), RoomActionError> {
-        if role != RoomRole::Host {
+    pub fn resume(&mut self, cfg: &RoomConfig, actor: Actor, now_ms: i64) -> Result<(), RoomActionError> {
+        if !actor.is_owner && actor.seat.is_none() {
             return Err(RoomActionError::Forbidden);
         }
         if self.status != RoomStatus::Paused {
             return Err(RoomActionError::InvalidState("can only resume while paused"));
         }
         let remaining = self.paused_remaining_ms.filter(|&ms| ms > 0);
-        self.turn_deadline_ms = remaining.map(|ms| now_ms.saturating_add(ms)).or_else(|| arm_deadline(cfg, now_ms));
+        self.turn_deadline_ms =
+            remaining.map(|ms| now_ms.saturating_add(ms)).or_else(|| arm_deadline(cfg, self.step_index, now_ms));
         self.paused_remaining_ms = None;
         self.status = RoomStatus::Drafting;
         self.rev += 1;
         Ok(())
     }
 
-    pub fn undo(&mut self, cfg: &RoomConfig, role: RoomRole, now_ms: i64) -> Result<(), RoomActionError> {
-        if role != RoomRole::Host {
+    pub fn undo(&mut self, cfg: &RoomConfig, actor: Actor, now_ms: i64) -> Result<(), RoomActionError> {
+        if !actor.is_owner {
             return Err(RoomActionError::Forbidden);
         }
-        if !matches!(self.status, RoomStatus::Drafting | RoomStatus::Paused | RoomStatus::GameComplete) {
+        if !matches!(
+            self.status,
+            RoomStatus::Drafting | RoomStatus::Paused | RoomStatus::GameComplete | RoomStatus::SeriesComplete
+        ) {
             return Err(RoomActionError::InvalidState("cannot undo in current room status"));
-        }
-        if self.status == RoomStatus::GameComplete && self.games.len() >= usize::from(self.game_number) {
-            return Err(RoomActionError::InvalidState("cannot undo after game result is recorded"));
         }
         if self.step_index == 0 {
             return Err(RoomActionError::InvalidState("nothing to undo"));
+        }
+        if matches!(self.status, RoomStatus::GameComplete | RoomStatus::SeriesComplete) {
+            if self.games.last().is_some_and(|game| game.game_number == self.game_number) {
+                self.games.pop();
+                self.rebuild_global_bans(cfg);
+            }
+            self.reset_ready_and_swap();
         }
         let prev_step = DRAFT_STEPS[self.step_index - 1];
         if let Some(removed) = self.slot_list_mut(prev_step).pop()
@@ -598,36 +900,16 @@ impl RoomState {
         self.blue_hover = None;
         self.red_hover = None;
         if self.status == RoomStatus::Paused {
-            self.paused_remaining_ms = cfg.timer_seconds.map(|s| i64::from(s) * 1000);
+            self.paused_remaining_ms = step_timer_seconds(cfg, self.step_index).map(|s| i64::from(s) * 1000);
             self.turn_deadline_ms = None;
         } else {
-            self.status = RoomStatus::Drafting;
-            self.turn_deadline_ms = arm_deadline(cfg, now_ms);
-            self.paused_remaining_ms = None;
+            self.begin_draft(cfg, now_ms);
         }
         self.rev += 1;
         Ok(())
     }
 
-    pub fn finish_game(
-        &mut self,
-        cfg: &RoomConfig,
-        role: RoomRole,
-        winner_side: &str,
-        now_ms: i64,
-    ) -> Result<(), RoomActionError> {
-        if role != RoomRole::Host {
-            return Err(RoomActionError::Forbidden);
-        }
-        if self.status != RoomStatus::GameComplete {
-            return Err(RoomActionError::InvalidState("draft is not complete"));
-        }
-        if self.games.len() >= usize::from(self.game_number) {
-            return Err(RoomActionError::InvalidState("game result already recorded"));
-        }
-        if winner_side != "blue" && winner_side != "red" {
-            return Err(RoomActionError::InvalidState("winner_side must be blue or red"));
-        }
+    fn record_current_game(&mut self, now_ms: i64) {
         self.games.push(RecordedRoomGame {
             game_number: self.game_number,
             blue_side_team: self.blue_side_team,
@@ -636,28 +918,62 @@ impl RoomState {
             blue_bans: self.blue_bans.clone(),
             red_bans: self.red_bans.clone(),
             pick_lanes: self.pick_lanes.clone(),
-            winner_side: Some(winner_side.to_string()),
+            winner_side: None,
             completed_at_ms: now_ms,
         });
-        if cfg.global_ban {
-            let (blue_pool, red_pool) = match self.blue_side_team {
+    }
+
+    pub fn rebuild_global_bans(&mut self, cfg: &RoomConfig) {
+        self.global_bans.team_a_used.clear();
+        self.global_bans.team_b_used.clear();
+        for game in &self.games {
+            if !global_ban_active(cfg, game.game_number) {
+                continue;
+            }
+            let (blue_pool, red_pool) = match game.blue_side_team {
                 TeamId::A => (&mut self.global_bans.team_a_used, &mut self.global_bans.team_b_used),
                 TeamId::B => (&mut self.global_bans.team_b_used, &mut self.global_bans.team_a_used),
             };
-            for h in &self.blue_picks {
+            for h in &game.blue_picks {
                 push_unique(blue_pool, h);
             }
-            for h in &self.red_picks {
+            for h in &game.red_picks {
                 push_unique(red_pool, h);
             }
         }
+    }
+
+    fn series_decided(&self, cfg: &RoomConfig) -> bool {
         let (wins_a, wins_b) = self.series_score();
         let wins_needed = cfg.best_of / 2 + 1;
-        if wins_a >= wins_needed || wins_b >= wins_needed || self.games.len() >= usize::from(cfg.best_of) {
-            self.status = RoomStatus::SeriesComplete;
+        wins_a >= wins_needed || wins_b >= wins_needed || self.games.len() >= usize::from(cfg.best_of)
+    }
+
+    pub fn set_winner(
+        &mut self,
+        cfg: &RoomConfig,
+        actor: Actor,
+        winner_side: Option<&str>,
+    ) -> Result<(), RoomActionError> {
+        if !actor.is_owner {
+            return Err(RoomActionError::Forbidden);
         }
-        self.turn_deadline_ms = None;
-        self.paused_remaining_ms = None;
+        if !matches!(self.status, RoomStatus::GameComplete | RoomStatus::SeriesComplete) {
+            return Err(RoomActionError::InvalidState("draft is not complete"));
+        }
+        if winner_side.is_some_and(|side| !matches!(side, "blue" | "red")) {
+            return Err(RoomActionError::InvalidState("winner_side must be blue, red, or null"));
+        }
+        let game = self
+            .games
+            .last_mut()
+            .filter(|g| g.game_number == self.game_number)
+            .ok_or(RoomActionError::InvalidState("current game is not recorded"))?;
+        game.winner_side = winner_side.map(String::from);
+        self.status = if self.series_decided(cfg) { RoomStatus::SeriesComplete } else { RoomStatus::GameComplete };
+        if self.status == RoomStatus::SeriesComplete {
+            self.reset_ready_and_swap();
+        }
         self.rev += 1;
         Ok(())
     }
@@ -680,21 +996,30 @@ impl RoomState {
         (wins_a, wins_b)
     }
 
-    pub fn next_game(&mut self, cfg: &RoomConfig, role: RoomRole, swap_sides: bool) -> Result<(), RoomActionError> {
-        if role != RoomRole::Host {
+    pub fn force_next_game(
+        &mut self,
+        cfg: &RoomConfig,
+        actor: Actor,
+        swap_sides: bool,
+        now_ms: i64,
+    ) -> Result<(), RoomActionError> {
+        if !actor.is_owner {
             return Err(RoomActionError::Forbidden);
         }
-        if self.status != RoomStatus::GameComplete {
+        if self.status != RoomStatus::GameComplete || self.game_number >= cfg.best_of || self.series_decided(cfg) {
             return Err(RoomActionError::InvalidState("cannot start next game in current status"));
         }
-        if self.games.len() != usize::from(self.game_number) {
-            return Err(RoomActionError::InvalidState("record current game winner first"));
-        }
-        if self.game_number >= cfg.best_of {
-            return Err(RoomActionError::InvalidState("series has no remaining games"));
-        }
         if swap_sides {
-            self.blue_side_team = self.blue_side_team.flip();
+            self.next_blue_side_team = Some(self.blue_side_team.flip());
+        }
+        self.advance_game(cfg, now_ms);
+        self.rev += 1;
+        Ok(())
+    }
+
+    fn advance_game(&mut self, cfg: &RoomConfig, now_ms: i64) {
+        if let Some(team) = self.next_blue_side_team.take() {
+            self.blue_side_team = team;
         }
         self.game_number += 1;
         self.step_index = 0;
@@ -705,12 +1030,7 @@ impl RoomState {
         self.pick_lanes.clear();
         self.blue_hover = None;
         self.red_hover = None;
-        self.blue_ready = false;
-        self.red_ready = false;
-        self.status = RoomStatus::Lobby;
-        self.turn_deadline_ms = None;
-        self.paused_remaining_ms = None;
-        self.rev += 1;
-        Ok(())
+        self.reset_ready_and_swap();
+        self.begin_draft(cfg, now_ms);
     }
 }

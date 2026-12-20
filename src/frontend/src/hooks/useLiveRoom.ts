@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { postJson } from "../api/client";
-import { buildRoomWsUrl, roomErrorMessageFromCode } from "../api/rooms";
+import { buildRoomWsUrl, getOrCreateRoomClientId, roomErrorMessageFromCode } from "../api/rooms";
 import { CANONICAL_DRAFT_STEPS, type DraftPredictionResponse, type LaneKey } from "../types/draft";
 import type {
   LiveRoomConfig,
   LiveRoomState,
   ParticipantInfo,
   RoomConnectionStatus,
+  RoomConfigUpdate,
   RoomErrorEvent,
   RoomRole,
+  RoomSeatsPublic,
   RoomServerMessage,
+  RoomYou,
+  SeatId,
+  TeamSeat,
 } from "../types/rooms";
+import { controlsSide, sideOfSeat } from "../utils/liveRoomPermissions";
 
 const HOVER_DEBOUNCE_MS = 120;
 const BASE_RECONNECT_MS = 1000;
@@ -29,6 +35,11 @@ export interface UseLiveRoomResult {
   config: LiveRoomConfig | null;
   state: LiveRoomState | null;
   participants: ParticipantInfo[];
+  you: RoomYou | null;
+  seats: RoomSeatsPublic;
+  globalBanActive: boolean;
+  decider: boolean;
+  rulesChanged: boolean;
   remainingMs: number | null;
   lastError: RoomErrorEvent | null;
   clearError: () => void;
@@ -42,16 +53,33 @@ export interface UseLiveRoomResult {
   sendUndo: () => void;
   sendFinishGame: (winnerSide: "blue" | "red") => void;
   sendNextGame: (swapSides: boolean) => void;
+  sendClaimSeat: (seat: SeatId) => void;
+  sendClearSeat: (seat: TeamSeat) => void;
+  sendUpdateConfig: (config: RoomConfigUpdate) => void;
+  sendRequestSwap: () => void;
+  sendRespondSwap: (accept: boolean) => void;
+  sendSetWinner: (side: "blue" | "red" | null) => void;
+  sendForceStart: () => void;
+  sendForceNextGame: () => void;
   aiPrediction: DraftPredictionResponse | null;
   aiLoading: boolean;
 }
 
 export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions): UseLiveRoomResult {
   const [status, setStatus] = useState<RoomConnectionStatus>(roomCode && token ? "connecting" : "idle");
-  const [role, setRole] = useState<RoomRole | null>(null);
+  const [personalYou, setPersonalYou] = useState<RoomYou | null>(null);
+  const [seats, setSeats] = useState<RoomSeatsPublic>({ team_a: null, team_b: null });
+  const [globalBanActive, setGlobalBanActive] = useState(false);
+  const [decider, setDecider] = useState(false);
+  const [rulesChanged, setRulesChanged] = useState(false);
   const [config, setConfig] = useState<LiveRoomConfig | null>(null);
   const [state, setState] = useState<LiveRoomState | null>(null);
   const [participants, setParticipants] = useState<ParticipantInfo[]>([]);
+  const participant = participants.find((p) => p.id === personalYou?.participant_id);
+  const you: RoomYou | null = participant ? {
+    participant_id: participant.id, is_owner: participant.is_owner, seat: participant.seat,
+  } : personalYou;
+  const role = participant?.role ?? null;
   const [lastError, setLastError] = useState<RoomErrorEvent | null>(null);
   const [clockOffsetMs, setClockOffsetMs] = useState(0);
   const [nowTickMs, setNowTickMs] = useState(() => Date.now());
@@ -60,6 +88,8 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
 
   const wsRef = useRef<WebSocket | null>(null);
   const stateRef = useRef<LiveRoomState | null>(null);
+  const configRef = useRef<LiveRoomConfig | null>(null);
+  const authenticatedRef = useRef(false);
   const fatalRef = useRef(false);
   const reconnectTimerRef = useRef<number | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
@@ -75,19 +105,24 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
 
   const sendRaw = useCallback((payload: Record<string, unknown>) => {
     const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) {
+    if (ws && ws.readyState === WebSocket.OPEN && authenticatedRef.current) {
       ws.send(JSON.stringify(payload));
     }
   }, []);
 
   useEffect(() => {
-    setRole(null);
+    setPersonalYou(null);
+    setSeats({ team_a: null, team_b: null });
+    setGlobalBanActive(false);
+    setDecider(false);
+    setRulesChanged(false);
     setConfig(null);
+    configRef.current = null;
     setState(null);
     stateRef.current = null;
     setParticipants([]);
     setLastError(null);
-    if (!roomCode || !token) {
+    if (!roomCode) {
       setStatus("idle");
       return;
     }
@@ -109,6 +144,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
 
     const connect = () => {
       if (disposed || fatalRef.current) return;
+      authenticatedRef.current = false;
       setStatus(attempt === 0 ? "connecting" : "reconnecting");
       const ws = new WebSocket(buildRoomWsUrl(roomCode));
       wsRef.current = ws;
@@ -120,13 +156,14 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
         }
         ws.send(JSON.stringify({
           type: "auth",
-          token,
+          token: token ?? "",
           display_name: displayNameRef.current.trim(),
+          client_id: getOrCreateRoomClientId(),
         }));
       });
 
       ws.addEventListener("message", (event) => {
-        if (disposed || typeof event.data !== "string") return;
+        if (disposed || wsRef.current !== ws || typeof event.data !== "string") return;
         let msg: RoomServerMessage;
         try {
           msg = JSON.parse(event.data) as RoomServerMessage;
@@ -139,8 +176,17 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
             hoverTimerRef.current = null;
           }
           attempt = 0;
+          if (msg.you) authenticatedRef.current = true;
+          if (msg.state.status === "lobby" && configRef.current &&
+              JSON.stringify(configRef.current) !== JSON.stringify(msg.config)) {
+            setRulesChanged(true);
+          }
+          configRef.current = msg.config;
           setStatus("connected");
-          if (msg.role) setRole(msg.role);
+          if (msg.you) setPersonalYou(msg.you);
+          setSeats(msg.seats);
+          setGlobalBanActive(msg.global_ban_active);
+          setDecider(msg.decider);
           setConfig(msg.config);
           stateRef.current = msg.state;
           setState(msg.state);
@@ -173,6 +219,7 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
       ws.addEventListener("close", () => {
         if (wsRef.current === ws) {
           wsRef.current = null;
+          authenticatedRef.current = false;
         }
         if (disposed || fatalRef.current) {
           if (!disposed && fatalRef.current) setStatus("error");
@@ -217,18 +264,21 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     return Math.max(0, state.turn_deadline_ms - (nowTickMs + clockOffsetMs));
   }, [state, nowTickMs, clockOffsetMs]);
 
-  // Private AI assistant: runs only for non-spectator roles when host enabled ai_mode="private".
+  const step = state ? CANONICAL_DRAFT_STEPS[state.step_index] : undefined;
+  const mySide = you && state && step
+    ? sideOfSeat(you.seat, state) ?? (controlsSide(you, state, seats, step.side) ? step.side : null)
+    : null;
+  // Private AI follows the team seat across side swaps.
   const aiActive = Boolean(
     config?.ai_mode === "private" &&
-    role &&
-    role !== "spectator" &&
+    mySide &&
     state?.status === "drafting" &&
     state.step_index < 18,
   );
-  const aiStepKey = aiActive && state ? `${state.game_number}:${state.step_index}:${state.rev}` : "";
+  const aiStepKey = aiActive && state ? `${state.game_number}:${state.step_index}:${state.rev}:${mySide}` : "";
 
   useEffect(() => {
-    if (!aiActive || !config || !state) {
+    if (!aiActive || !config || !state || !mySide) {
       setAiPrediction(null);
       setAiLoading(false);
       return;
@@ -238,7 +288,6 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     const blueTeamBans = state.blue_side_team === "A" ? state.global_bans.team_a_used : state.global_bans.team_b_used;
     const redTeamBans = state.blue_side_team === "A" ? state.global_bans.team_b_used : state.global_bans.team_a_used;
     const step = CANONICAL_DRAFT_STEPS[state.step_index];
-    const mySide = role === "blue" ? "blue" : role === "red" ? "red" : step.side;
     const allyPicks = mySide === "blue" ? state.blue_picks : state.red_picks;
     const enemyPicks = mySide === "blue" ? state.red_picks : state.blue_picks;
     const allyBans = mySide === "blue" ? state.blue_bans : state.red_bans;
@@ -255,9 +304,9 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
       side: mySide,
       phase: step.phase,
       league: config.league,
-      global_bans: globalBans,
-      enemy_global_bans: enemyGlobalBans,
-      universal_bans: state.global_bans.universal_bans,
+      global_bans: globalBanActive ? globalBans : [],
+      enemy_global_bans: globalBanActive ? enemyGlobalBans : [],
+      universal_bans: globalBanActive ? state.global_bans.universal_bans : [],
       pick_lanes: state.pick_lanes,
       top_k: 5,
     }, controller.signal)
@@ -278,7 +327,10 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
   }, [aiActive, aiStepKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clearError = useCallback(() => setLastError(null), []);
-  const sendReady = useCallback((ready: boolean) => sendRaw({ type: "ready", ready }), [sendRaw]);
+  const sendReady = useCallback((ready: boolean) => {
+    if (ready) setRulesChanged(false);
+    sendRaw({ type: "ready", ready });
+  }, [sendRaw]);
   const sendStart = useCallback(() => sendRaw({ type: "start" }), [sendRaw]);
   const sendHover = useCallback((hero: string | null) => {
     if (hoverTimerRef.current !== null) {
@@ -309,6 +361,14 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
   const sendNextGame = useCallback((swapSides: boolean) => {
     sendRaw({ type: "next_game", swap_sides: swapSides });
   }, [sendRaw]);
+  const sendClaimSeat = useCallback((seat: SeatId) => sendRaw({ type: "claim_seat", seat }), [sendRaw]);
+  const sendClearSeat = useCallback((seat: TeamSeat) => sendRaw({ type: "clear_seat", seat }), [sendRaw]);
+  const sendUpdateConfig = useCallback((patch: RoomConfigUpdate) => sendRaw({ type: "update_config", ...patch }), [sendRaw]);
+  const sendRequestSwap = useCallback(() => sendRaw({ type: "request_swap" }), [sendRaw]);
+  const sendRespondSwap = useCallback((accept: boolean) => sendRaw({ type: "respond_swap", accept }), [sendRaw]);
+  const sendSetWinner = useCallback((side: "blue" | "red" | null) => sendRaw({ type: "set_winner", winner_side: side }), [sendRaw]);
+  const sendForceStart = useCallback(() => sendRaw({ type: "force_start" }), [sendRaw]);
+  const sendForceNextGame = useCallback(() => sendRaw({ type: "force_next_game" }), [sendRaw]);
 
   return {
     status,
@@ -316,6 +376,11 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     config,
     state,
     participants,
+    you,
+    seats,
+    globalBanActive,
+    decider,
+    rulesChanged,
     remainingMs,
     lastError,
     clearError,
@@ -329,6 +394,14 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
     sendUndo,
     sendFinishGame,
     sendNextGame,
+    sendClaimSeat,
+    sendClearSeat,
+    sendUpdateConfig,
+    sendRequestSwap,
+    sendRespondSwap,
+    sendSetWinner,
+    sendForceStart,
+    sendForceNextGame,
     aiPrediction,
     aiLoading,
   };

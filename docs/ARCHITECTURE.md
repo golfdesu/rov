@@ -202,18 +202,21 @@ ROV/
 │   │   ├── api/
 │   │   │   ├── client.ts            # Typed fetch wrapper (getJson/postJson/putJson/deleteJson, X-Expected-User)
 │   │   │   ├── generated.ts         # GENERATED from `rov-server --openapi` via `npm run gen:api` (do not edit)
-│   │   │   ├── rooms.ts             # Live room HTTP requests, fragment invite links, stored host tokens and recorded-game conversion
+│   │   │   ├── rooms.ts             # Live room HTTP requests, fragment invite links, persistent client identity, stored tokens and recorded-game conversion
 │   │   │   ├── rooms.test.ts        # Room link parsing, storage expiry/cap and history conversion
 │   │   │   └── billing.ts, team.ts, ranked.ts, tierLists.ts, heroCounters.ts, heroPools.ts, sampleAnalytics.ts, gameLanes.ts # Endpoint clients
 │   │   ├── hooks/                   # useDraft (board state, /predict and /practice/predict), useDraftSessionSync (/draft/session load, save, retry & merge), useDraftSeriesActions (series, saved games, history sync), useDraftHistoryActions, useDraftBoardTurn (board dialogs, slot editing, timer, hero pools, locking a hero), useDraftBoardSeries (series score and unlocks, saving results, team columns, share card), useDraftBoardShortcuts (board keyboard shortcuts), useDraftHistoryModal (history dialog state, team history, export and import), useAuthSession (guest entry, /auth/me refresh, sign-in & cross-tab sync), useRankedPoolSync (Ranked position, pool mode & comfort pool sync with retry), useTierListSync (subscriber-only custom Tier List multi-board sync), useHeroCatalog, useDraftTimer, useInbox, useGameLanes (lanes of games saved without them, for /analytics), usePracticeBotTurn (Draft vs AI bot turn with a local tier-ranked pick when AI suggestions are locked)
 │   │   ├── i18n/                    # language.ts (t(), Message), LanguageProvider.tsx, englishMessages.ts (Thai key -> English)
 │   │   ├── hooks/useAnimatedNumber.ts # Reduced-motion-aware win percentage interpolation with frame cancellation
 │   │   ├── hooks/usePopover.ts      # Shared outside-click and Escape dismissal for menus and popovers
-│   │   ├── hooks/useLiveRoom.ts      # Authenticated room WebSocket, snapshots, revisioned locks, debounced hover, reconnect and private AI
+│   │   ├── hooks/useLiveRoom.ts      # Room WebSocket, team seats, config and swap actions, revisioned locks, reconnect and seat-aware private AI
 │   │   ├── hooks/useLiveRoom.test.ts # WebSocket mock tests for authentication, clock offset, hover, revisions and reconnect
-│   │   ├── types/rooms.ts           # Live room config, state, participants, tokens and WebSocket messages
+│   │   ├── types/rooms.ts           # Live room config, state, public seats, participants, tokens and WebSocket messages
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
 │   │   ├── utils/
+│   │   │   ├── liveRoomPermissions.ts # Team-seat control, readiness, swap approval, series score and Global Ban rules
+│   │   │   ├── liveRoomPermissions.test.ts # Permission truth table and Global Ban decider tests
+│   │   │   ├── roomTestFixtures.ts  # Shared room state, seats and actors for frontend tests
 │   │   │   ├── draft.ts             # Pure draftReducer, Global Ban helpers & payload builder
 │   │   │   ├── draftSeries.ts       # Series identity, tournament grouping, scores, game unlocks and Global Ban reconciliation
 │   │   │   ├── draftSession.ts      # Session normalization, guest migration and saved snapshots
@@ -281,7 +284,19 @@ ROV/
 │   │       ├── TeamPoolButton.tsx   # Hero Pool open/create affordance for each team
 │   │       ├── PracticeDraftView.tsx # Draft vs AI practice board, Bo1-Bo7 series & synced history
 │   │       ├── practice/            # PracticeHeaderBar (series length, game and weekly quota chips, side switcher, hints, new round)
-│   │       ├── room/                # LiveRoomView, LiveRoomLobby, LiveRoomBoard, LiveRoomHostBar, LiveRoomShareModal
+│   │       ├── room/                # Live Room creation, team seat management and synchronized draft
+│   │       │   ├── LiveRoomView.tsx # Room routing, connection header and state-driven screens
+│   │       │   ├── LiveRoomLobby.tsx # Room creation with fixed tournament timer toggle and join form
+│   │       │   ├── LiveRoomWaitingRoom.tsx # Team seat cards, spectators, readiness and lobby actions
+│   │       │   ├── LiveRoomRulesPanel.tsx # Owner-only lobby config editor and read-only rule summary
+│   │       │   ├── LiveRoomBoard.tsx # Live turn, hero grid and team-specific draft permissions
+│   │       │   ├── LiveRoomHostBar.tsx # LiveRoomControlBar: pause, resume and owner undo
+│   │       │   ├── LiveRoomShareModal.tsx # Shared join link and private owner link
+│   │       │   ├── LiveRoomGameCompleteModal.tsx # Optional winner, next-game readiness, history and series score
+│   │       │   ├── LiveRoomSwapDialog.tsx # Opposing coach or owner approval and requester cancellation
+│   │       │   ├── LiveRoomWaitingRoom.test.tsx # Seat claims and rule editing permissions
+│   │       │   ├── LiveRoomGameCompleteModal.test.tsx # Optional winner, minimization, ready and history actions
+│   │       │   └── LiveRoomSwapDialog.test.tsx # Approval and cancellation permissions
 │   │       ├── PracticeReview.tsx   # Post-match practice review with the lazy share card modal
 │   │       ├── practiceShared.ts    # Practice side labels and shared button class
 │   │       ├── RankAssistantView.tsx # Live Ranked Pick Assistant (/rank)

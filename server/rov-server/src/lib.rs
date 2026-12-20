@@ -93,7 +93,7 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/billing/hero-pools", get(team::list_hero_pools).put(team::upsert_hero_pool))
         .route("/billing/hero-pools/{pool_id}", delete(team::delete_hero_pool))
         .route("/rooms", post(rooms::routes::create_room))
-        .route("/rooms/{code}", get(rooms::routes::get_room))
+        .route("/rooms/{code}", get(rooms::routes::get_room).delete(rooms::routes::delete_room))
         .route("/rooms/{code}/ws", get(rooms::routes::room_ws))
         .route("/practice/start", post(billing::consume_practice_quota))
         .route("/auth/me", get(account::me))

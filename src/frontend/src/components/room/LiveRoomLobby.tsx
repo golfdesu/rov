@@ -3,6 +3,8 @@ import { type FormEvent, useState } from "react";
 import {
   buildRoomPath,
   createLiveRoom,
+  deleteLiveRoom,
+  formatRoomCode,
   listStoredRooms,
   normalizeRoomCode,
   parseRoomLocation,
@@ -27,24 +29,6 @@ interface LiveRoomLobbyProps {
 
 const BEST_OF_OPTIONS: BestOfOption[] = [1, 3, 5, 7];
 const LEAGUES: LeagueCode[] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
-const TIMER_OPTIONS: (number | null)[] = [null, 30, 45, 60, 90];
-
-type PresetKey = "scrim" | "tournament" | "casual";
-interface MatchPreset {
-  key: PresetKey;
-  label: string;
-  bestOf: BestOfOption;
-  timerSeconds: number | null;
-  globalBan: boolean;
-  timeoutMode: TimeoutMode;
-  paidOnly?: boolean;
-}
-
-const MATCH_PRESETS: MatchPreset[] = [
-  { key: "scrim", label: "ซ้อมทีม", bestOf: 3, timerSeconds: 45, globalBan: true, timeoutMode: "hover_or_pause" },
-  { key: "tournament", label: "ทัวร์นาเมนต์", bestOf: 5, timerSeconds: 30, globalBan: true, timeoutMode: "tournament", paidOnly: true },
-  { key: "casual", label: "ดราฟต์อิสระ", bestOf: 1, timerSeconds: null, globalBan: false, timeoutMode: "hover_or_pause" },
-];
 
 function formatRemaining(expiresAt: number, t: (key: string, ...args: (string | number)[]) => string): string {
   const diffMin = Math.max(1, Math.round((expiresAt - Date.now() / 1000) / 60));
@@ -68,7 +52,7 @@ export function LiveRoomLobby({
   const [blueSideTeam, setBlueSideTeam] = useState<TeamId>("A");
   const [bestOf, setBestOf] = useState<BestOfOption>(3);
   const [globalBan, setGlobalBan] = useState(true);
-  const [timerSeconds, setTimerSeconds] = useState<number | null>(45);
+  const [timerSeconds, setTimerSeconds] = useState<number | null>(40);
   const [timeoutMode, setTimeoutMode] = useState<TimeoutMode>("hover_or_pause");
   const [aiMode, setAiMode] = useState<AiMode>("off");
   const [league, setLeague] = useState<LeagueCode>("GLOBAL");
@@ -84,23 +68,6 @@ export function LiveRoomLobby({
   const resolvedB = teamBName.trim() || "Team B";
   const bluePreviewName = blueSideTeam === "A" ? resolvedA : resolvedB;
   const redPreviewName = blueSideTeam === "A" ? resolvedB : resolvedA;
-
-  function applyPreset(preset: MatchPreset) {
-    if (preset.paidOnly && gatingActive) return;
-    setBestOf(preset.bestOf);
-    setTimerSeconds(preset.timerSeconds);
-    setGlobalBan(preset.globalBan);
-    setTimeoutMode(preset.timeoutMode);
-  }
-
-  function isPresetActive(preset: MatchPreset): boolean {
-    return (
-      bestOf === preset.bestOf &&
-      timerSeconds === preset.timerSeconds &&
-      globalBan === preset.globalBan &&
-      timeoutMode === preset.timeoutMode
-    );
-  }
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
@@ -157,9 +124,15 @@ export function LiveRoomLobby({
     navigateTo(buildRoomPath(code));
   }
 
-  function handleForgetRoom(code: string) {
-    removeStoredRoom(code);
-    setStoredRooms(listStoredRooms());
+  async function handleForgetRoom(item: StoredRoomTokens) {
+    try {
+      await deleteLiveRoom(item.roomCode, item.hostToken);
+    } catch {
+      // Still forget locally if the server already purged or rejected the room.
+    } finally {
+      removeStoredRoom(item.roomCode);
+      setStoredRooms(listStoredRooms());
+    }
   }
 
   return (
@@ -177,7 +150,7 @@ export function LiveRoomLobby({
               </span>
             </div>
             <p className="mt-1 text-xs text-muted sm:text-sm">
-              {t("ดราฟต์พร้อมกันแบบเรียลไทม์ผ่านลิงก์แยกฝั่ง ไม่ต้องล็อกอินเพื่อเข้าร่วม")}
+              {t("ดราฟต์พร้อมกันแบบเรียลไทม์ผ่านลิงก์เดียว ไม่ต้องล็อกอินเพื่อเข้าร่วม")}
             </p>
           </div>
           {gatingActive && (
@@ -216,38 +189,8 @@ export function LiveRoomLobby({
               )}
             </div>
 
-            {/* Quick Presets */}
-            <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={t("พรีเซ็ตการแข่งขัน")}>
-              {MATCH_PRESETS.map((preset) => {
-                const locked = Boolean(preset.paidOnly && gatingActive);
-                const active = isPresetActive(preset);
-                return (
-                  <button
-                    key={preset.key}
-                    type="button"
-                    disabled={locked}
-                    aria-pressed={active}
-                    onClick={() => applyPreset(preset)}
-                    className={`flex min-w-0 flex-col items-start gap-0.5 clip-chamfer-sm border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-45 ${
-                      active
-                        ? "border-gold/70 bg-gold/12 text-ink"
-                        : "border-line bg-panel-2 text-muted hover:border-line-strong hover:text-ink"
-                    }`}
-                  >
-                    <span className="flex w-full items-center justify-between gap-1 font-display text-xs font-bold">
-                      <span className="truncate">{t(preset.label)}</span>
-                      {locked && <Lock className="size-3 shrink-0 text-dim" aria-hidden="true" />}
-                    </span>
-                    <span className="font-mono text-[11px] text-dim">
-                      Bo{preset.bestOf} · {preset.timerSeconds === null ? t("ปิดจับเวลา") : t("{0} วิ", preset.timerSeconds)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
             {/* Section 1: Teams & Side */}
-            <section className="space-y-3 border-t border-line pt-4">
+            <section className="space-y-3">
               <h3 className="flex items-center gap-1.5 font-display text-[11px] font-bold tracking-wider text-muted uppercase">
                 <Swords className="size-3.5 text-gold" aria-hidden="true" />
                 {t("คู่แข่งขันและฝั่งเริ่มต้น")}
@@ -323,23 +266,19 @@ export function LiveRoomLobby({
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
-                <label className="block min-w-0 space-y-1.5">
+                <div className="min-w-0 space-y-1.5">
                   <span className="block font-display text-[11px] font-semibold tracking-wider text-muted uppercase">
-                    {t("เวลาต่อตา")}
+                    {t("จับเวลา")}
                   </span>
-                  <Select
-                    size="lg"
-                    value={timerSeconds === null ? "off" : String(timerSeconds)}
-                    onChange={(e) => setTimerSeconds(e.target.value === "off" ? null : Number(e.target.value))}
-                    className="w-full border-line px-3 font-mono tabular-nums"
-                  >
-                    {TIMER_OPTIONS.map((sec) => (
-                      <option key={sec === null ? "off" : sec} value={sec === null ? "off" : sec}>
-                        {sec === null ? t("ปิดจับเวลา") : t("{0} วิ", sec)}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
+                  <SegmentedControl
+                    value={timerSeconds !== null}
+                    onChange={(enabled) => setTimerSeconds(enabled ? 40 : null)}
+                    options={[{ value: true, label: t("เปิดจับเวลา") }, { value: false, label: t("ปิดจับเวลา") }]}
+                    ariaLabel={t("จับเวลา")}
+                    fullWidth
+                  />
+                  <p className="text-xs text-muted">{t("แบน 40 วิ · หยิบ 60 วิ")}</p>
+                </div>
 
                 <label className="block min-w-0 space-y-1.5">
                   <span className="block font-display text-[11px] font-semibold tracking-wider text-muted uppercase">
@@ -464,7 +403,7 @@ export function LiveRoomLobby({
                 <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-line pt-3 font-mono text-[11px] text-muted">
                   <span className="inline-flex items-center gap-1 clip-chamfer-sm bg-panel-2 px-2 py-0.5 tabular-nums">
                     <ClockAlert className="size-3 text-gold" aria-hidden="true" />
-                    {timerSeconds === null ? t("ปิดจับเวลา") : t("{0} วิ", timerSeconds)}
+                    {timerSeconds === null ? t("ปิดจับเวลา") : t("แบน 40 วิ · หยิบ 60 วิ")}
                   </span>
                   <span className={`inline-flex items-center gap-1 clip-chamfer-sm px-2 py-0.5 ${globalBan ? "bg-gold/12 text-gold" : "bg-panel-2 text-dim"}`}>
                     <Ban className="size-3" aria-hidden="true" />
@@ -496,7 +435,7 @@ export function LiveRoomLobby({
                   type="text"
                   value={joinInput}
                   onChange={(e) => setJoinInput(e.target.value)}
-                  placeholder="ABCD2345"
+                  placeholder="ABCD-2345"
                   className="min-h-10 w-full clip-chamfer-sm border border-line bg-panel-2 px-3 font-mono text-xs tabular-nums text-ink placeholder:text-dim focus:border-gold focus-visible:outline-2 focus-visible:outline-gold"
                 />
               </label>
@@ -523,7 +462,7 @@ export function LiveRoomLobby({
                     <li key={item.roomCode} className="flex min-w-0 items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
                       <div className="min-w-0">
                         <span className="block font-mono text-sm font-bold tracking-wider text-gold tabular-nums">
-                          {item.roomCode}
+                          {formatRoomCode(item.roomCode)}
                         </span>
                         <span className="block text-[11px] text-dim">{formatRemaining(item.expiresAt, t)}</span>
                       </div>
@@ -537,7 +476,7 @@ export function LiveRoomLobby({
                         </Button>
                         <button
                           type="button"
-                          onClick={() => handleForgetRoom(item.roomCode)}
+                          onClick={() => void handleForgetRoom(item)}
                           aria-label={t("ลบห้อง {0} จากรายการ", item.roomCode)}
                           className="grid size-8 shrink-0 place-items-center clip-chamfer-sm text-dim hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
                         >
@@ -561,7 +500,7 @@ export function LiveRoomLobby({
                   </li>
                   <li className="flex items-start gap-2.5">
                     <span className="grid size-5 shrink-0 place-items-center clip-chamfer-sm bg-blue/15 font-mono text-[10px] font-bold text-blue">2</span>
-                    <span>{t("ส่งลิงก์แยกฝั่งให้ Blue / Red และผู้ชม")}</span>
+                    <span>{t("ส่งลิงก์นี้ให้ทุกคน แล้วเลือกที่นั่งในห้อง")}</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <span className="grid size-5 shrink-0 place-items-center clip-chamfer-sm bg-red/15 font-mono text-[10px] font-bold text-red">3</span>

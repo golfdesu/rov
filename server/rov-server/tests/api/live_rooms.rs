@@ -8,7 +8,7 @@ use axum::http::Request;
 use futures_util::{SinkExt, StreamExt};
 use rov_core::draft_room::{RoomConfig, RoomState};
 use rov_db::NewLiveRoom;
-use rov_server::rooms::ActiveRoom;
+use rov_server::rooms::{ActiveRoom, RoomHub};
 use serde_json::{Value, json};
 use tokio::net::{TcpListener, TcpStream};
 use tokio_tungstenite::tungstenite::{Error, Message, client::IntoClientRequest};
@@ -240,15 +240,26 @@ impl WsServer {
         Self { address, task }
     }
 
-    async fn connect(&self, code: &str, origin: &str) -> Result<Socket, Error> {
+    async fn connect_with_cookie(&self, code: &str, origin: &str, cookie: Option<&str>) -> Result<Socket, Error> {
         let mut request = format!("ws://{}/rooms/{code}/ws", self.address).into_client_request().unwrap();
         request.headers_mut().insert("origin", origin.parse().unwrap());
+        if let Some(cookie) = cookie {
+            request.headers_mut().insert("cookie", cookie.parse().unwrap());
+        }
         let (header, ip) = fresh_ip();
         request.headers_mut().insert(header.parse::<axum::http::HeaderName>().unwrap(), ip.parse().unwrap());
         tokio::time::timeout(TIMEOUT, connect_async(request))
             .await
             .expect("WebSocket handshake timed out")
             .map(|(socket, _)| socket)
+    }
+
+    async fn connect(&self, code: &str, origin: &str) -> Result<Socket, Error> {
+        self.connect_with_cookie(code, origin, None).await
+    }
+
+    async fn open_with_cookie(&self, code: &str, cookie: &str) -> Socket {
+        self.connect_with_cookie(code, &format!("http://{}", self.address), Some(cookie)).await.unwrap()
     }
 
     async fn open(&self, code: &str) -> Socket {
@@ -278,7 +289,10 @@ async fn receive(socket: &mut Socket, kind: &str) -> Value {
                     if value["type"] == kind {
                         return value;
                     }
-                    assert_eq!(value["type"], "presence", "unexpected frame waiting for {kind}: {value}");
+                    assert!(
+                        value["type"] == "presence" || (kind == "presence" && value["type"] == "snapshot"),
+                        "unexpected frame waiting for {kind}: {value}"
+                    );
                 }
                 Message::Ping(_) | Message::Pong(_) => {}
                 other => panic!("unexpected WebSocket frame waiting for {kind}: {other:?}"),
@@ -293,7 +307,7 @@ async fn auth(server: &WsServer, room: &Value, role: &str) -> (Socket, Value) {
     let code = room["room_code"].as_str().unwrap();
     let mut socket = server.open(code).await;
     let before_ms = now() * 1000;
-    send(&mut socket, json!({"type": "auth", "token": room[format!("{role}_token")], "display_name": role})).await;
+    send(&mut socket, json!({"type": "auth", "token": room[format!("{role}_token")], "display_name": role, "client_id": format!("legacy-{role}")})).await;
     let snapshot = receive(&mut socket, "snapshot").await;
     assert_eq!(snapshot["role"], role);
     assert_eq!(snapshot["room_code"], code);
@@ -319,6 +333,8 @@ async fn snapshot_all(sockets: [&mut Socket; 4]) -> Value {
     let mut state = None;
     for socket in sockets {
         let snapshot = receive(socket, "snapshot").await;
+        assert!(snapshot.get("you").is_none());
+        assert!(!snapshot.to_string().contains("client_key"));
         if let Some(expected) = &state {
             assert_eq!(snapshot["state"], *expected);
         } else {
@@ -426,4 +442,427 @@ fn websocket_multi_client_draft_revisions_permissions_and_reconnect() {
         assert_eq!(snapshot["state"], undone);
         assert_eq!(presence(&mut host, 4).await.as_array().unwrap().len(), 4);
     });
+}
+
+async fn auth_client(server: &WsServer, room: &Value, role: &str, client_id: Option<&str>) -> (Socket, Value) {
+    let mut socket = server.open(room["room_code"].as_str().unwrap()).await;
+    send(
+        &mut socket,
+        json!({
+            "type": "auth", "token": room[format!("{role}_token")], "display_name": role, "client_id": client_id,
+        }),
+    )
+    .await;
+    let snapshot = receive(&mut socket, "snapshot").await;
+    assert!(snapshot["you"]["participant_id"].is_u64());
+    assert!(snapshot.get("role").is_some());
+    assert!(!snapshot.to_string().contains("client_key"));
+    assert!(snapshot["state"].get("seats").is_none());
+    (socket, snapshot)
+}
+
+async fn action(socket: &mut Socket, msg: Value) -> Value {
+    send(socket, msg).await;
+    let snapshot = receive(socket, "snapshot").await;
+    assert!(snapshot.get("you").is_none());
+    assert!(!snapshot.to_string().contains("client_key"));
+    snapshot
+}
+
+async fn action_error(socket: &mut Socket, msg: Value, code: &str) {
+    send(socket, msg).await;
+    assert_eq!(receive(socket, "error").await["code"], code);
+}
+
+#[test]
+fn join_link_claim_reconnect_and_ephemeral_release() {
+    let app = TestApp::new();
+    let room = create(&mut app.client(), 3, "off").json();
+    RT.block_on(async {
+        let server = WsServer::start(&app).await;
+        let (mut first, initial) = auth_client(&server, &room, "spectator", Some("first-client")).await;
+        assert_eq!(initial["you"]["seat"], "spectator");
+        let claimed = action(&mut first, json!({"type":"claim_seat","seat":"team_a"})).await;
+        assert_eq!(claimed["state"]["rev"], initial["state"]["rev"]);
+        assert_eq!(claimed["seats"]["team_a"]["connected"], true);
+        let key = rov_db::hash_room_token(&format!("{}:first-client", room["room_code"].as_str().unwrap()));
+        assert!(!claimed.to_string().contains(&key));
+
+        let (mut second, _) = auth_client(&server, &room, "spectator", None).await;
+        presence(&mut first, 2).await;
+        presence(&mut second, 2).await;
+        action_error(&mut second, json!({"type":"claim_seat","seat":"team_a"}), "seat_taken").await;
+        action(&mut second, json!({"type":"claim_seat","seat":"team_b"})).await;
+        let snap = receive(&mut first, "snapshot").await;
+        assert_eq!(snap["seats"]["team_b"]["connected"], true);
+        second.close(None).await.unwrap();
+        drop(second);
+        let snap = receive(&mut first, "snapshot").await;
+        assert!(snap["seats"]["team_b"].is_null());
+        presence(&mut first, 1).await;
+
+        first.close(None).await.unwrap();
+        drop(first);
+        let active = app.st.rooms.get_or_load(app.db(), room["room_code"].as_str().unwrap()).await.unwrap();
+        tokio::time::timeout(TIMEOUT, async {
+            while active.connection_count() != 0 {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("closed connections were not released");
+        let (mut reconnected, snapshot) = auth_client(&server, &room, "spectator", Some("first-client")).await;
+        assert_eq!(snapshot["you"]["seat"], "team_a");
+        assert_eq!(snapshot["seats"]["team_a"]["connected"], true);
+        let record = app.db().get_live_room(room["room_code"].as_str().unwrap()).unwrap().unwrap();
+        assert!(record.state_json.contains(&key));
+        action(&mut reconnected, json!({"type":"claim_seat","seat":"spectator"})).await;
+        assert!(!record.state_json.contains("first-client"));
+    });
+}
+
+#[test]
+fn legacy_blue_token_seat_follows_team_after_swap_and_coach_can_pause() {
+    let app = TestApp::new();
+    let room = create(&mut app.client(), 3, "off").json();
+    RT.block_on(async {
+        let server = WsServer::start(&app).await;
+        let (mut host, initial) = auth_client(&server, &room, "host", Some("owner-client")).await;
+        assert_eq!(initial["you"]["seat"], "spectator");
+        assert_eq!(initial["you"]["is_owner"], true);
+        let (mut blue, initial) = auth_client(&server, &room, "blue", Some("coach-blue")).await;
+        assert_eq!(initial["you"]["seat"], "team_a");
+        let (mut red, _) = auth_client(&server, &room, "red", Some("coach-red")).await;
+        presence(&mut host, 3).await;
+        presence(&mut blue, 3).await;
+        presence(&mut red, 3).await;
+        action(&mut blue, json!({"type":"request_swap"})).await;
+        receive(&mut red, "snapshot").await;
+        receive(&mut host, "snapshot").await;
+        let swapped = action(&mut red, json!({"type":"respond_swap","accept":true})).await;
+        assert_eq!(swapped["state"]["blue_side_team"], "B");
+        let blue_id = initial["you"]["participant_id"].clone();
+        let coach = swapped["participants"].as_array().unwrap().iter().find(|p| p["id"] == blue_id).unwrap();
+        assert_eq!(coach["role"], "red");
+        assert_eq!(coach["seat"], "team_a");
+        receive(&mut host, "snapshot").await;
+        receive(&mut blue, "snapshot").await;
+        blue.close(None).await.unwrap();
+        drop(blue);
+        presence(&mut host, 2).await;
+        presence(&mut red, 2).await;
+        let (mut blue, reclaimed) = auth_client(&server, &room, "blue", Some("coach-blue")).await;
+        assert_eq!(reclaimed["you"]["seat"], "team_a");
+        assert_eq!(reclaimed["role"], "red");
+        presence(&mut host, 3).await;
+        presence(&mut red, 3).await;
+        presence(&mut blue, 3).await;
+        let (mut spectator, _) = auth_client(&server, &room, "spectator", Some("spectator-client")).await;
+        for socket in [&mut host, &mut red, &mut blue, &mut spectator] {
+            presence(socket, 4).await;
+        }
+        action(&mut host, json!({"type":"force_start"})).await;
+        for socket in [&mut red, &mut blue, &mut spectator] {
+            receive(socket, "snapshot").await;
+        }
+        action_error(&mut spectator, json!({"type":"pause"}), "forbidden").await;
+        let paused = action(&mut blue, json!({"type":"pause"})).await;
+        assert_eq!(paused["state"]["status"], "paused");
+    });
+}
+
+#[test]
+fn update_config_permissions_paid_gates_null_timer_and_reload() {
+    let app = billing_app();
+    let response = app.client().post("/rooms", json!({"timer_seconds": 45}));
+    assert_eq!(response.status, 201, "{}", response.text());
+    let room = response.json();
+    let code = room["room_code"].as_str().unwrap();
+    RT.block_on(async {
+        let server = WsServer::start(&app).await;
+        let (mut host, _) = auth_client(&server, &room, "host", Some("owner-config")).await;
+        let (mut guest, _) = auth_client(&server, &room, "spectator", Some("guest-config")).await;
+        presence(&mut host, 2).await;
+        presence(&mut guest, 2).await;
+        action_error(&mut guest, json!({"type":"update_config","best_of":1}), "forbidden").await;
+        action_error(&mut host, json!({"type":"update_config","best_of":5}), "paid_required_best_of").await;
+        action_error(&mut host, json!({"type":"update_config","ai_mode":"private"}), "paid_required_private_ai").await;
+        let updated =
+            action(&mut host, json!({"type":"update_config","team_a_name":" Alpha ","blue_side_team":"B"})).await;
+        assert_eq!(updated["config"]["timer_seconds"], 45);
+        assert_eq!(updated["config"]["team_a_name"], "Alpha");
+        assert_eq!(updated["config"]["blue_side_team"], "A");
+        receive(&mut guest, "snapshot").await;
+        let updated =
+            action(&mut host, json!({"type":"update_config","timer_seconds":null,"best_of":1,"global_ban":false}))
+                .await;
+        assert!(updated["config"]["timer_seconds"].is_null());
+        assert_eq!(updated["config"]["best_of"], 1);
+        assert_eq!(updated["global_ban_active"], false);
+        receive(&mut guest, "snapshot").await;
+        let fresh_hub = RoomHub::new(app.st.rooms.valid_heroes.as_ref().clone());
+        let loaded = fresh_hub.get_or_load(app.db(), code).await.unwrap();
+        let snapshot = loaded.snapshot_message(None).await;
+        assert_eq!(snapshot["config"], updated["config"]);
+        assert_eq!(snapshot["state"], updated["state"]);
+        let started = action(&mut host, json!({"type":"force_start"})).await;
+        assert!(started["state"]["turn_deadline_ms"].is_null());
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        action_error(&mut host, json!({"type":"update_config","best_of":3}), "config_locked").await;
+    });
+    let public = app.client().get(&format!("/rooms/{code}")).json();
+    assert_eq!(public["team_a_name"], "Alpha");
+    assert_eq!(public["best_of"], 1);
+    assert_eq!(public["status"], "drafting");
+}
+
+#[test]
+fn legacy_finish_and_next_game_aliases_record_optional_winner_and_advance() {
+    let app = TestApp::new();
+    let room = app.client().post("/rooms", json!({"timer_seconds":null})).json();
+    RT.block_on(async {
+        let server = WsServer::start(&app).await;
+        let (mut host, _) = auth_client(&server, &room, "host", Some("owner-legacy")).await;
+        let mut snapshot = action(&mut host, json!({"type":"start"})).await;
+        for (i, hero) in app.st.rooms.valid_heroes.iter().take(18).enumerate() {
+            if i % 4 == 0 {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+            snapshot = action(&mut host, json!({"type":"lock", "hero":hero, "rev":snapshot["state"]["rev"]})).await;
+        }
+        assert_eq!(snapshot["state"]["status"], "game_complete");
+        assert!(snapshot["state"]["games"][0]["winner_side"].is_null());
+        let won = action(&mut host, json!({"type":"finish_game","winner_side":"blue"})).await;
+        assert_eq!(won["state"]["games"][0]["winner_side"], "blue");
+        let won = action(&mut host, json!({"type":"finish_game","winner_side":"red"})).await;
+        assert_eq!(won["state"]["games"][0]["winner_side"], "red");
+        let reset = action(&mut host, json!({"type":"set_winner","winner_side":null})).await;
+        assert!(reset["state"]["games"][0]["winner_side"].is_null());
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let next = action(&mut host, json!({"type":"next_game","swap_sides":true})).await;
+        assert_eq!(next["state"]["status"], "drafting");
+        assert_eq!(next["state"]["game_number"], 2);
+        assert_eq!(next["state"]["blue_side_team"], "B");
+        assert_eq!(next["state"]["games"].as_array().unwrap().len(), 1);
+    });
+}
+
+async fn auth_client_with_cookie(
+    server: &WsServer,
+    room: &Value,
+    token_role: &str,
+    client_id: &str,
+    cookie: &str,
+) -> (Socket, Value) {
+    let mut socket = server.open_with_cookie(room["room_code"].as_str().unwrap(), cookie).await;
+    send(
+        &mut socket,
+        json!({
+            "type": "auth",
+            "token": room[format!("{token_role}_token")],
+            "display_name": format!("{token_role}-{client_id}"),
+            "client_id": client_id,
+        }),
+    )
+    .await;
+    let snapshot = receive(&mut socket, "snapshot").await;
+    (socket, snapshot)
+}
+
+#[test]
+fn logged_in_owner_is_bound_to_host_user_id_and_blocks_other_accounts() {
+    let app = TestApp::new();
+    let owner_id = app.register("room_owner_a")["id"].as_i64().unwrap();
+    let other_id = app.register("room_other_b")["id"].as_i64().unwrap();
+    let owner_cookie = format!("{SESSION_COOKIE}={}", app.db().create_session(owner_id, None).unwrap());
+    let other_cookie = format!("{SESSION_COOKIE}={}", app.db().create_session(other_id, None).unwrap());
+
+    let owned_room = create(&mut app.signed_in(owner_id), 3, "off").json();
+    let guest_room = create(&mut app.client().with_fresh_ip(), 3, "off").json();
+    RT.block_on(async {
+        let server = WsServer::start(&app).await;
+
+        // Owner joining via the shared join link (spectator_token) from another device gets ownership.
+        let (mut owner_sock, owner_snap) =
+            auth_client_with_cookie(&server, &owned_room, "spectator", "owner-device-2", &owner_cookie).await;
+        assert_eq!(owner_snap["you"]["is_owner"], true);
+        assert_eq!(owner_snap["role"], "host");
+        let updated = action(&mut owner_sock, json!({"type":"update_config","best_of":1})).await;
+        assert_eq!(updated["config"]["best_of"], 1);
+
+        // A different signed-in user gets no ownership even if they possess the host_token.
+        let (mut other_join, other_join_snap) =
+            auth_client_with_cookie(&server, &owned_room, "spectator", "other-user-join", &other_cookie).await;
+        assert_eq!(other_join_snap["you"]["is_owner"], false);
+        assert_eq!(other_join_snap["role"], "spectator");
+        action_error(&mut other_join, json!({"type":"update_config","best_of":3}), "forbidden").await;
+
+        let (mut other_host, other_host_snap) =
+            auth_client_with_cookie(&server, &owned_room, "host", "other-user-host", &other_cookie).await;
+        assert_eq!(other_host_snap["you"]["is_owner"], false);
+        assert_eq!(other_host_snap["role"], "spectator");
+        action_error(&mut other_host, json!({"type":"update_config","best_of":3}), "forbidden").await;
+
+        // Guest-created room keeps host_token ownership.
+        let (_guest_host, guest_host_snap) = auth_client(&server, &guest_room, "host", Some("guest-host")).await;
+        assert_eq!(guest_host_snap["you"]["is_owner"], true);
+        let (_guest_spec, guest_spec_snap) = auth_client(&server, &guest_room, "spectator", Some("guest-spec")).await;
+        assert_eq!(guest_spec_snap["you"]["is_owner"], false);
+
+        // Code-only join (empty token) enters as spectator for guests and as owner for the signed-in creator.
+        let mut code_only_owner =
+            server.open_with_cookie(owned_room["room_code"].as_str().unwrap(), &owner_cookie).await;
+        send(
+            &mut code_only_owner,
+            json!({"type":"auth","token":"","display_name":"Owner Code","client_id":"owner-code-join"}),
+        )
+        .await;
+        let owner_code_snap = receive(&mut code_only_owner, "snapshot").await;
+        assert_eq!(owner_code_snap["you"]["is_owner"], true);
+        assert_eq!(owner_code_snap["role"], "host");
+
+        let mut code_only_guest = server.open(owned_room["room_code"].as_str().unwrap()).await;
+        send(
+            &mut code_only_guest,
+            json!({"type":"auth","token":"","display_name":"Guest Code","client_id":"guest-code-join"}),
+        )
+        .await;
+        let guest_code_snap = receive(&mut code_only_guest, "snapshot").await;
+        assert_eq!(guest_code_snap["you"]["is_owner"], false);
+        assert_eq!(guest_code_snap["you"]["seat"], "spectator");
+    });
+}
+
+#[test]
+fn delete_room_requires_owner_and_restores_room_quota() {
+    let app = billing_app();
+    let owner_id = app.register("room_delete_owner")["id"].as_i64().unwrap();
+    let other_id = app.register("room_delete_other")["id"].as_i64().unwrap();
+    let mut owner_client = app.signed_in(owner_id).with_fresh_ip();
+    let other_client = app.signed_in(other_id).with_fresh_ip();
+    let room = create(&mut owner_client, 3, "off").json();
+    let code = room["room_code"].as_str().unwrap();
+
+    // Free owner is now at limit (1/1).
+    assert_error(create(&mut owner_client, 3, "off"), 429, "room_limit_reached");
+
+    // Non-owner cannot delete even with the host_token header.
+    let mut other_with_tok = other_client.header("x-room-token", room["host_token"].as_str().unwrap());
+    assert_error(
+        other_with_tok.send_json("DELETE", &format!("/rooms/{code}"), &json!({}), &[ORIGIN]),
+        403,
+        "forbidden",
+    );
+
+    // Owner deletes without needing x-room-token header.
+    let deleted = owner_client.send_json("DELETE", &format!("/rooms/{code}"), &json!({}), &[ORIGIN]);
+    assert_eq!(deleted.status, 200, "{}", deleted.text());
+    assert_eq!(deleted.json()["deleted"], true);
+    assert_error(owner_client.get(&format!("/rooms/{code}")), 404, "Not Found");
+
+    // Quota is immediately restored so the owner can create a new room.
+    let replacement = create(&mut owner_client, 3, "off");
+    assert_eq!(replacement.status, 201, "{}", replacement.text());
+
+    // Guest-created room deletion checks x-room-token.
+    let mut guest = app.client().header("x-client-id", "guest-del-1234").with_fresh_ip();
+    let guest_room = create(&mut guest, 3, "off").json();
+    let guest_code = guest_room["room_code"].as_str().unwrap();
+    assert_error(
+        app.client().send_json("DELETE", &format!("/rooms/{guest_code}"), &json!({}), &[ORIGIN]),
+        403,
+        "forbidden",
+    );
+    let mut guest_owner = guest.header("x-room-token", guest_room["host_token"].as_str().unwrap());
+    let guest_deleted = guest_owner.send_json("DELETE", &format!("/rooms/{guest_code}"), &json!({}), &[ORIGIN]);
+    assert_eq!(guest_deleted.status, 200, "{}", guest_deleted.text());
+}
+
+fn fixture_room(code: &str, client_id: &str) -> NewLiveRoom {
+    let config = RoomConfig::default();
+    NewLiveRoom {
+        room_code: code.into(),
+        host_user_id: None,
+        host_client_id: Some(client_id.into()),
+        is_paid: false,
+        host_token_hash: rov_db::hash_room_token("fixture-host"),
+        blue_token_hash: rov_db::hash_room_token("fixture-blue"),
+        red_token_hash: rov_db::hash_room_token("fixture-red"),
+        spectator_token_hash: rov_db::hash_room_token("fixture-spectator"),
+        config_json: serde_json::to_string(&config).unwrap(),
+        state_json: serde_json::to_string(&RoomState::new(&config)).unwrap(),
+        status: "lobby".into(),
+        expires_at: now() + 3600,
+    }
+}
+
+#[test]
+fn room_lookup_accepts_display_form_codes() {
+    let app = TestApp::new();
+    let mut host = app.client().header("x-client-id", "live-room-display-code").with_fresh_ip();
+    let created = create(&mut host, 3, "off");
+    assert_eq!(created.status, 201, "{}", created.text());
+    let code = created.json()["room_code"].as_str().unwrap().to_string();
+    let lower = code.to_ascii_lowercase();
+    let mut public = app.client().with_fresh_ip();
+    for path in
+        [format!("{}-{}", &lower[..4], &lower[4..]), format!("%20{}%20{}%20", &code[..4], &code[4..]), code.clone()]
+    {
+        let response = public.get(&format!("/rooms/{path}"));
+        assert_eq!(response.status, 200, "{path}: {}", response.text());
+        assert_eq!(response.json()["room_code"], code.as_str());
+    }
+}
+
+#[test]
+fn room_code_blocklist_rejects_profanity_and_allows_normal_codes() {
+    use rov_server::rooms::routes::has_blocked_word;
+    for code in ["FUCK2345", "abkuy234", "XXSHITXX", "Z4SSZZZZ", "ZZHEEZZZ", "22YED222"] {
+        assert!(has_blocked_word(code), "{code} should be blocked");
+    }
+    for code in ["K7MR2WQH", "ABCD2345", "23456789", "PLMNBVCX"] {
+        assert!(!has_blocked_word(code), "{code} should be allowed");
+    }
+}
+
+#[test]
+fn room_creation_retries_room_code_collisions() {
+    use rov_server::rooms::routes::{CreateRoomOutcome, MAX_ROOM_CODE_INSERTS, insert_room_with_retry};
+    let app = TestApp::new();
+    let db = app.db();
+    db.create_live_room(&fixture_room("TAKEN234", "collision-first")).unwrap();
+
+    let mut codes = vec!["FRESH234", "TAKEN234", "TAKEN234"];
+    let outcome =
+        insert_room_with_retry(db, &fixture_room("", "collision-second"), Some(1), || codes.pop().unwrap().into())
+            .unwrap();
+    match outcome {
+        CreateRoomOutcome::Created(record) => assert_eq!(record.room_code, "FRESH234"),
+        other => panic!("expected a created room, got {other:?}"),
+    }
+
+    let mut tries = 0;
+    let exhausted = insert_room_with_retry(db, &fixture_room("", "collision-third"), Some(1), || {
+        tries += 1;
+        "TAKEN234".into()
+    })
+    .unwrap();
+    assert_eq!(exhausted, CreateRoomOutcome::CodesExhausted);
+    assert_eq!(tries, MAX_ROOM_CODE_INSERTS);
+
+    let limited =
+        insert_room_with_retry(db, &fixture_room("", "collision-first"), Some(1), || "OTHER234".into()).unwrap();
+    assert_eq!(limited, CreateRoomOutcome::LimitReached);
+}
+
+#[test]
+fn room_lookup_is_rate_limited_per_ip() {
+    let app = TestApp::new();
+    let mut prober = app.client().with_fresh_ip();
+    for _ in 0..30 {
+        assert_eq!(prober.get("/rooms/ZZZZ2345").status, 404);
+    }
+    assert_error(prober.get("/rooms/ZZZZ2346"), 429, "Too many room lookups");
+    // Another IP is unaffected.
+    assert_eq!(app.client().with_fresh_ip().get("/rooms/ZZZZ2345").status, 404);
 }

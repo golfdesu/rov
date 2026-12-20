@@ -70,29 +70,28 @@ def test_live_room_multi_client(tmp_path):
                     assert host.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
                     host.set_viewport_size({"width": 1280, "height": 800})
                     host.get_by_role("radio", name="Bo3", exact=True).click()
-                    host.get_by_label("Turn time").select_option("off")
+                    host.get_by_role("radio", name="No timer", exact=True).click()
                     host.get_by_role("button", name="Create live draft room").click()
+                    expect(host.get_by_text("Waiting for both sides to ready up")).to_be_visible()
+                    expect(host.get_by_role("dialog")).to_have_count(0)
+                    expect(host.get_by_text("Room code", exact=True)).to_be_visible()
+                    host.get_by_role("button", name="Room links", exact=True).click()
                     dialog = host.get_by_role("dialog")
                     expect(dialog).to_be_visible()
-                    links = {}
-                    for role in ("Blue Coach", "Red Coach", "Spectator"):
-                        field = dialog.get_by_role("textbox", name=role, exact=True)
-                        expect(field).to_be_visible()
-                        url = field.input_value()
-                        parsed = urlsplit(url)
-                        assert parsed.path.startswith("/room/") and parsed.fragment.startswith("t=")
-                        assert not parsed.query
-                        field.locator("..").get_by_role("button", name="Copy", exact=True).click()
-                        expect(field.locator("..").get_by_role("button", name="Copied", exact=True)).to_be_visible()
-                        assert host.evaluate("navigator.clipboard.readText()") == url
-                        links[role] = url
-                    assert len(set(links.values())) == 3
+                    field = dialog.get_by_role("textbox", name="Join link", exact=True)
+                    expect(field).to_be_visible()
+                    url = field.input_value()
+                    parsed = urlsplit(url)
+                    assert parsed.path.startswith("/room/") and parsed.fragment.startswith("t=")
+                    assert not parsed.query
+                    field.locator("..").get_by_role("button", name="Copy", exact=True).click()
+                    expect(field.locator("..").get_by_role("button", name="Copied", exact=True)).to_be_visible()
+                    assert host.evaluate("navigator.clipboard.readText()") == url
                     host.set_viewport_size({"width": 375, "height": 812})
                     assert dialog.evaluate("element => element.scrollWidth <= element.clientWidth")
                     host.evaluate(
                         "() => { navigator.clipboard.writeText = () => Promise.reject(new Error('Clipboard blocked')); }"
                     )
-                    field = dialog.get_by_role("textbox", name="Blue Coach", exact=True)
                     field.locator("..").get_by_role("button", name="Copy", exact=True).click()
                     expect(dialog.get_by_text("Tap the link to select and copy it manually.")).to_be_visible()
                     field.click()
@@ -105,11 +104,35 @@ def test_live_room_multi_client(tmp_path):
                     _, red = new_page("red")
                     _, spectator = new_page("spectator")
                     clients = (blue, red, spectator)
-                    for role, client in zip(links, clients, strict=True):
-                        client.goto(links[role])
-                        expect(client.get_by_text(role, exact=True)).to_be_visible()
+                    for client in clients:
+                        client.goto(url)
+                        expect(client.get_by_text("Spectators", exact=True)).to_be_visible()
                         expect(client.get_by_text("Connected", exact=True)).to_be_visible()
                         expect(client.get_by_text("Waiting for both sides to ready up")).to_be_visible()
+
+                    blue.get_by_role("region", name="Team A", exact=True).get_by_role(
+                        "button", name="Take seat"
+                    ).click()
+                    red.get_by_role("region", name="Team B", exact=True).get_by_role("button", name="Take seat").click()
+                    expect(
+                        blue.get_by_role("region", name="Spectators").get_by_role("button", name="Move to spectators")
+                    ).to_be_visible()
+                    expect(blue.get_by_role("region", name="Team A", exact=True).get_by_role("button", name="Take seat")).to_have_count(0)
+                    blue.reload()
+                    expect(
+                        blue.get_by_role("region", name="Spectators").get_by_role("button", name="Move to spectators")
+                    ).to_be_visible()
+                    expect(blue.get_by_role("region", name="Team A", exact=True).get_by_role("button", name="Take seat")).to_have_count(0)
+                    blue.get_by_role("button", name="Request side swap").click()
+                    expect(red.get_by_role("dialog").get_by_text("Team A wants to swap sides")).to_be_visible()
+                    red.get_by_role("dialog").get_by_role("button", name="Approve").click()
+                    for client in clients:
+                        expect(
+                            client.get_by_role("region", name="Team A", exact=True).get_by_text("Red", exact=True)
+                        ).to_be_visible()
+                        expect(
+                            client.get_by_role("region", name="Team B", exact=True).get_by_text("Blue", exact=True)
+                        ).to_be_visible()
 
                     blue.get_by_role("button", name="Ready", exact=True).click()
                     red.get_by_role("button", name="Ready", exact=True).click()
@@ -117,14 +140,14 @@ def test_live_room_multi_client(tmp_path):
                         expect(client.get_by_text("Waiting for both sides to ready up")).to_have_count(0)
                         expect(client.get_by_text("Blue Ban 1", exact=True)).to_be_visible()
 
-                    hero = blue.locator('[data-grid-hero="Krixi"]')
+                    hero = red.locator('[data-grid-hero="Krixi"]')
                     hero_name = hero.locator("span.truncate").first.inner_text()
                     hero.click()
-                    for client in (red, spectator):
+                    for client in (blue, spectator):
                         preview = client.get_by_text("Hovering", exact=True).locator("..")
                         expect(preview.get_by_text(hero_name, exact=True)).to_be_visible()
                     expect(spectator.get_by_role("button", name="Confirm hero")).to_have_count(0)
-                    blue.get_by_role("button", name="Confirm hero").click()
+                    red.get_by_role("button", name="Confirm hero").click()
                     for client in clients:
                         expect(client.get_by_text("Red Ban 1", exact=True)).to_be_visible()
                         expect(client.locator('[data-grid-hero="Krixi"]')).to_be_disabled()
@@ -135,6 +158,57 @@ def test_live_room_multi_client(tmp_path):
                     assert spectator.evaluate(
                         "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
                     )
+
+                    # Finish Game 1 through the team-bound controls and exercise the real summary overlay.
+                    for turn in (
+                        "Red Ban 1",
+                        "Blue Ban 2",
+                        "Red Ban 2",
+                        "Blue Pick 1",
+                        "Red Pick 1",
+                        "Red Pick 2",
+                        "Blue Pick 2",
+                        "Blue Pick 3",
+                        "Red Pick 3",
+                        "Red Ban 3",
+                        "Blue Ban 3",
+                        "Red Ban 4",
+                        "Blue Ban 4",
+                        "Red Pick 4",
+                        "Blue Pick 4",
+                        "Blue Pick 5",
+                        "Red Pick 5",
+                    ):
+                        acting = red if turn.startswith("Blue") else blue
+                        expect(acting.get_by_text(turn, exact=True)).to_be_visible()
+                        candidate = acting.locator("[data-grid-hero]:enabled").first
+                        hero_key = candidate.get_attribute("data-grid-hero")
+                        candidate.click()
+                        acting.get_by_role("button", name="Confirm hero").click()
+                        expect(acting.locator(f'[data-grid-hero="{hero_key}"]')).to_be_disabled()
+                        # Keep the E2E driver within the server's five-actions-per-second limit.
+                        acting.wait_for_timeout(250)
+
+                    summary = host.get_by_role("dialog")
+                    expect(summary.get_by_role("heading", name="Game 1 draft complete")).to_be_visible()
+                    unset = summary.get_by_role("radio", name="Not set", exact=True)
+                    expect(unset).to_have_attribute("aria-checked", "true")
+                    summary.get_by_role("radio", name="Blue · Team B", exact=True).click()
+                    expect(summary.get_by_role("radio", name="Blue · Team B", exact=True)).to_have_attribute(
+                        "aria-checked", "true"
+                    )
+                    unset.click()
+                    expect(unset).to_have_attribute("aria-checked", "true")
+                    summary.get_by_role("button", name="Minimize", exact=True).click()
+                    host.get_by_role("button", name="Open game summary", exact=True).click()
+                    expect(summary).to_be_visible()
+                    host.set_viewport_size({"width": 375, "height": 812})
+                    assert summary.evaluate("element => element.scrollWidth <= element.clientWidth")
+                    summary.get_by_role("button", name="Minimize", exact=True).click()
+                    host.get_by_role("button", name="Open game summary", exact=True).click()
+                    expect(summary).to_be_visible()
+                    summary.get_by_role("button", name="Start next game now", exact=True).click()
+                    expect(host.get_by_text("Blue Ban 1", exact=True)).to_be_visible()
                     assert not errors, errors
             finally:
                 server.close()

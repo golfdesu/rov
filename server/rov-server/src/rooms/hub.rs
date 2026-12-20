@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use rov_core::draft_room::{RoomConfig, RoomRole, RoomState, RoomStatus};
+use rov_core::draft_room::{Actor, RoomConfig, RoomRole, RoomState, RoomStatus, SeatHolder, SeatId, global_ban_active};
 use rov_db::{LiveRoomRecord, UserDatabase, hash_room_token};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -32,7 +32,7 @@ pub fn current_time_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as i64
 }
 
-fn ct_eq(a: &str, b: &str) -> bool {
+pub(crate) fn ct_eq(a: &str, b: &str) -> bool {
     let ab = a.as_bytes();
     let bb = b.as_bytes();
     if ab.len() != bb.len() {
@@ -46,7 +46,9 @@ fn ct_eq(a: &str, b: &str) -> bool {
 }
 
 pub fn normalize_room_code(raw: &str) -> Option<String> {
-    let code = raw.trim().to_ascii_uppercase();
+    // Accept the display form (`K7MR-2WQH`) and pasted codes with stray spaces.
+    let code: String =
+        raw.chars().filter(|c| !c.is_whitespace() && *c != '-').map(|c| c.to_ascii_uppercase()).collect();
     if code.len() == 8 && code.bytes().all(|b| b.is_ascii_alphanumeric()) { Some(code) } else { None }
 }
 
@@ -55,11 +57,44 @@ pub struct ParticipantInfo {
     pub id: u64,
     pub role: RoomRole,
     pub display_name: String,
+    pub is_owner: bool,
+    pub seat: SeatId,
+    #[serde(skip)]
+    pub client_key: String,
+}
+
+impl ParticipantInfo {
+    pub fn actor(&self, state: &RoomState) -> Actor {
+        Actor { is_owner: self.is_owner, seat: state.seats.team_for_key(&self.client_key) }
+    }
+
+    fn with_current_seat(mut self, state: &RoomState) -> Self {
+        let team = self.actor(state).seat;
+        self.seat = SeatId::from_team(team);
+        self.role = if self.is_owner {
+            RoomRole::Host
+        } else {
+            team.map_or(RoomRole::Spectator, |team| state.side_of_team(team))
+        };
+        self
+    }
+
+    pub fn holder(&self) -> SeatHolder {
+        SeatHolder {
+            client_key: self.client_key.clone(),
+            display_name: self.display_name.clone(),
+            is_owner: self.is_owner,
+            ephemeral: self.client_key.starts_with("conn:"),
+        }
+    }
 }
 
 pub struct ActiveRoom {
     pub code: String,
-    pub config: RoomConfig,
+    pub config: RwLock<RoomConfig>,
+    pub is_paid: bool,
+    pub host_user_id: Option<i64>,
+    pub host_client_id: Option<String>,
     /// SHA-256 hex digests in order: `[host, blue, red, spectator]`.
     pub token_hashes: [String; 4],
     pub expires_at: i64,
@@ -74,11 +109,25 @@ pub struct ActiveRoom {
 impl ActiveRoom {
     pub fn from_record(rec: &LiveRoomRecord) -> Result<Self, String> {
         let config: RoomConfig = serde_json::from_str(&rec.config_json).map_err(|e| e.to_string())?;
-        let state: RoomState = serde_json::from_str(&rec.state_json).map_err(|e| e.to_string())?;
+        let mut state: RoomState = serde_json::from_str(&rec.state_json).map_err(|e| e.to_string())?;
+        let old_game_count = state.games.len();
+        state.normalize_legacy();
+        if state.games.len() > old_game_count {
+            if let Some(game) = state.games.last_mut() {
+                game.completed_at_ms = rec.updated_at.saturating_mul(1000);
+            }
+            if state.game_number >= config.best_of {
+                state.status = RoomStatus::SeriesComplete;
+            }
+        }
+        state.rebuild_global_bans(&config);
         let (tx, _rx) = broadcast::channel(BROADCAST_CAPACITY);
         Ok(Self {
             code: rec.room_code.clone(),
-            config,
+            config: RwLock::new(config),
+            is_paid: rec.is_paid,
+            host_user_id: rec.host_user_id,
+            host_client_id: rec.host_client_id.clone(),
             token_hashes: [
                 rec.host_token_hash.clone(),
                 rec.blue_token_hash.clone(),
@@ -140,8 +189,9 @@ impl ActiveRoom {
         *count = count.saturating_sub(1);
     }
 
-    pub async fn participants_list(&self) -> Vec<ParticipantInfo> {
-        let mut list: Vec<ParticipantInfo> = self.participants.read().await.values().cloned().collect();
+    async fn participants_list(&self, state: &RoomState) -> Vec<ParticipantInfo> {
+        let mut list: Vec<_> =
+            self.participants.read().await.values().cloned().map(|p| p.with_current_seat(state)).collect();
         list.sort_by_key(|p| p.id);
         list
     }
@@ -152,25 +202,49 @@ impl ActiveRoom {
         }
     }
 
-    pub async fn snapshot_message(&self, role: Option<RoomRole>) -> Value {
-        let state = self.state.read().await.clone();
-        let participants = self.participants_list().await;
+    pub async fn snapshot_message(&self, participant_id: Option<u64>) -> Value {
+        let state = self.state.read().await;
+        let config = self.config.read().await;
+        self.snapshot_locked(&state, &config, participant_id).await
+    }
+
+    // Callers hold state before config, including through persistence and publication.
+    pub async fn snapshot_locked(&self, state: &RoomState, config: &RoomConfig, participant_id: Option<u64>) -> Value {
+        let participants = self.participants_list(state).await;
+        let public_seat = |holder: Option<&SeatHolder>| {
+            holder.map(|h| {
+                json!({
+                    "display_name": h.display_name,
+                    "is_owner": h.is_owner,
+                    "connected": participants.iter().any(|p| p.client_key == h.client_key),
+                })
+            })
+        };
+        let mut public_state = serde_json::to_value(state).expect("RoomState is serializable");
+        public_state.as_object_mut().expect("RoomState is an object").remove("seats");
         let mut msg = json!({
             "type": "snapshot",
             "room_code": self.code,
-            "config": self.config,
-            "state": state,
+            "config": config,
+            "state": public_state,
+            "seats": {
+                "team_a": public_seat(state.seats.team_a.as_ref()),
+                "team_b": public_seat(state.seats.team_b.as_ref()),
+            },
+            "global_ban_active": global_ban_active(config, state.game_number),
+            "decider": config.best_of == 7 && state.game_number == 7,
             "participants": participants,
             "server_now_ms": current_time_ms(),
         });
-        if let Some(r) = role {
-            msg["role"] = json!(r);
+        if let Some(p) = participants.iter().find(|p| Some(p.id) == participant_id) {
+            msg["role"] = json!(p.role);
+            msg["you"] = json!({"participant_id": p.id, "is_owner": p.is_owner, "seat": p.seat});
         }
         msg
     }
 
-    pub async fn broadcast_presence(&self) {
-        let participants = self.participants_list().await;
+    pub async fn broadcast_presence(&self, state: &RoomState) {
+        let participants = self.participants_list(state).await;
         self.broadcast_json(&json!({
             "type": "presence",
             "participants": participants,
@@ -179,20 +253,55 @@ impl ActiveRoom {
         .await;
     }
 
-    pub async fn persist_state(self: &Arc<Self>, st: &Arc<AppState>) {
-        let (state_json, status) = {
-            let guard = self.state.read().await;
-            (serde_json::to_string(&*guard), guard.status.as_str().to_string())
-        };
-        if let Ok(json_str) = state_json {
-            let code = self.code.clone();
-            let _ = crate::state::blocking(st, move |st| st.db.update_live_room_state(&code, &json_str, &status)).await;
+    pub async fn persist_locked(&self, st: &Arc<AppState>, state: &RoomState, config: Option<&RoomConfig>) -> bool {
+        let state_json = serde_json::to_string(state).expect("RoomState is serializable");
+        let config_json = config.map(|cfg| serde_json::to_string(cfg).expect("RoomConfig is serializable"));
+        let status = state.status.as_str();
+        let code = self.code.clone();
+        matches!(
+            crate::state::blocking(st, move |st| {
+                if let Some(config_json) = config_json {
+                    st.db.update_live_room_config_and_state(&code, &config_json, &state_json, status)
+                } else {
+                    st.db.update_live_room_state(&code, &state_json, status)
+                }
+            })
+            .await,
+            Ok(true)
+        )
+    }
+
+    pub async fn release_ephemeral_seats(&self, st: &Arc<AppState>, client_key: &str, conn_id: u64) {
+        let mut state = self.state.write().await;
+        let config = self.config.read().await;
+        self.participants.write().await.remove(&conn_id);
+        if state.release_ephemeral_seats(client_key) {
+            self.persist_locked(st, &state, None).await;
         }
+        let snapshot = self.snapshot_locked(&state, &config, None).await;
+        self.broadcast_json(&snapshot).await;
+        self.broadcast_presence(&state).await;
     }
 
     pub fn should_persist(status: RoomStatus, action: &str) -> bool {
-        matches!(action, "start" | "ready" | "finish_game" | "next_game" | "undo" | "pause" | "resume")
-            || matches!(status, RoomStatus::GameComplete | RoomStatus::SeriesComplete)
+        matches!(
+            action,
+            "start"
+                | "ready"
+                | "finish_game"
+                | "next_game"
+                | "undo"
+                | "pause"
+                | "resume"
+                | "claim_seat"
+                | "clear_seat"
+                | "request_swap"
+                | "respond_swap"
+                | "set_winner"
+                | "force_start"
+                | "force_next_game"
+                | "update_config"
+        ) || matches!(status, RoomStatus::GameComplete | RoomStatus::SeriesComplete)
     }
 
     /// Arm an authoritative server-side timer task matching the current `(status, rev, turn_deadline_ms)`.
@@ -215,26 +324,27 @@ impl ActiveRoom {
             if room.is_expired(current_time_secs()) {
                 return;
             }
-            let (changed, next_state) = {
-                let mut guard = room.state.write().await;
-                if guard.status != RoomStatus::Drafting || guard.rev != expected_rev {
-                    return;
-                }
-                let now_ms = current_time_ms();
-                let seed = (now_ms as u64) ^ (guard.rev.wrapping_mul(0x9E37_79B9_7F4A_7C15));
-                match guard.on_timeout(&room.config, &st.rooms.valid_heroes, &st.rooms.valid_hero_set, now_ms, seed) {
-                    Ok(true) => (true, guard.clone()),
-                    _ => (false, guard.clone()),
-                }
-            };
-            if changed {
+            let mut state = room.state.write().await;
+            let config = room.config.read().await;
+            if room.timer_gen.load(Ordering::Acquire) != timer_id
+                || state.status != RoomStatus::Drafting
+                || state.rev != expected_rev
+            {
+                return;
+            }
+            let now_ms = current_time_ms();
+            let seed = (now_ms as u64) ^ (state.rev.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+            if matches!(
+                state.on_timeout(&config, &st.rooms.valid_heroes, &st.rooms.valid_hero_set, now_ms, seed),
+                Ok(true)
+            ) {
                 room.touch();
-                let snapshot = room.snapshot_message(None).await;
-                room.broadcast_json(&snapshot).await;
-                if matches!(next_state.status, RoomStatus::Paused | RoomStatus::GameComplete) {
-                    room.persist_state(&st).await;
+                if matches!(state.status, RoomStatus::Paused | RoomStatus::GameComplete | RoomStatus::SeriesComplete) {
+                    room.persist_locked(&st, &state, None).await;
                 }
-                room.schedule_timer(st, &next_state);
+                let snapshot = room.snapshot_locked(&state, &config, None).await;
+                room.broadcast_json(&snapshot).await;
+                room.schedule_timer(st.clone(), &state);
             }
         });
     }
@@ -310,6 +420,11 @@ impl RoomHub {
         }
         rooms.insert(room.code.clone(), room);
         Ok(())
+    }
+
+    pub async fn remove_room(&self, raw_code: &str) -> Option<Arc<ActiveRoom>> {
+        let code = normalize_room_code(raw_code)?;
+        self.rooms.write().await.remove(&code)
     }
 
     pub async fn get_or_load(&self, db: &UserDatabase, raw_code: &str) -> Option<Arc<ActiveRoom>> {

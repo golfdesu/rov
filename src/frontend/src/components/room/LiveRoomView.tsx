@@ -1,10 +1,12 @@
-import { ArrowLeft, Link2, Share2, Wifi, WifiX, X } from "@keyline-icons/react/sharp";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Crown, Link2, Power, Share2, Users, Wifi, WifiX, X } from "@keyline-icons/react/sharp";
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
 import {
-  getLiveRoom,
+  buildRoomShareUrl,
+  deleteLiveRoom,
+  formatRoomCode,
   loadRoomTokens,
   parseRoomLocation,
-  roomErrorMessage,
+  removeStoredRoom,
   saveRoomTokens,
   toRecordedDraftGames,
 } from "../../api/rooms";
@@ -12,15 +14,19 @@ import { useLiveRoom } from "../../hooks/useLiveRoom";
 import { useLanguage } from "../../i18n/language";
 import type { AuthUser } from "../../types/auth";
 import type { Hero, RecordedDraftGame } from "../../types/draft";
-import type { LiveRoomPublicInfo, RoomRole, StoredRoomTokens } from "../../types/rooms";
+import type { SeatId, StoredRoomTokens } from "../../types/rooms";
 import { accountLabel } from "../../utils/auth";
 import { handleSpaLinkClick, navigateTo, useLocationKey } from "../../utils/navigation";
 import { StableButtonLabel } from "../StableButtonLabel";
+import { Modal } from "../Modal";
 import { Button, ButtonLink } from "../ui/Button";
 import { LiveRoomBoard } from "./LiveRoomBoard";
-import { LiveRoomHostBar } from "./LiveRoomHostBar";
+import { LiveRoomControlBar } from "./LiveRoomHostBar";
+import { LiveRoomGameCompleteModal } from "./LiveRoomGameCompleteModal";
 import { LiveRoomLobby } from "./LiveRoomLobby";
 import { LiveRoomShareModal } from "./LiveRoomShareModal";
+import { LiveRoomSwapDialog } from "./LiveRoomSwapDialog";
+import { LiveRoomSeats, LiveRoomWaitingRoom } from "./LiveRoomWaitingRoom";
 
 const SeriesShareModal = lazy(() =>
   import("../SeriesShareModal").then((m) => ({ default: m.SeriesShareModal })),
@@ -38,10 +44,9 @@ export interface LiveRoomViewProps {
   onImportGames: (games: RecordedDraftGame[]) => { imported: number; skipped: number; error?: "history_full" };
 }
 
-const ROLE_LABELS: Record<RoomRole, string> = {
-  host: "ผู้สร้างห้อง",
-  blue: "ฝั่ง Blue",
-  red: "ฝั่ง Red",
+const SEAT_LABELS: Record<SeatId, string> = {
+  team_a: "ทีม A",
+  team_b: "ทีม B",
   spectator: "ผู้ชม",
 };
 
@@ -66,9 +71,10 @@ export function LiveRoomView({
   const [cachedTokens, setCachedTokens] = useState<StoredRoomTokens | null>(() =>
     roomCode ? loadRoomTokens(roomCode) : null,
   );
-  const [publicInfo, setPublicInfo] = useState<LiveRoomPublicInfo | null>(null);
-  const [publicError, setPublicError] = useState<string | null>(null);
+  const [closing, setClosing] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [seatsOpen, setSeatsOpen] = useState(false);
+  const seatsTitleId = useId();
   const [seriesShareOpen, setSeriesShareOpen] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
   const [historyResult, setHistoryResult] = useState<ReturnType<LiveRoomViewProps["onImportGames"]> | null>(null);
@@ -77,32 +83,15 @@ export function LiveRoomView({
     setCachedTokens((prev) => prev?.roomCode === roomCode ? prev : roomCode ? loadRoomTokens(roomCode) : null);
     setSavedCount(0);
     setHistoryResult(null);
+    setSeatsOpen(false);
   }, [roomCode]);
 
   const roomTokens = cachedTokens?.roomCode === roomCode ? cachedTokens : null;
-  const effectiveToken = urlToken ?? roomTokens?.hostToken ?? null;
-
-  useEffect(() => {
-    if (!roomCode || effectiveToken) {
-      setPublicInfo(null);
-      setPublicError(null);
-      return;
-    }
-    const controller = new AbortController();
-    setPublicError(null);
-    getLiveRoom(roomCode, controller.signal)
-      .then((info) => {
-        if (!controller.signal.aborted) setPublicInfo(info);
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) setPublicError(roomErrorMessage(err));
-      });
-    return () => controller.abort();
-  }, [roomCode, effectiveToken]);
+  const effectiveToken = urlToken ?? roomTokens?.hostToken ?? "";
 
   const room = useLiveRoom({
-    roomCode: effectiveToken ? roomCode : null,
-    token: effectiveToken,
+    roomCode,
+    token: effectiveToken || null,
     displayName: authUser ? accountLabel(authUser) : "",
   });
 
@@ -122,49 +111,25 @@ export function LiveRoomView({
             redToken: resp.red_token,
             spectatorToken: resp.spectator_token,
           });
-          setShareOpen(true);
         }}
       />
-    );
-  }
-
-  if (!effectiveToken) {
-    return (
-      <main className="min-h-0 flex-1 overflow-y-auto px-3 py-6 sm:px-6 lg:pb-24">
-        <div className="mx-auto max-w-md space-y-4 clip-chamfer surface-card border border-line/60 bg-panel p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h1 className="font-brand text-base font-bold tracking-wide text-ink">
-              {t("ห้องดราฟต์สด")} <span className="font-mono tabular-nums text-gold">{roomCode}</span>
-            </h1>
-            <Button size="sm" icon={ArrowLeft} onClick={() => navigateTo("/room")}>
-              <StableButtonLabel message="กลับ" />
-            </Button>
-          </div>
-          {publicError ? (
-            <p role="alert" className="clip-chamfer-sm bg-red/10 px-3 py-2 text-xs text-red">{t(publicError)}</p>
-          ) : publicInfo ? (
-            <div className="space-y-1 text-xs text-muted">
-              <p className="font-brand text-sm font-bold text-ink">
-                {publicInfo.team_a_name} vs {publicInfo.team_b_name}
-              </p>
-              <p className="font-mono text-[11px] tabular-nums text-dim">
-                Bo{publicInfo.best_of} · {publicInfo.global_ban ? t("Global Ban") : t("ดราฟต์ปกติ")}
-              </p>
-            </div>
-          ) : (
-            <p className="text-xs text-muted">{t("กำลังโหลด…")}</p>
-          )}
-          <p className="text-xs leading-relaxed text-muted">
-            {t("กรุณาเปิดห้องผ่านลิงก์ที่มีสิทธิ์จากผู้สร้างห้อง")}
-          </p>
-        </div>
-      </main>
     );
   }
 
   const recordedGames = room.config && room.state
     ? toRecordedDraftGames(roomCode, room.config, room.state)
     : [];
+  const roomSeatProps = room.config && room.state && room.you ? {
+    config: room.config,
+    state: room.state,
+    seats: room.seats,
+    you: room.you,
+    participants: room.participants,
+    onClaimSeat: room.sendClaimSeat,
+    onClearSeat: room.sendClearSeat,
+  } : null;
+  const isOwner = room.you?.is_owner ?? Boolean(roomTokens && effectiveToken === roomTokens.hostToken);
+  const roomIsPaid = !sandboxBilling || isPaid || Boolean(room.config && (room.config.best_of > 3 || room.config.ai_mode === "private"));
 
   function handleSaveHistory() {
     if (recordedGames.length === 0) return;
@@ -172,6 +137,22 @@ export function LiveRoomView({
     setSavedCount(res.imported + res.skipped);
     setHistoryResult(res);
   }
+
+  async function handleCloseRoom() {
+    if (!roomCode || closing) return;
+    setClosing(true);
+    try {
+      await deleteLiveRoom(roomCode, roomTokens?.hostToken);
+    } catch {
+      // Fall through so the local entry is cleared if the room already expired.
+    } finally {
+      removeStoredRoom(roomCode);
+      setClosing(false);
+      navigateTo("/room");
+    }
+  }
+
+  const joinUrl = buildRoomShareUrl(roomCode, roomTokens?.spectatorToken ?? (!isOwner && effectiveToken ? effectiveToken : null));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-bg">
@@ -181,10 +162,11 @@ export function LiveRoomView({
           <Button size="toolbar" icon={ArrowLeft} onClick={() => navigateTo("/room")} aria-label={t("กลับหน้าห้อง")}>
             <span className="hidden sm:inline">{t("ห้องทั้งหมด")}</span>
           </Button>
-          <span className="font-mono text-xs font-bold tabular-nums text-gold">{roomCode}</span>
-          {room.role && (
-            <span className="clip-chamfer-sm bg-panel-2 px-1.5 py-0.5 font-display text-xs font-semibold text-muted">
-              {t(ROLE_LABELS[room.role])}
+          <span className="font-mono text-xs font-bold tabular-nums text-gold">{formatRoomCode(roomCode)}</span>
+          {room.you && (
+            <span className="inline-flex min-w-0 items-center gap-1 clip-chamfer-sm bg-panel-2 px-1.5 py-0.5 font-display text-xs font-semibold text-muted">
+              {room.you.is_owner && <Crown className="size-4 shrink-0 text-gold" aria-label={t("เจ้าของห้อง")} />}
+              {t(SEAT_LABELS[room.you.seat])}
             </span>
           )}
           <span className="inline-flex items-center gap-1 font-display text-[11px] text-dim">
@@ -200,14 +182,22 @@ export function LiveRoomView({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {roomSeatProps && roomSeatProps.state.status !== "lobby" && (
+            <Button size="toolbar" icon={Users} onClick={() => setSeatsOpen(true)}>{t("ที่นั่ง")}</Button>
+          )}
           {recordedGames.length > 0 && (
             <Button size="toolbar" icon={Share2} onClick={() => setSeriesShareOpen(true)}>
               <StableButtonLabel message="แชร์ผล" />
             </Button>
           )}
-          <Button size="toolbar" variant="secondary" icon={Link2} onClick={() => setShareOpen(true)}>
+          <Button size="toolbar" variant="secondary" icon={Link2} disabled={!room.you && !roomTokens} onClick={() => setShareOpen(true)}>
             <StableButtonLabel message="ลิงก์ห้อง" />
           </Button>
+          {isOwner && (
+            <Button size="toolbar" variant="danger" icon={Power} disabled={closing} onClick={() => void handleCloseRoom()}>
+              <StableButtonLabel message="ปิดห้อง" />
+            </Button>
+          )}
         </div>
       </header>
 
@@ -247,28 +237,38 @@ export function LiveRoomView({
         </div>
       )}
 
-      {room.role === "host" && room.config && room.state && room.state.status !== "lobby" && (
-        <LiveRoomHostBar
-          config={room.config}
+      {room.you && room.state && room.state.status !== "lobby" && (
+        <LiveRoomControlBar
           state={room.state}
-          savedCount={savedCount}
+          you={room.you}
           onPause={room.sendPause}
           onResume={room.sendResume}
           onUndo={room.sendUndo}
-          onFinishGame={room.sendFinishGame}
-          onNextGame={room.sendNextGame}
-          onSaveHistory={handleSaveHistory}
         />
       )}
 
-      {room.config && room.state && room.role ? (
-        <LiveRoomBoard
+      {roomSeatProps && roomSeatProps.state.status === "lobby" ? (
+        <LiveRoomWaitingRoom
+          {...roomSeatProps}
           roomCode={roomCode}
-          config={room.config}
-          state={room.state}
-          role={room.role}
+          joinUrl={joinUrl}
+          isPaid={roomIsPaid}
+          rulesChanged={room.rulesChanged}
+          onReady={room.sendReady}
+          onForceStart={room.sendForceStart}
+          onRequestSwap={room.sendRequestSwap}
+          onUpdateConfig={room.sendUpdateConfig}
+        />
+      ) : roomSeatProps ? (
+        <LiveRoomBoard
+          key={`${roomSeatProps.state.game_number}:${roomSeatProps.you.seat}`}
+          config={roomSeatProps.config}
+          state={roomSeatProps.state}
+          you={roomSeatProps.you}
+          seats={room.seats}
           participants={room.participants}
-          hostTokens={room.role === "host" ? roomTokens : null}
+          globalBanActive={room.globalBanActive}
+          decider={room.decider}
           heroes={heroes}
           heroMap={heroMap}
           isHeroesLoading={isHeroesLoading}
@@ -276,8 +276,6 @@ export function LiveRoomView({
           remainingMs={room.remainingMs}
           aiPrediction={room.aiPrediction}
           aiLoading={room.aiLoading}
-          onReady={room.sendReady}
-          onStart={room.role === "host" ? room.sendStart : undefined}
           onHover={room.sendHover}
           onLock={room.sendLock}
           onOpenAuthModal={onOpenAuthModal}
@@ -290,11 +288,36 @@ export function LiveRoomView({
         </main>
       )}
 
+      {roomSeatProps && (roomSeatProps.state.status === "game_complete" || roomSeatProps.state.status === "series_complete") && (
+        <LiveRoomGameCompleteModal
+          key={roomSeatProps.state.game_number}
+          {...roomSeatProps}
+          savedCount={savedCount}
+          onReady={room.sendReady}
+          onSetWinner={room.sendSetWinner}
+          onForceNextGame={room.sendForceNextGame}
+          onRequestSwap={room.sendRequestSwap}
+          onSaveHistory={handleSaveHistory}
+        />
+      )}
+
+      {seatsOpen && roomSeatProps && (
+        <Modal labelledBy={seatsTitleId} className="max-w-xl" onClose={() => setSeatsOpen(false)}>
+          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <h2 id={seatsTitleId} className="font-brand text-base font-bold text-ink">{t("ที่นั่ง")}</h2>
+            <Button size="sm" icon={X} onClick={() => setSeatsOpen(false)}>{t("ปิด")}</Button>
+          </div>
+          <div className="min-w-0 p-4"><LiveRoomSeats {...roomSeatProps} /></div>
+        </Modal>
+      )}
+
+      {roomSeatProps && <LiveRoomSwapDialog {...roomSeatProps} onRespond={room.sendRespondSwap} />}
+
       {shareOpen && (
         <LiveRoomShareModal
           roomCode={roomCode}
-          tokens={room.role === "host" ? roomTokens : null}
-          currentRole={room.role}
+          tokens={isOwner ? roomTokens : null}
+          isOwner={isOwner}
           currentToken={effectiveToken}
           onClose={() => setShareOpen(false)}
         />

@@ -60,7 +60,7 @@ The local `tools/aic_runes/` utility samples Garena RoV Thailand broadcasts. Its
 
 - **Pro Meta Explorer (`/meta`, `GET /meta/explorer`)**: Aggregates pick/ban/win/presence rates, flex picks (using non-true-order Liquipedia lane slots only, keeping Hard Constraint #1), duo synergies, and counter matchups from production-shipped `data/matches_training.json`, `data/pro_synergy_combos.csv`, and `data/pro_counter_matchups.csv` via `server/rov-core/src/meta.rs`. Served with weak ETag caching, SEO `#prerender` HTML, and `/sitemap.xml` inclusion by `server/rov-server/src/routes/seo.rs`, and rendered in the lazy React view `src/frontend/src/components/MetaExplorerView.tsx` reachable from `/tier`.
 
-- **Live Draft Room (`/room`)**: The lazy React view `src/frontend/src/components/room/LiveRoomView.tsx` creates rooms through `POST /rooms` and joins using role tokens carried in URL fragments. `src/frontend/src/hooks/useLiveRoom.ts` authenticates the WebSocket's first frame, applies server snapshots and ephemeral hover events, and attaches the current revision to lock requests. The authoritative state machine is `server/rov-core/src/draft_room.rs`, the SQLite `live_rooms` table stores room snapshots, token hashes and expiry via `server/rov-db/src/rooms.rs`, and HTTP/WebSocket routing and presence are in `server/rov-server/src/rooms/`. Hosts can import completed games into personal draft history. The room API and hook have Vitest coverage, and `tests/test_live_room_e2e.py` exercises separate host, coach and spectator browser contexts.
+- **Live Draft Room (`/room`)**: The lazy React view `src/frontend/src/components/room/LiveRoomView.tsx` creates rooms through `POST /rooms` and joins with a shared token carried in the URL fragment. `src/frontend/src/hooks/useLiveRoom.ts` authenticates the WebSocket's first frame with the browser's persistent room client ID, applies public seat and draft snapshots and ephemeral hover events, and attaches the current revision to lock requests. The authoritative state machine is `server/rov-core/src/draft_room.rs`, the SQLite `live_rooms` table stores room snapshots, token hashes and expiry via `server/rov-db/src/rooms.rs`, and HTTP/WebSocket routing and presence are in `server/rov-server/src/rooms/`. Owners and seated coaches can import completed games into personal draft history. The room API, hook, permissions and dialogs have Vitest coverage, and `tests/test_live_room_e2e.py` exercises separate owner, coach and spectator browser contexts with seat reclaim and side swap approval.
 
 - **Generated API contract**: Run `npm --prefix src/frontend run gen:api` (needs cargo) after changing the server's request or response types. The generator runs `rov-server --openapi` and writes `src/frontend/src/api/generated.ts`. CI regenerates it and checks for a diff. The frontend uses generated types for team membership, match-copy responses, and Ranked counter items.
 
@@ -92,6 +92,13 @@ The local `tools/aic_runes/` utility samples Garena RoV Thailand broadcasts. Its
 ---
 
 ## Decisions & experiments
+
+### Live Room 2.0 backend (2026-12-20)
+
+- **Chosen:** Room-scoped hashed client IDs bind coaches to Team A or Team B across side swaps and reconnects. The spectator token serves as the join token and permits claiming any empty team seat. The host token alone authorizes owner actions, including clearing disconnected seats and acting for an empty side. Legacy blue and red tokens auto-claim their current team when available.
+- **Why:** Coaches retain their team and Global Ban pool when sides change. Public snapshots expose display names, seat occupancy and connection status, while the internal client keys stay in persisted room state.
+- **Persistence:** A completed draft is recorded with an optional winner, and lobby rule updates store config, state and status together in one SQLite transaction. Timed bans use 40 seconds and picks use 60 seconds. Bo7 game seven disables Global Ban restrictions and pool extensions.
+- **Frontend:** Stage 2B uses the spectator token as the shared join link and keeps the owner token under a private disclosure. The room client ID is persisted separately from telemetry. The waiting room binds each seat to its team, while side controls, private AI, and swap approval follow the server snapshot. Owners edit the initial lobby rules, and the game summary records optional results, readiness, side swaps and history saves. HTTP creation retains all four legacy tokens.
 
 ### Rust replaces Python for serving (2026-12-16)
 
