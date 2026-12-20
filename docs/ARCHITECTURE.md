@@ -272,14 +272,14 @@ ROV/
 │   │       │   ├── HeroTile.tsx     # Hero portrait tiles with shared variants and interaction states
 │   │       │   └── SearchField.tsx  # Controlled search input with localized clear action and Escape handling
 │   │       ├── AppDock.tsx         # Desktop elevated floating bottom navigation dock with minimize toggle & Keyline Sharp icons
-│   │       ├── AppBottomNav.tsx    # Mobile floating 5-item chamfer bottom dock (hidden on /rank playmat); on draft boards it overlays the page and hides while content scrolls down
+│   │       ├── AppBottomNav.tsx    # Mobile floating 5-item chamfer bottom dock (hidden on /rank playmat); on draft boards it is icon-only, overlays the page and hides while content scrolls down
 │   │       ├── MobileNavDrawer.tsx # Mobile account, navigation, and tools using Button and MenuRow
 │   │       ├── DraftBoardView.tsx   # Main broadcast-style draft board (composes header, modals, workspace, mobile nav); state lives in hooks/useDraftBoardTurn.ts and useDraftBoardSeries.ts
 │   │       ├── DraftBoardHeader.tsx # Stable-width series/history/share toolbar and draft result actions
-│   │       ├── ScoreBar.tsx         # Draft step, timer, win estimate, league, assistant, undo/redo, and reset
+│   │       ├── ScoreBar.tsx         # Draft step, timer, win estimate, league, assistant, undo/redo, and reset; phone slot for the Draft Board view switch
 │   │       ├── DraftBoardModals.tsx # Lazy modal aggregator, loaded after the board and mounted while a dialog is open (hasOpenDialog): confirm, history, share, finish, Global Ban, pools, new series, pick lane, hero picker
 │   │       ├── DraftBoardWorkspace.tsx # Backdrop + main board: matchup bar, alerts, team columns, hero grid & Game Plan
-│   │       ├── DraftBoardMobileNav.tsx # Mobile footer tabs (draft/AI/teams) & game-plan sheet trigger
+│   │       ├── DraftBoardMobileNav.tsx # Phone icon switch (heroes/AI/board) placed in the ScoreBar win-rate row
 │   │       ├── TimerSettingsDialog.tsx # Lazy draft timer settings dialog opened from the ScoreBar clock
 │   │       ├── InlineTeamName.tsx   # Inline editable team name with locked read-only state
 │   │       ├── TeamPoolButton.tsx   # Hero Pool open/create affordance for each team

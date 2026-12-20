@@ -407,7 +407,7 @@ export function DraftBoardWorkspace({
 
         {/* Mobile Full Teams & Global Ban View (< md when mobileView === "teams") */}
         {mobileView === "teams" && (
-          <div className="grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-y-auto md:hidden">
+          <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto pb-24 md:hidden">
             <div
               key={`mobile-blue-${swapCount}`}
               className={`flex min-h-0 min-w-0 flex-col ${swapCount > 0 ? "animate-side-swap-flash" : ""}`}

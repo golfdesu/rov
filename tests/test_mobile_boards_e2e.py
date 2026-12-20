@@ -7,8 +7,9 @@ import pytest
 
 from tests.rust_backend import ROOT, SERVER_BIN, RustServer
 
-# Grid scroll-area floors in px, a little under what main measured (Draft Board 171 / 74, Draft vs AI 197 / 100).
-FLOORS = {"/": {(390, 664): 150, (360, 560): 60}, "/practice": {(390, 664): 160, (360, 560): 75}}
+# Grid scroll-area floors in px, a little under what main measured (Draft Board 171 / 74, Draft vs AI 197 / 100);
+# the Draft Board now measures above main because its view switch shares the win-rate row.
+FLOORS = {"/": {(390, 664): 190, (360, 560): 95}, "/practice": {(390, 664): 160, (360, 560): 75}}
 
 GRID_HEIGHT = """() => {
     const grid = document.querySelector('[data-grid-hero]').closest('.overflow-y-auto');
@@ -68,6 +69,12 @@ def test_draft_boards_keep_the_hero_grid_tall_on_phones(tmp_path):
                     page.wait_for_timeout(200)
                     assert page.evaluate(GRID_HEIGHT) >= floor, f"{path} hero grid is too short at {width}x{height}"
                 page.set_viewport_size({"width": 390, "height": 664})
+            # The Draft Board's phone view switch sits in the win-rate row and still changes views.
+            page.goto(server.base_url + "/", wait_until="domcontentloaded")
+            page.get_by_role("button", name="Board and Bans", exact=False).click()
+            expect(page.locator("[data-grid-hero]").first).to_be_hidden()
+            page.get_by_role("button", name="Hero (", exact=False).click()
+            expect(page.locator("[data-grid-hero]").first).to_be_visible()
             page.goto(server.base_url + "/tier", wait_until="domcontentloaded")
             expect(page.locator("[data-bottom-nav]")).to_have_attribute("data-bottom-nav", "docked")
             assert not errors, errors

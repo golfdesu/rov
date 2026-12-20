@@ -352,6 +352,17 @@ export function DraftBoardView({
           onToggleAutoLock: timer.toggleAutoLock,
         }}
         onTimerSettingsOpenChange={setTimerSettingsOpen}
+        mobileViewSwitch={
+          <DraftBoardMobileNav
+            mobileView={mobileView}
+            setMobileView={setMobileView}
+            setIsGamePlanOpen={setIsGamePlanOpen}
+            assistantEnabled={assistantEnabled}
+            topRecommendation={recommendations[0]?.hero_name}
+            heroesCount={heroes.length}
+            usedBoardCount={bUsed.length + rUsed.length}
+          />
+        }
         onUndo={handleUndoWithTimer}
         onRedo={() => {
           if (!isCurrentGameLocked) redo();
@@ -424,16 +435,6 @@ export function DraftBoardView({
           />
         </Suspense>
       )}
-
-      <DraftBoardMobileNav
-        mobileView={mobileView}
-        setMobileView={setMobileView}
-        setIsGamePlanOpen={setIsGamePlanOpen}
-        assistantEnabled={assistantEnabled}
-        topRecommendation={recommendations[0]?.hero_name}
-        heroesCount={heroes.length}
-        usedBoardCount={bUsed.length + rUsed.length}
-      />
 
       <DraftBoardWorkspace
         draft={draft}

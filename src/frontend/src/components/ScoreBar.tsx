@@ -13,7 +13,7 @@ import {
   Users,
   X,
 } from "@keyline-icons/react/sharp";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useAnimatedNumber } from "../hooks/useAnimatedNumber";
 import { type TimerPresetId } from "../hooks/useDraftTimer";
@@ -92,6 +92,8 @@ interface ScoreBarProps {
   };
   timer?: DraftTimerControlProps;
   onTimerSettingsOpenChange?: (open: boolean) => void;
+  /** Phone-only control placed at the end of the win-rate row (the Draft Board view switch). */
+  mobileViewSwitch?: ReactNode;
   onUndo: () => void;
   onRedo?: () => void;
   onReset: () => void;
@@ -120,6 +122,7 @@ export function ScoreBar({
   poolToggle,
   timer,
   onTimerSettingsOpenChange,
+  mobileViewSwitch,
   onUndo,
   onRedo,
   onReset,
@@ -620,6 +623,7 @@ export function ScoreBar({
         <div className="mx-auto flex max-w-[1920px] items-center gap-2">
           {winBarComponent}
           <div className="flex shrink-0 items-center sm:hidden">{renderTimerControls(true)}</div>
+          {mobileViewSwitch}
         </div>
       </div>
 

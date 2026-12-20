@@ -59,11 +59,14 @@ export function AppBottomNav({ activeTab, unreadInbox, onOpenMore, floating = fa
   const { t } = useLanguage();
   const activeIndex = BOTTOM_ITEMS.findIndex((item) => item.key === activeTab);
   const hidden = useHideOnScrollDown(floating, `${activeTab}:${floating}`);
+  // The floating bar on draft boards is icon-only so it covers less of the hero grid; labels stay for screen readers.
+  const itemSize = floating ? "min-h-10 py-1" : "min-h-12 py-1.5";
+  const labelClass = floating ? "sr-only" : "max-w-full truncate font-display text-[10px] leading-3";
 
   return (
     <div
       data-bottom-nav={floating ? (hidden ? "hidden" : "shown") : "docked"}
-      className={`px-3 pt-1.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden ${
+      className={`px-3 pt-1.5 lg:hidden ${floating ? "pb-[calc(0.5rem+env(safe-area-inset-bottom))]" : "pb-[calc(0.75rem+env(safe-area-inset-bottom))]"} ${
         floating
           ? `pointer-events-none fixed inset-x-0 bottom-0 z-30 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out ${
               hidden ? "translate-y-[calc(100%+0.5rem)]" : "translate-y-0"
@@ -96,7 +99,7 @@ export function AppBottomNav({ activeTab, unreadInbox, onOpenMore, floating = fa
                 href={tabPath(key)}
                 onClick={(event) => handleSpaLinkClick(event, tabPath(key))}
                 aria-current={active ? "page" : undefined}
-                className={`relative z-10 flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 clip-chamfer-sm px-1 py-1.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold ${
+                className={`relative z-10 flex ${itemSize} min-w-0 flex-col items-center justify-center gap-0.5 clip-chamfer-sm px-1 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold ${
                   active
                     ? "text-bg"
                     : "text-ink/80 hover:bg-white/[0.08] hover:text-ink"
@@ -104,7 +107,7 @@ export function AppBottomNav({ activeTab, unreadInbox, onOpenMore, floating = fa
               >
                 <Icon className="size-4.5 shrink-0" aria-hidden="true" />
                 <span
-                  className={`max-w-full truncate font-display text-[10px] leading-3 ${
+                  className={`${labelClass} ${
                     active ? "font-bold text-bg" : "font-medium text-muted"
                   }`}
                 >
@@ -117,7 +120,7 @@ export function AppBottomNav({ activeTab, unreadInbox, onOpenMore, floating = fa
             type="button"
             onClick={onOpenMore}
             aria-label={unreadInbox > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
-            className="relative z-10 flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 clip-chamfer-sm px-1 py-1.5 text-ink/80 transition-colors hover:bg-white/[0.08] hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold"
+            className={`relative z-10 flex ${itemSize} min-w-0 flex-col items-center justify-center gap-0.5 clip-chamfer-sm px-1 text-ink/80 transition-colors hover:bg-white/[0.08] hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold`}
           >
             <span className="relative inline-flex items-center justify-center">
               <Menu className="size-4.5 shrink-0" aria-hidden="true" />
@@ -128,7 +131,7 @@ export function AppBottomNav({ activeTab, unreadInbox, onOpenMore, floating = fa
                 />
               )}
             </span>
-            <span className="max-w-full truncate font-display text-[10px] font-medium leading-3 text-muted">
+            <span className={`${labelClass} font-medium text-muted`}>
               {t("เพิ่มเติม")}
             </span>
           </button>
