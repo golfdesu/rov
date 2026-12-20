@@ -51,7 +51,7 @@ Live production runs at **`https://minidraft.app/`** on Azure VM `rov-draft-vm` 
    - **Page transitions (`Workspace.tsx`)**: Tab changes animate the panes with the Web Animations API instead of View Transitions, so no page snapshot is taken. Below `1024px` the pages slide fully sideways in `300ms`; on desktop the new page fades in with a `20px` nudge in `140ms`.
    - **Low-spec rendering**: No `backdrop-blur-*`; animations change only `transform` and `opacity`; cards and buttons stay flat (shadows only on dialogs, menus and toasts).
    - **Shared primitives (`components/ui/`)**: `Badge`, `Button`, `Card`, `EmptyState`, `FormField`, `HeroTile`, `IconButton`, `LaneBar`, `MenuRow`, `ModalHeader`, `SearchField`, `SegmentedControl`, `Select`, `Spinner`, `Tabs`, `TextInput`, `TierBadge`, `ToggleChip` and `tableStyles`. Use them before writing a one-off control.
-   - **Fixed-height boards**: The Draft Board, Draft vs AI and the Live Room board keep a fixed height at every width, so only `HeroGrid` scrolls. Below `1024px` these board pages drop `AppBottomNav` and show the menu button in the header (as on `main`), and the Draft Board's phone tabs sit at the bottom edge; `tests/test_mobile_boards_e2e.py` and `tests/test_live_room_e2e.py` hold the grid heights on `390x664` and `360x560`.
+   - **Fixed-height boards**: The Draft Board, Draft vs AI and the Live Room board keep a fixed height at every width, so only `HeroGrid` scrolls. Below `1024px` `AppBottomNav` floats over these board pages (`floating`), slides away while any scroller moves down and returns on scroll up; `tests/test_mobile_boards_e2e.py` and `tests/test_live_room_e2e.py` hold the grid heights on `390x664` and `360x560`.
 5. **Owner Analytics Dashboard (`/admin`, `AdminDashboardView.tsx`, `server/rov-db/src/analytics.rs`)**:
    - **Access & Navigation**: The Stats menu opens `/admin` in the same tab. The dashboard reads feedback from `GET /admin/feedback` and supports the owner inbox through `/admin/inbox/messages`. Owner-only API endpoints return HTTP `404` for guests and non-owner accounts. Demo accounts in `config.test_usernames` (`minidraft`) get no admin rights; their activity, passes and orders are left out of every report except the per-user list (`/admin/users`).
    - **Owner activity**: `exclude_owner_activity()` (`server/rov-db/src/analytics.rs`) defines SQL `is_owner()` and `is_owner_client()`, so accounts in `ROV_ADMIN_USERNAMES` and the browsers they signed in on stay out of every count. The user list and the feedback inbox still show their rows.
@@ -249,12 +249,13 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 
 ## Decisions & experiments
 
-### Board pages hide the bottom navigation on phones (2026-12-20)
+### Bottom navigation floats over the draft boards on phones (2026-12-20)
 
 - **Tried:** Kept the design-2.0 bottom navigation on every page and gave the Live Room grid a minimum height so the board scrolled first on short phones.
 - **Result:** On a 390x664 phone the bottom navigation and the Draft Board tabs moved to the top left the hero grid 71 px tall on the Draft Board and 108 px in Draft vs AI, against 171 px and 197 px on production (`main`). Scrolling the board before the grid felt wrong to the owner.
-- **Chosen:** Draft Board, Draft vs AI and the Live Room hide `AppBottomNav` below `1024px` and open the menu from a header button; the Draft Board's phone tabs return to the bottom edge; only the hero grid scrolls.
-- **Why:** The owner wants these boards to behave like `main`, where only the hero grid scrolls.
+- **Tried next:** Hiding `AppBottomNav` on these pages with a header menu button (as on `main`) matched main's grid height, but the owner wanted to keep the new bottom navigation.
+- **Chosen:** On the Draft Board, Draft vs AI and the Live Room, `AppBottomNav` floats over the page (fixed, transform-only slide) and hides while the grid scrolls down, returning on scroll up; the hero grid has bottom padding so its last row clears the bar; only the hero grid scrolls.
+- **Why:** The owner wants main's behaviour (only the hero grid scrolls, full height while picking) while keeping the floating design-2.0 bar; a docked, edge-to-edge bar was rejected.
 - **Sources:** December 20 [changelog](../../docs/changelog/2026-12-20.md).
 
 ### Persist application state in SQLite (2026-11-15)

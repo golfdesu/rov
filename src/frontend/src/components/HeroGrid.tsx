@@ -220,9 +220,9 @@ export const HeroGrid = memo(
         </div>
       </div>
 
-      {/* Grid — fills remaining vertical height and scrolls internally */}
+      {/* Grid — fills remaining vertical height and scrolls internally; bottom padding clears the floating nav. */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="grid grid-cols-5 gap-1 p-2 sm:grid-cols-[repeat(auto-fill,minmax(78px,1fr))] sm:gap-1.5 lg:pb-20 xl:grid-cols-[repeat(auto-fill,minmax(86px,1fr))]">
+        <div className="grid grid-cols-5 gap-1 p-2 sm:grid-cols-[repeat(auto-fill,minmax(78px,1fr))] sm:gap-1.5 pb-24 lg:pb-20 xl:grid-cols-[repeat(auto-fill,minmax(86px,1fr))]">
           {isHeroesLoading &&
             Array.from({ length: 18 }).map((_, i) => <div key={i} className="aspect-square animate-pulse bg-panel-2" />)}
           {!isHeroesLoading && filtered.length === 0 && (

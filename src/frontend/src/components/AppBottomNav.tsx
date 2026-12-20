@@ -5,6 +5,7 @@ import {
   Swords as SwordsFill,
   Trophy as TrophyFill,
 } from "@keyline-icons/react/sharp/fill";
+import { useEffect, useState } from "react";
 import { tabPath, type Tab } from "../appTabs";
 import { useLanguage } from "../i18n/language";
 import { handleSpaLinkClick } from "../utils/navigation";
@@ -20,17 +21,60 @@ export interface AppBottomNavProps {
   activeTab: Tab;
   unreadInbox: number;
   onOpenMore: () => void;
+  /** Float over the page and slide away while content scrolls down (draft boards). */
+  floating?: boolean;
 }
 
-export function AppBottomNav({ activeTab, unreadInbox, onOpenMore }: AppBottomNavProps) {
+// Scroll distance that toggles the floating bar, so small finger jitter does not flicker it.
+const SCROLL_THRESHOLD = 8;
+
+function useHideOnScrollDown(enabled: boolean, resetKey: string): boolean {
+  const [hidden, setHidden] = useState(false);
+  const [prevKey, setPrevKey] = useState(resetKey);
+  if (prevKey !== resetKey) {
+    setPrevKey(resetKey);
+    setHidden(false);
+  }
+
+  useEffect(() => {
+    if (!enabled) return;
+    const last = new WeakMap<EventTarget, number>();
+    const onScroll = (event: Event) => {
+      const el = event.target;
+      if (!(el instanceof HTMLElement)) return;
+      const top = el.scrollTop;
+      const prev = last.get(el) ?? 0;
+      if (Math.abs(top - prev) < SCROLL_THRESHOLD) return;
+      last.set(el, top);
+      setHidden(top > prev && top > SCROLL_THRESHOLD * 3);
+    };
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", onScroll, { capture: true });
+  }, [enabled]);
+
+  return enabled && hidden;
+}
+
+export function AppBottomNav({ activeTab, unreadInbox, onOpenMore, floating = false }: AppBottomNavProps) {
   const { t } = useLanguage();
   const activeIndex = BOTTOM_ITEMS.findIndex((item) => item.key === activeTab);
+  const hidden = useHideOnScrollDown(floating, `${activeTab}:${floating}`);
 
   return (
-    <div className="shrink-0 bg-gradient-to-t from-bg via-bg/85 to-transparent px-3 pt-1.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
+    <div
+      data-bottom-nav={floating ? (hidden ? "hidden" : "shown") : "docked"}
+      className={`px-3 pt-1.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden ${
+        floating
+          ? `pointer-events-none fixed inset-x-0 bottom-0 z-30 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out ${
+              hidden ? "translate-y-[calc(100%+0.5rem)]" : "translate-y-0"
+            }`
+          : "shrink-0 bg-gradient-to-t from-bg via-bg/85 to-transparent"
+      }`}
+    >
       <nav
         aria-label={t("เมนูหลัก")}
-        className="mx-auto max-w-md clip-chamfer border border-white/[0.16] bg-panel-2/95 p-1 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_12px_30px_rgba(0,0,0,0.85),0_0_0_1px_rgba(5,8,16,0.9)]"
+        inert={hidden || undefined}
+        className="pointer-events-auto mx-auto max-w-md clip-chamfer border border-white/[0.16] bg-panel-2/95 p-1 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18),0_12px_30px_rgba(0,0,0,0.85),0_0_0_1px_rgba(5,8,16,0.9)]"
       >
         <div className="relative grid grid-cols-5 gap-1">
           <span

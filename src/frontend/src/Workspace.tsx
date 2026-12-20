@@ -1,4 +1,4 @@
-import { CirclePlay, Crown, Gift, LogIn, Menu, User, X } from "@keyline-icons/react/sharp";
+import { CirclePlay, Crown, Gift, LogIn, User, X } from "@keyline-icons/react/sharp";
 import { Activity, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TABS, tabPath, visibleTabs, initialTab, type DraftToolModal, type Tab } from "./appTabs";
 import { AppBottomNav } from "./components/AppBottomNav";
@@ -424,7 +424,7 @@ export function Workspace({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [disableShortcuts, sandboxBilling, tab, selectTab]);
 
-  // Draft boards keep the whole phone height for the hero grid, so the menu moves into the header there.
+  // On draft boards the bottom navigation floats over the hero grid and hides while the grid scrolls down.
   const boardTab = tab === "draft" || tab === "practice" || tab === "room";
 
   return (
@@ -503,20 +503,6 @@ export function Workspace({
                 <CirclePlay className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="hidden text-xs font-semibold sm:inline">{t("วิดีโอสอน")}</span>
               </button>
-              {boardTab && (
-                <button
-                  type="button"
-                  onClick={onOpenMobileDrawer}
-                  aria-label={unreadInbox > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
-                  title={t("เมนูเพิ่มเติม")}
-                  className="relative inline-flex size-8 items-center justify-center clip-chamfer-sm bg-panel-2 text-ink transition-colors hover:bg-line-strong hover:text-gold"
-                >
-                  <Menu className="size-4 shrink-0" aria-hidden="true" />
-                  {unreadInbox > 0 && (
-                    <span aria-hidden="true" className="absolute top-1 right-1 size-1.5 rounded-full bg-red" />
-                  )}
-                </button>
-              )}
             </div>
           </div>
           {showFreePromoBadge ? (
@@ -715,7 +701,7 @@ export function Workspace({
         </div>
       </ErrorBoundary>
 
-      {!boardTab && <AppBottomNav activeTab={tab} unreadInbox={unreadInbox} onOpenMore={onOpenMobileDrawer} />}
+      <AppBottomNav activeTab={tab} unreadInbox={unreadInbox} onOpenMore={onOpenMobileDrawer} floating={boardTab} />
       </div>
 
       {/* Desktop elevated floating bottom dock */}

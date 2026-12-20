@@ -1,4 +1,4 @@
-"""Phone layout of the draft boards: the hero grid keeps its height and scrolls on its own, as on main."""
+"""Phone layout of the draft boards: only the hero grid scrolls and the bottom navigation floats over it."""
 
 import os
 from pathlib import Path
@@ -55,16 +55,21 @@ def test_draft_boards_keep_the_hero_grid_tall_on_phones(tmp_path):
             for path, floors in FLOORS.items():
                 page.goto(server.base_url + path, wait_until="domcontentloaded")
                 expect(page.locator("[data-grid-hero]").first).to_be_visible()
-                # Board pages drop the bottom navigation on phones and open the menu from the header.
-                expect(page.get_by_role("navigation", name="Main navigation")).to_have_count(0)
-                expect(page.get_by_role("button", name="Open menu").first).to_be_visible()
+                # The bottom navigation floats over the grid, slides away while the grid scrolls down and returns on scroll up.
+                bar = page.locator("[data-bottom-nav]")
+                expect(bar).to_have_attribute("data-bottom-nav", "shown")
+                grid = "document.querySelector('[data-grid-hero]').closest('.overflow-y-auto')"
+                page.evaluate(f"{grid}.scrollBy(0, 300)")
+                expect(bar).to_have_attribute("data-bottom-nav", "hidden")
+                page.evaluate(f"{grid}.scrollBy(0, -100)")
+                expect(bar).to_have_attribute("data-bottom-nav", "shown")
                 for (width, height), floor in floors.items():
                     page.set_viewport_size({"width": width, "height": height})
                     page.wait_for_timeout(200)
                     assert page.evaluate(GRID_HEIGHT) >= floor, f"{path} hero grid is too short at {width}x{height}"
                 page.set_viewport_size({"width": 390, "height": 664})
             page.goto(server.base_url + "/tier", wait_until="domcontentloaded")
-            expect(page.get_by_role("navigation", name="Main navigation")).to_be_visible()
+            expect(page.locator("[data-bottom-nav]")).to_have_attribute("data-bottom-nav", "docked")
             assert not errors, errors
         finally:
             server.close()
