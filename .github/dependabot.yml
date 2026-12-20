@@ -19,7 +19,7 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      # Keep torch pinned to the explicit pytorch-cpu index; update manually.
+      # Keep torch pinned to the explicit pytorch-* indexes; update manually.
       - dependency-name: "torch"
     groups:
       python-minor-patch:

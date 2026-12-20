@@ -56,9 +56,9 @@ fi
 
 echo "Python Executable   : $(which python)"
 
-# Ensure optuna and mlflow are installed in the active environment
-python -c "import optuna" 2>/dev/null || pip install -q optuna
-python -c "import mlflow" 2>/dev/null || pip install -q mlflow
+# Verify optuna (required) and mlflow (optional) are installed in the active environment
+python -c "import optuna" 2>/dev/null || { echo "ERROR: optuna not installed. Run: uv sync --locked --no-default-groups --group train --group cu124 (or cu126)" >&2; exit 1; }
+python -c "import mlflow" 2>/dev/null || echo "Warning: mlflow not installed; skipping MLflow logging (install via --group train)"
 
 # 2. Hardware Verification
 echo "------------------------------------------------------------------------------"
@@ -72,7 +72,7 @@ export TORCH_CUDA_ARCH_LIST="9.0"
 export CUDA_DEVICE_ORDER="PCI_BUS_ID"
 export OMP_NUM_THREADS=16
 
-python -c "import torch, optuna; assert torch.cuda.is_available(), f'CUDA unavailable (torch {torch.__version__}); do not run CPU uv sync in the ERAWAN repo checkout'; print(f'PyTorch: {torch.__version__} | Optuna: {optuna.__version__} | CUDA: True')"
+python -c "import torch, optuna; assert torch.cuda.is_available(), f'CUDA unavailable (torch {torch.__version__}); run: uv sync --locked --no-default-groups --group train --group cu124 (or cu126)'; print(f'PyTorch: {torch.__version__} | Optuna: {optuna.__version__} | CUDA: True')"
 
 TOTAL_START=$(date +%s)
 

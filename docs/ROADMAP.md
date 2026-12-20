@@ -236,7 +236,7 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
   - **Later and last picks:** As more opponents are entered, give their known matchups more weight and recommend heroes that can handle the revealed lineup. Consider plausible lane assignments for flex picks. With all five opponents known, evaluate the full opposing lineup. Exclude entered enemy heroes from the recommendations.
   - **Unavailable hero:** Let the player tap a suggested hero to hide it for the current match if it was banned or picked. Surface the next option immediately.
   - **Recommendation details:** Show one short reason per hero, such as a safe early pick or a favorable matchup against a revealed opponent.
-  - **Mobile test target:** Aim for about five seconds on the same phone, measured from switching out of RoV through reading the advice, returning to the game, and locking the pick. A physical-phone test remains pending. Measure zero, partial, and full entry separately. The previous full 10-ban prototype is available as an [archived reference](archive/ranked_10_ban_mode/RANKED_MODE_BACKUP.md).
+  - **Mobile test target:** Aim for about five seconds on the same phone, measured from switching out of RoV through reading the advice, returning to the game, and locking the pick. A physical-phone test remains pending. Measure zero, partial, and full entry separately. The previous full 10-ban prototype backup (`docs/archive/ranked_10_ban_mode/RANKED_MODE_BACKUP.md`) was removed from HEAD and remains in git history.
 - [ ] **Ranked Pre-Queue Cheat Sheet:** Generate a personalized pre-queue cheat sheet with lane defaults, backup heroes, and matchups from the player's saved comfort picks (the open follow-up of the Ranked Pick Assistant).
 - [x] **Post-Draft Game Plan, Phase 1:** When all 18 steps are filled, the hero grid stays and two tabs appear above it, "Heroes" and "Game Plan", next to "Save game". The Game Plan opens only when the user picks its tab and shows tempo by phase, lane-by-lane edges and things to watch out for, with separate Blue and Red views. A new game, or editing a slot, returns to the hero grid (`useDraftBoardSeries.ts`, `DraftGamePlanPanel.tsx`). Free for every tier.
 - [x] ~~**Optional Pro Coach Brief, Phase 2 (dev):**~~ Removed on 2026-12-17: the UI stopped calling it, and the route, quota tables and Gemini settings are gone from the server.
@@ -252,7 +252,7 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 - [ ] **Discord Bot Integration:** Slash commands (`/draft`, `/counter`, `/meta`) and automatic post-match scrim summary embeds pushed to team Discord channels.
 
 ### Planned — On Hold (Pending UX / Data Blockers)
-- [ ] **Auto-Import Draft from In-Game Screenshot (OCR/Vision):** Auto-extract all 8 bans + 10 picks into saved scrim history. *Blocker: collecting in-game Ban/Pick screenshots across device aspect ratios.* Ref: Section 12 & [`docs/archive/screenshot_draft_import/SCREENSHOT_IMPORT_BACKUP.md`](archive/screenshot_draft_import/SCREENSHOT_IMPORT_BACKUP.md).
+- [ ] **Auto-Import Draft from In-Game Screenshot (OCR/Vision):** Auto-extract all 8 bans + 10 picks into saved scrim history. *Blocker: collecting in-game Ban/Pick screenshots across device aspect ratios.* Ref: Section 12 (the archived patch `docs/archive/screenshot_draft_import/SCREENSHOT_IMPORT_BACKUP.md` was removed from HEAD and remains in git history).
 
 ---
 

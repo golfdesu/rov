@@ -1,16 +1,16 @@
 # RoV (Arena of Valor) Pro Draft Intelligence — SOTA GNN-Transformer
 
-Comprehensive hero database covering all **130 heroes (up to Evita)**, pro match dataset with **4,448 complete games (RPL, APL, AIC, AOG, GCS from 2024–2026)**, and State-of-the-Art architecture (**`RoVDraftGNNTransformer`**) for sequential draft recommendation (Next-Pick / Next-Ban) and win rate estimation (`PredWin%`) under **Global Ban Pick** rules.
+Comprehensive hero database covering all **130 heroes (up to Evita)**, pro match dataset with **4,493 complete games (RPL, APL, AIC, AOG, GCS from 2024–2026)**, and State-of-the-Art architecture (**`RoVDraftGNNTransformer`**) for sequential draft recommendation (Next-Pick / Next-Ban) and win rate estimation (`PredWin%`) under **Global Ban Pick** rules.
 
 ---
 
 ## Repository Structure
 
 * `data/heroes_130_full.json` & `data/heroes_130_summary.csv` — Full 130-hero dataset with detailed skill descriptions and 10 capability flags.
-* `data/matches_draft_full.json` & `data/matches_draft_flat.csv` — 4,448 pro match drafts with chronological ban/pick sequences and per-series Global Ban tracking.
-* `data/matches_training.json` — Curated training set: 2,739 games from 2025–2026 (2024 excluded), 70.4% with screenshot-verified true pick order. Rebuilt via `python src/ml/build_training_dataset.py --min-year 2025`.
-* `data/true_pick_order.json` — 1,929 games with true chronological pick order read from broadcast draft screenshots.
-* `data/hero_draft_stats.csv`, `data/synergy_matrix.csv`, `data/counter_matrix.csv` — Lane distribution stats across 5 main lanes, ally synergy matrix (2,394 pairs), and enemy counter matrix (5,620 pairs).
+* `data/matches_draft_full.json` & `data/matches_draft_flat.csv` — 4,493 pro match drafts with chronological ban/pick sequences and per-series Global Ban tracking.
+* `data/matches_training.json` — Curated training set: 2,784 games from 2025–2026 (2024 excluded), 70.9% with screenshot-verified true pick order. Rebuilt via `python src/ml/build_training_dataset.py --min-year 2025`.
+* `data/true_pick_order.json` — 1,974 games with true chronological pick order read from broadcast draft screenshots.
+* `data/hero_draft_stats.csv`, `data/synergy_matrix.csv`, `data/counter_matrix.csv` — Lane distribution stats across 5 main lanes, ally synergy matrix (2,410 pairs), and enemy counter matrix (5,650 pairs).
 * `src/ml/train_sota_model.py` — SOTA **`RoVDraftGNNTransformer`** model (Multi-Relational Hero GNN + Multi-Head Draft Transformer + Bounded Neural Temperature Gate + Dual Policy & Win-Value Heads).
 * `src/ml/predict_draft_cli.py` — CLI draft simulator and tournament scenario runner.
 * `server/rov-db/` — SQLite multi-user store (`users`, `auth_sessions`, `user_oauth_accounts`, isolated per-user `user_draft_states` and `user_combat_builds`, `RateLimiter`).

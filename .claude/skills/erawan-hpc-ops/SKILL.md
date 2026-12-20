@@ -47,7 +47,7 @@ tail -f logs/rov_hpo_h100_<JOB_ID>.out
 ```
 
 ### Experiment Tracking (MLflow)
-`src/ml/train_sota_model.py` logs params, per-epoch metrics, and the checkpoint to the MLflow experiment `RoV_Draft_Intelligence` when `mlflow` is importable (it is in the `train` dependency group in `pyproject.toml`). Never run `uv sync` with the CPU `pytorch-cpu` index inside the ERAWAN repo checkout, because the `.sbatch` scripts prefer `./.venv` and assert `torch.cuda.is_available()`. `mlruns/` and `mlflow.db` are gitignored, so copy them off the cluster yourself if you need the run history; only the checkpoint and `best_params/*.json` travel through Git.
+`src/ml/train_sota_model.py` logs params, per-epoch metrics, and the checkpoint to the MLflow experiment `RoV_Draft_Intelligence` when `mlflow` is importable (it is in the `train` dependency group in `pyproject.toml`). To install or update the ERAWAN environment with `uv`, run `uv sync --locked --no-default-groups --group train --group cu124` (or `--group cu126` if `nvidia-smi` shows CUDA >= 12.6 / driver >= 560). Never run bare `uv sync` or `uv run` on ERAWAN, because `default-groups` includes `cpu` and would re-sync `.venv` to CPU PyTorch; always use the activated `python` or `uv run --no-sync`. The `.sbatch` scripts prefer `./.venv` and assert `torch.cuda.is_available()`. `mlruns/` and `mlflow.db` are gitignored, so copy them off the cluster yourself if you need the run history; only the checkpoint and `best_params/*.json` travel through Git.
 
 ### Push Trained Artifacts Back from ERAWAN to GitHub
 If `git push` on ERAWAN fails with `gnome-ssh-askpass: cannot open display`, disable GUI askpass first:

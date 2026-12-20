@@ -29,15 +29,15 @@ The local `tools/aic_runes/` utility samples Garena RoV Thailand broadcasts. Its
 | :--- | :--- | :--- |
 | `heroes_130_full.json` / `heroes_130_summary.csv` | Full hero catalog | **130 / 130 heroes** up to Evita (Oct 2026), Tamyn (Jul 2026), and Flowborn (Marksman & Mage) |
 | `hero_skills_full.json` | Structured skill attributes | **534 skills** (`>= 4` per hero) with numeric cooldown/mana arrays & scalings |
-| `matches_draft_full.json` | Historical pro match archive | **4,448 pro games** (RPL, APL, AIC, AOG, GCS from 2024–2026), 0 unmapped heroes |
-| `matches_training.json` | Curated SOTA training set | **2,739 games (2025–2026 only)**; all 817 games from 2024 excluded |
-| `true_pick_order.json` | Screenshot-verified pick sequences | **1,929 games** (100% of 2026 games; **70.4%** of training set) |
+| `matches_draft_full.json` | Historical pro match archive | **4,493 pro games** (RPL, APL, AIC, AOG, GCS from 2024–2026), 0 unmapped heroes |
+| `matches_training.json` | Curated SOTA training set | **2,784 games (2025–2026 only)**; all 817 games from 2024 excluded |
+| `true_pick_order.json` | Screenshot-verified pick sequences | **1,974 games** (100% of 2026 games; **70.9%** of training set) |
 | `hero_draft_stats.csv` | Meta rates & lane distributions | 5-lane distributions, pick/ban/win/presence rates |
-| `synergy_matrix.csv` / `counter_matrix.csv` | Pairwise graph edges | **2,394** ally synergy pairs & **5,620** enemy counter pairs |
+| `synergy_matrix.csv` / `counter_matrix.csv` | Pairwise graph edges | **2,410** ally synergy pairs & **5,650** enemy counter pairs |
 | `mechanical_matchups_130x130.csv` | 1v1 simulated combat matrix | **16,770** directional matchups (`8,385` pairs) across Lv.4, Lv.10, Lv.15 |
 | `counter_item_flips.csv` | Lv.15 item counter adaptations | **235** single-item matchup reversals |
 | `arcana.json` / `enchantments.json` | Rune & enchantment catalogs | **30** Tier-III Arcana & **33** Enchantments across 4 factions |
-| `dataset_metadata.json` | SSOT metrics cache | Synchronized across docs via `python scripts/sync_metadata.py` |
+| `dataset_metadata.json` | SSOT metrics cache | Synchronized across docs via `python scripts/sync_metadata.py` (`--rebuild-derived` also rebuilds derived tables, Excel exports and `data/pro_*.csv`) |
 
 > **Off-Limits Folder**: `data/vod_analytics/` is the owner's paused WIP. Never read, move, modify, or inspect it unless explicitly requested.
 
@@ -124,6 +124,11 @@ The local `tools/aic_runes/` utility samples Garena RoV Thailand broadcasts. Its
 - **Why:** Coaches retain their team and Global Ban pool when sides change. Public snapshots expose display names, seat occupancy and connection status, while the internal client keys stay in persisted room state.
 - **Persistence:** A completed draft is recorded with an optional winner, and lobby rule updates store config, state and status together in one SQLite transaction. Timed bans use 40 seconds and picks use 60 seconds. Bo7 game seven disables Global Ban restrictions and pool extensions.
 - **Frontend:** Stage 2B uses the spectator token as the shared join link; the later ownership change removed the separate owner link from the share dialog. The room client ID is persisted separately from telemetry. The waiting room binds each seat to its team, while side controls, private AI, and swap approval follow the server snapshot. Owners edit the initial lobby rules, and the game summary records optional results, readiness, side swaps and history saves. HTTP creation retains all four legacy tokens.
+### Automated post-ingest rebuild via `sync_metadata.py --rebuild-derived` (2026-12-21)
+
+- **Tried:** Previously each ingest required manually running `build_training_dataset.py`, `build_draft_stats.py`, `build_macro_knowledge.py`, `discover_mechanical_matchups.py`, Excel exports, copying `data/pro_*.csv` for Rust SEO, `sync_metadata.py`, and `audit_rov_data.py`.
+- **Chosen:** Added `--rebuild-derived` to `scripts/sync_metadata.py`, running child steps as fail-fast subprocesses (`sys.executable`, `cwd=REPO_ROOT`, `check=True`), verifying `rov-cli` and `openpyxl` up front (no silent warning skip, since skipping export leaves `heroes_130_summary.csv` and `data/pro_*.csv` stale), syncing headers before copying `raw_csv/*_2026.csv` into `data/pro_*.csv`, and printing manual `UPDATE_SNAPSHOTS=1` follow-up commands for `predict_golden.json` and `seo.json`.
+- **Why:** Prevents stale SEO tables, drifted skill/AGENTS counts, and re-entrant `sync_metadata()` runs on half-rebuilt data.
 
 ### Rust replaces Python for serving (2026-12-16)
 

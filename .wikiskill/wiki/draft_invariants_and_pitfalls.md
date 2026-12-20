@@ -25,7 +25,7 @@ See the [Ranked and ADL release trace](../traces/ranked_and_adl_flex_trace.md) f
 
 - **The Trap**: In scraped Liquipedia match records, `t1b1..t1b4` and `t2b1..t2b4` are chronological bans (`Phase 1 = b1, b2`; `Phase 2 = b3, b4`). However, **`t1h1..t1h5` are ordered strictly by the 5 in-game lanes** (`h1 = DS_Lane`, `h2 = Jungle`, `h3 = Mid`, `h4 = Dragon_Lane`, `h5 = Roam`), **NOT** chronological pick order.
 - **Mitigation**:
-  1. For all 2026 games (`1,929` games), use screenshot-verified sequences in `data/true_pick_order.json`.
+  1. For all 2026 games (`1,974` games), use screenshot-verified sequences in `data/true_pick_order.json`.
   2. When true pick order is unavailable (2025 games), always call `order_team_picks_by_draft_logic()` (defined in `src/ml/sota_data.py`, imported from `src/ml/train_sota_model.py`) to reconstruct Phase 1 (`P1..P3`) vs Phase 2 (`P4..P5`) order.
 
 ---
@@ -67,7 +67,7 @@ See the [Ranked and ADL release trace](../traces/ranked_and_adl_flex_trace.md) f
 
 - **Rule**: **STRICTLY FORBIDDEN** to train production models on 2024 data. All 817 games from 2024 contain obsolete hero reworks and outdated meta priorities (e.g., pre-rework Wonder Woman, 2024 Erin dynamics) that degrade current-meta predictions.
 - **Production cutoff**: Use games dated 2025-08-01 or later in `data/matches_training.json`. The trainer requires this dataset and fails if it is missing. Keep `data/matches_draft_full.json` as the historical archive.
-- **Command**: Rebuild the curated 2025–2026 dataset (`2,739` games) only with:
+- **Command**: Rebuild the curated 2025–2026 dataset (`2,784` games) only with:
   ```bash
   python src/ml/build_training_dataset.py --min-year 2025 --min-date 2025-08-01
   ```

@@ -608,17 +608,24 @@ def test_empirical_dragon_lane_flex_fighters_surface_when_carries_banned(predict
 
 def test_load_sota_data_and_graphs_full_refit_ratio():
     """Verify train_ratio=1.0 includes 100% of curated games up to the latest date without val holdout."""
+    import json
+    from pathlib import Path
+
     import numpy as np
 
+    from src.ml.hero_releases import game_ordinal
     from src.ml.train_sota_model import load_sota_data_and_graphs
+
+    curated = json.loads((Path(__file__).resolve().parents[1] / "data" / "matches_training.json").read_text("utf-8"))
+    expected_max_ord = max(game_ordinal(g) for g in curated)
 
     hero_names, hero_to_id, hero_features, _, _, _, _, train_games, val_games = load_sota_data_and_graphs(
         recency_half_life=60.0,
         train_ratio=1.0,
     )
     assert len(val_games) == 0
-    assert len(train_games) == 2739
-    assert "December 13, 2026" in str(train_games[-1].get("date", ""))
+    assert len(train_games) == len(curated)
+    assert game_ordinal(train_games[-1]) == expected_max_ord
     assert hero_features.shape == (130, 37)
     assert np.isfinite(hero_features).all()
     evita_id = hero_to_id["Evita"]
