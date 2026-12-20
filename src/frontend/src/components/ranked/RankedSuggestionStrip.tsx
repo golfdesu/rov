@@ -1,4 +1,5 @@
 import { EyeOff, Lock } from "@keyline-icons/react/sharp";
+import { useEffect, useRef } from "react";
 import type { RankedPoolMode, RankedReason, RankedRecommendation } from "../../api/ranked";
 import { useLanguage } from "../../i18n/language";
 import type { Hero, LaneKey } from "../../types/draft";
@@ -112,6 +113,17 @@ export function RankedSuggestionStrip({
   onInspect,
 }: RankedSuggestionStripProps) {
   const { t } = useLanguage();
+  const prevCardKeysRef = useRef<Set<string> | null>(null);
+  const currentCardKeys = new Set(
+    visible.map((hero, index) =>
+      hero.hero_name.startsWith("__PRO_LOCKED_") ? `${position}-${index}-${hero.hero_name}` : `${position}-${hero.hero_name}`,
+    ),
+  );
+  const hasPrevCards = prevCardKeysRef.current !== null;
+  const shouldAnimateCard = (key: string) => hasPrevCards && !prevCardKeysRef.current!.has(key);
+  useEffect(() => {
+    if (visible.length > 0) prevCardKeysRef.current = currentCardKeys;
+  });
   return (
     <div className="relative min-h-0 min-w-0 flex-1 [container-type:size]">
     <div className="flex h-full w-full items-end gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain snap-x snap-mandatory lg:items-center lg:gap-3 [scrollbar-width:thin]">
@@ -137,10 +149,12 @@ export function RankedSuggestionStrip({
       const signal = comfortPick ? t("ตัวถนัด") : hero.is_flex_pick ? t("โยกเลนได้")
         : opponentCount === 0 ? t("พิกต้น {0}%", Math.round(hero.early_safety_pct)) : null;
       const detailLines = cardDetailLines(hero, t);
+      const cardKey = locked ? `${position}-${index}-${hero.hero_name}` : `${position}-${hero.hero_name}`;
+      const animateCard = shouldAnimateCard(cardKey);
       return (
-        <div key={locked ? `${position}-${index}-${hero.hero_name}` : `${position}-${hero.hero_name}`}
-          className={`${HAND_CARD_SIZE} snap-start motion-safe:animate-ai-card-enter motion-safe:transition-transform motion-safe:duration-150 motion-safe:lg:hover:-translate-y-0.5 motion-safe:active:scale-[0.97] ${featured ? "drop-shadow-[0_5px_7px_rgba(245,196,81,0.26)]" : ""}`}
-          style={{ animationDelay: `${index * 35}ms` }}>
+        <div key={cardKey}
+          className={`${HAND_CARD_SIZE} snap-start ${animateCard ? "motion-safe:animate-ai-card-enter" : ""} motion-safe:transition-transform motion-safe:duration-150 motion-safe:lg:hover:-translate-y-0.5 motion-safe:active:scale-[0.97] ${featured ? "drop-shadow-[0_5px_7px_rgba(245,196,81,0.26)]" : ""}`}
+          style={animateCard ? { animationDelay: `${index * 35}ms` } : undefined}>
         <article className={`relative flex h-full w-full flex-col justify-between overflow-hidden border bg-panel clip-chamfer-sm surface-card ${featured ? "border-gold/90" : locked ? "border-gold/45" : "border-line-strong"}`}>
           {locked ? (
             <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-panel-2 via-panel to-bg">

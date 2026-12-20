@@ -169,6 +169,26 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
     Object.values(draft.enemy).filter(Boolean).length + Object.values(draft.ally).filter(Boolean).length;
   // One Ranked game = the board going from empty to its first hero; resets when the board is empty again.
   // A board restored after a reload was already counted.
+  // Only animate heroes newly locked while mounted (prevents replay on tab switch).
+  const prevDraftRef = useRef<Record<DraftSide, LaneSlots>>(draft);
+  const animSlotsRef = useRef<Set<string>>(new Set());
+  for (const side of ["enemy", "ally"] as const) {
+    for (const lane of LANE_CYCLE) {
+      const key = `${side}:${lane}`;
+      const curr = draft[side][lane];
+      const prev = prevDraftRef.current[side][lane];
+      if (!curr) {
+        animSlotsRef.current.delete(key);
+      } else if (prev !== curr) {
+        animSlotsRef.current.add(key);
+      }
+    }
+  }
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    prevDraftRef.current = draft;
+  }, [draft]);
   const rankGameCountedRef = useRef(boardHeroCount > 0);
   useEffect(() => saveRankBoard(scope, { draft, hidden }), [scope, draft, hidden]);
   useEffect(() => {
@@ -591,7 +611,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
               {!isEnemy && <div className="relative flex h-6 min-w-0 shrink-0 items-center justify-center gap-1.5 px-2 text-[10px] text-muted lg:h-8">
                 <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-linear-to-r from-red/40 via-gold/50 to-blue/40" />
                 <span className="relative shrink-0 clip-chamfer-sm bg-bg px-2.5 py-0.5 font-brand font-bold text-gold">VS</span>
-                {boardCue && <span key={boardCue} className="relative min-w-0 truncate clip-chamfer-sm bg-bg px-1.5 py-0.5 font-display text-ink motion-safe:animate-fade-in">{boardCue}</span>}
+                {boardCue && <span key={boardCue} className={`relative min-w-0 truncate clip-chamfer-sm bg-bg px-1.5 py-0.5 font-display text-ink ${mountedRef.current ? "motion-safe:animate-fade-in" : ""}`}>{boardCue}</span>}
               </div>}
               <section aria-label={title} className={`relative flex min-h-0 min-w-0 flex-1 flex-col gap-1 px-2 py-1.5 sm:px-3 lg:px-4 lg:py-3 ${isEnemy ? "bg-linear-to-b from-red-deep/30 to-red-deep/5" : "bg-linear-to-t from-blue-deep/30 to-blue-deep/5"}`}>
                 <div className="flex min-w-0 shrink-0 items-center gap-2">
@@ -623,15 +643,16 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
                         <span className="relative clip-chamfer-sm bg-bg/90 px-1 font-display text-xs font-bold">{t("คุณ")}</span>
                       </div>
                     );
+                    const animateSlot = Boolean(name) && animSlotsRef.current.has(`${group}:${lane}`);
                     return name ? (
                       <div key={lane} data-lane={lane} data-rank-target={isTarget || undefined} className={`relative overflow-hidden border bg-bg clip-chamfer-sm ${slotTone} ${PLAYMAT_CARD_SIZE}`}>
                         <button key={name} type="button" onClick={() => openPicker({ side: group, lane })}
                           aria-label={t("แก้ {0} ในตำแหน่ง {1}", displayName(name), label)}
                           aria-pressed={isDesktop ? isTarget : undefined}
-                          className="block h-full w-full motion-safe:animate-lock-split-stamp focus-visible:outline-2 focus-visible:outline-gold">
+                          className={`block h-full w-full focus-visible:outline-2 focus-visible:outline-gold ${animateSlot ? "motion-safe:animate-lock-split-stamp" : ""}`}>
                           <HeroPortrait name={name} {...cardArtwork(name)} alt="" />
                         </button>
-                        <span key={`line-${name}`} aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-1/2 z-10 h-0.5 -translate-y-1/2 opacity-0 motion-safe:animate-lock-horizon-line ${isEnemy ? "bg-red" : "bg-blue"}`} />
+                        {animateSlot && <span key={`line-${name}`} aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-1/2 z-10 h-0.5 -translate-y-1/2 opacity-0 motion-safe:animate-lock-horizon-line ${isEnemy ? "bg-red" : "bg-blue"}`} />}
                         {isTarget && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 ring-2 ring-inset ring-gold/80 clip-chamfer-sm" />}
                         <span aria-hidden="true" className="pointer-events-none absolute left-0.5 top-0.5 clip-chamfer-sm bg-bg/90 p-0.5 text-ink"><LaneIcon lane={lane} className="size-3" /></span>
                         <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-bg via-bg/85 to-transparent px-0.5 pb-0.5 pt-3 text-center font-brand text-[10px] font-semibold text-ink sm:text-xs">{displayName(name)}</span>

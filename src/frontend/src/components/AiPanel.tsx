@@ -9,7 +9,7 @@ import {
   Zap,
 } from "@keyline-icons/react/sharp";
 import { Spinner } from "./ui/Spinner";
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { DraftStep, Hero, HeroRecommendation, LaneKey, PredictQuota } from "../types/draft";
 import { LANE_SHORT, heroFitsLaneSet, heroLanes, laneKey, matchingHeroLane, missingLaneKeys } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
@@ -95,6 +95,16 @@ export const AiPanel = memo(function AiPanel({
     lane: "ALL",
   });
   const selectedLane = laneFilterState.step === currentStep?.step ? laneFilterState.lane : "ALL";
+  const prevBatchKeysRef = useRef<Set<string> | null>(null);
+  const currentBatchKeys = useMemo(
+    () => new Set(recommendations.map((r) => `${currentStep?.step}-${selectedLane}-${r.hero_name}`)),
+    [recommendations, currentStep?.step, selectedLane],
+  );
+  const hasBatch = prevBatchKeysRef.current !== null;
+  const isNewRecKey = (key: string) => hasBatch && !prevBatchKeysRef.current!.has(key);
+  useEffect(() => {
+    if (recommendations.length > 0) prevBatchKeysRef.current = currentBatchKeys;
+  }, [recommendations.length, currentBatchKeys]);
   const filteredLane = selectedLane === "ALL" ? undefined : selectedLane;
   const toggleLane = (key: LaneFilter) => {
     setLaneFilterState((prev) => {
@@ -232,16 +242,20 @@ export const AiPanel = memo(function AiPanel({
                 const laneText =
                   language === "en" ? (LANE_SHORT[lane]?.en ?? lane) : (LANE_SHORT[lane]?.th ?? lane);
                 const laneHint = fillsLane ? t("เติมเลนที่ยังขาด: {0}", laneText) : undefined;
+                const recKey = `${currentStep.step}-${selectedLane}-${rec.hero_name}`;
+                const shouldAnimate = isNewRecKey(recKey);
                 return (
                   <button
                     type="button"
-                    key={`${currentStep.step}-${selectedLane}-${rec.hero_name}`}
+                    key={recKey}
                     disabled={!allowLock}
                     onClick={() => onLockHero(rec.hero_name, filteredLane)}
                     title={`#${rec.rank} ${displayName(rec.hero_name)} (${LANE_SHORT[lane]?.en ?? lane} · ${win.toFixed(1)}%)`}
                     aria-description={laneHint}
-                    style={{ animationDelay: `${idx * 35}ms` }}
-                    className={`flex h-7 shrink-0 items-center gap-1 clip-chamfer-sm border px-2 animate-ai-card-enter transition-transform duration-150 motion-safe:enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed ${
+                    style={shouldAnimate ? { animationDelay: `${idx * 35}ms` } : undefined}
+                    className={`flex h-7 shrink-0 items-center gap-1 clip-chamfer-sm border px-2 transition-transform duration-150 motion-safe:enabled:hover:-translate-y-0.5 disabled:cursor-not-allowed ${
+                      shouldAnimate ? "animate-ai-card-enter" : ""
+                    } ${
                       idx === 0
                         ? "border-transparent bg-gold/15 enabled:hover:bg-gold/25"
                         : "border-transparent bg-panel-2 enabled:hover:bg-line-strong"
@@ -435,11 +449,13 @@ export const AiPanel = memo(function AiPanel({
                 ? "border-transparent bg-blue/10 text-blue"
                 : "border-transparent bg-gold/10 text-gold";
 
+          const recKey = `${currentStep.step}-${selectedLane}-${rec.hero_name}`;
+          const shouldAnimate = isNewRecKey(recKey);
           return (
             <li
-              key={`${currentStep.step}-${selectedLane}-${rec.hero_name}`}
-              className="relative min-w-0 overflow-hidden animate-ai-card-enter"
-              style={{ animationDelay: `${idx * 35}ms` }}
+              key={recKey}
+              className={`relative min-w-0 overflow-hidden ${shouldAnimate ? "animate-ai-card-enter" : ""}`}
+              style={shouldAnimate ? { animationDelay: `${idx * 35}ms` } : undefined}
             >
               <button
                 type="button"

@@ -135,7 +135,9 @@ export const TeamColumn = memo(function TeamColumn({
   };
   syncSlotAnims(picks, prevPicksRef.current, animPicksRef.current);
   syncSlotAnims(bans, prevBansRef.current, animBansRef.current);
+  const mountedRef = useRef(false);
   useEffect(() => {
+    mountedRef.current = true;
     prevPicksRef.current = picks;
     prevBansRef.current = bans;
   }, [picks, bans]);
@@ -251,7 +253,7 @@ export const TeamColumn = memo(function TeamColumn({
                 </div>
               ) : ghostBan ? (
                 <div className="h-full w-full opacity-40 transition-opacity duration-200 hover:opacity-75">
-                  <div key={ghostBan.hero_name} className="h-full w-full animate-ghost-enter">
+                  <div key={ghostBan.hero_name} className={`h-full w-full ${mountedRef.current ? "animate-ghost-enter" : ""}`}>
                     <HeroPortrait
                       name={ghostBan.hero_name}
                       hero={heroMap.get(ghostBan.hero_name)}
@@ -431,7 +433,7 @@ export const TeamColumn = memo(function TeamColumn({
                   </>
                 ) : ghost ? (
                   <div className="relative h-full w-full opacity-50 transition-opacity duration-200 hover:opacity-85">
-                    <div key={ghost.hero_name} className="relative h-full w-full animate-ghost-enter">
+                    <div key={ghost.hero_name} className={`relative h-full w-full ${mountedRef.current ? "animate-ghost-enter" : ""}`}>
                       <HeroPortrait name={ghost.hero_name} hero={ghostHero} className="saturate-50" />
                       <span className="absolute top-0.5 right-0.5 max-w-[calc(100%-4px)] truncate bg-bg/90 px-0.5 font-mono text-[8px] font-bold text-gold sm:text-[9px]">
                         {ghost.probability_pct.toFixed(0)}%
@@ -547,7 +549,7 @@ export const TeamColumn = memo(function TeamColumn({
                       ghostBanOffset === 0 ? "opacity-45 hover:opacity-85" : "opacity-30 hover:opacity-75"
                     }`}
                   >
-                    <div key={ghostBan.hero_name} className="relative h-full w-full animate-ghost-enter">
+                    <div key={ghostBan.hero_name} className={`relative h-full w-full ${mountedRef.current ? "animate-ghost-enter" : ""}`}>
                       <HeroPortrait
                         name={ghostBan.hero_name}
                         hero={heroMap.get(ghostBan.hero_name)}
@@ -725,7 +727,7 @@ export const TeamColumn = memo(function TeamColumn({
                 >
                   <div
                     key={`ghost-${ghost.hero_name}-${ghostOffset}`}
-                    className={`relative flex h-full w-full items-center animate-ghost-enter ${isBlue ? "" : "flex-row-reverse"}`}
+                    className={`relative flex h-full w-full items-center ${mountedRef.current ? "animate-ghost-enter" : ""} ${isBlue ? "" : "flex-row-reverse"}`}
                   >
                     <div className="aspect-square h-full shrink-0">
                       <HeroPortrait name={ghost.hero_name} hero={ghostHero} className="saturate-75" />
