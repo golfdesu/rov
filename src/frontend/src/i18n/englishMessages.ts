@@ -2996,4 +2996,10 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "เจ้าของห้องปิดห้องแล้ว": "The owner closed the room",
   "ดราฟต์เริ่มใน {0} วินาที": "Draft starts in {0} seconds",
   "เกม {0} · เตรียมพร้อม": "Game {0} · Get ready",
+  "ตาคุณ · แบน": "Your turn · Ban",
+  "ตาคุณ · เลือก": "Your turn · Pick",
+  "รอ {0} แบน": "Waiting for {0} to ban",
+  "รอ {0} เลือก": "Waiting for {0} to pick",
+  "ถึงตาคุณแล้ว": "It's your turn",
+  "ถึงตาคุณ": "Your turn",
 };

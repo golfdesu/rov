@@ -29,6 +29,8 @@ interface HeroGridProps {
   replacingHero?: string | null;
   replaceHeader?: ReactNode;
   laneResetKey?: number;
+  /** Colors the grid frame with the side whose turn it is for this viewer. */
+  turnSide?: "blue" | "red" | null;
   onLockHero: (name: string) => void | boolean;
 }
 
@@ -55,6 +57,7 @@ export const HeroGrid = memo(
     replacingHero = null,
     replaceHeader = null,
     laneResetKey = 0,
+    turnSide = null,
     onLockHero,
   },
   searchRef,
@@ -153,7 +156,11 @@ export const HeroGrid = memo(
       className={`flex min-h-0 flex-1 flex-col clip-chamfer border bg-panel surface-card transition-shadow ${
         replacingHero
           ? "border-gold ring-2 ring-gold/35 shadow-[0_0_24px_rgba(200,155,60,0.2)]"
-          : "border-line"
+          : turnSide === "blue"
+            ? "border-blue"
+            : turnSide === "red"
+              ? "border-red"
+              : "border-line"
       }`}
     >
       {replaceHeader}

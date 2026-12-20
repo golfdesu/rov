@@ -7,7 +7,8 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import { CANONICAL_DRAFT_STEPS, type DraftPredictionResponse, type Hero } from "../../types/draft";
 import type { LiveRoomConfig, LiveRoomState, ParticipantInfo, RoomSeatsPublic, RoomYou } from "../../types/rooms";
-import { canSaveHistory, controlsSide, seriesWins } from "../../utils/liveRoomPermissions";
+import { useTurnCue } from "../../hooks/useTurnCue";
+import { canSaveHistory, controlsSide, seriesWins, sideOfSeat } from "../../utils/liveRoomPermissions";
 import { displayName } from "../../utils/heroNames";
 import { HeroGrid } from "../HeroGrid";
 import { HeroPortrait } from "../HeroPortrait";
@@ -33,6 +34,8 @@ interface LiveRoomBoardProps {
   isHeroesLoading: boolean;
   isPaid: boolean;
   remainingMs: number | null;
+  /** True while the five-second start countdown covers the board. */
+  countdownActive: boolean;
   aiPrediction: DraftPredictionResponse | null;
   aiLoading: boolean;
   onHover: (hero: string | null) => void;
@@ -58,6 +61,7 @@ export function LiveRoomBoard({
   isHeroesLoading,
   isPaid,
   remainingMs,
+  countdownActive,
   aiPrediction,
   aiLoading,
   onHover,
@@ -73,6 +77,8 @@ export function LiveRoomBoard({
     state.status === "drafting" &&
     currentStep !== null &&
     controlsSide(you, state, seats, currentStep.side);
+  const mySide = sideOfSeat(you.seat, state);
+  const turnCueKey = useTurnCue(canAct && !countdownActive, t("ถึงตาคุณ"));
 
   const blueTeamName = state.blue_side_team === "A" ? config.team_a_name : config.team_b_name;
   const redTeamName = state.blue_side_team === "A" ? config.team_b_name : config.team_a_name;
@@ -131,8 +137,8 @@ export function LiveRoomBoard({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pt-2.5 pb-6 sm:px-4 lg:pb-20 xl:overflow-hidden">
-      <div className="mx-auto flex w-full max-w-[1920px] flex-col gap-3 xl:min-h-0 xl:flex-1">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-2 pt-2.5 pb-2 sm:px-4">
+      <div className="mx-auto flex min-h-0 w-full max-w-[1920px] flex-1 flex-col gap-2 sm:gap-3">
         {/* Broadcast Turn & Score Banner */}
         <section
           aria-label={t("สกอร์บอร์ด")}
@@ -146,8 +152,11 @@ export function LiveRoomBoard({
                 <span className="hidden font-display text-[10px] font-bold tracking-wider text-blue uppercase sm:block">
                   Blue
                 </span>
-                <span className="block truncate font-brand text-sm font-bold text-blue sm:text-base lg:text-lg" title={blueTeamName}>
-                  {blueTeamName}
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate font-brand text-sm font-bold text-blue sm:text-base lg:text-lg" title={blueTeamName}>
+                    {blueTeamName}
+                  </span>
+                  {mySide === "blue" && <YouBadge side="blue" label={t("คุณ")} />}
                 </span>
               </div>
             </div>
@@ -200,8 +209,11 @@ export function LiveRoomBoard({
                 <span className="hidden font-display text-[10px] font-bold tracking-wider text-red uppercase sm:block">
                   Red
                 </span>
-                <span className="block truncate font-brand text-sm font-bold text-red sm:text-base lg:text-lg" title={redTeamName}>
-                  {redTeamName}
+                <span className="flex min-w-0 items-center gap-1.5 justify-end">
+                  {mySide === "red" && <YouBadge side="red" label={t("คุณ")} />}
+                  <span className="truncate font-brand text-sm font-bold text-red sm:text-base lg:text-lg" title={redTeamName}>
+                    {redTeamName}
+                  </span>
                 </span>
               </div>
               <span className="hidden shrink-0 items-center gap-1 clip-chamfer-sm bg-panel-2 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted sm:inline-flex">
@@ -222,7 +234,7 @@ export function LiveRoomBoard({
         </section>
 
         {/* Active 3-column draft layout */}
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(250px,300px)_minmax(0,1fr)_minmax(250px,300px)] xl:grid-rows-[minmax(0,1fr)]">
+        <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-2 sm:gap-3 xl:grid-cols-[minmax(250px,300px)_minmax(0,1fr)_minmax(250px,300px)] xl:grid-rows-[minmax(0,1fr)]">
           {/* Compact mobile/tablet teams */}
           <div className="grid min-w-0 grid-cols-2 gap-2 xl:hidden">
             <div className="min-w-0">
@@ -274,8 +286,29 @@ export function LiveRoomBoard({
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
             {/* Hover Preview & Primary Lock Bar */}
             {currentStep && (
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 clip-chamfer border border-line-strong bg-panel px-3 py-2">
+              <div
+                key={canAct ? `turn-${turnCueKey}` : "waiting"}
+                data-my-turn={canAct || undefined}
+                className={`flex shrink-0 flex-wrap items-center justify-between gap-2 clip-chamfer border px-3 py-2 ${
+                  !canAct
+                    ? "border-line-strong bg-panel"
+                    : currentStep.side === "blue"
+                      ? "animate-side-swap-flash border-blue bg-blue/15"
+                      : "animate-side-swap-flash border-red bg-red/15"
+                }`}
+              >
                 <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className={`shrink-0 font-brand text-sm font-bold sm:text-base ${
+                      !canAct ? "text-muted" : currentStep.side === "blue" ? "text-blue" : "text-red"
+                    }`}
+                  >
+                    {canAct
+                      ? currentStep.action === "ban" ? t("ตาคุณ · แบน") : t("ตาคุณ · เลือก")
+                      : currentStep.action === "ban"
+                        ? t("รอ {0} แบน", currentStep.side === "blue" ? blueTeamName : redTeamName)
+                        : t("รอ {0} เลือก", currentStep.side === "blue" ? blueTeamName : redTeamName)}
+                  </span>
                   {activeHover && heroMap.get(activeHover) ? (
                     <>
                       <div className="size-9 shrink-0 overflow-hidden clip-chamfer-sm">
@@ -288,11 +321,9 @@ export function LiveRoomBoard({
                         </span>
                       </div>
                     </>
-                  ) : (
-                    <span className="text-xs text-muted">
-                      {canAct ? t("แตะฮีโร่ด้านล่างเพื่อเล็งก่อนกดยืนยัน") : t("รอฝั่งที่ถึงตาเลือกฮีโร่")}
-                    </span>
-                  )}
+                  ) : canAct ? (
+                    <span className="min-w-0 text-xs text-muted">{t("แตะฮีโร่ด้านล่างเพื่อเล็งก่อนกดยืนยัน")}</span>
+                  ) : null}
                 </div>
 
                 {canAct && (
@@ -382,6 +413,7 @@ export function LiveRoomBoard({
                   currentStep={currentStep}
                   allowLock={canAct}
                   isHeroesLoading={isHeroesLoading}
+                  turnSide={canAct ? currentStep?.side ?? null : null}
                   onLockHero={handleSelectHero}
                 />
               </div>
@@ -404,6 +436,31 @@ export function LiveRoomBoard({
           </div>
         </div>
       </div>
+
+      {canAct && turnCueKey > 0 && (
+        <div className="pointer-events-none fixed inset-x-0 top-1/3 z-40 flex justify-center p-2">
+          <output
+            key={turnCueKey}
+            className={`inline-flex animate-turn-cue items-center gap-2 clip-chamfer border-2 bg-panel surface-overlay px-6 py-3 font-brand text-xl font-bold sm:text-2xl ${
+              currentStep?.side === "red" ? "border-red text-red" : "border-blue text-blue"
+            }`}
+          >
+            {t("ถึงตาคุณแล้ว")}
+          </output>
+        </div>
+      )}
     </div>
+  );
+}
+
+function YouBadge({ side, label }: { side: "blue" | "red"; label: string }) {
+  return (
+    <span
+      className={`shrink-0 clip-chamfer-sm px-1.5 py-0.5 font-display text-[10px] leading-none font-bold ${
+        side === "blue" ? "bg-blue text-bg" : "bg-red text-bg"
+      }`}
+    >
+      {label}
+    </span>
   );
 }

@@ -152,6 +152,12 @@ def test_live_room_multi_client(tmp_path):
                         # The five-second start countdown clears before the first turn.
                         expect(client.get_by_role("alertdialog")).to_have_count(0, timeout=10_000)
                         expect(client.get_by_text("Blue Ban 1", exact=True)).to_be_visible()
+                    # Team B plays blue after the swap, so its coach gets the turn cue and the others wait.
+                    expect(red.locator("[data-my-turn]").get_by_text("Your turn · Ban", exact=True)).to_be_visible()
+                    expect(red.get_by_text("It's your turn", exact=True)).to_have_count(1)
+                    for client in (blue, spectator):
+                        expect(client.locator("[data-my-turn]")).to_have_count(0)
+                        expect(client.get_by_text(re.compile(r"^Waiting for .+ to ban$"))).to_be_visible()
 
                     hero = red.locator('[data-grid-hero="Krixi"]')
                     hero_name = hero.locator("span.truncate").first.inner_text()
@@ -166,11 +172,21 @@ def test_live_room_multi_client(tmp_path):
                         expect(client.locator('[data-grid-hero="Krixi"]')).to_be_disabled()
                     expect(spectator.get_by_role("button", name="Confirm hero")).to_have_count(0)
 
-                    spectator.set_viewport_size({"width": 375, "height": 812})
-                    expect(spectator.get_by_text("Red Ban 1", exact=True)).to_be_visible()
-                    assert spectator.evaluate(
-                        "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
-                    )
+                    # Below the three-column breakpoint the hero grid scrolls inside its own frame.
+                    for width, height in ((375, 812), (1024, 768)):
+                        spectator.set_viewport_size({"width": width, "height": height})
+                        expect(spectator.get_by_text("Red Ban 1", exact=True)).to_be_visible()
+                        assert spectator.evaluate(
+                            "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
+                        )
+                        assert spectator.evaluate(
+                            """() => {
+                                const grid = document.querySelector('[data-grid-hero]').closest('.overflow-y-auto');
+                                const box = grid.getBoundingClientRect();
+                                return grid.clientHeight > 100 && grid.scrollHeight > grid.clientHeight
+                                    && box.bottom <= window.innerHeight + 1;
+                            }"""
+                        ), f"hero grid does not scroll on its own at {width}px"
 
                     # Finish Game 1 through the team-bound controls and exercise the real summary overlay.
                     for turn in (

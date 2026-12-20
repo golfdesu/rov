@@ -313,6 +313,7 @@ export function LiveRoomView({
           isHeroesLoading={isHeroesLoading}
           isPaid={isPaid}
           remainingMs={room.remainingMs}
+          countdownActive={room.countdownMs !== null}
           aiPrediction={room.aiPrediction}
           aiLoading={room.aiLoading}
           onHover={room.sendHover}

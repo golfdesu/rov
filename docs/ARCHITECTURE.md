@@ -210,6 +210,7 @@ ROV/
 │   │   ├── hooks/useAnimatedNumber.ts # Reduced-motion-aware win percentage interpolation with frame cancellation
 │   │   ├── hooks/usePopover.ts      # Shared outside-click and Escape dismissal for menus and popovers
 │   │   ├── hooks/useLiveRoom.ts      # Room WebSocket, team seats, config and swap actions, revisioned locks, reconnect and seat-aware private AI
+│   │   ├── hooks/useTurnCue.ts       # One-shot "your turn" cue: replay key, vibration and hidden-tab title
 │   │   ├── hooks/useLiveRoom.test.ts # WebSocket mock tests for authentication, clock offset, hover, revisions and reconnect
 │   │   ├── types/rooms.ts           # Live room config, state, public seats, participants, tokens and WebSocket messages
 │   │   ├── test/scrimArbitraries.ts # fast-check generators of valid recorded games for property tests
@@ -291,7 +292,7 @@ ROV/
 │   │       │   ├── LiveRoomLobby.tsx # Room creation with fixed tournament timer toggle and join form
 │   │       │   ├── LiveRoomWaitingRoom.tsx # Team seat cards, spectators, readiness and lobby actions
 │   │       │   ├── LiveRoomRulesPanel.tsx # Owner-only lobby config editor and read-only rule summary
-│   │       │   ├── LiveRoomBoard.tsx # Live turn, hero grid and team-specific draft permissions
+│   │       │   ├── LiveRoomBoard.tsx # Live turn banner and cue, fixed-height hero grid and team-specific draft permissions
 │   │       │   ├── LiveRoomHostBar.tsx # LiveRoomControlBar: pause, resume and owner undo
 │   │       │   ├── LiveRoomShareModal.tsx # Shared join link and private owner link
 │   │       │   ├── LiveRoomGameCompleteModal.tsx # Optional winner, next-game sides, readiness, history, series score and owner series restart
