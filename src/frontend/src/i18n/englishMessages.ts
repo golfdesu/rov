@@ -2037,7 +2037,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "สีกรอบชื่อที่แสดง": "Name frame color",
   "ปรับสีกรอบป้ายชื่อของคุณ ซิงก์ข้ามเครื่องตามบัญชี": "Customize your name badge frame, synced to your account",
   "ตัวอย่างป้ายชื่อ": "Name badge preview",
-  "ตามแพ็กเกจ": "Plan default",
   "ทอง": "Gold",
   "ฟ้า": "Blue",
   "เขียว": "Emerald",

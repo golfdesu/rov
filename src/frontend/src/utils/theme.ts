@@ -15,7 +15,7 @@ export interface ThemeOption {
 export interface NameFramePreset {
   id: string;
   label: string;
-  color: string | null;
+  color: string;
 }
 
 export const DEFAULT_THEME: AppTheme = "violet";
@@ -23,7 +23,6 @@ export const DEFAULT_THEME: AppTheme = "violet";
 export const THEME_STORAGE_KEY = "minidraft_theme_v1";
 
 export const NAME_FRAME_PRESETS: readonly NameFramePreset[] = [
-  { id: "default", label: "ตามแพ็กเกจ", color: null },
   { id: "gold", label: "ทอง", color: "#f5c451" },
   { id: "blue", label: "ฟ้า", color: "#3b9eff" },
   { id: "emerald", label: "เขียว", color: "#34d399" },
@@ -32,6 +31,25 @@ export const NAME_FRAME_PRESETS: readonly NameFramePreset[] = [
   { id: "amber", label: "ส้ม", color: "#ff9f5a" },
   { id: "silver", label: "เงิน", color: "#dce7f5" },
 ];
+
+export function getDefaultNameFrameColor(
+  user?: { is_paid?: boolean; pass_tier?: string | null } | null,
+  isAdmin = false,
+): string | null {
+  if (!user?.is_paid && !isAdmin) return null;
+  if (isAdmin) return "#c084fc";
+  if (user?.pass_tier === "business") return "#3b9eff";
+  if (user?.pass_tier === "duo") return "#34d399";
+  return "#f5c451";
+}
+
+export function resolveNameFrameColor(
+  user?: { is_paid?: boolean; pass_tier?: string | null; name_frame_color?: string | null } | null,
+  isAdmin = false,
+): string | null {
+  if (!user?.is_paid && !isAdmin) return null;
+  return normalizeFrameColor(user?.name_frame_color) ?? getDefaultNameFrameColor(user, isAdmin);
+}
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 

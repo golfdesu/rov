@@ -5,7 +5,7 @@ import { ApiError } from "../api/client";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
-import { type AppTheme, DEFAULT_THEME, getNameAccentStyle, getNameBannerStyle, getNameFrameStyle, isAppTheme, NAME_FRAME_PRESETS, normalizeFrameColor, THEME_OPTIONS } from "../utils/theme";
+import { type AppTheme, DEFAULT_THEME, getDefaultNameFrameColor, getNameAccentStyle, getNameBannerStyle, getNameFrameStyle, isAppTheme, NAME_FRAME_PRESETS, normalizeFrameColor, resolveNameFrameColor, THEME_OPTIONS } from "../utils/theme";
 import { Alert } from "./Alert";
 import { BillingSandbox } from "./BillingSandbox";
 import { ProfileUsageCard } from "./ProfileUsageCard";
@@ -83,16 +83,21 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
   const returnToUsernameEditRef = useRef(false);
   const canChangeTheme = Boolean(user.is_paid);
   const serverTheme: AppTheme = isAppTheme(user.theme) ? user.theme : DEFAULT_THEME;
-  const serverFrameColor = normalizeFrameColor(user.name_frame_color);
+  const defaultFrameColor = getDefaultNameFrameColor(user, isAdmin);
+  const displayedFrameColor = resolveNameFrameColor(user, isAdmin);
   const [savingAppearance, setSavingAppearance] = useState(false);
   const [appearanceError, setAppearanceError] = useState<string | null>(null);
   const [appearanceSaved, setAppearanceSaved] = useState(false);
-  const [customFrameDraft, setCustomFrameDraft] = useState<string>(serverFrameColor ?? "#f5c451");
+  const [customFrameDraft, setCustomFrameDraft] = useState<string>(displayedFrameColor ?? "#f5c451");
   const displayedTheme = canChangeTheme ? serverTheme : DEFAULT_THEME;
-  const displayedFrameColor = canChangeTheme ? serverFrameColor : null;
   const previewFrameColor = canChangeTheme ? (normalizeFrameColor(customFrameDraft) ?? displayedFrameColor) : null;
   const customFrameDirty =
     canChangeTheme && normalizeFrameColor(customFrameDraft) !== displayedFrameColor;
+  const canResetFrame =
+    canChangeTheme &&
+    displayedFrameColor !== null &&
+    defaultFrameColor !== null &&
+    displayedFrameColor !== defaultFrameColor;
   const accountName = accountLabel(user);
   const freeChanges = retryAt === null ? user.display_name_changes_remaining ?? 3 : 0;
   const unlockAt = Math.max(user.display_name_next_change_at ?? 0, retryAt ?? 0) * 1000;
@@ -112,9 +117,9 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
 
   useEffect(() => titleRef.current?.focus(), []);
   useEffect(() => {
-    setCustomFrameDraft(serverFrameColor ?? "#f5c451");
+    setCustomFrameDraft(displayedFrameColor ?? "#f5c451");
     setAppearanceError(null);
-  }, [user.id, serverFrameColor]);
+  }, [user.id, displayedFrameColor]);
 
   async function saveAppearance(patch: { theme?: AppTheme; name_frame_color?: string | null }) {
     if (!canChangeTheme || savingAppearance) return;
@@ -486,8 +491,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
             </div>
             <div role="radiogroup" aria-label={t("สีกรอบชื่อที่แสดง")} className="flex flex-wrap items-center gap-2">
               {NAME_FRAME_PRESETS.map((preset) => {
-                const selected = displayedFrameColor === preset.color;
-                const locked = !canChangeTheme && preset.color !== null;
+                const selected = canChangeTheme && displayedFrameColor === preset.color;
                 return (
                   <button
                     key={preset.id}
@@ -496,10 +500,10 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                     aria-checked={selected}
                     aria-label={t(preset.label)}
                     title={t(preset.label)}
-                    disabled={savingAppearance || locked}
+                    disabled={savingAppearance || !canChangeTheme}
                     onClick={() => {
                       if (!canChangeTheme) return;
-                      if (preset.color) setCustomFrameDraft(preset.color);
+                      setCustomFrameDraft(preset.color);
                       void saveAppearance({ name_frame_color: preset.color });
                     }}
                     className={`inline-flex min-h-9 items-center gap-1.5 clip-chamfer-sm border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-45 ${
@@ -510,8 +514,8 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
                   >
                     <span
                       aria-hidden="true"
-                      className={`size-3.5 shrink-0 rounded-xs border ${preset.color ? "border-white/25" : "border-dashed border-muted bg-transparent"}`}
-                      style={preset.color ? { backgroundColor: preset.color } : undefined}
+                      className="size-3.5 shrink-0 rounded-xs border border-white/25"
+                      style={{ backgroundColor: preset.color }}
                     />
                     <span>{t(preset.label)}</span>
                   </button>
@@ -545,7 +549,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
               >
                 <StableButtonLabel message={savingAppearance ? "กำลังบันทึก…" : "ใช้สีนี้"} alternatives={["ใช้สีนี้", "กำลังบันทึก…"]} />
               </Button>
-              {canChangeTheme && displayedFrameColor !== null && (
+              {canResetFrame && (
                 <Button
                   type="button"
                   size="sm"

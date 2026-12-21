@@ -16,7 +16,7 @@ afterEach(cleanup);
 function renderProfile(
   isPaid: boolean,
   isAdmin: boolean,
-  overrides?: { theme?: AppTheme; name_frame_color?: string | null },
+  overrides?: { theme?: AppTheme; name_frame_color?: string | null; pass_tier?: "pro" | "duo" | "business" | null },
 ) {
   const onOpenPlans = vi.fn();
   const onSaveAppearance = vi.fn(async () => {});
@@ -28,6 +28,7 @@ function renderProfile(
           username: "player",
           display_name: "Player",
           is_paid: isPaid,
+          pass_tier: overrides?.pass_tier ?? null,
           theme: overrides?.theme ?? "violet",
           name_frame_color: overrides?.name_frame_color ?? null,
         }}
@@ -60,17 +61,42 @@ it("locks custom themes and name frame colors for free users and offers an upgra
     expect(radio.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(radio);
   }
-  const defaultFrame = frameGroup.getByRole<HTMLButtonElement>("radio", { name: "ตามแพ็กเกจ" });
-  const blueFrame = frameGroup.getByRole<HTMLButtonElement>("radio", { name: "ฟ้า" });
-  expect(defaultFrame.getAttribute("aria-checked")).toBe("true");
-  expect(blueFrame.disabled).toBe(true);
-  fireEvent.click(blueFrame);
+  const frameRadios = frameGroup.getAllByRole<HTMLButtonElement>("radio");
+  expect(frameRadios.map((radio) => radio.getAttribute("aria-label"))).toEqual([
+    "ทอง",
+    "ฟ้า",
+    "เขียว",
+    "ม่วง",
+    "แดง",
+    "ส้ม",
+    "เงิน",
+  ]);
+  for (const radio of frameRadios) {
+    expect(radio.disabled).toBe(true);
+    expect(radio.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(radio);
+  }
   expect(screen.getByLabelText<HTMLInputElement>("เลือกสีเอง").disabled).toBe(true);
   expect(screen.getByText("ปรับสีธีมและกรอบชื่อได้เฉพาะแพ็กเกจ Pro ขึ้นไป")).toBeTruthy();
   expect(onSaveAppearance).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByRole("button", { name: "ดูแพ็กเกจ" }));
   expect(onOpenPlans).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ["pro", false, "ทอง", "rgb(245, 196, 81)"],
+  ["duo", false, "เขียว", "rgb(52, 211, 153)"],
+  ["business", false, "ฟ้า", "rgb(59, 158, 255)"],
+  ["pro", true, "ม่วง", "rgb(192, 132, 252)"],
+] as const)("defaults %s (admin=%s) name frame color to %s when unset", (tier, isAdmin, label, rgb) => {
+  const { frameGroup } = renderProfile(true, isAdmin, { pass_tier: tier, name_frame_color: null });
+  expect(frameGroup.getByRole<HTMLButtonElement>("radio", { name: label }).getAttribute("aria-checked")).toBe("true");
+  const preview = screen.getByTestId("name-frame-preview");
+  expect(preview.style.borderColor).toBe(rgb);
+  expect(preview.querySelector("svg")?.style.color).toBe(rgb);
+  expect(within(preview).getByText("@player").className).toContain("text-ink");
+  expect(screen.queryByRole("button", { name: "รีเซ็ต" })).toBeNull();
 });
 
 it.each([

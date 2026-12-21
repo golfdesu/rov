@@ -70,7 +70,7 @@ import { flushTelemetryNow, trackTelemetryEvent } from "./utils/telemetry";
 import { useDropPrerender, usePageMeta } from "./utils/pageMeta";
 import { bangkokDate } from "./utils/bangkokTime";
 import { notePageView } from "./utils/pageUsage";
-import { type AppTheme, applyTheme, DEFAULT_THEME, isAppTheme, normalizeFrameColor, setStoredTheme } from "./utils/theme";
+import { type AppTheme, applyTheme, DEFAULT_THEME, isAppTheme, resolveNameFrameColor, setStoredTheme } from "./utils/theme";
 
 import { initialTab, tabPath, visibleTabs, type DraftToolModal, type Tab } from "./appTabs";
 import { useAuthSession } from "./hooks/useAuthSession";
@@ -192,7 +192,7 @@ export function App() {
   const canCustomizeAppearance = Boolean(authUser?.is_paid);
   const authUsername = authUser?.username ?? null;
   const authTheme = authUser?.theme ?? null;
-  const activeNameFrameColor = canCustomizeAppearance ? normalizeFrameColor(authUser?.name_frame_color) : null;
+  const activeNameFrameColor = resolveNameFrameColor(authUser, isAdminUser);
   // Sync the account theme from server state and cache per username only.
   useEffect(() => {
     if (!canCustomizeAppearance || !authUsername) {

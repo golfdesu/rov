@@ -188,25 +188,9 @@ export function Workspace({
       tab !== "plans",
   );
   const isProfileTab = tab === "profile";
-  const profileButtonClass = isAdmin
-    ? isProfileTab
-      ? "border-plan-purple bg-plan-purple/20 text-plan-purple"
-      : "border-transparent bg-plan-purple/12 text-plan-purple hover:bg-plan-purple/20"
-    : authUser?.pass_tier === "business"
-      ? isProfileTab
-        ? "border-transparent bg-blue/20 text-blue"
-        : "border-transparent bg-blue/12 text-blue hover:bg-blue/20"
-      : authUser?.pass_tier === "duo"
-        ? isProfileTab
-          ? "border-transparent bg-good/20 text-good"
-          : "border-transparent bg-good/12 text-good hover:bg-good/20"
-        : authUser?.pass_tier === "pro"
-          ? isProfileTab
-            ? "border-transparent bg-gold/20 text-gold"
-            : "border-transparent bg-gold/12 text-gold hover:bg-gold/20"
-          : isProfileTab
-            ? "border-transparent bg-gold/10 text-gold"
-            : "border-transparent bg-line text-ink hover:bg-line-strong hover:text-gold";
+  const profileButtonClass = isProfileTab
+    ? "border-transparent bg-gold/10 text-gold"
+    : "border-transparent bg-line text-ink hover:bg-line-strong hover:text-gold";
 
   const handleOpenPromo = () => {
     if (isAuthenticated) {
