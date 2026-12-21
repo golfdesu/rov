@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { postJson } from "../api/client";
 import { buildRoomWsUrl, getOrCreateRoomClientId, roomErrorMessageFromCode } from "../api/rooms";
 import { CANONICAL_DRAFT_STEPS, type DraftPredictionResponse, type LaneKey } from "../types/draft";
 import type {
@@ -208,6 +207,12 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
         } else if (msg.type === "presence") {
           setParticipants(msg.participants);
           setClockOffsetMs(msg.server_now_ms - Date.now());
+        } else if (msg.type === "ai") {
+          const current = stateRef.current;
+          if (current && current.game_number === msg.game_number && current.step_index === msg.step_index && current.rev === msg.rev) {
+            setAiPrediction(msg.prediction);
+            setAiLoading(false);
+          }
         } else if (msg.type === "hover") {
           setClockOffsetMs(msg.server_now_ms - Date.now());
           setState((prev) =>
@@ -221,6 +226,8 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
           fatalRef.current = true;
           setStatus("closed");
           ws.close();
+        } else if (msg.type === "error" && msg.code === "ai_unavailable") {
+          setAiLoading(false);
         } else if (msg.type === "error") {
           setLastError({ code: msg.code, message: roomErrorMessageFromCode(msg.code) });
           if (FATAL_ERROR_CODES.has(msg.code)) {
@@ -300,54 +307,17 @@ export function useLiveRoom({ roomCode, token, displayName }: UseLiveRoomOptions
   );
   const aiStepKey = aiActive && state ? `${state.game_number}:${state.step_index}:${state.rev}:${mySide}` : "";
 
+  // The server builds the request from the room and answers this socket only, so the room owner's plan covers
+  // it and no player quota is charged. Reconnecting asks again.
   useEffect(() => {
-    if (!aiActive || !config || !state || !mySide) {
-      setAiPrediction(null);
+    setAiPrediction(null);
+    if (!aiActive || status !== "connected") {
       setAiLoading(false);
       return;
     }
-    const controller = new AbortController();
     setAiLoading(true);
-    const blueTeamBans = state.blue_side_team === "A" ? state.global_bans.team_a_used : state.global_bans.team_b_used;
-    const redTeamBans = state.blue_side_team === "A" ? state.global_bans.team_b_used : state.global_bans.team_a_used;
-    const step = CANONICAL_DRAFT_STEPS[state.step_index];
-    const allyPicks = mySide === "blue" ? state.blue_picks : state.red_picks;
-    const enemyPicks = mySide === "blue" ? state.red_picks : state.blue_picks;
-    const allyBans = mySide === "blue" ? state.blue_bans : state.red_bans;
-    const enemyBans = mySide === "blue" ? state.red_bans : state.blue_bans;
-    const globalBans = mySide === "blue" ? blueTeamBans : redTeamBans;
-    const enemyGlobalBans = mySide === "blue" ? redTeamBans : blueTeamBans;
-
-    void postJson<DraftPredictionResponse>("/predict", {
-      ally_picks: allyPicks,
-      enemy_picks: enemyPicks,
-      ally_bans: allyBans,
-      enemy_bans: enemyBans,
-      mode: step.action,
-      side: mySide,
-      phase: step.phase,
-      league: config.league,
-      global_bans: globalBanActive ? globalBans : [],
-      enemy_global_bans: globalBanActive ? enemyGlobalBans : [],
-      universal_bans: globalBanActive ? state.global_bans.universal_bans : [],
-      pick_lanes: state.pick_lanes,
-      top_k: 5,
-    }, controller.signal)
-      .then((res) => {
-        if (!controller.signal.aborted) {
-          setAiPrediction(res);
-          setAiLoading(false);
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setAiPrediction(null);
-          setAiLoading(false);
-        }
-      });
-
-    return () => controller.abort();
-  }, [aiActive, aiStepKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    sendRaw({ type: "ai_request" });
+  }, [aiActive, aiStepKey, status, sendRaw]);
 
   const clearError = useCallback(() => setLastError(null), []);
   const sendReady = useCallback((ready: boolean) => {

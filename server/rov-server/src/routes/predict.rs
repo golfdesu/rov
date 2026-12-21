@@ -420,6 +420,17 @@ pub async fn predict_practice(State(st): State<Arc<AppState>>, ctx: Ctx, body: B
     predict_draft(st, ctx, body, true).await
 }
 
+/// One draft prediction with no quota or usage bookkeeping, for callers that checked access themselves (the Live
+/// Room's private AI, which the room owner's plan covers).
+pub(crate) fn predict_unmetered(st: &AppState, raw: Value) -> ApiResult<Value> {
+    let req = model::body(&DRAFT_STATE_REQ, Some(raw))?;
+    let parsed: rov_core::predictor::types::DraftStateRequest = from_value(&req)?;
+    st.predict_cache.get_or_compute(&req, || {
+        let answer = st.predictor.predict(&parsed).map_err(|e| ApiError::new(422, e.to_string()))?;
+        to_value(&answer)
+    })
+}
+
 async fn predict_draft(st: Arc<AppState>, ctx: Ctx, body: Bytes, practice: bool) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;

@@ -292,6 +292,34 @@ async fn handle_client_message(
     if msg_type == "ping" {
         return send_json(socket, &json!({ "type": "pong", "server_now_ms": current_time_ms() })).await;
     }
+    if msg_type == "ai_request" {
+        // Answered to this socket only; the room owner's plan pays for it, so no player quota is charged.
+        if !action_limiter.allow() {
+            return send_error(socket, "rate_limited", "Too many room actions").await;
+        }
+        let built = {
+            let state = room.state.read().await;
+            let config = room.config.read().await;
+            crate::rooms::ai::private_ai_request(&state, &config, participant.actor(&state))
+                .map(|req| (req, state.game_number, state.step_index, state.rev))
+        };
+        let (req, game_number, step_index, rev) = match built {
+            Ok(built) => built,
+            Err(err) => return send_error(socket, err.code(), &err.message()).await,
+        };
+        let answer = crate::state::blocking(st, move |st| crate::routes::predict::predict_unmetered(st, req)).await;
+        return match answer {
+            Ok(prediction) => {
+                send_json(
+                    socket,
+                    &json!({"type": "ai", "game_number": game_number, "step_index": step_index, "rev": rev,
+                        "prediction": prediction}),
+                )
+                .await
+            }
+            Err(_) => send_error(socket, "ai_unavailable", "AI is unavailable right now").await,
+        };
+    }
     if msg_type == "hover" {
         if !hover_limiter.allow() {
             return send_error(socket, "rate_limited", "Too many hover updates").await;

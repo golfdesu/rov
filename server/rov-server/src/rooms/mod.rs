@@ -1,5 +1,6 @@
 //! Live Draft Room subsystem: in-memory hub, HTTP routes, and WebSocket protocol.
 
+pub mod ai;
 pub mod hub;
 pub mod routes;
 pub mod ws;

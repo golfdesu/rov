@@ -985,3 +985,59 @@ fn hover_visibility(reveal: bool) {
         }
     });
 }
+
+#[test]
+fn private_ai_answers_seated_players_from_the_room_without_quota() {
+    let app = billing_app();
+    let owner = app.register("live_room_ai_owner")["id"].as_i64().unwrap();
+    app.db().grant_pass(owner, "pro", 30).unwrap();
+    let response = app.signed_in(owner).with_fresh_ip().send_json(
+        "POST",
+        "/rooms",
+        &json!({"ai_mode": "private", "timer_seconds": null}),
+        &[ORIGIN],
+    );
+    assert_eq!(response.status, 201, "{}", response.text());
+    let room = response.json();
+
+    RT.block_on(async {
+        let server = WsServer::start(&app).await;
+        let (mut blue, _) = auth(&server, &room, "blue").await;
+        let (mut red, _) = auth(&server, &room, "red").await;
+        let (mut spectator, _) = auth(&server, &room, "spectator").await;
+        for socket in [&mut blue, &mut red, &mut spectator] {
+            presence(socket, 3).await;
+        }
+        // Before the draft starts there is nothing to predict.
+        send(&mut blue, json!({"type": "ai_request"})).await;
+        assert_eq!(receive(&mut blue, "error").await["code"], "invalid_state");
+
+        send(&mut blue, json!({"type": "ready", "ready": true})).await;
+        for socket in [&mut blue, &mut red, &mut spectator] {
+            receive(socket, "snapshot").await;
+        }
+        send(&mut red, json!({"type": "ready", "ready": true})).await;
+        let mut drafting = Value::Null;
+        for socket in [&mut blue, &mut red, &mut spectator] {
+            drafting = receive(socket, "snapshot").await["state"].clone();
+        }
+        let countdown_ms = drafting["countdown_until_ms"].as_i64().unwrap() - now() * 1000;
+        tokio::time::sleep(Duration::from_millis(countdown_ms.max(0) as u64 + 1_050)).await;
+
+        for socket in [&mut blue, &mut red] {
+            send(socket, json!({"type": "ai_request"})).await;
+            let ai = receive(socket, "ai").await;
+            assert_eq!(ai["step_index"], 0);
+            assert_eq!(ai["rev"], drafting["rev"]);
+            assert!(!ai["prediction"]["recommendations"].as_array().unwrap().is_empty());
+            assert!(ai["prediction"].get("quota").is_none());
+        }
+        // Spectators never get the private AI.
+        send(&mut spectator, json!({"type": "ai_request"})).await;
+        assert_eq!(receive(&mut spectator, "error").await["code"], "forbidden");
+    });
+    // The seated players are guests on the free plan, yet nothing was charged to them.
+    for client in ["legacy-blue", "legacy-red"] {
+        assert_eq!(app.db().predict_quota(None, Some(client), false).unwrap().used, 0);
+    }
+}

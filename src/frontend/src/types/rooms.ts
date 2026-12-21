@@ -1,4 +1,4 @@
-import type { LaneKey, LeagueCode, TeamId } from "./draft";
+import type { DraftPredictionResponse, LaneKey, LeagueCode, TeamId } from "./draft";
 
 export type RoomRole = "host" | "blue" | "red" | "spectator";
 export type RoomStatus = "lobby" | "drafting" | "paused" | "game_complete" | "series_complete";
@@ -166,6 +166,14 @@ export type RoomServerMessage =
       type: "presence";
       participants: ParticipantInfo[];
       server_now_ms: number;
+    }
+  | {
+      /** Private AI for this socket only, built by the server from the room at that step. */
+      type: "ai";
+      game_number: number;
+      step_index: number;
+      rev: number;
+      prediction: DraftPredictionResponse;
     }
   | {
       type: "hover";

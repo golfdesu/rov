@@ -128,14 +128,20 @@ describe("useLiveRoom", () => {
     expect(result.current.you?.seat).toBe("spectator");
   });
 
-  it("uses the team's current side for private AI and excludes Global Ban pools in the decider", () => {
-    const post = vi.spyOn(client, "postJson").mockRejectedValue(new Error("offline"));
+  it("asks the server for private AI over the socket and keeps only the answer for the current step", () => {
+    const post = vi.spyOn(client, "postJson");
     const { result, socket } = connect();
-    const message = snapshot({ blue_side_team: "B", game_number: 7, global_bans: { team_a_used: ["Krixi"], team_b_used: ["Aoi"], universal_bans: ["Marja"] } });
+    const message = snapshot({ blue_side_team: "B", game_number: 7 });
     if (message.type !== "snapshot") throw new Error("expected snapshot");
     act(() => socket.message({ ...message, config: { ...config, best_of: 7, ai_mode: "private" }, global_ban_active: false, decider: true, participants: [{ ...participants[0], role: "red" }] }));
-    expect(result.current).toMatchObject({ decider: true, globalBanActive: false });
-    expect(post).toHaveBeenCalledWith("/predict", expect.objectContaining({ side: "red", global_bans: [], enemy_global_bans: [], universal_bans: [] }), expect.any(AbortSignal));
+    expect(result.current).toMatchObject({ decider: true, globalBanActive: false, aiLoading: true });
+    expect(socket.sent.slice(1)).toEqual([{ type: "ai_request" }]);
+    expect(post).not.toHaveBeenCalled();
+    const prediction = { recommendations: [{ hero_name: "Krixi", probability_pct: 41 }] } as never;
+    act(() => socket.message({ type: "ai", game_number: 7, step_index: 0, rev: 6, prediction }));
+    expect(result.current.aiPrediction).toBeNull();
+    act(() => socket.message({ type: "ai", game_number: 7, step_index: 0, rev: 7, prediction }));
+    expect(result.current).toMatchObject({ aiPrediction: prediction, aiLoading: false });
   });
 
   it("debounces hover for 120 ms and applies hover broadcasts without changing revision", () => {

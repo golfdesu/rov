@@ -262,6 +262,12 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 - **Follow-up:** Owner screenshots from an iPhone in Safari (about 393x643 usable) still showed only one hero row before the bar. The floating bar became icon-only (50 px instead of 63 px) and the Draft Board view tabs moved into the win-rate row; at that size the grid area went from 142 px (main 149 px) to 187 px, with 136 px visible above the bar.
 - **Sources:** December 20 [changelog](../../docs/changelog/2026-12-20.md).
 
+### Live Room private AI is paid by the room owner, not the players (2026-12-21)
+
+- **Decision:** The "AI ส่วนตัว" strip in a Live Room no longer charges the players' weekly AI quota. Only a paid owner can turn the mode on, so the owner's plan covers it; a Free player seated in that room is not charged.
+- **How:** Clients no longer call `POST /predict`. They send `{"type": "ai_request"}` on the room WebSocket; the server builds the request from the room's own state for the sender's seated side (or the side an unseated owner acts for), runs the predictor without quota or usage bookkeeping (`predict_unmetered`), and answers that socket only with `{"type": "ai", game_number, step_index, rev, prediction}`. Because the board comes from the room, the path cannot be reused for free predictions on other drafts. Spectators and rooms with AI off are refused. The server-built request also fixes the Global Ban fields, which the browser had sent under names `/predict` ignores.
+- **Sources:** Owner request on 2026-12-21; `server/rov-server/src/rooms/ai.rs`, `server/rov-server/tests/api/live_rooms.rs` (`private_ai_answers_seated_players_from_the_room_without_quota`).
+
 ### Profile shows the account's own usage (2026-12-21)
 
 - **Decision:** Profile has a "My usage" card: this week's AI suggestions, practice drafts and Game Plans against the Free quotas (counts only when there is no cap), all-time totals (AI suggestions, Draft Board saves, finished practice drafts, Ranked games), and a one-series bar chart of the last eight Bangkok weeks with a metric switch. Weeks were chosen over 30 daily bars because the quotas reset weekly.

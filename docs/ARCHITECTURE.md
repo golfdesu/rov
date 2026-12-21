@@ -506,6 +506,7 @@ ROV/
 │   │   ├── src/rooms/               # Live room HTTP routes, WebSocket hub and frame handling
 │   │   │   ├── mod.rs               # Room modules
 │   │   │   ├── routes.rs            # POST /rooms, GET /rooms/{code}, WebSocket upgrade
+│   │   │   ├── ai.rs                # Private AI request built from the room for a seated side (no player quota)
 │   │   │   ├── hub.rs               # Active rooms, presence, broadcast, persistence and timeout handling
 │   │   │   └── ws.rs                # Authenticate first frame and process role-authorized messages
 │   │   ├── src/schemas/billing.rs   # Checkout, billing summary, team and hero pool models, package prices (billing.py)
