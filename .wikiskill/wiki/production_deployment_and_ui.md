@@ -262,6 +262,12 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 - **Follow-up:** Owner screenshots from an iPhone in Safari (about 393x643 usable) still showed only one hero row before the bar. The floating bar became icon-only (50 px instead of 63 px) and the Draft Board view tabs moved into the win-rate row; at that size the grid area went from 142 px (main 149 px) to 187 px, with 136 px visible above the bar.
 - **Sources:** December 20 [changelog](../../docs/changelog/2026-12-20.md).
 
+### Live Room matches the Draft Board layout and drops repeats (2026-12-21)
+
+- **Decision:** The Live Room board switches to three columns at the same breakpoints and widths as the Draft Board (`lg` 1024 px with 240 px team columns, 300 px at `xl`, 340 px at `2xl`), so iPad landscape gets side team columns instead of the stacked phone layout. Below 1024 px the "AI ส่วนตัว" strip is hidden because the hero grid already marks the AI's #1–#5. The turn bar shows only on the player's own turn or while the other side is hovering a hero; plain waiting is already named by the scoreboard.
+- **Why:** Owner screenshots from a real iPad and phone showed the room as a stretched phone layout with large empty pick slots and repeated status rows.
+- **Sources:** Owner request on 2026-12-21; `src/frontend/src/components/room/LiveRoomBoard.tsx`.
+
 ### Finished drafts show turning points, not the verdict (2026-12-21)
 
 - **Decision:** Once a Draft Board draft ends, the full AI panel (desktop, tablet and the phone AI view) shows "Draft turning points": the three picks or bans that moved the predicted win rate most, each with the acting side and its gain or loss, plus the win-rate sparkline. The old "DRAFT COMPLETE · BLUE/RED FAVOURED" card repeated the score bar and is gone; the phone ribbon version was dropped the same day.

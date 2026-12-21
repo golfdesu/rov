@@ -285,7 +285,7 @@ export function LiveRoomBoard({
           {/* Center Column (independently scrollable hero grid on desktop) */}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
             {/* Hover Preview & Primary Lock Bar */}
-            {currentStep && (
+            {currentStep && (canAct || activeHover) && (
               <div
                 key={canAct ? `turn-${turnCueKey}` : "waiting"}
                 data-my-turn={canAct || undefined}
@@ -343,7 +343,7 @@ export function LiveRoomBoard({
             {/* Optional Private AI Strip (never shown to Spectators or when ai_mode=off) */}
             {config.ai_mode === "private" && currentStep && state.status === "drafting" &&
               (you.seat !== "spectator" || controlsSide(you, state, seats, currentStep.side)) && (
-              <div className="shrink-0 clip-chamfer border border-line-strong bg-panel px-3 py-2">
+              <div className="shrink-0 clip-chamfer max-lg:hidden border border-line-strong bg-panel px-3 py-2">
                 <div className="flex items-center gap-2 pb-1.5">
                   <Sparkles className="size-3.5 text-gold" aria-hidden="true" />
                   <span className="font-display text-[11px] font-bold text-gold">{t("AI ส่วนตัว")}</span>

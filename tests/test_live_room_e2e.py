@@ -157,7 +157,8 @@ def test_live_room_multi_client(tmp_path):
                     expect(red.get_by_text("It's your turn", exact=True)).to_have_count(1)
                     for client in (blue, spectator):
                         expect(client.locator("[data-my-turn]")).to_have_count(0)
-                        expect(client.get_by_text(re.compile(r"^Waiting for .+ to ban$"))).to_be_visible()
+                        # The scoreboard already names the turn, so the waiting bar stays hidden until a hover.
+                        expect(client.get_by_text(re.compile(r"^Waiting for .+ to ban$"))).to_have_count(0)
 
                     hero = red.locator('[data-grid-hero="Krixi"]')
                     hero_name = hero.locator("span.truncate").first.inner_text()
