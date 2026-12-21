@@ -94,7 +94,7 @@ def parse_args():
         type=int,
         choices=[1, 2],
         default=None,
-        help="Simultaneous pick-pair augmentation (1 or 2; >2 overfits, AGENTS.md rule 2)",
+        help="Simultaneous pick-pair augmentation (1 or 2; >2 overfits, AGENTS.md rule 12)",
     )
     parser.add_argument("--lr", type=float, default=None, help="Peak learning rate")
     parser.add_argument("--weight-decay", type=float, default=None, help="AdamW weight decay")

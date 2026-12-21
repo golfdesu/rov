@@ -34,7 +34,7 @@ Never blindly pick a high-capacity model (`d_model >= 256` or `augment_factor > 
 1. **Epsilon-Tolerance Threshold (`1.0%`)**: keep trials with `val_loss <= 1.01 * min_val_loss`.
 2. **Overfit Gap (`overfit_gap = val_loss - train_pol_loss`)**: prefer the smallest gap. The script's `SAFEST-GAP` tag minimises `val_loss + 0.25 * max(0, overfit_gap)`.
 3. **Capacity Parsimony**: among eligible trials, `COMPACT-PARSIMONY` is the fewest parameters. Prefer it unless its metrics are meaningfully worse.
-4. **Augmentation**: `augment_factor = 1` has won every HPO run; values `> 2` overfit badly (`AGENTS.md` rule 2).
+4. **Augmentation**: `augment_factor = 1` has won every HPO run; values `> 2` overfit badly (`AGENTS.md` rule 12).
 
 5. **Luck**: trials within about `0.01` can swap places on another seed. `src/ml/compare_candidates.py select` reruns the Top 5 and the production settings on new seeds; trust its verdict over the rank of a single trial.
 

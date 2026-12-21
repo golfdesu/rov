@@ -189,7 +189,7 @@ def update_agents_md(content: str, m: dict) -> str:
         content,
     )
 
-    # Rule 13
+    # Rule 11
     content = re.sub(
         r"data/matches_draft_full\.json` \([0-9,]+ games(, 2024–2026)?\)",
         lambda _m: f"data/matches_draft_full.json` ({tot_m} games{_m.group(1) or ''})",

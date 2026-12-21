@@ -394,4 +394,4 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 
 1. [ ] **Monday 2026-12-21, after midnight:** confirm the limits are active in production (quota fields return on `/predict` and `/auth/me`, the counters show, the first locks appear) and that no paid account or admin is limited.
 2. [ ] **About 2026-12-28 (one full week):** re-run the quota statistics (weekly AI suggestions, Draft vs AI games and Game Plans per Free account; guest daily use; how many hit each lock; upgrades after a lock) and adjust the numbers if they are too tight or too loose.
-3. [ ] **2027-01-01:** remove the `team_pro` input alias (`normalize_tier`, marked `TODO(2027-01-01)`) and its tests, and update `AGENTS.md` rule 15. Keep the startup migration that converts stored `team_pro` values, so restoring an older backup still works.
+3. [ ] **2027-01-01:** remove the `team_pro` input alias (`normalize_tier`, marked `TODO(2027-01-01)`) and its tests, and update `AGENTS.md` rule 2. Keep the startup migration that converts stored `team_pro` values, so restoring an older backup still works.

@@ -195,7 +195,7 @@ def export_model(pt_path: Path, onnx_path: Path, max_diff: float = 1e-3) -> None
     hero_names = ckpt["hero_names"]
     model_cfg = ckpt.get(
         "model_config",
-        {"d_model": 256, "nhead": 4, "num_layers": 1},  # locked production capacity (AGENTS.md rule 3)
+        {"d_model": 256, "nhead": 4, "num_layers": 1},  # locked production capacity (AGENTS.md rule 13)
     )
     model = RoVDraftGNNTransformer(
         num_heroes=len(hero_names),

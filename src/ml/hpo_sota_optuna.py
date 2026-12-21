@@ -260,7 +260,7 @@ def main():
         # Keep win_loss_weight compact so value loss does not degrade Policy Val Loss / Top-K
         win_loss_weight = trial.suggest_float("win_loss_weight", 0.02, 0.18)
         batch_size = trial.suggest_categorical("batch_size", [512, 1024])
-        augment_factor = trial.suggest_categorical("augment_factor", [1])  # locked, AGENTS.md rule 2
+        augment_factor = trial.suggest_categorical("augment_factor", [1])  # locked, AGENTS.md rule 12
 
         train_loader = train_cache[batch_size]
         model_config = {

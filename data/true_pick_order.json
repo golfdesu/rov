@@ -1,5 +1,5 @@
 {
-  "description": "True chronological pick order for pro games, read from broadcast draft screenshots (data/draft_screenshots/, see AGENTS.md rule 11) or entered manually by the owner. Ban order is not stored here: Liquipedia blue_bans/red_bans in matches_draft_full.json are already chronological.",
+  "description": "True chronological pick order for pro games, read from broadcast draft screenshots (data/draft_screenshots/, see AGENTS.md rule 16) or entered manually by the owner. Ban order is not stored here: Liquipedia blue_bans/red_bans in matches_draft_full.json are already chronological.",
   "pick_turn_order": "B1 | R1 R2 | B2 B3 | R3 | (phase-2 bans) | R4 | B4 B5 | R5",
   "games": [
     {

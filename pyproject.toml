@@ -112,7 +112,7 @@ ignore = [
 "**/frontend-e2e-inspector/scripts/audit_ux_ui.py" = ["B023"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-"torch.compile".msg = "Never call torch.compile(): ERAWAN compute4 has no Python.h (AGENTS.md rule 4)."
+"torch.compile".msg = "Never call torch.compile(): ERAWAN compute4 has no Python.h (AGENTS.md rule 15)."
 
 [tool.ruff.lint.isort]
 known-first-party = ["src", "tests"]

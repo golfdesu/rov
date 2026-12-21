@@ -268,7 +268,7 @@ def load_sota_data_and_graphs(
     if not dataset_path.exists():
         raise FileNotFoundError(
             f"Curated training dataset not found at {dataset_path}. "
-            "2024 fallback is strictly forbidden by AGENTS.md Rule 13."
+            "2024 fallback is strictly forbidden by AGENTS.md rule 11."
         )
 
     with open(dataset_path, "r", encoding="utf-8") as f:

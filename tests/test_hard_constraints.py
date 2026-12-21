@@ -19,13 +19,13 @@ def _production_params() -> dict:
 
 
 def test_production_capacity_is_locked():
-    """Rule 3: production is d_model=256, num_layers=1, nhead=4 (3+ layers overfit)."""
+    """Rule 13: production is d_model=256, num_layers=1, nhead=4 (3+ layers overfit)."""
     params = _production_params()
     assert (params["d_model"], params["num_layers"], params["nhead"]) == (256, 1, 4)
 
 
 def test_augment_factor_never_exceeds_two(monkeypatch):
-    """Rule 2: augment_factor > 2 pushes val loss above 4.30; production and HPO use 1."""
+    """Rule 12: augment_factor > 2 pushes val loss above 4.30; production and HPO use 1."""
     assert _production_params()["augment_factor"] == 1
     hpo = (ROOT / "src" / "ml" / "hpo_sota_optuna.py").read_text(encoding="utf-8")
     assert re.findall(r'suggest_categorical\(\s*"augment_factor",\s*\[([^\]]*)\]', hpo) == ["1"]
@@ -39,7 +39,7 @@ def test_augment_factor_never_exceeds_two(monkeypatch):
 
 
 def test_predict_cli_uses_mode_flag_not_action():
-    """Rule 5: the CLI action flag is --mode pick|ban, never --action."""
+    """Rule 14: the CLI action flag is --mode pick|ban, never --action."""
     cli = (ROOT / "src" / "ml" / "predict_draft_cli.py").read_text(encoding="utf-8")
     assert 'add_argument("--mode", choices=["pick", "ban"]' in cli
     assert '"--action"' not in cli

@@ -1,6 +1,6 @@
 """Read the newest changelog entries, or add one in the right period file and Bangkok date group.
 
-    python scripts/gen_changelog.py latest            # the three newest entries (AGENTS.md rule 9)
+    python scripts/gen_changelog.py latest            # the three newest entries (AGENTS.md rule 6)
     python scripts/gen_changelog.py add --title "Short Title" --agent "Claude Code / model-id" <<'END'
     Done:
     - What changed and why.

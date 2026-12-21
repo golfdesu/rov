@@ -181,7 +181,7 @@ pub fn build_meta_explorer(data_dir: &Path, league: &str) -> Result<Value> {
                 if won {
                     acc.wins += 1;
                 }
-                // Hard Constraint #1: Liquipedia pick arrays are lane order only when is_true_order is false.
+                // Hard Constraint #10: Liquipedia pick arrays are lane order only when is_true_order is false.
                 if !m.is_true_order && slot < 5 {
                     acc.lanes[slot] += 1;
                 }
