@@ -153,19 +153,18 @@ def test_live_room_multi_client(tmp_path):
                         expect(client.get_by_role("alertdialog")).to_have_count(0, timeout=10_000)
                         expect(client.get_by_text("Blue Ban 1", exact=True)).to_be_visible()
                     # Team B plays blue after the swap, so its coach gets the turn cue and the others wait.
-                    expect(red.locator("[data-my-turn]").get_by_text("Your turn · Ban", exact=True)).to_be_visible()
+                    expect(red.get_by_role("button", name="Confirm hero")).to_be_disabled()
                     expect(red.get_by_text("It's your turn", exact=True)).to_have_count(1)
                     for client in (blue, spectator):
-                        expect(client.locator("[data-my-turn]")).to_have_count(0)
-                        # The scoreboard already names the turn, so the waiting bar stays hidden until a hover.
-                        expect(client.get_by_text(re.compile(r"^Waiting for .+ to ban$"))).to_have_count(0)
+                        expect(client.get_by_role("button", name="Confirm hero")).to_have_count(0)
 
                     hero = red.locator('[data-grid-hero="Krixi"]')
-                    hero_name = hero.locator("span.truncate").first.inner_text()
                     hero.click()
+                    # The hovered hero previews in the hovering side's slot; rooms hide it from the others by default.
+                    expect(red.locator('[data-slot-preview="Krixi"]:visible')).to_have_count(1)
+                    expect(red.get_by_role("button", name="Confirm hero")).to_be_enabled()
                     for client in (blue, spectator):
-                        preview = client.get_by_text("Hovering", exact=True).locator("..")
-                        expect(preview.get_by_text(hero_name, exact=True)).to_be_visible()
+                        expect(client.locator("[data-slot-preview]")).to_have_count(0)
                     expect(spectator.get_by_role("button", name="Confirm hero")).to_have_count(0)
                     red.get_by_role("button", name="Confirm hero").click()
                     for client in clients:
@@ -195,7 +194,7 @@ def test_live_room_multi_client(tmp_path):
                     blue.get_by_role("link", name="Live Draft Room", exact=True).click()
                     expect(blue).to_have_url(re.compile(r"/room/[A-Z0-9]{8}#t="))
                     blue_room_url = blue.url
-                    expect(blue.locator("[data-my-turn]").get_by_text("Your turn · Ban", exact=True)).to_be_visible()
+                    expect(blue.get_by_role("button", name="Confirm hero")).to_be_visible()
                     expect(blue.get_by_text("Red Ban 1", exact=True)).to_be_visible()
                     # Leave forgets the room, so the Live tab opens the room list; the room link still rejoins.
                     blue.get_by_role("button", name="Leave", exact=True).click()
@@ -205,7 +204,7 @@ def test_live_room_multi_client(tmp_path):
                     expect(blue).to_have_url(re.compile(r"/room$"))
                     expect(blue.get_by_role("heading", name="Live Draft Room")).to_be_visible()
                     blue.goto(blue_room_url)
-                    expect(blue.locator("[data-my-turn]").get_by_text("Your turn · Ban", exact=True)).to_be_visible()
+                    expect(blue.get_by_role("button", name="Confirm hero")).to_be_visible()
 
                     # Finish Game 1 through the team-bound controls and exercise the real summary overlay.
                     for turn in (

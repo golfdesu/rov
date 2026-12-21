@@ -52,6 +52,16 @@ pub fn normalize_room_code(raw: &str) -> Option<String> {
     if code.len() == 8 && code.bytes().all(|b| b.is_ascii_alphanumeric()) { Some(code) } else { None }
 }
 
+/// Nulls `blue_hover` / `red_hover` in a `hover` or `snapshot` message for sides `actor` may not see.
+fn hide_hovers(msg: &mut Value, state: &RoomState, config: &RoomConfig, actor: Actor) {
+    let target = if msg["type"] == "snapshot" { &mut msg["state"] } else { msg };
+    for (side, key) in [(0u8, "blue_hover"), (1u8, "red_hover")] {
+        if target.get(key).is_some_and(|v| !v.is_null()) && !state.hover_visible_to(config, actor, side) {
+            target[key] = Value::Null;
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct ParticipantInfo {
     pub id: u64,
@@ -252,8 +262,27 @@ impl ActiveRoom {
         if let Some(p) = participants.iter().find(|p| Some(p.id) == participant_id) {
             msg["role"] = json!(p.role);
             msg["you"] = json!({"participant_id": p.id, "is_owner": p.is_owner, "seat": p.seat});
+            hide_hovers(&mut msg, state, config, p.actor(state));
         }
         msg
+    }
+
+    /// Drops hovered heroes the participant may not see from a broadcast payload.
+    /// Most payloads carry no hover, so they pass through without parsing.
+    pub async fn hide_hovers_for(&self, payload: String, participant: &ParticipantInfo) -> String {
+        if !payload.contains("\"blue_hover\":\"") && !payload.contains("\"red_hover\":\"") {
+            return payload;
+        }
+        let state = self.state.read().await;
+        let config = self.config.read().await;
+        if config.reveal_hover {
+            return payload;
+        }
+        let Ok(mut msg) = serde_json::from_str::<Value>(&payload) else {
+            return payload;
+        };
+        hide_hovers(&mut msg, &state, &config, participant.actor(&state));
+        serde_json::to_string(&msg).unwrap_or(payload)
     }
 
     pub async fn broadcast_presence(&self, state: &RoomState) {

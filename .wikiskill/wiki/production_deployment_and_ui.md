@@ -262,6 +262,13 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 - **Follow-up:** Owner screenshots from an iPhone in Safari (about 393x643 usable) still showed only one hero row before the bar. The floating bar became icon-only (50 px instead of 63 px) and the Draft Board view tabs moved into the win-rate row; at that size the grid area went from 142 px (main 149 px) to 187 px, with 136 px visible above the bar.
 - **Sources:** December 20 [changelog](../../docs/changelog/2026-12-20.md).
 
+### Live Room hovers preview in the slot and stay private by default (2026-12-21)
+
+- **Decision:** The Live Room turn bar ("Your turn · Pick" with the hover preview and the confirm button) is gone. A tapped hero previews in the acting side's active pick or ban slot, and a floating "Confirm hero" button sits just above the bottom navigation, where a thumb rests, showing only on the player's own turn. Whose turn it is stays on the scoreboard, the pulsing slot and the "It's your turn" cue.
+- **Privacy:** A new room rule `reveal_hover` (host-set in Room rules, default off) decides whether the other side and spectators see a side's hovered hero. The server still receives every hover, because the "lock hovered hero / pause" timeout needs it, and filters `blue_hover` / `red_hover` per recipient in `hover` and `snapshot` messages (`hide_hovers` in `server/rov-server/src/rooms/hub.rs`; the rule is `RoomState::hover_visible_to`: whoever can act for that side, or everyone when revealed). Hiding it only in the browser was rejected because the hover would still be readable from the WebSocket.
+- **Alternatives:** A per-team reveal toggle was offered and not chosen; the owner picked a host-set rule that applies to both teams.
+- **Sources:** Owner request on 2026-12-21; `src/frontend/src/components/room/LiveRoomBoard.tsx`, `src/frontend/src/components/TeamColumnSlotParts.tsx`, `server/rov-server/tests/api/live_rooms.rs` (`hovers_reach_the_other_side_only_when_the_room_reveals_them`).
+
 ### Live Room matches the Draft Board layout and drops repeats (2026-12-21)
 
 - **Decision:** The Live Room board switches to three columns at the same breakpoints and widths as the Draft Board (`lg` 1024 px with 240 px team columns, 300 px at `xl`, 340 px at `2xl`), so iPad landscape gets side team columns instead of the stacked phone layout. Below 1024 px the "AI ส่วนตัว" strip is hidden because the hero grid already marks the AI's #1–#5. The turn bar shows only on the player's own turn or while the other side is hovering a hero; plain waiting is already named by the scoreboard.

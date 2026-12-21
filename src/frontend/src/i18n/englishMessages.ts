@@ -3002,4 +3002,10 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ออกจากห้อง": "Leave",
   "จุดเปลี่ยนของดราฟต์": "Draft turning points",
   "อัตราชนะของ {0} เปลี่ยน {1}": "{0} win rate {1}",
+  "ตัวที่กำลังเล็ง": "Hovered hero",
+  "เห็นแค่ฝั่งตัวเอง": "Own side only",
+  "ให้ทั้งสองฝั่งเห็น": "Both sides",
+  "ซ่อนตัวที่เล็ง": "Hovers hidden",
+  "ทั้งสองฝั่งเห็นตัวที่เล็ง": "Hovers shown to both sides",
+  "อีกฝั่งและผู้ชมจะเห็นตอนกดยืนยันแล้ว": "The other side and spectators see it once locked.",
 };

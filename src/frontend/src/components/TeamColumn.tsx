@@ -7,6 +7,7 @@ import { displayName } from "../utils/heroNames";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { TeamGlobalBanSummary } from "./TeamGlobalBanSummary";
+import { ConflictOutline, SlotPreviewRow, SlotPreviewTile, SplitStampOverlays } from "./TeamColumnSlotParts";
 import { EMPTY_LIST, EMPTY_RECORD } from "../utils/emptyDefaults";
 
 interface TeamColumnProps {
@@ -35,6 +36,8 @@ interface TeamColumnProps {
   onOpenGlobalBanForTeam?: () => void;
   onRemoveUsedHero?: (heroName: string) => void;
   variant?: "full" | "compact";
+  /** Hero this side is hovering, previewed in its active slot. */
+  previewHero?: string | null;
 }
 
 function slotControls(
@@ -56,40 +59,6 @@ function slotControls(
       activate();
     } : undefined,
   };
-}
-
-function ConflictOutline() {
-  return (
-    <span
-      aria-hidden="true"
-      data-conflict-outline
-      className="pointer-events-none absolute inset-0 z-20 border-2 border-red opacity-0 shadow-[inset_0_0_8px_var(--color-red)]"
-    />
-  );
-}
-
-function SplitStampOverlays({ side }: { side: "blue" | "red" }) {
-  const isBlue = side === "blue";
-  return (
-    <>
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-1/2 z-20 h-[2px] -translate-y-1/2 origin-center opacity-0 motion-safe:animate-lock-horizon-line ${
-          isBlue
-            ? "bg-gradient-to-r from-transparent via-blue to-transparent shadow-[0_0_6px_var(--color-blue)]"
-            : "bg-gradient-to-r from-transparent via-red to-transparent shadow-[0_0_6px_var(--color-red)]"
-        }`}
-      />
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-20 opacity-0 motion-safe:animate-lock-stamp-flash ${
-          isBlue
-            ? "shadow-[inset_0_0_0_1.5px_var(--color-blue),inset_0_0_14px_color-mix(in_oklab,var(--color-blue)_38%,transparent)]"
-            : "shadow-[inset_0_0_0_1.5px_var(--color-red),inset_0_0_14px_color-mix(in_oklab,var(--color-red)_38%,transparent)]"
-        }`}
-      />
-    </>
-  );
 }
 
 export const TeamColumn = memo(function TeamColumn({
@@ -117,6 +86,7 @@ export const TeamColumn = memo(function TeamColumn({
   onOpenGlobalBanForTeam,
   onRemoveUsedHero,
   variant = "full",
+  previewHero = null,
 }: TeamColumnProps) {
   const { t } = useLanguage();
   // Only animate heroes newly locked while mounted (prevents replay on side-swap or tab switch).
@@ -251,6 +221,8 @@ export const TeamColumn = memo(function TeamColumn({
                     </span>
                   )}
                 </div>
+              ) : isBanActive && previewHero ? (
+                <SlotPreviewTile name={previewHero} hero={heroMap.get(previewHero)} action="ban" />
               ) : ghostBan ? (
                 <div className="h-full w-full opacity-40 transition-opacity duration-200 hover:opacity-75">
                   <div key={ghostBan.hero_name} className={`h-full w-full ${mountedRef.current ? "animate-ghost-enter" : ""}`}>
@@ -330,7 +302,6 @@ export const TeamColumn = memo(function TeamColumn({
 
         {/* Row 2 (Mobile <sm only): Dedicated 4 Square Ban Slots Row */}
         <div className={`flex items-center justify-between gap-1 sm:hidden ${isBlue ? "" : "flex-row-reverse"}`}>
-          <span className="font-mono text-[9px] font-bold tracking-wider text-dim">BANS</span>
           {renderCompactBanSlots()}
         </div>
 
@@ -431,6 +402,8 @@ export const TeamColumn = memo(function TeamColumn({
                   </div>
                   {animatePick && <SplitStampOverlays key={`split-stamp-${name}`} side={side} />}
                   </>
+                ) : isActive && previewHero ? (
+                  <SlotPreviewTile name={previewHero} hero={heroMap.get(previewHero)} action="pick" />
                 ) : ghost ? (
                   <div className="relative h-full w-full opacity-50 transition-opacity duration-200 hover:opacity-85">
                     <div key={ghost.hero_name} className={`relative h-full w-full ${mountedRef.current ? "animate-ghost-enter" : ""}`}>
@@ -543,6 +516,8 @@ export const TeamColumn = memo(function TeamColumn({
                       </span>
                     )}
                   </div>
+                ) : isActive && previewHero ? (
+                  <SlotPreviewTile name={previewHero} hero={heroMap.get(previewHero)} action="ban" />
                 ) : ghostBan ? (
                   <div
                     className={`relative h-full w-full transition-opacity duration-200 ${
@@ -715,6 +690,8 @@ export const TeamColumn = memo(function TeamColumn({
                 </div>
                 {animatePick && <SplitStampOverlays key={`split-stamp-${name}`} side={side} />}
                 </>
+              ) : isActive && previewHero ? (
+                <SlotPreviewRow name={previewHero} hero={heroMap.get(previewHero)} side={side} />
               ) : ghost ? (
                 <div
                   className={`absolute inset-0 transition-opacity duration-200 ${

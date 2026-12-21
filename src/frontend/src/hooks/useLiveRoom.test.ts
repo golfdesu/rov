@@ -40,7 +40,7 @@ class MockWebSocket extends EventTarget {
 const now = 1_800_000_000_000;
 const config: LiveRoomConfig = {
   best_of: 3, global_ban: true, timer_seconds: 45, ai_mode: "off", timeout_mode: "hover_or_pause",
-  team_a_name: "Alpha", team_b_name: "Bravo", blue_side_team: "A", league: "GLOBAL",
+  team_a_name: "Alpha", team_b_name: "Bravo", blue_side_team: "A", league: "GLOBAL", reveal_hover: false,
 };
 const state: LiveRoomState = {
   status: "drafting", game_number: 1, blue_side_team: "A", step_index: 0,

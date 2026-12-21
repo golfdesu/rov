@@ -203,6 +203,9 @@ pub struct RoomConfig {
     pub team_b_name: String,
     pub blue_side_team: TeamId,
     pub league: String,
+    /// Whether the other side and spectators see a side's hovered hero before it locks.
+    #[serde(default)]
+    pub reveal_hover: bool,
 }
 
 impl Default for RoomConfig {
@@ -217,6 +220,7 @@ impl Default for RoomConfig {
             team_b_name: "Team B".to_string(),
             blue_side_team: TeamId::A,
             league: "GLOBAL".to_string(),
+            reveal_hover: false,
         }
     }
 }
@@ -254,6 +258,7 @@ impl RoomConfig {
             team_b_name: team_b.to_string(),
             blue_side_team: self.blue_side_team,
             league,
+            reveal_hover: self.reveal_hover,
         })
     }
 }
@@ -450,6 +455,12 @@ impl RoomState {
     pub fn controls_side(&self, actor: Actor, side: u8) -> bool {
         let team = self.team_on_side(side);
         actor.seat == Some(team) || (actor.is_owner && self.seats.get(team).is_none())
+    }
+
+    /// Whether `actor` may see `side`'s hovered hero: everyone when the room reveals hovers,
+    /// otherwise only whoever can act for that side.
+    pub fn hover_visible_to(&self, cfg: &RoomConfig, actor: Actor, side: u8) -> bool {
+        cfg.reveal_hover || self.controls_side(actor, side)
     }
 
     fn clear_ready(&mut self, team: TeamId) {

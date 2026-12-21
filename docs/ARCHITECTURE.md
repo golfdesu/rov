@@ -323,6 +323,7 @@ ROV/
 │   │       ├── PredictQuotaNotice.tsx # Entry-side wrappers that lazy-load PredictQuotaLock with a plain-text fallback if the chunk fails
 │   │       ├── HeroGrid.tsx         # 130-hero filterable grid with Global Ban & rank overlays
 │   │       ├── TeamColumn.tsx       # Team pick/ban slots (full & compact variants), timeout & conflict outlines
+│   │       ├── TeamColumnSlotParts.tsx # TeamColumn slot pieces: conflict outline, lock stamp, hovered-hero preview tile and row
 │   │       ├── TeamGlobalBanSummary.tsx # On-board Global Ban list and Hero Pool lane summary under a team column
 │   │       ├── GlobalBanModal.tsx   # Bo1-Bo7 Team A/B used heroes & Universal Ban manager
 │   │       ├── GuestMigrationNotice.tsx # Lazy toast after sign-in when a full account history left guest games in guest storage

@@ -149,6 +149,7 @@ fn parse_config(body: &Value) -> ApiResult<RoomConfig> {
         team_b_name: body["team_b_name"].as_str().unwrap_or("Team B").to_string(),
         blue_side_team,
         league: body["league"].as_str().unwrap_or("GLOBAL").to_string(),
+        reveal_hover: body["reveal_hover"].as_bool().unwrap_or(false),
     };
     raw.validate().map_err(|e| ApiError::new(422, e.message()))
 }

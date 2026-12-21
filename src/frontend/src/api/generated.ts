@@ -2291,6 +2291,11 @@ export interface components {
              */
             league: "GLOBAL" | "RPL" | "GCS" | "AOG" | "INTL";
             /**
+             * Reveal Hover
+             * @default false
+             */
+            reveal_hover: boolean;
+            /**
              * Team A Name
              * @default Team A
              */
@@ -3407,6 +3412,8 @@ export interface components {
              * @enum {string}
              */
             league: "GLOBAL" | "RPL" | "GCS" | "AOG" | "INTL";
+            /** Reveal Hover */
+            reveal_hover: boolean;
             /** Team A Name */
             team_a_name: string;
             /** Team B Name */

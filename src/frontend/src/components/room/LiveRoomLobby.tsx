@@ -86,6 +86,7 @@ export function LiveRoomLobby({
         team_b_name: resolvedB,
         blue_side_team: blueSideTeam,
         league,
+        reveal_hover: false,
       });
       onRoomCreated(resp);
       setStoredRooms(listStoredRooms());

@@ -8,6 +8,9 @@ use crate::model::*;
 fn d_best_of() -> Value {
     json!(3)
 }
+fn d_false() -> Value {
+    json!(false)
+}
 fn d_true() -> Value {
     json!(true)
 }
@@ -47,6 +50,7 @@ pub static ROOM_CONFIG_MODEL: Model = Model {
         field("team_b_name", Ty::Str(StrC { min: Some(1), max: Some(32), pattern: None, strip: true })),
         field("blue_side_team", Ty::StrLit(&["A", "B"])),
         field("league", Ty::StrLit(&["GLOBAL", "RPL", "GCS", "AOG", "INTL"])),
+        field("reveal_hover", Ty::Bool),
     ],
     extra: Extra::Ignore,
     after: None,
@@ -64,6 +68,7 @@ pub static CREATE_ROOM_REQ: Model = Model {
         opt("team_b_name", Ty::Str(StrC { min: Some(1), max: Some(32), pattern: None, strip: true }), d_team_b),
         opt("blue_side_team", Ty::StrLit(&["A", "B"]), d_side_a),
         opt("league", Ty::StrLit(&["GLOBAL", "RPL", "GCS", "AOG", "INTL"]), d_global),
+        opt("reveal_hover", Ty::Bool, d_false),
     ],
     extra: Extra::Ignore,
     after: None,

@@ -2,7 +2,7 @@ import type { LiveRoomConfig, LiveRoomState, RoomSeatsPublic, RoomYou } from "..
 
 export const config: LiveRoomConfig = {
   best_of: 3, global_ban: true, timer_seconds: 40, ai_mode: "off", timeout_mode: "hover_or_pause",
-  team_a_name: "Alpha", team_b_name: "Bravo", blue_side_team: "A", league: "GLOBAL",
+  team_a_name: "Alpha", team_b_name: "Bravo", blue_side_team: "A", league: "GLOBAL", reveal_hover: false,
 };
 
 export const state: LiveRoomState = {

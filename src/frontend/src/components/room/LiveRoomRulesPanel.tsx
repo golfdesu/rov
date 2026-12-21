@@ -34,6 +34,7 @@ export function LiveRoomRulesPanel({ config, editable, isPaid, onUpdate }: Props
             <span className={chipClass}>{config.timer_seconds === null ? t("ปิดจับเวลา") : t("แบน 40 วิ · หยิบ 60 วิ")}</span>
             <span className={chipClass}>{t(timeoutLabel)}</span>
             <span className={chipClass}>{config.league}</span>
+            <span className={chipClass}>{config.reveal_hover ? t("ทั้งสองฝั่งเห็นตัวที่เล็ง") : t("ซ่อนตัวที่เล็ง")}</span>
             {config.ai_mode === "private" && <span className={chipClass}>{t("AI ส่วนตัว")}</span>}
           </div>
           <p className="text-xs text-muted">{t("เฉพาะเจ้าของห้องที่แก้กติกาได้")}</p>
@@ -104,6 +105,17 @@ export function LiveRoomRulesPanel({ config, editable, isPaid, onUpdate }: Props
                 {LEAGUES.map((league) => <option key={league} value={league}>{league}</option>)}
               </Select>
             </label>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <span className={labelClass}>{t("ตัวที่กำลังเล็ง")}</span>
+            <SegmentedControl
+              ariaLabel={t("ตัวที่กำลังเล็ง")}
+              fullWidth
+              value={config.reveal_hover}
+              options={[{ value: false, label: t("เห็นแค่ฝั่งตัวเอง") }, { value: true, label: t("ให้ทั้งสองฝั่งเห็น") }]}
+              onChange={(reveal_hover) => onUpdate({ reveal_hover })}
+            />
+            {!config.reveal_hover && <p className="text-xs text-muted">{t("อีกฝั่งและผู้ชมจะเห็นตอนกดยืนยันแล้ว")}</p>}
           </div>
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
             <SegmentedControl

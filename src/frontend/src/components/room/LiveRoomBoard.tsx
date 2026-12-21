@@ -116,8 +116,10 @@ export function LiveRoomBoard({
     return map;
   }, [aiPrediction, you]);
 
-  const activeHover = currentStep ? (currentStep.side === "blue" ? state.blue_hover : state.red_hover) : null;
   const pendingCandidate = selection?.rev === state.rev && !unavailableHeroes.has(selection.hero) ? selection.hero : null;
+  // The local pick shows at once; other hovers arrive from the server only when this viewer may see them.
+  const blueHover = (canAct && currentStep?.side === "blue" && pendingCandidate) || state.blue_hover;
+  const redHover = (canAct && currentStep?.side === "red" && pendingCandidate) || state.red_hover;
   const { winsA, winsB } = seriesWins(state);
   const blueWins = state.blue_side_team === "A" ? winsA : winsB;
   const redWins = state.blue_side_team === "A" ? winsB : winsA;
@@ -243,6 +245,7 @@ export function LiveRoomBoard({
                 teamName={blueTeamName}
                 picks={state.blue_picks}
                 bans={state.blue_bans}
+                previewHero={blueHover}
                 pickLanes={state.pick_lanes}
                 usedHeroes={globalBanActive ? blueUsed : undefined}
                 gameNumber={globalBanActive ? state.game_number : 1}
@@ -257,6 +260,7 @@ export function LiveRoomBoard({
                 teamName={redTeamName}
                 picks={state.red_picks}
                 bans={state.red_bans}
+                previewHero={redHover}
                 pickLanes={state.pick_lanes}
                 usedHeroes={globalBanActive ? redUsed : undefined}
                 gameNumber={globalBanActive ? state.game_number : 1}
@@ -273,6 +277,7 @@ export function LiveRoomBoard({
               teamName={blueTeamName}
               picks={state.blue_picks}
               bans={state.blue_bans}
+              previewHero={blueHover}
               pickLanes={state.pick_lanes}
               usedHeroes={globalBanActive ? blueUsed : undefined}
               gameNumber={globalBanActive ? state.game_number : 1}
@@ -284,62 +289,6 @@ export function LiveRoomBoard({
 
           {/* Center Column (independently scrollable hero grid on desktop) */}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5">
-            {/* Hover Preview & Primary Lock Bar */}
-            {currentStep && (canAct || activeHover) && (
-              <div
-                key={canAct ? `turn-${turnCueKey}` : "waiting"}
-                data-my-turn={canAct || undefined}
-                className={`flex shrink-0 items-center justify-between gap-2 clip-chamfer border px-2.5 py-1.5 sm:px-3 sm:py-2 ${
-                  !canAct
-                    ? "border-line-strong bg-panel"
-                    : currentStep.side === "blue"
-                      ? "animate-side-swap-flash border-blue bg-blue/15"
-                      : "animate-side-swap-flash border-red bg-red/15"
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-                  <span
-                    className={`shrink-0 font-brand text-sm font-bold sm:text-base ${
-                      !canAct ? "text-muted" : currentStep.side === "blue" ? "text-blue" : "text-red"
-                    }`}
-                  >
-                    {canAct
-                      ? currentStep.action === "ban" ? t("ตาคุณ · แบน") : t("ตาคุณ · เลือก")
-                      : currentStep.action === "ban"
-                        ? t("รอ {0} แบน", currentStep.side === "blue" ? blueTeamName : redTeamName)
-                        : t("รอ {0} เลือก", currentStep.side === "blue" ? blueTeamName : redTeamName)}
-                  </span>
-                  {activeHover && heroMap.get(activeHover) ? (
-                    <>
-                      <div className="size-8 shrink-0 overflow-hidden clip-chamfer-sm sm:size-9">
-                        <HeroPortrait name={activeHover} hero={heroMap.get(activeHover)} />
-                      </div>
-                      <div className="min-w-0">
-                        <span className="hidden font-display text-[11px] font-semibold text-muted sm:block">{t("กำลังเล็ง")}</span>
-                        <span className="block truncate font-brand text-sm font-bold text-ink">
-                          {displayName(activeHover)}
-                        </span>
-                      </div>
-                    </>
-                  ) : canAct ? (
-                    <span className="hidden min-w-0 text-xs text-muted sm:inline">{t("แตะฮีโร่ด้านล่างเพื่อเล็งก่อนกดยืนยัน")}</span>
-                  ) : null}
-                </div>
-
-                {canAct && (
-                  <Button
-                    variant="primary"
-                    icon={Lock}
-                    disabled={!pendingCandidate}
-                    onClick={handleConfirmLock}
-                    className="shrink-0 max-sm:min-h-10 max-sm:px-3"
-                  >
-                    <StableButtonLabel message="ยืนยันตัวละคร" />
-                  </Button>
-                )}
-              </div>
-            )}
-
             {/* Optional Private AI Strip (never shown to Spectators or when ai_mode=off) */}
             {config.ai_mode === "private" && currentStep && state.status === "drafting" &&
               (you.seat !== "spectator" || controlsSide(you, state, seats, currentStep.side)) && (
@@ -428,6 +377,7 @@ export function LiveRoomBoard({
               teamName={redTeamName}
               picks={state.red_picks}
               bans={state.red_bans}
+              previewHero={redHover}
               pickLanes={state.pick_lanes}
               usedHeroes={globalBanActive ? redUsed : undefined}
               gameNumber={globalBanActive ? state.game_number : 1}
@@ -438,6 +388,26 @@ export function LiveRoomBoard({
           </div>
         </div>
       </div>
+
+      {/* Confirm sits just above the bottom navigation, where a thumb rests; the chosen hero previews in its slot. */}
+      {canAct && !countdownActive && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-3">
+          <Button
+            variant="primary"
+            icon={pendingCandidate ? undefined : Lock}
+            disabled={!pendingCandidate}
+            onClick={handleConfirmLock}
+            className="pointer-events-auto min-h-12 min-w-[12rem] px-5 shadow-[0_8px_24px_rgba(0,0,0,0.7)]"
+          >
+            {pendingCandidate && (
+              <span aria-hidden="true" className="-ml-2 size-8 shrink-0 overflow-hidden clip-chamfer-sm">
+                <HeroPortrait name={pendingCandidate} hero={heroMap.get(pendingCandidate)} />
+              </span>
+            )}
+            <StableButtonLabel message="ยืนยันตัวละคร" />
+          </Button>
+        </div>
+      )}
 
       {canAct && turnCueKey > 0 && (
         <div className="pointer-events-none fixed inset-x-0 top-1/3 z-40 flex justify-center p-2">

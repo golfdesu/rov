@@ -41,6 +41,8 @@ export interface LiveRoomConfig {
   team_b_name: string;
   blue_side_team: TeamId;
   league: LeagueCode;
+  /** Whether the other side and spectators see a side's hovered hero before it locks. */
+  reveal_hover: boolean;
 }
 
 export interface GlobalBanPools {
@@ -106,6 +108,8 @@ export interface CreateLiveRoomPayload {
   team_b_name: string;
   blue_side_team: TeamId;
   league: LeagueCode;
+  /** Whether the other side and spectators see a side's hovered hero before it locks. */
+  reveal_hover: boolean;
 }
 
 export interface CreateLiveRoomResponse {

@@ -7526,6 +7526,11 @@
       "type": "string",
       "title": "League",
       "default": "GLOBAL"
+     },
+     "reveal_hover": {
+      "type": "boolean",
+      "title": "Reveal Hover",
+      "default": false
      }
     },
     "title": "CreateLiveRoomRequest",
@@ -10600,6 +10605,10 @@
       ],
       "type": "string",
       "title": "League"
+     },
+     "reveal_hover": {
+      "type": "boolean",
+      "title": "Reveal Hover"
      }
     },
     "title": "LiveRoomConfig",
@@ -10613,7 +10622,8 @@
      "team_a_name",
      "team_b_name",
      "blue_side_team",
-     "league"
+     "league",
+     "reveal_hover"
     ]
    },
    "LiveRoomPublicInfo": {

@@ -227,6 +227,7 @@ pub async fn handle_socket(
             broadcast = rx.recv() => {
                 match broadcast {
                     Ok(payload) => {
+                        let payload = room.hide_hovers_for(payload, &participant).await;
                         if socket.send(Message::Text(payload.into())).await.is_err() {
                             break;
                         }
@@ -375,9 +376,17 @@ async fn handle_client_message(
 
 fn merged_config(cfg: &RoomConfig, msg: &Value) -> Result<RoomConfig, RoomActionError> {
     let mut merged = serde_json::to_value(cfg).expect("RoomConfig is serializable");
-    for key in
-        ["best_of", "global_ban", "timer_seconds", "timeout_mode", "ai_mode", "team_a_name", "team_b_name", "league"]
-    {
+    for key in [
+        "best_of",
+        "global_ban",
+        "timer_seconds",
+        "timeout_mode",
+        "ai_mode",
+        "team_a_name",
+        "team_b_name",
+        "league",
+        "reveal_hover",
+    ] {
         if let Some(value) = msg.get(key) {
             merged[key] = value.clone();
         }

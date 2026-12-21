@@ -406,10 +406,14 @@ fn websocket_multi_client_draft_revisions_permissions_and_reconnect() {
         assert_eq!(drafting["step_index"], 0);
         let rev = drafting["rev"].as_u64().unwrap();
 
+        // Hovers stay with the hovering side unless the room reveals them.
         send(&mut blue, json!({"type": "hover", "hero": first})).await;
-        for socket in [&mut host, &mut blue, &mut red, &mut spectator] {
+        let message = receive(&mut blue, "hover").await;
+        assert_eq!(message["blue_hover"], first.as_str());
+        assert!(message["red_hover"].is_null());
+        for socket in [&mut host, &mut red, &mut spectator] {
             let message = receive(socket, "hover").await;
-            assert_eq!(message["blue_hover"], first.as_str());
+            assert!(message["blue_hover"].is_null());
             assert!(message["red_hover"].is_null());
         }
         // The pre-hover revision must still be accepted by the lock.
@@ -929,6 +933,55 @@ fn owner_restarts_finished_series_and_closing_the_room_disconnects_everyone() {
             assert_eq!(receive(socket, "room_closed").await["room_code"], code.as_str());
             let closed = tokio::time::timeout(TIMEOUT, socket.next()).await.expect("socket stayed open");
             assert!(matches!(closed, None | Some(Ok(Message::Close(_))) | Some(Err(_))), "{closed:?}");
+        }
+    });
+}
+
+#[test]
+fn hovers_reach_the_other_side_only_when_the_room_reveals_them() {
+    for reveal in [false, true] {
+        hover_visibility(reveal);
+    }
+}
+
+fn hover_visibility(reveal: bool) {
+    let app = TestApp::new();
+    let response = app.client().post("/rooms", json!({"timer_seconds": null, "reveal_hover": reveal}));
+    assert_eq!(response.status, 201, "{}", response.text());
+    let room = response.json();
+    let first = app.st.rooms.valid_heroes[0].clone();
+
+    RT.block_on(async {
+        let server = WsServer::start(&app).await;
+        let (mut host, initial) = auth(&server, &room, "host").await;
+        assert_eq!(initial["config"]["reveal_hover"], reveal);
+        let (mut blue, _) = auth(&server, &room, "blue").await;
+        let (mut red, _) = auth(&server, &room, "red").await;
+        let (mut spectator, _) = auth(&server, &room, "spectator").await;
+        for socket in [&mut host, &mut blue, &mut red, &mut spectator] {
+            presence(socket, 4).await;
+        }
+        send(&mut blue, json!({"type": "ready", "ready": true})).await;
+        snapshot_all([&mut host, &mut blue, &mut red, &mut spectator]).await;
+        send(&mut red, json!({"type": "ready", "ready": true})).await;
+        let drafting = snapshot_all([&mut host, &mut blue, &mut red, &mut spectator]).await;
+        let countdown_ms = drafting["countdown_until_ms"].as_i64().unwrap() - now() * 1000;
+        tokio::time::sleep(Duration::from_millis(countdown_ms.max(0) as u64 + 1_050)).await;
+
+        let expected = |sees: bool| if sees { json!(first) } else { Value::Null };
+        send(&mut blue, json!({"type": "hover", "hero": first})).await;
+        assert_eq!(receive(&mut blue, "hover").await["blue_hover"], expected(true));
+        for socket in [&mut host, &mut red, &mut spectator] {
+            assert_eq!(receive(socket, "hover").await["blue_hover"], expected(reveal));
+        }
+
+        // A late joiner's own snapshot and the snapshot broadcast its join triggers follow the same rule.
+        let mut late = server.open(room["room_code"].as_str().unwrap()).await;
+        send(&mut late, json!({"type": "auth", "token": room["spectator_token"], "client_id": "late-spectator"})).await;
+        assert_eq!(receive(&mut late, "snapshot").await["state"]["blue_hover"], expected(reveal));
+        assert_eq!(receive(&mut blue, "snapshot").await["state"]["blue_hover"], expected(true));
+        for socket in [&mut host, &mut red, &mut spectator] {
+            assert_eq!(receive(socket, "snapshot").await["state"]["blue_hover"], expected(reveal));
         }
     });
 }
