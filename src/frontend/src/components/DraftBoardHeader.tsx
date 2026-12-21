@@ -114,7 +114,7 @@ export function DraftBoardHeader({
             icon={PlusCircle}
             onClick={() => openNewSeries(globalBans.tournament ?? null)}
             aria-label={t("เริ่มแมตช์ใหม่")}
-            title={t("เริ่มแมตช์ใหม่ (แยกประวัติออกจากแมตช์เดิม)")}
+            title={t("เริ่มแมตช์ใหม่")}
           >
             <StableButtonLabel message="แมตช์ใหม่" />
           </Button>
@@ -132,10 +132,10 @@ export function DraftBoardHeader({
                 aria-expanded={canSwapBoardAndTeams ? isSwapMenuOpen : undefined}
                 title={
                   isCurrentGameLocked
-                    ? t("เกมนี้ถูกล็อกไว้ — ปลดล็อกก่อนสลับฝั่ง")
+                    ? t("ปลดล็อกก่อนสลับฝั่ง")
                     : canSwapBoardAndTeams
-                      ? t("สลับฝั่ง ({0} ⇄ {1}) — เลือกสลับเฉพาะทีมหรือสลับพร้อมฮีโร่บนกระดาน", bName, rName)
-                      : t("สลับฝั่งทีม ({0} ⇄ {1}) — ฮีโร่ที่แต่ละทีมเคยใช้จะย้ายฝั่งตามทีมไปอัตโนมัติ", bName, rName)
+                      ? t("สลับฝั่ง {0} ⇄ {1}", bName, rName)
+                      : t("สลับฝั่ง {0} ⇄ {1} (ย้ายประวัติตามทีม)", bName, rName)
                 }
               >
                 <ArrowLeftRight
@@ -208,7 +208,7 @@ export function DraftBoardHeader({
               icon={History}
               onClick={() => setIsHistoryModalOpen(true)}
               aria-label={t("ประวัติแมตช์")}
-              title={t("ดูประวัติการดราฟต์แยกตามแมตช์ (บันทึกสูงสุด {0} เกมล่าสุด)", personalHistoryLimit ?? MAX_SERIES_GAMES)}
+              title={t("ประวัติการดราฟต์ (สูงสุด {0} เกม)", personalHistoryLimit ?? MAX_SERIES_GAMES)}
             >
               <span className="hidden pr-0.5 sm:inline"><StableButtonLabel message="ประวัติ" /></span>
               <span
@@ -268,7 +268,7 @@ export function DraftBoardHeader({
                 aria-label={language === "en" ? translateMessage(t, resultMessage) : t("บันทึกผลเกม")}
                 title={conflictMessage ?? (
                   isResultSaved
-                    ? t("บันทึกผลแล้ว (เปลี่ยนผู้ชนะได้ที่หน้าประวัติ)")
+                    ? t("บันทึกแล้ว (แก้ผลได้ที่ประวัติ)")
                     : isDraftComplete
                       ? t("เลือกผู้ชนะเกมนี้")
                       : t("เลือกให้ครบ 10 ตัวก่อนจบเกม ({0}/10)", boardActionCount)

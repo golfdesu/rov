@@ -209,13 +209,13 @@ export function formatOAuthError(code: string | null): string | null {
   if (!code) return null;
   if (code === "google_cancelled") return "ยกเลิกการเข้าสู่ระบบด้วย Google";
   if (code === "discord_cancelled") return "ยกเลิกการเข้าสู่ระบบด้วย Discord";
-  if (code === "discord_invalid_state") return "เซสชันล็อกอิน Discord หมดอายุ ลองใหม่อีกครั้ง";
+  if (code === "discord_invalid_state") return "เซสชัน Discord หมดอายุ";
   if (code === "discord_failed" || code === "discord_unavailable") {
-    return "เข้าสู่ระบบด้วย Discord ไม่สำเร็จ ลองใหม่อีกครั้ง";
+    return "เข้าด้วย Discord ไม่สำเร็จ";
   }
-  if (code === "invalid_state") return "เซสชันล็อกอินหมดอายุ ลองใหม่อีกครั้ง";
-  if (code === "email_unverified") return "อีเมล Google ของคุณยังไม่ได้ยืนยัน";
-  if (code === "registration_full") return "ระบบปิดรับสมัครชั่วคราว กรุณาลองใหม่ภายหลัง";
-  if (code === "rate_limited") return "ลองเข้าสู่ระบบถี่เกินไป รอสักครู่แล้วลองใหม่";
+  if (code === "invalid_state") return "เซสชันหมดอายุ ลองใหม่";
+  if (code === "email_unverified") return "อีเมล Google ยังไม่ยืนยัน";
+  if (code === "registration_full") return "ปิดรับสมัครชั่วคราว";
+  if (code === "rate_limited") return "ลองบ่อยเกินไป รอสักครู่";
   return "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่";
 }

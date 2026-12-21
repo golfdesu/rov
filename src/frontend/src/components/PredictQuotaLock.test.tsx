@@ -32,21 +32,21 @@ describe("predict quota copy", () => {
         <PredictQuotaLock quota={quota("day", 270, 270)} />
       </LanguageContext.Provider>,
     );
-    expect(screen.getByText("Daily network AI limit of 270 calls reached")).toBeTruthy();
-    expect(screen.getByText("Sign in for free, about 20 drafts per week")).toBeTruthy();
+    expect(screen.getByText("Daily AI quota (270) reached for this network")).toBeTruthy();
+    expect(screen.getByText("Sign in free for ~20 drafts/week")).toBeTruthy();
     rerender(
       <LanguageContext.Provider value={context}>
         <PredictQuotaLock quota={quota("week", 40, 40)} practice />
       </LanguageContext.Provider>,
     );
-    expect(screen.getByText("Practice AI suggestion limit reached")).toBeTruthy();
-    expect(screen.getByText("AI suggestions follow your weekly practice quota · Pro is unlimited")).toBeTruthy();
-    expect(screen.queryByText(/Resets Monday/)).toBeNull();
+    expect(screen.getByText("Practice AI quota reached")).toBeTruthy();
+    expect(screen.getByText("Uses weekly practice quota · Pro unlimited")).toBeTruthy();
+    expect(screen.queryByText(/Resets Mon/)).toBeNull();
     rerender(
       <LanguageContext.Provider value={context}>
         <PredictQuotaLock quota={quota("day", 36, 36)} practice />
       </LanguageContext.Provider>,
     );
-    expect(screen.getByText("Sign in for free to get AI suggestions in practice")).toBeTruthy();
+    expect(screen.getByText("Sign in free to use AI in practice")).toBeTruthy();
   });
 });

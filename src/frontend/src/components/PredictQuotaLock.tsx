@@ -17,15 +17,15 @@ export default function PredictQuotaLock({ quota, onSignIn, practice }: { quota:
   const catalog = usePlanCatalog();
   const guest = quota.scope === "day";
   const heading = isNetworkPredictQuota(quota)
-    ? t("ใช้โควตา AI ของเครือข่ายครบ {0} ครั้งสำหรับวันนี้แล้ว", quota.limit)
-    : t(guest ? "ใช้คำแนะนำ AI ครบสำหรับวันนี้แล้ว" : practice ? "ใช้คำแนะนำ AI สำหรับฝึกดราฟต์ครบโควตาแล้ว" : "ใช้คำแนะนำ AI ฟรีครบสัปดาห์นี้แล้ว");
+    ? t("โควตา AI วันนี้ครบ {0} ครั้งแล้ว", quota.limit)
+    : t(guest ? "ใช้คำแนะนำ AI ครบสำหรับวันนี้แล้ว" : practice ? "โควตา AI ฝึกดราฟต์ครบแล้ว" : "โควตา AI ฟรีครบสัปดาห์นี้แล้ว");
   const detail = guest
     ? practice
-      ? t("เข้าสู่ระบบฟรี เพื่อใช้คำแนะนำ AI ในโหมดฝึกดราฟต์")
-      : t("เข้าสู่ระบบฟรี ใช้ได้ประมาณ {0} ดราฟต์ต่อสัปดาห์", Math.floor(catalog.limits.free_weekly_predict / CANONICAL_DRAFT_STEPS.length))
+      ? t("ล็อกอินฟรีเพื่อใช้ AI ในฝึกดราฟต์")
+      : t("ล็อกอินฟรี ใช้ได้ ~{0} ดราฟต์/สัปดาห์", Math.floor(catalog.limits.free_weekly_predict / CANONICAL_DRAFT_STEPS.length))
     : practice
-      ? t("คำแนะนำ AI ตามโควตาฝึกดราฟต์รายสัปดาห์ · Pro ไม่จำกัด")
-      : t("รีเซ็ตวันจันทร์ · Pro ไม่จำกัด เริ่ม {0} บ./{1} วัน", proStarterBaht(catalog), proStarterPackage(catalog).days);
+      ? t("ตามโควตาฝึกสัปดาห์นี้ · Pro ไม่จำกัด")
+      : t("รีเซ็ตจันทร์ · Pro ไม่จำกัด {0} บ./{1} วัน", proStarterBaht(catalog), proStarterPackage(catalog).days);
   const openOffer = () => {
     captureAnalyticsEvent("plans_cta_clicked", { source: "predict_quota", reason: guest ? "sign_in" : "quota", offer: guest ? "sign_in" : "plans" });
     if (guest && onSignIn) onSignIn();

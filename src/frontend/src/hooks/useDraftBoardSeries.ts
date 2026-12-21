@@ -159,7 +159,7 @@ export function useDraftBoardSeries({
         setConfirmState({
           title: t("ยืนยันการลบ {0}?", displayName(heroName)),
           message: t(
-            "การลบ {0} จะทำให้จำนวน Global Ban ไม่ครบตามเงื่อนไขของ Game {1} (ต้องมีอย่างน้อยฝั่งละ {2} ตัว)\n\nระบบจะย้อนกลับไปยัง Game {3} อัตโนมัติ",
+            "ลบ {0} จะทำให้ Global Ban ของ Game {1} ไม่ครบ (ขั้นต่ำฝั่งละ {2} ตัว)\n\nย้อนกลับไป Game {3} อัตโนมัติ",
             displayName(heroName),
             globalBans.gameNumber,
             statusAfter.requiredCount,
@@ -270,7 +270,7 @@ export function useDraftBoardSeries({
     if (hasUnsavedCompleteDraft && g === globalBans.gameNumber + 1) {
       promptSaveCompletedDraft(
         t("บันทึกเกม {0} ก่อนไปเกม {1}?", globalBans.gameNumber, g),
-        t("ดราฟต์เกม {0} ครบแล้ว บันทึกเพื่อปลดล็อกเกม {1} และซิงค์ Global Ban อัตโนมัติ (ระบุผู้ชนะทีหลังได้)", globalBans.gameNumber, g),
+        t("เกม {0} ครบแล้ว บันทึกเพื่อปลดล็อกเกม {1} (ใส่ผลทีหลังได้)", globalBans.gameNumber, g),
       );
       return;
     }
@@ -280,7 +280,7 @@ export function useDraftBoardSeries({
     const teamBName = globalBans.teamBName || "Team B";
     setConfirmState({
       title: t("Game {0} ยังไม่ปลดล็อก", g),
-      message: t("ต้องบันทึกผล {1} หรือใส่ Global Ban ฝั่งละ {2} ตัวขึ้นไป\nปัจจุบัน: {3} {4}/{5} · {6} {7}/{8}", g, missingStr, unlockStatus.requiredCount, teamAName, unlockStatus.aCount, unlockStatus.requiredCount, teamBName, unlockStatus.bCount, unlockStatus.requiredCount),
+      message: t("จบ {1} หรือใส่ Global Ban ฝั่งละ {2} ตัว\nตอนนี้: {3} {4}/{5} · {6} {7}/{8}", g, missingStr, unlockStatus.requiredCount, teamAName, unlockStatus.aCount, unlockStatus.requiredCount, teamBName, unlockStatus.bCount, unlockStatus.requiredCount),
       confirmLabel: "เปิด Global Ban",
       cancelLabel: "ปิด",
       onConfirm: () => {
@@ -308,14 +308,14 @@ export function useDraftBoardSeries({
     if (hasUnsavedCompleteDraft) {
       promptSaveCompletedDraft(
         t("เกม {0} ยังไม่ได้บันทึก", globalBans.gameNumber),
-        t("หากรีเซ็ตตอนนี้ ดราฟต์เกม {0} จะหายไป ต้องการบันทึกก่อนหรือไม่?", globalBans.gameNumber),
+        t("รีเซ็ตเกม {0}? ต้องการบันทึกก่อนไหม?", globalBans.gameNumber),
         { label: "รีเซ็ตโดยไม่บันทึก", onClick: performReset },
       );
       return;
     }
     setConfirmState({
       title: t("เริ่มดราฟต์ใหม่ทั้งหมด?"),
-      message: t("ล้างตัวที่เลือกและแบนบนกระดานนี้ (ประวัติและ Global Ban ยังอยู่)"),
+      message: t("ล้างกระดานนี้ (เก็บประวัติและ Global Ban ไว้)"),
       confirmLabel: "รีเซ็ตกระดาน",
       tone: "danger",
       onConfirm: () => {
@@ -329,7 +329,7 @@ export function useDraftBoardSeries({
     if (hasUnsavedCompleteDraft) {
       promptSaveCompletedDraft(
         t("เกม {0} ยังไม่ได้บันทึก", globalBans.gameNumber),
-        t("ต้องการบันทึกดราฟต์เกม {0} ก่อนเริ่มแมตช์ใหม่หรือไม่?", globalBans.gameNumber),
+        t("บันทึกเกม {0} ก่อนเริ่มแมตช์ใหม่ไหม?", globalBans.gameNumber),
         {
           label: "เริ่มแมตช์โดยไม่บันทึก",
           onClick: () => setNewSeriesContext({ tournament, options, discardCurrentDraft: true }),

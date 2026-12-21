@@ -89,11 +89,11 @@ describe("room tokens", () => {
     ["swap_pending", "มีคำขอสลับฝั่งค้างอยู่"],
     ["no_pending_swap", "ไม่มีคำขอสลับฝั่งค้างอยู่"],
     ["config_locked", "แก้กติกาได้เฉพาะก่อนเริ่มเกมแรก"],
-    ["paid_required_private_ai", "โหมด AI ส่วนตัวใช้ได้สำหรับแพ็กเกจ Pro, Duo และ Business"],
+    ["paid_required_private_ai", "AI ส่วนตัวเฉพาะแพ็ก Pro ขึ้นไป"],
   ])("localizes %s", (code, message) => expect(roomErrorMessageFromCode(code)).toBe(message));
   it("names the Free series limit from the plan catalog", () => {
     expect(roomErrorMessageFromCode("paid_required_best_of")).toEqual([
-      "ซีรีส์ยาวกว่า Bo{0} ใช้ได้สำหรับแพ็กเกจ Pro, Duo และ Business",
+      "เกิน Bo{0} เฉพาะแพ็ก Pro ขึ้นไป",
       3,
     ]);
   });

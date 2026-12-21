@@ -210,7 +210,7 @@ export function DraftHistoryModal({
             <button
               type="button"
               onClick={() => requestClose(() => onOpenNewSeries(selectedTournament, tournaments))}
-              title={t("เริ่มแมตช์ใหม่ (แยกประวัติออกจากแมตช์เดิม)")}
+              title={t("เริ่มแมตช์ใหม่")}
               className="flex h-7 items-center gap-1 border border-gold bg-gold px-2 font-display text-[10px] font-bold tracking-wide whitespace-nowrap text-bg transition-colors hover:bg-gold/90 sm:h-8 sm:gap-1.5 sm:px-2.5 sm:text-[11px] lg:px-3 lg:text-xs"
             >
               <PlusCircle className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
@@ -225,7 +225,7 @@ export function DraftHistoryModal({
                 saveSnapshot();
               }}
               disabled={teamBusy}
-              title={t("บันทึกกระดานดราฟต์ปัจจุบันเก็บเข้าประวัติโดยไม่ล้างกระดาน")}
+              title={t("เก็บกระดานนี้เข้าประวัติโดยไม่ล้าง")}
               className="flex h-7 items-center gap-1 border border-transparent bg-line px-2 font-display text-[10px] font-bold tracking-wide whitespace-nowrap text-ink transition-colors hover:bg-line-strong hover:text-gold sm:h-8 sm:gap-1.5 sm:px-2.5 sm:text-[11px] lg:px-3 lg:text-xs"
             >
               <BookmarkPlus className="h-3 w-3 text-gold sm:h-3.5 sm:w-3.5" />
@@ -349,15 +349,15 @@ export function DraftHistoryModal({
                       tone="danger"
                       role="menuitem"
                       aria-disabled={games.length === 0 || hasLockedGames}
-                      title={hasLockedGames ? t("มีเกมที่ถูกล็อกอยู่ในระบบ ปลดล็อกก่อนล้างทั้งหมด") : undefined}
+                      title={hasLockedGames ? t("มีเกมถูกล็อก ปลดล็อกก่อนล้าง") : undefined}
                       onClick={() => {
                         if (games.length === 0 || hasLockedGames) return;
                         closeManage();
                         confirmDelete({
                           title: t("รีเซ็ตประวัติทั้งแมตช์?"),
                           message: t(hasTrash
-                            ? "ล้างประวัติแมตช์, Global Ban และกระดานปัจจุบันทั้งหมดเพื่อเริ่มแมตช์ใหม่?"
-                            : "ล้างประวัติแมตช์, Global Ban และกระดานปัจจุบันทั้งหมดเพื่อเริ่มแมตช์ใหม่? (ไม่สามารถย้อนกลับได้)"),
+                            ? "ล้างประวัติ Global Ban และกระดานทั้งหมด?"
+                            : "ล้างประวัติ Global Ban และกระดานทั้งหมด? (ย้อนกลับไม่ได้)"),
                           confirmLabel: "ล้างทั้งหมด",
                           onConfirm: async () => {
                             setConfirmState(null);
@@ -390,7 +390,7 @@ export function DraftHistoryModal({
 
       {clearStatus !== "idle" && (
         <p role="status" className={`border-b border-line px-3 py-2 text-xs sm:px-4 ${clearing ? "text-muted" : "text-warn"}`}>
-          {t(clearing ? "กำลังล้างประวัติ…" : "ล้างประวัติไม่สำเร็จ กรุณาลองอีกครั้ง")}
+          {t(clearing ? "กำลังล้างประวัติ…" : "ล้างประวัติไม่สำเร็จ")}
         </p>
       )}
       <div inert={clearing} className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:overflow-hidden">
@@ -589,9 +589,9 @@ export function DraftHistoryModal({
         {games.length === 0 ? (
           <EmptyState variant="dashed" className="h-52 text-dim">
             <History className="h-7 w-7 text-muted/60 lg:h-8 lg:w-8" aria-hidden="true" />
-            <p className="font-display text-sm font-semibold text-muted lg:text-base">{t("ยังไม่มีประวัติเกมที่บันทึกไว้ในระบบ")}</p>
+            <p className="font-display text-sm font-semibold text-muted lg:text-base">{t("ยังไม่มีประวัติเกม")}</p>
             <p className="max-w-md text-xs text-dim lg:max-w-lg lg:text-sm">
-              {t("กด “บันทึกผล” หลังจบดราฟต์ หรือกด “บันทึกกระดานปัจจุบัน” เพื่อเก็บเกมไว้ที่นี่")}
+              {t("กด “บันทึกผล” หรือ “บันทึกกระดานปัจจุบัน” เพื่อเก็บเกม")}
             </p>
           </EmptyState>
         ) : displayedGroups.length === 0 ? (

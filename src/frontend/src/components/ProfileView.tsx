@@ -26,33 +26,33 @@ interface ProfileViewProps {
 }
 
 const DISPLAY_NAME_HINT = "ใส่ชื่อที่แสดง 1–40 ตัวอักษร";
-const USERNAME_HINT = "ใส่ชื่อผู้ใช้ 3–32 ตัวอักษร (a-z, 0-9, _, ., -)";
+const USERNAME_HINT = "a-z, 0-9, _, ., - (3–32 ตัว)";
 const USERNAME_PATTERN = /^[a-zA-Z0-9_.-]+$/;
 
 function displayNameError(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 401) return "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่";
-    if (error.status === 409) return "ข้อมูลบัญชีเปลี่ยนไป กรุณาโหลดหน้าใหม่";
+    if (error.status === 401) return "เซสชันหมดอายุ กรุณาล็อกอินใหม่";
+    if (error.status === 409) return "ข้อมูลเปลี่ยนแล้ว โหลดหน้าใหม่";
     if (error.status === 422) return DISPLAY_NAME_HINT;
-    if (error.status === 429) return "ยังไม่ถึงเวลาเปลี่ยนชื่อครั้งถัดไป";
+    if (error.status === 429) return "ยังไม่ครบกำหนดเปลี่ยนชื่อ";
   }
-  return "บันทึกชื่อที่แสดงไม่สำเร็จ กรุณาลองใหม่";
+  return "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง";
 }
 
 function usernameError(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 401) return "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่";
+    if (error.status === 401) return "เซสชันหมดอายุ กรุณาล็อกอินใหม่";
     if (error.status === 403) return "บัญชีแอดมินเปลี่ยนไม่ได้";
     if (error.status === 409) {
       const detail = typeof error.detail === "string" ? error.detail : error.message;
       return detail.toLowerCase().includes("already taken")
         ? "ชื่อผู้ใช้นี้มีคนใช้แล้ว"
-        : "ข้อมูลบัญชีเปลี่ยนไป กรุณาโหลดหน้าใหม่";
+        : "ข้อมูลเปลี่ยนแล้ว โหลดหน้าใหม่";
     }
     if (error.status === 422) return USERNAME_HINT;
-    if (error.status === 429) return "ยังไม่ถึงเวลาเปลี่ยนชื่อผู้ใช้ครั้งถัดไป";
+    if (error.status === 429) return "ยังไม่ครบกำหนดเปลี่ยนชื่อผู้ใช้";
   }
-  return "บันทึกชื่อผู้ใช้ไม่สำเร็จ กรุณาลองใหม่";
+  return "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง";
 }
 
 export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUsername, onSaveAppearance, onOpenHeroPools, onOpenPlans, billingEnabled = Boolean(user.stripe_sandbox_enabled) }: ProfileViewProps) {
@@ -131,7 +131,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
       setAppearanceSaved(true);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        setAppearanceError("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่");
+        setAppearanceError("เซสชันหมดอายุ กรุณาล็อกอินใหม่");
       } else {
         setAppearanceError("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
       }

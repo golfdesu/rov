@@ -268,34 +268,34 @@ export function MethodsReferenceCard() {
       <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
         <div className="border-t border-line/50 pt-3">
           <strong className="text-ink">1. {t("ช่วงอัตราชนะและโอกาสปิดแมตช์")}:</strong>{" "}
-          {t("ประเมินช่วงอัตราชนะที่น่าเชื่อถือเมื่อจำนวนเกมยังน้อย และคำนวณโอกาสชนะแมตช์ Bo5/Bo7 แบบสลับฝั่ง Blue/Red")}
+          {t("ประเมิน Win Rate และโอกาสชนะ Bo5/Bo7 แบบสลับฝั่ง")}
         </div>
         <div className="border-t border-line/50 pt-3">
           <strong className="text-ink">2. {t("อัตราชนะถ่วงน้ำหนักและเทียบคาดการณ์ AI")}:</strong>{" "}
-          {t("ลดความเพี้ยนของฮีโร่ที่เพิ่งเล่นไม่กี่เกมให้เทียบกับค่าเฉลี่ยทีมได้ยุติธรรมขึ้น และเทียบจำนวนเกมที่ชนะจริงกับค่าที่ AI คาดการณ์ไว้")}
+          {t("ปรับเทียบฮีโร่ที่เกมน้อยและเทียบผลชนะจริงกับ AI")}
         </div>
         <div className="border-t border-line/50 pt-3">
           <strong className="text-ink">3. {t("คู่คอมโบและการชนเลน")}:</strong>{" "}
-          {t("วัดว่าฮีโร่ที่หยิบคู่กันหรือชนเลนกันช่วยเพิ่มโอกาสชนะได้มากกว่าปกติแค่ไหน พร้อมจับคู่ฮีโร่ที่มักโดนแบนเพื่อป้องกันแผน")}
+          {t("เช็กคู่คอมโบ, ดวลเลน และฮีโร่ที่มักโดนแบนคู่กัน")}
         </div>
         <div className="border-t border-line/50 pt-3">
           <strong className="text-ink">4. {t("คลังฮีโร่ที่ใช้และฟอร์มล่าสุด")}:</strong>{" "}
-          {t("นับจำนวนฮีโร่ตัวหลักที่ทีมหมุนใช้งานจริงในระบบ Global Ban พร้อมดูอาการล้าช่วงท้ายแมตช์ (G1–G7) และแนวโน้มฟอร์มล่าสุด")}
+          {t("ดูคลังตัวหลักใน Global Ban, ฟอร์มท้ายซีรีส์ (G1–G7) และแนวโน้มล่าสุด")}
         </div>
         <div className="border-t border-line/50 pt-3">
           <strong className="text-ink">5. {t("คลังฮีโร่แต่ละเลน, ฮีโร่ Flex, หยิบเปิดและแก้ทาง")}:</strong>{" "}
           {t(
-            "เช็กความลึกของคลังฮีโร่ทั้ง 5 เลนเพื่อเตือนจุดเสี่ยงโดนบีบแบน แยกผลงานตอนหยิบเปิด (P1–P3) กับหยิบปิด (P4–P5) และดูผลของการใช้ตัว Flex",
+            "เช็กคลังฮีโร่ 5 เลน, P1–P3 vs P4–P5 และตัว Flex",
           )}
         </div>
         <div className="border-t border-line/50 pt-3">
           <strong className="text-ink">6. {t("แกนสามตัว, สไตล์คอมพ์ และเทียบฟอร์มตามช่วงเวลา")}:</strong>{" "}
-          {t("วิเคราะห์แกน 3 ตัว (ป่า+เมจ+โรม), แบ่งสไตล์คอมพ์ทีมจากบทบาทฮีโร่, ดูความหลากหลายช่วงเปิดดราฟต์ และเทียบเมต้าข้ามช่วงเวลา")}
+          {t("ดูแกน 3 ตัว, สไตล์คอมพ์ และเทียบเมต้าข้ามช่วง")}
         </div>
         <div className="border-t border-line/50 pt-3 md:col-span-2">
           <strong className="text-ink">{t("7. จำนวนเกมที่แนะนำ:")}</strong>{" "}
           {t(
-            "20+ เกมสำหรับดูภาพรวมเบื้องต้น · 40+ เกมสำหรับจัดลำดับแบน/หยิบและฟอร์มทีม · 100+ เกมสำหรับสถิติคอมโบ คู่เลน และสเกาต์คู่แข่ง",
+            "20+ ภาพรวม · 40+ ฟอร์มและลำดับแบน/หยิบ · 100+ คอมโบและคู่เลน",
           )}
         </div>
       </div>
@@ -307,8 +307,8 @@ export function SampleSizeNotice({ decided }: { decided: number }) {
   const { t } = useLanguage();
   const message =
     decided < 20
-      ? t("ข้อมูลที่มีผลแพ้-ชนะยังมี {0} เกม — ควรมีอย่างน้อย 40 เกมเพื่อให้สถิติทีมแม่นยำ และ 100+ เกมสำหรับคอมโบกับคู่เลน", decided)
-      : t("ข้อมูลที่มีผลแพ้-ชนะมี {0} เกม — พอเห็นภาพรวมแล้ว ควรเก็บให้ครบ 40 เกมเพื่อให้สถิติทีมนิ่งขึ้น", decided);
+      ? t("มีผลแพ้-ชนะ {0} เกม · ควรมี 40+ สำหรับสถิติทีม, 100+ สำหรับคอมโบ", decided)
+      : t("มีผลแพ้-ชนะ {0} เกม · เก็บให้ครบ 40 เกมสถิติจะนิ่งขึ้น", decided);
   return (
     <p
       role="status"
@@ -362,7 +362,7 @@ export function EwmaSparkline({
   if (points.length < 2 || currentPct === null) {
     return (
       <EmptyState variant="dashed" className="h-28 bg-bg/60 px-3 text-dim">
-        {t("ต้องมีเกมที่ลงผลชนะอย่างน้อย 2 เกมเพื่อสร้างกราฟแนวโน้มฟอร์ม")}
+        {t("ต้องมีผลชนะอย่างน้อย 2 เกมเพื่อดูกราฟ")}
       </EmptyState>
     );
   }
@@ -401,7 +401,7 @@ export function EwmaSparkline({
           {t("ชนะ {0} จาก {1} เกมล่าสุด ({2}%)", recentWins, recent10.length, recentWr)}
         </span>
         <span
-          title={t("ดัชนีความต่อเนื่องฟอร์มล่าสุด {0}% (ให้น้ำหนักแมตช์ใหม่มากสุด)", currentPct.toFixed(1))}
+          title={t("ฟอร์มต่อเนื่องล่าสุด {0}%", currentPct.toFixed(1))}
           className={`text-xs font-semibold ${trendClass}`}
         >
           {t(trendLabel)}
@@ -539,7 +539,7 @@ export function ScrimInsightCards({
       <h2 className="font-brand text-[15px] font-bold tracking-wide text-ink [overflow-wrap:anywhere]">{heading}</h2>
       {insights.length === 0 ? (
         <p className="py-2 text-xs text-muted">
-          {t("ยังไม่เจอจุดเด่นที่ชัดพอ เก็บเกมเพิ่มอีกนิดแล้วสรุปจะขึ้นตรงนี้")}
+          {t("ยังไม่มีจุดเด่นชัด เก็บเกมเพิ่มอีกนิด")}
         </p>
       ) : (
         <ul className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">

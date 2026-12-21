@@ -353,7 +353,7 @@ export function LiveRoomView({
       ) : (
         <main className="flex flex-1 items-center justify-center p-6 text-xs text-muted">
           {room.status === "error"
-            ? translateMessage(t, room.lastError?.message ?? "ลิงก์ห้องไม่ถูกต้องหรือหมดสิทธิ์แล้ว")
+            ? translateMessage(t, room.lastError?.message ?? "ลิงก์ห้องใช้ไม่ได้")
             : t("กำลังเชื่อมต่อห้องดราฟต์สด…")}
         </main>
       )}

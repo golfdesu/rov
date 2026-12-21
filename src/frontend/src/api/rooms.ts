@@ -56,17 +56,17 @@ export async function deleteLiveRoom(code: string, hostToken?: string | null): P
 }
 
 const ROOM_ERROR_MESSAGES: Record<string, string> = {
-  paid_required_private_ai: "โหมด AI ส่วนตัวใช้ได้สำหรับแพ็กเกจ Pro, Duo และ Business",
-  room_limit_reached: "คุณสร้างห้องที่เปิดอยู่ครบจำนวนสูงสุดแล้ว",
-  room_capacity_full: "ระบบห้องสดเต็มชั่วคราว ลองอีกครั้งภายหลัง",
-  invalid_token: "ลิงก์ห้องไม่ถูกต้องหรือหมดสิทธิ์แล้ว",
+  paid_required_private_ai: "AI ส่วนตัวเฉพาะแพ็ก Pro ขึ้นไป",
+  room_limit_reached: "สร้างห้องเปิดอยู่ครบแล้ว",
+  room_capacity_full: "ห้องสดเต็มชั่วคราว",
+  invalid_token: "ลิงก์ห้องใช้ไม่ได้",
   room_expired: "ห้องนี้หมดอายุแล้ว",
-  rev_conflict: "สถานะดราฟต์เปลี่ยนไปก่อนหน้านี้ ระบบซิงก์ข้อมูลล่าสุดให้แล้ว",
+  rev_conflict: "ดราฟต์อัปเดตแล้ว ซิงก์ให้เป็นล่าสุด",
   forbidden: "บทบาทของคุณไม่มีสิทธิ์ทำคำสั่งนี้",
-  hero_unavailable: "ฮีโร่นี้ถูกเลือก แบน หรือติด Global Ban ไปแล้ว",
+  hero_unavailable: "ฮีโร่นี้ถูกใช้หรือติด Global Ban แล้ว",
   invalid_hero: "ไม่พบฮีโร่นี้ในระบบ",
   invalid_lane: "เลนที่เลือกไม่ถูกต้อง",
-  rate_limited: "ส่งคำสั่งเร็วเกินไป ลองอีกครั้งในอีกครู่",
+  rate_limited: "ส่งคำสั่งเร็วเกินไป",
   seat_taken: "ที่นั่งนี้มีคนนั่งแล้ว",
   swap_pending: "มีคำขอสลับฝั่งค้างอยู่",
   no_pending_swap: "ไม่มีคำขอสลับฝั่งค้างอยู่",
@@ -76,7 +76,7 @@ const ROOM_ERROR_MESSAGES: Record<string, string> = {
 /** Error copy for a room error code; the Free series limit comes from the plan catalog. */
 export function roomErrorMessageFromCode(code: string): Message {
   if (code === "paid_required_best_of") {
-    return ["ซีรีส์ยาวกว่า Bo{0} ใช้ได้สำหรับแพ็กเกจ Pro, Duo และ Business", getPlanLimits().free_room_best_of];
+    return ["เกิน Bo{0} เฉพาะแพ็ก Pro ขึ้นไป", getPlanLimits().free_room_best_of];
   }
   return ROOM_ERROR_MESSAGES[code] ?? "ทำรายการห้องไม่สำเร็จ ลองอีกครั้ง";
 }

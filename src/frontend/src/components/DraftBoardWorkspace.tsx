@@ -263,7 +263,7 @@ export function DraftBoardWorkspace({
         {heroesFallback && (
           <div className="shrink-0">
             <Alert tone="warning">
-              {t("โหลดข้อมูลฮีโร่จากเซิร์ฟเวอร์ไม่ได้ — ใช้รายชื่อสำรอง บทบาทและเลนอาจไม่ถูกต้อง")}
+              {t("โหลดฮีโร่ไม่สำเร็จ · ใช้ข้อมูลสำรอง")}
             </Alert>
           </div>
         )}
@@ -326,11 +326,11 @@ export function DraftBoardWorkspace({
               let title: string;
               if (isLocked) {
                 const missing = unlockStatus.missingGames.map((game) => `G${game}`).join(", ");
-                title = t("Game {0} ถูกล็อก: ต้องจบ {1} หรือใส่ Global Ban ฝั่งละอย่างน้อย {2} ตัว (Team A: {3}/{4}, Team B: {5}/{6})", g, missing, unlockStatus.requiredCount, unlockStatus.aCount, unlockStatus.requiredCount, unlockStatus.bCount, unlockStatus.requiredCount);
+                title = t("Game {0} ล็อก: จบ {1} หรือใส่ Global Ban ฝั่งละ {2} ตัว (A: {3}/{4}, B: {5}/{6})", g, missing, unlockStatus.requiredCount, unlockStatus.aCount, unlockStatus.requiredCount, unlockStatus.bCount, unlockStatus.requiredCount);
               } else {
                 title = g === 7
-                  ? t("Game 7 Ultimate Battle — รีเซ็ต Global Ban ของทั้งสองทีม")
-                  : t("Game {0} (ซิงค์ Global Ban จากเกมก่อนหน้าอัตโนมัติ)", g);
+                  ? t("Game 7 · รีเซ็ต Global Ban ทั้งสองทีม")
+                  : t("Game {0} (ซิงค์ Global Ban แล้ว)", g);
                 if (isUnsaved) title += ` · ${t("ดราฟต์ครบแล้ว ยังไม่ได้บันทึก")}`;
                 else if (recorded) title += ` · ${winner ? t("{0} ชนะ", winnerIsBlue ? bName : rName) : t("บันทึกแล้ว")}`;
               }
@@ -609,7 +609,7 @@ export function DraftBoardWorkspace({
                             </span>
                           </div>
                           <div className="truncate text-[11px] text-ink/85">
-                            {t("เลือกฮีโร่ใหม่จากตารางด้านล่าง หรือกด Esc เพื่อยกเลิก")}
+                            {t("เลือกฮีโร่ใหม่ (Esc ยกเลิก)")}
                           </div>
                         </div>
                       </div>

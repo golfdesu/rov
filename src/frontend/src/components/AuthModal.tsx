@@ -84,19 +84,19 @@ function GoogleIcon() {
 function formatAuthError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
   if (raw.includes("403") || raw.toLowerCase().includes("reserved")) {
-    return "ชื่อผู้ใช้นี้สงวนไว้สำหรับผู้ดูแลระบบ กรุณาใช้ชื่ออื่น";
+    return "ชื่อผู้ใช้นี้ถูกสงวนไว้";
   }
   if (raw.includes("409") || raw.toLowerCase().includes("already taken")) {
-    return "ชื่อผู้ใช้นี้มีคนใช้แล้ว กรุณาเลือกชื่ออื่น";
+    return "ชื่อผู้ใช้นี้ถูกใช้แล้ว";
   }
   if (raw.includes("401") || raw.toLowerCase().includes("invalid username")) {
     return "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
   }
   if (raw.includes("429")) {
-    return "ลองบ่อยเกินไป กรุณารอสัก 1 นาทีแล้วลองใหม่";
+    return "ลองบ่อยเกินไป รอ 1 นาทีแล้วลองใหม่";
   }
   if (raw.includes("422")) {
-    return "ชื่อผู้ใช้ต้องเป็น a-z, 0-9, _, -, . (3–32 ตัว) และรหัสผ่านอย่างน้อย 6 ตัว";
+    return "ชื่อผู้ใช้ a-z, 0-9, _, -, . (3–32 ตัว) · รหัสผ่าน 6+ ตัว";
   }
   return raw;
 }

@@ -280,7 +280,7 @@ export function BillingSandbox({
         ? "ปิดรายการเดิมก่อนเลือกแพ็กใหม่"
         : detail === "pass_active" || detail === "team_active" || detail === "duo_transition" || detail === "group_member"
           ? "แพ็กปัจจุบันยังไม่หมดอายุ"
-          : "เปิดหน้าชำระเงินไม่สำเร็จ ลองอีกครั้ง";
+          : "เปิดหน้าชำระเงินไม่สำเร็จ";
       setError(message);
     }
     setRefresh((value) => value + 1);
@@ -336,7 +336,7 @@ export function BillingSandbox({
           : detail === "group_member"
             ? "บัญชีนี้อยู่ในกลุ่มแล้ว"
             : detail === "duo_transition"
-              ? "แพ็ก Duo ที่ใช้งานอยู่เปลี่ยนแพ็กไม่ได้ ต้องรอหมดอายุก่อน"
+              ? "แพ็ก Duo เปลี่ยนไม่ได้ ต้องรอหมดอายุ"
               : detail === "higher_tier_active"
                 ? "บัญชีนี้มีแพ็กที่ใช้งานอยู่แล้ว"
                 : detail === "paid_pass_active"
@@ -350,8 +350,8 @@ export function BillingSandbox({
   }
 
   const claimSuccess = claimReceipt && (claimReceipt.giftTier
-    ? t("รับสิทธิ์ {0} ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {1}", tierNames[claimReceipt.giftTier], dateFormat.format(claimReceipt.expiresAt * 1000))
-    : t("รับสิทธิ์ Pro ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {0}", dateFormat.format(claimReceipt.expiresAt * 1000)));
+    ? t("รับ {0} ฟรีแล้ว ใช้ได้ถึง {1}", tierNames[claimReceipt.giftTier], dateFormat.format(claimReceipt.expiresAt * 1000))
+    : t("รับ Pro ฟรีแล้ว ใช้ได้ถึง {0}", dateFormat.format(claimReceipt.expiresAt * 1000)));
   const gift = summary?.gift;
   const giftCard = gift && (
     <PassGiftCard
@@ -455,7 +455,7 @@ export function BillingSandbox({
                   <p className="font-display text-sm font-bold text-gold">{t("รับสิทธิ์ Pro ฟรี")}</p>
                   <p className="text-xs leading-relaxed text-ink">
                     {t(
-                      "ปลดล็อกประวัติ {0} เกม, Hero Pools {1} ชุด และวิเคราะห์ซ้อมทีมฟรี (หมดอายุ {2} โดยข้อมูลไม่หาย)",
+                      "ปลดล็อกประวัติ {0} เกม, Pool {1} ชุด และวิเคราะห์ทีม (หมด {2})",
                       catalog.limits.paid_history,
                       catalog.limits.paid_hero_pools,
                       dateFormat.format(summary.promo_expires_at * 1000),
@@ -476,23 +476,23 @@ export function BillingSandbox({
           {showPromoExpiringAlert && activePass && (
             <div className="mx-auto max-w-2xl border border-transparent bg-gold/15 px-4 py-3 text-center text-xs leading-relaxed text-ink sm:text-sm">
               <strong className="font-display text-gold">
-                {t("สิทธิ์ Pro ฟรีจะหมดอายุในอีก {0} วัน ({1})", promoDaysLeft, dateFormat.format(activePass.expires_at * 1000))}
+                {t("Pro ฟรีหมดอายุใน {0} วัน ({1})", promoDaysLeft, dateFormat.format(activePass.expires_at * 1000))}
               </strong>
               {" — "}
-              <span>{t("ข้อมูลทั้งหมดไม่หาย ต่อ Pro ได้หลังหมดอายุ หรืออัปเกรดเป็น Duo/Business ได้เลย")}</span>
+              <span>{t("ข้อมูลไม่หาย · ต่อ Pro หลังหมดอายุ หรืออัปเป็น Duo/Business ได้เลย")}</span>
             </div>
           )}
           {(summary || guest) && !pending && (allDisplayPackages.length > 0 ? (
             <>
               {isOwnerAccount && (
                 <p className="mx-auto max-w-2xl border border-plan-purple/50 bg-plan-purple/12 px-4 py-2 text-center text-xs text-plan-purple">
-                  {t("มุมมอง Owner — แสดงหน้าแพ็กเกจเหมือนผู้ใช้ทั่วไป (ปิดปุ่มชำระเงินไว้)")}
+                  {t("มุมมอง Owner (ปิดชำระเงินไว้)")}
                 </p>
               )}
               {activePass?.tier === "pro" && (
                 <p className="mx-auto max-w-2xl border border-transparent bg-line px-4 py-2 text-center text-xs text-muted">
                   {t(
-                    "คุณกำลังใช้งานแพ็ก Pro อยู่ — ต่ออายุ Pro ได้หลังหมดอายุ หรืออัปเกรดเป็น Duo/Business ได้ทันทีโดยแปลงวัน Pro ที่เหลือเป็นวันโบนัส",
+                    "ใช้ Pro อยู่ · ต่ออายุหลังหมดอายุ หรืออัปเป็น Duo/Business (แปลงวันเหลือเป็นโบนัส)",
                   )}
                 </p>
               )}
@@ -629,7 +629,7 @@ export function BillingSandbox({
               <PlanComparisonTable />
 
               <p className="text-center text-xs text-muted">
-                {t("เมื่อหมดอายุจะกลับเป็นแพ็ก Free โดยประวัติและข้อมูลทั้งหมดไม่หาย")}
+                {t("หมดอายุแล้วกลับเป็น Free ข้อมูลไม่หาย")}
               </p>
             </>
           ) : (
@@ -692,9 +692,9 @@ export function BillingSandbox({
       {showPromoExpiringAlert && activePass && (
         <div className="space-y-1.5 border border-transparent bg-gold/15 p-3 text-xs leading-relaxed text-ink">
           <p className="font-display font-bold text-gold">
-            {t("สิทธิ์ Pro ฟรีจะหมดอายุในอีก {0} วัน ({1})", promoDaysLeft, dateFormat.format(activePass.expires_at * 1000))}
+            {t("Pro ฟรีหมดอายุใน {0} วัน ({1})", promoDaysLeft, dateFormat.format(activePass.expires_at * 1000))}
           </p>
-          <p>{t("ข้อมูลทั้งหมดไม่หาย ต่อ Pro ได้หลังหมดอายุ หรืออัปเกรดเป็น Duo/Business ได้เลย")}</p>
+          <p>{t("ข้อมูลไม่หาย · ต่อ Pro หลังหมดอายุ หรืออัปเป็น Duo/Business ได้เลย")}</p>
         </div>
       )}
       {paymentNotice}
@@ -712,7 +712,7 @@ export function BillingSandbox({
               <p className="font-display text-sm font-bold text-gold">{t("รับสิทธิ์ Pro ฟรี")}</p>
               <p className="text-xs leading-relaxed text-ink">
                 {t(
-                  "ปลดล็อกประวัติ {0} เกม, Hero Pools {1} ชุด และวิเคราะห์ซ้อมทีมฟรี (หมดอายุ {2} โดยข้อมูลไม่หาย)",
+                  "ปลดล็อกประวัติ {0} เกม, Pool {1} ชุด และวิเคราะห์ทีม (หมด {2})",
                   catalog.limits.paid_history,
                   catalog.limits.paid_hero_pools,
                   dateFormat.format(summary.promo_expires_at * 1000),
@@ -750,7 +750,7 @@ export function BillingSandbox({
           <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
         </ButtonLink>
       ) : activePass && (
-        <p className="text-xs text-muted">{t("ต่ออายุหรือเปลี่ยนแพ็กได้อีกครั้งหลังหมดอายุ")}</p>
+        <p className="text-xs text-muted">{t("ต่ออายุ/เปลี่ยนแพ็กได้หลังหมดอายุ")}</p>
       ))}
       {summary?.orders.some((order) => order.status !== "pending") && (() => {
         const completedOrders = summary.orders.filter((order) => order.status !== "pending");

@@ -224,7 +224,7 @@ export function DraftBoardView({
     (isDraftComplete || seriesGames.length >= 2);
   const promoClaimNotice = promoClaim?.status === "claimed" ? (
     <p role="status" className="text-xs text-good">
-      {t("รับสิทธิ์ Pro ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {0}", new Intl.DateTimeFormat(
+      {t("รับ Pro ฟรีแล้ว ใช้ได้ถึง {0}", new Intl.DateTimeFormat(
         language === "th" ? "th-TH" : "en-GB", { day: "numeric", month: "short", timeZone: BANGKOK_TIME_ZONE },
       ).format(promoClaim.expiresAt * 1000))}
     </p>

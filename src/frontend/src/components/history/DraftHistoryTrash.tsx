@@ -26,7 +26,7 @@ const LATE_SAVE_MS = 2000;
 function restoreError(error: unknown) {
   const detail = error instanceof ApiError ? error.detail : null;
   if (detail === "history_full") return "ประวัติเต็มแล้ว ลบเกมอื่นก่อนกู้คืน";
-  if (detail === "pass_required") return "กู้คืนเกมที่ลบได้เมื่อมีแพ็ก Pro, Duo หรือ Business";
+  if (detail === "pass_required") return "กู้คืนเกมได้เฉพาะแพ็ก Pro ขึ้นไป";
   return "กู้คืนไม่สำเร็จ ลองอีกครั้ง";
 }
 
@@ -125,11 +125,11 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
           </div>
 
           <p className="shrink-0 border-b border-line bg-panel-2/60 px-4 py-2 text-xs text-muted">
-            {t("เกมที่ลบจะอยู่ที่นี่ {0} วัน แล้วถูกลบถาวร", planLimits.trash_retention_days)}
+            {t("เก็บไว้ {0} วันก่อนลบถาวร", planLimits.trash_retention_days)}
           </p>
           {games?.some((game) => game.status === "pass_required") && (
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-transparent bg-gold/10 px-4 py-2">
-              <p className="min-w-0 flex-1 basis-48 text-xs text-ink">{t("กู้คืนเกมที่ลบได้เมื่อมีแพ็ก Pro, Duo หรือ Business")}</p>
+              <p className="min-w-0 flex-1 basis-48 text-xs text-ink">{t("กู้คืนเกมได้เฉพาะแพ็ก Pro ขึ้นไป")}</p>
               <ButtonLink
                 href="/plans"
                 onClick={(event) => handleSpaLinkClick(event, "/plans")}
@@ -172,9 +172,9 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
                       <p className="mt-0.5 text-[11px] text-muted">
                         {t("ลบเมื่อ {0} · เหลือ {1} วัน", dates.format(new Date(game.deleted_at)), daysLeft)}
                       </p>
-                      {game.lost && <p className="mt-0.5 text-[11px] font-semibold text-warn">{t("เกมนี้หายไปโดยไม่ได้กดลบ กู้คืนได้ฟรี")}</p>}
+                      {game.lost && <p className="mt-0.5 text-[11px] font-semibold text-warn">{t("เกมหายอัตโนมัติ กู้คืนฟรี")}</p>}
                       {game.status === "number_taken" && (
-                        <p className="mt-0.5 text-[11px] text-warn">{t("มีเกมที่ {0} ในแมตช์นี้แล้ว ลบเกมนั้นก่อนกู้คืน", game.game_number)}</p>
+                        <p className="mt-0.5 text-[11px] text-warn">{t("มีเกม {0} อยู่แล้ว ลบก่อนกู้คืน", game.game_number)}</p>
                       )}
                     </div>
                     {game.status === "pass_required" ? (

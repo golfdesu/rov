@@ -16,15 +16,15 @@ const expiresAfter = claimBy + 86_400;
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 const deadline = dateFormat.format(claimBy * 1000);
 const blockedCases = [
-  ["group_member", expiresBefore, `You're using a team pass right now, so this gift can't be claimed yet. Claim it by ${deadline} after your team access ends or you leave the team.`],
-  ["higher_tier_active", expiresBefore, `You can claim this after your current plan ends on ${dateFormat.format(expiresBefore * 1000)}, until ${deadline}.`],
-  ["higher_tier_active", claimBy, `This gift's claim window closes on ${deadline}, before your current plan ends.`],
-  ["higher_tier_active", expiresAfter, `This gift's claim window closes on ${deadline}, before your current plan ends.`],
-  ["higher_tier_active", null, `Your higher-tier pass is still active. Claim deadline is ${deadline}.`],
-  ["paid_pass_active", expiresBefore, `This gift is a different plan from the one you paid for, so you can claim it after your paid days end (${dateFormat.format(expiresBefore * 1000)}), until ${deadline}.`],
-  ["paid_pass_active", expiresAfter, `This gift's claim window closes on ${deadline}, before your paid days end.`],
-  ["duo_transition", expiresBefore, `This gift cannot replace an active Duo pass, so you can claim it after your Duo pass ends (${dateFormat.format(expiresBefore * 1000)}), until ${deadline}.`],
-  ["duo_transition", expiresAfter, `This gift's claim window closes on ${deadline}, before your Duo pass ends.`],
+  ["group_member", expiresBefore, `On a team pass · Claim within ${deadline} after leaving`],
+  ["higher_tier_active", expiresBefore, `Claim after ${dateFormat.format(expiresBefore * 1000)} within ${deadline}`],
+  ["higher_tier_active", claimBy, `Expires ${deadline} (before current pass ends)`],
+  ["higher_tier_active", expiresAfter, `Expires ${deadline} (before current pass ends)`],
+  ["higher_tier_active", null, `Higher tier active · Gift expires ${deadline}`],
+  ["paid_pass_active", expiresBefore, `Different from your paid tier · Claim after ${dateFormat.format(expiresBefore * 1000)} within ${deadline}`],
+  ["paid_pass_active", expiresAfter, `Expires ${deadline} (before your paid time ends)`],
+  ["duo_transition", expiresBefore, `Cannot switch from Duo · Claim after ${dateFormat.format(expiresBefore * 1000)} within ${deadline}`],
+  ["duo_transition", expiresAfter, `Expires ${deadline} (before Duo ends)`],
 ] as const;
 
 it.each((["profile", "plans"] as const).flatMap((view) =>
@@ -88,12 +88,12 @@ it.each([
     </LanguageContext.Provider>,
   );
   await screen.findByText(`Claim 7 days of free ${tierName}`);
-  expect(screen.getByText(/A gift from the team. Claim by/)).toBeTruthy();
+  expect(screen.getByText(/Gift from the team · Claim by/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Claim" }));
   await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === "/billing")).toHaveLength(2));
   expect(screen.queryByText(`Claim 7 days of free ${tierName}`)).toBeNull();
   expect(dispatch.mock.calls.some(([event]) => event.type === "activepasschange")).toBe(true);
-  expect(screen.getByText(t("รับสิทธิ์ {0} ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {1}", tierName, new Intl.DateTimeFormat("en-GB", {
+  expect(screen.getByText(t("รับ {0} ฟรีแล้ว ใช้ได้ถึง {1}", tierName, new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium", timeStyle: "short",
   }).format(pass.expires_at * 1000)))).toBeTruthy();
 });

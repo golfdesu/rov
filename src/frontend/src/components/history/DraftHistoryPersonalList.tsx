@@ -226,7 +226,7 @@ export function DraftHistoryPersonalList({
                               onClick={() =>
                                 setConfirmState({
                                   title: t("ลบประวัติกลุ่ม \"{0}\"?", grp.name),
-                                  message: t("ต้องการลบประวัติทั้งหมดของกลุ่ม \"{0}\" ({1} เกม) ออกจากระบบหรือไม่?", grp.name, grp.count),
+                                  message: t("ลบกลุ่ม \"{0}\" ({1} เกม)?", grp.name, grp.count),
                                   confirmLabel: "ลบกลุ่มนี้",
                                   onConfirm: () => {
                                     setConfirmState(null);
@@ -236,7 +236,7 @@ export function DraftHistoryPersonalList({
                               }
                               title={t(
                                 grp.items.some((g) => Boolean(g.locked))
-                                  ? "มีเกมที่ถูกล็อกอยู่ในแมตช์นี้ ปลดล็อกก่อนลบ"
+                                  ? "มีเกมถูกล็อก ปลดล็อกก่อนลบ"
                                   : "ลบประวัติเฉพาะกลุ่ม {0}",
                                 grp.name,
                               )}
@@ -373,7 +373,7 @@ export function DraftHistoryPersonalList({
                                         onLoadGame(g, "personal");
                                         requestClose();
                                       }}
-                                      title={t(isGameLocked ? "โหลดขึ้นกระดานแบบอ่านอย่างเดียว (เกมนี้ถูกล็อกไว้)" : "โหลดเกมนี้ขึ้นกระดาน")}
+                                      title={t(isGameLocked ? "เปิดแบบอ่านอย่างเดียว (ถูกล็อก)" : "โหลดเกมนี้ขึ้นกระดาน")}
                                       className="flex h-7 items-center gap-1 border border-transparent bg-gold/15 px-2.5 font-display text-[11px] font-bold text-gold transition-colors hover:bg-gold/25 lg:h-8 lg:px-3 lg:text-xs"
                                     >
                                       <Download className="h-3 w-3 lg:h-3.5 lg:w-3.5" aria-hidden="true" />

@@ -318,9 +318,9 @@ export function DraftGamePlanPanel({
                 </h3>
                 <p className="text-muted">
                   {locked === "quota"
-                    ? t("ครบ {0} เกมแล้ว รีเซ็ตวันจันทร์ · Pro ดูแผนเต็มได้ไม่จำกัด เริ่ม {1} บ./{2} วัน",
+                    ? t("ครบ {0} เกม (รีเซ็ตจันทร์) · Pro ไม่จำกัด {1} บ./{2} วัน",
                       plan.quota?.limit ?? gamePlanLimit, proStarterBaht(catalog), proStarterPackage(catalog).days)
-                    : t("บัญชีฟรีดูแผนเต็มได้สัปดาห์ละ {0} เกม", gamePlanLimit)}
+                    : t("ฟรีดูได้ {0} เกม/สัปดาห์", gamePlanLimit)}
                 </p>
                 <p className="text-xs text-dim">{t("แผนเต็มมีมาโคร วิธีเล่นทีมไฟต์ คู่คอมโบ เทียบเลน และไอเทมแก้ทาง")}</p>
                 <Button variant="primary" size="sm" className="justify-self-start" onClick={openOffer}>
@@ -392,7 +392,7 @@ export function DraftGamePlanPanel({
             )}
             {plan.quota && !locked && (
               <p className="text-xs text-dim">
-                {t("แผนการเล่นฟรีสัปดาห์นี้ {0}/{1} เกม · Pro ไม่จำกัด", plan.quota.used, plan.quota.limit)}
+                {t("แผนฟรีสัปดาห์นี้ {0}/{1} · Pro ไม่จำกัด", plan.quota.used, plan.quota.limit)}
               </p>
             )}
             {!locked && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 text-xs">

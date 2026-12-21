@@ -271,7 +271,7 @@ export function App() {
       setOauthError(
         status === 409
           ? "มีการเปลี่ยนบัญชีในแท็บอื่น กรุณาเข้าสู่ระบบใหม่"
-          : "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่",
+          : "เซสชันหมดอายุ กรุณาล็อกอินใหม่",
       );
     });
     return () => setSessionMismatchHandler(null);

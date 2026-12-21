@@ -195,7 +195,7 @@ export function useAuthSession({
             setIsAdminUser(false);
             setPricingSurveyChoice(null);
             if (authUserRef.current !== null) {
-              setOauthError("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่");
+              setOauthError("เซสชันหมดอายุ กรุณาล็อกอินใหม่");
             }
             setAuthUser(null);
           }

@@ -95,8 +95,8 @@ export function HeroPoolsModal({
           }
           const label = initialTeamName.trim() || "—";
           setNotice(data.team_tier
-            ? ["Pool เต็มแล้ว (ส่วนตัว {0}/{1} · ทีม {2}/{3}) ลบหรือแก้ทีมเดิมก่อนเพิ่ม {4}", data.personal.length, data.personal_limit, data.team.length, data.team_limit, label]
-            : ["Pool เต็มแล้ว ({0}/{1}) ลบหรือแก้ทีมเดิมก่อนเพิ่ม {2}", data.personal.length, data.personal_limit, label]);
+            ? ["Pool เต็ม (ส่วนตัว {0}/{1} · ทีม {2}/{3})", data.personal.length, data.personal_limit, data.team.length, data.team_limit, label]
+            : ["Pool เต็ม ({0}/{1}) ลบทีมเดิมก่อนเพิ่ม {2}", data.personal.length, data.personal_limit, label]);
           if (!data.is_paid) setUpgradeModalOpen(true);
         }
         const initial = teamMatch ?? personalMatch ?? data.personal[0] ?? data.team[0];
@@ -200,7 +200,7 @@ export function HeroPoolsModal({
       }
       setLanes(mergePoolLanes(base.lanes, lanes, latest.lanes));
       if (teamName.trim() === base.team_name) setTeamName(latest.team_name);
-      setError("มีคนบันทึก Pool นี้ไปก่อน รวมการแก้ไขให้แล้ว ตรวจดูแล้วกดบันทึกอีกครั้ง");
+      setError("มีคนแก้ Pool ก่อนหน้า · รวมข้อมูลให้แล้ว กดบันทึกอีกครั้ง");
     } catch (err) {
       setError(heroPoolErrorMessage(err));
     }
@@ -322,7 +322,7 @@ export function HeroPoolsModal({
                   {t("Hero Pools")}
                 </h2>
                 <p className="hidden text-[11px] text-dim sm:block">
-                  {t("ตั้งชื่อทีมให้ตรงกับกระดานดราฟต์เพื่อซิงก์ทั้ง 5 เลน")}
+                  {t("ตั้งชื่อให้ตรงกระดานดราฟต์เพื่อซิงก์ 5 เลน")}
                 </p>
               </div>
             </div>
@@ -378,7 +378,7 @@ export function HeroPoolsModal({
                 }}
                 variant="secondary" size="sm"
               >
-                {t("Free เพิ่มได้ {0} ทีม · อัปเกรด Pro เพื่อเพิ่มได้ถึง {1} ทีม", planLimits.free_hero_pools, planLimits.paid_hero_pools)}
+                {t("Free {0} ทีม · Pro สูงสุด {1} ทีม", planLimits.free_hero_pools, planLimits.paid_hero_pools)}
               </ButtonLink>
             )}
           </div>
@@ -753,7 +753,7 @@ export function HeroPoolsModal({
                       {t("Hero Pools แบบ Free ครบ {0} ทีมแล้ว", currentLimit)}
                     </p>
                     <p className="mx-auto max-w-md text-xs text-muted">
-                      {t("อัปเกรดเป็น Pro, Duo หรือ Business เพื่อเก็บสูงสุด {0} ทีม พร้อมซิงก์ตามชื่อทีมและให้ AI จัดอันดับตาม Pool", planLimits.paid_hero_pools)}
+                      {t("อัปเกรด Pro ขึ้นไป เก็บสูงสุด {0} ทีม พร้อมซิงก์และจัดอันดับตาม Pool", planLimits.paid_hero_pools)}
                     </p>
                     <ButtonLink
                       href="/plans"

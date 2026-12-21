@@ -24,25 +24,25 @@ export function PassGiftCard({ gift, tierName, dateFormat, busy, processing, vie
   const tone = blocked ? "text-muted" : "text-gold";
   let description: string;
   if (gift.blocked_reason === "group_member") {
-    description = t("ตอนนี้คุณใช้สิทธิ์ของทีมอยู่ จึงยังรับสิทธิ์ไม่ได้ กดรับได้ภายใน {0} หลังสิทธิ์ทีมสิ้นสุดหรือออกจากทีม", deadline);
+    description = t("ใช้สิทธิ์ทีมอยู่ · รับได้ภายใน {0} หลังออกจากทีม", deadline);
   } else if (gift.blocked_reason === "higher_tier_active") {
     if (gift.blocked_until == null) {
-      description = t("ตอนนี้มีแพ็กที่สูงกว่าใช้งานอยู่ ของขวัญหมดเขตรับ {0}", deadline);
+      description = t("มีแพ็กสูงกว่าอยู่ · หมดเขตรับ {0}", deadline);
     } else if (gift.blocked_until < gift.claim_by) {
-      description = t("รับได้หลังแพ็กปัจจุบันหมดอายุ ({0}) ภายใน {1}", dateFormat.format(gift.blocked_until * 1000), deadline);
+      description = t("รับได้หลัง {0} ภายใน {1}", dateFormat.format(gift.blocked_until * 1000), deadline);
     } else {
-      description = t("ของขวัญนี้จะหมดเวลารับ ({0}) ก่อนแพ็กปัจจุบันหมดอายุ", deadline);
+      description = t("หมดเขตรับ {0} (ก่อนแพ็กปัจจุบันหมด)", deadline);
     }
   } else if (gift.blocked_reason === "duo_transition") {
     description = gift.blocked_until != null && gift.blocked_until < gift.claim_by
-      ? t("ของขวัญนี้เปลี่ยนแพ็กจาก Duo ไม่ได้ จึงรับได้หลังแพ็ก Duo หมดอายุ ({0}) ภายใน {1}", dateFormat.format(gift.blocked_until * 1000), deadline)
-      : t("ของขวัญนี้จะหมดเวลารับ ({0}) ก่อนแพ็ก Duo หมดอายุ", deadline);
+      ? t("เปลี่ยนจาก Duo ไม่ได้ · รับได้หลัง {0} ภายใน {1}", dateFormat.format(gift.blocked_until * 1000), deadline)
+      : t("หมดเขตรับ {0} (ก่อน Duo หมด)", deadline);
   } else if (gift.blocked_reason === "paid_pass_active") {
     description = gift.blocked_until != null && gift.blocked_until < gift.claim_by
-      ? t("ของขวัญนี้เป็นแพ็กคนละแบบกับที่ชำระเงินไว้ จึงรับได้หลังวันที่ชำระไว้หมด ({0}) ภายใน {1}", dateFormat.format(gift.blocked_until * 1000), deadline)
-      : t("ของขวัญนี้จะหมดเวลารับ ({0}) ก่อนวันที่ชำระเงินไว้หมด", deadline);
+      ? t("คนละแพ็กกับที่ซื้อไว้ · รับได้หลัง {0} ภายใน {1}", dateFormat.format(gift.blocked_until * 1000), deadline)
+      : t("หมดเขตรับ {0} (ก่อนแพ็กที่ซื้อหมด)", deadline);
   } else {
-    description = t("ของขวัญจากทีมงาน กดรับภายใน {0} สิทธิ์เริ่มนับทันทีที่กดรับ", deadline);
+    description = t("ของขวัญจากทีมงาน · รับภายใน {0} (เริ่มนับทันที)", deadline);
   }
 
   return (
