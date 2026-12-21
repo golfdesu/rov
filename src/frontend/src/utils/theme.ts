@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { browserStorage } from "./storage";
 
 export type AppTheme = "violet" | "onyx" | "navy" | "crimson";
@@ -11,9 +12,28 @@ export interface ThemeOption {
   themeColor: string;
 }
 
+export interface NameFramePreset {
+  id: string;
+  label: string;
+  color: string | null;
+}
+
 export const DEFAULT_THEME: AppTheme = "violet";
 
-const THEME_STORAGE_KEY = "minidraft_theme_v1";
+export const THEME_STORAGE_KEY = "minidraft_theme_v1";
+
+export const NAME_FRAME_PRESETS: readonly NameFramePreset[] = [
+  { id: "default", label: "ตามแพ็กเกจ", color: null },
+  { id: "gold", label: "ทอง", color: "#f5c451" },
+  { id: "blue", label: "ฟ้า", color: "#3b9eff" },
+  { id: "emerald", label: "เขียว", color: "#34d399" },
+  { id: "purple", label: "ม่วง", color: "#c084fc" },
+  { id: "crimson", label: "แดง", color: "#ff4d5e" },
+  { id: "amber", label: "ส้ม", color: "#ff9f5a" },
+  { id: "silver", label: "เงิน", color: "#dce7f5" },
+];
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 export const THEME_OPTIONS: readonly ThemeOption[] = [
   {
@@ -50,16 +70,48 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
   },
 ];
 
-function isAppTheme(value: string | null): value is AppTheme {
+export function isAppTheme(value: string | null | undefined): value is AppTheme {
   return value === "violet" || value === "onyx" || value === "navy" || value === "crimson";
 }
 
-export function getStoredTheme(): AppTheme {
+export function normalizeFrameColor(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return HEX_COLOR_RE.test(trimmed) ? trimmed.toLowerCase() : null;
+}
+
+export function getNameFrameStyle(color?: string | null): CSSProperties | undefined {
+  const hex = normalizeFrameColor(color);
+  if (!hex) return undefined;
+  return {
+    borderColor: hex,
+    boxShadow: `0 0 0 1px ${hex}40, inset 0 0 12px ${hex}22`,
+  };
+}
+
+function themeCacheKey(username?: string | null): string | null {
+  const clean = username?.trim();
+  return clean ? `${THEME_STORAGE_KEY}:user:${clean}` : null;
+}
+
+export function getStoredTheme(username?: string | null): AppTheme {
+  const key = themeCacheKey(username);
+  if (!key) return DEFAULT_THEME;
   try {
-    const raw = browserStorage.getItem(THEME_STORAGE_KEY);
+    const raw = browserStorage.getItem(key);
     return isAppTheme(raw) ? raw : DEFAULT_THEME;
   } catch {
     return DEFAULT_THEME;
+  }
+}
+
+export function setStoredTheme(theme: AppTheme, username?: string | null): void {
+  const key = themeCacheKey(username);
+  if (!key) return;
+  try {
+    browserStorage.setItem(key, theme);
+  } catch {
+    // Ignore storage quota or privacy-mode errors.
   }
 }
 
@@ -79,13 +131,9 @@ export function applyTheme(theme: AppTheme): AppTheme {
   return option.id;
 }
 
-export function setTheme(theme: AppTheme): AppTheme {
+export function setTheme(theme: AppTheme, username?: string | null): AppTheme {
   const applied = applyTheme(theme);
-  try {
-    browserStorage.setItem(THEME_STORAGE_KEY, applied);
-  } catch {
-    // Ignore storage quota or privacy-mode errors.
-  }
+  setStoredTheme(applied, username);
   return applied;
 }
 

@@ -73,7 +73,7 @@ fn d_split_half() -> Value {
 fn d_rpl_2026_winter() -> Value {
     json!("rpl-2026-winter")
 }
-pub static OPS: [Op; 87] = [
+pub static OPS: [Op; 88] = [
     Op {
         method: "get",
         path: "/health",
@@ -160,6 +160,16 @@ pub static OPS: [Op; 87] = [
         func: "auth_update_username",
         params: &[SESSION],
         body: Some(&AUTH_USERNAME_REQUEST),
+        resp: Resp::Model(&AUTH_STATUS_RESPONSE),
+        status: 200,
+        doc: None,
+    },
+    Op {
+        method: "put",
+        path: "/auth/appearance",
+        func: "auth_update_appearance",
+        params: &[SESSION],
+        body: Some(&AUTH_APPEARANCE_REQUEST),
         resp: Resp::Model(&AUTH_STATUS_RESPONSE),
         status: 200,
         doc: None,

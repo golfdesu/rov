@@ -1,4 +1,5 @@
 import type { components } from "../api/generated";
+import type { AppTheme } from "../utils/theme";
 
 export interface AuthUser {
   id: number;
@@ -11,6 +12,8 @@ export interface AuthUser {
   display_name_changes_remaining?: number;
   display_name_next_change_at?: number | null;
   username_next_change_at?: number | null;
+  theme?: AppTheme;
+  name_frame_color?: string | null;
   stripe_sandbox_enabled?: boolean;
   stripe_livemode?: boolean;
   draft_history_limit?: number | null;

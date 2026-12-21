@@ -173,6 +173,9 @@ export function useAuthSession({
               prev.display_label === user.display_label &&
               prev.display_name_changes_remaining === user.display_name_changes_remaining &&
               prev.display_name_next_change_at === user.display_name_next_change_at &&
+              prev.username_next_change_at === user.username_next_change_at &&
+              prev.theme === user.theme &&
+              prev.name_frame_color === user.name_frame_color &&
               prev.stripe_sandbox_enabled === user.stripe_sandbox_enabled &&
               prev.stripe_livemode === user.stripe_livemode &&
               prev.draft_history_limit === user.draft_history_limit &&

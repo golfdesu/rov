@@ -5,7 +5,7 @@ import { ApiError } from "../api/client";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
-import { type AppTheme, DEFAULT_THEME, getStoredTheme, setTheme, THEME_OPTIONS } from "../utils/theme";
+import { type AppTheme, DEFAULT_THEME, getNameFrameStyle, isAppTheme, NAME_FRAME_PRESETS, normalizeFrameColor, THEME_OPTIONS } from "../utils/theme";
 import { Alert } from "./Alert";
 import { BillingSandbox } from "./BillingSandbox";
 import { ProfileUsageCard } from "./ProfileUsageCard";
@@ -18,6 +18,7 @@ interface ProfileViewProps {
   isAdmin?: boolean;
   onSaveDisplayName: (displayName: string) => Promise<void>;
   onSaveUsername: (username: string) => Promise<void>;
+  onSaveAppearance: (patch: { theme?: AppTheme; name_frame_color?: string | null }) => Promise<void>;
   onOpenHeroPools: () => void;
   onOpenPlans?: () => void;
   /** Whether billing is on; defaults to the flag on `user`. */
@@ -54,7 +55,7 @@ function usernameError(error: unknown): string {
   return "บันทึกชื่อผู้ใช้ไม่สำเร็จ กรุณาลองใหม่";
 }
 
-export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUsername, onOpenHeroPools, onOpenPlans, billingEnabled = Boolean(user.stripe_sandbox_enabled) }: ProfileViewProps) {
+export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUsername, onSaveAppearance, onOpenHeroPools, onOpenPlans, billingEnabled = Boolean(user.stripe_sandbox_enabled) }: ProfileViewProps) {
   const { language, t } = useLanguage();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -80,9 +81,18 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
   const usernameEditRef = useRef<HTMLButtonElement>(null);
   const usernameQuotaRef = useRef<HTMLParagraphElement>(null);
   const returnToUsernameEditRef = useRef(false);
-  const [activeTheme, setActiveTheme] = useState<AppTheme>(getStoredTheme);
   const canChangeTheme = Boolean(user.is_paid);
-  const displayedTheme = canChangeTheme ? activeTheme : DEFAULT_THEME;
+  const serverTheme: AppTheme = isAppTheme(user.theme) ? user.theme : DEFAULT_THEME;
+  const serverFrameColor = normalizeFrameColor(user.name_frame_color);
+  const [savingAppearance, setSavingAppearance] = useState(false);
+  const [appearanceError, setAppearanceError] = useState<string | null>(null);
+  const [appearanceSaved, setAppearanceSaved] = useState(false);
+  const [customFrameDraft, setCustomFrameDraft] = useState<string>(serverFrameColor ?? "#f5c451");
+  const displayedTheme = canChangeTheme ? serverTheme : DEFAULT_THEME;
+  const displayedFrameColor = canChangeTheme ? serverFrameColor : null;
+  const previewFrameColor = canChangeTheme ? (normalizeFrameColor(customFrameDraft) ?? displayedFrameColor) : null;
+  const customFrameDirty =
+    canChangeTheme && normalizeFrameColor(customFrameDraft) !== displayedFrameColor;
   const accountName = accountLabel(user);
   const freeChanges = retryAt === null ? user.display_name_changes_remaining ?? 3 : 0;
   const unlockAt = Math.max(user.display_name_next_change_at ?? 0, retryAt ?? 0) * 1000;
@@ -101,6 +111,29 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
       : t("เปลี่ยนชื่อได้ (หลังบันทึกต้องรอ 14 วัน)");
 
   useEffect(() => titleRef.current?.focus(), []);
+  useEffect(() => {
+    setCustomFrameDraft(serverFrameColor ?? "#f5c451");
+    setAppearanceError(null);
+  }, [user.id, serverFrameColor]);
+
+  async function saveAppearance(patch: { theme?: AppTheme; name_frame_color?: string | null }) {
+    if (!canChangeTheme || savingAppearance) return;
+    setSavingAppearance(true);
+    setAppearanceError(null);
+    setAppearanceSaved(false);
+    try {
+      await onSaveAppearance(patch);
+      setAppearanceSaved(true);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setAppearanceError("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่");
+      } else {
+        setAppearanceError("บันทึกการตั้งค่าสีไม่สำเร็จ กรุณาลองใหม่");
+      }
+    } finally {
+      setSavingAppearance(false);
+    }
+  }
   useEffect(
     () => () => {
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
@@ -232,7 +265,10 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
     <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:py-8 lg:pb-24">
       <div className={`mx-auto space-y-5 ${billingEnabled ? "max-w-5xl" : "max-w-2xl"}`}>
         {/* Command-Center Identity Banner */}
-        <header className="clip-chamfer surface-card flex flex-wrap items-center justify-between gap-4 border border-line/70 bg-panel bg-linear-to-r from-gold/[0.10] via-transparent to-transparent p-4 sm:p-6">
+        <header
+          style={getNameFrameStyle(displayedFrameColor)}
+          className="clip-chamfer surface-card flex flex-wrap items-center justify-between gap-4 border border-line/70 bg-panel bg-linear-to-r from-gold/[0.10] via-transparent to-transparent p-4 sm:p-6"
+        >
           <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
             <div className="clip-chamfer-sm grid size-12 shrink-0 place-items-center border border-gold/25 bg-gold/12 text-gold sm:size-14">
               <User className="size-6 sm:size-7" aria-hidden="true" />
@@ -406,7 +442,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
               value: option.id,
               ariaLabel: t(option.label),
               title: t(option.label),
-              disabled: !canChangeTheme && option.id !== DEFAULT_THEME,
+              disabled: savingAppearance || (!canChangeTheme && option.id !== DEFAULT_THEME),
               label: (
                 <span aria-hidden="true" className="flex h-6 w-full max-w-12 overflow-hidden clip-chamfer-sm border border-white/15">
                   <span className="flex-1" style={{ backgroundColor: option.swatchBg }} />
@@ -417,16 +453,115 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
             }))}
             value={displayedTheme}
             onChange={(theme) => {
-              if (!canChangeTheme) return;
-              setActiveTheme(setTheme(theme));
+              if (!canChangeTheme || theme === displayedTheme) return;
+              void saveAppearance({ theme });
             }}
             ariaLabel={t("ธีมสี")}
             fullWidth
             optionClassName="min-h-11! px-2!"
           />
+
+          <div className="mt-4 space-y-3 border-t border-line/60 pt-4">
+            <div className="space-y-0.5">
+              <h3 className="font-brand text-sm font-bold tracking-wide text-ink">{t("สีกรอบชื่อที่แสดง")}</h3>
+              <p className="text-xs text-muted">{t("ปรับสีกรอบป้ายชื่อของคุณ ซิงก์ข้ามเครื่องตามบัญชี")}</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-panel-2/60 px-3 py-2.5">
+              <span className="text-xs text-muted">{t("ตัวอย่างป้ายชื่อ")}</span>
+              <span
+                data-testid="name-frame-preview"
+                style={getNameFrameStyle(previewFrameColor)}
+                className="inline-flex h-9 items-center gap-1.5 border border-line-strong bg-panel clip-chamfer-sm px-2.5 font-mono text-[11px] font-bold text-ink"
+              >
+                <User className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="max-w-[140px] truncate">{accountName}</span>
+              </span>
+            </div>
+            <div role="radiogroup" aria-label={t("สีกรอบชื่อที่แสดง")} className="flex flex-wrap items-center gap-2">
+              {NAME_FRAME_PRESETS.map((preset) => {
+                const selected = displayedFrameColor === preset.color;
+                const locked = !canChangeTheme && preset.color !== null;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={t(preset.label)}
+                    title={t(preset.label)}
+                    disabled={savingAppearance || locked}
+                    onClick={() => {
+                      if (!canChangeTheme) return;
+                      if (preset.color) setCustomFrameDraft(preset.color);
+                      void saveAppearance({ name_frame_color: preset.color });
+                    }}
+                    className={`inline-flex min-h-9 items-center gap-1.5 clip-chamfer-sm border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-45 ${
+                      selected
+                        ? "border-gold bg-gold/15 text-ink"
+                        : "border-line-strong/80 bg-panel-2 text-muted hover:text-ink"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`size-3.5 shrink-0 rounded-xs border ${preset.color ? "border-white/25" : "border-dashed border-muted bg-transparent"}`}
+                      style={preset.color ? { backgroundColor: preset.color } : undefined}
+                    />
+                    <span>{t(preset.label)}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 clip-chamfer-sm border border-line-strong/80 bg-panel-2 px-2.5 text-xs font-semibold text-ink">
+                <span className="text-muted">{t("เลือกสีเอง")}</span>
+                <input
+                  type="color"
+                  aria-label={t("เลือกสีเอง")}
+                  value={normalizeFrameColor(customFrameDraft) ?? "#f5c451"}
+                  disabled={!canChangeTheme || savingAppearance}
+                  onChange={(event) => {
+                    setCustomFrameDraft(event.target.value.toLowerCase());
+                    setAppearanceSaved(false);
+                  }}
+                  className="size-7 cursor-pointer border-0 bg-transparent p-0 disabled:cursor-not-allowed disabled:opacity-45"
+                />
+                <span className="font-mono text-xs tabular-nums text-dim">
+                  {(normalizeFrameColor(customFrameDraft) ?? "#f5c451").toUpperCase()}
+                </span>
+              </label>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                disabled={!canChangeTheme || savingAppearance || !customFrameDirty}
+                onClick={() => void saveAppearance({ name_frame_color: normalizeFrameColor(customFrameDraft) })}
+              >
+                <StableButtonLabel message={savingAppearance ? "กำลังบันทึก…" : "ใช้สีนี้"} alternatives={["ใช้สีนี้", "กำลังบันทึก…"]} />
+              </Button>
+              {canChangeTheme && displayedFrameColor !== null && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={savingAppearance}
+                  onClick={() => void saveAppearance({ name_frame_color: null })}
+                >
+                  <StableButtonLabel message="รีเซ็ต" />
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {appearanceError && (
+            <div className="mt-3">
+              <Alert>{t(appearanceError)}</Alert>
+            </div>
+          )}
+          {appearanceSaved && (
+            <p role="status" className="mt-3 text-sm text-good">{t("บันทึกธีมและสีกรอบแล้ว")}</p>
+          )}
           {!canChangeTheme && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">
-              <p className="text-xs text-muted">{t("เปลี่ยนธีมสีได้เฉพาะแพ็กเกจ Pro ขึ้นไป")}</p>
+              <p className="text-xs text-muted">{t("ปรับสีธีมและกรอบชื่อได้เฉพาะแพ็กเกจ Pro ขึ้นไป")}</p>
               {onOpenPlans && (
                 <Button type="button" variant="primary" size="sm" onClick={onOpenPlans} className="shrink-0">
                   {t("ดูแพ็กเกจ")}

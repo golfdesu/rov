@@ -67,6 +67,19 @@ pub const ADMIN_GROWTH_PROMO_LIST_LIMIT: i64 = 300;
 pub const DISPLAY_NAME_FREE_CHANGES: i64 = 3;
 pub const DISPLAY_NAME_COOLDOWN_SECONDS: i64 = 14 * 24 * 60 * 60;
 pub const USERNAME_COOLDOWN_SECONDS: i64 = 30 * 24 * 60 * 60;
+pub const VALID_THEMES: [&str; 4] = ["violet", "onyx", "navy", "crimson"];
+pub const DEFAULT_THEME: &str = "violet";
+
+/// Normalize a `#RRGGBB` hex color string to lowercase `#rrggbb`, returning `None` if invalid.
+pub fn normalize_hex_color(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let bytes = trimmed.as_bytes();
+    if bytes.len() == 7 && bytes[0] == b'#' && bytes[1..].iter().all(|b| b.is_ascii_hexdigit()) {
+        Some(trimmed.to_ascii_lowercase())
+    } else {
+        None
+    }
+}
 /// Seats per group pass (owner included).
 pub const GROUP_CAPACITY: [(&str, i64); 2] = [("duo", 2), ("business", 5)];
 pub const TEAM_HISTORY_LIMIT: i64 = 500;
@@ -316,6 +329,8 @@ pub struct AuthUser {
     pub display_name_change_count: i64,
     pub display_name_changed_at: i64,
     pub username_changed_at: i64,
+    pub theme: String,
+    pub name_frame_color: Option<String>,
 }
 
 impl AuthUser {
@@ -331,6 +346,8 @@ impl AuthUser {
             display_name_change_count: 0,
             display_name_changed_at: 0,
             username_changed_at: 0,
+            theme: DEFAULT_THEME.into(),
+            name_frame_color: None,
         }
     }
 

@@ -1,30 +1,40 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createTranslator, LanguageContext } from "../i18n/language";
-import { browserStorage } from "../utils/storage";
-import { initTheme } from "../utils/theme";
+import type { AppTheme } from "../utils/theme";
 import { ProfileView } from "./ProfileView";
 
-const themeStorageKey = "minidraft_theme_v1";
 const themeNames = ["สนธยา", "ชาร์โคล", "กรมท่า", "ทับทิม"];
 
 beforeEach(() => {
-  browserStorage.removeItem(themeStorageKey);
   document.documentElement.removeAttribute("data-theme");
 });
 
 afterEach(cleanup);
 
-function renderProfile(isPaid: boolean, isAdmin: boolean) {
+function renderProfile(
+  isPaid: boolean,
+  isAdmin: boolean,
+  overrides?: { theme?: AppTheme; name_frame_color?: string | null },
+) {
   const onOpenPlans = vi.fn();
+  const onSaveAppearance = vi.fn(async () => {});
   render(
     <LanguageContext.Provider value={{ language: "th", setLanguage: () => {}, t: createTranslator("th") }}>
       <ProfileView
-        user={{ id: 1, username: "player", display_name: "Player", is_paid: isPaid }}
+        user={{
+          id: 1,
+          username: "player",
+          display_name: "Player",
+          is_paid: isPaid,
+          theme: overrides?.theme ?? "violet",
+          name_frame_color: overrides?.name_frame_color ?? null,
+        }}
         isAdmin={isAdmin}
         onSaveDisplayName={vi.fn(async () => {})}
         onSaveUsername={vi.fn(async () => {})}
+        onSaveAppearance={onSaveAppearance}
         onOpenHeroPools={vi.fn()}
         onOpenPlans={onOpenPlans}
       />
@@ -32,13 +42,16 @@ function renderProfile(isPaid: boolean, isAdmin: boolean) {
   );
   const group = within(screen.getByRole("radiogroup", { name: "ธีมสี" }));
   const radios = themeNames.map((name) => group.getByRole<HTMLButtonElement>("radio", { name }));
-  return { radios, onOpenPlans };
+  const frameGroup = within(screen.getByRole("radiogroup", { name: "สีกรอบชื่อที่แสดง" }));
+  return { radios, frameGroup, onOpenPlans, onSaveAppearance };
 }
 
-it("locks custom themes for free users and offers an upgrade", () => {
-  browserStorage.setItem(themeStorageKey, "navy");
-  initTheme();
-  const { radios: [violet, ...customThemes], onOpenPlans } = renderProfile(false, false);
+it("locks custom themes and name frame colors for free users and offers an upgrade", () => {
+  const { radios: [violet, ...customThemes], frameGroup, onOpenPlans, onSaveAppearance } = renderProfile(
+    false,
+    false,
+    { theme: "navy", name_frame_color: "#3b9eff" },
+  );
 
   expect(violet.getAttribute("aria-checked")).toBe("true");
   expect(violet.disabled).toBe(false);
@@ -47,23 +60,43 @@ it("locks custom themes for free users and offers an upgrade", () => {
     expect(radio.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(radio);
   }
-  expect(screen.getByText("เปลี่ยนธีมสีได้เฉพาะแพ็กเกจ Pro ขึ้นไป")).toBeTruthy();
+  const defaultFrame = frameGroup.getByRole<HTMLButtonElement>("radio", { name: "ตามแพ็กเกจ" });
+  const blueFrame = frameGroup.getByRole<HTMLButtonElement>("radio", { name: "ฟ้า" });
+  expect(defaultFrame.getAttribute("aria-checked")).toBe("true");
+  expect(blueFrame.disabled).toBe(true);
+  fireEvent.click(blueFrame);
+  expect(screen.getByLabelText<HTMLInputElement>("เลือกสีเอง").disabled).toBe(true);
+  expect(screen.getByText("ปรับสีธีมและกรอบชื่อได้เฉพาะแพ็กเกจ Pro ขึ้นไป")).toBeTruthy();
+  expect(onSaveAppearance).not.toHaveBeenCalled();
+
   fireEvent.click(screen.getByRole("button", { name: "ดูแพ็กเกจ" }));
   expect(onOpenPlans).toHaveBeenCalledTimes(1);
-  expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
-  expect(browserStorage.getItem(themeStorageKey)).toBe("navy");
 });
 
 it.each([
   ["paid subscriber", true, false],
   ["admin (server sends is_paid: true)", true, true],
-] as const)("allows a %s to select and persist a custom theme", (_label, isPaid, isAdmin) => {
-  const { radios } = renderProfile(isPaid, isAdmin);
+] as const)("allows a %s to save theme and name frame colors to their account", async (_label, isPaid, isAdmin) => {
+  const { radios, frameGroup, onSaveAppearance } = renderProfile(isPaid, isAdmin, {
+    theme: "navy",
+    name_frame_color: "#3b9eff",
+  });
 
   expect(radios.every((radio) => !radio.disabled)).toBe(true);
-  const crimson = screen.getByRole("radio", { name: "ทับทิม" });
-  fireEvent.click(crimson);
-  expect(crimson.getAttribute("aria-checked")).toBe("true");
-  expect(document.documentElement.getAttribute("data-theme")).toBe("crimson");
-  expect(browserStorage.getItem(themeStorageKey)).toBe("crimson");
+  expect(radios[2].getAttribute("aria-checked")).toBe("true");
+  expect(frameGroup.getByRole<HTMLButtonElement>("radio", { name: "ฟ้า" }).getAttribute("aria-checked")).toBe("true");
+
+  fireEvent.click(screen.getByRole("radio", { name: "ทับทิม" }));
+  await waitFor(() => expect(onSaveAppearance).toHaveBeenCalledWith({ theme: "crimson" }));
+
+  fireEvent.click(frameGroup.getByRole("radio", { name: "เขียว" }));
+  await waitFor(() => expect(onSaveAppearance).toHaveBeenCalledWith({ name_frame_color: "#34d399" }));
+
+  const picker = screen.getByLabelText<HTMLInputElement>("เลือกสีเอง");
+  fireEvent.change(picker, { target: { value: "#12ab34" } });
+  fireEvent.click(screen.getByRole("button", { name: "ใช้สีนี้" }));
+  await waitFor(() => expect(onSaveAppearance).toHaveBeenCalledWith({ name_frame_color: "#12ab34" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "รีเซ็ต" }));
+  await waitFor(() => expect(onSaveAppearance).toHaveBeenCalledWith({ name_frame_color: null }));
 });

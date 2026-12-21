@@ -5,6 +5,7 @@ import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { browserStorage } from "../utils/storage";
+import { getNameFrameStyle } from "../utils/theme";
 import { MiniDraftLogo } from "./MiniDraftLogo";
 import { FALLBACK_TAB_ICON, TAB_ICONS } from "./tabIcons";
 
@@ -27,6 +28,7 @@ export interface AppDockProps {
   authLoading: boolean;
   accountName: string;
   profileButtonClass: string;
+  nameFrameColor?: string | null;
   unreadInbox: number;
   showFreePromoBadge: boolean;
   showFreePromoExpiryWarning: boolean;
@@ -48,6 +50,7 @@ export function AppDock({
   authLoading,
   accountName,
   profileButtonClass,
+  nameFrameColor,
   unreadInbox,
   showFreePromoBadge,
   showFreePromoExpiryWarning,
@@ -287,6 +290,7 @@ export function AppDock({
                     aria-label={t("เปิดโปรไฟล์ของ {0}", accountName)}
                     aria-current={activeTab === "profile" ? "page" : undefined}
                     title={t("เปิดโปรไฟล์ของ {0}", accountName)}
+                    style={getNameFrameStyle(nameFrameColor)}
                     className={`inline-flex h-9 shrink-0 items-center gap-1.5 border clip-chamfer-sm px-2.5 font-mono text-[11px] font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-gold ${profileButtonClass}`}
                   >
                     {isAdmin ? (

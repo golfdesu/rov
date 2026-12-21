@@ -100,6 +100,7 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/auth/me/usage", get(account::my_usage))
         .route("/auth/profile", put(account::update_profile))
         .route("/auth/username", put(account::update_username))
+        .route("/auth/appearance", put(account::update_appearance))
         .route("/auth/register", post(account::register))
         .route("/auth/login", post(account::login))
         .route("/auth/google/login", get(oauth::google_login))

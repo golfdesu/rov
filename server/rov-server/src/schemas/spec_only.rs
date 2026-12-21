@@ -13,6 +13,10 @@ fn d_password() -> Value {
     json!("password")
 }
 
+fn d_violet() -> Value {
+    json!(rov_db::DEFAULT_THEME)
+}
+
 pub static AUTH_LOGIN_REQUEST: Model = Model {
     name: "AuthLoginRequest",
     fields: &[
@@ -40,6 +44,21 @@ pub static AUTH_USERNAME_REQUEST: Model = Model {
         field(
             "username",
             Ty::Str(StrC { min: Some(3), max: Some(32), pattern: Some("^[a-zA-Z0-9_.-]+$"), strip: true }),
+        ),
+    ],
+    extra: Extra::Forbid,
+    after: None,
+};
+
+pub static AUTH_APPEARANCE_REQUEST: Model = Model {
+    name: "AuthAppearanceRequest",
+    fields: &[
+        field("user_id", Ty::Int(IntC { strict: false, gt: Some(0), ge: None, lt: None, le: None })),
+        opt("theme", Ty::Opt(&Ty::StrLit(&rov_db::VALID_THEMES)), null),
+        opt(
+            "name_frame_color",
+            Ty::Opt(&Ty::Str(StrC { min: Some(7), max: Some(7), pattern: Some("^#[0-9a-fA-F]{6}$"), strip: true })),
+            null,
         ),
     ],
     extra: Extra::Forbid,
@@ -196,6 +215,8 @@ pub static AUTH_USER_SCHEMA: Model = Model {
             Ty::Opt(&Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })),
             null,
         ),
+        opt("theme", Ty::StrLit(&rov_db::VALID_THEMES), d_violet),
+        opt("name_frame_color", Ty::Opt(&Ty::Str(str_c(Some(7), Some(7)))), null),
         opt("stripe_sandbox_enabled", Ty::Bool, f_false),
         opt("stripe_livemode", Ty::Bool, f_false),
         opt(

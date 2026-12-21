@@ -19,7 +19,9 @@ const CREATE_SCRIPT: &str = r#"
                         display_name_is_custom INTEGER NOT NULL DEFAULT 0,
                         display_name_change_count INTEGER NOT NULL DEFAULT 0,
                         display_name_changed_at INTEGER NOT NULL DEFAULT 0,
-                        username_changed_at INTEGER NOT NULL DEFAULT 0
+                        username_changed_at INTEGER NOT NULL DEFAULT 0,
+                        theme TEXT NOT NULL DEFAULT 'violet',
+                        name_frame_color TEXT
                     );
 
                     CREATE TABLE IF NOT EXISTS auth_sessions (
@@ -392,6 +394,12 @@ fn migrate(conn: &Connection) -> DbResult<()> {
         if !cols.contains(column) {
             conn.execute(&format!("ALTER TABLE users ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0"), [])?;
         }
+    }
+    if !cols.contains("theme") {
+        conn.execute("ALTER TABLE users ADD COLUMN theme TEXT NOT NULL DEFAULT 'violet'", [])?;
+    }
+    if !cols.contains("name_frame_color") {
+        conn.execute("ALTER TABLE users ADD COLUMN name_frame_color TEXT", [])?;
     }
     conn.execute(
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL",

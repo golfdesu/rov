@@ -24,6 +24,7 @@ import type { Tab } from "../appTabs";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
 import { usePwaInstall } from "../utils/pwa";
+import { getNameFrameStyle } from "../utils/theme";
 import { MiniDraftLogo } from "./MiniDraftLogo";
 import { FALLBACK_TAB_ICON, TAB_ICONS } from "./tabIcons";
 import { acquireBodyScrollLock } from "../utils/scrollLock";
@@ -55,6 +56,7 @@ interface MobileNavDrawerProps<T extends string> {
   authUser: AuthUser | null;
   isAdmin?: boolean;
   billingEnabled?: boolean;
+  nameFrameColor?: string | null;
   unreadInbox: number;
   onSelectTab: (tab: T) => void;
   onOpenGuide: () => void;
@@ -76,6 +78,7 @@ export function MobileNavDrawer<T extends string>({
   authUser,
   isAdmin = false,
   billingEnabled = false,
+  nameFrameColor,
   unreadInbox,
   onSelectTab,
   onOpenGuide,
@@ -254,6 +257,7 @@ export function MobileNavDrawer<T extends string>({
                 type="button"
                 aria-label={t("เปิดโปรไฟล์ของ {0}", accountName)}
                 onClick={() => requestClose(onOpenProfile)}
+                style={getNameFrameStyle(nameFrameColor)}
                 className="group flex min-h-14 w-full min-w-0 items-center gap-3 clip-chamfer surface-card border border-line/60 bg-panel-2 px-3 py-2 text-left transition-colors hover:border-gold/50"
               >
                 <span

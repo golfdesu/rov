@@ -9,6 +9,7 @@ import { usePlanCatalog } from "./utils/planCatalog";
 import { useDraft } from "./hooks/useDraft";
 import { useLanguage } from "./i18n/language";
 import type { AuthUser, PricingSurveyChoice } from "./types/auth";
+import type { AppTheme } from "./utils/theme";
 import { DRAFT_STORAGE_PREFIX } from "./utils/appStorage";
 import { accountLabel } from "./utils/auth";
 import { computeTransitionDir, type TransitionDir } from "./utils/navigation";
@@ -108,6 +109,8 @@ export interface WorkspaceProps {
   onOpenMobileDrawer: () => void;
   onSaveDisplayName: (displayName: string) => Promise<void>;
   onSaveUsername: (username: string) => Promise<void>;
+  onSaveAppearance: (patch: { theme?: AppTheme; name_frame_color?: string | null }) => Promise<void>;
+  nameFrameColor?: string | null;
 }
 
 export function Workspace({
@@ -132,6 +135,8 @@ export function Workspace({
   onOpenMobileDrawer,
   onSaveDisplayName,
   onSaveUsername,
+  onSaveAppearance,
+  nameFrameColor,
 }: WorkspaceProps) {
   const { language, t } = useLanguage();
   const updateAvailable = useAppUpdateAvailable();
@@ -590,6 +595,7 @@ export function Workspace({
             isAdmin={isAdmin}
             onSaveDisplayName={onSaveDisplayName}
             onSaveUsername={onSaveUsername}
+            onSaveAppearance={onSaveAppearance}
             onOpenHeroPools={onOpenHeroPools}
             onOpenPlans={billingEnabled ? () => selectTab("plans") : undefined}
             billingEnabled={billingEnabled}
@@ -629,6 +635,7 @@ export function Workspace({
         authLoading={authLoading}
         accountName={accountName}
         profileButtonClass={profileButtonClass}
+        nameFrameColor={nameFrameColor}
         unreadInbox={unreadInbox}
         showFreePromoBadge={showFreePromoBadge}
         showFreePromoExpiryWarning={showFreePromoExpiryWarning}

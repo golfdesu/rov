@@ -11,7 +11,7 @@ use axum::response::{IntoResponse, Response};
 use rov_db::{AuthUser, DbError, INBOX_LIMIT};
 use serde_json::{Value, json};
 
-use crate::auth::{optional_user, required_user, session_cookie, session_set_cookie, user_schema};
+use crate::auth::{optional_user, paid_access, required_user, session_cookie, session_set_cookie, user_schema};
 use crate::ctx::Ctx;
 use crate::error::{ApiError, ApiResult, PyJson, no_content};
 use crate::schema::pick;
@@ -167,6 +167,57 @@ pub async fn update_username(State(st): State<Arc<AppState>>, ctx: Ctx, body: By
             }
             other => other?,
         };
+        let Some(updated) = updated else { return Err(ApiError::new(401, "Account no longer exists")) };
+        Ok(PyJson::ok(status_response(st, Some(&updated))?))
+    })
+    .await
+}
+
+pub async fn update_appearance(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
+    blocking(&st, move |st| {
+        let user = optional_user(st, &ctx)?;
+        let mut f = Fields::body(read_body(&ctx.headers, &body)?)?;
+        let user_id = f.int("user_id", Int { gt: Some(0), ..Int::default() });
+        let theme =
+            f.opt_string("theme", Str { min: Some(1), max: Some(32), strip: true, ..Str::default() }).ok().flatten();
+        let frame = match f.map.get("name_frame_color").cloned() {
+            None => None,
+            Some(Value::Null) => Some(None),
+            Some(_) => f
+                .opt_string(
+                    "name_frame_color",
+                    Str { min: Some(7), max: Some(7), strip: true, pattern: Some("^#[0-9a-fA-F]{6}$") },
+                )
+                .ok()
+                .flatten()
+                .map(Some),
+        };
+        f.forbid_extra(&["user_id", "theme", "name_frame_color"]);
+        f.finish()?;
+        let user_id = user_id.unwrap();
+        if let Some(ref t) = theme
+            && !rov_db::VALID_THEMES.contains(&t.as_str())
+        {
+            return Err(crate::validate::unprocessable(vec![json!({
+                "type": "literal_error",
+                "loc": ["body", "theme"],
+                "msg": "Input should be 'violet', 'onyx', 'navy' or 'crimson'",
+                "input": t,
+            })]));
+        }
+        let Some(user) = user else { return Err(ApiError::new(401, "Session expired or logged out")) };
+        if user.id != user_id {
+            return Err(ApiError::new(409, "Active account changed in another session"));
+        }
+        if !paid_access(st, Some(&user))? {
+            return Err(ApiError::new(403, "Appearance customization requires a Pro plan or above"));
+        }
+        let updated = st.db.update_appearance(&user, theme.as_deref(), frame.as_ref().map(|o| o.as_deref())).map_err(
+            |e| match e {
+                DbError::Value(msg) => ApiError::new(422, msg),
+                other => other.into(),
+            },
+        )?;
         let Some(updated) = updated else { return Err(ApiError::new(401, "Account no longer exists")) };
         Ok(PyJson::ok(status_response(st, Some(&updated))?))
     })

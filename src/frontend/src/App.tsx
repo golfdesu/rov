@@ -70,7 +70,7 @@ import { flushTelemetryNow, trackTelemetryEvent } from "./utils/telemetry";
 import { useDropPrerender, usePageMeta } from "./utils/pageMeta";
 import { bangkokDate } from "./utils/bangkokTime";
 import { notePageView } from "./utils/pageUsage";
-import { applyTheme, DEFAULT_THEME, getStoredTheme } from "./utils/theme";
+import { type AppTheme, applyTheme, DEFAULT_THEME, isAppTheme, normalizeFrameColor, setStoredTheme } from "./utils/theme";
 
 import { initialTab, tabPath, visibleTabs, type DraftToolModal, type Tab } from "./appTabs";
 import { useAuthSession } from "./hooks/useAuthSession";
@@ -189,11 +189,20 @@ export function App() {
     notePageView(tab, authUser?.username ?? "guest");
   }, [authLoading, tab, authUser?.username]);
 
-  const canChangeTheme = Boolean(authUser?.is_paid);
-  // Restore a saved theme only after confirming access.
+  const canCustomizeAppearance = Boolean(authUser?.is_paid);
+  const authUsername = authUser?.username ?? null;
+  const authTheme = authUser?.theme ?? null;
+  const activeNameFrameColor = canCustomizeAppearance ? normalizeFrameColor(authUser?.name_frame_color) : null;
+  // Sync the account theme from server state and cache per username only.
   useEffect(() => {
-    applyTheme(canChangeTheme ? getStoredTheme() : DEFAULT_THEME);
-  }, [canChangeTheme]);
+    if (!canCustomizeAppearance || !authUsername) {
+      applyTheme(DEFAULT_THEME);
+      return;
+    }
+    const nextTheme = isAppTheme(authTheme) ? authTheme : DEFAULT_THEME;
+    applyTheme(nextTheme);
+    setStoredTheme(nextTheme, authUsername);
+  }, [canCustomizeAppearance, authTheme, authUsername]);
 
   // Lightweight first-party daily visit ping (at most once per UTC+7 day per browser/user,
   // gated on visible tab + first real user interaction so background/suspended tab reloads do not inflate DAU)
@@ -333,6 +342,17 @@ export function App() {
     const { user } = await putJson<AuthStatusResponse>("/auth/profile", {
       user_id: authUser.id,
       display_name: displayName,
+    });
+    if (!user) throw new ApiError(401, "Session expired or logged out");
+    setAuthUser((prev) => (prev?.id === user.id ? user : prev));
+    broadcastAuthChange(user.username);
+  };
+
+  const handleSaveAppearance = async (patch: { theme?: AppTheme; name_frame_color?: string | null }) => {
+    if (!authUser) throw new ApiError(401, "Session expired or logged out");
+    const { user } = await putJson<AuthStatusResponse>("/auth/appearance", {
+      user_id: authUser.id,
+      ...patch,
     });
     if (!user) throw new ApiError(401, "Session expired or logged out");
     setAuthUser((prev) => (prev?.id === user.id ? user : prev));
@@ -674,6 +694,8 @@ export function App() {
         onOpenMobileDrawer={() => setMobileDrawerOpen(true)}
         onSaveDisplayName={handleSaveDisplayName}
         onSaveUsername={handleSaveUsername}
+        onSaveAppearance={handleSaveAppearance}
+        nameFrameColor={activeNameFrameColor}
       />
       {migrationNoticeFor && migrationNoticeFor === authUser?.username && (
         <Suspense fallback={null}>
@@ -688,6 +710,7 @@ export function App() {
             authUser={authUser}
             isAdmin={isAdminUser}
             billingEnabled={billingEnabled}
+            nameFrameColor={activeNameFrameColor}
             unreadInbox={inbox.unread}
             onSelectTab={(next) => selectTab(next as Tab)}
             onOpenGuide={() => setGuideModalOpen(true)}

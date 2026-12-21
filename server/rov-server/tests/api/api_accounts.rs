@@ -486,3 +486,88 @@ fn own_usage_lists_totals_and_eight_weeks_for_the_signed_in_account_only() {
     assert_eq!(usage["game_plan_week_used"], 0);
     assert!(usage["reset_at"].as_i64().unwrap() > app.db().now());
 }
+
+#[test]
+fn test_appearance_requires_paid_access_and_syncs_per_account() {
+    let app = TestApp::with(|c| {
+        c.stripe_secret_key = "sk_test_appearance".into();
+        c.stripe_webhook_secret = "whsec_appearance".into();
+        c.admin_usernames = vec!["appearance_admin".to_string()];
+    });
+    let (mut guest, mut free_client, mut paid_client, mut admin_client, mut other_session) =
+        (app.client(), app.client(), app.client(), app.client(), app.client());
+
+    let free_user = free_client
+        .post("/auth/register", json!({"username": "free_look", "password": "appearance-pass-1"}))
+        .json()["user"]
+        .clone();
+    assert_eq!(free_user["theme"], json!("violet"));
+    assert!(free_user["name_frame_color"].is_null());
+    let free_id = free_user["id"].as_i64().unwrap();
+
+    let paid_creds = json!({"username": "paid_look", "password": "appearance-pass-1"});
+    let paid_user = paid_client.post("/auth/register", paid_creds.clone()).json()["user"].clone();
+    let paid_id = paid_user["id"].as_i64().unwrap();
+    app.db().grant_pass(paid_id, "pro", 30).unwrap();
+
+    let admin_user = admin_client
+        .post("/auth/register", json!({"username": "appearance_admin", "password": "appearance-pass-1"}))
+        .json()["user"]
+        .clone();
+    let admin_id = admin_user["id"].as_i64().unwrap();
+
+    // Unauthenticated -> 401
+    assert_eq!(guest.put("/auth/appearance", json!({"user_id": paid_id, "theme": "navy"})).status, 401);
+    // Account mismatch -> 409
+    assert_eq!(free_client.put("/auth/appearance", json!({"user_id": paid_id, "theme": "navy"})).status, 409);
+    // Free user with billing enabled -> 403
+    assert_eq!(free_client.put("/auth/appearance", json!({"user_id": free_id, "theme": "navy"})).status, 403);
+    assert_eq!(
+        free_client.put("/auth/appearance", json!({"user_id": free_id, "name_frame_color": "#3b9eff"})).status,
+        403
+    );
+    // Validation errors -> 422
+    assert_eq!(paid_client.put("/auth/appearance", json!({"user_id": paid_id, "theme": "neon"})).status, 422);
+    assert_eq!(
+        paid_client.put("/auth/appearance", json!({"user_id": paid_id, "name_frame_color": "blue"})).status,
+        422
+    );
+    assert_eq!(
+        paid_client.put("/auth/appearance", json!({"user_id": paid_id, "name_frame_color": "#12345"})).status,
+        422
+    );
+    assert_eq!(paid_client.put("/auth/appearance", json!({"user_id": paid_id, "extra": 1})).status, 422);
+
+    // Paid user updates theme and frame color (uppercase hex normalized to lowercase).
+    let r1 = paid_client
+        .put("/auth/appearance", json!({"user_id": paid_id, "theme": "navy", "name_frame_color": "#3B9EFF"}));
+    assert_eq!(r1.status, 200, "{}", r1.text());
+    assert_eq!(r1.json()["user"]["theme"], json!("navy"));
+    assert_eq!(r1.json()["user"]["name_frame_color"], json!("#3b9eff"));
+
+    // Updating only theme keeps name_frame_color intact.
+    let r2 = paid_client.put("/auth/appearance", json!({"user_id": paid_id, "theme": "crimson"}));
+    assert_eq!(r2.status, 200, "{}", r2.text());
+    assert_eq!(r2.json()["user"]["theme"], json!("crimson"));
+    assert_eq!(r2.json()["user"]["name_frame_color"], json!("#3b9eff"));
+
+    // Fresh session for the same account sees the synced preferences; free account is unaffected.
+    let synced = other_session.post("/auth/login", paid_creds).json()["user"].clone();
+    assert_eq!(synced["theme"], json!("crimson"));
+    assert_eq!(synced["name_frame_color"], json!("#3b9eff"));
+    assert_eq!(free_client.get("/auth/me").json()["user"]["theme"], json!("violet"));
+    assert!(free_client.get("/auth/me").json()["user"]["name_frame_color"].is_null());
+
+    // Reset name_frame_color to null explicitly while keeping theme.
+    let r3 = other_session.put("/auth/appearance", json!({"user_id": paid_id, "name_frame_color": null}));
+    assert_eq!(r3.status, 200, "{}", r3.text());
+    assert_eq!(r3.json()["user"]["theme"], json!("crimson"));
+    assert!(r3.json()["user"]["name_frame_color"].is_null());
+
+    // Admin can customize even without a separate pass row.
+    let r4 = admin_client
+        .put("/auth/appearance", json!({"user_id": admin_id, "theme": "onyx", "name_frame_color": "#C084FC"}));
+    assert_eq!(r4.status, 200, "{}", r4.text());
+    assert_eq!(r4.json()["user"]["theme"], json!("onyx"));
+    assert_eq!(r4.json()["user"]["name_frame_color"], json!("#c084fc"));
+}

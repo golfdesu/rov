@@ -176,6 +176,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/appearance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Auth Update Appearance */
+        put: operations["auth_update_appearance_auth_appearance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/discord/callback": {
         parameters: {
             query?: never;
@@ -1752,6 +1769,15 @@ export interface components {
             /** Winner */
             winner?: ("A" | "B") | null;
         };
+        /** AuthAppearanceRequest */
+        AuthAppearanceRequest: {
+            /** Name Frame Color */
+            name_frame_color?: string | null;
+            /** Theme */
+            theme?: ("violet" | "onyx" | "navy" | "crimson") | null;
+            /** User Id */
+            user_id: number;
+        };
         /** AuthLoginRequest */
         AuthLoginRequest: {
             /** Password */
@@ -1855,6 +1881,8 @@ export interface components {
              * @default false
              */
             is_paid: boolean;
+            /** Name Frame Color */
+            name_frame_color?: string | null;
             /** Pass Expires At */
             pass_expires_at?: number | null;
             /** Pass Source */
@@ -1885,6 +1913,12 @@ export interface components {
              * @default false
              */
             stripe_sandbox_enabled: boolean;
+            /**
+             * Theme
+             * @default violet
+             * @enum {string}
+             */
+            theme: "violet" | "onyx" | "navy" | "crimson";
             /** Username */
             username: string;
             /** Username Next Change At */
@@ -4599,6 +4633,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth_update_appearance_auth_appearance_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                rov_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthAppearanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthStatusResponse"];
                 };
             };
             /** @description Validation Error */

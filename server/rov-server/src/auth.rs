@@ -100,6 +100,8 @@ pub fn user_schema(st: &AppState, user: &AuthUser, ctx: Option<&AuthUserContext>
         "display_name_changes_remaining": user.display_name_changes_remaining(),
         "display_name_next_change_at": user.display_name_next_change_at(),
         "username_next_change_at": user.username_next_change_at(),
+        "theme": user.theme,
+        "name_frame_color": user.name_frame_color,
         "stripe_sandbox_enabled": billing,
         "stripe_livemode": cfg.stripe_livemode(),
         "draft_history_limit": ctx.and_then(|c| c.draft_history_limit),

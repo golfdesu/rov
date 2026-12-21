@@ -296,6 +296,62 @@
     }
    }
   },
+  "/auth/appearance": {
+   "put": {
+    "operationId": "auth_update_appearance_auth_appearance_put",
+    "summary": "Auth Update Appearance",
+    "parameters": [
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AuthAppearanceRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthStatusResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   }
+  },
   "/auth/register": {
    "post": {
     "operationId": "auth_register_auth_register_post",
@@ -6126,6 +6182,52 @@
     ],
     "description": "A saved snapshot whose pick and ban slots are preserved for history sync."
    },
+   "AuthAppearanceRequest": {
+    "properties": {
+     "user_id": {
+      "exclusiveMinimum": 0,
+      "type": "integer",
+      "title": "User Id"
+     },
+     "theme": {
+      "anyOf": [
+       {
+        "enum": [
+         "violet",
+         "onyx",
+         "navy",
+         "crimson"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theme"
+     },
+     "name_frame_color": {
+      "anyOf": [
+       {
+        "minLength": 7,
+        "maxLength": 7,
+        "pattern": "^#[0-9a-fA-F]{6}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name Frame Color"
+     }
+    },
+    "title": "AuthAppearanceRequest",
+    "type": "object",
+    "required": [
+     "user_id"
+    ],
+    "additionalProperties": false
+   },
    "AuthLoginRequest": {
     "properties": {
      "username": {
@@ -6363,6 +6465,30 @@
        }
       ],
       "title": "Username Next Change At"
+     },
+     "theme": {
+      "enum": [
+       "violet",
+       "onyx",
+       "navy",
+       "crimson"
+      ],
+      "type": "string",
+      "title": "Theme",
+      "default": "violet"
+     },
+     "name_frame_color": {
+      "anyOf": [
+       {
+        "minLength": 7,
+        "maxLength": 7,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name Frame Color"
      },
      "stripe_sandbox_enabled": {
       "type": "boolean",

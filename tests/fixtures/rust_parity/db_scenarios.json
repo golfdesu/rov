@@ -1150,7 +1150,7 @@
             "type": "table",
             "name": "users",
             "tbl_name": "users",
-            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0\n                    )"
+            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0,\n                        theme TEXT NOT NULL DEFAULT 'violet',\n                        name_frame_color TEXT\n                    )"
           }
         ],
         "tables": {
@@ -1289,7 +1289,9 @@
               "display_name_is_custom": 1,
               "display_name_change_count": 4,
               "display_name_changed_at": 1766296000,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 2,
@@ -1302,7 +1304,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 3,
@@ -1315,7 +1319,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 4,
@@ -1328,7 +1334,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 5,
@@ -1341,7 +1349,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 6,
@@ -1354,7 +1364,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             }
           ]
         }
@@ -2021,7 +2033,7 @@
             "type": "table",
             "name": "users",
             "tbl_name": "users",
-            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0\n                    )"
+            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0,\n                        theme TEXT NOT NULL DEFAULT 'violet',\n                        name_frame_color TEXT\n                    )"
           }
         ],
         "tables": {
@@ -2073,7 +2085,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 5,
@@ -2086,7 +2100,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             }
           ]
         }
@@ -3997,7 +4013,7 @@
             "type": "table",
             "name": "users",
             "tbl_name": "users",
-            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0\n                    )"
+            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0,\n                        theme TEXT NOT NULL DEFAULT 'violet',\n                        name_frame_color TEXT\n                    )"
           }
         ],
         "tables": {
@@ -4277,7 +4293,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 2,
@@ -4290,7 +4308,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 3,
@@ -4303,7 +4323,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             }
           ]
         }
@@ -6789,7 +6811,7 @@
             "type": "table",
             "name": "users",
             "tbl_name": "users",
-            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0\n                    )"
+            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0,\n                        theme TEXT NOT NULL DEFAULT 'violet',\n                        name_frame_color TEXT\n                    )"
           }
         ],
         "tables": {
@@ -7106,7 +7128,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 2,
@@ -7119,7 +7143,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 3,
@@ -7132,7 +7158,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 4,
@@ -7145,7 +7173,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             }
           ]
         }
@@ -9710,7 +9740,7 @@
             "type": "table",
             "name": "users",
             "tbl_name": "users",
-            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0\n                    )"
+            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0,\n                        theme TEXT NOT NULL DEFAULT 'violet',\n                        name_frame_color TEXT\n                    )"
           }
         ],
         "tables": {
@@ -10080,7 +10110,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             }
           ]
         }
@@ -13446,7 +13478,7 @@
             "type": "table",
             "name": "users",
             "tbl_name": "users",
-            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0\n                    )"
+            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0,\n                        theme TEXT NOT NULL DEFAULT 'violet',\n                        name_frame_color TEXT\n                    )"
           }
         ],
         "tables": {
@@ -13936,7 +13968,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 2,
@@ -13949,7 +13983,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 3,
@@ -13962,7 +13998,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 4,
@@ -13975,7 +14013,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 5,
@@ -13988,7 +14028,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             }
           ]
         }
@@ -17429,7 +17471,7 @@
             "type": "table",
             "name": "users",
             "tbl_name": "users",
-            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0\n                    )"
+            "sql": "CREATE TABLE users (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        username TEXT NOT NULL UNIQUE,\n                        display_name TEXT NOT NULL,\n                        password_hash TEXT NOT NULL,\n                        created_at INTEGER NOT NULL,\n                        google_sub TEXT,\n                        email TEXT,\n                        display_name_is_custom INTEGER NOT NULL DEFAULT 0,\n                        display_name_change_count INTEGER NOT NULL DEFAULT 0,\n                        display_name_changed_at INTEGER NOT NULL DEFAULT 0,\n                        username_changed_at INTEGER NOT NULL DEFAULT 0,\n                        theme TEXT NOT NULL DEFAULT 'violet',\n                        name_frame_color TEXT\n                    )"
           }
         ],
         "tables": {
@@ -18830,7 +18872,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 2,
@@ -18843,7 +18887,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 3,
@@ -18856,7 +18902,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 4,
@@ -18869,7 +18917,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 5,
@@ -18882,7 +18932,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 6,
@@ -18895,7 +18947,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             },
             {
               "id": 7,
@@ -18908,7 +18962,9 @@
               "display_name_is_custom": 0,
               "display_name_change_count": 0,
               "display_name_changed_at": 0,
-              "username_changed_at": 0
+              "username_changed_at": 0,
+              "theme": "violet",
+              "name_frame_color": null
             }
           ]
         }

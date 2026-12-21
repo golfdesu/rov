@@ -9,8 +9,9 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use crate::clock::{SystemTokens, TokenSource};
 use crate::conn::Begin;
 use crate::{
-    AuthUser, DbError, DbResult, SESSION_TTL_SECONDS, UserDatabase, hash_password_with_salt, hash_session_token,
-    is_integrity, normalize_username, py_strip, value_err, verify_password,
+    AuthUser, DEFAULT_THEME, DbError, DbResult, SESSION_TTL_SECONDS, UserDatabase, VALID_THEMES,
+    hash_password_with_salt, hash_session_token, is_integrity, normalize_hex_color, normalize_username, py_strip,
+    value_err, verify_password,
 };
 
 /// Verified against when the user is unknown, so a failed login takes as long as a wrong password.
@@ -24,6 +25,10 @@ fn opt_text(r: &Row, col: &str) -> rusqlite::Result<Option<String>> {
 
 /// The display-name columns shared by every user query.
 fn user_from_row(r: &Row, email: Option<String>, provider: &str) -> rusqlite::Result<AuthUser> {
+    let theme = r
+        .get::<_, Option<String>>("theme")?
+        .filter(|t| VALID_THEMES.contains(&t.as_str()))
+        .unwrap_or_else(|| DEFAULT_THEME.to_string());
     Ok(AuthUser {
         id: r.get("id")?,
         username: r.get("username")?,
@@ -35,6 +40,8 @@ fn user_from_row(r: &Row, email: Option<String>, provider: &str) -> rusqlite::Re
         display_name_change_count: r.get("display_name_change_count")?,
         display_name_changed_at: r.get("display_name_changed_at")?,
         username_changed_at: r.get("username_changed_at")?,
+        theme,
+        name_frame_color: opt_text(r, "name_frame_color")?,
     })
 }
 
@@ -208,6 +215,57 @@ impl UserDatabase {
         })
     }
 
+    /// Update subscriber appearance preferences (`theme` and/or `name_frame_color`).
+    /// `None` leaves the column unchanged; `Some(None)` resets `name_frame_color` to default.
+    pub fn update_appearance(
+        &self,
+        user: &AuthUser,
+        theme: Option<&str>,
+        name_frame_color: Option<Option<&str>>,
+    ) -> DbResult<Option<AuthUser>> {
+        let next_theme_in = match theme {
+            Some(t) if VALID_THEMES.contains(&t) => Some(t.to_string()),
+            Some(_) => return value_err("Invalid theme"),
+            None => None,
+        };
+        let next_frame_in = match name_frame_color {
+            Some(Some(raw)) => match normalize_hex_color(raw) {
+                Some(norm) => Some(Some(norm)),
+                None => return value_err("Invalid color"),
+            },
+            Some(None) => Some(None),
+            None => None,
+        };
+        self.ensure_schema()?;
+        let _guard = self.write_lock();
+        let found = self.tx(Begin::Immediate, |conn| {
+            let row = conn
+                .query_row("SELECT theme, name_frame_color FROM users WHERE id = ?", [user.id], |r| {
+                    Ok((r.get::<_, Option<String>>(0)?, opt_text(r, "name_frame_color")?))
+                })
+                .optional()?;
+            let Some((existing_theme, existing_frame)) = row else { return Ok(false) };
+            let resolved_theme = next_theme_in
+                .clone()
+                .or_else(|| existing_theme.filter(|t| VALID_THEMES.contains(&t.as_str())))
+                .unwrap_or_else(|| DEFAULT_THEME.to_string());
+            let resolved_frame = match &next_frame_in {
+                Some(v) => v.clone(),
+                None => existing_frame,
+            };
+            let affected = conn.execute(
+                "UPDATE users SET theme = ?, name_frame_color = ? WHERE id = ?",
+                params![resolved_theme, resolved_frame, user.id],
+            )?;
+            Ok(affected > 0)
+        })?;
+        drop(_guard);
+        if !found {
+            return Ok(None);
+        }
+        self.get_user_by_id(user.id)
+    }
+
     pub fn upsert_oauth_user(
         &self,
         provider: &str,
@@ -235,7 +293,8 @@ impl UserDatabase {
             let row = conn
                 .query_row(
                     "SELECT u.id, u.username, u.display_name, u.created_at, u.email, u.display_name_is_custom,
-                           u.display_name_change_count, u.display_name_changed_at, u.username_changed_at
+                           u.display_name_change_count, u.display_name_changed_at, u.username_changed_at,
+                           u.theme, u.name_frame_color
                     FROM user_oauth_accounts a
                     JOIN users u ON u.id = a.user_id
                     WHERE a.provider = ? AND a.provider_user_id = ?",
@@ -264,7 +323,7 @@ impl UserDatabase {
                 let by_email = conn
                     .query_row(
                         "SELECT id, username, display_name, created_at, email, display_name_is_custom, \
-                         display_name_change_count, display_name_changed_at, username_changed_at FROM users WHERE email = ?",
+                         display_name_change_count, display_name_changed_at, username_changed_at, theme, name_frame_color FROM users WHERE email = ?",
                         [v],
                         |r| user_from_row(r, Some(v.clone()), &prov),
                     )
@@ -357,7 +416,8 @@ impl UserDatabase {
             Ok(conn
                 .query_row(
                     "SELECT id, username, display_name, password_hash, created_at, google_sub, email, \
-                     display_name_is_custom, display_name_change_count, display_name_changed_at, username_changed_at \
+                     display_name_is_custom, display_name_change_count, display_name_changed_at, username_changed_at, \
+                     theme, name_frame_color \
                      FROM users WHERE username = ?",
                     [&norm],
                     |r| {
@@ -411,7 +471,7 @@ impl UserDatabase {
                     "
                     SELECT u.id, u.username, u.display_name, u.created_at, u.google_sub, u.email,
                            u.display_name_is_custom, u.display_name_change_count, u.display_name_changed_at,
-                           u.username_changed_at,
+                           u.username_changed_at, u.theme, u.name_frame_color,
                            (
                                SELECT a.provider FROM user_oauth_accounts a
                                WHERE a.user_id = u.id
@@ -444,7 +504,7 @@ impl UserDatabase {
                     "
                     SELECT u.id, u.username, u.display_name, u.created_at, u.google_sub, u.email,
                            u.display_name_is_custom, u.display_name_change_count, u.display_name_changed_at,
-                           u.username_changed_at, s.expires_at,
+                           u.username_changed_at, u.theme, u.name_frame_color, s.expires_at,
                            (
                                SELECT a.provider FROM user_oauth_accounts a
                                WHERE a.user_id = u.id

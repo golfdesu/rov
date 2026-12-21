@@ -114,3 +114,59 @@ fn username_cooldown_enforces_30_days_and_uniqueness() {
     assert_eq!(again.username_next_change_at(), Some(unlock + COOLDOWN));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn appearance_persists_normalizes_resets_and_migrates_legacy_users_table() {
+    let dir = std::env::temp_dir().join(format!("rov-db-appearance-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("legacy.db");
+    // Simulate a legacy users table before theme / name_frame_color existed.
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    conn.execute_batch(
+        "CREATE TABLE users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            display_name TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+        INSERT INTO users (username, display_name, password_hash, created_at)
+        VALUES ('legacy_player', 'Legacy', 'x', 1700000000);",
+    )
+    .unwrap();
+    drop(conn);
+
+    let db = UserDatabase::with_sources(&path, 100, Arc::new(SystemClock), Arc::new(SystemTokens));
+    let legacy = db.get_user_by_id(1).unwrap().unwrap();
+    assert_eq!(legacy.theme, "violet");
+    assert_eq!(legacy.name_frame_color, None);
+
+    // Invalid theme / hex rejected without mutating DB.
+    assert!(matches!(db.update_appearance(&legacy, Some("neon"), None), Err(DbError::Value(_))));
+    assert!(matches!(db.update_appearance(&legacy, None, Some(Some("#12345"))), Err(DbError::Value(_))));
+    assert!(matches!(db.update_appearance(&legacy, None, Some(Some("f5c451"))), Err(DbError::Value(_))));
+    assert!(matches!(db.update_appearance(&legacy, None, Some(Some("#zzzzzz"))), Err(DbError::Value(_))));
+
+    // Update theme only.
+    let themed = db.update_appearance(&legacy, Some("crimson"), None).unwrap().unwrap();
+    assert_eq!(themed.theme, "crimson");
+    assert_eq!(themed.name_frame_color, None);
+
+    // Update custom hex (with whitespace + uppercase) -> normalized lowercase, theme preserved.
+    let framed = db.update_appearance(&themed, None, Some(Some("  #3B9EFF "))).unwrap().unwrap();
+    assert_eq!(framed.theme, "crimson");
+    assert_eq!(framed.name_frame_color.as_deref(), Some("#3b9eff"));
+
+    // Read fresh by id.
+    let reloaded = db.get_user_by_id(legacy.id).unwrap().unwrap();
+    assert_eq!(reloaded.theme, "crimson");
+    assert_eq!(reloaded.name_frame_color.as_deref(), Some("#3b9eff"));
+
+    // Reset frame color back to None; theme preserved.
+    let reset = db.update_appearance(&reloaded, None, Some(None)).unwrap().unwrap();
+    assert_eq!(reset.theme, "crimson");
+    assert_eq!(reset.name_frame_color, None);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
