@@ -1,7 +1,7 @@
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { Tabs } from "./ui/Tabs";
 import { Spinner } from "./ui/Spinner";
-import { Grid2x2, Table, TrendingUp } from "@keyline-icons/react/sharp";
+import { Grid2x2, Table } from "@keyline-icons/react/sharp";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { getCachedTierStats, getTierStats, type TierStatsResponse } from "../api/tierStats";
 import { useTierListViewState } from "../hooks/useTierListViewState";
@@ -11,7 +11,7 @@ import { HERO_TIERS, type Hero } from "../types/draft";
 import { TIER_STYLE, heroLanes } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { heroSlug, heroSlugFromPath } from "../utils/heroPages";
-import { handleSpaLinkClick, usePathname } from "../utils/navigation";
+import { handleSpaLinkClick, navigateTo, usePathname } from "../utils/navigation";
 import { useDropPrerender, usePageMeta } from "../utils/pageMeta";
 import { decodeTierListShareParam } from "../utils/tierShareLink";
 import { Alert } from "./Alert";
@@ -100,10 +100,31 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [heroes, lane, proSearch]);
 
+  const modeSwitcher = (
+    <SegmentedControl
+      options={[
+        { value: "pro" as const, label: <StableButtonLabel message="Pro Tier" /> },
+        { value: "custom" as const, label: <StableButtonLabel message="จัดเอง" /> },
+        { value: "meta" as const, label: <StableButtonLabel message="Pro Meta" /> },
+      ]}
+      value={isMetaRoute ? "meta" : mode}
+      onChange={(next) => {
+        if (next === "meta") {
+          if (!isMetaRoute) navigateTo("/meta");
+          return;
+        }
+        selectMode(next);
+        if (isMetaRoute) navigateTo("/tier");
+      }}
+      ariaLabel={t("โหมด Tier List")}
+      className="max-w-full"
+    />
+  );
+
   if (isMetaRoute) {
     return (
       <Suspense fallback={<div className="flex flex-1 items-center justify-center p-6 text-xs text-muted">{t("กำลังโหลด…")}</div>}>
-        <MetaExplorerView heroes={heroes} heroMap={heroMap} />
+        <MetaExplorerView heroes={heroes} heroMap={heroMap} headerSwitcher={modeSwitcher} />
       </Suspense>
     );
   }
@@ -128,24 +149,7 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
         <header className="mx-auto grid max-w-6xl items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
           <h1 id="tier-list-title" className="min-w-0 font-brand text-lg font-bold tracking-wide text-ink sm:text-xl">Tier List RoV</h1>
           <div className="flex flex-wrap items-center gap-2 justify-self-start">
-          <a
-            href="/meta"
-            onClick={(event) => handleSpaLinkClick(event, "/meta")}
-            className="clip-chamfer-sm inline-flex min-h-8 items-center gap-1.5 border border-transparent bg-panel px-3 font-display text-xs font-semibold text-muted transition-colors hover:bg-panel-2 hover:text-gold"
-          >
-            <TrendingUp className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>Pro Meta</span>
-          </a>
-          <SegmentedControl
-            options={[
-              { value: "pro", label: <StableButtonLabel message="Pro Tier List" /> },
-              { value: "custom", label: <StableButtonLabel message="สร้าง Tier List เอง" /> },
-            ]}
-            value={mode}
-            onChange={selectMode}
-            ariaLabel={t("โหมด Tier List")}
-            className="max-w-full"
-          />
+            {modeSwitcher}
           </div>
         </header>
         {mode === "custom" && <div ref={setQuickAssignHost} className="mx-auto max-w-[1920px] pt-2 empty:hidden" />}

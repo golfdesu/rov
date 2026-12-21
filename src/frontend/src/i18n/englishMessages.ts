@@ -1476,8 +1476,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ดูฮีโร่ทั้งหมด": "See all heroes",
   "ตำแหน่งหน้า": "Breadcrumb",
   "เทียบ {0}": "Compare {0}",
-  "Pro Tier List": "Pro Tier List",
-  "สร้าง Tier List เอง": "Create Your Own",
   "จัด Tier List ของคุณเองแล้วบันทึกเป็นรูปแชร์": "Build your own Tier List and export a share card.",
   "Tier ดูจากเกมโปรลีก กดที่ฮีโร่เพื่อดูตัวแก้ทาง": "Tiers from pro league matches. Click a hero for counters.",
   "โหมด Tier List": "Tier List mode",
@@ -2040,4 +2038,7 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "บอท": "Bot",
   "ดวล": "Duel",
   "วิเคราะห์": "Analytics",
+  "Pro Tier": "Pro Tier",
+  "จัดเอง": "Custom",
+  "Pro Meta": "Pro Meta",
 };

@@ -2,7 +2,7 @@ import { SegmentedControl } from "./ui/SegmentedControl";
 import { SearchField } from "./ui/SearchField";
 import { Spinner } from "./ui/Spinner";
 import { Layers, Swords, TrendingUp, Users } from "@keyline-icons/react/sharp";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   fetchMetaExplorer,
   getCachedMetaExplorer,
@@ -19,7 +19,7 @@ import {
   filterMetaHeroes,
   type MetaHeroSort,
 } from "../utils/metaExplorer";
-import { handleSpaLinkClick, navigateTo } from "../utils/navigation";
+import { handleSpaLinkClick } from "../utils/navigation";
 import { useDropPrerender, usePageMeta } from "../utils/pageMeta";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneBar } from "./ui/LaneBar";
@@ -32,9 +32,10 @@ const LEAGUES: readonly MetaLeagueCode[] = ["ALL", "RPL", "GCS", "AOG", "INTL"];
 interface MetaExplorerViewProps {
   heroes: Hero[];
   heroMap: Map<string, Hero>;
+  headerSwitcher?: ReactNode;
 }
 
-export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
+export function MetaExplorerView({ heroes, heroMap, headerSwitcher }: MetaExplorerViewProps) {
   const { language, t } = useLanguage();
   const [league, setLeague] = useState<MetaLeagueCode>("ALL");
   const [activeTab, setActiveTab] = useState<MetaTab>("heroes");
@@ -118,22 +119,7 @@ export function MetaExplorerView({ heroes, heroMap }: MetaExplorerViewProps) {
               {t("วิเคราะห์อัตราเลือก/แบน คู่หู Synergy ตัวเคาน์เตอร์ และตัว Flex จากการแข่งขันจริง")}
             </p>
           </div>
-          <nav className="clip-chamfer-sm inline-flex shrink-0 items-center bg-panel p-0.5" aria-label={t("มุมมองเมต้า")}>
-            <button
-              type="button"
-              onClick={() => navigateTo("/tier")}
-              className="clip-chamfer-sm min-h-8 border border-transparent px-3 font-display text-xs font-semibold text-muted transition-colors hover:text-ink"
-            >
-              Tier List
-            </button>
-            <button
-              type="button"
-              aria-current="page"
-              className="clip-chamfer-sm min-h-8 border border-transparent bg-gold/15 px-3 font-display text-xs font-bold text-gold"
-            >
-              Pro Meta
-            </button>
-          </nav>
+          {headerSwitcher}
         </header>
 
         {/* Controls: League + Search + Sub-tabs */}
