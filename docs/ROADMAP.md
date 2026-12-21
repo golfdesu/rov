@@ -23,6 +23,7 @@
 - [x] **Section 19:** Move the Backend to Rust (done 2026-12-16: the Rust workspace in `server/` serves everything; the Python backend is removed)
 - [ ] **Section 20:** Design 2.0 (site-wide frameless redesign on the `design-2.0` branch; one release planned for about mid-January 2027)
 - [ ] **Section 21:** Usage-Limit Follow-Ups (check the 2026-12-21 quota start, tune limits from about 2026-12-28 data, remove the `team_pro` input alias on 2027-01-01)
+- [ ] **Section 22:** Draft Replay & Turn-by-Turn Review Overhaul (Chess.com-style move grades, clear Blue/Red win-rate framing, Top-3 alternatives with reasons, 18-step timeline, What-If branching)
 
 ---
 
@@ -395,3 +396,31 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 1. [ ] **Monday 2026-12-21, after midnight:** confirm the limits are active in production (quota fields return on `/predict` and `/auth/me`, the counters show, the first locks appear) and that no paid account or admin is limited.
 2. [ ] **About 2026-12-28 (one full week):** re-run the quota statistics (weekly AI suggestions, Draft vs AI games and Game Plans per Free account; guest daily use; how many hit each lock; upgrades after a lock) and adjust the numbers if they are too tight or too loose.
 3. [ ] **2027-01-01:** remove the `team_pro` input alias (`normalize_tier`, marked `TODO(2027-01-01)`) and its tests, and update `AGENTS.md` rule 2. Keep the startup migration that converts stored `team_pro` values, so restoring an older backup still works.
+
+---
+
+## 22. Draft Replay & Turn-by-Turn Review Overhaul (Noted 2026-12-21) [ ]
+
+> **Problem:** The current Draft Replay modal (`DraftReplayModal.tsx` + `POST /draft/replay-review` in `server/rov-server/src/routes/predict.rs`) plays back saved drafts and calls the predictor per step, but feels sparse and confusing compared to Chess.com Game Review and MOBA draft review tools (Draft Edge, iTero, ProComps, GAPLESS).
+
+### Issues Found in the Current Implementation
+
+1. **Empty pre-AI state & missing active-move highlight:** `buildReplayFrames()` (`src/frontend/src/utils/draftReplay.ts`) computes `actingHero`, but `DraftReplayModal.tsx` never renders or highlights which hero was picked/banned on the current frame. Games without a full `winHistory` show a blank/incomplete graph until AI review runs.
+2. **Mixed win-rate perspectives:** The chart plots **Blue win rate**, while the step review box shows the acting side's `predicted_win_rate_pct` — so on Red's turn the graph and recommendation card contradict each other (e.g., `45%` vs `55%`). Turning points also print `-missed_edge_pct` in red even when `actor_delta_pct > 0` instead of separating "lost advantage" from "missed a stronger alternative".
+3. **Backend discards explanation fields:** `predictor.predict()` already computes `synergy_edge_pct`, `counter_edge_pct`, `trigger_reason`, `primary_lane`, and `capabilities` (`server/rov-core/src/predictor/mod.rs`), yet `replay_review` drops them and keeps only `{hero_name, probability_pct, predicted_win_rate_pct}`.
+4. **Single alternative & ungraded Bans:** The API returns top 3 candidates, but the UI shows only 1; `best_alternative` only searches inside `top_k: 3` (pro-priority picks, not necessarily highest win rate), and Bans are flagged with the same severe alert as Picks.
+5. **Missing timeline, result context & What-If flow:** No 18-step Phase 1 / Phase 2 bar, no actual match winner vs draft winner check, and no jump-to-board sandbox action.
+
+### Phase 1 — Clear Feedback & Visual Overhaul (Reuses Existing Backend Fields)
+
+1. [ ] **Render `actingHero` & 18-step timeline bar:** Split clearly into Phase 1 (steps 1–10) and Phase 2 (steps 11–18), color-coded by Blue/Red with markers for turning points and mistakes so users can click straight to key moments.
+2. [ ] **Upgrade momentum chart:** Add a labeled Y-axis (`40% / 50% / 60%`), Blue vs Red territory shading around `50%`, and a vertical Phase 1 / Phase 2 divider.
+3. [ ] **Fix perspective & wording:** Label every win-rate number explicitly (e.g. `Blue WR` vs acting side's `Predicted WR`), and distinguish *"lost edge (`-X%`)"* from *"stronger alternative available (`+X%`)"*.
+4. [ ] **Show actual vs AI Top 3 with 1-line reasons:** Forward `synergy_edge_pct`, `counter_edge_pct`, `trigger_reason`, and `primary_lane` from `replay_review` (keeping OpenAPI + `generated.ts` in sync), and render side-by-side hero portraits for Actual vs AI Top 3.
+5. [ ] **Move grades & team summary:** Classify each move with plain labels (e.g., Great / Best / Good / Inaccuracy / Mistake) with separate thresholds or softer framing for Bans vs Picks, plus a Blue vs Red summary bar (mistake count / draft accuracy).
+
+### Phase 2 — Coach Review & Interactive What-If
+
+1. [ ] **Draft result vs actual match winner:** Show whether the team that won the draft also won the recorded game (and flag upsets vs draft losses).
+2. [ ] **"Try on board" (What-If sandbox):** Jump from any replay step directly into the Draft Board pre-filled up to that turn so coaches can test alternative picks/bans.
+3. [ ] **Final-frame composition summary:** Reuse `rov-core::game_plan` to summarize tempo, frontline, damage split, and CC comparison at step 18.
