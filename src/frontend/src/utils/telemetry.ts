@@ -46,6 +46,18 @@ export type TelemetryMetricKey =
   | "feat_practice_review"
   | "game_plan_vote_up"
   | "game_plan_vote_down"
+  | "draft_save_limit_blocked"
+  | "plans_cta_shown"
+  | "plans_cta_clicked"
+  | "rank_upgrade_toast_shown"
+  | "rank_upgrade_cta_clicked"
+  | "rank_engaged"
+  | "rank_inspect_opened"
+  | "rank_results_failed"
+  | "feat_share_card"
+  | "feat_share_scrim_card"
+  | "ui_error_boundary"
+  | "client_runtime_error"
   | "draft_started"
   | "practice_started"
   | "auth_skip_guest";
@@ -102,22 +114,32 @@ export function flushTelemetryNow(): Promise<void> {
   ]);
 }
 
-export function trackTelemetryEvent(metric: TelemetryMetricKey, delta = 1): void {
+export function trackTelemetryEvent(metric: TelemetryMetricKey, delta = 1, mirrorToPosthog = true): void {
   if (typeof window === "undefined" || delta <= 0) return;
-  captureAnalyticsEvent(metric, { delta });
+  if (mirrorToPosthog) captureAnalyticsEvent(metric, { delta });
   queuedCounts[metric] = Math.min(50, (queuedCounts[metric] ?? 0) + delta);
   if (flushTimer === null) {
     flushTimer = window.setTimeout(() => void flushTelemetryQueue(), 2000);
   }
 }
 
+let reportedClientErrors = 0;
+const MAX_REPORTED_CLIENT_ERRORS = 5;
+
 // Events queued just before the tab closes or goes to the background would miss the 2 s timer. Phones often
 // end a background tab without `pagehide`, so `visibilitychange` covers that case.
-if (typeof window !== "undefined") {
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
   window.addEventListener("pagehide", () => void flushTelemetryQueue());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") void flushTelemetryQueue();
   });
+  const recordClientError = () => {
+    if (reportedClientErrors >= MAX_REPORTED_CLIENT_ERRORS) return;
+    reportedClientErrors += 1;
+    trackTelemetryEvent("client_runtime_error", 1, false);
+  };
+  window.addEventListener("error", recordClientError);
+  window.addEventListener("unhandledrejection", recordClientError);
 }
 
 export function aiAdoptionMetricForRank(rank: number | undefined): TelemetryMetricKey {

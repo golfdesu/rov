@@ -38,6 +38,7 @@ import {
   unavailableSet,
 } from "../utils/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
+import { trackTelemetryEvent } from "../utils/telemetry";
 import { displayName } from "../utils/heroNames";
 import {
   SESSION_STORAGE_KEY,
@@ -452,6 +453,7 @@ export function useDraft(options: UseDraftOptions = {}) {
     if (!quotaLockScope) return;
     const reason = quotaLockScope === "day" ? "sign_in" : "quota";
     captureAnalyticsEvent("plans_cta_shown", { source: "predict_quota", reason, offer: reason === "sign_in" ? "sign_in" : "plans" });
+    trackTelemetryEvent("plans_cta_shown", 1, false);
   }, [quotaLockScope]);
 
   useEffect(() => {

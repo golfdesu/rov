@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import type { Hero } from "../types/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
+import { trackTelemetryEvent } from "../utils/telemetry";
 import type { CustomTierRow } from "../utils/customTierList";
 import { renderTierShareCard, type TierShareCardData } from "../utils/tierShareCard";
 import { ShareCardModal } from "./ShareCardModal";
@@ -59,7 +60,10 @@ export function TierShareModal({ title, subtitle, rows, heroMap, onClose }: Tier
       title={t("แชร์การ์ด Tier List")}
       previewAlt={t("ตัวอย่างการ์ด Tier List")}
       onClose={onClose}
-      onAction={(action) => captureAnalyticsEvent("feat_share_card", { mode: "tier_list", action })}
+      onAction={(action) => {
+        captureAnalyticsEvent("feat_share_card", { mode: "tier_list", action });
+        trackTelemetryEvent("feat_share_card", 1, false);
+      }}
       controls={controls}
       tallPreview
     />

@@ -297,15 +297,45 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
           />
           <div className="mt-2 border-t border-line/50 pt-2 text-xs text-dim">
             {(() => {
-              const up = analytics.feature_usage.tools.game_plan_vote_up ?? 0;
-              const down = analytics.feature_usage.tools.game_plan_vote_down ?? 0;
+              const tools = analytics.feature_usage.tools;
+              const up = tools.game_plan_vote_up ?? 0;
+              const down = tools.game_plan_vote_down ?? 0;
               const total = up + down;
               const pct = total > 0 ? Math.round((up / total) * 100) : null;
               return (
-                <div className="mb-1 text-muted">
-                  {pct !== null
-                    ? t("โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1} ({2}% ชอบ)", up, down, pct)
-                    : t("โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1}", up, down)}
+                <div className="mb-1.5 flex flex-col gap-0.5 text-muted">
+                  <div>
+                    {pct !== null
+                      ? t("โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1} ({2}% ชอบ)", up, down, pct)
+                      : t("โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1}", up, down)}
+                  </div>
+                  <div>
+                    {t(
+                      "Paywall: ชนลิมิตเซฟ {0} · CTA แพ็ก {1}/{2} · CTA แร้งก์ {3}/{4}",
+                      tools.draft_save_limit_blocked ?? 0,
+                      tools.plans_cta_clicked ?? 0,
+                      tools.plans_cta_shown ?? 0,
+                      tools.rank_upgrade_cta_clicked ?? 0,
+                      tools.rank_upgrade_toast_shown ?? 0,
+                    )}
+                  </div>
+                  <div>
+                    {t(
+                      "Ranked ลึก: โต้ตอบ {0} · ดูรายละเอียด {1} · โหลดพลาด {2}",
+                      tools.rank_engaged ?? 0,
+                      tools.rank_inspect_opened ?? 0,
+                      tools.rank_results_failed ?? 0,
+                    )}
+                  </div>
+                  <div>
+                    {t(
+                      "แชร์รูป: ดราฟต์/Tier {0} · ทีม {1} · Error หน้าเว็บ: UI {2} / JS {3}",
+                      tools.feat_share_card ?? 0,
+                      tools.feat_share_scrim_card ?? 0,
+                      tools.ui_error_boundary ?? 0,
+                      tools.client_runtime_error ?? 0,
+                    )}
+                  </div>
                 </div>
               );
             })()}

@@ -3,6 +3,7 @@ import { Component, type ContextType, type ErrorInfo, type ReactNode } from "rea
 import { LanguageContext } from "../i18n/language";
 import { isStaleChunkError, tryRecoverFromStaleChunk } from "../utils/chunkRecovery";
 import { captureAnalyticsEvent } from "../utils/analytics";
+import { trackTelemetryEvent } from "../utils/telemetry";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -35,6 +36,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     captureAnalyticsEvent("ui_error_boundary", {
       message: (error?.message || "unknown").slice(0, 200),
     });
+    trackTelemetryEvent("ui_error_boundary", 1, false);
     console.error("UI error:", error, info.componentStack);
   }
 

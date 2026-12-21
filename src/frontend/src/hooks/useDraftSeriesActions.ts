@@ -34,6 +34,7 @@ import {
   syncSeriesGlobalBans,
 } from "../utils/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
+import { trackTelemetryEvent } from "../utils/telemetry";
 import {
   MAX_SERIES_GAMES,
   applySharedTeamNames,
@@ -211,6 +212,7 @@ export function useDraftSeriesActions({
         limit: personalHistoryLimit,
         is_authenticated: persistSession,
       });
+      trackTelemetryEvent("draft_save_limit_blocked", 1, false);
     }
   }, [trackHistorySaves, personalHistoryLimit, persistSession]);
 

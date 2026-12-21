@@ -218,10 +218,12 @@ export function DraftGamePlanPanel({
     shownOffer.current = locked;
     if (!locked) return;
     captureAnalyticsEvent("plans_cta_shown", { source: "game_plan", reason: locked, offer });
+    trackTelemetryEvent("plans_cta_shown", 1, false);
   }, [locked, offer, plan]);
 
   const openOffer = () => {
     captureAnalyticsEvent("plans_cta_clicked", { source: "game_plan", reason: locked, offer });
+    trackTelemetryEvent("plans_cta_clicked", 1, false);
     if (offer === "sign_in" && onSignIn) onSignIn();
     else navigateTo("/plans");
   };

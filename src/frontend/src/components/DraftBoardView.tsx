@@ -208,6 +208,7 @@ export function DraftBoardView({
       if (!shownToday) {
         offer = isAuthenticated || !onOpenAuthModal ? "plans" : "sign_in";
         captureAnalyticsEvent("plans_cta_shown", { source: "draft_saved", offer, signed_in: isAuthenticated });
+        trackTelemetryEvent("plans_cta_shown", 1, false);
       }
     }
     setSavedToast((prev) => ({ key: (prev?.key ?? 0) + 1, gameNumber, offer }));
@@ -215,6 +216,7 @@ export function DraftBoardView({
   const handleSavedToastAction = () => {
     const offer = savedToast?.offer;
     captureAnalyticsEvent("plans_cta_clicked", { source: "draft_saved", offer, signed_in: isAuthenticated });
+    trackTelemetryEvent("plans_cta_clicked", 1, false);
     setSavedToast(null);
     if (offer === "sign_in" && onOpenAuthModal) onOpenAuthModal();
     else navigateTo("/plans");

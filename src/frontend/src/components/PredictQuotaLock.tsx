@@ -2,6 +2,7 @@ import { LockKeyhole } from "lucide-react";
 import { useLanguage } from "../i18n/language";
 import { CANONICAL_DRAFT_STEPS, type PredictQuota } from "../types/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
+import { trackTelemetryEvent } from "../utils/telemetry";
 import { isNetworkPredictQuota, predictQuotaRemainingText } from "../utils/gamePlanQuota";
 import { navigateTo } from "../utils/navigation";
 import { proStarterBaht, proStarterPackage, usePlanCatalog } from "../utils/planCatalog";
@@ -28,6 +29,7 @@ export default function PredictQuotaLock({ quota, onSignIn, practice }: { quota:
       : t("รีเซ็ตจันทร์ · Pro ไม่จำกัด {0} บ./{1} วัน", proStarterBaht(catalog), proStarterPackage(catalog).days);
   const openOffer = () => {
     captureAnalyticsEvent("plans_cta_clicked", { source: "predict_quota", reason: guest ? "sign_in" : "quota", offer: guest ? "sign_in" : "plans" });
+    trackTelemetryEvent("plans_cta_clicked", 1, false);
     if (guest && onSignIn) onSignIn();
     else navigateTo("/plans");
   };

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import { captureAnalyticsEvent } from "../utils/analytics";
+import { trackTelemetryEvent } from "../utils/telemetry";
 import { type DraftShareCardData, renderDraftShareCard } from "../utils/draftShareCard";
 import { ShareCardModal } from "./ShareCardModal";
 
@@ -48,7 +49,10 @@ export function DraftShareModal({ data, onClose }: DraftShareModalProps) {
       title={t("แชร์การ์ดดราฟต์")}
       previewAlt={t("ตัวอย่างการ์ดดราฟต์")}
       onClose={onClose}
-      onAction={(action) => captureAnalyticsEvent("feat_share_card", { mode: data.mode, action })}
+      onAction={(action) => {
+        captureAnalyticsEvent("feat_share_card", { mode: data.mode, action });
+        trackTelemetryEvent("feat_share_card", 1, false);
+      }}
       controls={controls}
     />
   );

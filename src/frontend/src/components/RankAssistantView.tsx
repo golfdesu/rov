@@ -37,7 +37,10 @@ function trackRankEngagement(scope: string, action: RankPredictionAction | "insp
   const now = Date.now();
   const firstInteraction = rankVisit?.scope !== scope || now - rankVisit.lastInteraction >= RANK_VISIT_IDLE_MS;
   rankVisit = { scope, lastInteraction: now };
-  if (firstInteraction) captureAnalyticsEvent("rank_engaged", { action });
+  if (firstInteraction) {
+    captureAnalyticsEvent("rank_engaged", { action });
+    trackTelemetryEvent("rank_engaged", 1, false);
+  }
 }
 
 const RANK_DESKTOP_QUERY = "(min-width: 1024px)";
@@ -286,13 +289,17 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
   }, [showUpgradeToast, upgradeToastKey]);
 
   function handleLockedCardTap(rank: number) {
-    if (!showUpgradeToast) captureAnalyticsEvent("rank_upgrade_toast_shown", { rank });
+    if (!showUpgradeToast) {
+      captureAnalyticsEvent("rank_upgrade_toast_shown", { rank });
+      trackTelemetryEvent("rank_upgrade_toast_shown", 1, false);
+    }
     setShowUpgradeToast(true);
     setUpgradeToastKey((prev) => prev + 1);
   }
 
   function handleUpgradeAction(source: "toast" | "inspect" | "comfort_pool") {
     captureAnalyticsEvent("rank_upgrade_cta_clicked", { signed_in: signedIn, source });
+    trackTelemetryEvent("rank_upgrade_cta_clicked", 1, false);
     setShowUpgradeToast(false);
     if (signedIn || !onOpenAuthModal) {
       navigateTo("/plans");
@@ -381,6 +388,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
       pool_mode: mode,
       visible_count: shown ? visible.length : 0,
     });
+    if (!shown) trackTelemetryEvent("rank_results_failed", 1, false);
   }, [request, result, rankAction, failed, failure, visible.length, enemyEntries.length, allyEntries.length, hidden.length, position, mode]);
 
   function recordRankAction(action: RankPredictionAction) {
@@ -483,6 +491,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
       has_enemies: hasEnemies,
       has_allies: hasAllies,
     });
+    trackTelemetryEvent("rank_inspect_opened", 1, false);
     setInspected({ hero, rank, hasEnemies, hasAllies });
   }
 

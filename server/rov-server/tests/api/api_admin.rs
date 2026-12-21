@@ -449,6 +449,23 @@ fn test_expanded_telemetry_and_server_events() {
     let r = user.post("/telemetry/event", json!({"events": events, "client_id": "cid_tel_user1"}));
     assert_eq!(r.status, 200, "{}", r.text());
 
+    let events2 = json!({
+        "draft_save_limit_blocked": 2,
+        "plans_cta_shown": 5,
+        "plans_cta_clicked": 2,
+        "rank_upgrade_toast_shown": 4,
+        "rank_upgrade_cta_clicked": 1,
+        "rank_engaged": 3,
+        "rank_inspect_opened": 6,
+        "rank_results_failed": 1,
+        "feat_share_card": 2,
+        "feat_share_scrim_card": 1,
+        "ui_error_boundary": 1,
+        "client_runtime_error": 2,
+    });
+    let r2 = user.post("/telemetry/event", json!({"events": events2, "client_id": "cid_tel_user1"}));
+    assert_eq!(r2.status, 200, "{}", r2.text());
+
     // Server-side authoritative events for non-admin user.
     let gp = user.post(
         "/draft/game-plan",
@@ -503,6 +520,18 @@ fn test_expanded_telemetry_and_server_events() {
         (&fu["tools"]["appearance_save"], 1, "tools.appearance_save"),
         (&fu["tools"]["game_plan_vote_up"], 3, "tools.game_plan_vote_up"),
         (&fu["tools"]["game_plan_vote_down"], 2, "tools.game_plan_vote_down"),
+        (&fu["tools"]["draft_save_limit_blocked"], 2, "tools.draft_save_limit_blocked"),
+        (&fu["tools"]["plans_cta_shown"], 5, "tools.plans_cta_shown"),
+        (&fu["tools"]["plans_cta_clicked"], 2, "tools.plans_cta_clicked"),
+        (&fu["tools"]["rank_upgrade_toast_shown"], 4, "tools.rank_upgrade_toast_shown"),
+        (&fu["tools"]["rank_upgrade_cta_clicked"], 1, "tools.rank_upgrade_cta_clicked"),
+        (&fu["tools"]["rank_engaged"], 3, "tools.rank_engaged"),
+        (&fu["tools"]["rank_inspect_opened"], 6, "tools.rank_inspect_opened"),
+        (&fu["tools"]["rank_results_failed"], 1, "tools.rank_results_failed"),
+        (&fu["tools"]["feat_share_card"], 2, "tools.feat_share_card"),
+        (&fu["tools"]["feat_share_scrim_card"], 1, "tools.feat_share_scrim_card"),
+        (&fu["tools"]["ui_error_boundary"], 1, "tools.ui_error_boundary"),
+        (&fu["tools"]["client_runtime_error"], 2, "tools.client_runtime_error"),
     ] {
         assert_eq!(value, &json!(want), "{label}");
     }

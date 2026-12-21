@@ -2079,4 +2079,7 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ปรับแต่งธีม/กรอบชื่อ": "Theme & frame saves",
   "โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1} ({2}% ชอบ)": "Game plan votes: {0} up · {1} down ({2}% liked)",
   "โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1}": "Game plan votes: {0} up · {1} down",
+  "Paywall: ชนลิมิตเซฟ {0} · CTA แพ็ก {1}/{2} · CTA แร้งก์ {3}/{4}": "Paywall: save limit {0} · plans CTA {1}/{2} · ranked CTA {3}/{4}",
+  "Ranked ลึก: โต้ตอบ {0} · ดูรายละเอียด {1} · โหลดพลาด {2}": "Ranked depth: engaged {0} · inspect {1} · failed {2}",
+  "แชร์รูป: ดราฟต์/Tier {0} · ทีม {1} · Error หน้าเว็บ: UI {2} / JS {3}": "Shares: draft/tier {0} · team {1} · Client errors: UI {2} / JS {3}",
 };

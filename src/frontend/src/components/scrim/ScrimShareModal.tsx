@@ -3,6 +3,7 @@ import { Check, Copy, Download, Image as ImageIcon, Share2, X } from "@keyline-i
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../../i18n/language";
 import { captureAnalyticsEvent } from "../../utils/analytics";
+import { trackTelemetryEvent } from "../../utils/telemetry";
 import {
   canCopyImageToClipboard,
   canNativeShareImage,
@@ -86,6 +87,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
     try {
       await shareCardNative(rendered.blob, filename, data.title);
       captureAnalyticsEvent("feat_share_scrim_card", { mode: data.mode, action: "native_share" });
+      trackTelemetryEvent("feat_share_scrim_card", 1, false);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       downloadCardPng(rendered.blob, filename);
@@ -104,6 +106,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
       await copyCardToClipboard(rendered.blob);
       setCopyState({ status: "copied", forData: data, attempt: renderAttempt });
       captureAnalyticsEvent("feat_share_scrim_card", { mode: data.mode, action: "copy" });
+      trackTelemetryEvent("feat_share_scrim_card", 1, false);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => {
         copyTimerRef.current = null;
@@ -119,6 +122,7 @@ export function ScrimShareModal({ data, onClose }: ScrimShareModalProps) {
     downloadCardPng(rendered.blob, filename);
     setDownloadDone(true);
     captureAnalyticsEvent("feat_share_scrim_card", { mode: data.mode, action: "download" });
+    trackTelemetryEvent("feat_share_scrim_card", 1, false);
     if (downloadTimerRef.current !== null) window.clearTimeout(downloadTimerRef.current);
     downloadTimerRef.current = window.setTimeout(() => {
       downloadTimerRef.current = null;

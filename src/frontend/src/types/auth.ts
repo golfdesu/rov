@@ -519,6 +519,18 @@ export interface AdminAnalyticsResponse {
       appearance_save?: number;
       game_plan_vote_up?: number;
       game_plan_vote_down?: number;
+      draft_save_limit_blocked?: number;
+      plans_cta_shown?: number;
+      plans_cta_clicked?: number;
+      rank_upgrade_toast_shown?: number;
+      rank_upgrade_cta_clicked?: number;
+      rank_engaged?: number;
+      rank_inspect_opened?: number;
+      rank_results_failed?: number;
+      feat_share_card?: number;
+      feat_share_scrim_card?: number;
+      ui_error_boundary?: number;
+      client_runtime_error?: number;
     };
   };
   behavioral_signals?: BehavioralSignalItem[];

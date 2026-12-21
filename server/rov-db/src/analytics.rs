@@ -431,6 +431,49 @@ pub(crate) fn build_statistical_analytics(conn: &Connection, today_str: &str) ->
     let keyed = |prefix: &str, keys: &[&str]| -> Map<String, Value> {
         keys.iter().map(|k| (k.to_string(), json!(t(&format!("{prefix}{k}"))))).collect()
     };
+    let tools: Map<String, Value> = [
+        ("timer_start", "feat_timer_start"),
+        ("pick_lane", "feat_pick_lane"),
+        ("replace_hero", "feat_replace_hero"),
+        ("practice_hints_off", "feat_practice_hints_off"),
+        ("scouting_pdf", "feat_scouting_pdf"),
+        ("scouting_report", "feat_scouting_report"),
+        ("opponent_prep", "feat_opponent_prep"),
+        ("hero_pools", "feat_hero_pools"),
+        ("global_ban", "feat_global_ban"),
+        ("practice_history", "feat_practice_history"),
+        ("practice_review", "feat_practice_review"),
+        ("game_plan", "feat_game_plan"),
+        ("replay_open", "feat_replay_open"),
+        ("replay_review_ai", "feat_replay_review_ai"),
+        ("room_created", "room_created"),
+        ("room_game_completed", "room_game_completed"),
+        ("room_ai_predict", "room_ai_predict"),
+        ("predict_ranked", "predict_ranked"),
+        ("tier_custom", "feat_tier_custom"),
+        ("meta_explorer", "feat_meta_explorer"),
+        ("tier_list_save", "feat_tier_list_save"),
+        ("history_export", "feat_history_export"),
+        ("history_import", "feat_history_import"),
+        ("appearance_save", "feat_appearance_save"),
+        ("game_plan_vote_up", "game_plan_vote_up"),
+        ("game_plan_vote_down", "game_plan_vote_down"),
+        ("draft_save_limit_blocked", "draft_save_limit_blocked"),
+        ("plans_cta_shown", "plans_cta_shown"),
+        ("plans_cta_clicked", "plans_cta_clicked"),
+        ("rank_upgrade_toast_shown", "rank_upgrade_toast_shown"),
+        ("rank_upgrade_cta_clicked", "rank_upgrade_cta_clicked"),
+        ("rank_engaged", "rank_engaged"),
+        ("rank_inspect_opened", "rank_inspect_opened"),
+        ("rank_results_failed", "rank_results_failed"),
+        ("feat_share_card", "feat_share_card"),
+        ("feat_share_scrim_card", "feat_share_scrim_card"),
+        ("ui_error_boundary", "ui_error_boundary"),
+        ("client_runtime_error", "client_runtime_error"),
+    ]
+    .into_iter()
+    .map(|(out_key, metric_key)| (out_key.to_string(), json!(t(metric_key))))
+    .collect();
     let feature_usage = json!({
         "draft_started": t("draft_started"), "draft_completed_18": t("draft_completed_18"),
         "practice_started": t("practice_started"), "practice_completed_18": t("practice_completed_18"),
@@ -442,21 +485,7 @@ pub(crate) fn build_statistical_analytics(conn: &Connection, today_str: &str) ->
         "funnel": {"auth_skip_guest": t("auth_skip_guest")},
         "leagues": keyed("league_", &rov_core::draft_room::ROOM_LEAGUES),
         "practice_modes": keyed("mode_", &["bo1", "bo3", "bo5", "bo7"]),
-        "tools": {
-            "timer_start": t("feat_timer_start"), "pick_lane": t("feat_pick_lane"),
-            "replace_hero": t("feat_replace_hero"), "practice_hints_off": t("feat_practice_hints_off"),
-            "scouting_pdf": t("feat_scouting_pdf"), "scouting_report": t("feat_scouting_report"),
-            "opponent_prep": t("feat_opponent_prep"), "hero_pools": t("feat_hero_pools"),
-            "global_ban": t("feat_global_ban"), "practice_history": t("feat_practice_history"),
-            "practice_review": t("feat_practice_review"), "game_plan": t("feat_game_plan"),
-            "replay_open": t("feat_replay_open"), "replay_review_ai": t("feat_replay_review_ai"),
-            "room_created": t("room_created"), "room_game_completed": t("room_game_completed"),
-            "room_ai_predict": t("room_ai_predict"), "predict_ranked": t("predict_ranked"),
-            "tier_custom": t("feat_tier_custom"), "meta_explorer": t("feat_meta_explorer"),
-            "tier_list_save": t("feat_tier_list_save"), "history_export": t("feat_history_export"),
-            "history_import": t("feat_history_import"), "appearance_save": t("feat_appearance_save"),
-            "game_plan_vote_up": t("game_plan_vote_up"), "game_plan_vote_down": t("game_plan_vote_down"),
-        },
+        "tools": tools,
     });
     let guardrails = json!({
         "member_vs_guest_retention": two_prop_power_and_required_n(k_mem, n_mem, k_gst, n_gst, 0.10),

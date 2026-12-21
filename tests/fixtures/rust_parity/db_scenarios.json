@@ -15231,7 +15231,19 @@
               "history_import": 0,
               "appearance_save": 0,
               "game_plan_vote_up": 0,
-              "game_plan_vote_down": 0
+              "game_plan_vote_down": 0,
+              "draft_save_limit_blocked": 0,
+              "plans_cta_shown": 0,
+              "plans_cta_clicked": 0,
+              "rank_upgrade_toast_shown": 0,
+              "rank_upgrade_cta_clicked": 0,
+              "rank_engaged": 0,
+              "rank_inspect_opened": 0,
+              "rank_results_failed": 0,
+              "feat_share_card": 0,
+              "feat_share_scrim_card": 0,
+              "ui_error_boundary": 0,
+              "client_runtime_error": 0
             }
           },
           "behavioral_signals": [],
@@ -16132,7 +16144,19 @@
               "history_import": 0,
               "appearance_save": 0,
               "game_plan_vote_up": 0,
-              "game_plan_vote_down": 0
+              "game_plan_vote_down": 0,
+              "draft_save_limit_blocked": 0,
+              "plans_cta_shown": 0,
+              "plans_cta_clicked": 0,
+              "rank_upgrade_toast_shown": 0,
+              "rank_upgrade_cta_clicked": 0,
+              "rank_engaged": 0,
+              "rank_inspect_opened": 0,
+              "rank_results_failed": 0,
+              "feat_share_card": 0,
+              "feat_share_scrim_card": 0,
+              "ui_error_boundary": 0,
+              "client_runtime_error": 0
             }
           },
           "behavioral_signals": [
@@ -16884,7 +16908,19 @@
               "history_import": 0,
               "appearance_save": 0,
               "game_plan_vote_up": 0,
-              "game_plan_vote_down": 0
+              "game_plan_vote_down": 0,
+              "draft_save_limit_blocked": 0,
+              "plans_cta_shown": 0,
+              "plans_cta_clicked": 0,
+              "rank_upgrade_toast_shown": 0,
+              "rank_upgrade_cta_clicked": 0,
+              "rank_engaged": 0,
+              "rank_inspect_opened": 0,
+              "rank_results_failed": 0,
+              "feat_share_card": 0,
+              "feat_share_scrim_card": 0,
+              "ui_error_boundary": 0,
+              "client_runtime_error": 0
             }
           },
           "behavioral_signals": [

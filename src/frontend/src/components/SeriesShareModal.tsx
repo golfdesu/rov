@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import { captureAnalyticsEvent } from "../utils/analytics";
+import { trackTelemetryEvent } from "../utils/telemetry";
 import { MAX_SERIES_SHARE_GAMES, renderSeriesShareCard, type SeriesShareCardData } from "../utils/seriesShareCard";
 import { ShareCardModal } from "./ShareCardModal";
 
@@ -21,7 +22,10 @@ export function SeriesShareModal({ data, onClose }: {
       title={t("แชร์แมตช์")}
       previewAlt={t("ตัวอย่างการ์ดแมตช์")}
       onClose={onClose}
-      onAction={(action) => captureAnalyticsEvent("feat_share_card", { mode: "series", games: data.games.length, action })}
+      onAction={(action) => {
+        captureAnalyticsEvent("feat_share_card", { mode: "series", games: data.games.length, action });
+        trackTelemetryEvent("feat_share_card", 1, false);
+      }}
       tallPreview
       controls={(
         <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs text-ink">
