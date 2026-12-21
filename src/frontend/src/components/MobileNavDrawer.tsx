@@ -34,9 +34,10 @@ const FOCUSABLE =
 const DRAWER_TAB_PRIORITY = new Map<string, number>([
   ["draft", 0],
   ["rank", 1],
-  ["tier", 2],
+  ["analytics", 2],
   ["practice", 3],
   ["room", 4],
+  ["tier", 5],
 ]);
 // MenuRow renders icons with className and aria-hidden, both supported by Sharp icons.
 type DrawerMenuRowProps = Omit<ComponentProps<typeof SharedMenuRow>, "icon"> & {
@@ -98,8 +99,7 @@ export function MobileNavDrawer<T extends string>({
   const accountName = authUser ? accountLabel(authUser) : "";
   const plansAction = billingEnabled ? onOpenPlans : undefined;
   const heroPoolsAction = billingEnabled ? (authUser ? onOpenHeroPools : onOpenAuth) : undefined;
-  const analyticsTab = tabs.find(({ key }) => key === "analytics");
-  const mainTabs = tabs.filter(({ key }) => key !== "analytics").sort((a, b) =>
+  const orderedTabs = [...tabs].sort((a, b) =>
     (DRAWER_TAB_PRIORITY.get(a.key) ?? DRAWER_TAB_PRIORITY.size) -
     (DRAWER_TAB_PRIORITY.get(b.key) ?? DRAWER_TAB_PRIORITY.size)
   );
@@ -292,11 +292,10 @@ export function MobileNavDrawer<T extends string>({
                 <StableButtonLabel message="ดูแพ็กเกจ" />
               </Button>
             )}
-            {(mainTabs.length > 0 || analyticsTab || heroPoolsAction) && (
+            {(orderedTabs.length > 0 || heroPoolsAction) && (
               <nav className={`mt-1 flex min-w-0 flex-col border-t border-line/60 pt-2 ${heroPoolsAction ? "" : "min-[1680px]:hidden"}`}>
                 <div className="flex min-w-0 flex-col">
-                  {mainTabs.map(renderTab)}
-                  {analyticsTab && renderTab(analyticsTab)}
+                  {orderedTabs.map(renderTab)}
                 </div>
                 {heroPoolsAction && (
                   <MenuRow className="clip-chamfer-sm" icon={Users} onClick={() => requestClose(heroPoolsAction)}>

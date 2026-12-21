@@ -15,22 +15,21 @@ const LIVE_ROOM_TAB: { key: Tab; label: string } = { key: "room", label: "ดว
 
 // Keep full-size dock buttons inside the gap between Global Ban columns; drawer shows the exact complement.
 export const DOCK_TAB_CLASS: Partial<Record<Tab, string>> = {
-  practice: "hidden xl:inline-flex",
   room: "hidden xl:inline-flex",
-  analytics: "hidden min-[1680px]:inline-flex",
+  tier: "hidden min-[1680px]:inline-flex",
 };
 
 export const DRAWER_TAB_CLASS: Partial<Record<Tab, string>> = {
-  practice: "xl:hidden",
   room: "xl:hidden",
-  analytics: "min-[1680px]:hidden",
+  tier: "min-[1680px]:hidden",
 };
 
-// Same order as the mobile menu: board, ranked, Tier List, practice, live room, then team analytics.
+// Same order as the mobile menu: board, ranked, analytics, practice, live room, then Tier List.
 export function visibleTabs(billingEnabled: boolean): { key: Tab; label: string }[] {
   const [draft, practice, rank] = TABS;
-  const tabs = [draft, rank, TIER_LIST_TAB, practice, LIVE_ROOM_TAB];
-  return billingEnabled ? [...tabs, ANALYTICS_TAB] : tabs;
+  return billingEnabled
+    ? [draft, rank, ANALYTICS_TAB, practice, LIVE_ROOM_TAB, TIER_LIST_TAB]
+    : [draft, rank, practice, LIVE_ROOM_TAB, TIER_LIST_TAB];
 }
 
 export function tabPath(tab: Tab): string {
