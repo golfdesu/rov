@@ -299,7 +299,7 @@ export function AppDock({
                     ) : (
                       <User className="size-3.5 shrink-0" style={frameHex ? { color: frameHex } : undefined} aria-hidden="true" />
                     )}
-                    <span className={`max-w-[96px] truncate ${frameHex ? "text-ink" : ""}`}>{accountName}</span>
+                    <span className="max-w-[96px] truncate text-ink">{accountName}</span>
                   </a>
                 ) : (
                   <button
