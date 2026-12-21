@@ -208,14 +208,16 @@ export function AppDock({
                       onFocus={() => onPreloadTab?.(item.key)}
                       onClick={(event) => handleSpaLinkClick(event, tabPath(item.key))}
                       aria-current={active ? "page" : undefined}
-                      className={`relative z-10 inline-flex h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm px-3 font-display text-xs whitespace-nowrap transition-[color,background-color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-gold ${
+                      aria-label={t(item.label)}
+                      title={t(item.label)}
+                      className={`relative z-10 inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 clip-chamfer-sm px-0 font-display text-xs whitespace-nowrap transition-[color,background-color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-gold xl:w-auto xl:px-3 ${
                         active
                           ? "font-bold text-bg"
                           : "font-semibold text-ink/80 hover:-translate-y-0.5 hover:bg-white/[0.08] hover:text-ink"
                       }`}
                     >
                       <Icon className="size-4 shrink-0" aria-hidden="true" />
-                      <span>{t(item.label)}</span>
+                      <span className="hidden xl:inline">{t(item.label)}</span>
                     </a>
                   );
                 })}
@@ -251,7 +253,7 @@ export function AppDock({
                   onClick={onOpenGuide}
                   aria-label={t("คู่มือการใช้งาน")}
                   title={t("คู่มือการใช้งาน")}
-                  className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="hidden size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold xl:inline-flex"
                 >
                   <CirclePlay className="size-4 shrink-0" aria-hidden="true" />
                 </button>
@@ -261,7 +263,7 @@ export function AppDock({
                   onClick={onOpenInbox}
                   aria-label={unreadInbox > 0 ? t("กล่องข้อความ · ยังไม่อ่าน {0}", unreadInbox) : t("กล่องข้อความ")}
                   title={t("กล่องข้อความ")}
-                  className="relative inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="relative hidden size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold xl:inline-flex"
                 >
                   <Mail className="size-4 shrink-0" aria-hidden="true" />
                   {unreadInbox > 0 && (
@@ -279,9 +281,17 @@ export function AppDock({
                   onClick={onOpenMobileDrawer}
                   aria-label={unreadInbox > 0 ? t("เปิดเมนูเพิ่มเติม · มีข้อความใหม่") : t("เปิดเมนูเพิ่มเติม")}
                   title={t("เมนูเพิ่มเติม")}
-                  className="inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+                  className="relative inline-flex size-9 shrink-0 items-center justify-center clip-chamfer-sm text-muted transition-all hover:-translate-y-0.5 hover:bg-panel-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   <Menu className="size-4 shrink-0" aria-hidden="true" />
+                  {unreadInbox > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-red px-1 text-center font-mono text-[10px] leading-4 font-bold text-bg xl:hidden"
+                    >
+                      {unreadInbox}
+                    </span>
+                  )}
                 </button>
 
                 {authLoading ? null : isAuthenticated ? (
@@ -292,14 +302,14 @@ export function AppDock({
                     aria-current={activeTab === "profile" ? "page" : undefined}
                     title={t("เปิดโปรไฟล์ของ {0}", accountName)}
                     style={getNameFrameStyle(frameHex)}
-                    className={`inline-flex h-9 shrink-0 items-center gap-1.5 border clip-chamfer-sm px-2.5 font-mono text-[11px] font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-gold ${frameHex ? "text-ink" : profileButtonClass}`}
+                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 border clip-chamfer-sm px-0 font-mono text-[11px] font-bold whitespace-nowrap transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-gold xl:w-auto xl:px-2.5 ${frameHex ? "text-ink" : profileButtonClass}`}
                   >
                     {isAdmin ? (
                       <Crown className="size-3.5 shrink-0" style={frameHex ? { color: frameHex } : undefined} aria-hidden="true" />
                     ) : (
                       <User className="size-3.5 shrink-0" style={frameHex ? { color: frameHex } : undefined} aria-hidden="true" />
                     )}
-                    <span className="max-w-[96px] truncate text-ink">{accountName}</span>
+                    <span className="hidden max-w-[96px] truncate text-ink xl:inline">{accountName}</span>
                   </a>
                 ) : (
                   <button
@@ -307,10 +317,10 @@ export function AppDock({
                     onClick={onOpenAuthModal}
                     aria-label={t("เข้าสู่ระบบ")}
                     title={t("เข้าสู่ระบบ")}
-                    className="inline-flex h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm bg-gold/15 px-3 font-display text-xs font-bold whitespace-nowrap text-gold transition-all hover:-translate-y-0.5 hover:bg-gold/25 focus-visible:outline-2 focus-visible:outline-gold"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 clip-chamfer-sm bg-gold/15 px-0 font-display text-xs font-bold whitespace-nowrap text-gold transition-all hover:-translate-y-0.5 hover:bg-gold/25 focus-visible:outline-2 focus-visible:outline-gold xl:w-auto xl:px-3"
                   >
                     <LogIn className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span>{t("เข้าสู่ระบบ")}</span>
+                    <span className="hidden xl:inline">{t("เข้าสู่ระบบ")}</span>
                   </button>
                 )}
               </div>
