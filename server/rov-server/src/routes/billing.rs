@@ -6,6 +6,7 @@ use std::sync::Arc;
 use axum::body::Bytes;
 use axum::extract::{Path as UrlPath, State};
 use axum::response::Response;
+use rov_core::pyjson::truthy;
 use rov_db::{AuthUser, DbError, Obj};
 use serde_json::{Value, json};
 
@@ -121,17 +122,6 @@ fn attr<'a>(session: &'a Value, key: &str) -> Result<&'a Value, BillErr> {
 
 fn attr_str<'a>(session: &'a Value, key: &str) -> Result<&'a str, BillErr> {
     Ok(attr(session, key)?.as_str().unwrap_or_default())
-}
-
-fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64() != Some(0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
 }
 
 /// `checkout_session`: the order's Checkout Session, created on first use.

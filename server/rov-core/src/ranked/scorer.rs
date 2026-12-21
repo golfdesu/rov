@@ -42,9 +42,7 @@ pub struct RankedScorer {
     pub matchups: MatchupIndex,
 }
 
-fn clip(x: f64, lo: f64, hi: f64) -> f64 {
-    x.max(lo).min(hi)
-}
+use super::clip;
 
 fn b2f(b: bool) -> f64 {
     if b { 1.0 } else { 0.0 }
@@ -242,7 +240,7 @@ fn load_pair_games(p: &Predictor, path: &Path) -> Result<Vec<f64>> {
         let raw = match m.get("date") {
             Some(Value::String(s)) => s.clone(),
             Some(Value::Null) | None => String::new(),
-            Some(other) if !crate::combat::skill_mechanics::truthy(Some(other)) => String::new(),
+            Some(other) if !crate::pyjson::truthy(other) => String::new(),
             Some(other) => other.to_string(),
         };
         let played = match_date(&raw);

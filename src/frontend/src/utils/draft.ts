@@ -11,6 +11,8 @@ import {
 } from "../types/draft";
 import { LANE_CYCLE } from "./draftLanes";
 
+export const MAX_EFFECTIVE_MASKED_BANS = 40;
+
 export {
   buildPoolHeroLaneMap, heroFitsLaneSet, heroLanes, heroMainLane, LANE_CYCLE, LANE_SHORT, laneKey, matchingHeroLane, missingLaneKeys,
   prioritizeMissingLanes,
@@ -526,7 +528,7 @@ export function buildPredictPayload(
       : step.side === "blue"
         ? bUsed.length
         : rUsed.length;
-  const maxUniversal = Math.max(0, 40 - actingUsedCount);
+  const maxUniversal = Math.max(0, MAX_EFFECTIVE_MASKED_BANS - actingUsedCount);
   const rawCappedUniversal =
     gbState.universalBans.length > maxUniversal
       ? gbState.universalBans.slice(0, maxUniversal)

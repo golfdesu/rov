@@ -1,8 +1,9 @@
 //! Hero facts for the game plan and Ranked: macro knowledge, per-hero macro scores and kit traits
 //!.
 
-use crate::combat::skill_mechanics::{Effect, extract_all, truthy};
+use crate::combat::skill_mechanics::{Effect, extract_all};
 use crate::pyfloat::py_sum;
+use crate::pyjson::truthy_opt as truthy;
 use indexmap::IndexMap;
 use serde::Deserialize;
 use serde_json::{Map, Value};

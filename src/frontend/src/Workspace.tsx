@@ -270,16 +270,16 @@ export function Workspace({
   const hasTier = tab === "tier" || leavingTab === "tier" || visitedTabs.includes("tier");
   const hasPractice = tab === "practice" || leavingTab === "practice" || visitedTabs.includes("practice");
 
+  const { limits: planLimits } = usePlanCatalog();
   const draft = useDraft({
     storageKey: `${DRAFT_STORAGE_PREFIX}:${scope}`,
     persistSession: isAuthenticated,
     waitForPoolContext: true,
     predictUnlimited: Boolean(authUser?.is_paid),
     enabled: tab === "draft" && assistantEnabled,
-    personalHistoryLimit: authUser?.draft_history_limit ?? (billingEnabled && !authUser ? 3 : undefined),
+    personalHistoryLimit: authUser?.draft_history_limit ?? (billingEnabled && !authUser ? planLimits.guest_history : undefined),
   });
 
-  const { limits: planLimits } = usePlanCatalog();
   const navTabs = visibleTabs(billingEnabled);
   const paneRefs = useRef<Partial<Record<Tab, HTMLDivElement | null>>>({});
   const otherPaneRef = useRef<HTMLDivElement | null>(null);

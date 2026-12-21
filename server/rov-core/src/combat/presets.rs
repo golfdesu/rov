@@ -11,6 +11,7 @@ use indexmap::IndexMap;
 use serde_json::{Map, Value, json};
 
 use super::Build;
+use crate::pyjson::truthy_opt as truthy;
 
 /// Gold budgets for early and mid stages when no observed purchase list exists.
 pub const STAGE_GOLD_BUDGETS: [(&str, i64); 2] = [("lv4", 1600), ("lv10", 5200)];
@@ -26,17 +27,6 @@ const STARTER_ITEM_BY_CATEGORY: [(&str, &str); 5] = [
 
 pub type Preset = Map<String, Value>;
 pub type PresetsByHero = IndexMap<String, Vec<Preset>>;
-
-fn truthy(v: Option<&Value>) -> bool {
-    match v {
-        None | Some(Value::Null) => false,
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Number(n)) => n.as_f64().is_some_and(|x| x != 0.0),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-    }
-}
 
 /// `a or b`: the first truthy value, else the last.
 fn or<'a>(a: Option<&'a Value>, b: Option<&'a Value>) -> Option<&'a Value> {

@@ -41,17 +41,7 @@ pub fn map_num(v: &Value, f: impl Fn(f64) -> f64) -> Value {
     }
 }
 
-/// Python truthiness of a JSON value.
-pub fn truthy(v: Option<&Value>) -> bool {
-    match v {
-        None | Some(Value::Null) => false,
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Number(n)) => n.as_f64().is_some_and(|x| x != 0.0),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-    }
-}
+use crate::pyjson::truthy_opt as truthy;
 
 fn set_default(e: &mut Effect, k: &str, v: f64) {
     e.entry(k.to_string()).or_insert(Value::from(v));

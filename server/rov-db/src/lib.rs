@@ -70,8 +70,10 @@ pub const USERNAME_COOLDOWN_SECONDS: i64 = 30 * 24 * 60 * 60;
 /// Seats per group pass (owner included).
 pub const GROUP_CAPACITY: [(&str, i64); 2] = [("duo", 2), ("business", 5)];
 pub const TEAM_HISTORY_LIMIT: i64 = 500;
+pub const GUEST_HISTORY_LIMIT: i64 = 3;
 pub const FREE_HISTORY_LIMIT: i64 = 7;
 pub const PAID_HISTORY_LIMIT: i64 = 500;
+pub const UNBILLED_HISTORY_LIMIT: i64 = 100;
 pub const FREE_PRACTICE_HISTORY_LIMIT: i64 = 100;
 pub const PAID_PRACTICE_HISTORY_LIMIT: i64 = 1000;
 pub const FREE_WEEKLY_PRACTICE_LIMIT: i64 = 35;

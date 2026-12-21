@@ -4,7 +4,7 @@ import { CANONICAL_DRAFT_STEPS, type PredictQuota } from "../types/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { isNetworkPredictQuota, predictQuotaRemainingText } from "../utils/gamePlanQuota";
 import { navigateTo } from "../utils/navigation";
-import { proStarterBaht, usePlanCatalog } from "../utils/planCatalog";
+import { proStarterBaht, proStarterPackage, usePlanCatalog } from "../utils/planCatalog";
 import { Button } from "./ui/Button";
 
 export function PredictQuotaCounter({ quota }: { quota: PredictQuota }) {
@@ -25,7 +25,7 @@ export default function PredictQuotaLock({ quota, onSignIn, practice }: { quota:
       : t("เข้าสู่ระบบฟรี ใช้ได้ประมาณ {0} ดราฟต์ต่อสัปดาห์", Math.floor(catalog.limits.free_weekly_predict / CANONICAL_DRAFT_STEPS.length))
     : practice
       ? t("คำแนะนำ AI ตามโควตาฝึกดราฟต์รายสัปดาห์ · Pro ไม่จำกัด")
-      : t("รีเซ็ตวันจันทร์ · Pro ไม่จำกัด เริ่ม {0} บ./7 วัน", proStarterBaht(catalog));
+      : t("รีเซ็ตวันจันทร์ · Pro ไม่จำกัด เริ่ม {0} บ./{1} วัน", proStarterBaht(catalog), proStarterPackage(catalog).days);
   const openOffer = () => {
     captureAnalyticsEvent("plans_cta_clicked", { source: "predict_quota", reason: guest ? "sign_in" : "quota", offer: guest ? "sign_in" : "plans" });
     if (guest && onSignIn) onSignIn();

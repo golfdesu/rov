@@ -89,7 +89,7 @@ pub async fn save_draft_session(State(st): State<Arc<AppState>>, ctx: Ctx, body:
         session.remove("removedGames");
         let sent_count = session["seriesGames"].as_array().map_or(0, Vec::len) as i64;
         let billing = st.config.billing_enabled();
-        if !billing && sent_count > 100 {
+        if !billing && sent_count > rov_db::UNBILLED_HISTORY_LIMIT {
             return Err(ApiError::new(422, "Too many saved games"));
         }
         let Some(user) = user else {

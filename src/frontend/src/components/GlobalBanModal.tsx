@@ -11,6 +11,7 @@ import {
   getGameUnlockStatus,
   getMaxUnlockedGame,
   heroOriginGameMap,
+  MAX_EFFECTIVE_MASKED_BANS,
   resolveSeriesBaseName,
   resolveSeriesKey,
   ROLES,
@@ -47,7 +48,6 @@ const ROLE_LABELS: Record<RoleType, string> = {
 
 const MAX_TEAM_GLOBAL_BANS = 30;
 const MAX_UNIVERSAL_BANS = 20;
-const MAX_EFFECTIVE_MASKED_BANS = 40;
 
 const TEAM_NAME_MAX_LENGTH = 32;
 const HERO_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base" });

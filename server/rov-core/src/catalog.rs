@@ -8,6 +8,7 @@ use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
 
 use crate::pyfloat::{py_round, py_sum};
+use crate::pyjson::truthy_opt as truthy;
 
 /// Least pick-or-ban share of pro games per tier; anything lower is tier C.
 pub const TIER_THRESHOLDS: [(&str, f64); 4] = [("S+", 45.0), ("S", 25.0), ("A", 12.0), ("B", 4.0)];
@@ -79,17 +80,6 @@ fn cell<'a>(row: &'a HashMap<String, String>, col: &str) -> Option<&'a str> {
 
 fn cell_f64(row: &HashMap<String, String>, col: &str) -> Result<Option<f64>> {
     cell(row, col).map(|v| v.trim().parse::<f64>().with_context(|| format!("{col}={v}"))).transpose()
-}
-
-fn truthy(v: Option<&Value>) -> bool {
-    match v {
-        None | Some(Value::Null) => false,
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Number(n)) => n.as_f64() != Some(0.0),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-    }
 }
 
 fn build(repo: &Path, hero_names: &[String]) -> Result<Vec<Value>> {

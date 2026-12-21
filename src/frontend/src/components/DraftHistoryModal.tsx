@@ -32,6 +32,7 @@ import { DraftHistoryTrash } from "./history/DraftHistoryTrash";
 import { DraftHistoryTeamList } from "./history/DraftHistoryTeamList";
 import { Modal } from "./Modal";
 import { useDraftHistoryModal, UNKNOWN_UPLOADER, ALL_TOURNAMENTS, type DraftHistoryModalProps } from "../hooks/useDraftHistoryModal";
+import { usePlanCatalog } from "../utils/planCatalog";
 
 
 export function DraftHistoryModal({
@@ -168,6 +169,7 @@ export function DraftHistoryModal({
     onImportGames,
   });
 
+  const { limits: planLimits } = usePlanCatalog();
   return (
     <Modal
       labelledBy={titleId}
@@ -188,7 +190,7 @@ export function DraftHistoryModal({
                   {t("ประวัติดราฟต์")}
                 </span>
                 <span className="border border-transparent bg-line px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-ink sm:px-2 sm:text-xs lg:text-[13px]">
-                  {showTeamHistory ? `${teamGames?.length ?? "—"}/500` : `${games.length}/${historyLimit}`}
+                  {showTeamHistory ? `${teamGames?.length ?? "—"}/${planLimits.team_history}` : `${games.length}/${historyLimit}`}
                 </span>
               </h2>
             </div>

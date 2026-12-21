@@ -5,7 +5,7 @@ import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { EMPTY_GLOBAL_BANS, LANE_SHORT } from "../utils/draft";
-import { proStarterBaht, usePlanCatalog } from "../utils/planCatalog";
+import { proStarterBaht, proStarterPackage, usePlanCatalog } from "../utils/planCatalog";
 import { displayName } from "../utils/heroNames";
 import { navigateTo } from "../utils/navigation";
 import { HeroPortrait } from "./HeroPortrait";
@@ -187,7 +187,8 @@ export function DraftGamePlanPanel({
   const titleId = useId();
   const [side, setSide] = useState<Side>("blue");
   const [results, setResults] = useState(() => new Map<string, GamePlan | null>());
-  const { limits } = usePlanCatalog();
+  const catalog = usePlanCatalog();
+  const { limits } = catalog;
   const gamePlanLimit = limits.free_weekly_game_plan;
   const [feedback, setFeedback] = useState<{ key: string; rating: "up" | "down" } | null>(null);
   const lanes = Object.entries(pickLanes)
@@ -317,8 +318,8 @@ export function DraftGamePlanPanel({
                 </h3>
                 <p className="text-muted">
                   {locked === "quota"
-                    ? t("ครบ {0} เกมแล้ว รีเซ็ตวันจันทร์ · Pro ดูแผนเต็มได้ไม่จำกัด เริ่ม {1} บ./7 วัน",
-                      plan.quota?.limit ?? gamePlanLimit, proStarterBaht())
+                    ? t("ครบ {0} เกมแล้ว รีเซ็ตวันจันทร์ · Pro ดูแผนเต็มได้ไม่จำกัด เริ่ม {1} บ./{2} วัน",
+                      plan.quota?.limit ?? gamePlanLimit, proStarterBaht(catalog), proStarterPackage(catalog).days)
                     : t("บัญชีฟรีดูแผนเต็มได้สัปดาห์ละ {0} เกม", gamePlanLimit)}
                 </p>
                 <p className="text-xs text-dim">{t("แผนเต็มมีมาโคร วิธีเล่นทีมไฟต์ คู่คอมโบ เทียบเลน และไอเทมแก้ทาง")}</p>

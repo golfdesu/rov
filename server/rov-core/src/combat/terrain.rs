@@ -302,7 +302,7 @@ fn cap_f(caps: &Map<String, Value>, k: &str) -> f64 {
 }
 
 fn cap_b(caps: &Map<String, Value>, k: &str, default: bool) -> bool {
-    caps.get(k).map_or(default, |v| super::skill_mechanics::truthy(Some(v)))
+    caps.get(k).map_or(default, crate::pyjson::truthy)
 }
 
 /// Movement across walls and hitting across walls, evaluated separately.

@@ -3540,6 +3540,8 @@ export interface components {
             group_seats: components["schemas"]["PlanGroupSeats"];
             /** Guest Daily Predict */
             guest_daily_predict: number;
+            /** Guest History */
+            guest_history: number;
             /** Guest Weekly Practice */
             guest_weekly_practice: number;
             /** Paid Hero Pools */

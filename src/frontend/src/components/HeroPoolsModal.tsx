@@ -20,6 +20,7 @@ import type { Hero, LaneKey } from "../types/draft";
 import { LANE_SHORT } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { handleSpaLinkClick } from "../utils/navigation";
+import { usePlanCatalog } from "../utils/planCatalog";
 import { Alert } from "./Alert";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HeroPortrait } from "./HeroPortrait";
@@ -50,6 +51,7 @@ export function HeroPoolsModal({
   onClose,
 }: HeroPoolsModalProps) {
   const { t } = useLanguage();
+  const { limits: planLimits } = usePlanCatalog();
   const titleId = useId();
   const upgradeTitleId = useId();
   const [overview, setOverview] = useState<HeroPoolOverview | null>(null);
@@ -120,7 +122,7 @@ export function HeroPoolsModal({
     () => (scope === "team" ? overview?.team ?? [] : overview?.personal ?? []),
     [overview, scope],
   );
-  const currentLimit = scope === "team" ? (overview?.team_limit ?? 0) : (overview?.personal_limit ?? 2);
+  const currentLimit = scope === "team" ? (overview?.team_limit ?? 0) : (overview?.personal_limit ?? planLimits.free_hero_pools);
   const atLimit = currentList.length >= currentLimit;
 
   const normalizedTeamName = teamName.trim().toLowerCase();
@@ -348,7 +350,7 @@ export function HeroPoolsModal({
                 className="min-h-8 border border-transparent bg-line px-2.5 text-xs font-semibold text-muted disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-gold/15 aria-pressed:text-gold"
               >
                 <StableButtonLabel message="Pool ส่วนตัว" /> ({overview?.personal.length ?? 0}/
-                {overview?.personal_limit ?? 2})
+                {overview?.personal_limit ?? planLimits.free_hero_pools})
               </button>
               {overview?.team_tier && (
                 <button
@@ -376,7 +378,7 @@ export function HeroPoolsModal({
                 }}
                 variant="secondary" size="sm"
               >
-                {t("Free เพิ่มได้ 2 ทีม · อัปเกรด Pro เพื่อเพิ่มได้ถึง 50 ทีม")}
+                {t("Free เพิ่มได้ {0} ทีม · อัปเกรด Pro เพื่อเพิ่มได้ถึง {1} ทีม", planLimits.free_hero_pools, planLimits.paid_hero_pools)}
               </ButtonLink>
             )}
           </div>
@@ -751,7 +753,7 @@ export function HeroPoolsModal({
                       {t("Hero Pools แบบ Free ครบ {0} ทีมแล้ว", currentLimit)}
                     </p>
                     <p className="mx-auto max-w-md text-xs text-muted">
-                      {t("อัปเกรดเป็น Pro, Duo หรือ Business เพื่อเก็บสูงสุด 50 ทีม พร้อมซิงก์ตามชื่อทีมและให้ AI จัดอันดับตาม Pool")}
+                      {t("อัปเกรดเป็น Pro, Duo หรือ Business เพื่อเก็บสูงสุด {0} ทีม พร้อมซิงก์ตามชื่อทีมและให้ AI จัดอันดับตาม Pool", planLimits.paid_hero_pools)}
                     </p>
                     <ButtonLink
                       href="/plans"

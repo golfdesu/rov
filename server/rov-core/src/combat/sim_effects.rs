@@ -663,10 +663,10 @@ pub fn try_cast_yan_recast(
     };
     let knocks_up = rank >= 3;
     let did_hit = wall.as_ref().is_none_or(|w| w.hit_target);
-    let raw_dmg = cfg.get("damage").filter(|v| super::skill_mechanics::truthy(Some(v))).map_or(0.0, vf);
+    let raw_dmg = cfg.get("damage").filter(|v| crate::pyjson::truthy(v)).map_or(0.0, vf);
     let source = cfg
         .get("source")
-        .filter(|v| super::skill_mechanics::truthy(Some(v)))
+        .filter(|v| crate::pyjson::truthy(v))
         .map(|v| match v {
             Value::String(s) => s.clone(),
             other => other.to_string(),

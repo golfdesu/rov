@@ -34,6 +34,7 @@ pub fn plan_catalog() -> Value {
             "free_weekly_practice": rov_db::FREE_WEEKLY_PRACTICE_LIMIT,
             "guest_weekly_practice": rov_db::GUEST_WEEKLY_PRACTICE_LIMIT,
             "free_weekly_game_plan": rov_db::FREE_WEEKLY_GAME_PLAN_LIMIT,
+            "guest_history": rov_db::GUEST_HISTORY_LIMIT,
             "free_history": rov_db::FREE_HISTORY_LIMIT,
             "paid_history": rov_db::PAID_HISTORY_LIMIT,
             "free_hero_pools": rov_db::FREE_HERO_POOL_LIMIT,

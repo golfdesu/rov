@@ -6,8 +6,9 @@ use super::data::{
     ARCANA_SLOTS_PER_COLOR, ATTACK_SPEED_CAP, BASE_ATTACKS_PER_SEC, BASE_CRIT_DAMAGE, CDR_CAP, MAX_LEVEL, TABLES,
     is_enchantment_modeled, lerp, lerp_by_level, parse_item_pierce, vf,
 };
-use super::skill_mechanics::{Effect, extract_all, truthy};
+use super::skill_mechanics::{Effect, extract_all};
 use crate::pyfloat::{py_repr, py_round};
+use crate::pyjson::truthy_opt as truthy;
 use anyhow::{Context, Result, bail};
 use indexmap::{IndexMap, IndexSet};
 use regex::Regex;

@@ -38,21 +38,7 @@ pub(crate) fn py_eq_opt(a: Option<&Value>, b: Option<&Value>) -> bool {
     py_eq(a.unwrap_or(&Value::Null), b.unwrap_or(&Value::Null))
 }
 
-/// Python `bool(v)`.
-pub(crate) fn truthy(v: &Value) -> bool {
-    match v {
-        Value::Null => false,
-        Value::Bool(b) => *b,
-        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
-        Value::String(s) => !s.is_empty(),
-        Value::Array(a) => !a.is_empty(),
-        Value::Object(o) => !o.is_empty(),
-    }
-}
-
-pub(crate) fn truthy_opt(v: Option<&Value>) -> bool {
-    v.is_some_and(truthy)
-}
+pub(crate) use rov_core::pyjson::{truthy, truthy_opt};
 
 /// `d.get(key) or default` for a string field.
 pub(crate) fn str_or<'a>(d: &'a Obj, key: &str, default: &'a str) -> &'a str {

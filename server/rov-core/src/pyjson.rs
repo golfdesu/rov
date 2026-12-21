@@ -83,6 +83,23 @@ fn write(v: &Value, item_sep: &str, key_sep: &str, ascii: bool, out: &mut String
     }
 }
 
+/// Python `bool(v)` for a JSON value.
+pub fn truthy(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().is_some_and(|x| x != 0.0),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => !o.is_empty(),
+    }
+}
+
+/// Python `bool(v)` for an optional JSON value.
+pub fn truthy_opt(v: Option<&Value>) -> bool {
+    v.is_some_and(truthy)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -97,5 +114,18 @@ mod tests {
         assert_eq!(dumps_compact(&json!({"a": [1, 2]})), r#"{"a":[1,2]}"#);
         // json.dumps(["ไท", "\U0001F600", "\x7f"])
         assert_eq!(dumps_ascii(&json!(["ไท", "\u{1F600}", "\u{7f}"])), r#"["\u0e44\u0e17", "\ud83d\ude00", "\u007f"]"#);
+    }
+
+    #[test]
+    fn truthy_matches_python_bool() {
+        for falsy in [json!(null), json!(false), json!(0), json!(0.0), json!(""), json!([]), json!({})] {
+            assert!(!truthy(&falsy), "expected falsy: {falsy}");
+            assert!(!truthy_opt(Some(&falsy)));
+        }
+        assert!(!truthy_opt(None));
+        for truthy_val in [json!(true), json!(1), json!(-0.5), json!("a"), json!([1]), json!({"a": 1})] {
+            assert!(truthy(&truthy_val), "expected truthy: {truthy_val}");
+            assert!(truthy_opt(Some(&truthy_val)));
+        }
     }
 }

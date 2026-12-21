@@ -1,5 +1,6 @@
 import { useLanguage } from "../../i18n/language";
 import { MAX_SERIES_GAMES } from "../../hooks/useDraft";
+import { usePlanCatalog } from "../../utils/planCatalog";
 import type { RecordedDraftGame } from "../../types/draft";
 import type { TeamGame } from "../../api/team";
 import { StableButtonLabel } from "../StableButtonLabel";
@@ -24,13 +25,14 @@ export function DraftHistoryFooter({
   requestClose,
 }: DraftHistoryFooterProps) {
   const { t } = useLanguage();
+  const { limits: planLimits } = usePlanCatalog();
 
   return (
     <div inert={clearing} className="flex shrink-0 items-center justify-between gap-2 border-t border-line bg-bg px-3 py-2 sm:px-4 sm:py-2.5">
       <span className="min-w-0 truncate font-mono text-[11px] text-muted sm:text-xs">
         {showTeamHistory ? (
           <>
-            {t("ประวัติทีม")} · <strong className="text-ink">{teamGames?.length ?? 0}/500</strong>
+            {t("ประวัติทีม")} · <strong className="text-ink">{teamGames?.length ?? 0}/{planLimits.team_history}</strong>
           </>
         ) : personalHistoryLimit !== undefined ? (
           `${games.length}/${historyLimit}`

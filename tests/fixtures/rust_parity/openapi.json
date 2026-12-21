@@ -10944,6 +10944,11 @@
       "type": "integer",
       "title": "Free Weekly Game Plan"
      },
+     "guest_history": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Guest History"
+     },
      "free_history": {
       "minimum": 0,
       "type": "integer",
@@ -11031,6 +11036,7 @@
      "free_weekly_practice",
      "guest_weekly_practice",
      "free_weekly_game_plan",
+     "guest_history",
      "free_history",
      "paid_history",
      "free_hero_pools",

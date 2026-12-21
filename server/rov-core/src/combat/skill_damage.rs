@@ -7,8 +7,9 @@ use super::data::{
     normalize_ratio, vf,
 };
 use super::engine::{CombatEngine, s};
-use super::skill_mechanics::{Effect, truthy};
+use super::skill_mechanics::Effect;
 use crate::pyfloat::{py_round, py_sum};
+use crate::pyjson::truthy_opt as truthy;
 use indexmap::IndexMap;
 use serde::Serialize;
 use serde_json::{Map, Value};

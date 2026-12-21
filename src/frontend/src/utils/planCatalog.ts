@@ -22,6 +22,7 @@ export const DEFAULT_PLAN_CATALOG: PlanCatalog = {
     free_weekly_practice: 35,
     guest_weekly_practice: 3,
     free_weekly_game_plan: 20,
+    guest_history: 3,
     free_history: 7,
     paid_history: 500,
     free_hero_pools: 2,

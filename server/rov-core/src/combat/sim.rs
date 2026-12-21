@@ -12,12 +12,12 @@ use super::sim_effects::{
     apply_hero_skill_effect, handle_post_hit_effects, resolve_skud_s2_basic_attack, try_cast_yan_recast,
 };
 use super::skill_damage::{BasicAttack, Proc, SkillRow};
-use super::skill_mechanics::truthy;
 use super::terrain::{
     DEFAULT_MELEE_RANGE, DEFAULT_RANGED_RANGE, MOVE_SPEED_TO_UNITS_PER_SEC, Pos, coerce_scenario, distance,
     has_wall_between, resolve_skill_wall_interaction, step_toward_target_with_detour,
 };
 use crate::pyfloat::py_round;
+use crate::pyjson::truthy_opt as truthy;
 use serde_json::{Map, Value, json};
 
 /// One side's inputs: stats, castable skill rows, basic attack and procs.

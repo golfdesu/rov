@@ -999,3 +999,14 @@ fn active_team_prefers_own_duo_over_other_business_membership() {
     assert_eq!(status.tier, "duo");
     assert_eq!(status.source, "manual");
 }
+
+#[test]
+fn frontend_max_series_games_matches_unbilled_history_limit() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src/frontend/src/utils/draftSession.ts");
+    let src = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let re = regex::Regex::new(r"(?m)^export const MAX_SERIES_GAMES = (\d+);").unwrap();
+    let value: i64 = re.captures(&src).unwrap_or_else(|| panic!("MAX_SERIES_GAMES not found in {}", path.display()))[1]
+        .parse()
+        .unwrap();
+    assert_eq!(value, rov_db::UNBILLED_HISTORY_LIMIT);
+}

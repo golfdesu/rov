@@ -67,7 +67,7 @@ pub fn ef(e: &Effect, key: &str, default: f64) -> f64 {
 
 /// Python truthiness of `eff.get(key)`.
 pub fn etrue(e: &Effect, key: &str) -> bool {
-    super::skill_mechanics::truthy(e.get(key))
+    crate::pyjson::truthy_opt(e.get(key))
 }
 
 /// `_pick_effect_val`: list values scale by skill level (1-based, clamped).

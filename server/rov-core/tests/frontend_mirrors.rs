@@ -57,3 +57,58 @@ fn frontend_draft_steps_match_the_server_order() {
     let expected: Vec<(usize, u8, u8, u8)> = DRAFT_STEPS.iter().map(|s| (s.idx, s.phase, s.action, s.side)).collect();
     assert_eq!(steps, expected);
 }
+
+fn ts_const_usize(file: &str, name: &str) -> usize {
+    let src = frontend(file);
+    let prefix = format!("const {name} = ");
+    let start = src.find(&prefix).unwrap_or_else(|| panic!("{name} not found in {file}")) + prefix.len();
+    let digits: String = src[start..].chars().take_while(|c| c.is_ascii_digit()).collect();
+    digits.parse().unwrap_or_else(|e| panic!("{name} in {file} is not an integer: {e}"))
+}
+
+#[test]
+fn frontend_input_limits_match_openapi() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/rust_parity/openapi.json");
+    let spec: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let prop = |schema: &str, field: &str| &spec["components"]["schemas"][schema]["properties"][field];
+    let num = |v: &serde_json::Value| v.as_u64().unwrap_or_else(|| panic!("expected integer, got {v}")) as usize;
+    let opt_str_max = |v: &serde_json::Value| {
+        v["maxLength"]
+            .as_u64()
+            .or_else(|| v["anyOf"].as_array().and_then(|arr| arr.iter().find_map(|s| s["maxLength"].as_u64())))
+            .unwrap_or_else(|| panic!("no maxLength in {v}")) as usize
+    };
+
+    let team_name = ts_const_usize("components/GlobalBanModal.tsx", "TEAM_NAME_MAX_LENGTH");
+    assert_eq!(team_name, num(&prop("HeroPoolUpsertRequest", "team_name")["maxLength"]));
+    assert_eq!(team_name, num(&prop("CreateLiveRoomRequest", "team_a_name")["maxLength"]));
+
+    assert_eq!(
+        ts_const_usize("utils/gameNotes.ts", "MAX_GAME_NOTE_LENGTH"),
+        opt_str_max(prop("RecordedDraftGameSchema", "notes"))
+    );
+    assert_eq!(
+        ts_const_usize("utils/gameNotes.ts", "MAX_GAME_TAG_LENGTH"),
+        num(&prop("RecordedDraftGameSchema", "tags")["items"]["maxLength"])
+    );
+    assert_eq!(
+        ts_const_usize("utils/gameNotes.ts", "MAX_GAME_TAGS"),
+        num(&prop("RecordedDraftGameSchema", "tags")["maxItems"])
+    );
+    assert_eq!(
+        ts_const_usize("utils/draftSeries.ts", "MAX_SERIES_ANCHOR_LENGTH"),
+        opt_str_max(prop("RecordedDraftGameSchema", "seriesName"))
+    );
+    assert_eq!(
+        ts_const_usize("utils/customTierList.ts", "MAX_TIER_LISTS"),
+        num(&prop("TierListsSaveRequest", "lists")["maxItems"])
+    );
+    assert_eq!(
+        ts_const_usize("utils/customTierList.ts", "MAX_TIER_ROWS"),
+        num(&prop("CustomTierListSchema", "rows")["maxItems"])
+    );
+    assert_eq!(
+        ts_const_usize("components/RankAssistantView.tsx", "MAX_HIDDEN"),
+        num(&prop("RankedPredictRequest", "excluded_heroes")["maxItems"])
+    );
+}
