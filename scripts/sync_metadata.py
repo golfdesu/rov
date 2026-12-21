@@ -715,7 +715,9 @@ def _copy_pro_seo_csvs() -> None:
         if dst.is_file():
             dst_header = dst.read_text(encoding="utf-8-sig").splitlines()[0]
             if src_header != dst_header:
-                raise ValueError(f"CSV header mismatch between {src_name} and {dst_name}:\n  src: {src_header}\n  dst: {dst_header}")
+                raise ValueError(
+                    f"CSV header mismatch between {src_name} and {dst_name}:\n  src: {src_header}\n  dst: {dst_header}"
+                )
         shutil.copy2(src, dst)
         print(f"[SYNC] Copied {src.relative_to(REPO_ROOT)} -> {dst.relative_to(REPO_ROOT)}")
 
@@ -771,7 +773,9 @@ def rebuild_derived() -> None:
         _copy_pro_seo_csvs()
         _run_step("7/8 Export sample Excel package", ["scripts/export_sample_package.py"])
     except subprocess.CalledProcessError as exc:
-        print(f"\n[FAIL] Step exited with status {exc.returncode}. Stopping without final metadata sync.", file=sys.stderr)
+        print(
+            f"\n[FAIL] Step exited with status {exc.returncode}. Stopping without final metadata sync.", file=sys.stderr
+        )
         sys.exit(exc.returncode)
 
     print("\n==> 8/8 Synchronize metadata/docs/skills and run data audit")
@@ -781,7 +785,9 @@ def rebuild_derived() -> None:
 
     print("\nFollow-up (manual review required; not auto-updated):")
     print("  1. Rebuild server:   cd server && cargo build --release")
-    print("  2. Predictor golden: cd server && UPDATE_SNAPSHOTS=1 cargo test --release -p rov-server --test api predictor_golden")
+    print(
+        "  2. Predictor golden: cd server && UPDATE_SNAPSHOTS=1 cargo test --release -p rov-server --test api predictor_golden"
+    )
     print("  3. SEO parity:       cd server && UPDATE_SNAPSHOTS=1 cargo test --release -p rov-core --test seo_parity")
     print("  4. Review data diff: git status -s data/")
     status = subprocess.run(["git", "status", "-s", "data/"], cwd=REPO_ROOT, capture_output=True, text=True)
