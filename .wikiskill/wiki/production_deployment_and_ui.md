@@ -262,6 +262,12 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 - **Follow-up:** Owner screenshots from an iPhone in Safari (about 393x643 usable) still showed only one hero row before the bar. The floating bar became icon-only (50 px instead of 63 px) and the Draft Board view tabs moved into the win-rate row; at that size the grid area went from 142 px (main 149 px) to 187 px, with 136 px visible above the bar.
 - **Sources:** December 20 [changelog](../../docs/changelog/2026-12-20.md).
 
+### Profile shows the account's own usage (2026-12-21)
+
+- **Decision:** Profile has a "My usage" card: this week's AI suggestions, practice drafts and Game Plans against the Free quotas (counts only when there is no cap), all-time totals (AI suggestions, Draft Board saves, finished practice drafts, Ranked games), and a one-series bar chart of the last eight Bangkok weeks with a metric switch. Weeks were chosen over 30 daily bars because the quotas reset weekly.
+- **Data and privacy:** `GET /auth/me/usage` (`server/rov-db/src/usage.rs`) reads `user_usage_daily` and `game_plan_quota` for the session's own user id only; it takes no user parameter, and guests get 401. These are the same counters the admin users report shows. Game Plan history is not kept past the current week (older rows are pruned), so it appears only under "This week".
+- **Sources:** Owner request on 2026-12-21; `src/frontend/src/components/ProfileUsageCard.tsx`, `server/rov-server/tests/api/api_accounts.rs`.
+
 ### Live Room hovers preview in the slot and stay private by default (2026-12-21)
 
 - **Decision:** The Live Room turn bar ("Your turn · Pick" with the hover preview and the confirm button) is gone. A tapped hero previews in the acting side's active pick or ban slot, and a floating "Confirm hero" button sits just above the bottom navigation, where a thumb rests, showing only on the player's own turn. Whose turn it is stays on the scoreboard, the pulsing slot and the "It's your turn" cue.

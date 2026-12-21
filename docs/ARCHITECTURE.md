@@ -330,6 +330,8 @@ ROV/
 │   │       ├── AuthModal.tsx        # Login/Register + Google/Discord OAuth 2.0 PKCE modal & landing
 │   │       ├── BillingSandbox.tsx   # Profile checkout, claims for personal pass gifts, recent orders, and plans preview
 │   │       ├── BillingSandbox.test.tsx # Gift claim, blocked status and refresh flows on Profile and Plans
+│   │       ├── ProfileUsageCard.tsx # Profile "My usage": this week against quotas, all-time totals, last 8 weeks chart
+│   │       ├── ProfileUsageCard.test.tsx # Quotas, totals and weekly bars from GET /auth/me/usage
 │   │       ├── PassGiftCard.tsx     # Personal gift claim, blocked status and manual refresh card
 │   │       ├── PlanComparisonTable.tsx # What each plan includes (plans page)
 │   │       ├── BusinessSetupGuide.tsx # Three first steps for the owner of a Business team (inside TeamSandbox)
@@ -463,6 +465,7 @@ ROV/
 │   │   ├── src/teams.rs             # Duo/Business teams, team history, hero pools, Ranked comfort pool
 │   │   ├── src/history_log.rs       # Saved-game change log, deleted-game trash and restore
 │   │   ├── src/user_state.rs        # Draft session, combat builds, practice history, tier lists
+│   │   ├── src/usage.rs             # One account's own usage: totals, last 8 Bangkok weeks, Game Plan this week
 │   │   ├── src/rooms.rs             # Live room persistence, token hashes, expiry and creation limits
 │   │   ├── src/telemetry.rs         # Admin feedback list, daily/page visits, site events, predict telemetry
 │   │   ├── src/admin_stats.rs       # Owner dashboard statistics (users, survey, passes, retention)

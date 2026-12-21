@@ -19,6 +19,7 @@ mod rooms;
 mod schema;
 mod teams;
 mod telemetry;
+mod usage;
 mod user_state;
 mod util;
 
@@ -40,6 +41,7 @@ pub use conn::UserDatabase;
 pub use history_log::SaveOrigin;
 pub use rooms::{LiveRoomRecord, NewLiveRoom, hash_room_token, is_room_code_conflict};
 pub use telemetry::valid_predict_client_id;
+pub use usage::{USAGE_WEEKS, UsageCounts, UsageWeek, UserUsage};
 pub use user_state::{DraftSaveOptions, MAX_CLOCK_SKEW_MS};
 pub use util::Obj;
 

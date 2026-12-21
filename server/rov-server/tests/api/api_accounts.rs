@@ -452,3 +452,37 @@ fn test_username_change_cooldown_and_admin_guard() {
     let retry: i64 = blocked.header("retry-after").unwrap().parse().unwrap();
     assert!(cooldown - 5 < retry && retry <= cooldown);
 }
+
+#[test]
+fn own_usage_lists_totals_and_eight_weeks_for_the_signed_in_account_only() {
+    let app = TestApp::new();
+    assert_eq!(app.client().get("/auth/me/usage").status, 401);
+
+    let me = app.register("usage_me")["id"].as_i64().unwrap();
+    let other = app.register("usage_other")["id"].as_i64().unwrap();
+    let delta = rov_db::UsageDelta { predict: 3, draft_save: 2, practice_complete: 1, rank_game: 1 };
+    app.db().record_user_usage(me, delta).unwrap();
+    app.db().record_user_usage(other, rov_db::UsageDelta { predict: 50, ..delta }).unwrap();
+    // A day long before the eight-week window counts toward the totals only.
+    app.sql()
+        .execute(
+            "INSERT INTO user_usage_daily (user_id, usage_date, predict_count, draft_save_count) VALUES (?, '2001-01-01', 7, 4)",
+            [me],
+        )
+        .unwrap();
+
+    let usage = app.signed_in(me).get("/auth/me/usage");
+    assert_eq!(usage.status, 200, "{}", usage.text());
+    let usage = usage.json();
+    assert_eq!(usage["totals"], json!({"predict": 10, "draft_saves": 6, "practice": 1, "ranked_games": 1}));
+    let weeks = usage["weeks"].as_array().unwrap();
+    assert_eq!(weeks.len(), 8);
+    assert!(weeks.windows(2).all(|w| w[0]["week_start"].as_str() < w[1]["week_start"].as_str()));
+    assert_eq!(
+        weeks[7],
+        json!({"week_start": weeks[7]["week_start"], "predict": 3, "draft_saves": 2, "practice": 1, "ranked_games": 1})
+    );
+    assert!(weeks[..7].iter().all(|w| w["predict"] == 0 && w["draft_saves"] == 0));
+    assert_eq!(usage["game_plan_week_used"], 0);
+    assert!(usage["reset_at"].as_i64().unwrap() > app.db().now());
+}

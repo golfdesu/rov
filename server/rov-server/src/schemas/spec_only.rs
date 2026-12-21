@@ -60,6 +60,44 @@ pub static AUTH_REGISTER_REQUEST: Model = Model {
     after: None,
 };
 
+pub static USAGE_COUNTS: Model = Model {
+    name: "UsageCounts",
+    fields: &[
+        field("predict", Ty::Int(int_c(false, Some(0), None))),
+        field("draft_saves", Ty::Int(int_c(false, Some(0), None))),
+        field("practice", Ty::Int(int_c(false, Some(0), None))),
+        field("ranked_games", Ty::Int(int_c(false, Some(0), None))),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
+pub static USAGE_WEEK: Model = Model {
+    name: "UsageWeek",
+    fields: &[
+        field("week_start", Ty::Str(str_c(Some(10), Some(10)))),
+        field("predict", Ty::Int(int_c(false, Some(0), None))),
+        field("draft_saves", Ty::Int(int_c(false, Some(0), None))),
+        field("practice", Ty::Int(int_c(false, Some(0), None))),
+        field("ranked_games", Ty::Int(int_c(false, Some(0), None))),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+static USAGE_WEEK_TY: Ty = Ty::Model(&USAGE_WEEK);
+
+pub static USER_USAGE_RESPONSE: Model = Model {
+    name: "UserUsageResponse",
+    fields: &[
+        field("totals", Ty::Model(&USAGE_COUNTS)),
+        field("weeks", Ty::List { item: &USAGE_WEEK_TY, min: None, max: None }),
+        field("game_plan_week_used", Ty::Int(int_c(false, Some(0), None))),
+        field("reset_at", Ty::Int(int_c(false, Some(0), None))),
+    ],
+    extra: Extra::Ignore,
+    after: None,
+};
+
 pub static AUTH_STATUS_RESPONSE: Model = Model {
     name: "AuthStatusResponse",
     fields: &[

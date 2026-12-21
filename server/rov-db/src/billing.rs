@@ -39,7 +39,7 @@ pub fn predict_weekly_window(now: i64) -> (String, i64) {
     weekly_window(now, PREDICT_QUOTA_START_DATE)
 }
 
-fn weekly_window(now: i64, earliest: &str) -> (String, i64) {
+pub(crate) fn weekly_window(now: i64, earliest: &str) -> (String, i64) {
     let tz = thailand_tz();
     let local = tz.timestamp_opt(now, 0).unwrap();
     let midnight = local.date_naive().and_hms_opt(0, 0, 0).unwrap();

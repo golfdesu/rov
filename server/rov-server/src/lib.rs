@@ -97,6 +97,7 @@ pub fn build_app(st: Arc<AppState>) -> Router {
         .route("/rooms/{code}/ws", get(rooms::routes::room_ws))
         .route("/practice/start", post(billing::consume_practice_quota))
         .route("/auth/me", get(account::me))
+        .route("/auth/me/usage", get(account::my_usage))
         .route("/auth/profile", put(account::update_profile))
         .route("/auth/username", put(account::update_username))
         .route("/auth/register", post(account::register))

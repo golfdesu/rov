@@ -59,6 +59,15 @@ pub async fn me(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> 
     .await
 }
 
+/// The signed-in account's own usage for its profile page; never another account's.
+pub async fn my_usage(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
+    blocking(&st, move |st| {
+        let user = required_user(st, &ctx)?;
+        Ok(PyJson::ok(json!(st.db.user_usage(user.id)?)))
+    })
+    .await
+}
+
 pub async fn update_profile(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         let user = optional_user(st, &ctx)?;

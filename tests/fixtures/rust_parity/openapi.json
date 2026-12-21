@@ -138,6 +138,52 @@
     }
    }
   },
+  "/auth/me/usage": {
+   "get": {
+    "operationId": "auth_my_usage_auth_me_usage_get",
+    "summary": "Auth My Usage",
+    "parameters": [
+     {
+      "in": "cookie",
+      "name": "rov_session",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rov Session"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserUsageResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    }
+   }
+  },
   "/auth/profile": {
    "put": {
     "operationId": "auth_update_profile_auth_profile_put",
@@ -12730,6 +12776,109 @@
     "required": [
      "id",
      "name"
+    ]
+   },
+   "UsageCounts": {
+    "properties": {
+     "predict": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Predict"
+     },
+     "draft_saves": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Draft Saves"
+     },
+     "practice": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Practice"
+     },
+     "ranked_games": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Ranked Games"
+     }
+    },
+    "title": "UsageCounts",
+    "type": "object",
+    "required": [
+     "predict",
+     "draft_saves",
+     "practice",
+     "ranked_games"
+    ]
+   },
+   "UsageWeek": {
+    "properties": {
+     "week_start": {
+      "minLength": 10,
+      "maxLength": 10,
+      "type": "string",
+      "title": "Week Start"
+     },
+     "predict": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Predict"
+     },
+     "draft_saves": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Draft Saves"
+     },
+     "practice": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Practice"
+     },
+     "ranked_games": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Ranked Games"
+     }
+    },
+    "title": "UsageWeek",
+    "type": "object",
+    "required": [
+     "week_start",
+     "predict",
+     "draft_saves",
+     "practice",
+     "ranked_games"
+    ]
+   },
+   "UserUsageResponse": {
+    "properties": {
+     "totals": {
+      "$ref": "#/components/schemas/UsageCounts"
+     },
+     "weeks": {
+      "items": {
+       "$ref": "#/components/schemas/UsageWeek"
+      },
+      "type": "array",
+      "title": "Weeks"
+     },
+     "game_plan_week_used": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Game Plan Week Used"
+     },
+     "reset_at": {
+      "minimum": 0,
+      "type": "integer",
+      "title": "Reset At"
+     }
+    },
+    "title": "UserUsageResponse",
+    "type": "object",
+    "required": [
+     "totals",
+     "weeks",
+     "game_plan_week_used",
+     "reset_at"
     ]
    },
    "WallSegmentSchema": {

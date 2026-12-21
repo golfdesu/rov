@@ -8,6 +8,7 @@ import { accountLabel } from "../utils/auth";
 import { type AppTheme, DEFAULT_THEME, getStoredTheme, setTheme, THEME_OPTIONS } from "../utils/theme";
 import { Alert } from "./Alert";
 import { BillingSandbox } from "./BillingSandbox";
+import { ProfileUsageCard } from "./ProfileUsageCard";
 import { TeamSandbox } from "./TeamSandbox";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { Button } from "./ui/Button";
@@ -251,6 +252,8 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
             <span>{copiedUsername ? t("คัดลอกแล้ว") : t("คัดลอก")}</span>
           </button>
         </header>
+
+        <ProfileUsageCard user={user} />
 
         <div className={user.stripe_sandbox_enabled ? "grid grid-cols-1 items-start gap-5 lg:grid-cols-12" : "grid grid-cols-1 gap-5 md:grid-cols-2"}>
         <div className={user.stripe_sandbox_enabled ? "space-y-4 lg:sticky lg:top-5 lg:col-span-4" : "contents"}>
