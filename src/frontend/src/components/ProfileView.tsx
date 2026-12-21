@@ -20,6 +20,8 @@ interface ProfileViewProps {
   onSaveUsername: (username: string) => Promise<void>;
   onOpenHeroPools: () => void;
   onOpenPlans?: () => void;
+  /** Whether billing is on; defaults to the flag on `user`. */
+  billingEnabled?: boolean;
 }
 
 const DISPLAY_NAME_HINT = "ใส่ชื่อที่แสดง 1–40 ตัวอักษร";
@@ -52,7 +54,7 @@ function usernameError(error: unknown): string {
   return "บันทึกชื่อผู้ใช้ไม่สำเร็จ กรุณาลองใหม่";
 }
 
-export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUsername, onOpenHeroPools, onOpenPlans }: ProfileViewProps) {
+export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUsername, onOpenHeroPools, onOpenPlans, billingEnabled = Boolean(user.stripe_sandbox_enabled) }: ProfileViewProps) {
   const { language, t } = useLanguage();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -228,7 +230,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:py-8 lg:pb-24">
-      <div className={`mx-auto space-y-5 ${user.stripe_sandbox_enabled ? "max-w-5xl" : "max-w-2xl"}`}>
+      <div className={`mx-auto space-y-5 ${billingEnabled ? "max-w-5xl" : "max-w-2xl"}`}>
         {/* Command-Center Identity Banner */}
         <header className="clip-chamfer surface-card flex flex-wrap items-center justify-between gap-4 border border-line/70 bg-panel bg-linear-to-r from-gold/[0.10] via-transparent to-transparent p-4 sm:p-6">
           <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
@@ -255,8 +257,8 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
 
         <ProfileUsageCard user={user} />
 
-        <div className={user.stripe_sandbox_enabled ? "grid grid-cols-1 items-start gap-5 lg:grid-cols-12" : "grid grid-cols-1 gap-5 md:grid-cols-2"}>
-        <div className={user.stripe_sandbox_enabled ? "space-y-4 lg:sticky lg:top-5 lg:col-span-4" : "contents"}>
+        <div className={billingEnabled ? "grid grid-cols-1 items-start gap-5 lg:grid-cols-12" : "grid grid-cols-1 gap-5 md:grid-cols-2"}>
+        <div className={billingEnabled ? "space-y-4 lg:sticky lg:top-5 lg:col-span-4" : "contents"}>
         <section className="clip-chamfer surface-card border border-line/60 bg-panel p-4 sm:p-5">
           <div className="mb-3 space-y-0.5">
             <h2 className="font-brand text-sm font-bold tracking-wide text-ink">{t("ชื่อที่แสดง")}</h2>
@@ -434,7 +436,7 @@ export function ProfileView({ user, isAdmin = false, onSaveDisplayName, onSaveUs
           )}
         </section>
         </div>
-        {user.stripe_sandbox_enabled && (
+        {billingEnabled && (
           <div className="space-y-5 lg:col-span-8">
             <BillingSandbox key={`billing-${user.id}`} username={user.username} livemode={Boolean(user.stripe_livemode)} />
             <TeamSandbox key={`team-${user.id}`} currentUsername={user.username} onOpenHeroPools={onOpenHeroPools} />

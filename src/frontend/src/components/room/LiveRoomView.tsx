@@ -12,7 +12,7 @@ import {
   toRecordedDraftGames,
 } from "../../api/rooms";
 import { useLiveRoom } from "../../hooks/useLiveRoom";
-import { useLanguage } from "../../i18n/language";
+import { translateMessage, useLanguage } from "../../i18n/language";
 import type { AuthUser } from "../../types/auth";
 import type { Hero, RecordedDraftGame } from "../../types/draft";
 import type { SeatId, StoredRoomTokens } from "../../types/rooms";
@@ -41,7 +41,7 @@ export interface LiveRoomViewProps {
   isHeroesLoading: boolean;
   authUser: AuthUser | null;
   isPaid: boolean;
-  sandboxBilling: boolean;
+  billingEnabled: boolean;
   onOpenAuthModal: () => void;
   onOpenPlans: () => void;
   onImportGames: (games: RecordedDraftGame[]) => { imported: number; skipped: number; error?: "history_full" };
@@ -59,7 +59,7 @@ export function LiveRoomView({
   isHeroesLoading,
   authUser,
   isPaid,
-  sandboxBilling,
+  billingEnabled,
   onOpenAuthModal,
   onOpenPlans,
   onImportGames,
@@ -151,7 +151,7 @@ export function LiveRoomView({
         )}
         <LiveRoomLobby
           isPaid={isPaid}
-          sandboxBilling={sandboxBilling}
+          billingEnabled={billingEnabled}
           onOpenPlans={onOpenPlans}
           onRoomCreated={(resp) => {
             saveRoomTokens(resp);
@@ -282,7 +282,7 @@ export function LiveRoomView({
 
       {room.lastError && (
         <div role="alert" className="flex shrink-0 items-center justify-between gap-2 clip-chamfer-sm bg-red/10 px-3 py-2 text-xs text-red sm:px-4">
-          <span className="min-w-0">{t(room.lastError.message)}</span>
+          <span className="min-w-0">{translateMessage(t, room.lastError.message)}</span>
           <button
             type="button"
             onClick={room.clearError}
@@ -353,7 +353,7 @@ export function LiveRoomView({
       ) : (
         <main className="flex flex-1 items-center justify-center p-6 text-xs text-muted">
           {room.status === "error"
-            ? t(room.lastError?.message ?? "ลิงก์ห้องไม่ถูกต้องหรือหมดสิทธิ์แล้ว")
+            ? translateMessage(t, room.lastError?.message ?? "ลิงก์ห้องไม่ถูกต้องหรือหมดสิทธิ์แล้ว")
             : t("กำลังเชื่อมต่อห้องดราฟต์สด…")}
         </main>
       )}

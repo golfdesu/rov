@@ -532,19 +532,23 @@ impl UserDatabase {
     pub(crate) fn active_team(conn: &Connection, user_id: i64, now: i64) -> rusqlite::Result<Option<Obj>> {
         one_obj(
             conn,
-            "
+            concat!(
+                "
             SELECT owner_id, owner_username, tier, expires_at, is_owner FROM (
                 SELECT b.user_id AS owner_id, u.username AS owner_username, b.tier, b.expires_at, 1 AS is_owner
                 FROM billing_passes b JOIN users u ON u.id = b.user_id
                 WHERE b.user_id = ? AND b.tier IN ('duo', 'business') AND b.expires_at > ?
                 UNION ALL
-                SELECT b.user_id, u.username, b.tier, b.expires_at, 0 AS is_owner
-                FROM team_memberships m JOIN billing_passes b ON b.user_id = m.owner_id AND b.tier = m.tier
-                JOIN users u ON u.id = b.user_id WHERE m.user_id = ? AND b.expires_at > ?
+                SELECT bp.user_id, u.username, bp.tier, bp.expires_at, 0 AS is_owner
+                FROM ",
+                team_seat_pass_join!(),
+                "
+                JOIN users u ON u.id = bp.user_id WHERE tm.user_id = ? AND bp.expires_at > ?
             )
             ORDER BY is_owner DESC
             LIMIT 1
-            ",
+            "
+            ),
             params![user_id, now, user_id, now],
         )
     }

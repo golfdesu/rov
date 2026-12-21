@@ -54,7 +54,7 @@ interface MobileNavDrawerProps<T extends string> {
   activeTab: T;
   authUser: AuthUser | null;
   isAdmin?: boolean;
-  sandboxBilling?: boolean;
+  billingEnabled?: boolean;
   unreadInbox: number;
   onSelectTab: (tab: T) => void;
   onOpenGuide: () => void;
@@ -75,7 +75,7 @@ export function MobileNavDrawer<T extends string>({
   activeTab,
   authUser,
   isAdmin = false,
-  sandboxBilling = false,
+  billingEnabled = false,
   unreadInbox,
   onSelectTab,
   onOpenGuide,
@@ -93,8 +93,8 @@ export function MobileNavDrawer<T extends string>({
   const { canInstall, canInstallIos, promptInstall } = usePwaInstall();
   const [showIosGuide, setShowIosGuide] = useState(false);
   const accountName = authUser ? accountLabel(authUser) : "";
-  const plansAction = (authUser ? authUser.stripe_sandbox_enabled : sandboxBilling) ? onOpenPlans : undefined;
-  const heroPoolsAction = sandboxBilling ? (authUser ? onOpenHeroPools : onOpenAuth) : undefined;
+  const plansAction = billingEnabled ? onOpenPlans : undefined;
+  const heroPoolsAction = billingEnabled ? (authUser ? onOpenHeroPools : onOpenAuth) : undefined;
   const analyticsTab = tabs.find(({ key }) => key === "analytics");
   const mainTabs = tabs.filter(({ key }) => key !== "analytics").sort((a, b) =>
     (DRAWER_TAB_PRIORITY.get(a.key) ?? DRAWER_TAB_PRIORITY.size) -

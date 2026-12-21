@@ -71,8 +71,13 @@ export function usePlanCatalog(): PlanCatalog {
   return useSyncExternalStore(subscribe, getPlanCatalog, () => DEFAULT_PLAN_CATALOG);
 }
 
+/** The shortest Pro package: the "from" price in upgrade copy. */
+export function proStarterPackage(catalog: PlanCatalog = currentCatalog): PlanPackage {
+  const pro = catalog.packages.filter((pkg) => pkg.tier === "pro");
+  const fallback = DEFAULT_PLAN_CATALOG.packages[0];
+  return pro.reduce((best, pkg) => (pkg.days < best.days ? pkg : best), pro[0] ?? fallback);
+}
+
 export function proStarterBaht(catalog: PlanCatalog = currentCatalog): number {
-  const starter = catalog.packages.find((pkg) => pkg.tier === "pro" && pkg.days === 7)
-    ?? catalog.packages.find((pkg) => pkg.tier === "pro");
-  return starter ? Math.round(starter.amount / 100) : 19;
+  return Math.round(proStarterPackage(catalog).amount / 100);
 }

@@ -88,7 +88,7 @@ export function App() {
   const authRefreshAbortRef = useRef<AbortController | null>(null);
   const lastAuthCheckAtRef = useRef(0);
   const [authLoading, setAuthLoading] = useState(true);
-  const [sandboxBilling, setSandboxBilling] = useState(false);
+  const [billingEnabled, setBillingEnabled] = useState(false);
   const [freePromoUntil, setFreePromoUntil] = useState<number | null>(null);
   const [pricingSurveyChoice, setPricingSurveyChoice] = useState<PricingSurveyChoice | null>(null);
   const [willingNudgeDismissed, setWillingNudgeDismissed] = useState<boolean>(() => {
@@ -111,8 +111,8 @@ export function App() {
   const [isAdminUser, setIsAdminUser] = useState(false);
   const tab =
     (requestedTab === "profile" && !authUser) ||
-    (requestedTab === "plans" && (authUser ? !authUser.stripe_sandbox_enabled : !sandboxBilling)) ||
-    (requestedTab === "analytics" && !sandboxBilling) ||
+    (requestedTab === "plans" && !billingEnabled) ||
+    (requestedTab === "analytics" && !billingEnabled) ||
     (requestedTab === "admin" && !isAdminUser) ? "draft" : requestedTab;
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [activeDraftTool, setActiveDraftTool] = useState<DraftToolModal | null>(null);
@@ -174,7 +174,7 @@ export function App() {
     authRefreshInFlightRef,
     pendingForceRefreshRef,
     authRefreshAbortRef,
-    setSandboxBilling,
+    setBillingEnabled,
     setFreePromoUntil,
     setGoogleLoginEnabled,
     setDiscordLoginEnabled,
@@ -640,7 +640,7 @@ export function App() {
         authUser={authUser}
         isAdmin={isAdminUser}
         authLoading={authLoading}
-        sandboxBilling={sandboxBilling}
+        billingEnabled={billingEnabled}
         freePromoUntil={authUser?.is_paid ? null : freePromoUntil}
         pricingSurveyChoice={pricingSurveyChoice}
         willingNudgeDismissed={willingNudgeDismissed}
@@ -681,11 +681,11 @@ export function App() {
       {mobileDrawerOpen && (
         <Suspense fallback={null}>
           <MobileNavDrawer
-            tabs={visibleTabs(sandboxBilling)}
+            tabs={visibleTabs(billingEnabled)}
             activeTab={tab}
             authUser={authUser}
             isAdmin={isAdminUser}
-            sandboxBilling={sandboxBilling}
+            billingEnabled={billingEnabled}
             unreadInbox={inbox.unread}
             onSelectTab={(next) => selectTab(next as Tab)}
             onOpenGuide={() => setGuideModalOpen(true)}
@@ -736,11 +736,11 @@ export function App() {
             onAfterSubmit={handleAfterFeedbackSubmit}
             onAcknowledge={handleAcknowledgeAnnouncement}
             onSnooze={handleSnoozeSurvey}
-            onOpenAnalytics={sandboxBilling ? () => selectTab("analytics") : undefined}
+            onOpenAnalytics={billingEnabled ? () => selectTab("analytics") : undefined}
             freePromoUntil={authUser?.is_paid ? null : freePromoUntil}
             isAuthenticated={authUser !== null}
             onOpenPromoProfile={
-              sandboxBilling
+              billingEnabled
                 ? (authUser ? () => selectTab("profile") : () => setAuthModalOpen(true))
                 : undefined
             }

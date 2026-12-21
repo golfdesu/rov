@@ -16,7 +16,7 @@ import { trackTelemetryEvent } from "../utils/telemetry";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
 import { RankComfortPoolModal, type RankComfortLanes } from "./RankComfortPoolModal";
-import { getPlanLimits, usePlanCatalog } from "../utils/planCatalog";
+import { getPlanLimits, proStarterBaht, proStarterPackage, usePlanCatalog } from "../utils/planCatalog";
 import { RankedHeroPickerPanel, RankedHeroPickerSheet, type RankedPickerSide } from "./RankedHeroPickerSheet";
 import { RankedCardInspect, type RankInspection } from "./RankedCardInspect";
 import { RankedSuggestionStrip } from "./ranked/RankedSuggestionStrip";
@@ -742,7 +742,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
           >
             <Lock className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
             <span className="min-w-0 flex-1 font-medium">
-              {t("อันดับ #4–#5 สำหรับแพ็ก Pro (เริ่ม 19 บ./7 วัน)")}
+              {t("อันดับ #4–#5 สำหรับแพ็ก Pro (เริ่ม {0} บ./{1} วัน)", proStarterBaht(), proStarterPackage().days)}
             </span>
             <Button
               type="button"

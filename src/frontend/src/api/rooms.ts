@@ -7,6 +7,8 @@ import type {
   LiveRoomState,
   StoredRoomTokens,
 } from "../types/rooms";
+import type { Message } from "../i18n/language";
+import { getPlanLimits } from "../utils/planCatalog";
 import { browserStorage } from "../utils/storage";
 import { globalBanActive } from "../utils/liveRoomPermissions";
 import { ApiError, getJson, postJson } from "./client";
@@ -57,7 +59,6 @@ export async function deleteLiveRoom(code: string, hostToken?: string | null): P
 }
 
 const ROOM_ERROR_MESSAGES: Record<string, string> = {
-  paid_required_best_of: "โหมด Bo5 และ Bo7 ใช้ได้สำหรับแพ็กเกจ Pro, Duo และ Business",
   paid_required_private_ai: "โหมด AI ส่วนตัวใช้ได้สำหรับแพ็กเกจ Pro, Duo และ Business",
   room_limit_reached: "คุณสร้างห้องที่เปิดอยู่ครบจำนวนสูงสุดแล้ว",
   room_capacity_full: "ระบบห้องสดเต็มชั่วคราว ลองอีกครั้งภายหลัง",
@@ -75,14 +76,18 @@ const ROOM_ERROR_MESSAGES: Record<string, string> = {
   config_locked: "แก้กติกาได้เฉพาะก่อนเริ่มเกมแรก",
 };
 
-export function roomErrorMessageFromCode(code: string): string {
+/** Error copy for a room error code; the Free series limit comes from the plan catalog. */
+export function roomErrorMessageFromCode(code: string): Message {
+  if (code === "paid_required_best_of") {
+    return ["ซีรีส์ยาวกว่า Bo{0} ใช้ได้สำหรับแพ็กเกจ Pro, Duo และ Business", getPlanLimits().free_room_best_of];
+  }
   return ROOM_ERROR_MESSAGES[code] ?? "ทำรายการห้องไม่สำเร็จ ลองอีกครั้ง";
 }
 
-export function roomErrorMessage(error: unknown): string {
+export function roomErrorMessage(error: unknown): Message {
   const detail = error instanceof ApiError && typeof error.detail === "string" ? error.detail : "";
-  if (detail && detail in ROOM_ERROR_MESSAGES) {
-    return ROOM_ERROR_MESSAGES[detail];
+  if (detail === "paid_required_best_of" || (detail && detail in ROOM_ERROR_MESSAGES)) {
+    return roomErrorMessageFromCode(detail);
   }
   if (error instanceof ApiError && error.status === 404) {
     return "ไม่พบห้องนี้ หรือห้องหมดอายุแล้ว";

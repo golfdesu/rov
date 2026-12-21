@@ -11,7 +11,7 @@ import {
   removeStoredRoom,
   roomErrorMessage,
 } from "../../api/rooms";
-import { useLanguage } from "../../i18n/language";
+import { type Message, translateMessage, useLanguage } from "../../i18n/language";
 import type { LeagueCode, TeamId } from "../../types/draft";
 import { type AiMode, BEST_OF_OPTIONS, type BestOfOption, type CreateLiveRoomResponse, type StoredRoomTokens, type TimeoutMode } from "../../types/rooms";
 import { usePlanCatalog } from "../../utils/planCatalog";
@@ -24,7 +24,7 @@ import { Select } from "../ui/Select";
 
 interface LiveRoomLobbyProps {
   isPaid: boolean;
-  sandboxBilling: boolean;
+  billingEnabled: boolean;
   onOpenPlans: () => void;
   onRoomCreated: (resp: CreateLiveRoomResponse) => void;
 }
@@ -43,7 +43,7 @@ function formatRemaining(expiresAt: number, t: (key: string, ...args: (string | 
 
 export function LiveRoomLobby({
   isPaid,
-  sandboxBilling,
+  billingEnabled,
   onOpenPlans,
   onRoomCreated,
 }: LiveRoomLobbyProps) {
@@ -58,14 +58,14 @@ export function LiveRoomLobby({
   const [aiMode, setAiMode] = useState<AiMode>("off");
   const [league, setLeague] = useState<LeagueCode>("GLOBAL");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Message | null>(null);
   const [joinInput, setJoinInput] = useState("");
   const [joinError, setJoinError] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<"create" | "join">("create");
   const [storedRooms, setStoredRooms] = useState<StoredRoomTokens[]>(() => listStoredRooms());
 
-  const gatingActive = sandboxBilling && !isPaid;
-  const freeBestOf = usePlanCatalog().limits.free_room_best_of;
+  const gatingActive = billingEnabled && !isPaid;
+  const { free_room_best_of: freeBestOf, free_room_hours: freeRoomHours } = usePlanCatalog().limits;
   const resolvedA = teamAName.trim() || "Team A";
   const resolvedB = teamBName.trim() || "Team B";
   const bluePreviewName = blueSideTeam === "A" ? resolvedA : resolvedB;
@@ -188,7 +188,7 @@ export function LiveRoomLobby({
               <h2 className="font-brand text-base font-bold tracking-wide text-ink">{t("สร้างห้องใหม่")}</h2>
               {gatingActive && (
                 <span className="clip-chamfer-sm bg-panel-2 px-2 py-0.5 font-mono text-[11px] text-dim">
-                  {t("ฟรี: Bo1/Bo3 · 4 ชม.")}
+                  {t("ฟรี: สูงสุด Bo{0} · {1} ชม.", freeBestOf, freeRoomHours)}
                 </span>
               )}
             </div>
@@ -361,7 +361,7 @@ export function LiveRoomLobby({
 
             {error && (
               <p role="alert" className="clip-chamfer-sm bg-red/10 px-3 py-2 text-xs text-red">
-                {t(error)}
+                {translateMessage(t, error)}
               </p>
             )}
           </form>

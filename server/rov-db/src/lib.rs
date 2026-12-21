@@ -2,6 +2,14 @@
 //! `src/backend/userdb/` mixins). The schema, migrations and the meaning of every column match the Python backend,
 //! so the production database opens unchanged.
 
+/// A Duo/Business seat (`team_memberships tm`) joined to its owner's pass of the same tier (`billing_passes bp`).
+/// The seat counts while `bp.expires_at > now`; every query about live seats starts from this join.
+macro_rules! team_seat_pass_join {
+    () => {
+        "team_memberships tm JOIN billing_passes bp ON bp.user_id = tm.owner_id AND bp.tier = tm.tier"
+    };
+}
+
 mod accounts;
 mod admin_reports;
 mod admin_stats;
@@ -192,6 +200,10 @@ pub(crate) fn lookup_err<T>(msg: impl Into<String>) -> DbResult<T> {
 pub const MAX_EPOCH_MS: i64 = 32_503_680_000_000;
 /// Comfort picks per lane in the Ranked Helper.
 pub const RANKED_POOL_LANE_LIMIT: usize = 10;
+/// Free accounts' comfort picks per lane.
+pub const FREE_RANKED_POOL_LANE_LIMIT: usize = 5;
+/// Hides a free account keeps on the Ranked Helper.
+pub const FREE_RANK_HIDE_ALLOWANCE: usize = 2;
 
 /// PromptPay prices in satang by (tier, days) (`src/backend/billing.py`).
 pub const PRICE_SATANG: [((&str, i64), i64); 7] = [

@@ -1,4 +1,5 @@
 import { IconButton } from "./ui/IconButton";
+import { getPlanLimits } from "../utils/planCatalog";
 import { StableButtonLabel } from "./StableButtonLabel";
 import { useLanguage } from "../i18n/language";
 import { ArrowRight, BarChart3, Check, Gift, Megaphone, Send, Sparkles, X } from "lucide-react";
@@ -142,7 +143,7 @@ export function PricingSurveyModal({
                       {t("แจกสิทธิ์ Pro ฟรี")}
                     </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-ink">
-                      {t("กดรับสิทธิ์ได้ที่หน้าโปรไฟล์ เพื่อลองใช้ประวัติ 500 เกม, Hero Pools 50 ชุด และวิเคราะห์ซ้อมทีมฟรี (หมดอายุ {0})", promoExpiryText)}
+                      {t("กดรับสิทธิ์ได้ที่หน้าโปรไฟล์ เพื่อลองใช้ประวัติ {0} เกม, Hero Pools {1} ชุด และวิเคราะห์ซ้อมทีมฟรี (หมดอายุ {2})", getPlanLimits().paid_history, getPlanLimits().paid_hero_pools, promoExpiryText)}
                     </p>
                   </div>
                 </div>

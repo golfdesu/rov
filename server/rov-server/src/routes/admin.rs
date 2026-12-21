@@ -123,17 +123,9 @@ pub async fn feedback(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) ->
     .await
 }
 
-/// Owner-only routes that read the user without the admin dependency answer 404 to everyone else.
-fn owner(st: &AppState, ctx: &Ctx) -> ApiResult<rov_db::AuthUser> {
-    match optional_user(st, ctx)? {
-        Some(u) if st.config.is_admin_username(&u.username) => Ok(u),
-        _ => Err(ApiError::not_found()),
-    }
-}
-
 pub async fn admin_stats(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        owner(st, &ctx)?;
+        admin_user(st, &ctx)?;
         let cfg = &st.config;
         let admins: Vec<&str> = cfg.admin_usernames.iter().map(String::as_str).collect();
         let tests: Vec<&str> = cfg.test_usernames.iter().map(String::as_str).collect();
@@ -264,7 +256,7 @@ pub async fn admin_inbox_delete(
 
 pub async fn admin_users(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        owner(st, &ctx)?;
+        admin_user(st, &ctx)?;
         respond(&ADMIN_USERS_RESP, Value::Object(st.db.get_admin_users_report()?))
     })
     .await
@@ -272,7 +264,7 @@ pub async fn admin_users(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult
 
 pub async fn admin_analytics(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
-        owner(st, &ctx)?;
+        admin_user(st, &ctx)?;
         let names = st.config.unreported_usernames();
         respond(&ADMIN_ANALYTICS_RESP, Value::Object(st.db.get_admin_statistical_analytics(&names)?))
     })

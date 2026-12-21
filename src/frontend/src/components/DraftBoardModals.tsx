@@ -12,6 +12,7 @@ import { handleSpaLinkClick } from "../utils/navigation";
 import { trackTelemetryEvent } from "../utils/telemetry";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Modal } from "./Modal";
+import { usePlanCatalog } from "../utils/planCatalog";
 import { StableButtonLabel } from "./StableButtonLabel";
 import type { LateHeroMap, PromoClaimState, NewSeriesContext, BoardConfirm } from "../types/draftBoard";
 import { Button, ButtonLink } from "./ui/Button";
@@ -95,6 +96,7 @@ export interface DraftBoardModalsProps {
   handleDraftPromo: (surface: "draft_history" | "history_limit", onAccepted?: () => void) => void;
   onOpenAuthModal?: () => void;
   promoClaimButton: Message;
+  promoClaimAlternatives: readonly Message[];
   setLateHeroMap: Dispatch<SetStateAction<LateHeroMap>>;
   confirmState: BoardConfirm | null;
   onCancelConfirm: () => void;
@@ -155,12 +157,14 @@ export function DraftBoardModals({
   handleDraftPromo,
   onOpenAuthModal,
   promoClaimButton,
+  promoClaimAlternatives,
   setLateHeroMap,
   confirmState,
   onCancelConfirm,
   onGameSaved,
 }: DraftBoardModalsProps) {
   const { t } = useLanguage();
+  const { limits } = usePlanCatalog();
   const historyUpgradeTitleId = useId();
   const {
     heroes,
@@ -433,11 +437,11 @@ export function DraftBoardModals({
                 <p className="mx-auto max-w-md text-xs text-muted">
                   {isFreePromoActive
                     ? isAuthenticated
-                      ? t("เพิ่มประวัติจาก {0} เป็น 500 เกม ใช้สิทธิ์ได้ถึง {1}", effectiveHistoryLimit, freePromoShortDate)
-                      : t("เข้าสู่ระบบเพื่อรับ Pro ฟรีและเก็บประวัติได้ 500 เกม ใช้สิทธิ์ได้ถึง {0}", freePromoShortDate)
+                      ? t("เพิ่มประวัติจาก {0} เป็น {1} เกม ใช้สิทธิ์ได้ถึง {2}", effectiveHistoryLimit, limits.paid_history, freePromoShortDate)
+                      : t("เข้าสู่ระบบเพื่อรับ Pro ฟรีและเก็บประวัติได้ {0} เกม ใช้สิทธิ์ได้ถึง {1}", limits.paid_history, freePromoShortDate)
                     : !isAuthenticated
-                    ? t("เข้าสู่ระบบฟรีเพื่อปลดล็อก 7 เกม + ซิงก์ข้ามอุปกรณ์ หรืออัปเกรดเพื่อเก็บ 500 เกม")
-                    : t("อัปเกรดเป็น Pro, Duo หรือ Business เพื่อเก็บ 500 เกม, Hero Pools 50 ชุด และ Scrim Analytics")}
+                    ? t("เข้าสู่ระบบฟรีเพื่อปลดล็อก {0} เกม + ซิงก์ข้ามอุปกรณ์ หรืออัปเกรดเพื่อเก็บ {1} เกม", limits.free_history, limits.paid_history)
+                    : t("อัปเกรดเป็น Pro, Duo หรือ Business เพื่อเก็บ {0} เกม, Hero Pools {1} ชุด และ Scrim Analytics", limits.paid_history, limits.paid_hero_pools)}
                 </p>
                 {promoClaim?.status === "error" && promoClaimNotice}
                 <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -452,7 +456,7 @@ export function DraftBoardModals({
                         }}
                         variant="primary"
                       >
-                        <StableButtonLabel message={promoClaimButton} alternatives={["กำลังรับสิทธิ์…", "รับ Pro ฟรี เก็บได้ 500 เกม", "เข้าสู่ระบบเพื่อรับ Pro ฟรี"]} />
+                        <StableButtonLabel message={promoClaimButton} alternatives={promoClaimAlternatives} />
                       </Button>
                       <ButtonLink
                         href="/plans"

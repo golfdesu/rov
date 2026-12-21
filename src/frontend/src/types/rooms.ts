@@ -1,3 +1,4 @@
+import type { Message } from "../i18n/language";
 import type { DraftPredictionResponse, LaneKey, LeagueCode, TeamId } from "./draft";
 
 export type RoomRole = "host" | "blue" | "red" | "spectator";
@@ -146,7 +147,7 @@ export interface StoredRoomTokens {
 
 export interface RoomErrorEvent {
   code: string;
-  message: string;
+  message: Message;
 }
 
 export type RoomServerMessage =

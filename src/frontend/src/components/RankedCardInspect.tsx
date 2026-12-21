@@ -1,4 +1,5 @@
 import { EyeOff, Lock } from "@keyline-icons/react/sharp";
+import { proStarterBaht, proStarterPackage } from "../utils/planCatalog";
 import { useId, useRef, useState } from "react";
 import type { RankedPoolMode, RankedRecommendation } from "../api/ranked";
 import { useLanguage } from "../i18n/language";
@@ -251,7 +252,7 @@ export function RankedCardInspect({ inspection, heroData, artPosition, poolMode,
                       variant="primary" size="sm"
                     >
                       <Lock className="size-3" aria-hidden="true" />
-                      {t("ปลดล็อก Pro (เริ่ม 19 บ./7 วัน)")}
+                      {t("ปลดล็อก Pro (เริ่ม {0} บ./{1} วัน)", proStarterBaht(), proStarterPackage().days)}
                     </Button>
                   </div>
                 </div>

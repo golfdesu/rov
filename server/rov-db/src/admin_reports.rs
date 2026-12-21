@@ -224,12 +224,11 @@ impl UserDatabase {
             .collect();
             let active_pass: HashSet<i64> = all_obj(
                 conn,
-                "
+                concat!("
                     SELECT user_id FROM billing_passes WHERE expires_at > ?
                     UNION
-                    SELECT m.user_id FROM team_memberships m
-                    JOIN billing_passes b ON b.user_id = m.owner_id AND b.tier = m.tier WHERE b.expires_at > ?
-                    ",
+                    SELECT tm.user_id FROM ", team_seat_pass_join!(), " WHERE bp.expires_at > ?
+                    "),
                 params![now, now],
             )?
             .iter()
@@ -495,7 +494,8 @@ impl UserDatabase {
     }
 }
 
-const USERS_REPORT_SQL: &str = r#"
+const USERS_REPORT_SQL: &str = concat!(
+    r#"
                 WITH visit_agg AS (
                     SELECT
                         user_id,
@@ -553,9 +553,11 @@ const USERS_REPORT_SQL: &str = r#"
                         tm.tier AS team_tier,
                         bp.expires_at AS team_expires_at,
                         owner.username AS team_owner_username
-                    FROM team_memberships tm
-                    JOIN billing_passes bp ON bp.user_id = tm.owner_id AND bp.tier = tm.tier AND bp.expires_at > ?
+                    FROM "#,
+    team_seat_pass_join!(),
+    r#"
                     JOIN users owner ON owner.id = tm.owner_id
+                    WHERE bp.expires_at > ?
                 ),
                 user_rows AS (
                     SELECT
@@ -612,4 +614,5 @@ const USERS_REPORT_SQL: &str = r#"
                     (saved_series_games + practice_games) DESC,
                     predict_calls DESC,
                     id DESC
-                "#;
+                "#
+);

@@ -1,4 +1,5 @@
 import { RefreshCw } from "@keyline-icons/react/sharp";
+import { proStarterBaht, proStarterPackage } from "../utils/planCatalog";
 import { BANGKOK_TIME_ZONE, bangkokDate } from "../utils/bangkokTime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, deleteJson, getJson } from "../api/client";
@@ -151,8 +152,8 @@ export function AdminDashboardView() {
       preset: {
         username: user.username,
         category: "promo",
-        title: t("Pro ฟรีหมดแล้ว ใช้ต่อได้ในราคาเริ่มต้น 19 บาท"),
-        body: t("ขอบคุณที่ใช้ MiniDraft ช่วงโปรโมชัน หากต้องการใช้ฟีเจอร์ Pro ต่อ มีแพ็ก 7 วัน 19 บาท ดูได้ที่หน้าแพ็กเกจ"),
+        title: t("Pro ฟรีหมดแล้ว ใช้ต่อได้ในราคาเริ่มต้น {0} บาท", proStarterBaht()),
+        body: t("ขอบคุณที่ใช้ MiniDraft ช่วงโปรโมชัน หากต้องการใช้ฟีเจอร์ Pro ต่อ มีแพ็ก {0} วัน {1} บาท ดูได้ที่หน้าแพ็กเกจ", proStarterPackage().days, proStarterBaht()),
       },
     }));
     composerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });

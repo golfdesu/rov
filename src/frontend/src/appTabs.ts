@@ -14,10 +14,10 @@ const TIER_LIST_TAB: { key: Tab; label: string } = { key: "tier", label: "Tier L
 const LIVE_ROOM_TAB: { key: Tab; label: string } = { key: "room", label: "ห้องดราฟต์สด" };
 
 // Same order as the mobile menu: board, ranked, Tier List, practice, live room, then team analytics.
-export function visibleTabs(sandboxBilling: boolean): { key: Tab; label: string }[] {
+export function visibleTabs(billingEnabled: boolean): { key: Tab; label: string }[] {
   const [draft, practice, rank] = TABS;
   const tabs = [draft, rank, TIER_LIST_TAB, practice, LIVE_ROOM_TAB];
-  return sandboxBilling ? [...tabs, ANALYTICS_TAB] : tabs;
+  return billingEnabled ? [...tabs, ANALYTICS_TAB] : tabs;
 }
 
 export function tabPath(tab: Tab): string {

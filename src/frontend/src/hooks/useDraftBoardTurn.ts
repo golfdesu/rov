@@ -1,6 +1,7 @@
 /** The turn on the draft board: dialogs, slot editing, timer, hero pools and locking a hero. */
 import { browserStorage } from "../utils/storage";
 import { type Message, useLanguage } from "../i18n/language";
+import { usePlanCatalog } from "../utils/planCatalog";
 import { claimFreeProPromo, getFreeProPromoError } from "../api/billing";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -72,7 +73,7 @@ export interface DraftBoardViewProps {
   teamHistoryUsername?: string;
   isPaidUser?: boolean;
   isAuthenticated?: boolean;
-  sandboxBilling?: boolean;
+  billingEnabled?: boolean;
   freePromoUntil?: number | null;
   freePromoShortDate?: string;
   promoClaimUsername?: string;
@@ -93,14 +94,14 @@ export function useDraftBoardTurn({
   teamHistoryUsername,
   isPaidUser,
   isAuthenticated,
-  sandboxBilling,
+  billingEnabled,
   freePromoUntil,
   promoClaimUsername,
   onOpenAuthModal,
   activeDraftTool,
   loadBoardModals,
 }: Required<
-  Pick<DraftBoardViewProps, "draft" | "isActiveTab" | "assistantEnabled" | "isPaidUser" | "isAuthenticated" | "sandboxBilling" | "freePromoUntil" | "activeDraftTool">
+  Pick<DraftBoardViewProps, "draft" | "isActiveTab" | "assistantEnabled" | "isPaidUser" | "isAuthenticated" | "billingEnabled" | "freePromoUntil" | "activeDraftTool">
 > &
   Pick<DraftBoardViewProps, "teamHistoryUsername" | "promoClaimUsername" | "onOpenAuthModal"> & { loadBoardModals: () => Promise<unknown> }) {
   const { language, t } = useLanguage();
@@ -269,13 +270,16 @@ export function useDraftBoardTurn({
   const isPersonalHistoryBlocked =
     !isPaidUser && personalHistoryLimit !== undefined && seriesGames.length >= effectiveHistoryLimit && !isUpdatingSavedGame;
   // App supplies the deadline only while billing is enabled, auth is settled, and the offer is current.
-  const isFreePromoActive = Boolean(sandboxBilling && !isPaidUser && freePromoUntil &&
+  const isFreePromoActive = Boolean(billingEnabled && !isPaidUser && freePromoUntil &&
     (isAuthenticated ? promoClaimUsername : onOpenAuthModal) &&
     promoClaim?.status !== "claimed" && !(promoClaim?.status === "error" && promoClaim.terminal));
   const isClaimingPromo = promoClaim?.status === "claiming";
+  const paidHistoryLimit = usePlanCatalog().limits.paid_history;
+  const claimLabel: Message = ["รับ Pro ฟรี เก็บได้ {0} เกม", paidHistoryLimit];
   const promoClaimButton: Message = isClaimingPromo
     ? "กำลังรับสิทธิ์…"
-    : isAuthenticated ? "รับ Pro ฟรี เก็บได้ 500 เกม" : "เข้าสู่ระบบเพื่อรับ Pro ฟรี";
+    : isAuthenticated ? claimLabel : "เข้าสู่ระบบเพื่อรับ Pro ฟรี";
+  const promoClaimAlternatives: readonly Message[] = ["กำลังรับสิทธิ์…", claimLabel, "เข้าสู่ระบบเพื่อรับ Pro ฟรี"];
 
   async function handleDraftPromo(surface: "draft_history" | "history_limit", onAccepted?: () => void) {
     if (!isFreePromoActive || isClaimingPromo) return;
@@ -434,7 +438,7 @@ export function useDraftBoardTurn({
   const redPool = useMemo(() => findMatchingHeroPool(rName, activePoolOverview), [rName, activePoolOverview]);
   const bluePoolHeroes = useMemo(() => getPoolHeroSet(bluePool), [bluePool]);
   // Board shortcut to Hero Pools: signed-in accounts open the editor, guests are sent to sign in.
-  const showBoardPoolButtons = sandboxBilling && (Boolean(teamHistoryUsername) || (!isAuthenticated && Boolean(onOpenAuthModal)));
+  const showBoardPoolButtons = billingEnabled && (Boolean(teamHistoryUsername) || (!isAuthenticated && Boolean(onOpenAuthModal)));
   const openBoardPool = (teamName: string) => {
     if (!teamHistoryUsername) {
       onOpenAuthModal?.();
@@ -608,6 +612,8 @@ export function useDraftBoardTurn({
     isFreePromoActive,
     isClaimingPromo,
     promoClaimButton,
+    promoClaimAlternatives,
+    paidHistoryLimit,
     handleDraftPromo,
     hasOpenDialog,
     timer,

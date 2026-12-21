@@ -92,7 +92,7 @@ export interface WorkspaceProps {
   authUser: AuthUser | null;
   isAdmin: boolean;
   authLoading: boolean;
-  sandboxBilling: boolean;
+  billingEnabled: boolean;
   freePromoUntil: number | null;
   pricingSurveyChoice: PricingSurveyChoice | null;
   willingNudgeDismissed: boolean;
@@ -116,7 +116,7 @@ export function Workspace({
   authUser,
   isAdmin,
   authLoading,
-  sandboxBilling,
+  billingEnabled,
   freePromoUntil,
   pricingSurveyChoice,
   willingNudgeDismissed,
@@ -140,7 +140,7 @@ export function Workspace({
   const accountName = isAuthenticated ? accountLabel(authUser) : "";
   const scope = isAuthenticated ? `user:${authUser.username}` : "guest";
   const showFreePromoBadge = Boolean(
-    sandboxBilling &&
+    billingEnabled &&
       !authLoading &&
       !authUser?.is_paid &&
       freePromoUntil &&
@@ -153,7 +153,7 @@ export function Workspace({
     return () => window.clearTimeout(timer);
   }, [showFreePromoBadge, freePromoUntil, nowMs]);
   const showFreePromoExpiryWarning = Boolean(
-    sandboxBilling &&
+    billingEnabled &&
       !authLoading &&
       !isAdmin &&
       authUser?.pass_source === "promo_free" &&
@@ -276,11 +276,11 @@ export function Workspace({
     waitForPoolContext: true,
     predictUnlimited: Boolean(authUser?.is_paid),
     enabled: tab === "draft" && assistantEnabled,
-    personalHistoryLimit: authUser?.draft_history_limit ?? (sandboxBilling && !authUser ? 3 : undefined),
+    personalHistoryLimit: authUser?.draft_history_limit ?? (billingEnabled && !authUser ? 3 : undefined),
   });
 
   const { limits: planLimits } = usePlanCatalog();
-  const navTabs = visibleTabs(sandboxBilling);
+  const navTabs = visibleTabs(billingEnabled);
   const paneRefs = useRef<Partial<Record<Tab, HTMLDivElement | null>>>({});
   const otherPaneRef = useRef<HTMLDivElement | null>(null);
   const lastAnimatedSeqRef = useRef(0);
@@ -392,7 +392,7 @@ export function Workspace({
       ) {
         return;
       }
-      const tabs = visibleTabs(sandboxBilling);
+      const tabs = visibleTabs(billingEnabled);
       if (tabs.length === 0) return;
       const currentIdx = tabs.findIndex((item) => item.key === tab);
       if (event.key === "ArrowLeft") {
@@ -407,7 +407,7 @@ export function Workspace({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [disableShortcuts, sandboxBilling, tab, selectTab]);
+  }, [disableShortcuts, billingEnabled, tab, selectTab]);
 
   // On draft boards the bottom navigation floats over the hero grid and hides while the grid scrolls down.
   const boardTab = tab === "draft" || tab === "practice" || tab === "room";
@@ -449,7 +449,7 @@ export function Workspace({
             <div className="flex min-w-0 items-center gap-2">
               <Gift className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
               <span className="min-w-0">
-                {t("คุณเคยแจ้งสนใจแพ็กเกจ — ตอนนี้รับ Pro ฟรีได้ถึง {0} เพื่อปลดล็อก 500 เกม & วิเคราะห์ซ้อมทีม", freePromoShortDate)}
+                {t("คุณเคยแจ้งสนใจแพ็กเกจ — ตอนนี้รับ Pro ฟรีได้ถึง {0} เพื่อปลดล็อก {1} เกม & วิเคราะห์ซ้อมทีม", freePromoShortDate, planLimits.paid_history)}
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
@@ -493,10 +493,10 @@ export function Workspace({
               <DraftBoardView
                 key={`draft:${scope}`}
                 draft={draft}
-                teamHistoryUsername={authUser?.stripe_sandbox_enabled ? authUser.username : undefined}
+                teamHistoryUsername={billingEnabled ? authUser?.username : undefined}
                 isPaidUser={Boolean(authUser?.is_paid)}
                 isAuthenticated={isAuthenticated}
-                sandboxBilling={sandboxBilling}
+                billingEnabled={billingEnabled}
                 freePromoUntil={showFreePromoBadge ? freePromoUntil : null}
                 freePromoShortDate={freePromoShortDate}
                 promoClaimUsername={showFreePromoBadge ? authUser?.username : undefined}
@@ -555,7 +555,7 @@ export function Workspace({
                 scope={scope}
                 authUser={authUser}
                 isAuthenticated={isAuthenticated}
-                billingEnabled={sandboxBilling}
+                billingEnabled={billingEnabled}
                 onOpenAuthModal={onOpenAuthModal}
                 onOpenPlans={() => selectTab("plans")}
               />
@@ -568,13 +568,13 @@ export function Workspace({
         <Suspense fallback={null}>
         {tab === "admin" && isAdmin ? (
           <AdminDashboardView />
-        ) : tab === "analytics" && sandboxBilling ? (
+        ) : tab === "analytics" && billingEnabled ? (
           <ScrimDashboardView
             personalGames={draft.seriesGames}
             heroMap={draft.heroMap}
             isPaid={Boolean(authUser?.is_paid)}
             isAuthenticated={isAuthenticated}
-            teamHistoryEnabled={Boolean(authUser?.stripe_sandbox_enabled)}
+            teamHistoryEnabled={billingEnabled}
             freePromoUntil={authUser?.is_paid ? null : freePromoUntil}
             defaultTeamName={draft.globalBans.teamAName}
             onStartPrepDraft={(ourTeamName, opponentName) => {
@@ -591,11 +591,12 @@ export function Workspace({
             onSaveDisplayName={onSaveDisplayName}
             onSaveUsername={onSaveUsername}
             onOpenHeroPools={onOpenHeroPools}
-            onOpenPlans={authUser.stripe_sandbox_enabled ? () => selectTab("plans") : undefined}
+            onOpenPlans={billingEnabled ? () => selectTab("plans") : undefined}
+            billingEnabled={billingEnabled}
           />
-        ) : tab === "plans" && authUser?.stripe_sandbox_enabled ? (
+        ) : tab === "plans" && authUser && billingEnabled ? (
           <BillingSandbox key={authUser.id} username={authUser.username} view="plans" livemode={Boolean(authUser.stripe_livemode)} />
-        ) : tab === "plans" && !authUser && sandboxBilling ? (
+        ) : tab === "plans" && !authUser && billingEnabled ? (
           <BillingSandbox key="guest" username="" view="plans" livemode guest onRequireAuth={onOpenAuthModal} />
         ) : tab === "room" ? (
           <LiveRoomView
@@ -604,7 +605,7 @@ export function Workspace({
             isHeroesLoading={draft.isHeroesLoading}
             authUser={authUser}
             isPaid={Boolean(authUser?.is_paid)}
-            sandboxBilling={sandboxBilling}
+            billingEnabled={billingEnabled}
             onOpenAuthModal={onOpenAuthModal}
             onOpenPlans={() => selectTab("plans")}
             onImportGames={draft.importSeriesGames}

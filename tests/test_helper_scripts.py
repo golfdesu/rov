@@ -142,6 +142,15 @@ def test_i18n_add_appends_updates_and_rejects_bad_copy() -> None:
         gen_i18n.add(text, "ลบ {0}", "Delete")
     with pytest.raises(ValueError, match="Thai"):
         gen_i18n.add(text, "ลบ", "ลบ")
+    assert gen_i18n.remove(added, 'กด "ตกลง"') == text
+    with pytest.raises(ValueError, match="no such key"):
+        gen_i18n.remove(text, "ลบ")
+
+
+def test_gen_i18n_remove_refuses_keys_still_quoted_in_sources(tmp_path: Path) -> None:
+    (tmp_path / "View.tsx").write_text('t("บันทึก {0}", n)', encoding="utf-8")
+    assert gen_i18n.quoted_in_sources("บันทึก {0}", tmp_path) == [tmp_path / "View.tsx"]
+    assert gen_i18n.quoted_in_sources("ลบ", tmp_path) == []
 
 
 def test_sync_skills_copies_changes_and_removes_orphans(tmp_path: Path) -> None:

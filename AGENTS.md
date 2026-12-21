@@ -87,7 +87,7 @@ Items marked (enforced) fail `verify` automatically.
 uv sync --locked                                                              # sync Python 3.12 .venv (CPU torch + dev group)
 uv run python scripts/outline.py <file> [-s NAME]                             # symbols with line ranges, or one symbol; use before reading a long file
 python scripts/gen_changelog.py latest                                        # the three newest entries (rule 6); `add` writes one (-h for the format)
-python scripts/gen_i18n.py add "<Thai>" "<English>"                           # UI copy; `find <text>` looks one up
+python scripts/gen_i18n.py add "<Thai>" "<English>"                           # UI copy; `find <text>` looks one up, `remove "<Thai>"` drops one no source uses
 python scripts/sync_skills.py                                                 # after editing .agents/skills/ (rule 9)
 python .agents/skills/regression-guard/scripts/audit_regression_guard.py      # predictor/combat numbers
 python .agents/skills/rov-data-guardian/scripts/audit_rov_data.py             # data integrity

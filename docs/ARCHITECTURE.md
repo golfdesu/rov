@@ -564,7 +564,7 @@ ROV/
 │   ├── load_test.py                 # Requests per second and latency of rov-server (release build) on a temporary database, pinned to 2 cores
 │   ├── outline.py                   # Symbols of a .py/.ts/.tsx/.md file with line ranges; -s NAME prints one symbol
 │   ├── gen_changelog.py             # `latest` prints the 3 newest entries; `add` writes one in the right period & date group
-│   ├── gen_i18n.py                  # add/find English UI copy in englishMessages.ts without opening it
+│   ├── gen_i18n.py                  # add/find/remove English UI copy in englishMessages.ts without opening it (remove refuses keys a source still quotes)
 │   ├── sync_skills.py               # Mirrors .agents/skills/ into .claude/skills/
 │   ├── deploy_prod.py               # Release preflight: dry run by default; --ssh/--post-deploy read-only VM & site checks, DB-backup and release-log drafts
 │   ├── ship_release.py              # Deploy: --build-on vm (VM pulls and builds) or local (Docker Desktop builds, image streamed over SSH); rollback tag, backup, site check

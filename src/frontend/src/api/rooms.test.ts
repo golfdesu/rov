@@ -89,9 +89,14 @@ describe("room tokens", () => {
     ["swap_pending", "มีคำขอสลับฝั่งค้างอยู่"],
     ["no_pending_swap", "ไม่มีคำขอสลับฝั่งค้างอยู่"],
     ["config_locked", "แก้กติกาได้เฉพาะก่อนเริ่มเกมแรก"],
-    ["paid_required_best_of", "โหมด Bo5 และ Bo7 ใช้ได้สำหรับแพ็กเกจ Pro, Duo และ Business"],
     ["paid_required_private_ai", "โหมด AI ส่วนตัวใช้ได้สำหรับแพ็กเกจ Pro, Duo และ Business"],
   ])("localizes %s", (code, message) => expect(roomErrorMessageFromCode(code)).toBe(message));
+  it("names the Free series limit from the plan catalog", () => {
+    expect(roomErrorMessageFromCode("paid_required_best_of")).toEqual([
+      "ซีรีส์ยาวกว่า Bo{0} ใช้ได้สำหรับแพ็กเกจ Pro, Duo และ Business",
+      3,
+    ]);
+  });
   it("persists all role tokens, replaces matching rooms, and drops expired entries on save", () => {
     saveRoomTokens(room("abcd2345"));
     expect(loadRoomTokens(" ABCD2345 ")).toEqual({ roomCode: "ABCD2345", expiresAt: now / 1000 + 60, hostToken: "host", blueToken: "blue", redToken: "red", spectatorToken: "spectator" });

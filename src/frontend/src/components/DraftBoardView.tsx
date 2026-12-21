@@ -1,5 +1,5 @@
 import { browserStorage } from "../utils/storage";
-import { BANGKOK_TIME_ZONE } from "../utils/bangkokTime";
+import { BANGKOK_TIME_ZONE, bangkokDate } from "../utils/bangkokTime";
 import { translateMessage } from "../i18n/language";
 import { X } from "lucide-react";
 import { lazy, Suspense, useCallback, useState } from "react";
@@ -35,7 +35,7 @@ export function DraftBoardView({
   teamHistoryUsername,
   isPaidUser = false,
   isAuthenticated = false,
-  sandboxBilling = false,
+  billingEnabled = false,
   freePromoUntil = null,
   freePromoShortDate = "",
   promoClaimUsername,
@@ -50,7 +50,7 @@ export function DraftBoardView({
     teamHistoryUsername,
     isPaidUser,
     isAuthenticated,
-    sandboxBilling,
+    billingEnabled,
     freePromoUntil,
     promoClaimUsername,
     onOpenAuthModal,
@@ -136,6 +136,8 @@ export function DraftBoardView({
     isFreePromoActive,
     isClaimingPromo,
     promoClaimButton,
+    promoClaimAlternatives,
+    paidHistoryLimit,
     handleDraftPromo,
     hasOpenDialog,
     timer,
@@ -194,8 +196,8 @@ export function DraftBoardView({
   const closeSavedToast = useCallback(() => setSavedToast(null), []);
   const handleGameSaved = (gameNumber: number) => {
     let offer: DraftSavedOffer = null;
-    if (sandboxBilling && !isPaidUser && !isFreePromoActive && personalHistoryLimit !== undefined) {
-      const today = new Date().toLocaleDateString("en-CA");
+    if (billingEnabled && !isPaidUser && !isFreePromoActive && personalHistoryLimit !== undefined) {
+      const today = bangkokDate();
       let shownToday = true;
       try {
         shownToday = browserStorage.getItem(DRAFT_SAVED_OFFER_DAY_KEY) === today;
@@ -236,8 +238,8 @@ export function DraftBoardView({
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             <p className="min-w-0 flex-1 basis-44 text-xs text-ink">
               {isAuthenticated
-                ? t("รับ Pro ฟรีถึง {0} เก็บได้ 500 เกม พร้อม Hero Pools และวิเคราะห์ซ้อมทีม", freePromoShortDate)
-                : t("เข้าสู่ระบบแล้วรับ Pro ฟรีถึง {0} เก็บได้ 500 เกม พร้อม Hero Pools และวิเคราะห์ซ้อมทีม", freePromoShortDate)}
+                ? t("รับ Pro ฟรีถึง {0} เก็บได้ {1} เกม พร้อม Hero Pools และวิเคราะห์ซ้อมทีม", freePromoShortDate, paidHistoryLimit)
+                : t("เข้าสู่ระบบแล้วรับ Pro ฟรีถึง {0} เก็บได้ {1} เกม พร้อม Hero Pools และวิเคราะห์ซ้อมทีม", freePromoShortDate, paidHistoryLimit)}
             </p>
             <button
               type="button"
@@ -247,7 +249,7 @@ export function DraftBoardView({
               })}
               className={`${buttonClassName({ variant: "secondary", size: "sm", bold: true })} max-w-full`}
             >
-              <StableButtonLabel message={promoClaimButton} alternatives={["กำลังรับสิทธิ์…", "รับ Pro ฟรี เก็บได้ 500 เกม", "เข้าสู่ระบบเพื่อรับ Pro ฟรี"]} />
+              <StableButtonLabel message={promoClaimButton} alternatives={promoClaimAlternatives} />
             </button>
           </div>
           <button
@@ -429,6 +431,7 @@ export function DraftBoardView({
             handleDraftPromo={handleDraftPromo}
             onOpenAuthModal={onOpenAuthModal}
             promoClaimButton={promoClaimButton}
+            promoClaimAlternatives={promoClaimAlternatives}
             setLateHeroMap={setLateHeroMap}
             confirmState={confirmState}
             onCancelConfirm={() => setConfirmState(null)}

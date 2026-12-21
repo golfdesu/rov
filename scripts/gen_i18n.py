@@ -3,6 +3,7 @@
     python scripts/gen_i18n.py add "บันทึกแล้ว" "Saved"
     python scripts/gen_i18n.py add --update "บันทึกแล้ว" "All saved"
     python scripts/gen_i18n.py find "บันทึก"          # matches Thai or English text
+    python scripts/gen_i18n.py remove "บันทึกแล้ว"     # only when no frontend source still quotes it
 
 Keys are the exact Thai strings passed to t(). Placeholders such as {0} must match on both sides.
 """
@@ -16,6 +17,7 @@ import sys
 from pathlib import Path
 
 MESSAGES = Path(__file__).resolve().parents[1] / "src" / "frontend" / "src" / "i18n" / "englishMessages.ts"
+SOURCES = MESSAGES.parents[1]
 STRING = r'"(?:[^"\\]|\\.)*"'
 ENTRY = re.compile(rf"(?m)^  ({STRING}):\s*({STRING}),$")
 
@@ -52,6 +54,23 @@ def add(text: str, thai: str, english: str, *, update: bool = False) -> str:
     return f"{head}\n{line}{closing}{tail}"
 
 
+def remove(text: str, thai: str) -> str:
+    """Return the file text without the message. `text` uses LF line endings."""
+    if thai not in entries(text):
+        raise ValueError("no such key")
+    return ENTRY.sub(lambda m: "\0" if json.loads(m[1]) == thai else m[0], text).replace("\0\n", "")
+
+
+def quoted_in_sources(thai: str, root: Path = SOURCES) -> list[Path]:
+    """Frontend files other than englishMessages.ts that still contain the key as a string literal."""
+    needle = _quote(thai)
+    return [
+        path
+        for path in sorted(root.rglob("*.ts*"))
+        if path.name != MESSAGES.name and needle in path.read_text(encoding="utf-8")
+    ]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -61,6 +80,8 @@ def main(argv: list[str] | None = None) -> int:
     adder.add_argument("--update", action="store_true", help="replace an existing English text")
     finder = commands.add_parser("find", help="print matching messages")
     finder.add_argument("text")
+    remover = commands.add_parser("remove", help="delete a message no frontend source uses")
+    remover.add_argument("thai")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
 
@@ -75,6 +96,19 @@ def main(argv: list[str] | None = None) -> int:
         if len(hits) > 30:
             print(f"... {len(hits) - 30} more; use a longer text")
         return 0 if hits else 1
+    if args.command == "remove":
+        users = quoted_in_sources(args.thai)
+        if users:
+            print("gen_i18n: still used in " + ", ".join(str(p.relative_to(SOURCES)) for p in users))
+            return 1
+        try:
+            changed = remove(text, args.thai)
+        except ValueError as error:
+            print(f"gen_i18n: {error}")
+            return 1
+        MESSAGES.write_bytes(changed.replace("\n", newline).encode("utf-8"))
+        print("removed")
+        return 0
     try:
         changed = add(text, args.thai, args.english, update=args.update)
     except ValueError as error:

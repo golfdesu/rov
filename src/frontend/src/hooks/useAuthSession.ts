@@ -31,7 +31,7 @@ export interface AuthSessionDeps {
   authRefreshInFlightRef: RefObject<boolean>;
   pendingForceRefreshRef: RefObject<boolean>;
   authRefreshAbortRef: RefObject<AbortController | null>;
-  setSandboxBilling: Dispatch<SetStateAction<boolean>>;
+  setBillingEnabled: Dispatch<SetStateAction<boolean>>;
   setFreePromoUntil: Dispatch<SetStateAction<number | null>>;
   setGoogleLoginEnabled: Dispatch<SetStateAction<boolean>>;
   setDiscordLoginEnabled: Dispatch<SetStateAction<boolean>>;
@@ -54,7 +54,7 @@ export function useAuthSession({
   authRefreshInFlightRef,
   pendingForceRefreshRef,
   authRefreshAbortRef,
-  setSandboxBilling,
+  setBillingEnabled,
   setFreePromoUntil,
   setGoogleLoginEnabled,
   setDiscordLoginEnabled,
@@ -145,7 +145,7 @@ export function useAuthSession({
           pendingForceRefreshRef.current = false;
           const res = await getJson<AuthStatusResponse>("/auth/me", controller.signal);
           if (controller.signal.aborted) return;
-          setSandboxBilling(Boolean(res.stripe_sandbox_enabled));
+          setBillingEnabled(Boolean(res.stripe_sandbox_enabled));
           setFreePromoUntil(res.free_promo_until ?? null);
           setPlanCatalog(res.plan_catalog);
           setGoogleLoginEnabled(Boolean(res.google_login_enabled));
@@ -206,7 +206,7 @@ export function useAuthSession({
         authRefreshInFlightRef.current = false;
       }
     },
-    [updateGuestEntered, pendingForceRefreshRef, authUserRef, setDiscordLoginEnabled, setIsAdminUser, setAuthModalOpen, setSandboxBilling, authRefreshAbortRef, setAuthUser, setPricingSurveyChoice, lastAuthCheckAtRef, setFreePromoUntil, setPendingMigration, authRefreshInFlightRef, setGoogleLoginEnabled, setOauthError],
+    [updateGuestEntered, pendingForceRefreshRef, authUserRef, setDiscordLoginEnabled, setIsAdminUser, setAuthModalOpen, setBillingEnabled, authRefreshAbortRef, setAuthUser, setPricingSurveyChoice, lastAuthCheckAtRef, setFreePromoUntil, setPendingMigration, authRefreshInFlightRef, setGoogleLoginEnabled, setOauthError],
   );
 
   useEffect(() => {
@@ -216,7 +216,7 @@ export function useAuthSession({
       .then((res) => {
         if (ctrl.signal.aborted) return;
         lastAuthCheckAtRef.current = Date.now();
-        setSandboxBilling(Boolean(res.stripe_sandbox_enabled));
+        setBillingEnabled(Boolean(res.stripe_sandbox_enabled));
         setFreePromoUntil(res.free_promo_until ?? null);
         setPlanCatalog(res.plan_catalog);
         setGoogleLoginEnabled(Boolean(res.google_login_enabled));
@@ -249,7 +249,7 @@ export function useAuthSession({
         if (!ctrl.signal.aborted) setAuthLoading(false);
       });
     return () => ctrl.abort();
-  }, [updateGuestEntered, setPricingSurveyChoice, setAuthUser, setDiscordLoginEnabled, lastAuthCheckAtRef, setFreePromoUntil, setPendingMigration, setIsAdminUser, setGoogleLoginEnabled, setSandboxBilling, setAuthLoading]);
+  }, [updateGuestEntered, setPricingSurveyChoice, setAuthUser, setDiscordLoginEnabled, lastAuthCheckAtRef, setFreePromoUntil, setPendingMigration, setIsAdminUser, setGoogleLoginEnabled, setBillingEnabled, setAuthLoading]);
 
   return { updateGuestEntered, refreshAuthSession, applyAuthenticatedUser, finalizeAuthenticatedUser };
 }

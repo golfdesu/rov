@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, X } from "lucide-react";
 import { useLanguage } from "../i18n/language";
+import { proStarterPackage, usePlanCatalog } from "../utils/planCatalog";
 import { Button } from "./ui/Button";
 
 export type DraftSavedOffer = "sign_in" | "plans" | null;
@@ -21,6 +22,8 @@ const VISIBLE_MS = 6000;
 /** Confirms a saved game. Once a day a Guest or Free account also sees its history usage and one upgrade step. */
 export function DraftSavedToast({ gameNumber, used, limit, offer, onAction, onClose }: DraftSavedToastProps) {
   const { t } = useLanguage();
+  const catalog = usePlanCatalog();
+  const starter = proStarterPackage(catalog);
 
   useEffect(() => {
     const timer = window.setTimeout(onClose, offer ? VISIBLE_MS : VISIBLE_MS / 2);
@@ -41,8 +44,8 @@ export function DraftSavedToast({ gameNumber, used, limit, offer, onAction, onCl
             <span className="block text-muted">
               {t("ใช้ไป {0}/{1} เกม", used, limit)} ·{" "}
               {offer === "sign_in"
-                ? t("เข้าสู่ระบบฟรี เก็บได้ 7 เกมและซิงก์ข้ามเครื่อง")
-                : t("Pro เก็บได้ 500 เกม เริ่ม 19 บ./7 วัน")}
+                ? t("เข้าสู่ระบบฟรี เก็บได้ {0} เกมและซิงก์ข้ามเครื่อง", catalog.limits.free_history)
+                : t("Pro เก็บได้ {0} เกม เริ่ม {1} บ./{2} วัน", catalog.limits.paid_history, Math.round(starter.amount / 100), starter.days)}
             </span>
           )}
         </span>

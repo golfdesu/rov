@@ -381,7 +381,8 @@ impl UserDatabase {
         }
         for mr in all_obj(
             conn,
-            "
+            concat!(
+                "
                 SELECT
                     tm.user_id,
                     tm.tier,
@@ -390,12 +391,14 @@ impl UserDatabase {
                     u.display_name,
                     u.email,
                     owner.username AS team_owner_username
-                FROM team_memberships tm
-                JOIN billing_passes bp ON bp.user_id = tm.owner_id AND bp.tier = tm.tier AND bp.expires_at > ?
+                FROM ",
+                team_seat_pass_join!(),
+                "
                 JOIN users u ON u.id = tm.user_id
                 JOIN users owner ON owner.id = tm.owner_id
-                WHERE NOT is_test_account(u.username)
-                ",
+                WHERE bp.expires_at > ? AND NOT is_test_account(u.username)
+                "
+            ),
             [now],
         )? {
             let uid = get_i64(&mr, "user_id");

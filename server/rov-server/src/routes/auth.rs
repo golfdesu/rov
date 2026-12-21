@@ -46,9 +46,9 @@ pub fn plan_catalog() -> Value {
             "paid_room_hours": crate::rooms::PAID_ROOM_TTL_SECS / 3600,
             "free_room_best_of": rov_core::draft_room::FREE_MAX_BEST_OF,
             "room_best_of": rov_core::draft_room::MAX_BEST_OF,
-            "free_ranked_pool_per_lane": crate::routes::predict::FREE_RANKED_POOL_LANE_LIMIT,
+            "free_ranked_pool_per_lane": rov_db::FREE_RANKED_POOL_LANE_LIMIT,
             "ranked_pool_per_lane": rov_db::RANKED_POOL_LANE_LIMIT,
-            "free_rank_hide": crate::routes::predict::FREE_RANK_HIDE_ALLOWANCE,
+            "free_rank_hide": rov_db::FREE_RANK_HIDE_ALLOWANCE,
         },
     })
 }

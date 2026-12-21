@@ -57,7 +57,8 @@ impl UserDatabase {
             // Deleting a user cascades to all of these tables.
             let stale_cutoff = now - SESSION_TTL_SECONDS;
             conn.execute(
-                "
+                concat!(
+                    "
                 DELETE FROM users
                 WHERE id IN (
                     SELECT u.id FROM users u
@@ -74,14 +75,15 @@ impl UserDatabase {
                       AND NOT EXISTS (SELECT 1 FROM pass_gifts pc WHERE pc.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM user_ranked_pools rp WHERE rp.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM hero_pools hp WHERE hp.owner_id = u.id)
-                      AND NOT EXISTS (SELECT 1 FROM team_memberships m WHERE m.user_id = u.id AND EXISTS (
-                          SELECT 1 FROM billing_passes b
-                          WHERE b.user_id = m.owner_id AND b.tier = m.tier AND b.expires_at > ?
-                      ))
+                      AND NOT EXISTS (SELECT 1 FROM ",
+                    team_seat_pass_join!(),
+                    "
+                          WHERE tm.user_id = u.id AND bp.expires_at > ?)
                     ORDER BY u.created_at ASC
                     LIMIT 100
                 )
-                ",
+                "
+                ),
                 params![stale_cutoff, now, now],
             )?;
             n = count(conn)?;

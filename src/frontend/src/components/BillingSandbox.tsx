@@ -3,10 +3,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, getJson, postJson } from "../api/client";
 import { claimFreeProPromo, getFreeProPromoError } from "../api/billing";
 import type { components } from "../api/generated";
-import { useLanguage } from "../i18n/language";
+import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import { captureAnalyticsEvent } from "../utils/analytics";
 import { handleSpaLinkClick, navigateTo } from "../utils/navigation";
-import { usePlanCatalog } from "../utils/planCatalog";
+import { type PlanLimits, usePlanCatalog } from "../utils/planCatalog";
 import { Alert } from "./Alert";
 import { PassGiftCard } from "./PassGiftCard";
 import { PlanComparisonTable } from "./PlanComparisonTable";
@@ -44,11 +44,8 @@ interface BillingSummary {
 }
 
 interface TierDetails {
-  description: string;
-  seats: 1 | 2 | 5;
   badge?: string;
   badgeClass?: string;
-  benefits: readonly string[];
   Icon: typeof Crosshair;
   cardClass: string;
   iconClass: string;
@@ -57,47 +54,62 @@ interface TierDetails {
 const tierNames: Record<Tier, string> = { pro: "Pro", duo: "Duo", business: "Business" };
 const tierDetails: Record<Tier, TierDetails> = {
   pro: {
-    description: "สำหรับ 1 บัญชี",
-    seats: 1,
     badge: "ยอดนิยม",
     badgeClass: "border-transparent bg-gold/15 text-gold",
-    benefits: [
-      "ประวัติส่วนตัว 500 เกม",
-      "กู้คืนเกมที่ลบได้ภายใน 30 วัน",
-      "Hero Pools ส่วนตัว 50 ชุด",
-      "วิเคราะห์ซ้อมทีมจากข้อมูลตัวเอง",
-    ],
     Icon: Crosshair,
     cardClass: "border-gold/50 from-gold/12 ring-1 ring-gold/25",
     iconClass: "border-transparent bg-gold/15 text-gold",
   },
   duo: {
-    description: "สำหรับ 2 บัญชี",
-    seats: 2,
-    benefits: [
-      "สิทธิ์ Pro ครบทุกฟีเจอร์สำหรับ 2 บัญชี",
-      "ชวนเพื่อนเข้ากลุ่ม 1 คนผ่านหน้าโปรไฟล์",
-      "แยกประวัติและ Hero Pools ส่วนตัวคนละชุด",
-    ],
     Icon: Users,
     cardClass: "border-good/30 from-good/10",
     iconClass: "border-transparent bg-good/10 text-good",
   },
   business: {
-    description: "สำหรับทีมสูงสุด 5 บัญชี",
-    seats: 5,
     badge: "คุ้มสุดต่อคน",
     badgeClass: "border-transparent bg-blue/15 text-blue",
-    benefits: [
-      "สิทธิ์ Pro ครบทุกฟีเจอร์สูงสุด 5 บัญชี",
-      "แชร์ประวัติทีมร่วมกัน 500 เกม + วิเคราะห์สถิติทีม",
-      "แชร์ Hero Pools ทีม 50 ชุด + จัดการสมาชิก",
-    ],
     Icon: Users3,
     cardClass: "border-blue/35 from-blue/10",
     iconClass: "border-transparent bg-blue/10 text-blue",
   },
 };
+
+/** Seats, description and benefits of a tier, with every number from the server plan catalog. */
+function tierCopy(tier: Tier, limits: PlanLimits): { seats: number; description: Message; benefits: readonly Message[] } {
+  const seats = tier === "pro" ? 1 : limits.group_seats[tier] ?? 1;
+  if (tier === "pro") {
+    return {
+      seats,
+      description: ["สำหรับ {0} บัญชี", seats],
+      benefits: [
+        ["ประวัติส่วนตัว {0} เกม", limits.paid_history],
+        "กู้คืนเกมที่ลบได้ภายใน 30 วัน",
+        ["Hero Pools ส่วนตัว {0} ชุด", limits.paid_hero_pools],
+        "วิเคราะห์ซ้อมทีมจากข้อมูลตัวเอง",
+      ],
+    };
+  }
+  if (tier === "duo") {
+    return {
+      seats,
+      description: ["สำหรับ {0} บัญชี", seats],
+      benefits: [
+        ["สิทธิ์ Pro ครบทุกฟีเจอร์สำหรับ {0} บัญชี", seats],
+        ["ชวนเพื่อนเข้ากลุ่ม {0} คนผ่านหน้าโปรไฟล์", seats - 1],
+        "แยกประวัติและ Hero Pools ส่วนตัวคนละชุด",
+      ],
+    };
+  }
+  return {
+    seats,
+    description: ["สำหรับทีมสูงสุด {0} บัญชี", seats],
+    benefits: [
+      ["สิทธิ์ Pro ครบทุกฟีเจอร์สูงสุด {0} บัญชี", seats],
+      ["แชร์ประวัติทีมร่วมกัน {0} เกม + วิเคราะห์สถิติทีม", limits.team_history],
+      ["แชร์ Hero Pools ทีม {0} ชุด + จัดการสมาชิก", limits.team_hero_pools],
+    ],
+  };
+}
 const passDurations = [7, 30, 90] as const;
 const statusMessages: Record<OrderStatus, string> = {
   pending: "รอชำระเงิน",
@@ -442,7 +454,9 @@ export function BillingSandbox({
                   <p className="font-display text-sm font-bold text-gold">{t("รับสิทธิ์ Pro ฟรี")}</p>
                   <p className="text-xs leading-relaxed text-ink">
                     {t(
-                      "ปลดล็อกประวัติ 500 เกม, Hero Pools 50 ชุด และวิเคราะห์ซ้อมทีมฟรี (หมดอายุ {0} โดยข้อมูลไม่หาย)",
+                      "ปลดล็อกประวัติ {0} เกม, Hero Pools {1} ชุด และวิเคราะห์ซ้อมทีมฟรี (หมดอายุ {2} โดยข้อมูลไม่หาย)",
+                      catalog.limits.paid_history,
+                      catalog.limits.paid_hero_pools,
                       dateFormat.format(summary.promo_expires_at * 1000),
                     )}
                   </p>
@@ -516,11 +530,12 @@ export function BillingSandbox({
                 {displayPackages.map((pass) => {
                   const name = tierNames[pass.tier];
                   const details = tierDetails[pass.tier];
+                  const copy = tierCopy(pass.tier, catalog.limits);
                   const Icon = details.Icon;
                   const monthly = allDisplayPackages.find((candidate) => candidate.tier === pass.tier && candidate.days === 30);
                   const savings = monthly && pass.days === 90 ? (monthly.amount * 3 - pass.amount) / 100 : 0;
-                  const perSeatMonthly = details.seats > 1
-                    ? Math.round(pass.amount / 100 / details.seats / (pass.days / 30))
+                  const perSeatMonthly = copy.seats > 1
+                    ? Math.round(pass.amount / 100 / copy.seats / (pass.days / 30))
                     : 0;
                   const isCurrentTier = !isOwnerAccount && activePass?.tier === pass.tier;
                   const isLockedCurrentTier =
@@ -538,7 +553,7 @@ export function BillingSandbox({
                           </div>
                           <div className="min-w-0">
                             <h2 id={`${sectionId}-${pass.tier}`} className="font-brand text-xl leading-tight font-bold tracking-wide text-ink sm:text-2xl">{name}</h2>
-                            <p className="text-sm text-muted">{t(details.description)}</p>
+                            <p className="text-sm text-muted">{translateMessage(t, copy.description)}</p>
                           </div>
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1">
@@ -598,10 +613,10 @@ export function BillingSandbox({
                         </Button>
                       )}
                       <ul className="mt-4 space-y-2 border-t border-line-strong/70 pt-3 text-sm text-ink sm:mt-5 sm:pt-4">
-                        {details.benefits.map((benefit) => (
-                          <li key={benefit} className="flex items-start gap-2">
+                        {copy.benefits.map((benefit) => (
+                          <li key={typeof benefit === "string" ? benefit : benefit[0]} className="flex items-start gap-2">
                             <Check className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
-                            <span>{t(benefit)}</span>
+                            <span>{translateMessage(t, benefit)}</span>
                           </li>
                         ))}
                       </ul>
@@ -696,7 +711,9 @@ export function BillingSandbox({
               <p className="font-display text-sm font-bold text-gold">{t("รับสิทธิ์ Pro ฟรี")}</p>
               <p className="text-xs leading-relaxed text-ink">
                 {t(
-                  "ปลดล็อกประวัติ 500 เกม, Hero Pools 50 ชุด และวิเคราะห์ซ้อมทีมฟรี (หมดอายุ {0} โดยข้อมูลไม่หาย)",
+                  "ปลดล็อกประวัติ {0} เกม, Hero Pools {1} ชุด และวิเคราะห์ซ้อมทีมฟรี (หมดอายุ {2} โดยข้อมูลไม่หาย)",
+                  catalog.limits.paid_history,
+                  catalog.limits.paid_hero_pools,
                   dateFormat.format(summary.promo_expires_at * 1000),
                 )}
               </p>

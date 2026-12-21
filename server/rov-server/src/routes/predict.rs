@@ -19,10 +19,7 @@ use crate::schemas::predict::{DRAFT_STATE_REQ, GAME_LANES_REQ, GAME_PLAN_REQ, RA
 use crate::state::{AppState, blocking};
 use crate::validate::read_body;
 
-/// Hides a free account keeps on the Ranked Helper.
-pub const FREE_RANK_HIDE_ALLOWANCE: usize = 2;
-/// Free accounts' comfort picks per lane.
-pub const FREE_RANKED_POOL_LANE_LIMIT: usize = 5;
+use rov_db::{FREE_RANK_HIDE_ALLOWANCE, FREE_RANKED_POOL_LANE_LIMIT};
 
 fn to_value<T: serde::Serialize>(v: &T) -> ApiResult<Value> {
     serde_json::to_value(v).map_err(|e| ApiError::new(500, e.to_string()))
