@@ -3,13 +3,15 @@ import { browserStorage } from "./storage";
 import { getStoredClientId } from "./telemetry";
 
 /** Pages counted in the owner dashboard's unique per-page usage (mirrors `page` in server/rov-server/src/schemas/admin.rs). */
-export type TrackedPage = "draft" | "practice" | "rank" | "tier" | "room" | "analytics" | "plans" | "profile";
+export type TrackedPage = "draft" | "practice" | "rank" | "tier" | "meta" | "counter" | "room" | "analytics" | "plans" | "profile";
 
 const TRACKED_PAGES: ReadonlySet<string> = new Set<TrackedPage>([
   "draft",
   "practice",
   "rank",
   "tier",
+  "meta",
+  "counter",
   "room",
   "analytics",
   "plans",

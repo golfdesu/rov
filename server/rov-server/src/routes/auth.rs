@@ -219,6 +219,9 @@ pub async fn update_appearance(State(st): State<Arc<AppState>>, ctx: Ctx, body: 
             },
         )?;
         let Some(updated) = updated else { return Err(ApiError::new(401, "Account no longer exists")) };
+        if !st.is_admin_activity(Some(&user), None) {
+            let _ = st.db.record_site_events(&[("feat_appearance_save".into(), 1)]);
+        }
         Ok(PyJson::ok(status_response(st, Some(&updated))?))
     })
     .await

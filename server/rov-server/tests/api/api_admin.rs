@@ -415,3 +415,91 @@ fn test_practice_merge_older_client_clock_bumps_server_revision() {
     assert_eq!(got, BTreeSet::from(["p-a".to_string(), "p-b".to_string()]));
     assert!(merged["updatedAt"].as_i64().unwrap() > t1);
 }
+
+#[test]
+fn test_expanded_telemetry_and_server_events() {
+    let app = TestApp::with(admins(&["chayanin5392"]));
+    let (mut owner, mut user) = (app.client(), app.client());
+    register(&mut owner, "chayanin5392", "owner-secret-pass");
+    let me = register(&mut user, "telemetry_user", "secret-pass-123");
+    let user_id = me["user"]["id"].as_i64().unwrap();
+
+    // New tracked pages: meta and counter.
+    for page in ["meta", "counter"] {
+        let r = user.post("/telemetry/page", json!({"client_id": "cid_tel_user1", "page": page}));
+        assert_eq!(r.status, 200, "{page}: {}", r.text());
+    }
+
+    // New client telemetry events.
+    let events = json!({
+        "tab_tier": 2,
+        "tab_room": 3,
+        "tab_rank": 4,
+        "feat_tier_custom": 1,
+        "feat_meta_explorer": 2,
+        "feat_replay_open": 3,
+        "feat_opponent_prep": 2,
+        "feat_scouting_report": 1,
+        "feat_history_export": 2,
+        "feat_history_import": 1,
+        "feat_practice_review": 4,
+    });
+    let r = user.post("/telemetry/event", json!({"events": events, "client_id": "cid_tel_user1"}));
+    assert_eq!(r.status, 200, "{}", r.text());
+
+    // Server-side authoritative events for non-admin user.
+    let gp = user.post(
+        "/draft/game-plan",
+        json!({
+            "side": "blue",
+            "blue_picks": ["Hayate", "Toro", "Krixi", "Zuka", "Nakroth"],
+            "red_picks": ["Tel'Annas", "Thane", "Tulen", "Florentino", "Murad"],
+        }),
+    );
+    assert_eq!(gp.status, 200, "{}", gp.text());
+
+    let rk = user.post(
+        "/predict/ranked",
+        json!({
+            "position": "DS_Lane",
+            "mode": "boost",
+            "ally_picks": [],
+            "enemy_picks": [],
+            "bans": [],
+        }),
+    );
+    assert_eq!(rk.status, 200, "{}", rk.text());
+
+    let rm = user.post("/rooms", json!({"best_of": 3, "global_ban": true}));
+    assert_eq!(rm.status, 201, "{}", rm.text());
+
+    let tl = user.put("/tier-lists", json!({"lists": [], "activeId": "", "updatedAt": 123456}));
+    assert_eq!(tl.status, 200, "{}", tl.text());
+
+    let ap = user.put("/auth/appearance", json!({"user_id": user_id, "theme": "navy", "name_frame_color": "#38bdf8"}));
+    assert_eq!(ap.status, 200, "{}", ap.text());
+
+    let an = owner.get("/admin/analytics");
+    assert_eq!(an.status, 200, "{}", an.text());
+    let fu = &an.json()["feature_usage"];
+    for (value, want, label) in [
+        (&fu["tabs"]["rank"], 4, "tabs.rank"),
+        (&fu["tabs"]["room"], 3, "tabs.room"),
+        (&fu["tabs"]["tier"], 2, "tabs.tier"),
+        (&fu["tools"]["tier_custom"], 1, "tools.tier_custom"),
+        (&fu["tools"]["meta_explorer"], 2, "tools.meta_explorer"),
+        (&fu["tools"]["replay_open"], 3, "tools.replay_open"),
+        (&fu["tools"]["opponent_prep"], 2, "tools.opponent_prep"),
+        (&fu["tools"]["scouting_report"], 1, "tools.scouting_report"),
+        (&fu["tools"]["history_export"], 2, "tools.history_export"),
+        (&fu["tools"]["history_import"], 1, "tools.history_import"),
+        (&fu["tools"]["practice_review"], 4, "tools.practice_review"),
+        (&fu["tools"]["game_plan"], 1, "tools.game_plan"),
+        (&fu["tools"]["predict_ranked"], 1, "tools.predict_ranked"),
+        (&fu["tools"]["room_created"], 1, "tools.room_created"),
+        (&fu["tools"]["tier_list_save"], 1, "tools.tier_list_save"),
+        (&fu["tools"]["appearance_save"], 1, "tools.appearance_save"),
+    ] {
+        assert_eq!(value, &json!(want), "{label}");
+    }
+}

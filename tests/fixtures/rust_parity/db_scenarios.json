@@ -15182,6 +15182,9 @@
             },
             "tabs": {
               "practice": 0,
+              "rank": 0,
+              "room": 0,
+              "tier": 0,
               "analytics": 0,
               "plans": 0,
               "profile": 0
@@ -15208,10 +15211,25 @@
               "replace_hero": 0,
               "practice_hints_off": 0,
               "scouting_pdf": 0,
+              "scouting_report": 0,
+              "opponent_prep": 0,
               "hero_pools": 0,
               "global_ban": 0,
               "practice_history": 0,
-              "practice_review": 0
+              "practice_review": 0,
+              "game_plan": 0,
+              "replay_open": 0,
+              "replay_review_ai": 0,
+              "room_created": 0,
+              "room_game_completed": 0,
+              "room_ai_predict": 0,
+              "predict_ranked": 0,
+              "tier_custom": 0,
+              "meta_explorer": 0,
+              "tier_list_save": 0,
+              "history_export": 0,
+              "history_import": 0,
+              "appearance_save": 0
             }
           },
           "behavioral_signals": [],
@@ -16063,6 +16081,9 @@
             },
             "tabs": {
               "practice": 0,
+              "rank": 0,
+              "room": 0,
+              "tier": 0,
               "analytics": 0,
               "plans": 4,
               "profile": 0
@@ -16089,10 +16110,25 @@
               "replace_hero": 0,
               "practice_hints_off": 0,
               "scouting_pdf": 0,
+              "scouting_report": 0,
+              "opponent_prep": 0,
               "hero_pools": 0,
               "global_ban": 0,
               "practice_history": 0,
-              "practice_review": 0
+              "practice_review": 0,
+              "game_plan": 0,
+              "replay_open": 0,
+              "replay_review_ai": 0,
+              "room_created": 0,
+              "room_game_completed": 0,
+              "room_ai_predict": 0,
+              "predict_ranked": 0,
+              "tier_custom": 0,
+              "meta_explorer": 0,
+              "tier_list_save": 0,
+              "history_export": 0,
+              "history_import": 0,
+              "appearance_save": 0
             }
           },
           "behavioral_signals": [
@@ -16795,6 +16831,9 @@
             },
             "tabs": {
               "practice": 0,
+              "rank": 0,
+              "room": 0,
+              "tier": 0,
               "analytics": 0,
               "plans": 4,
               "profile": 0
@@ -16821,10 +16860,25 @@
               "replace_hero": 0,
               "practice_hints_off": 0,
               "scouting_pdf": 0,
+              "scouting_report": 0,
+              "opponent_prep": 0,
               "hero_pools": 0,
               "global_ban": 0,
               "practice_history": 0,
-              "practice_review": 0
+              "practice_review": 0,
+              "game_plan": 0,
+              "replay_open": 0,
+              "replay_review_ai": 0,
+              "room_created": 0,
+              "room_game_completed": 0,
+              "room_ai_predict": 0,
+              "predict_ranked": 0,
+              "tier_custom": 0,
+              "meta_explorer": 0,
+              "tier_list_save": 0,
+              "history_export": 0,
+              "history_import": 0,
+              "appearance_save": 0
             }
           },
           "behavioral_signals": [

@@ -65,7 +65,7 @@ import {
   type AnnouncementStorage,
   type PendingGuestDraft,
 } from "./utils/appStorage";
-import { navigateTo } from "./utils/navigation";
+import { navigateTo, usePathname } from "./utils/navigation";
 import { flushTelemetryNow, trackTelemetryEvent } from "./utils/telemetry";
 import { useDropPrerender, usePageMeta } from "./utils/pageMeta";
 import { bangkokDate } from "./utils/bangkokTime";
@@ -184,10 +184,20 @@ export function App() {
   });
 
   // Unique per-page usage for the owner dashboard (once per day, account scope and page; interaction-gated)
+  const pathname = usePathname();
+  const normalizedPath = pathname.replace(/\/+$/, "") || "/";
+  const trackedPage =
+    tab === "tier"
+      ? normalizedPath === "/meta"
+        ? "meta"
+        : normalizedPath.startsWith("/counter/")
+          ? "counter"
+          : "tier"
+      : tab;
   useEffect(() => {
     if (authLoading) return;
-    notePageView(tab, authUser?.username ?? "guest");
-  }, [authLoading, tab, authUser?.username]);
+    notePageView(trackedPage, authUser?.username ?? "guest");
+  }, [authLoading, trackedPage, authUser?.username]);
 
   const canCustomizeAppearance = Boolean(authUser?.is_paid);
   const authUsername = authUser?.username ?? null;
@@ -433,6 +443,7 @@ export function App() {
     if (tab === "practice") trackTelemetryEvent("tab_practice");
     else if (tab === "rank") trackTelemetryEvent("tab_rank");
     else if (tab === "room") trackTelemetryEvent("tab_room");
+    else if (tab === "tier") trackTelemetryEvent("tab_tier");
     else if (tab === "analytics") trackTelemetryEvent("tab_analytics");
     else if (tab === "plans") trackTelemetryEvent("tab_plans");
     else if (tab === "profile") trackTelemetryEvent("tab_profile");

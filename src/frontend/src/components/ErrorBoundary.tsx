@@ -2,6 +2,7 @@ import { StableButtonLabel } from "./StableButtonLabel";
 import { Component, type ContextType, type ErrorInfo, type ReactNode } from "react";
 import { LanguageContext } from "../i18n/language";
 import { isStaleChunkError, tryRecoverFromStaleChunk } from "../utils/chunkRecovery";
+import { captureAnalyticsEvent } from "../utils/analytics";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -31,6 +32,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   override componentDidCatch(error: Error, info: ErrorInfo) {
     if (this.props.fallback !== undefined) return;
     if (isStaleChunkError(error) && tryRecoverFromStaleChunk()) return;
+    captureAnalyticsEvent("ui_error_boundary", {
+      message: (error?.message || "unknown").slice(0, 200),
+    });
     console.error("UI error:", error, info.componentStack);
   }
 

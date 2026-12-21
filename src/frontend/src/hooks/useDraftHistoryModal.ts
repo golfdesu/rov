@@ -18,6 +18,7 @@ import {
 import { MAX_SERIES_GAMES } from "./useDraft";
 import { maxImportGames, parseImportedDraftGames } from "../utils/draftImport";
 import { usePlanCatalog } from "../utils/planCatalog";
+import { trackTelemetryEvent } from "../utils/telemetry";
 import type {
   DraftSessionPayload,
   GameNotesEdit,
@@ -521,6 +522,7 @@ export function useDraftHistoryModal({
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     setExportPickerOpen(false);
+    trackTelemetryEvent("feat_history_export");
     showToast(
       t("ส่งออก JSON สำเร็จ"),
       `${t("ส่งออกแล้ว {0} ({1} เกม)", formatMatchCount(t, seriesCount), gameCount)} · ${filename}`,
@@ -558,6 +560,7 @@ export function useDraftHistoryModal({
       const parsedGames = parsedResult.games;
       if (showTeamHistory && team) {
         await updateTeamHistory(() => shareTeamSeriesInChunks(team, parsedGames), ({ copied, skipped }) => {
+          trackTelemetryEvent("feat_history_import");
           const msg =
             copied === 0
               ? t("เกมทั้งหมดในไฟล์มีอยู่ในประวัติทีมแล้ว")
@@ -581,6 +584,7 @@ export function useDraftHistoryModal({
         );
         return;
       }
+      trackTelemetryEvent("feat_history_import");
       const msg =
         res.imported === 0
           ? t("เกมทั้งหมดในไฟล์มีอยู่ในประวัติส่วนตัวแล้ว")

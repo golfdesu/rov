@@ -76,6 +76,10 @@ pub async fn game_plan(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -
             plan.early_macro.clear();
             plan.mid_late_macro.clear();
         }
+        let client_id = ctx.header("x-client-id").and_then(valid_predict_client_id);
+        if locked.is_none() && !st.is_admin_activity(user.as_ref(), client_id) {
+            let _ = st.db.record_site_events(&[("feat_game_plan".into(), 1)]);
+        }
         let mut out = to_value(&plan)?;
         if let Some(locked) = locked {
             out["locked"] = json!(locked);
@@ -305,6 +309,11 @@ pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byte
         turning_points.sort_by(|a, b| b.0.total_cmp(&a.0));
         let top_turning: Vec<Value> = turning_points.into_iter().take(3).map(|(_, v)| v).collect();
 
+        let client_id = ctx.header("x-client-id").and_then(valid_predict_client_id);
+        if !st.is_admin_activity(user.as_ref(), client_id) {
+            let _ = st.db.record_site_events(&[("feat_replay_review_ai".into(), 1)]);
+        }
+
         Ok(PyJson::ok(json!({
             "steps": steps_json,
             "final_blue_win_rate_pct": round1(final_blue_wr),
@@ -360,6 +369,10 @@ pub async fn predict_ranked(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byt
             })
         };
         let mut result = run(&payload)?;
+        let client_id = ctx.header("x-client-id").and_then(valid_predict_client_id);
+        if !st.is_admin_activity(user.as_ref(), client_id) {
+            let _ = st.db.record_site_events(&[("predict_ranked".into(), 1)]);
+        }
         if paid {
             return Ok(PyJson::ok(result));
         }

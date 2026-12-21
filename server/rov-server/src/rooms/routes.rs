@@ -171,7 +171,7 @@ pub async fn create_room(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
 
     st.rooms.sweep(&st.db).await;
 
-    let (host_user_id, host_client_id, is_paid, max_rooms) = blocking(&st, move |st| -> ApiResult<_> {
+    let (host_user_id, host_client_id, is_paid, max_rooms, is_admin) = blocking(&st, move |st| -> ApiResult<_> {
         let user = optional_user(st, &ctx)?;
         let is_paid = paid_access(st, user.as_ref())?;
         if let Some(code) = paid_feature.filter(|_| !is_paid) {
@@ -179,8 +179,10 @@ pub async fn create_room(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
         }
         let max_rooms = if is_paid { PAID_MAX_ROOMS } else { FREE_MAX_ROOMS };
         let uid = user.as_ref().map(|u| u.id);
-        let fallback_cid = if uid.is_none() { Some(client_id.unwrap_or_else(|| format!("ip:{ip}"))) } else { None };
-        Ok((uid, fallback_cid, is_paid, max_rooms))
+        let fallback_cid =
+            if uid.is_none() { Some(client_id.clone().unwrap_or_else(|| format!("ip:{ip}"))) } else { None };
+        let is_admin = st.is_admin_activity(user.as_ref(), client_id.as_deref());
+        Ok((uid, fallback_cid, is_paid, max_rooms, is_admin))
     })
     .await?;
 
@@ -208,10 +210,15 @@ pub async fn create_room(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
         expires_at,
     };
 
-    let outcome =
-        blocking(&st, move |st| insert_room_with_retry(&st.db, &new_room, Some(max_rooms), gen_clean_room_code))
-            .await
-            .map_err(|_| ApiError::new(500, "Could not create room"))?;
+    let outcome = blocking(&st, move |st| {
+        let res = insert_room_with_retry(&st.db, &new_room, Some(max_rooms), gen_clean_room_code);
+        if matches!(res, Ok(CreateRoomOutcome::Created(_))) && !is_admin {
+            let _ = st.db.record_site_events(&[("room_created".into(), 1)]);
+        }
+        res
+    })
+    .await
+    .map_err(|_| ApiError::new(500, "Could not create room"))?;
     let record = match outcome {
         CreateRoomOutcome::Created(record) => *record,
         CreateRoomOutcome::LimitReached => return Err(ApiError::new(429, "room_limit_reached")),

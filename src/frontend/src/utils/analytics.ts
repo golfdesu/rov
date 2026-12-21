@@ -5,6 +5,29 @@ const POSTHOG_HOST = (import.meta.env.VITE_POSTHOG_HOST ?? "").trim() || "https:
 
 let posthogInstance: PostHog | null = null;
 let loadScheduled = false;
+let errorListenersAttached = false;
+let reportedRuntimeErrors = 0;
+const MAX_RUNTIME_ERRORS = 5;
+
+function sanitizeErrorMessage(raw: unknown): string {
+  const text = raw instanceof Error ? raw.message : String(raw ?? "unknown");
+  return text.replace(/https?:\/\/\S+/g, "[url]").replace(/\s+/g, " ").trim().slice(0, 200) || "unknown";
+}
+
+function attachRuntimeErrorListeners(): void {
+  if (errorListenersAttached || typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+  errorListenersAttached = true;
+  const report = (kind: "error" | "unhandledrejection", raw: unknown) => {
+    if (reportedRuntimeErrors >= MAX_RUNTIME_ERRORS) return;
+    reportedRuntimeErrors += 1;
+    captureAnalyticsEvent("client_runtime_error", {
+      kind,
+      message: sanitizeErrorMessage(raw),
+    });
+  };
+  window.addEventListener("error", (event) => report("error", event.error ?? event.message));
+  window.addEventListener("unhandledrejection", (event) => report("unhandledrejection", event.reason));
+}
 let initialized = false;
 let lastIdentifiedId: string | null = null;
 let pendingReset = false;
@@ -50,6 +73,7 @@ function flushQueuedAnalytics(ph: PostHog): void {
 export function initAnalytics(): void {
   if (!isAnalyticsEnabled() || loadScheduled) return;
   loadScheduled = true;
+  attachRuntimeErrorListeners();
 
   const start = () => {
     void import("posthog-js")

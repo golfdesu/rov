@@ -21,6 +21,7 @@ import {
 } from "../utils/draftReplay";
 import { displayName } from "../utils/heroNames";
 import { handleSpaLinkClick } from "../utils/navigation";
+import { trackTelemetryEvent } from "../utils/telemetry";
 import { HeroPortrait } from "./HeroPortrait";
 import { Modal } from "./Modal";
 import { Button, ButtonLink } from "./ui/Button";
@@ -81,6 +82,10 @@ export function DraftReplayModal({ game, heroMap, accountScope, onClose }: Draft
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewError, setReviewError] = useState<"sign_in" | "pro_required" | "failed" | null>(null);
   const reviewAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    trackTelemetryEvent("feat_replay_open");
+  }, []);
 
   useEffect(() => () => reviewAbortRef.current?.abort(), []);
 

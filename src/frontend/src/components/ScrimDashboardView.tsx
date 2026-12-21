@@ -172,7 +172,15 @@ export function ScrimDashboardView({
                 </Button>
               )}
               {!allTeamsMode && focusTeam && stats.total > 0 && (
-                <Button size="sm" variant="secondary" icon={Target} onClick={() => setPrepOpen(true)}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={Target}
+                  onClick={() => {
+                    trackTelemetryEvent("feat_opponent_prep");
+                    setPrepOpen(true);
+                  }}
+                >
                   <StableButtonLabel message="แผนรับมือคู่แข่ง" />
                 </Button>
               )}
@@ -184,6 +192,7 @@ export function ScrimDashboardView({
                 bold
                 onClick={() => {
                   trackTelemetryEvent("feat_scouting_pdf");
+                  trackTelemetryEvent("feat_scouting_report");
                   setReportOpen(true);
                 }}
               >

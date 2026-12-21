@@ -1,6 +1,7 @@
 import { SegmentedControl } from "./ui/SegmentedControl";
 import { ArrowRight, RotateCcw, Share2, Trophy } from "lucide-react";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { trackTelemetryEvent } from "../utils/telemetry";
 import type { useDraft } from "../hooks/useDraft";
 import { useLanguage } from "../i18n/language";
 import { CANONICAL_DRAFT_STEPS } from "../types/draft";
@@ -44,6 +45,9 @@ export function PracticeReview({
   onNextGame,
 }: PracticeReviewProps) {
   const { language, t } = useLanguage();
+  useEffect(() => {
+    trackTelemetryEvent("feat_practice_review");
+  }, []);
   const [nextSide, setNextSide] = useState<Side>(playerSide);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const stepHeroes = heroesByStep(draft);

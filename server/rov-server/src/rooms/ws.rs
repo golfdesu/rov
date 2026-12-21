@@ -307,7 +307,19 @@ async fn handle_client_message(
             Ok(built) => built,
             Err(err) => return send_error(socket, err.code(), &err.message()).await,
         };
-        let answer = crate::state::blocking(st, move |st| crate::routes::predict::predict_unmetered(st, req)).await;
+        let host_user_id = room.host_user_id;
+        let host_client_id = room.host_client_id.clone();
+        let answer = crate::state::blocking(st, move |st| {
+            let res = crate::routes::predict::predict_unmetered(st, req);
+            if res.is_ok() {
+                let host_user = host_user_id.and_then(|uid| st.db.get_user_by_id(uid).ok().flatten());
+                if !st.is_admin_activity(host_user.as_ref(), host_client_id.as_deref()) {
+                    let _ = st.db.record_site_events(&[("room_ai_predict".into(), 1)]);
+                }
+            }
+            res
+        })
+        .await;
         return match answer {
             Ok(prediction) => {
                 send_json(
@@ -353,6 +365,7 @@ async fn handle_client_message(
         let outcome = {
             let mut state = room.state.write().await;
             let mut config = room.config.write().await;
+            let was_drafting = state.status == rov_core::draft_room::RoomStatus::Drafting;
             let mut next_state = state.clone();
             let mut next_config = config.clone();
             let participants = room.participants.read().await;
@@ -369,6 +382,13 @@ async fn handle_client_message(
             );
             drop(participants);
             if result.is_ok() {
+                let game_completed = msg_type == "lock"
+                    && was_drafting
+                    && matches!(
+                        next_state.status,
+                        rov_core::draft_room::RoomStatus::GameComplete
+                            | rov_core::draft_room::RoomStatus::SeriesComplete
+                    );
                 if ActiveRoom::should_persist(next_state.status, msg_type)
                     && !room
                         .persist_locked(st, &next_state, (msg_type == "update_config").then_some(&next_config))
@@ -382,14 +402,27 @@ async fn handle_client_message(
                     let snapshot = room.snapshot_locked(&state, &config, None).await;
                     room.broadcast_json(&snapshot).await;
                     room.schedule_timer(st.clone(), &state);
-                    Ok(())
+                    Ok(game_completed)
                 }
             } else {
-                result
+                result.map(|()| false)
             }
         };
         match outcome {
-            Ok(()) => true,
+            Ok(game_completed) => {
+                if game_completed {
+                    let host_user_id = room.host_user_id;
+                    let host_client_id = room.host_client_id.clone();
+                    let _ = crate::state::blocking(st, move |st| {
+                        let host_user = host_user_id.and_then(|uid| st.db.get_user_by_id(uid).ok().flatten());
+                        if !st.is_admin_activity(host_user.as_ref(), host_client_id.as_deref()) {
+                            let _ = st.db.record_site_events(&[("room_game_completed".into(), 1)]);
+                        }
+                    })
+                    .await;
+                }
+                true
+            }
             Err(err @ RoomActionError::RevConflict { .. }) => {
                 if !send_error(socket, err.code(), &err.message()).await {
                     return false;

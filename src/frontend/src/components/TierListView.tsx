@@ -14,6 +14,7 @@ import { heroSlug, heroSlugFromPath } from "../utils/heroPages";
 import { handleSpaLinkClick, navigateTo, usePathname } from "../utils/navigation";
 import { useDropPrerender, usePageMeta } from "../utils/pageMeta";
 import { decodeTierListShareParam } from "../utils/tierShareLink";
+import { trackTelemetryEvent } from "../utils/telemetry";
 import { Alert } from "./Alert";
 import { HeroCounterPage, HeroLink } from "./HeroCounterPage";
 import { HeroPortrait } from "./HeroPortrait";
@@ -110,9 +111,11 @@ export function TierListView({ heroes, heroMap, isLoading, unavailable, authUser
       value={isMetaRoute ? "meta" : mode}
       onChange={(next) => {
         if (next === "meta") {
+          trackTelemetryEvent("feat_meta_explorer");
           if (!isMetaRoute) navigateTo("/meta");
           return;
         }
+        if (next === "custom") trackTelemetryEvent("feat_tier_custom");
         selectMode(next);
         if (isMetaRoute) navigateTo("/tier");
       }}

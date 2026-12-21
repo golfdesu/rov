@@ -334,7 +334,12 @@ pub async fn save_tier_lists(State(st): State<Arc<AppState>>, ctx: Ctx, body: By
         let base = state.remove("baseUpdatedAt").and_then(|v| v.as_i64());
         let updated_at = state["updatedAt"].as_i64().unwrap_or(0);
         match st.db.save_user_tier_lists(user.id, &state, updated_at, base) {
-            Ok(stored) => Ok(PyJson::ok(validated(&TIER_LISTS, &stored)?)),
+            Ok(stored) => {
+                if !st.is_admin_activity(Some(&user), None) {
+                    let _ = st.db.record_site_events(&[("feat_tier_list_save".into(), 1)]);
+                }
+                Ok(PyJson::ok(validated(&TIER_LISTS, &stored)?))
+            }
             Err(DbError::DraftStateConflict(current)) => {
                 let current = model::dump(&TIER_LISTS, &current).unwrap_or_else(|| default_of(&TIER_LISTS));
                 Err(ApiError::new(409, json!({"code": "stale_tier_lists", "current": current})))
