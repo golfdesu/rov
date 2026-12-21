@@ -2,17 +2,34 @@ import type { LaneKey, Hero } from "../types/draft";
 import { LANE_SHORT } from "./draft";
 import { displayName } from "./heroNames";
 import {
+  BODY_FONT,
+  DISPLAY_FONT,
   drawCover,
+  drawEditorialBackdrop,
+  drawEditorialFooter,
+  drawGoldRule,
+  drawMetallicGoldBorder,
+  drawMiniDraftEmblem,
+  drawRoundedRect,
+  EDITORIAL_GOLD,
+  EDITORIAL_MUTED,
+  EDITORIAL_SIDE,
+  EDITORIAL_SIDE_RGB,
+  ensureEditorialFonts,
   fetchImageCatalog,
+  GOLD_LINE,
+  IVORY,
   label,
   loadCardImage,
   loadHeroCardPaths,
   loadImage,
+  MONO_FONT,
   PICK_CARD_HEIGHT_RATIO,
+  resolveShareThemePalette,
   SHARE_CARD_HEIGHT,
   SHARE_CARD_WIDTH,
+  type ShareThemePalette,
 } from "./shareCardBase";
-import { DEFAULT_THEME, isAppTheme, THEME_OPTIONS, type AppTheme } from "./theme";
 export {
   canCopyImageToClipboard,
   canNativeShareImage,
@@ -55,214 +72,6 @@ const PICK_HEIGHT = Math.round(PICK_WIDTH * PICK_CARD_HEIGHT_RATIO);
 const BAN_ICON_SIZE = 58;
 const BAN_GAP = 10;
 
-const DISPLAY_FONT = '"Chakra Petch", "IBM Plex Sans Thai", sans-serif';
-const MONO_FONT = '"JetBrains Mono", "IBM Plex Sans Thai", monospace';
-const BODY_FONT = '"IBM Plex Sans Thai", "Inter", sans-serif';
-
-const GOLD = "#d4b06a";
-const GOLD_LIGHT = "rgba(235, 204, 138, 0.85)";
-const GOLD_LINE = "rgba(212, 176, 106, 0.58)";
-const GOLD_TICK = "rgba(212, 176, 106, 0.48)";
-const IVORY = "#f6f4ee";
-const MUTED = "#9ba3b4";
-const EDITORIAL_SIDE: Record<Side, string> = {
-  blue: "#6aa9e9",
-  red: "#d96b78",
-};
-const EDITORIAL_SIDE_RGB: Record<Side, string> = {
-  blue: "106, 169, 233",
-  red: "217, 107, 120",
-};
-
-interface ShareThemePalette {
-  bg: string;
-  bgRgb: string;
-  surface: string;
-  surfaceHi: string;
-  topGlow: string;
-  ambientGlow: string;
-}
-
-const THEME_GLOWS: Record<AppTheme, { topGlow: string; ambientGlow: string }> = {
-  violet: {
-    topGlow: "rgba(150, 104, 240, 0.28)",
-    ambientGlow: "rgba(124, 82, 212, 0.14)",
-  },
-  onyx: {
-    topGlow: "rgba(218, 178, 108, 0.24)",
-    ambientGlow: "rgba(184, 144, 84, 0.11)",
-  },
-  navy: {
-    topGlow: "rgba(72, 148, 245, 0.28)",
-    ambientGlow: "rgba(48, 114, 212, 0.14)",
-  },
-  crimson: {
-    topGlow: "rgba(228, 72, 102, 0.28)",
-    ambientGlow: "rgba(186, 46, 76, 0.15)",
-  },
-};
-
-function hexToRgb(hex: string): string {
-  const clean = hex.replace("#", "");
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  return `${r}, ${g}, ${b}`;
-}
-
-function resolveShareThemePalette(): ShareThemePalette {
-  const raw = typeof document !== "undefined" ? document.documentElement.getAttribute("data-theme") : null;
-  const theme: AppTheme = isAppTheme(raw) ? raw : DEFAULT_THEME;
-  const option = THEME_OPTIONS.find((item) => item.id === theme) ?? THEME_OPTIONS[0];
-  return {
-    bg: option.swatchBg,
-    bgRgb: hexToRgb(option.swatchBg),
-    surface: option.swatchPanel,
-    surfaceHi: option.swatchPanel2,
-    ...THEME_GLOWS[theme],
-  };
-}
-
-const LOGO_BARS: ReadonlyArray<{ points: ReadonlyArray<[number, number]>; fill: string }> = [
-  {
-    points: [
-      [140, 160],
-      [180, 160],
-      [204, 184],
-      [204, 520],
-      [140, 520],
-    ],
-    fill: IVORY,
-  },
-  {
-    points: [
-      [224, 250],
-      [264, 250],
-      [288, 274],
-      [288, 520],
-      [224, 520],
-    ],
-    fill: IVORY,
-  },
-  {
-    points: [
-      [308, 364],
-      [332, 340],
-      [348, 340],
-      [372, 364],
-      [372, 520],
-      [308, 520],
-    ],
-    fill: GOLD,
-  },
-  {
-    points: [
-      [392, 274],
-      [416, 250],
-      [456, 250],
-      [456, 520],
-      [392, 520],
-    ],
-    fill: IVORY,
-  },
-  {
-    points: [
-      [476, 184],
-      [500, 160],
-      [540, 160],
-      [540, 520],
-      [476, 520],
-    ],
-    fill: IVORY,
-  },
-];
-
-function drawMiniDraftEmblem(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
-  const scale = size / 440;
-  ctx.save();
-  ctx.translate(x - 120 * scale, y - 120 * scale);
-  ctx.scale(scale, scale);
-  for (const bar of LOGO_BARS) {
-    ctx.beginPath();
-    bar.points.forEach(([px, py], idx) => {
-      if (idx === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    ctx.closePath();
-    ctx.fillStyle = bar.fill;
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawInnerFrameAndTicks(ctx: CanvasRenderingContext2D) {
-  const inset = 24;
-  const arm = 16;
-  const pts: ReadonlyArray<[number, number]> = [
-    [inset, inset],
-    [W - inset, inset],
-    [inset, H - inset],
-    [W - inset, H - inset],
-  ];
-  ctx.save();
-  ctx.strokeStyle = "rgba(212, 176, 106, 0.16)";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(inset + 0.5, inset + 0.5, W - inset * 2 - 1, H - inset * 2 - 1);
-
-  ctx.strokeStyle = GOLD_TICK;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  for (const [cx, cy] of pts) {
-    ctx.moveTo(cx - arm / 2, cy);
-    ctx.lineTo(cx + arm / 2, cy);
-    ctx.moveTo(cx, cy - arm / 2);
-    ctx.lineTo(cx, cy + arm / 2);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawGoldRule(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  palette: ShareThemePalette,
-  centerDiamond = false,
-) {
-  ctx.save();
-  const grad = ctx.createLinearGradient(x, y, x + width, y);
-  grad.addColorStop(0, "rgba(212, 176, 106, 0.22)");
-  grad.addColorStop(0.5, GOLD_LIGHT);
-  grad.addColorStop(1, "rgba(212, 176, 106, 0.22)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(x, y, width, 1.5);
-
-  if (centerDiamond) {
-    const cx = x + width / 2;
-    const cy = y + 0.75;
-    const r = 5;
-    ctx.fillStyle = palette.bg;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - r - 2);
-    ctx.lineTo(cx + r + 4, cy);
-    ctx.lineTo(cx, cy + r + 2);
-    ctx.lineTo(cx - r - 4, cy);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = GOLD;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - r);
-    ctx.lineTo(cx + r, cy);
-    ctx.lineTo(cx, cy + r);
-    ctx.lineTo(cx - r, cy);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
 function drawVsDiamond(ctx: CanvasRenderingContext2D, cx: number, cy: number, palette: ShareThemePalette, size = 26) {
   ctx.save();
   ctx.translate(cx, cy);
@@ -277,33 +86,7 @@ function drawVsDiamond(ctx: CanvasRenderingContext2D, cx: number, cy: number, pa
   ctx.lineWidth = 1.2;
   ctx.strokeRect(-size / 2 + 0.5, -size / 2 + 0.5, size - 1, size - 1);
   ctx.restore();
-  label(ctx, "VS", cx, cy + 0.5, size + 10, `700 12px ${MONO_FONT}`, GOLD, "center");
-}
-
-function drawMetallicGoldBorder(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, lineWidth = 1.2) {
-  ctx.save();
-  const borderGrad = ctx.createLinearGradient(x, y, x, y + h);
-  borderGrad.addColorStop(0, "rgba(212, 176, 106, 0.55)");
-  borderGrad.addColorStop(1, "rgba(212, 176, 106, 0.16)");
-  ctx.strokeStyle = borderGrad;
-  ctx.lineWidth = lineWidth;
-  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  ctx.restore();
-}
-
-function drawRoundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + w - radius, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-  ctx.lineTo(x + w, y + h - radius);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-  ctx.lineTo(x + radius, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-  ctx.lineTo(x, y + radius);
-  ctx.quadraticCurveTo(x, y, x + radius, y);
-  ctx.closePath();
+  label(ctx, "VS", cx, cy + 0.5, size + 10, `700 12px ${MONO_FONT}`, EDITORIAL_GOLD, "center");
 }
 
 function drawPick(
@@ -380,12 +163,12 @@ function drawPick(
       ctx.lineWidth = 1;
       drawRoundedRect(ctx, pillX + 0.5, pillY + 0.5, pillW - 1, pillH - 1, 3.5);
       ctx.stroke();
-      label(ctx, laneText, x + PICK_WIDTH / 2, bottom - 20, pillW - 8, `700 12px ${MONO_FONT}`, GOLD, "center");
+      label(ctx, laneText, x + PICK_WIDTH / 2, bottom - 20, pillW - 8, `700 12px ${MONO_FONT}`, EDITORIAL_GOLD, "center");
     } else {
       label(ctx, displayName(hero), x + PICK_WIDTH / 2, bottom - 24, PICK_WIDTH - 14, `700 20px ${BODY_FONT}`, IVORY, "center");
     }
   } else {
-    label(ctx, "–", x + PICK_WIDTH / 2, y + PICK_HEIGHT / 2, PICK_WIDTH - 20, `500 32px ${MONO_FONT}`, MUTED, "center");
+    label(ctx, "–", x + PICK_WIDTH / 2, y + PICK_HEIGHT / 2, PICK_WIDTH - 20, `500 32px ${MONO_FONT}`, EDITORIAL_MUTED, "center");
   }
   ctx.restore();
 
@@ -437,7 +220,7 @@ function drawBan(
     ctx.lineTo(x + BAN_ICON_SIZE - 5, y + 5);
     ctx.stroke();
   } else {
-    label(ctx, "–", x + BAN_ICON_SIZE / 2, y + BAN_ICON_SIZE / 2, BAN_ICON_SIZE - 12, `500 20px ${MONO_FONT}`, MUTED, "center");
+    label(ctx, "–", x + BAN_ICON_SIZE / 2, y + BAN_ICON_SIZE / 2, BAN_ICON_SIZE - 12, `500 20px ${MONO_FONT}`, EDITORIAL_MUTED, "center");
   }
   ctx.restore();
 
@@ -448,24 +231,9 @@ function drawBan(
     y + BAN_ICON_SIZE + 12,
     BAN_ICON_SIZE + 10,
     `500 11px ${MONO_FONT}`,
-    MUTED,
+    EDITORIAL_MUTED,
     "center",
   );
-}
-
-async function ensureEditorialFonts(): Promise<void> {
-  if (!document.fonts) return;
-  await Promise.race([
-    Promise.allSettled([
-      document.fonts.load('700 48px "Chakra Petch"'),
-      document.fonts.load('700 72px "Chakra Petch"'),
-      document.fonts.load('500 15px "JetBrains Mono"'),
-      document.fonts.load('700 12px "JetBrains Mono"'),
-      document.fonts.load('700 20px "IBM Plex Sans Thai"'),
-      document.fonts.ready,
-    ]),
-    new Promise<void>((resolve) => window.setTimeout(resolve, 650)),
-  ]);
 }
 
 export async function renderDraftShareCard(data: DraftShareCardData): Promise<Blob> {
@@ -520,35 +288,10 @@ export async function renderDraftShareCard(data: DraftShareCardData): Promise<Bl
   );
 
   const palette = resolveShareThemePalette();
-
-  // Theme-synced 3-step studio gradient + radial glows + light vignette + inset frame.
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-  bgGrad.addColorStop(0, palette.surfaceHi);
-  bgGrad.addColorStop(0.42, palette.surface);
-  bgGrad.addColorStop(1, palette.bg);
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, W, H);
-
-  const glows: ReadonlyArray<[number, number, number, string]> = [
-    [W / 2, 110, 680, palette.topGlow],
-    [W / 2, H * 0.52, 740, palette.ambientGlow],
+  drawEditorialBackdrop(ctx, W, H, palette, [
     [W * 0.28, 430, 480, "rgba(106, 169, 233, 0.09)"],
     [W * 0.72, 980, 480, "rgba(217, 107, 120, 0.09)"],
-  ];
-  for (const [gx, gy, gr, color] of glows) {
-    const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
-    glow.addColorStop(0, color);
-    glow.addColorStop(1, `rgba(${palette.bgRgb}, 0)`);
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  const vignette = ctx.createRadialGradient(W / 2, H / 2, H * 0.26, W / 2, H / 2, H * 0.72);
-  vignette.addColorStop(0, "rgba(255, 255, 255, 0.015)");
-  vignette.addColorStop(1, "rgba(0, 0, 0, 0.28)");
-  ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, W, H);
-  drawInnerFrameAndTicks(ctx);
+  ]);
 
   // Masthead: vector MiniDraft M emblem (72x72) + Chakra Petch headline + gold game metadata.
   const isPractice = data.mode === "practice";
@@ -568,7 +311,7 @@ export async function renderDraftShareCard(data: DraftShareCardData): Promise<Bl
   const headlineMaxW = CONTENT_WIDTH - 92 - 250;
   if (subline) {
     label(ctx, headline, headlineX, 86, headlineMaxW, `700 46px ${DISPLAY_FONT}`, IVORY);
-    label(ctx, subline, headlineX, 126, headlineMaxW, `500 20px ${BODY_FONT}`, MUTED);
+    label(ctx, subline, headlineX, 126, headlineMaxW, `500 20px ${BODY_FONT}`, EDITORIAL_MUTED);
   } else {
     label(ctx, headline, headlineX, 100, headlineMaxW, `700 48px ${DISPLAY_FONT}`, IVORY);
   }
@@ -581,7 +324,7 @@ export async function renderDraftShareCard(data: DraftShareCardData): Promise<Bl
         ? "กำลังดราฟต์"
         : "IN PROGRESS"
       : "ARENA OF VALOR";
-  label(ctx, rightMetaTop, W - MARGIN, 86, 240, `700 28px ${DISPLAY_FONT}`, GOLD, "right");
+  label(ctx, rightMetaTop, W - MARGIN, 86, 240, `700 28px ${DISPLAY_FONT}`, EDITORIAL_GOLD, "right");
   label(ctx, rightMetaBottom, W - MARGIN, 120, 240, `500 15px ${MONO_FONT}`, "rgba(212, 176, 106, 0.82)", "right");
 
   drawGoldRule(ctx, MARGIN, 168, CONTENT_WIDTH, palette);
@@ -609,7 +352,7 @@ export async function renderDraftShareCard(data: DraftShareCardData): Promise<Bl
     const maxTitleW = banStartX - MARGIN - 40 - (data.winnerSide === side ? 82 : 0);
     label(ctx, titleText, MARGIN + 18, y + (hasCustomSideName ? 25 : 34), maxTitleW, `700 28px ${DISPLAY_FONT}`, IVORY);
     if (hasCustomSideName) {
-      label(ctx, sideLabel[side].toUpperCase(), MARGIN + 18, y + 51, maxTitleW, `500 14px ${MONO_FONT}`, MUTED);
+      label(ctx, sideLabel[side].toUpperCase(), MARGIN + 18, y + 51, maxTitleW, `500 14px ${MONO_FONT}`, EDITORIAL_MUTED);
     }
 
     if (data.winnerSide === side) {
@@ -625,7 +368,7 @@ export async function renderDraftShareCard(data: DraftShareCardData): Promise<Bl
       ctx.strokeStyle = GOLD_LINE;
       ctx.lineWidth = 1;
       ctx.strokeRect(badgeX + 0.5, badgeY + 0.5, badgeW - 1, 23);
-      label(ctx, badgeText, badgeX + badgeW / 2, badgeY + 12, badgeW - 8, `700 13px ${MONO_FONT}`, GOLD, "center");
+      label(ctx, badgeText, badgeX + badgeW / 2, badgeY + 12, badgeW - 8, `700 13px ${MONO_FONT}`, EDITORIAL_GOLD, "center");
     }
 
     const visibleBans = bansBySide[side];
@@ -686,7 +429,7 @@ export async function renderDraftShareCard(data: DraftShareCardData): Promise<Bl
     ctx.restore();
 
     const estimateLabel = isThai ? "ผลประเมินดราฟต์" : "WIN PROBABILITY";
-    label(ctx, estimateLabel, W / 2, 646, 320, `500 15px ${MONO_FONT}`, MUTED, "center");
+    label(ctx, estimateLabel, W / 2, 646, 320, `500 15px ${MONO_FONT}`, EDITORIAL_MUTED, "center");
     drawVsDiamond(ctx, W / 2, 678, palette, 24);
 
     const meterW = 360;
@@ -734,10 +477,7 @@ export async function renderDraftShareCard(data: DraftShareCardData): Promise<Bl
   }
 
   drawTeam("red", "02", hasWinRate ? 780 : 736, data.redPicks);
-
-  // Framed editorial footer.
-  drawGoldRule(ctx, MARGIN, 1228, CONTENT_WIDTH, palette, true);
-  label(ctx, "·   M I N I D R A F T . A P P   ·", W / 2, 1278, CONTENT_WIDTH, `500 16px ${MONO_FONT}`, GOLD, "center");
+  drawEditorialFooter(ctx, W, 1228, 1278, MARGIN, palette);
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
