@@ -18,6 +18,7 @@ import { LaneIcon } from "./LaneIcon";
 import { LaneBar } from "./ui/LaneBar";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
 import { PredictQuotaCounter, PredictQuotaNotice } from "./PredictQuotaNotice";
+import { draftTurningPoints } from "../utils/draftTurningPoints";
 
 type LaneFilter = LaneKey | "ALL";
 
@@ -30,6 +31,8 @@ interface AiPanelProps {
   isLoading: boolean;
   blueWinRate: number;
   winHistory: number[];
+  /** Hero locked at each draft step; once the draft ends the full panel lists its biggest win-rate swings. */
+  stepHeroes?: readonly (string | null)[];
   allowLock?: boolean;
   /** `filteredLane` is set when the card was picked under a lane filter. */
   onLockHero: (name: string, filteredLane?: LaneKey) => void;
@@ -75,6 +78,7 @@ export const AiPanel = memo(function AiPanel({
   isLoading,
   blueWinRate,
   winHistory,
+  stepHeroes = EMPTY_LIST,
   allowLock = true,
   onLockHero,
   variant = "full",
@@ -191,21 +195,50 @@ export const AiPanel = memo(function AiPanel({
         </section>
       );
     }
+    // The score bar already shows who is favoured, so the finished draft lists the picks and bans that swung it.
+    const turningPoints = draftTurningPoints(stepHeroes, winHistory);
+    if (turningPoints.length === 0) return null;
     return (
-      <section className="flex shrink-0 flex-col items-center justify-center gap-2 clip-chamfer border border-line bg-panel p-4 text-center surface-card sm:flex-row sm:justify-between sm:px-6 sm:py-3">
-        <div className="flex items-center gap-3">
-          <Trophy className={`h-7 w-7 shrink-0 ${blueWins ? "text-blue" : "text-red"}`} />
-          <div className="text-left">
-            <div className="font-display text-[10px] font-semibold tracking-[0.2em] text-muted">DRAFT COMPLETE</div>
-            <div className={`font-mono text-xl font-bold tabular-nums sm:text-2xl ${blueWins ? "text-blue" : "text-red"}`}>
-              {blueWins ? "BLUE" : "RED"} FAVOURED ·{" "}
-              {(blueWins ? blueWinRate : 100 - blueWinRate).toFixed(1)}%
-            </div>
+      <section className="flex shrink-0 flex-col gap-2 clip-chamfer border border-line bg-panel px-3 py-2.5 surface-card sm:px-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 font-display text-[11px] font-semibold tracking-[0.2em] text-muted">
+            <Flame className="h-4 w-4 text-gold" aria-hidden="true" />
+            {t("จุดเปลี่ยนของดราฟต์")}
+          </h2>
+          <div className="hidden w-full max-w-[200px] sm:block">
+            <Sparkline values={winHistory} />
           </div>
         </div>
-        <div className="w-full max-w-[240px]">
-          <Sparkline values={winHistory} />
-        </div>
+        <ol className="grid gap-1.5 sm:grid-cols-3">
+          {turningPoints.map(({ step, hero, swing }) => {
+            const side = step.side === "blue" ? "text-blue" : "text-red";
+            const swingText = `${swing > 0 ? "+" : "−"}${Math.abs(swing).toFixed(1)}%`;
+            return (
+              <li
+                key={step.step}
+                className="flex min-w-0 items-center gap-2 border border-line bg-bg/40 p-1.5 clip-chamfer-sm"
+                aria-label={`${displayName(hero)} · ${step.side.toUpperCase()} ${step.action.toUpperCase()} · ${t(
+                  "อัตราชนะของ {0} เปลี่ยน {1}",
+                  step.side === "blue" ? "BLUE" : "RED",
+                  swingText,
+                )}`}
+              >
+                <div className={`relative size-9 shrink-0 overflow-hidden clip-chamfer-sm border border-line ${step.action === "ban" ? "grayscale" : ""}`}>
+                  <HeroPortrait name={hero} hero={heroMap.get(hero)} alt="" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-display text-sm font-bold text-ink">{displayName(hero)}</div>
+                  <div className={`font-mono text-[10px] font-bold tracking-wider ${side}`}>
+                    {step.side.toUpperCase()} {step.action.toUpperCase()}
+                  </div>
+                </div>
+                <div className={`shrink-0 font-mono text-sm font-bold tabular-nums ${swing > 0 ? "text-good" : "text-dim"}`}>
+                  {swingText}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       </section>
     );
   }

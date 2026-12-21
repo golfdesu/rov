@@ -218,6 +218,8 @@ ROV/
 │   │   │   ├── liveRoomPermissions.test.ts # Permission truth table and Global Ban decider tests
 │   │   │   ├── roomTestFixtures.ts  # Shared room state, seats and actors for frontend tests
 │   │   │   ├── draft.ts             # Pure draftReducer, Global Ban helpers & payload builder
+│   │   │   ├── draftTurningPoints.ts # Picks and bans that swung the win rate most, for the finished-draft card
+│   │   │   ├── draftTurningPoints.test.ts # Ranking, acting-side sign and gaps in the win-rate history
 │   │   │   ├── draftSeries.ts       # Series identity, tournament grouping, scores, game unlocks and Global Ban reconciliation
 │   │   │   ├── draftSession.ts      # Session normalization, guest migration and saved snapshots
 │   │   │   ├── draftImport.ts       # History JSON import parser (loaded with the history window)

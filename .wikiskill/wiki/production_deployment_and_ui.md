@@ -262,6 +262,13 @@ ssh -i "$env:USERPROFILE\.ssh\rov-draft-vm_key.pem" -o BatchMode=yes -o ConnectT
 - **Follow-up:** Owner screenshots from an iPhone in Safari (about 393x643 usable) still showed only one hero row before the bar. The floating bar became icon-only (50 px instead of 63 px) and the Draft Board view tabs moved into the win-rate row; at that size the grid area went from 142 px (main 149 px) to 187 px, with 136 px visible above the bar.
 - **Sources:** December 20 [changelog](../../docs/changelog/2026-12-20.md).
 
+### Finished drafts show turning points, not the verdict (2026-12-21)
+
+- **Decision:** Once a Draft Board draft ends, the full AI panel (desktop, tablet and the phone AI view) shows "Draft turning points": the three picks or bans that moved the predicted win rate most, each with the acting side and its gain or loss, plus the win-rate sparkline. The old "DRAFT COMPLETE · BLUE/RED FAVOURED" card repeated the score bar and is gone; the phone ribbon version was dropped the same day.
+- **Data:** It reads the per-step win rates already stored in `winHistory` (no extra API calls or quota). Steps missing either estimate are skipped, and the card hides when none remain.
+- **Rejected alternatives:** A next-game button (overlaps "Save game N"), a game-plan shortcut (auto-loading would spend Free quota), a role-composition comparison, and an empty space.
+- **Sources:** Owner choice on 2026-12-21; `src/frontend/src/utils/draftTurningPoints.ts`.
+
 ### Larger phone pick slots by draft-phase rows (2026-12-21, rejected)
 
 - **Tried:** On tall phones (under `640px` wide, at least `600px` high) the Draft Board's compact team cards laid picks out as P1-P3 over P4-P5 (a 6-column grid, each pick spanning 2), first at 48px slots and then 42px, against 31px in one row of five.

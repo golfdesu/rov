@@ -84,7 +84,9 @@ export function getCurrentDraftStep(stepIndex: number): DraftStep | null {
 }
 
 /** Maps each draft step to the hero locked at that step (or null if not reached yet). */
-export function heroesByStep(state: DraftState): (string | null)[] {
+export function heroesByStep(
+  state: Pick<DraftState, "bluePicks" | "redPicks" | "blueBans" | "redBans">,
+): (string | null)[] {
   const steps = CANONICAL_DRAFT_STEPS;
   const counters = { "blue-pick": 0, "red-pick": 0, "blue-ban": 0, "red-ban": 0 };
   const lists = {

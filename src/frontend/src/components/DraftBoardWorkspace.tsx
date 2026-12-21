@@ -16,7 +16,7 @@ import { type useDraft } from "../hooks/useDraft";
 import { translateMessage, useLanguage } from "../i18n/language";
 import type { LaneKey, RecordedDraftGame, TeamId } from "../types/draft";
 import type { MobileDraftView } from "../types/draftBoard";
-import type { DraftSlot, DraftSlotEditor, GameUnlockStatus } from "../utils/draft";
+import { heroesByStep, type DraftSlot, type DraftSlotEditor, type GameUnlockStatus } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { AiPanel } from "./AiPanel";
 import { Alert } from "./Alert";
@@ -469,6 +469,7 @@ export function DraftBoardWorkspace({
               >
                 <AiPanel
                   variant="full"
+                  stepHeroes={currentStep ? undefined : heroesByStep({ bluePicks, redPicks, blueBans, redBans })}
                   quota={draft.predictQuota}
                   quotaBlocked={draft.predictQuotaBlocked}
                   onSignIn={onOpenAuthModal}

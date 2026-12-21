@@ -3000,4 +3000,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ถึงตาคุณแล้ว": "It's your turn",
   "ถึงตาคุณ": "Your turn",
   "ออกจากห้อง": "Leave",
+  "จุดเปลี่ยนของดราฟต์": "Draft turning points",
+  "อัตราชนะของ {0} เปลี่ยน {1}": "{0} win rate {1}",
 };
