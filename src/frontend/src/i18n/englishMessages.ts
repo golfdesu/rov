@@ -3018,4 +3018,7 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "8 สัปดาห์ล่าสุด": "Last 8 weeks",
   "โหลดการใช้งานไม่สำเร็จ": "Couldn't load your usage",
   "สัปดาห์ของ {0}: {1}": "Week of {0}: {1}",
+  "รับได้หลังวันที่ชำระเงินไว้หมดก่อน": "You can claim this after your paid days end.",
+  "ของขวัญนี้เป็นแพ็กคนละแบบกับที่ชำระเงินไว้ จึงรับได้หลังวันที่ชำระไว้หมด ({0}) ภายใน {1}": "This gift is a different plan from the one you paid for, so you can claim it after your paid days end ({0}), until {1}.",
+  "ของขวัญนี้จะหมดเวลารับ ({0}) ก่อนวันที่ชำระเงินไว้หมด": "This gift's claim window closes on {0}, before your paid days end.",
 };

@@ -1,4 +1,4 @@
-//! Free Pro promo, PromptPay orders, pass status and history/practice limits (port of `userdb/billing.py`).
+//! PromptPay orders, pass status and history/practice limits (port of `userdb/billing.py`).
 
 use crate::{FREE_WEEKLY_PREDICT_LIMIT, GUEST_DAILY_PREDICT_LIMIT, PREDICT_QUOTA_START_DATE};
 use chrono::{Datelike, Duration, TimeZone};
@@ -17,7 +17,7 @@ use crate::{
 
 const DAY: i64 = 24 * 60 * 60;
 
-/// A user's pass: tier, where it came from (promo_free, paid, manual, team_member) and when it ends.
+/// A user's pass: tier, where it came from (paid, promo_free, gift, manual, team_member) and when it ends.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PassStatus {
     pub tier: String,
@@ -101,7 +101,8 @@ const ORDERS_SQL: &str = "
                 FROM billing_orders WHERE user_id = ?
                 ORDER BY created_at DESC, id DESC LIMIT 10
                 ";
-const OWN_PASS_SQL: &str = "SELECT tier, expires_at FROM billing_passes WHERE user_id = ? AND expires_at > ?";
+const OWN_PASS_SQL: &str =
+    "SELECT tier, expires_at, paid_until, grant_source FROM billing_passes WHERE user_id = ? AND expires_at > ?";
 
 /// Everything the auth endpoints show about a user's plan.
 #[derive(Clone, Debug, PartialEq)]
@@ -123,46 +124,6 @@ pub struct AuthUserContext {
 pub type BillingSnapshot = (Option<Obj>, Vec<Obj>, Option<PassStatus>, bool, Option<Obj>);
 
 impl UserDatabase {
-    pub fn claim_free_pro_promo(&self, user_id: i64, expires_at: Option<i64>) -> DbResult<Obj> {
-        let now = self.now();
-        let Some(expires_at) = expires_at.filter(|e| now < *e) else { return value_err("promo_ended") };
-        let promo_key = format!("free_pro_{expires_at}");
-        self.ensure_schema()?;
-        self.tx(Begin::Immediate, |conn| {
-            if exists(
-                conn,
-                "SELECT 1 FROM promo_claims WHERE user_id = ? AND promo_key = ?",
-                params![user_id, promo_key],
-            )? {
-                return value_err("promo_already_claimed");
-            }
-            if Self::is_paid_user(conn, user_id, now)? {
-                return value_err("pass_active");
-            }
-            conn.execute(
-                "INSERT INTO promo_claims(user_id, promo_key, claimed_at) VALUES (?, ?, ?)",
-                params![user_id, promo_key, now],
-            )?;
-            conn.execute(
-                "
-                INSERT INTO billing_passes(user_id, tier, expires_at)
-                VALUES (?, 'pro', ?)
-                ON CONFLICT(user_id) DO UPDATE SET
-                    tier = 'pro',
-                    expires_at = excluded.expires_at
-                ",
-                params![user_id, expires_at],
-            )?;
-            conn.execute("DELETE FROM team_memberships WHERE user_id = ?", [user_id])?;
-            let mut out = Obj::new();
-            out.insert("tier".into(), "pro".into());
-            out.insert("expires_at".into(), expires_at.into());
-            out.insert("is_owner".into(), true.into());
-            out.insert("source".into(), "promo_free".into());
-            Ok(out)
-        })
-    }
-
     fn weekly_used(conn: &Connection, user_id: i64, start_date: &str) -> rusqlite::Result<i64> {
         scalar_i64(
             conn,
@@ -279,14 +240,6 @@ impl UserDatabase {
         self.deferred_tx(|conn| Self::predict_quota_in(conn, user_id, client_id, practice, self.now()))
     }
 
-    fn promo_claimed(conn: &Connection, user_id: i64, until: i64) -> rusqlite::Result<bool> {
-        exists(
-            conn,
-            "SELECT 1 FROM promo_claims WHERE user_id = ? AND promo_key = ?",
-            params![user_id, format!("free_pro_{until}")],
-        )
-    }
-
     pub(crate) fn survey_choice(conn: &Connection, user_id: i64) -> rusqlite::Result<Option<String>> {
         let row = one_obj(conn, "SELECT choice FROM pricing_survey_responses WHERE user_id = ? LIMIT 1", [user_id])?;
         Ok(row.map(|r| crate::util::py_str(&r["choice"])).filter(|c| c == "willing" || c == "not_willing"))
@@ -300,7 +253,7 @@ impl UserDatabase {
             let own = one_obj(conn, OWN_PASS_SQL, params![user_id, now])?;
             let pass_status = match (&team, &own) {
                 (Some(t), _) if get_i64(t, "is_owner") == 0 => Some(team_status(t)),
-                (_, Some(o)) => Some(Self::own_pass_status(conn, user_id, o, now)?),
+                (_, Some(o)) => Some(Self::own_pass_status(o, now)),
                 (Some(t), None) => Some(team_status(t)),
                 (None, None) => None,
             };
@@ -313,7 +266,7 @@ impl UserDatabase {
                 promo_claimable = !Self::promo_claimed(conn, user_id, until)?;
             }
             let gift = Self::pending_pass_gift_in(conn, user_id, now)?;
-            Ok((team.or(own), orders, pass_status, promo_claimable, gift))
+            Ok((team.or(own.map(public_pass)), orders, pass_status, promo_claimable, gift))
         })
     }
 
@@ -323,7 +276,7 @@ impl UserDatabase {
             let now = self.now();
             let active = match Self::active_team(conn, user_id, now)? {
                 Some(t) => Some(t),
-                None => one_obj(conn, OWN_PASS_SQL, params![user_id, now])?,
+                None => one_obj(conn, OWN_PASS_SQL, params![user_id, now])?.map(public_pass),
             };
             Ok((active, all_obj(conn, ORDERS_SQL, [user_id])?))
         })
@@ -416,14 +369,15 @@ impl UserDatabase {
     }
 
     /// Add `days` of `tier` to the user's pass and return the new (tier, expires_at).
-    fn extend_pass(
+    pub(crate) fn extend_pass(
         conn: &Connection,
         user_id: i64,
         tier: &str,
         days: i64,
         now: i64,
-        paid: bool,
+        grant: Option<&str>,
     ) -> DbResult<(String, i64)> {
+        let paid = grant.is_none();
         let current = one_obj(conn, "SELECT tier, expires_at FROM billing_passes WHERE user_id = ?", [user_id])?;
         let (new_tier, expires_at, paid_until) = extended_pass(
             current.as_ref().map(|c| get_str(c, "tier")),
@@ -444,6 +398,9 @@ impl UserDatabase {
             ",
             params![user_id, new_tier, expires_at, paid.then_some(paid_until)],
         )?;
+        if let Some(kind) = grant {
+            conn.execute("UPDATE billing_passes SET grant_source = ? WHERE user_id = ?", params![kind, user_id])?;
+        }
         if !paid && current.as_ref().is_some_and(|c| get_str(c, "tier") != new_tier) {
             // paid_until says until when, not for which tier: kept, it would report the free tier as bought.
             conn.execute("UPDATE billing_passes SET paid_until = NULL WHERE user_id = ?", [user_id])?;
@@ -491,7 +448,7 @@ impl UserDatabase {
             )?;
             let user_id = get_i64(&order, "user_id");
             let days = get_i64(&order, "days");
-            let (tier, expires_at) = Self::extend_pass(conn, user_id, order_tier, days, now, true)?;
+            let (tier, expires_at) = Self::extend_pass(conn, user_id, order_tier, days, now, None)?;
             let name = pass_tier_name(&tier).unwrap_or_default();
             let expiry = Self::inbox_expiry_label(expires_at);
             Self::insert_system_inbox_message(
@@ -552,28 +509,6 @@ impl UserDatabase {
         })
     }
 
-    /// Give free days with the same stacking rules as a purchase. They never count as paid.
-    pub fn grant_pass(&self, user_id: i64, tier: &str, days: i64) -> DbResult<()> {
-        self.ensure_schema()?;
-        self.tx(Begin::Immediate, |conn| {
-            Self::grant_pass_in(conn, user_id, tier, days, self.now())?;
-            Ok(())
-        })
-    }
-
-    pub(crate) fn grant_pass_in(conn: &Connection, user_id: i64, tier: &str, days: i64, now: i64) -> DbResult<i64> {
-        if let Some(team) = Self::active_team(conn, user_id, now)?
-            && get_i64(&team, "is_owner") == 0
-        {
-            return value_err("group_member");
-        }
-        let (new_tier, expires_at) = Self::extend_pass(conn, user_id, tier, days, now, false)?;
-        if new_tier != tier {
-            return value_err("higher_tier_active");
-        }
-        Ok(expires_at)
-    }
-
     /// End the user's own pass now. Orders, team history and Hero Pools stay.
     pub fn revoke_pass(&self, user_id: i64) -> DbResult<()> {
         self.ensure_schema()?;
@@ -624,23 +559,11 @@ impl UserDatabase {
         Ok(if Self::is_paid_user(conn, user_id, self.now())? { PAID_HISTORY_LIMIT } else { FREE_HISTORY_LIMIT })
     }
 
-    fn own_pass_status(conn: &Connection, user_id: i64, own: &Obj, now: i64) -> rusqlite::Result<PassStatus> {
+    fn own_pass_status(own: &Obj, now: i64) -> PassStatus {
         let tier = crate::util::py_str(&own["tier"]);
-        let expires_at = get_i64(own, "expires_at");
-        let source: String = conn.query_row(
-            "
-            SELECT CASE
-                WHEN ? = 'pro' AND EXISTS (
-                    SELECT 1 FROM promo_claims WHERE user_id = ? AND promo_key = ?
-                ) THEN 'promo_free'
-                WHEN EXISTS (SELECT 1 FROM billing_passes WHERE user_id = ? AND paid_until > ?) THEN 'paid'
-                ELSE 'manual'
-            END
-            ",
-            params![tier, user_id, format!("free_pro_{expires_at}"), user_id, now],
-            |r| r.get(0),
-        )?;
-        Ok(PassStatus { tier, source, expires_at })
+        let grant = own.get("grant_source").and_then(Value::as_str);
+        let source = crate::grants::pass_source(get_i64(own, "paid_until"), grant, now).to_string();
+        PassStatus { tier, source, expires_at: get_i64(own, "expires_at") }
     }
 
     pub(crate) fn user_pass_status_in(
@@ -655,7 +578,7 @@ impl UserDatabase {
             return Ok(Some(team_status(t)));
         }
         if let Some(own) = one_obj(conn, OWN_PASS_SQL, params![user_id, now])? {
-            return Ok(Some(Self::own_pass_status(conn, user_id, &own, now)?));
+            return Ok(Some(Self::own_pass_status(&own, now)));
         }
         Ok(team.as_ref().map(team_status))
     }
@@ -749,6 +672,12 @@ impl UserDatabase {
             params![get_i64(team, "owner_id"), get_str(team, "tier")],
         )?)
     }
+}
+
+/// The own pass as the billing endpoints return it: tier and end only.
+fn public_pass(mut own: Obj) -> Obj {
+    own.retain(|k, _| k == "tier" || k == "expires_at");
+    own
 }
 
 fn team_status(t: &Obj) -> PassStatus {

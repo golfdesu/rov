@@ -230,6 +230,8 @@ export function AdminDashboardView() {
       if (filterMode === "paid" && u.pass_source !== "paid") return false;
       if (filterMode === "promo_free" && u.pass_source !== "promo_free") return false;
       if (filterMode === "team_member" && u.pass_source !== "team_member") return false;
+      if (filterMode === "gift" && u.pass_source !== "gift") return false;
+      if (filterMode === "manual" && u.pass_source !== "manual") return false;
       if (filterMode === "returning" && u.active_days < 2) return false;
       if (
         filterMode === "engaged" &&

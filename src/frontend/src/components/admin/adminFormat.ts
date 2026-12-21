@@ -4,6 +4,8 @@ export type UserFilterMode =
   | "all"
   | "paid"
   | "promo_free"
+  | "gift"
+  | "manual"
   | "team_member"
   | "returning"
   | "engaged"
@@ -12,7 +14,7 @@ export type UserFilterMode =
   | "willing"
   | "not_willing";
 
-export type PassSourceFilter = "all" | "paid" | "team_member" | "promo_free" | "admin_test";
+export type PassSourceFilter = "all" | "paid" | "team_member" | "promo_free" | "gift" | "manual" | "admin_test";
 
 export type SortColumn =
   | "active_days"

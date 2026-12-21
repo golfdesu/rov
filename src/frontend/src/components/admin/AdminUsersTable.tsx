@@ -99,6 +99,8 @@ export function AdminUsersTable({
             <option value="paid">เติมเงินจริง</option>
             <option value="team_member">สมาชิกทีม</option>
             <option value="promo_free">รับ Pro ฟรี</option>
+            <option value="gift">ของขวัญ</option>
+            <option value="manual">ให้ด้วยมือ</option>
             <option value="returning">เข้าซ้ำ 2+ วัน</option>
             <option value="engaged">ใช้งานจริง</option>
             <option value="draft_saved">เซฟ Draft 1+ เกม</option>
@@ -295,7 +297,7 @@ export function AdminUsersTable({
                                 ? "border-transparent bg-good/15 text-good"
                                 : u.pass_source === "team_member"
                                   ? "border-transparent bg-blue/15 text-blue"
-                                  : u.pass_source === "promo_free"
+                                  : u.pass_source === "promo_free" || u.pass_source === "gift"
                                     ? "border-transparent bg-gold/15 text-gold"
                                     : "border-transparent bg-line text-ink"
                             }`}
@@ -307,7 +309,9 @@ export function AdminUsersTable({
                                 ? "สมาชิก"
                                 : u.pass_source === "promo_free"
                                   ? "ฟรี"
-                                  : ""}
+                                  : u.pass_source === "gift"
+                                    ? "ของขวัญ"
+                                    : ""}
                           </span>
                           {u.pass_source === "team_member" && u.pass_team_owner && (
                             <span className="text-[11px] text-dim">{`@${u.pass_team_owner}`}</span>

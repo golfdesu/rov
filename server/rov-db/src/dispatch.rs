@@ -228,7 +228,12 @@ pub fn call(
             a.os("order_id").as_deref(),
             a.oi("limit").unwrap_or(20),
         )?)),
-        "grant_pass" => plain(db.grant_pass(a.i("user_id"), crate::normalize_tier(&a.s("tier")), a.i("days"))?),
+        "grant_pass" => plain(db.grant_support_pass(
+            a.i("user_id"),
+            crate::normalize_tier(&a.s("tier")),
+            a.i("days"),
+            a.os("reason").as_deref(),
+        )?),
         "create_pass_gift" => plain(db.create_pass_gift(
             a.oi("created_by_user_id"),
             a.oi("target_user_id"),

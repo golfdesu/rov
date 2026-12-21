@@ -5741,6 +5741,7 @@
         "enum": [
          "paid",
          "promo_free",
+         "gift",
          "team_member",
          "manual"
         ],
@@ -6462,6 +6463,7 @@
         "enum": [
          "paid",
          "promo_free",
+         "gift",
          "team_member",
          "manual"
         ],
@@ -6637,6 +6639,7 @@
         "enum": [
          "paid",
          "promo_free",
+         "gift",
          "team_member",
          "manual"
         ],
@@ -10814,7 +10817,8 @@
        {
         "enum": [
          "group_member",
-         "higher_tier_active"
+         "higher_tier_active",
+         "paid_pass_active"
         ],
         "type": "string"
        },

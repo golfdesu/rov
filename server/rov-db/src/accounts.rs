@@ -71,7 +71,7 @@ impl UserDatabase {
                       AND NOT EXISTS (SELECT 1 FROM user_tier_lists tl WHERE tl.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM billing_orders o WHERE o.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM billing_passes bp WHERE bp.user_id = u.id)
-                      AND NOT EXISTS (SELECT 1 FROM promo_claims pc WHERE pc.user_id = u.id)
+                      AND NOT EXISTS (SELECT 1 FROM pass_gifts pc WHERE pc.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM user_ranked_pools rp WHERE rp.user_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM hero_pools hp WHERE hp.owner_id = u.id)
                       AND NOT EXISTS (SELECT 1 FROM team_memberships m WHERE m.user_id = u.id AND EXISTS (

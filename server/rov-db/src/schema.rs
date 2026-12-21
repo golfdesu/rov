@@ -558,12 +558,16 @@ fn ensure_billing_schema(conn: &Connection) -> DbResult<()> {
                     || sql.contains(LEGACY_BUSINESS_TIER)
                     || (table == "billing_orders" && !sql.contains("7, 30, 90")) =>
             {
-                let paid_until = if table == "billing_passes" && columns(conn, table)?.contains("paid_until") {
-                    ", paid_until INTEGER"
-                } else {
-                    ""
-                };
-                rebuild_tier_table(conn, table, &format!("({definition}{paid_until})"))?;
+                let mut extra = String::new();
+                if table == "billing_passes" {
+                    let cols = columns(conn, table)?;
+                    for column in ["paid_until INTEGER", GRANT_SOURCE_COLUMN] {
+                        if cols.contains(column.split_once(' ').map_or(column, |(name, _)| name)) {
+                            extra += &format!(", {column}");
+                        }
+                    }
+                }
+                rebuild_tier_table(conn, table, &format!("({definition}{extra})"))?;
             }
             Some(_) => {}
         }
@@ -575,22 +579,60 @@ fn ensure_billing_schema(conn: &Connection) -> DbResult<()> {
         CREATE INDEX IF NOT EXISTS idx_billing_passes_expires_at ON billing_passes(expires_at);
         CREATE UNIQUE INDEX IF NOT EXISTS idx_billing_orders_pending ON billing_orders(user_id) WHERE status = 'pending';",
     )?;
-    conn.execute(
-        "\n            CREATE TABLE IF NOT EXISTS promo_claims (\n                \
-         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                \
-         promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                \
-         PRIMARY KEY (user_id, promo_key)\n            )\n            ",
-        [],
-    )?;
     if !columns(conn, "billing_passes")?.contains("paid_until") {
         add_paid_until(conn)?;
     }
     ensure_pass_gifts_schema(conn)?;
+    if !columns(conn, "billing_passes")?.contains("grant_source") {
+        add_grant_source(conn)?;
+    }
+    Ok(())
+}
+
+/// How the free part of a pass was last added: `promo`, `gift` or `manual`; NULL when it was only bought.
+const GRANT_SOURCE_COLUMN: &str = "grant_source TEXT CHECK (grant_source IN ('promo', 'gift', 'manual'))";
+
+/// Add `billing_passes.grant_source` and fill it from the grant ledger: a campaign whose end is the pass's end,
+/// else a gift claimed after the last payment, else a manual grant when the pass outlasts what was paid.
+fn add_grant_source(conn: &Connection) -> DbResult<()> {
+    conn.execute(&format!("ALTER TABLE billing_passes ADD COLUMN {GRANT_SOURCE_COLUMN}"), [])?;
+    conn.execute(
+        "UPDATE billing_passes SET grant_source = CASE
+            WHEN tier = 'pro' AND EXISTS (
+                SELECT 1 FROM pass_gifts g WHERE g.user_id = billing_passes.user_id AND g.kind = 'promo'
+                AND g.campaign_key = 'free_pro_' || billing_passes.expires_at
+            ) THEN 'promo'
+            WHEN EXISTS (
+                SELECT 1 FROM pass_gifts g WHERE g.user_id = billing_passes.user_id AND g.kind = 'gift'
+                AND g.claimed_at IS NOT NULL AND g.claimed_at >= COALESCE((
+                    SELECT MAX(paid_at) FROM billing_orders o WHERE o.user_id = billing_passes.user_id AND o.status = 'paid'
+                ), 0)
+            ) THEN 'gift'
+            WHEN COALESCE(paid_until, 0) < expires_at THEN 'manual'
+        END",
+        [],
+    )?;
     Ok(())
 }
 
 fn ensure_pass_gifts_schema(conn: &Connection) -> DbResult<()> {
+    // The ledger of every pass given for free: `gift` (claimed by the user within claim_by), `manual` (support
+    // grant, claimed at once) and `promo` (a campaign claim; days 0, the pass ends at claim_by).
     const DEFINITION: &str = "(
+            id INTEGER PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            kind TEXT NOT NULL DEFAULT 'gift' CHECK (kind IN ('gift', 'manual', 'promo')),
+            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),
+            days INTEGER NOT NULL CHECK (days BETWEEN 0 AND 365),
+            reason TEXT CHECK (length(reason) <= 300),
+            campaign_key TEXT,
+            created_by_user_id INTEGER,
+            created_at INTEGER NOT NULL,
+            claim_by INTEGER NOT NULL,
+            claimed_at INTEGER
+        )";
+    // The table before campaigns and manual grants joined it, for rebuilding an old tier constraint first.
+    const GIFTS_ONLY: &str = "(
             id INTEGER PRIMARY KEY,
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),
@@ -601,29 +643,61 @@ fn ensure_pass_gifts_schema(conn: &Connection) -> DbResult<()> {
             claim_by INTEGER NOT NULL,
             claimed_at INTEGER
         )";
+    if let Some(sql) = table_sql(conn, "pass_gifts")?
+        && !sql.contains("'business'")
+    {
+        rebuild_tier_table(conn, "pass_gifts", if sql.contains("campaign_key") { DEFINITION } else { GIFTS_ONLY })?;
+    }
     match table_sql(conn, "pass_gifts")? {
         None => {
             conn.execute(&format!("CREATE TABLE pass_gifts {DEFINITION}"), [])?;
         }
-        Some(sql) if !sql.contains("'business'") => {
-            rebuild_tier_table(conn, "pass_gifts", DEFINITION)?;
+        Some(sql) if !sql.contains("campaign_key") => {
+            const OLD: &str = "id, user_id, tier, days, reason, created_by_user_id, created_at, claim_by, claimed_at";
+            conn.execute(&format!("CREATE TABLE pass_gifts_new {DEFINITION}"), [])?;
+            conn.execute(&format!("INSERT INTO pass_gifts_new ({OLD}) SELECT {OLD} FROM pass_gifts"), [])?;
+            conn.execute_batch("DROP TABLE pass_gifts; ALTER TABLE pass_gifts_new RENAME TO pass_gifts;")?;
         }
         Some(_) => {}
     }
     conn.execute("CREATE INDEX IF NOT EXISTS idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)", [])?;
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_pass_gifts_campaign ON pass_gifts(user_id, campaign_key)
+         WHERE campaign_key IS NOT NULL",
+        [],
+    )?;
+    if table_sql(conn, "promo_claims")?.is_some() {
+        // Campaign claims moved into the ledger; the campaign's end is the number in its key.
+        conn.execute(
+            "INSERT OR IGNORE INTO pass_gifts (user_id, kind, tier, days, campaign_key, created_at, claim_by, claimed_at)
+             SELECT user_id, 'promo', 'pro', 0, promo_key, claimed_at,
+                    CAST(substr(promo_key, length('free_pro_') + 1) AS INTEGER), claimed_at
+             FROM promo_claims",
+            [],
+        )?;
+        conn.execute("DROP TABLE promo_claims", [])?;
+    }
     Ok(())
 }
 
 /// Add `billing_passes.paid_until` and fill it by replaying each user's promo claims and paid orders.
 fn add_paid_until(conn: &Connection) -> DbResult<()> {
     conn.execute("ALTER TABLE billing_passes ADD COLUMN paid_until INTEGER", [])?;
-    let mut stmt = conn.prepare(
+    // Campaign claims replay too: from their old table, or from the grant ledger once they moved there.
+    let promos = if table_sql(conn, "promo_claims")?.is_some() {
+        "UNION ALL SELECT user_id, claimed_at, 'pro', 0, promo_key FROM promo_claims WHERE promo_key LIKE 'free_pro_%'"
+    } else if table_sql(conn, "pass_gifts")?.is_some_and(|sql| sql.contains("campaign_key")) {
+        "UNION ALL SELECT user_id, claimed_at, 'pro', 0, campaign_key FROM pass_gifts
+         WHERE kind = 'promo' AND campaign_key LIKE 'free_pro_%'"
+    } else {
+        ""
+    };
+    let mut stmt = conn.prepare(&format!(
         "SELECT user_id, paid_at AS at, tier, days, NULL AS promo_key
         FROM billing_orders WHERE status = 'paid' AND paid_at IS NOT NULL
-        UNION ALL
-        SELECT user_id, claimed_at, 'pro', 0, promo_key FROM promo_claims WHERE promo_key LIKE 'free_pro_%'
-        ORDER BY at",
-    )?;
+        {promos}
+        ORDER BY at"
+    ))?;
     let events: Vec<(i64, i64, String, i64, Option<String>)> = stmt
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?
         .collect::<Result<_, _>>()?;

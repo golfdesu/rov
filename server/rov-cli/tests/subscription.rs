@@ -184,6 +184,37 @@ fn test_grant_extends_without_counting_as_paid_and_is_logged() {
 }
 
 #[test]
+fn test_gift_waits_for_the_user_and_both_grants_are_in_the_ledger() {
+    let s = Support::new();
+    let dry = s.run(&["gift", "customer", "--tier", "duo", "--days", "7", "--reason", "trial", "--dry-run"]);
+    assert!(dry["dry_run"] == json!(true) && dry["gift_id"].is_i64());
+    assert!(s.db.pending_pass_gift(s.user("customer"), now()).unwrap().is_none());
+    let sent = s.run(&["gift", "@Customer", "--tier", "duo", "--days", "7", "--reason", "  tournament   winner "]);
+    assert!(sent["after"]["tier"].is_null(), "a gift adds nothing until it is claimed");
+    assert!(sent["claim_by"].as_i64().unwrap() > now() + 29 * DAY);
+    s.run(&["grant", "customer", "--tier", "pro", "--days", "3", "--reason", "support"]);
+    let grants = s.run(&["inspect", "customer"])["grants"].clone();
+    let rows: Vec<(Value, Value, Value)> = grants
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|g| (g["kind"].clone(), g["reason"].clone(), g["claimed_at"].is_null().into()))
+        .collect();
+    assert_eq!(
+        rows,
+        [(json!("manual"), json!("support"), json!(false)), (json!("gift"), json!("tournament winner"), json!(true)),]
+    );
+    assert!(
+        s.run_code(&["gift", "customer", "--tier", "pro", "--days", "91", "--reason", "too long"], 2)
+            .as_str()
+            .unwrap()
+            .contains("--days must be a whole number from 1 to 90")
+    );
+    let actions: Vec<Value> = s.log().into_iter().map(|r| r["action"].clone()).collect();
+    assert_eq!(actions, [json!("gift"), json!("grant")]);
+}
+
+#[test]
 fn test_dry_run_shows_the_result_and_changes_nothing() {
     let s = Support::new();
     let shown = s.run(&["grant", "customer", "--tier", "business", "--days", "30", "--reason", "trial", "--dry-run"]);

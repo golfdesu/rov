@@ -71,7 +71,7 @@ pub static GIFT_CLAIM_REQ: Model = Model {
     after: None,
 };
 
-static GIFT_BLOCKED_REASON: Ty = Ty::StrLit(&["group_member", "higher_tier_active"]);
+static GIFT_BLOCKED_REASON: Ty = Ty::StrLit(&["group_member", "higher_tier_active", "paid_pass_active"]);
 
 pub static PASS_GIFT: Model = Model {
     name: "PassGift",
@@ -229,7 +229,7 @@ pub static HERO_POOL_UPSERT_REQ: Model = Model {
 
 static TIER: Ty = Ty::StrLit(&["pro", "duo", "business"]);
 static INT: Ty = Ty::Int(int_c(false, None, None));
-static PASS_SOURCE: Ty = Ty::StrLit(&["paid", "promo_free", "team_member", "manual"]);
+static PASS_SOURCE: Ty = Ty::StrLit(&["paid", "promo_free", "gift", "team_member", "manual"]);
 static STR: Ty = Ty::Str(str_c(None, None));
 
 fn yes() -> Value {

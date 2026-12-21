@@ -12,6 +12,7 @@ mod clock;
 mod conn;
 pub mod dispatch;
 mod gifts;
+mod grants;
 mod history_log;
 mod inbox;
 mod owner;

@@ -776,6 +776,12 @@
           },
           {
             "type": "index",
+            "name": "idx_pass_gifts_campaign",
+            "tbl_name": "pass_gifts",
+            "sql": "CREATE UNIQUE INDEX idx_pass_gifts_campaign ON pass_gifts(user_id, campaign_key)\n         WHERE campaign_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_pass_gifts_user",
             "tbl_name": "pass_gifts",
             "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
@@ -938,12 +944,6 @@
           },
           {
             "type": "index",
-            "name": "sqlite_autoindex_promo_claims_1",
-            "tbl_name": "promo_claims",
-            "sql": null
-          },
-          {
-            "type": "index",
             "name": "sqlite_autoindex_site_events_daily_1",
             "tbl_name": "site_events_daily",
             "sql": null
@@ -994,7 +994,7 @@
             "type": "table",
             "name": "billing_passes",
             "tbl_name": "billing_passes",
-            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER, grant_source TEXT CHECK (grant_source IN ('promo', 'gift', 'manual')))"
           },
           {
             "type": "table",
@@ -1054,7 +1054,7 @@
             "type": "table",
             "name": "pass_gifts",
             "tbl_name": "pass_gifts",
-            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            kind TEXT NOT NULL DEFAULT 'gift' CHECK (kind IN ('gift', 'manual', 'promo')),\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 0 AND 365),\n            reason TEXT CHECK (length(reason) <= 300),\n            campaign_key TEXT,\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
           },
           {
             "type": "table",
@@ -1067,12 +1067,6 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
-          },
-          {
-            "type": "table",
-            "name": "promo_claims",
-            "tbl_name": "promo_claims",
-            "sql": "CREATE TABLE promo_claims (\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                PRIMARY KEY (user_id, promo_key)\n            )"
           },
           {
             "type": "table",
@@ -1230,7 +1224,6 @@
           "pass_gifts": [],
           "predict_quota_daily": [],
           "pricing_survey_responses": [],
-          "promo_claims": [],
           "site_events_daily": [],
           "team_history": [],
           "team_invites": [],
@@ -1654,6 +1647,12 @@
           },
           {
             "type": "index",
+            "name": "idx_pass_gifts_campaign",
+            "tbl_name": "pass_gifts",
+            "sql": "CREATE UNIQUE INDEX idx_pass_gifts_campaign ON pass_gifts(user_id, campaign_key)\n         WHERE campaign_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_pass_gifts_user",
             "tbl_name": "pass_gifts",
             "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
@@ -1816,12 +1815,6 @@
           },
           {
             "type": "index",
-            "name": "sqlite_autoindex_promo_claims_1",
-            "tbl_name": "promo_claims",
-            "sql": null
-          },
-          {
-            "type": "index",
             "name": "sqlite_autoindex_site_events_daily_1",
             "tbl_name": "site_events_daily",
             "sql": null
@@ -1872,7 +1865,7 @@
             "type": "table",
             "name": "billing_passes",
             "tbl_name": "billing_passes",
-            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER, grant_source TEXT CHECK (grant_source IN ('promo', 'gift', 'manual')))"
           },
           {
             "type": "table",
@@ -1932,7 +1925,7 @@
             "type": "table",
             "name": "pass_gifts",
             "tbl_name": "pass_gifts",
-            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            kind TEXT NOT NULL DEFAULT 'gift' CHECK (kind IN ('gift', 'manual', 'promo')),\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 0 AND 365),\n            reason TEXT CHECK (length(reason) <= 300),\n            campaign_key TEXT,\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
           },
           {
             "type": "table",
@@ -1945,12 +1938,6 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
-          },
-          {
-            "type": "table",
-            "name": "promo_claims",
-            "tbl_name": "promo_claims",
-            "sql": "CREATE TABLE promo_claims (\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                PRIMARY KEY (user_id, promo_key)\n            )"
           },
           {
             "type": "table",
@@ -2053,7 +2040,6 @@
           "pass_gifts": [],
           "predict_quota_daily": [],
           "pricing_survey_responses": [],
-          "promo_claims": [],
           "site_events_daily": [],
           "team_history": [],
           "team_invites": [],
@@ -3637,6 +3623,12 @@
           },
           {
             "type": "index",
+            "name": "idx_pass_gifts_campaign",
+            "tbl_name": "pass_gifts",
+            "sql": "CREATE UNIQUE INDEX idx_pass_gifts_campaign ON pass_gifts(user_id, campaign_key)\n         WHERE campaign_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_pass_gifts_user",
             "tbl_name": "pass_gifts",
             "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
@@ -3799,12 +3791,6 @@
           },
           {
             "type": "index",
-            "name": "sqlite_autoindex_promo_claims_1",
-            "tbl_name": "promo_claims",
-            "sql": null
-          },
-          {
-            "type": "index",
             "name": "sqlite_autoindex_site_events_daily_1",
             "tbl_name": "site_events_daily",
             "sql": null
@@ -3855,7 +3841,7 @@
             "type": "table",
             "name": "billing_passes",
             "tbl_name": "billing_passes",
-            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER, grant_source TEXT CHECK (grant_source IN ('promo', 'gift', 'manual')))"
           },
           {
             "type": "table",
@@ -3915,7 +3901,7 @@
             "type": "table",
             "name": "pass_gifts",
             "tbl_name": "pass_gifts",
-            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            kind TEXT NOT NULL DEFAULT 'gift' CHECK (kind IN ('gift', 'manual', 'promo')),\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 0 AND 365),\n            reason TEXT CHECK (length(reason) <= 300),\n            campaign_key TEXT,\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
           },
           {
             "type": "table",
@@ -3928,12 +3914,6 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
-          },
-          {
-            "type": "table",
-            "name": "promo_claims",
-            "tbl_name": "promo_claims",
-            "sql": "CREATE TABLE promo_claims (\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                PRIMARY KEY (user_id, promo_key)\n            )"
           },
           {
             "type": "table",
@@ -4055,19 +4035,22 @@
               "user_id": 1,
               "tier": "pro",
               "expires_at": 1767592000,
-              "paid_until": 1767592000
+              "paid_until": 1767592000,
+              "grant_source": null
             },
             {
               "user_id": 2,
               "tier": "duo",
               "expires_at": 1765000000,
-              "paid_until": null
+              "paid_until": null,
+              "grant_source": "manual"
             },
             {
               "user_id": 3,
               "tier": "pro",
               "expires_at": 1765172800,
-              "paid_until": null
+              "paid_until": null,
+              "grant_source": "promo"
             }
           ],
           "daily_visits": [],
@@ -4179,7 +4162,34 @@
           ],
           "live_rooms": [],
           "page_visits_daily": [],
-          "pass_gifts": [],
+          "pass_gifts": [
+            {
+              "id": 1,
+              "user_id": 3,
+              "kind": "promo",
+              "tier": "pro",
+              "days": 0,
+              "reason": null,
+              "campaign_key": "free_pro_1765172800",
+              "created_by_user_id": null,
+              "created_at": 1765000000,
+              "claim_by": 1765172800,
+              "claimed_at": 1765000000
+            },
+            {
+              "id": 2,
+              "user_id": 2,
+              "kind": "manual",
+              "tier": "duo",
+              "days": 7,
+              "reason": null,
+              "campaign_key": null,
+              "created_by_user_id": null,
+              "created_at": 1765000000,
+              "claim_by": 1765000000,
+              "claimed_at": 1765000000
+            }
+          ],
           "predict_quota_daily": [],
           "pricing_survey_responses": [
             {
@@ -4199,13 +4209,6 @@
               "is_guest": 0,
               "created_at": 1765000000,
               "updated_at": 1765000000
-            }
-          ],
-          "promo_claims": [
-            {
-              "user_id": 3,
-              "promo_key": "free_pro_1765172800",
-              "claimed_at": 1765000000
             }
           ],
           "site_events_daily": [],
@@ -6412,6 +6415,12 @@
           },
           {
             "type": "index",
+            "name": "idx_pass_gifts_campaign",
+            "tbl_name": "pass_gifts",
+            "sql": "CREATE UNIQUE INDEX idx_pass_gifts_campaign ON pass_gifts(user_id, campaign_key)\n         WHERE campaign_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_pass_gifts_user",
             "tbl_name": "pass_gifts",
             "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
@@ -6574,12 +6583,6 @@
           },
           {
             "type": "index",
-            "name": "sqlite_autoindex_promo_claims_1",
-            "tbl_name": "promo_claims",
-            "sql": null
-          },
-          {
-            "type": "index",
             "name": "sqlite_autoindex_site_events_daily_1",
             "tbl_name": "site_events_daily",
             "sql": null
@@ -6630,7 +6633,7 @@
             "type": "table",
             "name": "billing_passes",
             "tbl_name": "billing_passes",
-            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER, grant_source TEXT CHECK (grant_source IN ('promo', 'gift', 'manual')))"
           },
           {
             "type": "table",
@@ -6690,7 +6693,7 @@
             "type": "table",
             "name": "pass_gifts",
             "tbl_name": "pass_gifts",
-            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            kind TEXT NOT NULL DEFAULT 'gift' CHECK (kind IN ('gift', 'manual', 'promo')),\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 0 AND 365),\n            reason TEXT CHECK (length(reason) <= 300),\n            campaign_key TEXT,\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
           },
           {
             "type": "table",
@@ -6703,12 +6706,6 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
-          },
-          {
-            "type": "table",
-            "name": "promo_claims",
-            "tbl_name": "promo_claims",
-            "sql": "CREATE TABLE promo_claims (\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                PRIMARY KEY (user_id, promo_key)\n            )"
           },
           {
             "type": "table",
@@ -6803,7 +6800,8 @@
               "user_id": 1,
               "tier": "business",
               "expires_at": 1767592000,
-              "paid_until": null
+              "paid_until": null,
+              "grant_source": "manual"
             }
           ],
           "daily_visits": [],
@@ -7019,10 +7017,23 @@
           "inbox_reads": [],
           "live_rooms": [],
           "page_visits_daily": [],
-          "pass_gifts": [],
+          "pass_gifts": [
+            {
+              "id": 1,
+              "user_id": 1,
+              "kind": "manual",
+              "tier": "business",
+              "days": 30,
+              "reason": null,
+              "campaign_key": null,
+              "created_by_user_id": null,
+              "created_at": 1765000000,
+              "claim_by": 1765000000,
+              "claimed_at": 1765000000
+            }
+          ],
           "predict_quota_daily": [],
           "pricing_survey_responses": [],
-          "promo_claims": [],
           "site_events_daily": [],
           "team_history": [
             {
@@ -9325,6 +9336,12 @@
           },
           {
             "type": "index",
+            "name": "idx_pass_gifts_campaign",
+            "tbl_name": "pass_gifts",
+            "sql": "CREATE UNIQUE INDEX idx_pass_gifts_campaign ON pass_gifts(user_id, campaign_key)\n         WHERE campaign_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_pass_gifts_user",
             "tbl_name": "pass_gifts",
             "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
@@ -9487,12 +9504,6 @@
           },
           {
             "type": "index",
-            "name": "sqlite_autoindex_promo_claims_1",
-            "tbl_name": "promo_claims",
-            "sql": null
-          },
-          {
-            "type": "index",
             "name": "sqlite_autoindex_site_events_daily_1",
             "tbl_name": "site_events_daily",
             "sql": null
@@ -9543,7 +9554,7 @@
             "type": "table",
             "name": "billing_passes",
             "tbl_name": "billing_passes",
-            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER, grant_source TEXT CHECK (grant_source IN ('promo', 'gift', 'manual')))"
           },
           {
             "type": "table",
@@ -9603,7 +9614,7 @@
             "type": "table",
             "name": "pass_gifts",
             "tbl_name": "pass_gifts",
-            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            kind TEXT NOT NULL DEFAULT 'gift' CHECK (kind IN ('gift', 'manual', 'promo')),\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 0 AND 365),\n            reason TEXT CHECK (length(reason) <= 300),\n            campaign_key TEXT,\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
           },
           {
             "type": "table",
@@ -9616,12 +9627,6 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
-          },
-          {
-            "type": "table",
-            "name": "promo_claims",
-            "tbl_name": "promo_claims",
-            "sql": "CREATE TABLE promo_claims (\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                PRIMARY KEY (user_id, promo_key)\n            )"
           },
           {
             "type": "table",
@@ -10026,7 +10031,6 @@
           "pass_gifts": [],
           "predict_quota_daily": [],
           "pricing_survey_responses": [],
-          "promo_claims": [],
           "site_events_daily": [],
           "team_history": [],
           "team_invites": [],
@@ -11074,6 +11078,7 @@
             "active_promo_users": 1,
             "active_team_members": 0,
             "active_manual_users": 0,
+            "active_gift_users": 0,
             "active_paid_by_tier": {
               "pro": 1,
               "duo": 0,
@@ -11142,9 +11147,9 @@
                 "expires_at": 1768456000,
                 "expires_at_th": "2026-01-15 12:46",
                 "days_left": 40,
-                "acquired_at": null,
-                "acquired_at_th": null,
-                "claimed_at_th": null,
+                "acquired_at": 1765000000,
+                "acquired_at_th": "2025-12-06 12:46",
+                "claimed_at_th": "2025-12-06 12:46",
                 "team_owner_username": null,
                 "team_tier": null
               }
@@ -11280,6 +11285,7 @@
             "active_promo_users": 1,
             "active_team_members": 1,
             "active_manual_users": 1,
+            "active_gift_users": 0,
             "active_paid_by_tier": {
               "pro": 1,
               "duo": 0,
@@ -11348,9 +11354,9 @@
                 "expires_at": 1768456000,
                 "expires_at_th": "2026-01-15 12:46",
                 "days_left": 40,
-                "acquired_at": null,
-                "acquired_at_th": null,
-                "claimed_at_th": null,
+                "acquired_at": 1765000000,
+                "acquired_at_th": "2025-12-06 12:46",
+                "claimed_at_th": "2025-12-06 12:46",
                 "team_owner_username": null,
                 "team_tier": null
               },
@@ -12425,6 +12431,7 @@
             "active_promo_users": 0,
             "active_team_members": 0,
             "active_manual_users": 0,
+            "active_gift_users": 0,
             "active_paid_by_tier": {
               "pro": 1,
               "duo": 0,
@@ -12474,9 +12481,9 @@
                 "expires_at": 1768456000,
                 "expires_at_th": "2026-01-15 12:46",
                 "days_left": 38,
-                "acquired_at": null,
-                "acquired_at_th": null,
-                "claimed_at_th": null,
+                "acquired_at": 1765000000,
+                "acquired_at_th": "2025-12-06 12:46",
+                "claimed_at_th": "2025-12-06 12:46",
                 "team_owner_username": null,
                 "team_tier": null
               }
@@ -13065,6 +13072,12 @@
           },
           {
             "type": "index",
+            "name": "idx_pass_gifts_campaign",
+            "tbl_name": "pass_gifts",
+            "sql": "CREATE UNIQUE INDEX idx_pass_gifts_campaign ON pass_gifts(user_id, campaign_key)\n         WHERE campaign_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_pass_gifts_user",
             "tbl_name": "pass_gifts",
             "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
@@ -13227,12 +13240,6 @@
           },
           {
             "type": "index",
-            "name": "sqlite_autoindex_promo_claims_1",
-            "tbl_name": "promo_claims",
-            "sql": null
-          },
-          {
-            "type": "index",
             "name": "sqlite_autoindex_site_events_daily_1",
             "tbl_name": "site_events_daily",
             "sql": null
@@ -13283,7 +13290,7 @@
             "type": "table",
             "name": "billing_passes",
             "tbl_name": "billing_passes",
-            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER, grant_source TEXT CHECK (grant_source IN ('promo', 'gift', 'manual')))"
           },
           {
             "type": "table",
@@ -13343,7 +13350,7 @@
             "type": "table",
             "name": "pass_gifts",
             "tbl_name": "pass_gifts",
-            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            kind TEXT NOT NULL DEFAULT 'gift' CHECK (kind IN ('gift', 'manual', 'promo')),\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 0 AND 365),\n            reason TEXT CHECK (length(reason) <= 300),\n            campaign_key TEXT,\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
           },
           {
             "type": "table",
@@ -13356,12 +13363,6 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
-          },
-          {
-            "type": "table",
-            "name": "promo_claims",
-            "tbl_name": "promo_claims",
-            "sql": "CREATE TABLE promo_claims (\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                PRIMARY KEY (user_id, promo_key)\n            )"
           },
           {
             "type": "table",
@@ -13496,19 +13497,22 @@
               "user_id": 1,
               "tier": "business",
               "expires_at": 1768456000,
-              "paid_until": null
+              "paid_until": null,
+              "grant_source": "manual"
             },
             {
               "user_id": 3,
               "tier": "pro",
               "expires_at": 1765604800,
-              "paid_until": 1765604800
+              "paid_until": 1765604800,
+              "grant_source": null
             },
             {
               "user_id": 4,
               "tier": "pro",
               "expires_at": 1765086400,
-              "paid_until": null
+              "paid_until": null,
+              "grant_source": "promo"
             }
           ],
           "daily_visits": [
@@ -13670,7 +13674,34 @@
               "user_key": 0
             }
           ],
-          "pass_gifts": [],
+          "pass_gifts": [
+            {
+              "id": 1,
+              "user_id": 1,
+              "kind": "manual",
+              "tier": "business",
+              "days": 30,
+              "reason": null,
+              "campaign_key": null,
+              "created_by_user_id": null,
+              "created_at": 1765000000,
+              "claim_by": 1765000000,
+              "claimed_at": 1765000000
+            },
+            {
+              "id": 2,
+              "user_id": 4,
+              "kind": "promo",
+              "tier": "pro",
+              "days": 0,
+              "reason": null,
+              "campaign_key": "free_pro_1765086400",
+              "created_by_user_id": null,
+              "created_at": 1765000000,
+              "claim_by": 1765086400,
+              "claimed_at": 1765000000
+            }
+          ],
           "predict_quota_daily": [],
           "pricing_survey_responses": [
             {
@@ -13699,13 +13730,6 @@
               "is_guest": 0,
               "created_at": 1765000000,
               "updated_at": 1765000000
-            }
-          ],
-          "promo_claims": [
-            {
-              "user_id": 4,
-              "promo_key": "free_pro_1765086400",
-              "claimed_at": 1765000000
             }
           ],
           "site_events_daily": [
@@ -17031,6 +17055,12 @@
           },
           {
             "type": "index",
+            "name": "idx_pass_gifts_campaign",
+            "tbl_name": "pass_gifts",
+            "sql": "CREATE UNIQUE INDEX idx_pass_gifts_campaign ON pass_gifts(user_id, campaign_key)\n         WHERE campaign_key IS NOT NULL"
+          },
+          {
+            "type": "index",
             "name": "idx_pass_gifts_user",
             "tbl_name": "pass_gifts",
             "sql": "CREATE INDEX idx_pass_gifts_user ON pass_gifts(user_id, created_at, id)"
@@ -17193,12 +17223,6 @@
           },
           {
             "type": "index",
-            "name": "sqlite_autoindex_promo_claims_1",
-            "tbl_name": "promo_claims",
-            "sql": null
-          },
-          {
-            "type": "index",
             "name": "sqlite_autoindex_site_events_daily_1",
             "tbl_name": "site_events_daily",
             "sql": null
@@ -17249,7 +17273,7 @@
             "type": "table",
             "name": "billing_passes",
             "tbl_name": "billing_passes",
-            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER)"
+            "sql": "CREATE TABLE billing_passes (\n        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,\n        tier TEXT NOT NULL CHECK(tier IN ('pro', 'duo', 'business')),\n        expires_at INTEGER NOT NULL\n    , paid_until INTEGER, grant_source TEXT CHECK (grant_source IN ('promo', 'gift', 'manual')))"
           },
           {
             "type": "table",
@@ -17309,7 +17333,7 @@
             "type": "table",
             "name": "pass_gifts",
             "tbl_name": "pass_gifts",
-            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 1 AND 90),\n            reason TEXT CHECK (length(reason) <= 200),\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
+            "sql": "CREATE TABLE pass_gifts (\n            id INTEGER PRIMARY KEY,\n            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n            kind TEXT NOT NULL DEFAULT 'gift' CHECK (kind IN ('gift', 'manual', 'promo')),\n            tier TEXT NOT NULL CHECK (tier IN ('pro','duo','business')),\n            days INTEGER NOT NULL CHECK (days BETWEEN 0 AND 365),\n            reason TEXT CHECK (length(reason) <= 300),\n            campaign_key TEXT,\n            created_by_user_id INTEGER,\n            created_at INTEGER NOT NULL,\n            claim_by INTEGER NOT NULL,\n            claimed_at INTEGER\n        )"
           },
           {
             "type": "table",
@@ -17322,12 +17346,6 @@
             "name": "pricing_survey_responses",
             "tbl_name": "pricing_survey_responses",
             "sql": "CREATE TABLE pricing_survey_responses (\n                        id INTEGER PRIMARY KEY AUTOINCREMENT,\n                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,\n                        client_id TEXT,\n                        choice TEXT NOT NULL CHECK(choice IN ('willing', 'not_willing')),\n                        is_guest INTEGER NOT NULL DEFAULT 0,\n                        created_at INTEGER NOT NULL,\n                        updated_at INTEGER NOT NULL\n                    )"
-          },
-          {
-            "type": "table",
-            "name": "promo_claims",
-            "tbl_name": "promo_claims",
-            "sql": "CREATE TABLE promo_claims (\n                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n                promo_key TEXT NOT NULL,\n                claimed_at INTEGER NOT NULL,\n                PRIMARY KEY (user_id, promo_key)\n            )"
           },
           {
             "type": "table",
@@ -18069,7 +18087,6 @@
               "updated_at": 1765950400
             }
           ],
-          "promo_claims": [],
           "site_events_daily": [
             {
               "event_date": "2025-12-06",

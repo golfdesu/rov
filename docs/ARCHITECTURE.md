@@ -459,8 +459,9 @@ ROV/
 │   │   ├── src/conn.rs              # UserDatabase: connection reuse, Python-style transactions, ensure_schema
 │   │   ├── src/schema.rs            # CREATE script and migrations (SQL copied from db.py and history_log.py)
 │   │   ├── src/accounts.rs          # Registration, display names, OAuth users, login, sessions, user cap
-│   │   ├── src/billing.rs           # Free Pro promo, PromptPay orders, pass status, history/practice limits
-│   │   ├── src/gifts.rs             # Per-account pass gift creation, pending lookup and atomic claim
+│   │   ├── src/billing.rs           # PromptPay orders, pass status, history/practice limits
+│   │   ├── src/gifts.rs             # Per-account pass gifts in the shared grant ledger: creation, pending lookup and atomic claim
+│   │   ├── src/grants.rs            # Grant ledger: Free Pro campaign claims, support grants, shared grant rules and pass source
 │   │   ├── src/inbox.rs             # Pricing survey, feedback, inbox, pass reminders
 │   │   ├── src/teams.rs             # Duo/Business teams, team history, hero pools, Ranked comfort pool
 │   │   ├── src/history_log.rs       # Saved-game change log, deleted-game trash and restore
@@ -553,7 +554,7 @@ ROV/
 │   │   ├── tests/openapi.rs         # The spec equals its openapi.json snapshot (first recorded from FastAPI)
 │   │   └── tests/http_scenarios.rs  # Replays http_scenarios.json through the app (status, headers, body bytes)
 │   └── rov-cli/                     # `rov-cli db <path>` (UserDatabase calls as JSON lines for tests), `backup <db> <dir>` (checked online copy for releases), `combat` (combat engine as JSON lines, combat.rs), `restore-games list|restore`, `subscription` (support tool for passes and orders, subscription.rs)
-│       └── tests/subscription.rs    # Runs `rov-cli subscription` against a local Stripe stand-in: grants, revokes, dry runs, action log, reconciliation
+│       └── tests/subscription.rs    # Runs `rov-cli subscription` against a local Stripe stand-in: grants, gifts, revokes, dry runs, action log, reconciliation
 ├── output/AIC2026/                  # Local rune and enchantment PNGs, manifest.json and per-hero heroes.csv
 ├── scripts/
 │   ├── verify.py                    # Quiet verification: fast (ruff, cargo fmt, oxlint, tsc), test (cargo clippy + test, release build, pytest, vitest; or only the given files), all (+ vite build, docs drift), changed (only the checks and test groups the changed paths can break; unknown paths run all)

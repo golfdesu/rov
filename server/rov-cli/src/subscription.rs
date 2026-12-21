@@ -3,13 +3,15 @@
 //! rov-cli subscription inspect <username>
 //! rov-cli subscription orders [--username NAME] [--status pending|paid|closed] [--limit 20]
 //! rov-cli subscription grant <username> --tier pro|duo|business --days N --reason TEXT [--dry-run]
+//! rov-cli subscription gift <username> --tier pro|duo|business --days N --reason TEXT [--dry-run]
 //! rov-cli subscription revoke <username> --reason TEXT [--dry-run]
 //! rov-cli subscription reconcile-order <order id> --payment-intent pi_... [--dry-run]
 //!
 //! Every command takes `--db PATH` (default ROV_DB_PATH) and `--json`. Run it where ROV_DB_PATH points to the
 //! database, for example inside the app container. Before changing production, take an online SQLite backup of
 //! /app/db/rov_app.db and try the command with --dry-run. Every change is added to admin_actions.jsonl next to
-//! the database.
+//! the database. `grant` adds the pass at once; `gift` sends one the user claims within 30 days. Both are kept
+//! in the grant ledger with their reason, which `inspect` lists.
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -23,12 +25,14 @@ use rov_server::stripe::{Stripe, StripeError};
 use serde_json::{Map, Value, json};
 
 const MAX_GRANT_DAYS: i64 = 365;
+const MAX_GIFT_DAYS: i64 = 90;
 const MAX_LIST_LIMIT: i64 = 200;
 const ACTION_LOG_NAME: &str = "admin_actions.jsonl";
 
 const USAGE: &str = "usage: rov-cli subscription inspect <username>
        rov-cli subscription orders [--username NAME] [--status pending|paid|closed] [--limit 20]
        rov-cli subscription grant <username> --tier pro|duo|business --days N --reason TEXT [--dry-run]
+       rov-cli subscription gift <username> --tier pro|duo|business --days N --reason TEXT [--dry-run]
        rov-cli subscription revoke <username> --reason TEXT [--dry-run]
        rov-cli subscription reconcile-order <order id> --payment-intent pi_... [--dry-run]
        (every command: [--db PATH] [--json])";
@@ -47,6 +51,12 @@ fn error_text(key: &str) -> String {
     match key {
         "group_member" => "This account uses a seat in someone else's team. It must leave that team first.",
         "higher_tier_active" => "A higher pass is already active. Grant that tier instead.",
+        "recipient_group_member" => "This account uses a seat in someone else's team. It must leave that team first.",
+        "recipient_has_higher_tier" => "A higher pass is already active. Gift that tier instead.",
+        "recipient_paid_pass_active" => {
+            "This account paid for another tier, whose paid days a gift would convert. Gift the tier it paid for."
+        }
+        "gift_recipient_not_found" => "No account with this name.",
         "no_active_pass" => "This account has no active pass of its own.",
         "checkout_order_mismatch" => "The Stripe payment does not match this order (amount or checkout session).",
         "checkout_session_mismatch" => "The Stripe payment does not match this order (mode, currency or account).",
@@ -106,7 +116,7 @@ fn parse(argv: &[String]) -> Result<Args, String> {
     let (takes_target, allowed, changes): (bool, &[&'static str], bool) = match command.as_str() {
         "inspect" => (true, &[], false),
         "orders" => (false, &["username", "status", "limit"], false),
-        "grant" => (true, &["tier", "days", "reason"], true),
+        "grant" | "gift" => (true, &["tier", "days", "reason"], true),
         "revoke" => (true, &["reason"], true),
         "reconcile-order" => (true, &["payment-intent"], true),
         other => return Err(format!("unknown command {other:?}")),
@@ -164,11 +174,11 @@ fn parse(argv: &[String]) -> Result<Args, String> {
                 bounded(l, 1, MAX_LIST_LIMIT).map_err(|e| format!("--limit {e}"))?;
             }
         }
-        "grant" => {
+        "grant" | "gift" => {
             if !["pro", "duo", "business"].contains(&rov_db::normalize_tier(need("tier")?)) {
                 return Err("--tier must be pro, duo or business".into());
             }
-            bounded(need("days")?, 1, MAX_GRANT_DAYS).map_err(|e| format!("--days {e}"))?;
+            bounded(need("days")?, 1, max_days(&args.command)).map_err(|e| format!("--days {e}"))?;
         }
         "reconcile-order" => {
             let pi = need("payment-intent")?;
@@ -179,7 +189,7 @@ fn parse(argv: &[String]) -> Result<Args, String> {
         }
         _ => {}
     }
-    if args.command == "grant" || args.command == "revoke" {
+    if ["grant", "gift", "revoke"].contains(&args.command.as_str()) {
         let reason = need("reason")?.split_whitespace().collect::<Vec<_>>().join(" ");
         if !(3..=300).contains(&reason.chars().count()) {
             return Err("--reason must be 3 to 300 characters".into());
@@ -187,6 +197,10 @@ fn parse(argv: &[String]) -> Result<Args, String> {
         args.opts.insert("reason", reason);
     }
     Ok(args)
+}
+
+fn max_days(command: &str) -> i64 {
+    if command == "gift" { MAX_GIFT_DAYS } else { MAX_GRANT_DAYS }
 }
 
 fn when(stamp: Option<i64>) -> String {
@@ -252,6 +266,26 @@ fn order_text(o: &Obj) -> String {
     )
 }
 
+/// One grant ledger row: a gift, a support grant or a campaign claim.
+fn grant_text(g: &Obj) -> String {
+    let i = |k: &str| g.get(k).and_then(int);
+    let kind = g.get("kind").and_then(Value::as_str).unwrap_or("");
+    let length = match i("days").unwrap_or(0) {
+        0 => format!("until {}", when(i("claim_by"))),
+        d => format!("{d}d"),
+    };
+    let state = match i("claimed_at") {
+        Some(at) => format!("claimed {}", when(Some(at))),
+        None => format!("waiting, claim by {}", when(i("claim_by"))),
+    };
+    let reason = g.get("reason").and_then(Value::as_str).unwrap_or("-");
+    format!(
+        "{}  {kind}  {} {length}  {state}  {reason}",
+        when(i("created_at")),
+        tier_name(g.get("tier").and_then(Value::as_str).unwrap_or(""))
+    )
+}
+
 fn inspect(db: &UserDatabase, args: &Args) -> Result<(Value, Vec<String>), Fail> {
     let acct = account(db, args.target.as_deref().unwrap_or_default())?;
     let user_id = acct.get("id").and_then(int).unwrap_or(0);
@@ -259,6 +293,7 @@ fn inspect(db: &UserDatabase, args: &Args) -> Result<(Value, Vec<String>), Fail>
     let overview = db.team_overview(user_id)?;
     let team = overview.get("team").filter(|t| t.is_object());
     let orders = db.list_billing_orders(Some(user_id), None, None, 10)?;
+    let grants = db.list_pass_grants(user_id, 10)?;
     let username = acct.get("username").and_then(Value::as_str).unwrap_or("").to_string();
     let own = own_pass(db, &acct);
     let team_json = team.map(|t| {
@@ -275,6 +310,7 @@ fn inspect(db: &UserDatabase, args: &Args) -> Result<(Value, Vec<String>), Fail>
         "own_pass": own,
         "team": team_json,
         "orders": orders,
+        "grants": grants,
     });
     let access = match &status {
         Some(s) => format!("{} ({}) until {}", tier_name(&s.tier), s.source, when(Some(s.expires_at))),
@@ -296,6 +332,8 @@ fn inspect(db: &UserDatabase, args: &Args) -> Result<(Value, Vec<String>), Fail>
     }
     lines.push(format!("Orders:    {}", orders.len()));
     lines.extend(orders.iter().map(|o| format!("  {}", order_text(o))));
+    lines.push(format!("Grants:    {}", grants.len()));
+    lines.extend(grants.iter().map(|g| format!("  {}", grant_text(g))));
     Ok((result, lines))
 }
 
@@ -321,10 +359,17 @@ fn change_pass(db: &UserDatabase, args: &Args) -> Result<Map<String, Value>, Fai
     details.insert("username".into(), json!(username));
     details.insert("reason".into(), json!(args.opts["reason"]));
     details.insert("before".into(), own_pass(db, &acct));
-    if args.command == "grant" {
+    if args.command == "grant" || args.command == "gift" {
         let tier = rov_db::normalize_tier(&args.opts["tier"]);
-        let days = bounded(&args.opts["days"], 1, MAX_GRANT_DAYS).unwrap_or(1);
-        db.grant_pass(user_id, tier, days)?;
+        let days = bounded(&args.opts["days"], 1, max_days(&args.command)).unwrap_or(1);
+        let reason = Some(args.opts["reason"].as_str());
+        if args.command == "grant" {
+            db.grant_support_pass(user_id, tier, days, reason)?;
+        } else {
+            let gift = db.create_pass_gift(None, Some(user_id), None, tier, days, reason)?;
+            details.insert("gift_id".into(), gift["id"].clone());
+            details.insert("claim_by".into(), gift["claim_by"].clone());
+        }
         details.insert("tier".into(), json!(tier));
         details.insert("days".into(), json!(days));
     } else {
@@ -439,12 +484,20 @@ fn apply(path: &Path, args: &Args, cfg: &Config) -> Result<(Value, Vec<String>),
         (true, true) => "Dry run: nothing was changed.",
         (true, false) => "Done.",
     };
-    let lines = vec![
+    let mut lines = vec![
         format!("Account:  @{}", details["username"].as_str().unwrap_or("")),
         format!("Before:   {}", pass_text(&details["before"])),
         format!("After:    {}", pass_text(&details["after"])),
-        outcome.to_string(),
     ];
+    if args.command == "gift" {
+        lines.push(format!(
+            "Gift:     {} {}d, waiting for the user to claim it by {}",
+            tier_name(details["tier"].as_str().unwrap_or("")),
+            details["days"],
+            when(int(&details["claim_by"]))
+        ));
+    }
+    lines.push(outcome.to_string());
     let mut result = Map::new();
     result.insert("action".into(), json!(args.command));
     result.insert("dry_run".into(), json!(args.dry_run));

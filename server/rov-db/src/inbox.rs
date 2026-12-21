@@ -250,12 +250,11 @@ impl UserDatabase {
         let mut row = one_obj(
             conn,
             "
-            SELECT b.tier, b.expires_at, p.promo_key IS NOT NULL AS is_promo
+            SELECT b.tier, b.expires_at, COALESCE(COALESCE(b.paid_until, 0) <= ? AND b.grant_source = 'promo', 0) AS is_promo
             FROM billing_passes b
-            LEFT JOIN promo_claims p ON p.user_id = b.user_id AND p.promo_key = 'free_pro_' || b.expires_at
             WHERE b.user_id = ? AND b.expires_at > ?
         ",
-            params![user_id, now],
+            params![now, user_id, now],
         )?;
         let mut owner = None;
         if row.is_none() {

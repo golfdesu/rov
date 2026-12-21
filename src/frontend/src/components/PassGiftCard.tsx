@@ -33,6 +33,10 @@ export function PassGiftCard({ gift, tierName, dateFormat, busy, processing, vie
     } else {
       description = t("ของขวัญนี้จะหมดเวลารับ ({0}) ก่อนแพ็กปัจจุบันหมดอายุ", deadline);
     }
+  } else if (gift.blocked_reason === "paid_pass_active") {
+    description = gift.blocked_until != null && gift.blocked_until < gift.claim_by
+      ? t("ของขวัญนี้เป็นแพ็กคนละแบบกับที่ชำระเงินไว้ จึงรับได้หลังวันที่ชำระไว้หมด ({0}) ภายใน {1}", dateFormat.format(gift.blocked_until * 1000), deadline)
+      : t("ของขวัญนี้จะหมดเวลารับ ({0}) ก่อนวันที่ชำระเงินไว้หมด", deadline);
   } else {
     description = t("ของขวัญจากทีมงาน กดรับภายใน {0} สิทธิ์เริ่มนับทันทีที่กดรับ", deadline);
   }

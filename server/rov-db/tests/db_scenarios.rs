@@ -133,6 +133,7 @@ fn db_scenarios_match_python() {
     let t0 = fx["t0"].as_f64().unwrap();
     let tmp = std::env::temp_dir().join(format!("rov-db-scenarios-{}", std::process::id()));
     let mut failures = Vec::new();
+    let mut actual = Vec::new();
     for (si, sc) in fx["scenarios"].as_array().unwrap().iter().enumerate() {
         let name = sc["name"].as_str().unwrap();
         let path = tmp.join(format!("{si}-{name}.db"));
@@ -168,8 +169,14 @@ fn db_scenarios_match_python() {
         }
         db.close();
         drop(db);
+        let dump = dump_db(&path);
         diff(&sc["results"], &json!(results), &format!("{name}.results"), &mut failures);
-        diff(&sc["dump"], &dump_db(&path), &format!("{name}.dump"), &mut failures);
+        diff(&sc["dump"], &dump, &format!("{name}.dump"), &mut failures);
+        actual.push(json!({"results": results, "dump": dump}));
+    }
+    // For an intended change: write what Rust produced, merge it into the fixture, then review the diff.
+    if let Ok(out) = std::env::var("DB_SCENARIOS_ACTUAL") {
+        std::fs::write(out, serde_json::to_string(&actual).unwrap()).unwrap();
     }
     let _ = std::fs::remove_dir_all(&tmp);
     eprintln!("mismatches={}", failures.len());

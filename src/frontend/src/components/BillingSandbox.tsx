@@ -33,7 +33,7 @@ interface BillingSummary {
     tier: Tier;
     expires_at: number;
     is_owner: boolean;
-    source?: "paid" | "promo_free" | "team_member" | "manual" | null;
+    source?: "paid" | "promo_free" | "gift" | "team_member" | "manual" | null;
   } | null;
   orders: BillingOrder[];
   promo_claimable?: boolean;
@@ -328,7 +328,9 @@ export function BillingSandbox({
             ? "บัญชีนี้อยู่ในกลุ่มแล้ว"
             : detail === "higher_tier_active"
               ? "บัญชีนี้มีแพ็กที่ใช้งานอยู่แล้ว"
-              : "รับสิทธิ์ไม่สำเร็จ ลองอีกครั้ง";
+              : detail === "paid_pass_active"
+                ? "รับได้หลังวันที่ชำระเงินไว้หมดก่อน"
+                : "รับสิทธิ์ไม่สำเร็จ ลองอีกครั้ง";
       setError(message);
     } finally {
       setRefresh((value) => value + 1);

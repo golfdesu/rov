@@ -1,10 +1,11 @@
-//! Per-account gifts that activate as manual grants only when claimed.
+//! Per-account gifts that activate only when claimed. They share the grant ledger (`pass_gifts`, kind `gift`)
+//! and the grant rules (`free_grant_block`, `grant_pass_in`) with support grants and Free Pro campaigns.
 
 use rusqlite::{Connection, params};
 use serde_json::json;
 
-use crate::billing::extended_pass;
 use crate::conn::Begin;
+use crate::grants::FreeGrant;
 use crate::util::{all_obj, get_i64, get_str, one_obj};
 use crate::{DbResult, Obj, UserDatabase, normalize_username, pass_tier_name, value_err};
 
@@ -26,8 +27,8 @@ impl UserDatabase {
         let Some(name) = pass_tier_name(tier).filter(|_| (1..=90).contains(&days)) else {
             return value_err("Invalid gift tier or duration");
         };
-        if reason.is_some_and(|r| r.chars().count() > 200) {
-            return value_err("Gift reason exceeds 200 characters");
+        if reason.is_some_and(|r| r.chars().count() > 300) {
+            return value_err("Gift reason exceeds 300 characters");
         }
         self.ensure_schema()?;
         self.tx(Begin::Immediate, |conn| {
@@ -40,14 +41,11 @@ impl UserDatabase {
             let Some(target) = target else { return value_err("gift_recipient_not_found") };
             let user_id = get_i64(&target, "id");
             let now = self.now();
-            if let Some(pass) = Self::user_pass_status_in(conn, user_id, now)? {
-                if pass.source == "team_member" {
-                    return value_err("recipient_group_member");
-                }
-                let (new_tier, _, _) = extended_pass(Some(&pass.tier), pass.expires_at, tier, days, now);
-                if new_tier != tier {
-                    return value_err("recipient_has_higher_tier");
-                }
+            match Self::free_grant_block(conn, user_id, tier, days, now)? {
+                Some(("group_member", _)) => return value_err("recipient_group_member"),
+                Some(("higher_tier_active", _)) => return value_err("recipient_has_higher_tier"),
+                Some(("paid_pass_active", _)) => return value_err("recipient_paid_pass_active"),
+                _ => {}
             }
             let claim_by = now + CLAIM_WINDOW;
             conn.execute(
@@ -92,27 +90,29 @@ impl UserDatabase {
         let mut gifts = all_obj(
             conn,
             "SELECT id, tier, days, claim_by FROM pass_gifts
-             WHERE user_id = ? AND claimed_at IS NULL AND claim_by > ? ORDER BY created_at, id",
+             WHERE user_id = ? AND kind = 'gift' AND claimed_at IS NULL AND claim_by > ? ORDER BY created_at, id",
             params![user_id, now],
         )?;
         if gifts.is_empty() {
             return Ok(None);
         }
-        let pass = Self::user_pass_status_in(conn, user_id, now)?;
-        let (index, blocked_reason, blocked_until) = match pass {
-            None => (0, None, None),
-            Some(p) if p.source == "team_member" => (0, Some("group_member"), Some(p.expires_at)),
-            Some(p) => {
-                let claimable = gifts.iter().position(|gift| {
-                    let tier = get_str(gift, "tier");
-                    let (new_tier, _, _) = extended_pass(Some(&p.tier), p.expires_at, tier, get_i64(gift, "days"), now);
-                    new_tier == tier
-                });
-                match claimable {
-                    Some(index) => (index, None, None),
-                    None => (0, Some("higher_tier_active"), Some(p.expires_at)),
+        // The first gift that can be claimed now, else the first one with why it has to wait.
+        let mut first_block = None;
+        let mut claimable = None;
+        for (index, gift) in gifts.iter().enumerate() {
+            match Self::free_grant_block(conn, user_id, get_str(gift, "tier"), get_i64(gift, "days"), now)? {
+                None => {
+                    claimable = Some(index);
+                    break;
+                }
+                Some(block) => {
+                    first_block.get_or_insert(block);
                 }
             }
+        }
+        let (index, blocked_reason, blocked_until) = match (claimable, first_block) {
+            (Some(index), _) => (index, None, None),
+            (None, block) => (0, block.map(|b| b.0), block.map(|b| b.1)),
         };
         let mut gift = gifts.swap_remove(index);
         gift.insert("blocked_reason".into(), json!(blocked_reason));
@@ -125,7 +125,7 @@ impl UserDatabase {
         self.tx(Begin::Immediate, |conn| {
             let Some(gift) = one_obj(
                 conn,
-                "SELECT tier, days, claim_by, claimed_at FROM pass_gifts WHERE id = ? AND user_id = ?",
+                "SELECT tier, days, claim_by, claimed_at FROM pass_gifts WHERE id = ? AND user_id = ? AND kind = 'gift'",
                 params![gift_id, user_id],
             )?
             else {
@@ -139,7 +139,12 @@ impl UserDatabase {
                 return value_err("gift_expired");
             }
             let tier = get_str(&gift, "tier");
-            let expires_at = Self::grant_pass_in(conn, user_id, tier, get_i64(&gift, "days"), now)?;
+            let days = get_i64(&gift, "days");
+            if let Some((reason, _)) = Self::free_grant_block(conn, user_id, tier, days, now)? {
+                return value_err(reason);
+            }
+            let grant = FreeGrant { kind: "gift", tier, days, ..FreeGrant::default() };
+            let expires_at = Self::grant_pass_in(conn, user_id, &grant, now)?;
             conn.execute("UPDATE pass_gifts SET claimed_at = ? WHERE id = ?", params![now, gift_id])?;
             let source = Self::user_pass_status_in(conn, user_id, now)?.map_or("manual".into(), |p| p.source);
             Ok(json!({"tier": tier, "expires_at": expires_at, "source": source}).as_object().unwrap().clone())

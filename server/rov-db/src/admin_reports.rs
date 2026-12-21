@@ -257,9 +257,9 @@ impl UserDatabase {
             for r in all_obj(
                 conn,
                 "
-                SELECT pc.user_id, pc.promo_key, pc.claimed_at, u.username, u.display_name
-                FROM promo_claims pc JOIN users u ON u.id = pc.user_id
-                WHERE pc.promo_key LIKE 'free_pro_%'
+                SELECT pc.user_id, pc.campaign_key AS promo_key, pc.claimed_at, u.username, u.display_name
+                FROM pass_gifts pc JOIN users u ON u.id = pc.user_id
+                WHERE pc.kind = 'promo' AND pc.campaign_key LIKE 'free_pro_%'
                 ",
                 [],
             )? {
@@ -457,13 +457,7 @@ impl UserDatabase {
                     pass_tier = Some(py_str(&r["team_tier"]));
                     (Some("team_member"), Some(th(exp, "%Y-%m-%d %H:%M")), Some(days_left(exp)), team_owner.clone())
                 } else if let (Some(_), Some(exp)) = (&pass_tier, pass_expires) {
-                    let source = if truthy(&r["promo_claimed_at"]) {
-                        "promo_free"
-                    } else if get_i64(r, "paid_until") > now {
-                        "paid"
-                    } else {
-                        "manual"
-                    };
+                    let source = crate::grants::pass_source(get_i64(r, "paid_until"), r["grant_source"].as_str(), now);
                     (Some(source), Some(th(exp, "%Y-%m-%d %H:%M")), Some(days_left(exp)), if own_group { None } else { team_owner.clone() })
                 } else {
                     (None, None, None, None)
@@ -598,7 +592,7 @@ const USERS_REPORT_SQL: &str = r#"
                         bp.expires_at AS pass_expires_at,
                         bp.paid_until,
                         COALESCE(po.paid_orders, 0) AS paid_orders,
-                        pc.claimed_at AS promo_claimed_at,
+                        bp.grant_source,
                         tma.team_tier AS team_tier,
                         tma.team_expires_at AS team_expires_at,
                         tma.team_owner_username AS team_owner_username
@@ -613,10 +607,6 @@ const USERS_REPORT_SQL: &str = r#"
                     LEFT JOIN pricing_survey_responses ps ON ps.user_id = u.id
                     LEFT JOIN billing_passes bp ON bp.user_id = u.id AND bp.expires_at > ?
                     LEFT JOIN paid_agg po ON po.user_id = u.id
-                    LEFT JOIN promo_claims pc
-                        ON pc.user_id = u.id
-                        AND bp.tier = 'pro'
-                        AND pc.promo_key = 'free_pro_' || bp.expires_at
                     LEFT JOIN team_mem_agg tma ON tma.user_id = u.id
                 )
                 SELECT *

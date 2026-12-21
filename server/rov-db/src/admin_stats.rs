@@ -282,22 +282,22 @@ impl UserDatabase {
                     COALESCE(po.paid_orders, 0) AS paid_orders,
                     COALESCE(po.paid_amount_satang, 0) AS paid_amount_satang,
                     po.last_paid_at,
-                    pc.claimed_at AS promo_claimed_at
+                    bp.grant_source,
+                    (
+                        SELECT MAX(g.claimed_at) FROM pass_gifts g
+                        WHERE g.user_id = bp.user_id AND g.kind = bp.grant_source
+                    ) AS granted_at
                 FROM billing_passes bp
                 JOIN users u ON u.id = bp.user_id
                 LEFT JOIN paid_agg po ON po.user_id = bp.user_id
-                LEFT JOIN promo_claims pc
-                    ON pc.user_id = bp.user_id
-                    AND bp.tier = 'pro'
-                    AND pc.promo_key = 'free_pro_' || bp.expires_at
                 WHERE bp.expires_at > ? AND NOT is_test_account(u.username)
                 ",
             [now],
         )?;
         let total_promo_claims = all_obj(
             conn,
-            "SELECT LOWER(u.username) AS uname FROM promo_claims pc JOIN users u ON u.id = pc.user_id \
-             WHERE NOT is_test_account(u.username)",
+            "SELECT LOWER(u.username) AS uname FROM pass_gifts pc JOIN users u ON u.id = pc.user_id \
+             WHERE pc.kind = 'promo' AND NOT is_test_account(u.username)",
             [],
         )?
         .iter()
@@ -331,9 +331,10 @@ impl UserDatabase {
             mut promo_users,
             mut team_members,
             mut manual_users,
+            mut gift_users,
             mut non_admin_total,
             mut admin_passes,
-        ) = (0, 0, 0, 0, 0, 0);
+        ) = (0, 0, 0, 0, 0, 0, 0);
         let mut passes: Vec<Obj> = Vec::new();
         let mut pass_index: IndexMap<i64, usize> = IndexMap::new();
         let days_left = |exp: i64| (exp - now + 86399).div_euclid(86400).max(0);
@@ -345,14 +346,8 @@ impl UserDatabase {
             let tier = py_str(&pr["tier"]);
             let expires_at = get_i64(pr, "expires_at");
             let last_paid = pr.get("last_paid_at").filter(|v| truthy(v)).and_then(Value::as_i64);
-            let promo_claimed = pr.get("promo_claimed_at").filter(|v| truthy(v)).and_then(Value::as_i64);
-            let source = if promo_claimed.is_some() {
-                "promo_free"
-            } else if get_i64(pr, "paid_until") > now {
-                "paid"
-            } else {
-                "manual"
-            };
+            let granted = pr.get("granted_at").filter(|v| truthy(v)).and_then(Value::as_i64);
+            let source = crate::grants::pass_source(get_i64(pr, "paid_until"), pr["grant_source"].as_str(), now);
             if is_admin {
                 admin_passes += 1;
             } else {
@@ -364,13 +359,13 @@ impl UserDatabase {
                         *paid_by_tier.entry(tier.clone()).or_default() += 1;
                     }
                     "promo_free" => promo_users += 1,
+                    "gift" => gift_users += 1,
                     _ => manual_users += 1,
                 }
             }
             let acquired = match source {
                 "paid" => last_paid,
-                "promo_free" => promo_claimed,
-                _ => None,
+                _ => granted,
             };
             let item = json!({
                 "user_id": uid, "username": uname, "display_name": py_str(&pr["display_name"]),
@@ -378,7 +373,7 @@ impl UserDatabase {
                 "paid_orders": get_i64(pr, "paid_orders"), "paid_amount_thb": thb(get_i64(pr, "paid_amount_satang")),
                 "expires_at": expires_at, "expires_at_th": th(expires_at, "%Y-%m-%d %H:%M"),
                 "days_left": days_left(expires_at), "acquired_at": acquired,
-                "acquired_at_th": fmt_opt(acquired.filter(|a| *a != 0)), "claimed_at_th": fmt_opt(promo_claimed),
+                "acquired_at_th": fmt_opt(acquired.filter(|a| *a != 0)), "claimed_at_th": fmt_opt(granted.filter(|_| source != "paid")),
                 "team_owner_username": null, "team_tier": null,
             });
             pass_index.insert(uid, passes.len());
@@ -441,9 +436,10 @@ impl UserDatabase {
         let rank = |s: &str| match s {
             "paid" => 0,
             "team_member" => 1,
-            "manual" => 2,
-            "promo_free" => 3,
-            _ => 4,
+            "gift" => 2,
+            "manual" => 3,
+            "promo_free" => 4,
+            _ => 5,
         };
         passes.sort_by_key(|p| {
             (
@@ -489,7 +485,7 @@ impl UserDatabase {
         .collect();
         let v = json!({
             "active_total": non_admin_total, "active_paid_users": paid_users, "active_promo_users": promo_users,
-            "active_team_members": team_members, "active_manual_users": manual_users,
+            "active_team_members": team_members, "active_manual_users": manual_users, "active_gift_users": gift_users,
             "active_paid_by_tier": paid_by_tier, "active_by_tier": by_tier, "total_promo_claims": total_promo_claims,
             "total_paid_orders": total_paid_orders, "total_revenue_thb": thb(revenue),
             "active_admin_passes": admin_passes, "admin_test_orders": admin_orders,

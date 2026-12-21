@@ -71,10 +71,10 @@ fn per_user_pass_gift_claim() {
     let claimed = client.send_json("POST", "/billing/gift/claim", &body, &[ORIGIN]);
     assert_eq!(claimed.status, 200);
     assert_eq!(claimed.json()["tier"], "pro");
-    assert_eq!(claimed.json()["source"], "manual");
+    assert_eq!(claimed.json()["source"], "gift");
     let me = client.get("/auth/me").json();
     assert_eq!(me["user"]["is_paid"], true);
-    assert_eq!(me["user"]["pass_source"], "manual");
+    assert_eq!(me["user"]["pass_source"], "gift");
     let summary = client.get("/billing").json();
     assert!(summary["gift"].is_null());
     assert_eq!(summary["active_pass"]["expires_at"], claimed.json()["expires_at"]);
@@ -142,7 +142,7 @@ fn business_pass_gift_extends_an_active_business_pass() {
     let claimed = client.send_json("POST", "/billing/gift/claim", &json!({"gift_id": gift["id"]}), &[ORIGIN]);
     assert_eq!(claimed.status, 200);
     assert_eq!(claimed.json()["tier"], "business");
-    assert_eq!(claimed.json()["source"], "manual");
+    assert_eq!(claimed.json()["source"], "gift");
     assert_eq!(claimed.json()["expires_at"], before + 7 * 86_400);
     assert!(client.get("/billing").json()["gift"].is_null());
     let me = client.get("/auth/me").json();
@@ -406,14 +406,16 @@ fn test_admin_growth_report_funnel_promo_winback_and_ranked() {
         let conn = app.sql();
         for uid in [returner, gone, buyer, sb.user] {
             conn.execute(
-                "INSERT INTO promo_claims(user_id, promo_key, claimed_at) VALUES (?, ?, ?)",
-                (uid, &expired_key, t - 9 * 86400),
+                "INSERT INTO pass_gifts(user_id, kind, tier, days, campaign_key, created_at, claim_by, claimed_at) \
+                 VALUES (?, 'promo', 'pro', 0, ?, ?, ?, ?)",
+                (uid, &expired_key, t - 9 * 86400, t - 2 * 86400, t - 9 * 86400),
             )
             .unwrap();
         }
         conn.execute(
-            "INSERT INTO promo_claims(user_id, promo_key, claimed_at) VALUES (?, ?, ?)",
-            (gone, format!("free_pro_{}", t + 86400), t),
+            "INSERT INTO pass_gifts(user_id, kind, tier, days, campaign_key, created_at, claim_by, claimed_at) \
+             VALUES (?, 'promo', 'pro', 0, ?, ?, ?, ?)",
+            (gone, format!("free_pro_{}", t + 86400), t, t + 86400, t),
         )
         .unwrap();
     }

@@ -188,7 +188,7 @@ pub static AUTH_USER_SCHEMA: Model = Model {
         ),
         opt("is_paid", Ty::Bool, f_false),
         opt("pass_tier", Ty::Opt(&Ty::StrLit(&["pro", "duo", "business"])), null),
-        opt("pass_source", Ty::Opt(&Ty::StrLit(&["paid", "promo_free", "team_member", "manual"])), null),
+        opt("pass_source", Ty::Opt(&Ty::StrLit(&["paid", "promo_free", "gift", "team_member", "manual"])), null),
         opt("pass_expires_at", Ty::Opt(&Ty::Int(IntC { strict: false, gt: None, ge: None, lt: None, le: None })), null),
     ],
     extra: Extra::Ignore,

@@ -1618,7 +1618,7 @@ export interface components {
             /** Pass Expires At Th */
             pass_expires_at_th?: string | null;
             /** Pass Source */
-            pass_source?: ("paid" | "promo_free" | "team_member" | "manual") | null;
+            pass_source?: ("paid" | "promo_free" | "gift" | "team_member" | "manual") | null;
             /** Pass Team Owner */
             pass_team_owner?: string | null;
             /** Pass Tier */
@@ -1857,7 +1857,7 @@ export interface components {
             /** Pass Expires At */
             pass_expires_at?: number | null;
             /** Pass Source */
-            pass_source?: ("paid" | "promo_free" | "team_member" | "manual") | null;
+            pass_source?: ("paid" | "promo_free" | "gift" | "team_member" | "manual") | null;
             /** Pass Tier */
             pass_tier?: ("pro" | "duo" | "business") | null;
             /** Practice History Limit */
@@ -1938,7 +1938,7 @@ export interface components {
              */
             is_owner: boolean;
             /** Source */
-            source?: ("paid" | "promo_free" | "team_member" | "manual") | null;
+            source?: ("paid" | "promo_free" | "gift" | "team_member" | "manual") | null;
             /**
              * Tier
              * @enum {string}
@@ -3486,7 +3486,7 @@ export interface components {
         /** PassGift */
         PassGift: {
             /** Blocked Reason */
-            blocked_reason?: ("group_member" | "higher_tier_active") | null;
+            blocked_reason?: ("group_member" | "higher_tier_active" | "paid_pass_active") | null;
             /** Blocked Until */
             blocked_until?: number | null;
             /** Claim By */

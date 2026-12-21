@@ -53,7 +53,7 @@ fn pass_gifts_are_private_expiring_and_claimable_once() {
     ] {
         assert!(db.create_pass_gift(None, id, name, tier, days, reason).is_err());
     }
-    assert!(db.create_pass_gift(None, Some(recipient), None, "pro", 7, Some(&"ก".repeat(201))).is_err());
+    assert!(db.create_pass_gift(None, Some(recipient), None, "pro", 7, Some(&"ก".repeat(301))).is_err());
     let first = db.create_pass_gift(Some(other), None, Some("@GIFT_RECIPIENT"), "pro", 7, Some("private")).unwrap();
     let second = db.create_pass_gift(None, Some(recipient), None, "pro", 3, None).unwrap();
     let first_id = first["id"].as_i64().unwrap();
@@ -74,7 +74,7 @@ fn pass_gifts_are_private_expiring_and_claimable_once() {
     assert_eq!(db.claim_pass_gift(other, first_id).unwrap_err().to_string(), "gift_not_found");
     let claimed = db.claim_pass_gift(recipient, first_id).unwrap();
     assert_eq!(claimed["expires_at"], now + 7 * DAY);
-    assert_eq!(claimed["source"], "manual");
+    assert_eq!(claimed["source"], "gift");
     assert_eq!(db.claim_pass_gift(recipient, first_id).unwrap_err().to_string(), "gift_already_claimed");
     assert_eq!(db.pending_pass_gift(recipient, now).unwrap().unwrap()["id"], second_id);
     clock.set((now + 30 * DAY) as f64);
@@ -158,7 +158,7 @@ fn pass_gifts_extend_pro_without_extending_paid_time_and_respect_group_passes() 
     assert_eq!(db.claim_pass_gift(pro, pro_gift).unwrap()["expires_at"], now + 14 * DAY);
     assert_eq!(db.user_pass_status(pro).unwrap().unwrap().source, "paid");
     clock.set((now + 7 * DAY) as f64);
-    assert_eq!(db.user_pass_status(pro).unwrap().unwrap().source, "manual");
+    assert_eq!(db.user_pass_status(pro).unwrap().unwrap().source, "gift");
     for (uid, id, code, create_code) in [
         (owner, owner_gift, "higher_tier_active", "recipient_has_higher_tier"),
         (member, member_gift, "group_member", "recipient_group_member"),
@@ -192,7 +192,7 @@ fn group_pass_gifts_activate_extend_and_upgrade_using_grant_rules() {
         for total in [7, 14] {
             let claimed = db.claim_pass_gift(uid, gift(uid, tier)).unwrap();
             assert_eq!(claimed["tier"], tier);
-            assert_eq!(claimed["source"], "manual");
+            assert_eq!(claimed["source"], "gift");
             assert_eq!(claimed["expires_at"], now + total * DAY);
         }
         if tier == "business" {
@@ -214,13 +214,121 @@ fn group_pass_gifts_activate_extend_and_upgrade_using_grant_rules() {
         ("pro", "business", 7, 2, "pro_to_business"),
         ("duo", "business", 30, 10, "duo_to_business"),
     ] {
+        // A free pass converts like a purchase would.
         let uid = user(&db, name);
-        pay(&db, uid, from, remaining);
+        db.grant_pass(uid, from, remaining).unwrap();
         let claimed = db.claim_pass_gift(uid, gift(uid, to)).unwrap();
         assert_eq!(claimed["tier"], to);
-        assert_eq!(claimed["source"], "manual");
+        assert_eq!(claimed["source"], "gift");
         assert_eq!(claimed["expires_at"], now + (7 + bonus) * DAY);
     }
+}
+
+#[test]
+fn gifts_of_another_tier_wait_until_the_paid_days_end() {
+    let path = temp_db("gift-paid-tier");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let uid = user(&db, "gift_paid_pro");
+    let id = db.create_pass_gift(None, Some(uid), None, "duo", 7, None).unwrap()["id"].as_i64().unwrap();
+    pay(&db, uid, "pro", 30); // bought after the gift was sent
+    assert_eq!(db.claim_pass_gift(uid, id).unwrap_err().to_string(), "paid_pass_active");
+    let pending = db.pending_pass_gift(uid, now).unwrap().unwrap();
+    assert_eq!(pending["blocked_reason"], "paid_pass_active");
+    assert_eq!(pending["blocked_until"], now + 30 * DAY);
+    assert_eq!(
+        db.create_pass_gift(None, Some(uid), None, "duo", 7, None).unwrap_err().to_string(),
+        "recipient_paid_pass_active"
+    );
+    // A gift of the tier that was paid for only adds days and keeps them paid.
+    let same = db.create_pass_gift(None, Some(uid), None, "pro", 5, None).unwrap()["id"].as_i64().unwrap();
+    assert_eq!(db.claim_pass_gift(uid, same).unwrap()["expires_at"], now + 35 * DAY);
+    let status = db.user_pass_status(uid).unwrap().unwrap();
+    assert_eq!((status.tier.as_str(), status.source.as_str()), ("pro", "paid"));
+}
+
+#[test]
+fn every_free_grant_is_in_the_ledger_with_its_source() {
+    let path = temp_db("grant-ledger");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let (promo, by_hand, gifted) = (user(&db, "ledger_promo"), user(&db, "ledger_hand"), user(&db, "ledger_gift"));
+    db.claim_free_pro_promo(promo, Some(now + 10 * DAY)).unwrap();
+    assert_eq!(db.claim_free_pro_promo(promo, Some(now + 10 * DAY)).unwrap_err().to_string(), "promo_already_claimed");
+    db.grant_support_pass(by_hand, "duo", 30, Some("refund for a closed order")).unwrap();
+    let id = db.create_pass_gift(None, Some(gifted), None, "business", 7, Some("tournament")).unwrap()["id"]
+        .as_i64()
+        .unwrap();
+    db.claim_pass_gift(gifted, id).unwrap();
+    for (uid, kind, tier, days, source) in [
+        (promo, "promo", "pro", 0, "promo_free"),
+        (by_hand, "manual", "duo", 30, "manual"),
+        (gifted, "gift", "business", 7, "gift"),
+    ] {
+        let rows = db.list_pass_grants(uid, 10).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!((rows[0]["kind"].as_str(), rows[0]["tier"].as_str()), (Some(kind), Some(tier)));
+        assert_eq!(rows[0]["days"], days);
+        assert_eq!(rows[0]["claimed_at"], now);
+        assert_eq!(db.user_pass_status(uid).unwrap().unwrap().source, source);
+    }
+    assert_eq!(db.list_pass_grants(by_hand, 1).unwrap()[0]["reason"], "refund for a closed order");
+    // A claimed campaign or support grant is not a gift waiting to be claimed.
+    assert!(db.pending_pass_gift(promo, now).unwrap().is_none());
+    assert!(db.pending_pass_gift(by_hand, now).unwrap().is_none());
+}
+
+#[test]
+fn campaign_claims_move_into_the_grant_ledger() {
+    let path = temp_db("promo-ledger-migration");
+    let now = now();
+    let clock = Arc::new(TestClock::new(now as f64));
+    let db = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    let (promo, ended, paid) = (user(&db, "old_promo"), user(&db, "old_promo_ended"), user(&db, "old_promo_paid"));
+    pay(&db, paid, "duo", 30);
+    db.close();
+    {
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        conn.execute_batch(
+            "CREATE TABLE promo_claims (
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                promo_key TEXT NOT NULL, claimed_at INTEGER NOT NULL, PRIMARY KEY (user_id, promo_key)
+             );
+             ALTER TABLE billing_passes DROP COLUMN grant_source;",
+        )
+        .unwrap();
+        let end = now + 5 * DAY;
+        for uid in [promo, ended, paid] {
+            conn.execute(
+                "INSERT INTO promo_claims VALUES (?, ?, ?)",
+                rusqlite::params![uid, format!("free_pro_{end}"), now - DAY],
+            )
+            .unwrap();
+        }
+        conn.execute("INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'pro', ?)", (promo, end))
+            .unwrap();
+    }
+    let upgraded = open(&path, rov_db::MAX_USERS_DEFAULT, &clock);
+    upgraded.ensure_schema().unwrap();
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    let gone: i64 =
+        conn.query_row("SELECT COUNT(*) FROM sqlite_master WHERE name = 'promo_claims'", [], |r| r.get(0)).unwrap();
+    assert_eq!(gone, 0);
+    let moved: i64 = conn
+        .query_row("SELECT COUNT(*) FROM pass_gifts WHERE kind = 'promo' AND claim_by = ?", [now + 5 * DAY], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(moved, 3);
+    assert_eq!(upgraded.user_pass_status(promo).unwrap().unwrap().source, "promo_free");
+    assert_eq!(upgraded.user_pass_status(paid).unwrap().unwrap().source, "paid");
+    assert!(upgraded.user_pass_status(ended).unwrap().is_none());
+    assert_eq!(
+        upgraded.claim_free_pro_promo(promo, Some(now + 5 * DAY)).unwrap_err().to_string(),
+        "promo_already_claimed"
+    );
 }
 
 #[test]
@@ -265,9 +373,12 @@ fn migrates_pro_only_pass_gifts_and_preserves_existing_rows() {
     reopened.ensure_schema().unwrap();
     let conn = rusqlite::Connection::open(&path).unwrap();
     let row: (i64, i64, String, i64, String, i64, i64, i64, Option<i64>) = conn
-        .query_row("SELECT * FROM pass_gifts WHERE id = 1", [], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?))
-        })
+        .query_row(
+            "SELECT id, user_id, tier, days, reason, created_by_user_id, created_at, claim_by, claimed_at
+             FROM pass_gifts WHERE id = 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?)),
+        )
         .unwrap();
     assert_eq!(row, (1, uid, "pro".into(), 7, "original gift".into(), 3, now, now + 30 * DAY, None));
     assert_eq!(reopened.claim_pass_gift(uid, 1).unwrap()["tier"], "pro");
@@ -308,7 +419,7 @@ fn migrates_legacy_business_tier_and_settles_pending_payment() {
     }
     let conn = rusqlite::Connection::open(&path).unwrap();
     conn.execute(
-        "INSERT INTO billing_passes VALUES (?, 'team_pro', ?, ?)",
+        "INSERT INTO billing_passes (user_id, tier, expires_at, paid_until) VALUES (?, 'team_pro', ?, ?)",
         rusqlite::params![owner, now + 90 * DAY, now + 30 * DAY],
     )
     .unwrap();
@@ -321,7 +432,8 @@ fn migrates_legacy_business_tier_and_settles_pending_payment() {
         rusqlite::params![buyer, now],
     ).unwrap();
     conn.execute(
-        "INSERT INTO pass_gifts VALUES (2, ?, 'team_pro', 7, 'unclaimed', ?, ?, ?, NULL)",
+        "INSERT INTO pass_gifts (id, user_id, tier, days, reason, created_by_user_id, created_at, claim_by, claimed_at) \
+         VALUES (2, ?, 'team_pro', 7, 'unclaimed', ?, ?, ?, NULL)",
         rusqlite::params![recipient, owner, now, now + 30 * DAY],
     )
     .unwrap();
@@ -644,8 +756,9 @@ fn full_server_prune_keeps_accounts_with_passes_promos_or_pools() {
     conn.execute("INSERT INTO billing_passes (user_id, tier, expires_at) VALUES (?, 'pro', ?)", (kept[0], now + DAY))
         .unwrap();
     conn.execute(
-        "INSERT INTO promo_claims (user_id, promo_key, claimed_at) VALUES (?, 'free_pro_1', ?)",
-        (kept[1], now),
+        "INSERT INTO pass_gifts (user_id, kind, tier, days, campaign_key, created_at, claim_by, claimed_at) \
+         VALUES (?, 'promo', 'pro', 0, 'free_pro_1', ?, 1, ?)",
+        (kept[1], now, now),
     )
     .unwrap();
     conn.execute(

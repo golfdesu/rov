@@ -21,7 +21,7 @@ export interface AuthUser {
   predict_weekly_reset_at?: number | null;
   is_paid?: boolean;
   pass_tier?: "pro" | "duo" | "business" | null;
-  pass_source?: "paid" | "promo_free" | "team_member" | "manual" | null;
+  pass_source?: "paid" | "promo_free" | "gift" | "team_member" | "manual" | null;
   pass_expires_at?: number | null;
 }
 
@@ -76,7 +76,7 @@ export interface AdminActivePassItem {
   display_name: string;
   email?: string | null;
   tier: string;
-  source: "paid" | "promo_free" | "team_member" | "manual";
+  source: "paid" | "promo_free" | "gift" | "team_member" | "manual";
   is_admin?: boolean;
   paid_orders: number;
   paid_amount_thb: number;
@@ -109,6 +109,7 @@ export interface AdminBillingSummary {
   active_promo_users: number;
   active_team_members?: number;
   active_manual_users: number;
+  active_gift_users?: number;
   active_paid_by_tier: Record<string, number>;
   active_by_tier: Record<string, number>;
   total_promo_claims: number;
@@ -215,7 +216,7 @@ export interface AdminUserActivityItem {
   active_sessions: number;
   survey_choice?: PricingSurveyChoice | null;
   pass_tier?: string | null;
-  pass_source?: "paid" | "promo_free" | "team_member" | "manual" | null;
+  pass_source?: "paid" | "promo_free" | "gift" | "team_member" | "manual" | null;
   pass_expires_at_th?: string | null;
   pass_days_left?: number | null;
   pass_team_owner?: string | null;

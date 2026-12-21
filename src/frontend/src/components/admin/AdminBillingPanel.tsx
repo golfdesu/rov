@@ -15,7 +15,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <h2 className="font-brand tracking-wide text-[15px] font-bold text-ink">
-            สิทธิ์ Pro ที่ใช้งานอยู่
+            แพ็กที่ใช้งานอยู่
           </h2>
         </div>
         <SegmentedControl<PassSourceFilter>
@@ -24,13 +24,15 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
             { value: "paid", label: `เติมเงินจริง (${billing.active_paid_users.toLocaleString()})` },
             { value: "team_member", label: `สมาชิกทีม (${(billing.active_team_members ?? 0).toLocaleString()})` },
             { value: "promo_free", label: `รับ Pro ฟรี (${billing.active_promo_users.toLocaleString()})` },
+            { value: "gift", label: `ของขวัญ (${(billing.active_gift_users ?? 0).toLocaleString()})` },
+            { value: "manual", label: `ให้ด้วยมือ (${billing.active_manual_users.toLocaleString()})` },
             ...((billing.active_admin_passes ?? 0) > 0
               ? [{ value: "admin_test" as const, label: `แอดมิน / Owner (${(billing.active_admin_passes ?? 0).toLocaleString()})` }]
               : []),
           ]}
           value={passSourceFilter}
           onChange={onPassSourceFilterChange}
-          ariaLabel="สิทธิ์ Pro ที่ใช้งานอยู่"
+          ariaLabel="แพ็กที่ใช้งานอยู่"
           className="max-w-full flex! flex-wrap"
         />
       </div>
@@ -101,6 +103,8 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                 if (passSourceFilter === "paid") return item.source === "paid";
                 if (passSourceFilter === "team_member") return item.source === "team_member";
                 if (passSourceFilter === "promo_free") return item.source === "promo_free";
+                if (passSourceFilter === "gift") return item.source === "gift";
+                if (passSourceFilter === "manual") return item.source === "manual";
                 return true;
               });
               if (list.length === 0) {
@@ -142,9 +146,13 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                         <span className="inline-block clip-chamfer-sm border border-transparent bg-gold/15 px-2 py-0.5 font-display text-xs font-bold text-gold">
                           Pro ฟรี
                         </span>
+                      ) : item.source === "gift" ? (
+                        <span className="inline-block clip-chamfer-sm border border-transparent bg-gold/15 px-2 py-0.5 font-display text-xs font-bold text-gold">
+                          ของขวัญ
+                        </span>
                       ) : (
                         <span className="inline-block clip-chamfer-sm border border-transparent bg-line px-2 py-0.5 font-display text-xs text-muted">
-                          Manual
+                          ให้ด้วยมือ
                         </span>
                       )}
                       {item.is_admin && item.paid_orders > 0 && (
@@ -164,7 +172,7 @@ export function AdminBillingPanel({ billing, passSourceFilter, onPassSourceFilte
                     <div className="text-[11px] text-dim">
                       {item.source === "paid"
                         ? "ชำระเงิน"
-                        : item.source === "promo_free"
+                        : item.source === "promo_free" || item.source === "gift"
                           ? "กดรับฟรี"
                           : item.source === "team_member"
                             ? "สิทธิ์ทีม"

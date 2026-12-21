@@ -12,7 +12,7 @@ static INT: Ty = Ty::Int(int_c(false, None, None));
 static ANY_DICT: Ty = Ty::Dict { key: &ANY_KEY, val: &ANY, max: None };
 static DEVICE: Ty = Ty::StrLit(&["mobile", "desktop"]);
 static SURVEY_CHOICE: Ty = Ty::StrLit(&["willing", "not_willing"]);
-static PASS_SOURCE: Ty = Ty::StrLit(&["paid", "promo_free", "team_member", "manual"]);
+static PASS_SOURCE: Ty = Ty::StrLit(&["paid", "promo_free", "gift", "team_member", "manual"]);
 
 pub static DAILY_VISIT_REQ: Model = Model {
     name: "DailyVisitRequest",
