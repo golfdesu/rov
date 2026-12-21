@@ -257,24 +257,20 @@ pub async fn replay_review(State(st): State<Arc<AppState>>, ctx: Ctx, body: Byte
                     .max_by(|a, b| a.predicted_win_rate_pct.total_cmp(&b.predicted_win_rate_pct))
             });
             let missed_edge = best_alt.map(|r| (r.predicted_win_rate_pct - actor_after).max(0.0)).unwrap_or(0.0);
-            let recs_json: Vec<Value> = cur
-                .recs
-                .iter()
-                .map(|r| {
-                    json!({
-                        "hero_name": r.hero_name,
-                        "probability_pct": round1(r.probability_pct),
-                        "predicted_win_rate_pct": round1(r.predicted_win_rate_pct),
-                    })
-                })
-                .collect();
-            let best_alt_json = best_alt.map(|r| {
+            let rec_json = |r: &rov_core::predictor::types::HeroRecommendation| {
                 json!({
                     "hero_name": r.hero_name,
                     "probability_pct": round1(r.probability_pct),
                     "predicted_win_rate_pct": round1(r.predicted_win_rate_pct),
+                    "primary_lane": r.primary_lane,
+                    "synergy_edge_pct": round1(r.synergy_edge_pct),
+                    "counter_edge_pct": round1(r.counter_edge_pct),
+                    "trigger_reason": r.trigger_reason,
+                    "triggered_by": r.triggered_by,
                 })
-            });
+            };
+            let recs_json: Vec<Value> = cur.recs.iter().map(rec_json).collect();
+            let best_alt_json = best_alt.map(rec_json);
             if let Some(actual) = &cur.actual_hero
                 && (actor_delta <= -1.5 || missed_edge >= 2.0)
             {

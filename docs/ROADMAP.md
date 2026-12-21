@@ -411,16 +411,16 @@ Selected from the post-launch data review of `minidraft.app` (1,082 users, 60%+ 
 4. **Single alternative & ungraded Bans:** The API returns top 3 candidates, but the UI shows only 1; `best_alternative` only searches inside `top_k: 3` (pro-priority picks, not necessarily highest win rate), and Bans are flagged with the same severe alert as Picks.
 5. **Missing timeline, result context & What-If flow:** No 18-step Phase 1 / Phase 2 bar, no actual match winner vs draft winner check, and no jump-to-board sandbox action.
 
-### Phase 1 — Clear Feedback & Visual Overhaul (Reuses Existing Backend Fields)
+### Phase 1 — Clear Feedback & Visual Overhaul (Done 2026-12-21)
 
-1. [ ] **Render `actingHero` & 18-step timeline bar:** Split clearly into Phase 1 (steps 1–10) and Phase 2 (steps 11–18), color-coded by Blue/Red with markers for turning points and mistakes so users can click straight to key moments.
-2. [ ] **Upgrade momentum chart:** Add a labeled Y-axis (`40% / 50% / 60%`), Blue vs Red territory shading around `50%`, and a vertical Phase 1 / Phase 2 divider.
-3. [ ] **Fix perspective & wording:** Label every win-rate number explicitly (e.g. `Blue WR` vs acting side's `Predicted WR`), and distinguish *"lost edge (`-X%`)"* from *"stronger alternative available (`+X%`)"*.
-4. [ ] **Show actual vs AI Top 3 with 1-line reasons:** Forward `synergy_edge_pct`, `counter_edge_pct`, `trigger_reason`, and `primary_lane` from `replay_review` (keeping OpenAPI + `generated.ts` in sync), and render side-by-side hero portraits for Actual vs AI Top 3.
-5. [ ] **Move grades & team summary:** Classify each move with plain labels (e.g., Great / Best / Good / Inaccuracy / Mistake) with separate thresholds or softer framing for Bans vs Picks, plus a Blue vs Red summary bar (mistake count / draft accuracy).
+1. [x] **Render `actingHero` & 18-step timeline bar:** Split clearly into Phase 1 (steps 1–10) and Phase 2 (steps 11–18), color-coded by Blue/Red with markers for turning points and mistakes so users can click straight to key moments.
+2. [x] **Upgrade momentum chart:** Add a labeled Y-axis (`40% / 50% / 60%`), Blue vs Red territory shading around `50%`, and a vertical Phase 1 / Phase 2 divider.
+3. [x] **Fix perspective & wording:** Label every win-rate number explicitly (e.g. `Blue WR` vs acting side's `Predicted WR`), and distinguish *"lost edge (`-X%`)"* from *"stronger alternative available (`+X%`)"*.
+4. [x] **Show actual vs AI Top 3 with 1-line reasons:** Forward `synergy_edge_pct`, `counter_edge_pct`, `trigger_reason`, `triggered_by`, and `primary_lane` from `replay_review`, and render side-by-side hero portraits for Actual vs AI Top 3.
+5. [x] **Move grades & team summary:** Classify each move with plain labels (`Great / Best / Good / Inaccuracy / Mistake`) with softer thresholds for Bans vs Picks, plus a Blue vs Red summary bar (accuracy % and grade counts).
 
 ### Phase 2 — Coach Review & Interactive What-If
 
-1. [ ] **Draft result vs actual match winner:** Show whether the team that won the draft also won the recorded game (and flag upsets vs draft losses).
+1. [x] **Draft result vs actual match winner:** Show whether the team that won the draft also won the recorded game (and flag upsets vs draft losses).
 2. [ ] **"Try on board" (What-If sandbox):** Jump from any replay step directly into the Draft Board pre-filled up to that turn so coaches can test alternative picks/bans.
 3. [ ] **Final-frame composition summary:** Reuse `rov-core::game_plan` to summarize tempo, frontline, damage split, and CC comparison at step 18.

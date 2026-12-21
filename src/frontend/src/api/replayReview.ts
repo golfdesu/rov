@@ -5,6 +5,11 @@ export interface ReplayRecommendation {
   hero_name: string;
   probability_pct: number;
   predicted_win_rate_pct: number;
+  primary_lane?: string;
+  synergy_edge_pct?: number;
+  counter_edge_pct?: number;
+  trigger_reason?: "counter" | "combo" | "ban_unlock" | string | null;
+  triggered_by?: string[];
 }
 
 export interface ReplayStepReview {

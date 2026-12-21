@@ -506,8 +506,14 @@ fn test_replay_review_endpoint_and_paid_gate() {
     });
     assert_eq!(post("/draft/replay-review", bad_r5).status, 422);
 
-    // best_alternative should be the highest win-rate non-actual recommendation.
+    // best_alternative should be the highest win-rate non-actual recommendation, with explanation fields forwarded.
     for step in steps {
+        for rec in step["recommendations"].as_array().unwrap() {
+            assert!(rec["primary_lane"].is_string());
+            assert!(rec["synergy_edge_pct"].is_number());
+            assert!(rec["counter_edge_pct"].is_number());
+            assert!(rec["triggered_by"].is_array());
+        }
         if let Some(best) = step["best_alternative"].as_object() {
             let best_wr = best["predicted_win_rate_pct"].as_f64().unwrap();
             let actual = step["actual_hero"].as_str().unwrap_or("");

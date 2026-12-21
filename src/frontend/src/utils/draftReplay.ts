@@ -1,5 +1,29 @@
-import type { DraftReplayReviewResponse } from "../api/replayReview";
+import type { DraftReplayReviewResponse, ReplayRecommendation, ReplayStepReview } from "../api/replayReview";
 import { CANONICAL_DRAFT_STEPS, type DraftStep, type RecordedDraftGame } from "../types/draft";
+
+export type ReplayMoveGrade = "great" | "best" | "good" | "inaccuracy" | "mistake";
+
+export interface ReplaySideSummary {
+  total: number;
+  great: number;
+  best: number;
+  good: number;
+  inaccuracy: number;
+  mistake: number;
+  accuracy: number;
+}
+
+export interface ReplayOutcomeSummary {
+  actualWinnerSide: "blue" | "red" | null;
+  draftFavoredSide: "blue" | "red" | "even" | null;
+  status: "matched" | "upset" | "even" | null;
+}
+
+export interface RecReasonMeta {
+  kind: "counter" | "combo" | "ban_unlock" | "edge" | null;
+  heroes: string[];
+  pct: number | null;
+}
 
 export interface ReplayFrame {
   stepIndex: number;
@@ -10,6 +34,99 @@ export interface ReplayFrame {
   bluePicks: string[];
   redPicks: string[];
   blueWinRate: number | null;
+}
+
+export function classifyReplayMove(step: ReplayStepReview): ReplayMoveGrade | null {
+  if (!step.actual_hero) return null;
+  const delta = step.actor_delta_pct;
+  const missed = step.missed_edge_pct;
+  if (step.action === "ban") {
+    if (delta >= 1.5 && missed < 1.0) return "great";
+    if (missed < 0.8 && delta > -1.2) return "best";
+    if (missed >= 4.5 || delta <= -4.0) return "mistake";
+    if (missed >= 2.5 || delta <= -2.0) return "inaccuracy";
+    return "good";
+  }
+  if (delta >= 2.0 && missed < 0.8) return "great";
+  if (missed < 0.5 && delta > -1.0) return "best";
+  if (missed >= 3.5 || delta <= -3.0) return "mistake";
+  if (missed >= 1.8 || delta <= -1.5) return "inaccuracy";
+  return "good";
+}
+
+function summarizeSide(steps: readonly ReplayStepReview[]): ReplaySideSummary {
+  const out: ReplaySideSummary = { total: 0, great: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, accuracy: 0 };
+  let scoreSum = 0;
+  for (const s of steps) {
+    const grade = classifyReplayMove(s);
+    if (!grade) continue;
+    out.total += 1;
+    out[grade] += 1;
+    const penalty = Math.max(0, s.missed_edge_pct) * 10 + Math.max(0, -s.actor_delta_pct) * 4;
+    scoreSum += Math.max(0, Math.min(100, 100 - penalty));
+  }
+  out.accuracy = out.total > 0 ? Math.round(scoreSum / out.total) : 0;
+  return out;
+}
+
+export function summarizeReplaySides(review: DraftReplayReviewResponse): {
+  blue: ReplaySideSummary;
+  red: ReplaySideSummary;
+} {
+  return {
+    blue: summarizeSide(review.steps.filter((s) => s.side === "blue")),
+    red: summarizeSide(review.steps.filter((s) => s.side === "red")),
+  };
+}
+
+export function draftOutcomeComparison(
+  game: RecordedDraftGame,
+  finalBlueWinRate: number | null,
+): ReplayOutcomeSummary {
+  const actualWinnerSide = game.winner
+    ? game.winner === game.blueSideTeam
+      ? "blue"
+      : "red"
+    : null;
+  const draftFavoredSide =
+    finalBlueWinRate === null || !Number.isFinite(finalBlueWinRate)
+      ? null
+      : finalBlueWinRate >= 51.5
+        ? "blue"
+        : finalBlueWinRate <= 48.5
+          ? "red"
+          : "even";
+  const status =
+    actualWinnerSide === null || draftFavoredSide === null
+      ? null
+      : draftFavoredSide === "even"
+        ? "even"
+        : draftFavoredSide === actualWinnerSide
+          ? "matched"
+          : "upset";
+  return { actualWinnerSide, draftFavoredSide, status };
+}
+
+export function recReasonMeta(rec: ReplayRecommendation): RecReasonMeta {
+  const heroes = (rec.triggered_by ?? []).filter(Boolean).slice(0, 2);
+  if (rec.trigger_reason === "counter" && heroes.length > 0) {
+    return { kind: "counter", heroes, pct: rec.counter_edge_pct ?? null };
+  }
+  if (rec.trigger_reason === "combo" && heroes.length > 0) {
+    return { kind: "combo", heroes, pct: rec.synergy_edge_pct ?? null };
+  }
+  if (rec.trigger_reason === "ban_unlock" && heroes.length > 0) {
+    return { kind: "ban_unlock", heroes, pct: null };
+  }
+  const syn = rec.synergy_edge_pct ?? 0;
+  const cnt = rec.counter_edge_pct ?? 0;
+  if (cnt >= 1.5 && cnt >= syn) {
+    return { kind: "edge", heroes: [], pct: cnt };
+  }
+  if (syn >= 1.5) {
+    return { kind: "edge", heroes: [], pct: syn };
+  }
+  return { kind: null, heroes: [], pct: null };
 }
 
 export function buildReplayFrames(game: RecordedDraftGame): ReplayFrame[] {
