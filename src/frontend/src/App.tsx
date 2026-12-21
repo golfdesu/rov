@@ -44,7 +44,7 @@ import type {
   PricingSurveyChoice,
 } from "./types/auth";
 import type { DraftSessionPayload } from "./types/draft";
-import { identifyAnalyticsUser, resetAnalyticsUser } from "./utils/analytics";
+import { identifyAnalyticsUser, resetAnalyticsUser, setAnalyticsOptOut } from "./utils/analytics";
 import {
   ANNOUNCEMENT_VERSION,
   AUTH_SYNC_STORAGE_KEY,
@@ -426,15 +426,24 @@ export function App() {
 
   useEffect(() => {
     if (authLoading) return;
+    if (isAdminUser) {
+      setAnalyticsOptOut(true);
+      return;
+    }
+    setAnalyticsOptOut(false);
     if (authUser) {
       identifyAnalyticsUser(authUser.username, {
         plan_tier: authUser.pass_tier ?? "free",
+        pass_source: authUser.pass_source ?? null,
         is_paid: Boolean(authUser.is_paid),
+        auth_provider: authUser.auth_provider ?? "password",
+        language,
+        theme: authUser.theme ?? DEFAULT_THEME,
       });
     } else {
       resetAnalyticsUser();
     }
-  }, [authLoading, authUser]);
+  }, [authLoading, authUser, isAdminUser, language]);
 
   const lastTrackedTabRef = useRef<Tab | null>(null);
   useEffect(() => {

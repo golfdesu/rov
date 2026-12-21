@@ -4,12 +4,24 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 function fakePosthog(stored: string | null) {
   let distinctId = stored ?? "anon-1";
   let identified = stored !== null;
+  let optedOut = false;
   return {
     calls: [] as string[],
     ready: false,
     init: vi.fn(function (this: { ready: boolean }, _key: string, _config: object) {
       this.ready = true;
     }),
+    opt_out_capturing() {
+      optedOut = true;
+      this.calls.push("opt_out");
+    },
+    opt_in_capturing() {
+      optedOut = false;
+      this.calls.push("opt_in");
+    },
+    has_opted_out_capturing() {
+      return optedOut;
+    },
     get_property(prop: string) {
       return prop === "$user_state" ? (identified ? "identified" : "anonymous") : undefined;
     },
@@ -94,5 +106,41 @@ describe("analytics identity across page loads", () => {
     await same.loaded();
     same.analytics.identifyAnalyticsUser("user_a");
     expect(same.ph.calls).toEqual(["identify:user_a"]);
+  });
+
+  test("enables SPA history_change pageviews", async () => {
+    const { ph, loaded } = await pageLoad(null);
+    await loaded();
+    expect(ph.init).toHaveBeenCalledWith("phc_test", expect.objectContaining({ capture_pageview: "history_change" }));
+  });
+
+  test("opt-out drops queued and subsequent admin events before and after load", async () => {
+    const before = await pageLoad(null);
+    before.analytics.identifyAnalyticsUser("admin_u", { plan_tier: "business" });
+    before.analytics.captureAnalyticsEvent("draft_started");
+    before.analytics.setAnalyticsOptOut(true);
+    before.analytics.captureAnalyticsEvent("tab_plans");
+    await before.loaded();
+    expect(before.ph.calls).toEqual(["opt_out"]);
+
+    const after = await pageLoad(null);
+    await after.loaded();
+    after.analytics.setAnalyticsOptOut(true);
+    after.analytics.identifyAnalyticsUser("admin_u");
+    after.analytics.captureAnalyticsEvent("tab_plans");
+    expect(after.ph.calls).toEqual(["opt_out"]);
+
+    after.analytics.setAnalyticsOptOut(false);
+    after.analytics.captureAnalyticsEvent("tab_plans");
+    expect(after.ph.calls).toEqual(["opt_out", "opt_in", "capture:tab_plans:anon-1"]);
+  });
+
+  test("deduplicates identify calls with identical properties and re-identifies on change", async () => {
+    const { analytics, ph, loaded } = await pageLoad(null);
+    await loaded();
+    analytics.identifyAnalyticsUser("user_a", { plan_tier: "pro", language: "th" });
+    analytics.identifyAnalyticsUser("user_a", { language: "th", plan_tier: "pro" });
+    analytics.identifyAnalyticsUser("user_a", { plan_tier: "pro", language: "en" });
+    expect(ph.calls).toEqual(["identify:user_a", "identify:user_a"]);
   });
 });

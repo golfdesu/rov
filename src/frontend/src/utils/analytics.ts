@@ -29,7 +29,9 @@ function attachRuntimeErrorListeners(): void {
   window.addEventListener("unhandledrejection", (event) => report("unhandledrejection", event.reason));
 }
 let initialized = false;
+let optedOut = false;
 let lastIdentifiedId: string | null = null;
+let lastIdentifiedPropsKey: string | null = null;
 let pendingReset = false;
 // Signed out on this page load: an identity posthog kept in storage from an earlier sign-in must be dropped.
 let pendingGuestCheck = false;
@@ -52,6 +54,15 @@ function holdsStoredIdentity(ph: PostHog): boolean {
 }
 
 function flushQueuedAnalytics(ph: PostHog): void {
+  if (optedOut) {
+    ph.opt_out_capturing?.();
+    pendingIdentify = null;
+    pendingEvents.length = 0;
+    return;
+  }
+  if (ph.has_opted_out_capturing?.()) {
+    ph.opt_in_capturing?.();
+  }
   const dropStored = pendingGuestCheck && !pendingIdentify && holdsStoredIdentity(ph);
   pendingGuestCheck = false;
   if (pendingReset || dropStored) {
@@ -82,7 +93,7 @@ export function initAnalytics(): void {
         ph.init(POSTHOG_KEY, {
           api_host: POSTHOG_HOST,
           person_profiles: "identified_only",
-          capture_pageview: true,
+          capture_pageview: "history_change",
           capture_pageleave: true,
           // Live Draft Room invite credentials are stored in URL fragments.
           disable_capture_url_hashes: true,
@@ -112,16 +123,48 @@ export function initAnalytics(): void {
   }
 }
 
+function serializeProps(
+  properties?: Record<string, string | number | boolean | null | undefined>,
+): string {
+  if (!properties) return "";
+  return JSON.stringify(
+    Object.keys(properties)
+      .sort()
+      .map((k) => [k, properties[k]]),
+  );
+}
+
+export function setAnalyticsOptOut(optOut: boolean): void {
+  if (!isAnalyticsEnabled()) return;
+  if (optOut) {
+    optedOut = true;
+    pendingIdentify = null;
+    pendingEvents.length = 0;
+    lastIdentifiedId = null;
+    lastIdentifiedPropsKey = null;
+    if (initialized && posthogInstance) {
+      posthogInstance.opt_out_capturing?.();
+    }
+    return;
+  }
+  optedOut = false;
+  if (initialized && posthogInstance && posthogInstance.has_opted_out_capturing?.()) {
+    posthogInstance.opt_in_capturing?.();
+  }
+}
+
 export function identifyAnalyticsUser(
   distinctId: string,
   properties?: Record<string, string | number | boolean | null | undefined>,
 ): void {
-  if (!isAnalyticsEnabled() || !distinctId) return;
-  if (lastIdentifiedId === distinctId && !properties) return;
+  if (!isAnalyticsEnabled() || optedOut || !distinctId) return;
+  const propsKey = serializeProps(properties);
+  if (lastIdentifiedId === distinctId && (lastIdentifiedPropsKey === propsKey || !properties)) return;
   if (lastIdentifiedId !== null && lastIdentifiedId !== distinctId) {
     resetAnalyticsUser();
   }
   lastIdentifiedId = distinctId;
+  lastIdentifiedPropsKey = propsKey;
   pendingReset = false;
   pendingGuestCheck = false;
   if (initialized && posthogInstance) {
@@ -146,6 +189,7 @@ export function resetAnalyticsUser(): void {
     return;
   }
   lastIdentifiedId = null;
+  lastIdentifiedPropsKey = null;
   pendingIdentify = null;
   if (initialized && posthogInstance) {
     posthogInstance.reset();
@@ -158,7 +202,7 @@ export function captureAnalyticsEvent(
   eventName: string,
   properties?: Record<string, string | number | boolean | null | undefined>,
 ): void {
-  if (!isAnalyticsEnabled() || !eventName) return;
+  if (!isAnalyticsEnabled() || optedOut || !eventName) return;
   if (initialized && posthogInstance) {
     posthogInstance.capture(eventName, properties);
     return;
