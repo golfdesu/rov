@@ -5,6 +5,7 @@ import { claimFreeProPromo, getFreeProPromoError } from "../api/billing";
 import type { components } from "../api/generated";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import { captureAnalyticsEvent } from "../utils/analytics";
+import { DAY_MS } from "../utils/bangkokTime";
 import { handleSpaLinkClick, navigateTo } from "../utils/navigation";
 import { type PlanLimits, usePlanCatalog } from "../utils/planCatalog";
 import { Alert } from "./Alert";
@@ -151,7 +152,7 @@ export function BillingSandbox({
     activePass.source === "promo_free" &&
     !isOwnerAccount &&
     activePass.expires_at * 1000 > nowMs
-      ? Math.max(1, Math.ceil((activePass.expires_at * 1000 - nowMs) / 86_400_000))
+      ? Math.max(1, Math.ceil((activePass.expires_at * 1000 - nowMs) / DAY_MS))
       : null;
   const showPromoExpiringAlert = promoDaysLeft !== null && promoDaysLeft <= 4;
   const catalog = usePlanCatalog();

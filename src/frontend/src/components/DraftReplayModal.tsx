@@ -8,7 +8,7 @@ import {
   type DraftReplayReviewResponse,
 } from "../api/replayReview";
 import { useLanguage } from "../i18n/language";
-import type { Hero, LeagueCode, RecordedDraftGame } from "../types/draft";
+import { LEAGUE_CODES, type Hero, type LeagueCode, type RecordedDraftGame } from "../types/draft";
 import { buildReplayFrames, replayWinSeries } from "../utils/draftReplay";
 import { displayName } from "../utils/heroNames";
 import { handleSpaLinkClick } from "../utils/navigation";
@@ -17,7 +17,7 @@ import { Modal } from "./Modal";
 import { Button, ButtonLink } from "./ui/Button";
 import { Select } from "./ui/Select";
 
-const REPLAY_LEAGUES: readonly LeagueCode[] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
+const REPLAY_LEAGUES = LEAGUE_CODES;
 
 interface DraftReplayModalProps {
   game: RecordedDraftGame;

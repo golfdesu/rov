@@ -507,13 +507,13 @@ pub static HERO_COUNTERS_RESPONSE: Model = Model {
     name: "HeroCountersResponse",
     fields: &[
         field("hero", Ty::Str(str_c(None, None))),
-        field("tier", Ty::StrLit(&["S+", "S", "A", "B", "C"])),
+        field("tier", Ty::StrLit(&rov_core::seo::TIERS)),
         field("lanes", Ty::List { item: &Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS), min: None, max: None }),
         field(
             "lane_tiers",
             Ty::Dict {
                 key: &Ty::StrLit(&rov_core::predictor::tables::LANE_KEYS),
-                val: &Ty::StrLit(&["S+", "S", "A", "B", "C"]),
+                val: &Ty::StrLit(&rov_core::seo::TIERS),
                 max: None,
             },
         )

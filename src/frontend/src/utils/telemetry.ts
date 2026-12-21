@@ -1,7 +1,7 @@
 import { browserStorage } from "./storage";
 import { captureAnalyticsEvent } from "./analytics";
 
-const TELEMETRY_CLIENT_ID_KEY = "minidraft_pricing_survey_client_id_v1";
+export const TELEMETRY_CLIENT_ID_KEY = "minidraft_pricing_survey_client_id_v1";
 
 export type TelemetryMetricKey =
   | "draft_completed_18"

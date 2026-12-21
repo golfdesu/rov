@@ -402,7 +402,7 @@ fn aggregate_referers(rows: Option<&Value>) -> Value {
 
 async fn fetch_cloudflare(token: &str, account: &str, zone: &str, now: i64) -> Option<Value> {
     let utc = chrono::DateTime::from_timestamp(now, 0)?;
-    let th = chrono::FixedOffset::east_opt(7 * 3600)?;
+    let th = rov_db::thailand_tz();
     let local = utc.with_timezone(&th);
     let today_start = local.date_naive().and_hms_opt(0, 0, 0)?.and_local_timezone(th).single()?.to_utc();
     let fmt = "%Y-%m-%dT%H:%M:%SZ";

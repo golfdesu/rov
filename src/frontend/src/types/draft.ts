@@ -1,6 +1,8 @@
 export type RoleType = "Fighter" | "Assassin" | "Mage" | "Carry" | "Support" | "Tank";
 
 export type LeagueCode = "GLOBAL" | "RPL" | "GCS" | "AOG" | "INTL";
+export const LEAGUE_CODES: readonly LeagueCode[] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
+export const HERO_TIERS: readonly Hero["tier"][] = ["S+", "S", "A", "B", "C"];
 
 export type LaneKey = "DS_Lane" | "Jungle" | "Mid" | "Dragon_Lane" | "Roam";
 

@@ -438,7 +438,7 @@ pub(crate) fn build_statistical_analytics(conn: &Connection, today_str: &str) ->
         "tabs": {"practice": t("tab_practice"), "analytics": t("tab_analytics"), "plans": t("tab_plans"),
                  "profile": t("tab_profile")},
         "funnel": {"auth_skip_guest": t("auth_skip_guest")},
-        "leagues": keyed("league_", &["GLOBAL", "RPL", "GCS", "AOG", "INTL"]),
+        "leagues": keyed("league_", &rov_core::draft_room::ROOM_LEAGUES),
         "practice_modes": keyed("mode_", &["bo1", "bo3", "bo5", "bo7"]),
         "tools": {
             "timer_start": t("feat_timer_start"), "pick_lane": t("feat_pick_lane"),

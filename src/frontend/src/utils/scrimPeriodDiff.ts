@@ -1,5 +1,6 @@
 /** Compares a team's recent games with the period before them. */
 import type { RecordedDraftGame, TournamentRef } from "../types/draft";
+import { DAY_MS } from "./bangkokTime";
 import { recordedGameTime } from "./scrimStats";
 import type { PeriodDiffMode, PeriodSummaryMetrics, PeriodHeroDelta, PeriodDiffSummary } from "./scrimAdvancedTypes";
 import { extractPerspectives } from "./scrimPerspectives";
@@ -42,7 +43,7 @@ export function splitGamesForPeriodDiff(
     const dated = ordered.map((g) => ({ game: g, t: recordedGameTime(g) }));
     const maxTime = dated.reduce((mx, d) => (d.t !== null && d.t > mx ? d.t : mx), -Infinity);
     if (Number.isFinite(maxTime)) {
-      const cutoff = maxTime - 7 * 24 * 60 * 60 * 1000;
+      const cutoff = maxTime - 7 * DAY_MS;
       const periodAGames = dated.filter((d) => d.t !== null && d.t < cutoff).map((d) => d.game);
       const periodBGames = dated.filter((d) => d.t !== null && d.t >= cutoff).map((d) => d.game);
       if (periodAGames.length > 0 && periodBGames.length > 0) {

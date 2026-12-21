@@ -1,5 +1,6 @@
 import { setExpectedAuthUser } from "../api/client";
-import { loadLocalSession, type LocalDraftSession } from "./draftSession";
+import { loadLocalSession, SESSION_STORAGE_KEY as DRAFT_STORAGE_PREFIX, type LocalDraftSession } from "./draftSession";
+import { TELEMETRY_CLIENT_ID_KEY as PRICING_SURVEY_CLIENT_ID_KEY } from "./telemetry";
 import type { AuthUser } from "../types/auth";
 import type { DraftSessionPayload } from "../types/draft";
 import { restorePreviewAccountStorage } from "./auth";
@@ -9,8 +10,8 @@ const GUEST_ENTERED_STORAGE_KEY = "minidraft_guest_entered_v1";
 export const AUTH_SYNC_STORAGE_KEY = "minidraft_auth_user_sync_v1";
 export const ANNOUNCEMENT_VERSION = "2026-11-25";
 const ANNOUNCEMENT_STORAGE_KEY = "minidraft_announcement_v2";
-const PRICING_SURVEY_CLIENT_ID_KEY = "minidraft_pricing_survey_client_id_v1";
-export const DRAFT_STORAGE_PREFIX = "rov_draft_session_v1";
+export { DRAFT_STORAGE_PREFIX };
+export const CUSTOM_TIER_LIST_STORAGE_KEY = "minidraft_custom_tier_list_v1";
 const ACCOUNT_STORAGE_PREFIXES = [DRAFT_STORAGE_PREFIX, ANNOUNCEMENT_STORAGE_KEY];
 
 export function prepareAuthenticatedUser(user: AuthUser): void {

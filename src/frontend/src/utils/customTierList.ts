@@ -1,4 +1,5 @@
 import type { Hero, LaneKey } from "../types/draft";
+import { CUSTOM_TIER_LIST_STORAGE_KEY } from "./appStorage";
 import { heroLanes } from "./draft";
 import { browserStorage } from "./storage";
 
@@ -108,7 +109,7 @@ export const DEFAULT_TIER_ROWS: readonly Omit<CustomTierRow, "heroes">[] = [
   { id: "tier-c", label: "C", color: "slate" },
 ];
 
-export const STORAGE_KEY = "minidraft_custom_tier_list_v1";
+export const STORAGE_KEY = CUSTOM_TIER_LIST_STORAGE_KEY;
 export const COLLECTION_STORAGE_KEY = "minidraft_custom_tier_lists_v2";
 export const DEFAULT_TIER_LIST_TITLE = "RoV Tier List";
 export const MAX_TIER_LISTS = 30;

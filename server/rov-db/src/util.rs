@@ -51,6 +51,11 @@ pub(crate) fn opt_str(r: &Obj, k: &str) -> Value {
     r.get(k).filter(|v| truthy(v)).map_or(Value::Null, |v| py_str(v).into())
 }
 
+/// Whole days remaining from `now` until `exp` (rounded up, clamped to 0).
+pub(crate) fn days_left(exp: i64, now: i64) -> i64 {
+    (exp - now + 86399).div_euclid(86400).max(0)
+}
+
 /// `d.get(key) or default` for a string field.
 pub(crate) fn str_or<'a>(d: &'a Obj, key: &str, default: &'a str) -> &'a str {
     match d.get(key) {

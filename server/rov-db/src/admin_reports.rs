@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::billing::quota_week;
 use crate::conn::Begin;
 use crate::owner::exclude_owner_activity;
-use crate::util::{Obj, all_obj, get_i64, opt_str, py_str, th, truthy};
+use crate::util::{Obj, all_obj, days_left, get_i64, opt_str, py_str, th, truthy};
 use crate::{
     ADMIN_GROWTH_PROMO_LIST_LIMIT, DbResult, USER_DAILY_PRACTICE_COMPLETE_CAP, USER_DAILY_RANK_GAME_CAP, UserDatabase,
     epoch_ms, group_capacity, safe_json_loads, thailand_tz,
@@ -422,7 +422,7 @@ impl UserDatabase {
             )?;
             Ok((rows, guests))
         })?;
-        let days_left = |exp: i64| (exp - now + 86399).div_euclid(86400).max(0);
+        let days_left = |exp: i64| days_left(exp, now);
         let users: Vec<Value> = rows
             .iter()
             .map(|r| {

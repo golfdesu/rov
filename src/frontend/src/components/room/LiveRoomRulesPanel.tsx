@@ -1,6 +1,6 @@
 import { Lock } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../../i18n/language";
-import type { LeagueCode } from "../../types/draft";
+import { LEAGUE_CODES, type LeagueCode } from "../../types/draft";
 import { BEST_OF_OPTIONS, type LiveRoomConfig, type RoomConfigUpdate, type TimeoutMode } from "../../types/rooms";
 import { usePlanCatalog } from "../../utils/planCatalog";
 import { TEAM_NAME_MAX_LENGTH } from "../../utils/draft";
@@ -9,7 +9,7 @@ import { ButtonLink } from "../ui/Button";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { Select } from "../ui/Select";
 
-const LEAGUES: LeagueCode[] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
+const LEAGUES = LEAGUE_CODES;
 
 interface Props {
   config: LiveRoomConfig;

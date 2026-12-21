@@ -1,5 +1,5 @@
 import { Gift, X } from "@keyline-icons/react/sharp";
-import { BANGKOK_TIME_ZONE } from "./utils/bangkokTime";
+import { BANGKOK_TIME_ZONE, DAY_MS } from "./utils/bangkokTime";
 import { Activity, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { tabPath, visibleTabs, initialTab, type DraftToolModal, type Tab } from "./appTabs";
 import { AppBottomNav } from "./components/AppBottomNav";
@@ -159,7 +159,7 @@ export function Workspace({
       authUser?.pass_source === "promo_free" &&
       authUser.pass_expires_at &&
       authUser.pass_expires_at * 1000 > nowMs &&
-      authUser.pass_expires_at * 1000 - nowMs <= 4 * 86_400_000,
+      authUser.pass_expires_at * 1000 - nowMs <= 4 * DAY_MS,
   );
   const promoDisplayTimestamp = showFreePromoBadge
     ? freePromoUntil

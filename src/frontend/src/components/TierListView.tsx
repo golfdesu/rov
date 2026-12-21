@@ -7,7 +7,7 @@ import { getCachedTierStats, getTierStats, type TierStatsResponse } from "../api
 import { useTierListViewState } from "../hooks/useTierListViewState";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
-import type { Hero } from "../types/draft";
+import { HERO_TIERS, type Hero } from "../types/draft";
 import { TIER_STYLE, heroLanes } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { heroSlug, heroSlugFromPath } from "../utils/heroPages";
@@ -27,7 +27,7 @@ const MetaExplorerView = lazy(() =>
   import("./MetaExplorerView").then((m) => ({ default: m.MetaExplorerView })),
 );
 
-const TIERS: readonly Hero["tier"][] = ["S+", "S", "A", "B", "C"];
+const TIERS = HERO_TIERS;
 
 interface TierListViewProps {
   heroes: Hero[];

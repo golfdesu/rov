@@ -4,6 +4,7 @@ import {
   type GlobalBanLists,
   type GlobalBanState,
   type LaneKey,
+  LEAGUE_CODES,
   type LeagueCode,
   type RecordedDraftGame,
   type TeamId,
@@ -30,7 +31,7 @@ import { displayName } from "./heroNames";
 
 export const MAX_SERIES_GAMES = 100;
 export const SESSION_STORAGE_KEY = "rov_draft_session_v1";
-const VALID_LEAGUES: readonly LeagueCode[] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
+const VALID_LEAGUES = LEAGUE_CODES;
 
 export type ParkedDraft = Pick<
   DraftMachineState,

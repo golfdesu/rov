@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, FixedOffset, NaiveDateTime, TimeZone};
+use chrono::{DateTime, NaiveDateTime, TimeZone};
 
 fn env(key: &str) -> String {
     std::env::var(key).unwrap_or_default().trim().to_string()
@@ -183,7 +183,7 @@ impl Config {
                 .ok()
                 .or_else(|| chrono::NaiveDate::parse_from_str(raw, f).ok().and_then(|d| d.and_hms_opt(0, 0, 0)))
         })?;
-        let tz = FixedOffset::east_opt(7 * 3600).unwrap();
+        let tz = rov_db::thailand_tz();
         tz.from_local_datetime(&naive).single().map(|d| d.timestamp())
     }
 

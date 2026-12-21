@@ -50,6 +50,8 @@ import {
   AUTH_SYNC_STORAGE_KEY,
   broadcastAuthChange,
   commitGuestDraftMigration,
+  CUSTOM_TIER_LIST_STORAGE_KEY,
+  DRAFT_STORAGE_PREFIX,
   formatOAuthError,
   getLocalDateKey,
   getOrCreateSurveyClientId,
@@ -346,7 +348,7 @@ export function App() {
     });
     if (!user) throw new ApiError(401, "Session expired or logged out");
     if (user.username !== prevUsername) {
-      for (const prefix of ["rov_draft_session_v1", "minidraft_custom_tier_list_v1", "minidraft_rank_sync_v1"]) {
+      for (const prefix of [DRAFT_STORAGE_PREFIX, CUSTOM_TIER_LIST_STORAGE_KEY, "minidraft_rank_sync_v1"]) {
         try {
           const oldKey = `${prefix}:user:${prevUsername}`;
           const newKey = `${prefix}:user:${user.username}`;

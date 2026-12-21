@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::conn::Begin;
 use crate::owner::exclude_owner_activity;
-use crate::util::{Obj, all_obj, get_i64, one_obj, opt_str, py_str, scalar_i64, th, truthy};
+use crate::util::{Obj, all_obj, days_left, get_i64, one_obj, opt_str, py_str, scalar_i64, th, truthy};
 use crate::{DbResult, UserDatabase, group_capacity, thailand_tz};
 
 fn pct(part: i64, whole: i64) -> f64 {
@@ -329,7 +329,7 @@ impl UserDatabase {
         ) = (0, 0, 0, 0, 0, 0, 0);
         let mut passes: Vec<Obj> = Vec::new();
         let mut pass_index: IndexMap<i64, usize> = IndexMap::new();
-        let days_left = |exp: i64| (exp - now + 86399).div_euclid(86400).max(0);
+        let days_left = |exp: i64| days_left(exp, now);
         let fmt_opt = |ts: Option<i64>| ts.map_or(Value::Null, |t| th(t, "%Y-%m-%d %H:%M").into());
         for pr in &pass_rows {
             let uid = get_i64(pr, "user_id");

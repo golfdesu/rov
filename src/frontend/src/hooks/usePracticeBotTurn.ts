@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import type { DraftStep, Hero, LaneKey } from "../types/draft";
+import { HERO_TIERS, type DraftStep, type Hero, type LaneKey } from "../types/draft";
 import { heroLanes, heroMainLane, LANE_CYCLE } from "../utils/draftLanes";
 import {
   choosePracticeBotCandidate,
@@ -9,7 +9,7 @@ import {
 import type { useDraft } from "./useDraft";
 
 const AI_MIN_THINK_MS = 1000;
-const TIERS: Hero["tier"][] = ["S+", "S", "A", "B", "C"];
+const TIERS = HERO_TIERS;
 
 interface BotChoice {
   hero: string;

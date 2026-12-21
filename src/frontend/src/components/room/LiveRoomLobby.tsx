@@ -12,7 +12,7 @@ import {
   roomErrorMessage,
 } from "../../api/rooms";
 import { type Message, translateMessage, useLanguage } from "../../i18n/language";
-import type { LeagueCode, TeamId } from "../../types/draft";
+import { LEAGUE_CODES, type LeagueCode, type TeamId } from "../../types/draft";
 import { type AiMode, BEST_OF_OPTIONS, type BestOfOption, type CreateLiveRoomResponse, type StoredRoomTokens, type TimeoutMode } from "../../types/rooms";
 import { usePlanCatalog } from "../../utils/planCatalog";
 import { TEAM_NAME_MAX_LENGTH } from "../../utils/draft";
@@ -30,7 +30,7 @@ interface LiveRoomLobbyProps {
   onRoomCreated: (resp: CreateLiveRoomResponse) => void;
 }
 
-const LEAGUES: LeagueCode[] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
+const LEAGUES = LEAGUE_CODES;
 
 function formatRemaining(expiresAt: number, t: (key: string, ...args: (string | number)[]) => string): string {
   const diffMin = Math.max(1, Math.round((expiresAt - Date.now() / 1000) / 60));
