@@ -234,9 +234,9 @@ export function LiveRoomBoard({
         </section>
 
         {/* Active 3-column draft layout */}
-        <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-2 sm:gap-3 xl:grid-cols-[minmax(250px,300px)_minmax(0,1fr)_minmax(250px,300px)] xl:grid-rows-[minmax(0,1fr)]">
+        <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-2 sm:gap-3 lg:grid-cols-[240px_minmax(0,1fr)_240px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_300px] xl:gap-3.5 2xl:grid-cols-[340px_minmax(0,1fr)_340px]">
           {/* Compact mobile/tablet teams */}
-          <div className="grid min-w-0 grid-cols-2 gap-2 xl:hidden">
+          <div className="grid min-w-0 grid-cols-2 gap-2 lg:hidden">
             <div className="min-w-0">
               <TeamColumn
                 side="blue"
@@ -267,7 +267,7 @@ export function LiveRoomBoard({
             </div>
           </div>
 
-          <div className="hidden min-h-0 min-w-0 xl:block">
+          <div className="hidden min-h-0 min-w-0 lg:block">
             <TeamColumn
               side="blue"
               teamName={blueTeamName}
@@ -422,7 +422,7 @@ export function LiveRoomBoard({
             )}
           </div>
 
-          <div className="hidden min-h-0 min-w-0 xl:block">
+          <div className="hidden min-h-0 min-w-0 lg:block">
             <TeamColumn
               side="red"
               teamName={redTeamName}
