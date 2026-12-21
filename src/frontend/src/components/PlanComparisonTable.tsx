@@ -11,8 +11,8 @@ export function PlanComparisonTable() {
   const titleId = useId();
 
   const unlimited = t("ไม่จำกัด");
-  const freeRoom = t("{0} ห้อง · {1} ชม. · สูงสุด Bo3", limits.free_rooms, limits.free_room_hours);
-  const paidRoom = t("{0} ห้อง · {1} ชม. · Bo7 · AI ส่วนตัว", limits.paid_rooms, limits.paid_room_hours);
+  const freeRoom = t("{0} ห้อง · {1} ชม. · สูงสุด Bo{2}", limits.free_rooms, limits.free_room_hours, limits.free_room_best_of);
+  const paidRoom = t("{0} ห้อง · {1} ชม. · Bo{2} · AI ส่วนตัว", limits.paid_rooms, limits.paid_room_hours, limits.room_best_of);
   const paidHistory = t("{0} เกม", limits.paid_history);
   const eachHistory = t("คนละ {0} เกม", limits.paid_history);
   const paidPools = t("{0} ชุด", limits.paid_hero_pools);

@@ -9,6 +9,7 @@ use axum::body::Bytes;
 use axum::extract::{Path as UrlPath, RawQuery, State};
 use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
+use rov_core::catalog::HERO_DATA_ALIASES as HERO_FOLDER_ALIASES;
 use rov_core::combat::build::Build;
 use rov_core::combat::engine::CombatEngine;
 use serde_json::{Value, json};
@@ -216,8 +217,6 @@ fn resolve(p: &Path) -> PathBuf {
 fn contained(base: &Path, target: &Path) -> bool {
     resolve(target).parent() == Some(resolve(base).as_path())
 }
-
-const HERO_FOLDER_ALIASES: [(&str, &str); 3] = [("Mortos", "Arthur"), ("Celica", "Brunhilda"), ("Riktor", "Richter")];
 
 pub async fn hero_screenshots(State(st): State<Arc<AppState>>, UrlPath(hero): UrlPath<String>) -> ApiResult<PyJson> {
     blocking(&st, move |st| {

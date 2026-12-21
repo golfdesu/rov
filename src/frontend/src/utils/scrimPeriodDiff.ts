@@ -167,7 +167,7 @@ export function computePeriodDiff(
   const allHeroes = new Set([...sumA.heroCounts.keys(), ...sumB.heroCounts.keys()]);
   const teamView = Boolean(focusTeam.trim());
 
-  // Same tie-break as Python's str ordering in sample_analytics_period.py, so ties list the same heroes.
+  // Same tie-break as the byte-wise string ordering in server/rov-core/src/analytics/sample/period.rs, so ties list the same heroes.
   const compareCodePoints = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
   const deltas: PeriodHeroDelta[] = [];
   for (const hero of allHeroes) {

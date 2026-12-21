@@ -1,4 +1,5 @@
 import { IconButton } from "../ui/IconButton";
+import { BANGKOK_TIME_ZONE } from "../../utils/bangkokTime";
 import { Lock, Trash2, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
@@ -48,7 +49,7 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
   const [notice, setNotice] = useState<{ text: string; failed: boolean } | null>(null);
   const [revision, setRevision] = useState(0);
   const dates = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
-    dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok",
+    dateStyle: "medium", timeStyle: "short", timeZone: BANGKOK_TIME_ZONE,
   });
 
   useEffect(() => {

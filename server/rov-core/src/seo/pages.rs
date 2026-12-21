@@ -20,14 +20,7 @@ const EDGE: f64 = 10.0;
 const ROOT: &str = r#"<div id="root"></div>"#;
 
 /// Names players still search for; the same aliases redirect to the hero's page.
-pub const OTHER_NAMES: [(&str, &str); 6] = [
-    ("Mortos", "Arthur"),
-    ("Celica", "Brunhilda"),
-    ("Riktor", "Richter"),
-    ("Kaine", "Batman"),
-    ("Stuart", "Joker"),
-    ("Helen", "Payna"),
-];
+pub use crate::catalog::HERO_OTHER_NAMES as OTHER_NAMES;
 
 /// Tags of index.html that describe the home page; each page brings its own.
 static HOME_TAGS: LazyLock<Regex> = LazyLock::new(|| {

@@ -1,4 +1,5 @@
 import { browserStorage } from "../utils/storage";
+import { BANGKOK_TIME_ZONE } from "../utils/bangkokTime";
 import { translateMessage } from "../i18n/language";
 import { X } from "lucide-react";
 import { lazy, Suspense, useCallback, useState } from "react";
@@ -222,7 +223,7 @@ export function DraftBoardView({
   const promoClaimNotice = promoClaim?.status === "claimed" ? (
     <p role="status" className="text-xs text-good">
       {t("รับสิทธิ์ Pro ฟรีเรียบร้อยแล้ว ใช้งานได้ถึง {0}", new Intl.DateTimeFormat(
-        language === "th" ? "th-TH" : "en-GB", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" },
+        language === "th" ? "th-TH" : "en-GB", { day: "numeric", month: "short", timeZone: BANGKOK_TIME_ZONE },
       ).format(promoClaim.expiresAt * 1000))}
     </p>
   ) : promoClaim?.status === "error" ? (

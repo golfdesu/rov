@@ -1,13 +1,13 @@
 import { Lock } from "@keyline-icons/react/sharp";
 import { useLanguage } from "../../i18n/language";
 import type { LeagueCode } from "../../types/draft";
-import type { BestOfOption, LiveRoomConfig, RoomConfigUpdate, TimeoutMode } from "../../types/rooms";
+import { BEST_OF_OPTIONS, type LiveRoomConfig, type RoomConfigUpdate, type TimeoutMode } from "../../types/rooms";
+import { usePlanCatalog } from "../../utils/planCatalog";
 import { handleSpaLinkClick } from "../../utils/navigation";
 import { ButtonLink } from "../ui/Button";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { Select } from "../ui/Select";
 
-const BEST_OF_OPTIONS: BestOfOption[] = [1, 3, 5, 7];
 const LEAGUES: LeagueCode[] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
 
 interface Props {
@@ -19,6 +19,7 @@ interface Props {
 
 export function LiveRoomRulesPanel({ config, editable, isPaid, onUpdate }: Props) {
   const { t } = useLanguage();
+  const freeBestOf = usePlanCatalog().limits.free_room_best_of;
   const timeoutLabel = config.timeout_mode === "tournament" ? "ข้ามแบน / สุ่มตัว" : "ล็อกตัวเล็ง / พักเวลา";
   const labelClass = "block text-xs font-semibold text-muted";
   const chipClass = "rounded-sm bg-panel-2 px-2.5 py-1.5 text-xs text-ink";
@@ -64,8 +65,8 @@ export function LiveRoomRulesPanel({ config, editable, isPaid, onUpdate }: Props
             <SegmentedControl
               ariaLabel={t("รูปแบบซีรีส์")}
               fullWidth
-              options={BEST_OF_OPTIONS.map((value) => ({ value, label: `Bo${value}`, disabled: !isPaid && value > 3,
-                icon: !isPaid && value > 3 ? <Lock className="size-3" aria-hidden="true" /> : undefined }))}
+              options={BEST_OF_OPTIONS.map((value) => ({ value, label: `Bo${value}`, disabled: !isPaid && value > freeBestOf,
+                icon: !isPaid && value > freeBestOf ? <Lock className="size-3" aria-hidden="true" /> : undefined }))}
               value={config.best_of}
               onChange={(best_of) => onUpdate({ best_of })}
             />

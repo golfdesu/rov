@@ -3044,4 +3044,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "{0} ตัวต่อเลน": "{0} per lane",
   "ย้อนดูดราฟต์": "Draft replay review",
   "ซิงก์ Tier List ข้ามเครื่อง": "Cross-device Tier List sync",
+  "{0} ห้อง · {1} ชม. · สูงสุด Bo{2}": "{0} rooms · {1}h · up to Bo{2}",
+  "{0} ห้อง · {1} ชม. · Bo{2} · AI ส่วนตัว": "{0} rooms · {1}h · Bo{2} · Private AI",
 };

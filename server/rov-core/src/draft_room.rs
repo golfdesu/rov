@@ -14,8 +14,13 @@ pub use flow::START_COUNTDOWN_MS;
 
 pub const ROOM_LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
 pub const ROOM_LEAGUES: [&str; 5] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
+/// Turn timers when a room has its timer on. `RoomConfig::timer_seconds` only switches the timer on or off:
+/// any valid number turns it on, and every ban step gets `BAN_TIMER_SECONDS`, every pick step `PICK_TIMER_SECONDS`.
 pub const BAN_TIMER_SECONDS: u16 = 40;
 pub const PICK_TIMER_SECONDS: u16 = 60;
+/// Longest series a room on a Free plan may use; paid hosts get every option up to `MAX_BEST_OF`.
+pub const FREE_MAX_BEST_OF: u8 = 3;
+pub const MAX_BEST_OF: u8 = 7;
 pub const MIN_TIMER_SECONDS: u16 = 15;
 pub const MAX_TIMER_SECONDS: u16 = 120;
 pub const MAX_TEAM_NAME_CHARS: usize = 32;
@@ -213,7 +218,7 @@ impl Default for RoomConfig {
         Self {
             best_of: 3,
             global_ban: true,
-            timer_seconds: Some(45),
+            timer_seconds: Some(BAN_TIMER_SECONDS),
             ai_mode: AiMode::Off,
             timeout_mode: TimeoutMode::HoverOrPause,
             team_a_name: "Team A".to_string(),
@@ -371,6 +376,20 @@ impl RoomActionError {
 fn push_unique(list: &mut Vec<String>, hero: &str) {
     if !hero.is_empty() && !list.iter().any(|h| h == hero) {
         list.push(hero.to_string());
+    }
+}
+
+/// The paid feature a room config uses when its host has no paid access: a series longer than
+/// `FREE_MAX_BEST_OF` or private AI. Shared by room creation and the lobby config update.
+pub fn paid_feature_required(cfg: &RoomConfig, is_paid: bool) -> Option<&'static str> {
+    if is_paid {
+        None
+    } else if cfg.best_of > FREE_MAX_BEST_OF {
+        Some("paid_required_best_of")
+    } else if cfg.ai_mode == AiMode::Private {
+        Some("paid_required_private_ai")
+    } else {
+        None
     }
 }
 
@@ -559,11 +578,8 @@ impl RoomState {
         let mut new_cfg = new_cfg;
         new_cfg.blue_side_team = cfg.blue_side_team;
         let new_cfg = new_cfg.validate()?;
-        if !is_paid && new_cfg.best_of > 3 {
-            return Err(RoomActionError::PaidRequired("paid_required_best_of"));
-        }
-        if !is_paid && new_cfg.ai_mode == AiMode::Private {
-            return Err(RoomActionError::PaidRequired("paid_required_private_ai"));
+        if let Some(code) = paid_feature_required(&new_cfg, is_paid) {
+            return Err(RoomActionError::PaidRequired(code));
         }
         if *cfg != new_cfg {
             if cfg.global_ban != new_cfg.global_ban || cfg.best_of != new_cfg.best_of {

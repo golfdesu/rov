@@ -126,6 +126,8 @@ pub static PLAN_LIMITS: Model = Model {
         field("paid_rooms", Ty::Int(int_c(false, Some(0), None))),
         field("free_room_hours", Ty::Int(int_c(false, Some(0), None))),
         field("paid_room_hours", Ty::Int(int_c(false, Some(0), None))),
+        field("free_room_best_of", Ty::Int(int_c(false, Some(1), None))),
+        field("room_best_of", Ty::Int(int_c(false, Some(1), None))),
         field("free_ranked_pool_per_lane", Ty::Int(int_c(false, Some(0), None))),
         field("ranked_pool_per_lane", Ty::Int(int_c(false, Some(0), None))),
         field("free_rank_hide", Ty::Int(int_c(false, Some(0), None))),

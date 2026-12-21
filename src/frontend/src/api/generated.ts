@@ -3482,7 +3482,7 @@ export interface components {
              * Page
              * @enum {string}
              */
-            page: "draft" | "practice" | "rank" | "tier" | "analytics" | "plans" | "profile";
+            page: "draft" | "practice" | "rank" | "tier" | "room" | "analytics" | "plans" | "profile";
         };
         /** PassGift */
         PassGift: {
@@ -3525,6 +3525,8 @@ export interface components {
             free_rank_hide: number;
             /** Free Ranked Pool Per Lane */
             free_ranked_pool_per_lane: number;
+            /** Free Room Best Of */
+            free_room_best_of: number;
             /** Free Room Hours */
             free_room_hours: number;
             /** Free Rooms */
@@ -3548,6 +3550,8 @@ export interface components {
             paid_rooms: number;
             /** Ranked Pool Per Lane */
             ranked_pool_per_lane: number;
+            /** Room Best Of */
+            room_best_of: number;
             /** Team Hero Pools */
             team_hero_pools: number;
             /** Team History */

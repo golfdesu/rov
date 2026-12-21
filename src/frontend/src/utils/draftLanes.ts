@@ -56,7 +56,7 @@ export function buildPoolHeroLaneMap(
 
 /**
  * Lane a recommendation fills, shown on its card. The server keeps a pick in this lane with the same rule
- * (`_assign_pick_lanes` in `src/backend/predictor_lanes.py`).
+ * (`assign_pick_lanes` in `server/rov-core/src/predictor/lanes.rs`).
  */
 export function matchingHeroLane(
   heroName: string,

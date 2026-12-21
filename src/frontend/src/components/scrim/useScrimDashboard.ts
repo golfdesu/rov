@@ -1,5 +1,6 @@
 /** State, data loading and derived statistics of the /analytics dashboard. */
 import { browserStorage } from "../../utils/storage";
+import { BANGKOK_TIME_ZONE } from "../../utils/bangkokTime";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { ApiError, getJson, isAbortError } from "../../api/client";
 import {
@@ -85,7 +86,7 @@ export function useScrimDashboard({
       ? new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
           day: "numeric",
           month: "short",
-          timeZone: "Asia/Bangkok",
+          timeZone: BANGKOK_TIME_ZONE,
         }).format(freePromoUntil * 1000)
       : "";
   const [initialFilters] = useState(() => readSavedFilters(isPaid));

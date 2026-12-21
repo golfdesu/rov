@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::model::{FloatC, IntC, StrC, Ty};
 
-pub const MAX_EPOCH_MS: i64 = 32_503_680_000_000;
+pub use rov_db::MAX_EPOCH_MS;
 pub const SQLITE_MAX_INT: i64 = i64::MAX;
 
 pub const fn str_c(min: Option<usize>, max: Option<usize>) -> StrC {

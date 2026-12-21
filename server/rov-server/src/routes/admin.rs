@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use axum::body::Bytes;
 use axum::extract::{Path as UrlPath, RawQuery, State};
-use rov_db::{DbError, UsageDelta};
+use rov_db::{DbError, UsageDelta, bangkok_date};
 use serde_json::{Map, Value, json};
 
 use crate::auth::{admin_user, optional_user};
@@ -29,12 +29,6 @@ fn respond(m: &Model, v: Value) -> ApiResult<PyJson> {
 
 fn too_many(detail: &str) -> ApiError {
     ApiError::new(429, detail)
-}
-
-/// Bangkok calendar date of the server clock.
-fn bangkok_date(now: i64) -> String {
-    let offset = chrono::FixedOffset::east_opt(7 * 3600).unwrap();
-    chrono::DateTime::from_timestamp(now, 0).unwrap().with_timezone(&offset).format("%Y-%m-%d").to_string()
 }
 
 pub async fn daily_visit(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes) -> ApiResult<PyJson> {

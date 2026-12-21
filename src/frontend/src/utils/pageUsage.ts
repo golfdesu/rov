@@ -1,14 +1,16 @@
+import { bangkokDate } from "./bangkokTime";
 import { browserStorage } from "./storage";
 import { getStoredClientId } from "./telemetry";
 
-/** Pages counted in the owner dashboard's unique per-page usage (mirrors `TrackedPage` in src/schemas.py). */
-export type TrackedPage = "draft" | "practice" | "rank" | "tier" | "analytics" | "plans" | "profile";
+/** Pages counted in the owner dashboard's unique per-page usage (mirrors `page` in server/rov-server/src/schemas/admin.rs). */
+export type TrackedPage = "draft" | "practice" | "rank" | "tier" | "room" | "analytics" | "plans" | "profile";
 
 const TRACKED_PAGES: ReadonlySet<string> = new Set<TrackedPage>([
   "draft",
   "practice",
   "rank",
   "tier",
+  "room",
   "analytics",
   "plans",
   "profile",
@@ -17,10 +19,6 @@ const SENT_KEY = "minidraft_page_pings_v1";
 
 let interacted = false;
 let pending: { page: TrackedPage; scope: string } | null = null;
-
-function bangkokDate(): string {
-  return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-}
 
 function loadSent(today: string): Set<string> {
   try {

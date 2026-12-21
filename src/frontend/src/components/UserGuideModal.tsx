@@ -7,7 +7,7 @@ import { StableButtonLabel } from "./StableButtonLabel";
 import { Button, ButtonLink } from "./ui/Button";
 
 const GUIDE_VIDEO_ID = "4Pe_FV8t_QY";
-// youtube-nocookie must stay allowed in the API's CSP frame-src (src/api.py).
+// youtube-nocookie must stay allowed in the API's CSP frame-src (server/rov-server/src/security.rs).
 const GUIDE_EMBED_URL = `https://www.youtube-nocookie.com/embed/${GUIDE_VIDEO_ID}?rel=0&playsinline=1`;
 const GUIDE_YOUTUBE_URL = `https://youtu.be/${GUIDE_VIDEO_ID}`;
 const GUIDE_TIKTOK_URL = "https://vt.tiktok.com/ZSGLdssfh/";

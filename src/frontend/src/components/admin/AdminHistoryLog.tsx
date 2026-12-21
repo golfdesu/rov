@@ -1,4 +1,5 @@
 import { SearchField } from "../ui/SearchField";
+import { BANGKOK_TIME_ZONE } from "../../utils/bangkokTime";
 import { TABLE_HEAD_CLASS } from "../ui/tableStyles";
 import { useEffect, useState } from "react";
 import { getJson } from "../../api/client";
@@ -32,7 +33,7 @@ export function AdminHistoryLog() {
   const [username, setUsername] = useState("");
   const [onlyUnknown, setOnlyUnknown] = useState(false);
   const dates = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
-    dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Bangkok",
+    dateStyle: "short", timeStyle: "medium", timeZone: BANGKOK_TIME_ZONE,
   });
 
   useEffect(() => {

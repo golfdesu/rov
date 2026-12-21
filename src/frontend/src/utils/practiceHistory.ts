@@ -1,3 +1,4 @@
+import { currentBangkokWeekKey, nextBangkokMondayTs } from "./bangkokTime";
 import { browserStorage } from "./storage";
 import { getPlanLimits } from "./planCatalog";
 import type { DraftStep } from "../types/draft";
@@ -16,22 +17,7 @@ export const PRACTICE_QUOTA_CONSUME_STEP = 10;
 export const GUEST_WEEKLY_PRACTICE_LIMIT = 3;
 const GUEST_WEEKLY_STORAGE_KEY = "rov_practice_weekly_guest:v1";
 const USER_WEEKLY_STORAGE_PREFIX = "rov_practice_weekly_user:v1:";
-const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
-
-export function currentBangkokWeekKey(nowMs = Date.now()): string {
-  const th = new Date(nowMs + BANGKOK_OFFSET_MS);
-  const daysSinceMonday = (th.getUTCDay() + 6) % 7;
-  th.setUTCDate(th.getUTCDate() - daysSinceMonday);
-  return th.toISOString().slice(0, 10);
-}
-
-export function nextBangkokMondayTs(nowMs = Date.now()): number {
-  const th = new Date(nowMs + BANGKOK_OFFSET_MS);
-  const daysSinceMonday = (th.getUTCDay() + 6) % 7;
-  th.setUTCDate(th.getUTCDate() - daysSinceMonday + 7);
-  th.setUTCHours(0, 0, 0, 0);
-  return Math.floor((th.getTime() - BANGKOK_OFFSET_MS) / 1000);
-}
+export { currentBangkokWeekKey, nextBangkokMondayTs };
 
 export function getResetCountdownParts(
   resetAtSec: number,

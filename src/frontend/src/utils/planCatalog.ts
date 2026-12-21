@@ -32,6 +32,8 @@ export const DEFAULT_PLAN_CATALOG: PlanCatalog = {
     paid_rooms: 5,
     free_room_hours: 4,
     paid_room_hours: 24,
+    free_room_best_of: 3,
+    room_best_of: 7,
     free_ranked_pool_per_lane: 5,
     ranked_pool_per_lane: 10,
     free_rank_hide: 2,

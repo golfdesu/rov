@@ -13,10 +13,8 @@ import { EmptyState } from "./ui/EmptyState";
 import { Modal } from "./Modal";
 
 import { usePlanCatalog } from "../utils/planCatalog";
-import { RANK_POOL_LANE_LIMIT } from "./rankPoolLimits";
 import { Button } from "./ui/Button";
 
-export { RANK_POOL_LANE_LIMIT };
 const NO_HEROES: readonly string[] = [];
 
 export type RankComfortLanes = Partial<Record<LaneKey, string[]>>;

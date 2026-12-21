@@ -12,7 +12,21 @@ use crate::pyfloat::{py_round, py_sum};
 /// Least pick-or-ban share of pro games per tier; anything lower is tier C.
 pub const TIER_THRESHOLDS: [(&str, f64); 4] = [("S+", 45.0), ("S", 25.0), ("A", 12.0), ("B", 4.0)];
 
-const LEGACY_TO_CANONICAL: [(&str, &str); 3] = [("Arthur", "Mortos"), ("Brunhilda", "Celica"), ("Richter", "Riktor")];
+/// Canonical (Thai server) hero name and the other name players still use for it. The first
+/// `DATA_ALIAS_COUNT` also appear in pro data and hero folders, so loaders copy rows between both names;
+/// the rest are search and redirect aliases only. The frontend hero search keeps a copy (checked by `tests/frontend_mirrors.rs`).
+pub const HERO_OTHER_NAMES: [(&str, &str); 6] = [
+    ("Mortos", "Arthur"),
+    ("Celica", "Brunhilda"),
+    ("Riktor", "Richter"),
+    ("Kaine", "Batman"),
+    ("Stuart", "Joker"),
+    ("Helen", "Payna"),
+];
+const DATA_ALIAS_COUNT: usize = 3;
+/// Canonical name and its legacy name in pro data (Liquipedia) and hero folders.
+pub const HERO_DATA_ALIASES: &[(&str, &str)] = HERO_OTHER_NAMES.split_at(DATA_ALIAS_COUNT).0;
+
 const DRAFT_LANE_COLS: [(&str, &str); 5] = [
     ("DS_Lane", "ds_lane_picks"),
     ("Jungle", "jungle_picks"),
@@ -85,8 +99,8 @@ fn build(repo: &Path, hero_names: &[String]) -> Result<Vec<Value>> {
     let images_path = repo.join("src/frontend/public/hero_images.json");
     let images: Map<String, Value> =
         if images_path.exists() { serde_json::from_str(&std::fs::read_to_string(&images_path)?)? } else { Map::new() };
-    let to_canonical = |n: &str| LEGACY_TO_CANONICAL.iter().find(|(l, _)| *l == n).map(|(_, c)| *c);
-    let to_legacy = |n: &str| LEGACY_TO_CANONICAL.iter().find(|(_, c)| *c == n).map(|(l, _)| *l);
+    let to_canonical = |n: &str| HERO_DATA_ALIASES.iter().find(|(_, l)| *l == n).map(|(c, _)| *c);
+    let to_legacy = |n: &str| HERO_DATA_ALIASES.iter().find(|(c, _)| *c == n).map(|(_, l)| *l);
 
     let mut out: Vec<Value> = Vec::with_capacity(hero_names.len());
     for (i, name) in hero_names.iter().enumerate() {

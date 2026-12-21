@@ -15,8 +15,8 @@ import { loadHeroCardPaths } from "../utils/shareCardBase";
 import { trackTelemetryEvent } from "../utils/telemetry";
 import { HeroPortrait } from "./HeroPortrait";
 import { LaneIcon } from "./LaneIcon";
-import { RankComfortPoolModal, type RankComfortLanes, RANK_POOL_LANE_LIMIT } from "./RankComfortPoolModal";
-import { usePlanCatalog } from "../utils/planCatalog";
+import { RankComfortPoolModal, type RankComfortLanes } from "./RankComfortPoolModal";
+import { getPlanLimits, usePlanCatalog } from "../utils/planCatalog";
 import { RankedHeroPickerPanel, RankedHeroPickerSheet, type RankedPickerSide } from "./RankedHeroPickerSheet";
 import { RankedCardInspect, type RankInspection } from "./RankedCardInspect";
 import { RankedSuggestionStrip } from "./ranked/RankedSuggestionStrip";
@@ -132,7 +132,7 @@ function loadPreferences(scope: string): RankPreferences {
     const localPools = Object.fromEntries(LANE_CYCLE.flatMap((lane) => {
       const values: unknown = raw.localPools?.[lane];
       return Array.isArray(values)
-        ? [[lane, [...new Set(values.filter((value): value is string => typeof value === "string" && value.length > 0 && value.length <= 64))].slice(0, RANK_POOL_LANE_LIMIT)]]
+        ? [[lane, [...new Set(values.filter((value): value is string => typeof value === "string" && value.length > 0 && value.length <= 64))].slice(0, getPlanLimits().ranked_pool_per_lane)]]
         : [];
     }));
     return {
@@ -156,10 +156,11 @@ interface RankAssistantViewProps {
   heroMap: Map<string, Hero>;
 }
 
-export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPoolLimit = RANK_POOL_LANE_LIMIT, onOpenAuthModal, heroes, heroMap }: RankAssistantViewProps) {
+export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPoolLimit, onOpenAuthModal, heroes, heroMap }: RankAssistantViewProps) {
   const { language, t } = useLanguage();
   const { limits: planLimits } = usePlanCatalog();
   const freeHideAllowance = planLimits.free_rank_hide;
+  const poolLaneLimit = comfortPoolLimit ?? planLimits.ranked_pool_per_lane;
   const isDesktop = useSyncExternalStore(subscribeRankDesktop, getRankDesktop, () => false);
   const [preferences, setPreferences] = useState(() => loadPreferences(scope));
   const { position, mode, localPools } = preferences;
@@ -225,7 +226,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
   const [result, setResult] = useState<{ context: string; request: string; prediction: RankedPrediction; outcome?: RankOutcome } | null>(null);
   const [failure, setFailure] = useState<{ request: string; outcome?: RankOutcome } | null>(null);
   const selectedPool = localPools[position] ?? NO_HEROES;
-  const pool = useMemo(() => [...new Set(selectedPool.filter((name) => heroes.length === 0 || heroMap.has(name)))].slice(0, comfortPoolLimit), [selectedPool, heroes.length, heroMap, comfortPoolLimit]);
+  const pool = useMemo(() => [...new Set(selectedPool.filter((name) => heroes.length === 0 || heroMap.has(name)))].slice(0, poolLaneLimit), [selectedPool, heroes.length, heroMap, poolLaneLimit]);
   const enemyEntries = useMemo(() => laneEntries(draft.enemy), [draft.enemy]);
   const allyEntries = useMemo(() => laneEntries(draft.ally), [draft.ally]);
   const context = JSON.stringify([position, enemyEntries, allyEntries, mode, pool, isPaid]);
@@ -253,7 +254,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
   function applyRemotePool(remote: RankedPoolPayload) {
     const cleanRemotePools = Object.fromEntries(LANE_CYCLE.flatMap((lane) => {
       const values = remote.lanes?.[lane];
-      return Array.isArray(values) && values.length > 0 ? [[lane, [...new Set(values)].slice(0, RANK_POOL_LANE_LIMIT)]] : [];
+      return Array.isArray(values) && values.length > 0 ? [[lane, [...new Set(values)].slice(0, planLimits.ranked_pool_per_lane)]] : [];
     }));
     const nextPos = LANE_CYCLE.includes(remote.position) ? remote.position : DEFAULT_RANK_POSITION;
     const nextMode = remote.mode === "only" || remote.mode === "off" ? remote.mode : "boost";
@@ -549,7 +550,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
               className="gap-1.5! whitespace-nowrap">
               <Users className="size-3.5 shrink-0 text-gold" aria-hidden="true" />
               <span className="truncate">{t("ฮีโร่ถนัด")}</span>
-              <span className="shrink-0 font-mono tabular-nums">{poolLoading ? "…" : `${pool.length}/${comfortPoolLimit}`}</span>
+              <span className="shrink-0 font-mono tabular-nums">{poolLoading ? "…" : `${pool.length}/${poolLaneLimit}`}</span>
               {poolLoading && <span className="sr-only">{t("กำลังโหลดฮีโร่ถนัด…")}</span>}
             </Button>
             <span className="relative shrink-0">
@@ -717,7 +718,7 @@ export function RankAssistantView({ scope, signedIn, isPaid = false, comfortPool
 
       {poolEditorOpen && (
         <RankComfortPoolModal heroes={heroes} heroMap={heroMap} initialLanes={localPools} initialLane={position}
-          limit={comfortPoolLimit}
+          limit={poolLaneLimit}
           onSave={(lanes: RankComfortLanes) => {
             recordRankAction("pool");
             updateUserPreferences((previous) => ({ ...previous, localPools: lanes }));

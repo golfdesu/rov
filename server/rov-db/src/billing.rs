@@ -64,7 +64,8 @@ pub struct PredictQuota {
     pub scope: &'static str,
 }
 
-pub(crate) fn bangkok_date(now: i64) -> String {
+/// Bangkok calendar date (YYYY-MM-DD) of the Unix time `now`.
+pub fn bangkok_date(now: i64) -> String {
     thailand_tz().timestamp_opt(now, 0).unwrap().format("%Y-%m-%d").to_string()
 }
 

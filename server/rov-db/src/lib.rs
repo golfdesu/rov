@@ -33,7 +33,8 @@ use sha2::{Digest, Sha256};
 
 pub use admin_reports::UsageDelta;
 pub use billing::{
-    AuthUserContext, BillingSnapshot, PassStatus, PredictQuota, predict_daily_window, quota_week, quotas_active,
+    AuthUserContext, BillingSnapshot, PassStatus, PredictQuota, bangkok_date, predict_daily_window, quota_week,
+    quotas_active,
 };
 pub use clock::{Clock, FixedTokens, SystemClock, SystemTokens, TestClock, TokenSource};
 pub use conn::GameNormalizer;

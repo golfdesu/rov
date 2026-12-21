@@ -66,6 +66,7 @@ import {
 import { navigateTo } from "./utils/navigation";
 import { flushTelemetryNow, trackTelemetryEvent } from "./utils/telemetry";
 import { useDropPrerender, usePageMeta } from "./utils/pageMeta";
+import { bangkokDate } from "./utils/bangkokTime";
 import { notePageView } from "./utils/pageUsage";
 import { applyTheme, DEFAULT_THEME, getStoredTheme } from "./utils/theme";
 
@@ -196,7 +197,7 @@ export function App() {
   // gated on visible tab + first real user interaction so background/suspended tab reloads do not inflate DAU)
   useEffect(() => {
     if (authLoading) return;
-    const todayTh = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+    const todayTh = bangkokDate();
     const scopeKey = `${todayTh}:${authUser?.username ?? "guest"}`;
     try {
       if (browserStorage.getItem("minidraft_last_visit_ping_v1") === scopeKey) return;

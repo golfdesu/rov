@@ -1,4 +1,4 @@
-/** Same rule as hero_slug in src/backend/seo_data.py: "Kil'Groth" -> kilgroth, "Flowborn (Mage)" -> flowborn-mage. */
+/** Same rule as hero_slug in server/rov-core/src/seo/mod.rs: "Kil'Groth" -> kilgroth, "Flowborn (Mage)" -> flowborn-mage. */
 export function heroSlug(name: string): string {
   return name.toLowerCase().replaceAll("'", "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }

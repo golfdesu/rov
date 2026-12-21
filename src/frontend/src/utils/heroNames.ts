@@ -8,10 +8,14 @@ const TH_DISPLAY_NAMES: Record<string, string> = {
   Richter: "Riktor",
 };
 
+/** Other names players still search for; mirrors `HERO_OTHER_NAMES` in server/rov-core/src/catalog.rs. */
 const GLOBAL_ALIASES: Record<string, string> = {
   Mortos: "Arthur",
   Celica: "Brunhilda",
   Riktor: "Richter",
+  Kaine: "Batman",
+  Stuart: "Joker",
+  Helen: "Payna",
 };
 
 const TH_SEARCH_ALIASES: Record<string, readonly string[]> = {

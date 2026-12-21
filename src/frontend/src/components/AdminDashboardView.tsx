@@ -1,4 +1,5 @@
 import { RefreshCw } from "@keyline-icons/react/sharp";
+import { BANGKOK_TIME_ZONE, bangkokDate } from "../utils/bangkokTime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, deleteJson, getJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
@@ -31,15 +32,10 @@ import type {
 
 const SIGNUP_RANGE_DAYS: Record<"today" | "3d" | "7d" | "30d", number> = { today: 1, "3d": 3, "7d": 7, "30d": 30 };
 
-// Bangkok calendar date (YYYY-MM-DD) `daysAgo` days before today; signups are stamped in UTC+7.
-function bangkokDate(daysAgo = 0): string {
-  return new Date(Date.now() + 7 * 3_600_000 - daysAgo * 86_400_000).toISOString().slice(0, 10);
-}
-
 export function AdminDashboardView() {
   const { language, t } = useLanguage();
   const inboxDates = new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
-    dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok",
+    dateStyle: "medium", timeStyle: "short", timeZone: BANGKOK_TIME_ZONE,
   });
   const [stats, setStats] = useState<AdminStatsResponse | null>(null);
   const [usersReport, setUsersReport] = useState<AdminUsersResponse | null>(null);

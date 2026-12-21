@@ -10780,6 +10780,7 @@
        "practice",
        "rank",
        "tier",
+       "room",
        "analytics",
        "plans",
        "profile"
@@ -10975,6 +10976,16 @@
       "type": "integer",
       "title": "Paid Room Hours"
      },
+     "free_room_best_of": {
+      "minimum": 1,
+      "type": "integer",
+      "title": "Free Room Best Of"
+     },
+     "room_best_of": {
+      "minimum": 1,
+      "type": "integer",
+      "title": "Room Best Of"
+     },
      "free_ranked_pool_per_lane": {
       "minimum": 0,
       "type": "integer",
@@ -11009,6 +11020,8 @@
      "paid_rooms",
      "free_room_hours",
      "paid_room_hours",
+     "free_room_best_of",
+     "room_best_of",
      "free_ranked_pool_per_lane",
      "ranked_pool_per_lane",
      "free_rank_hide"

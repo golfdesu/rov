@@ -13,7 +13,8 @@ import {
 } from "../../api/rooms";
 import { useLanguage } from "../../i18n/language";
 import type { LeagueCode, TeamId } from "../../types/draft";
-import type { AiMode, BestOfOption, CreateLiveRoomResponse, StoredRoomTokens, TimeoutMode } from "../../types/rooms";
+import { type AiMode, BEST_OF_OPTIONS, type BestOfOption, type CreateLiveRoomResponse, type StoredRoomTokens, type TimeoutMode } from "../../types/rooms";
+import { usePlanCatalog } from "../../utils/planCatalog";
 import { forgetLastRoom } from "../../utils/lastLiveRoom";
 import { navigateTo } from "../../utils/navigation";
 import { StableButtonLabel } from "../StableButtonLabel";
@@ -28,7 +29,6 @@ interface LiveRoomLobbyProps {
   onRoomCreated: (resp: CreateLiveRoomResponse) => void;
 }
 
-const BEST_OF_OPTIONS: BestOfOption[] = [1, 3, 5, 7];
 const LEAGUES: LeagueCode[] = ["GLOBAL", "RPL", "GCS", "AOG", "INTL"];
 
 function formatRemaining(expiresAt: number, t: (key: string, ...args: (string | number)[]) => string): string {
@@ -65,6 +65,7 @@ export function LiveRoomLobby({
   const [storedRooms, setStoredRooms] = useState<StoredRoomTokens[]>(() => listStoredRooms());
 
   const gatingActive = sandboxBilling && !isPaid;
+  const freeBestOf = usePlanCatalog().limits.free_room_best_of;
   const resolvedA = teamAName.trim() || "Team A";
   const resolvedB = teamBName.trim() || "Team B";
   const bluePreviewName = blueSideTeam === "A" ? resolvedA : resolvedB;
@@ -257,8 +258,8 @@ export function LiveRoomLobby({
                   options={BEST_OF_OPTIONS.map((opt) => ({
                     value: opt,
                     label: <span className="font-mono tabular-nums">Bo{opt}</span>,
-                    disabled: gatingActive && opt > 3,
-                    icon: gatingActive && opt > 3 ? <Lock className="size-3" aria-hidden="true" /> : undefined,
+                    disabled: gatingActive && opt > freeBestOf,
+                    icon: gatingActive && opt > freeBestOf ? <Lock className="size-3" aria-hidden="true" /> : undefined,
                   }))}
                   value={bestOf}
                   onChange={setBestOf}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BANGKOK_TIME_ZONE } from "../utils/bangkokTime";
 import { getJson } from "../api/client";
 import type { components } from "../api/generated";
 import { useLanguage } from "../i18n/language";
@@ -34,7 +35,7 @@ export function ProfileUsageCard({ user }: { user: AuthUser }) {
   }, [user.id]);
 
   const locale = language === "th" ? "th-TH" : "en-GB";
-  const shortDate = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
+  const shortDate = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: BANGKOK_TIME_ZONE });
   const weekDate = (start: string) => shortDate.format(new Date(`${start}T00:00:00+07:00`));
   const thisWeek = usage?.weeks.at(-1);
   // A null limit means no weekly cap: a paid plan, or quotas not in force.

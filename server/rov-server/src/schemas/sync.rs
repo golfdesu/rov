@@ -5,8 +5,7 @@ use serde_json::{Value, json};
 use super::common::*;
 use crate::model::*;
 
-/// Comfort picks per lane in the Ranked Helper.
-pub const RANKED_POOL_LANE_LIMIT: usize = 10;
+pub use rov_db::RANKED_POOL_LANE_LIMIT;
 
 static POOL_LANE: Ty = list(&HERO_STR, RANKED_POOL_LANE_LIMIT);
 

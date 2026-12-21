@@ -1,4 +1,5 @@
 import { Gift, X } from "@keyline-icons/react/sharp";
+import { BANGKOK_TIME_ZONE } from "./utils/bangkokTime";
 import { Activity, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { tabPath, visibleTabs, initialTab, type DraftToolModal, type Tab } from "./appTabs";
 import { AppBottomNav } from "./components/AppBottomNav";
@@ -169,7 +170,7 @@ export function Workspace({
     ? new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-GB", {
         day: "numeric",
         month: "short",
-        timeZone: "Asia/Bangkok",
+        timeZone: BANGKOK_TIME_ZONE,
       }).format(promoDisplayTimestamp * 1000)
     : "";
   const showWillingPromoNudge = Boolean(

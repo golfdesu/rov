@@ -34,7 +34,7 @@ pub static PAGE_VISIT_REQ: Model = Model {
             "client_id",
             Ty::Str(StrC { min: Some(8), max: Some(64), pattern: Some("^[a-zA-Z0-9_-]+$"), strip: false }),
         ),
-        field("page", Ty::StrLit(&["draft", "practice", "rank", "tier", "analytics", "plans", "profile"])),
+        field("page", Ty::StrLit(&["draft", "practice", "rank", "tier", "room", "analytics", "plans", "profile"])),
     ],
     extra: Extra::Ignore,
     after: None,

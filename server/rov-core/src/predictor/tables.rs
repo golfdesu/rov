@@ -17,8 +17,7 @@ pub const EMERGING_FLEX_WEIGHT: f64 = 0.50;
 pub const STANDARD_FLEX_MIN_PROB: f64 = 0.025;
 pub const EMERGING_FLEX_MIN_PROB: f64 = 0.015;
 
-pub const CANONICAL_TO_LEGACY: [(&str, &str); 3] =
-    [("Mortos", "Arthur"), ("Celica", "Brunhilda"), ("Riktor", "Richter")];
+pub use crate::catalog::HERO_DATA_ALIASES as CANONICAL_TO_LEGACY;
 
 pub fn lane_index(key: &str) -> Option<usize> {
     LANE_KEYS.iter().position(|k| *k == key)
@@ -44,7 +43,7 @@ impl CsvTable {
                 rows.insert(name, row);
             }
         }
-        for (can, leg) in CANONICAL_TO_LEGACY {
+        for &(can, leg) in CANONICAL_TO_LEGACY {
             if rows.contains_key(leg) && !rows.contains_key(can) {
                 let r = rows[leg].clone();
                 rows.insert(can.to_string(), r);
@@ -146,7 +145,7 @@ impl HeroTables {
 
 /// Copy legacy names onto canonical ones and back, like `_apply_hero_aliases`.
 pub fn apply_hero_aliases(hero_to_id: &mut IndexMap<String, usize>) {
-    for (can, leg) in CANONICAL_TO_LEGACY {
+    for &(can, leg) in CANONICAL_TO_LEGACY {
         if let Some(&id) = hero_to_id.get(leg) {
             hero_to_id.entry(can.to_string()).or_insert(id);
         } else if let Some(&id) = hero_to_id.get(can) {

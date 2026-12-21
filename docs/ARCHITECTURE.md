@@ -249,7 +249,8 @@ ROV/
 │   │   │   ├── customTierList.ts    # Custom Tier List builder state, Pro Meta prefill, row mutations & browserStorage persistence
 │   │   │   ├── *.test.ts            # vitest + fast-check suites (scrimStats, scrimInsights, scrimAdvancedStats, scrimParity, storage, draftSession, draftSync, customTierList, analytics; heroPools.test.ts and gameLanes.test.ts are in api/, useDraft.test.ts and useTierListSync.test.ts are in hooks/ and run in jsdom with Testing Library)
 │   │   │   ├── telemetry.ts         # Client ID persistence, device detection & batched /telemetry/event emitter
-│   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching
+│   │   │   ├── heroNames.ts         # Canonical <-> Thai server display name mapping & search matching (other names mirror `rov-core` `HERO_OTHER_NAMES`)
+│   │   │   ├── bangkokTime.ts       # Bangkok time zone, calendar date and quota-week helpers shared by every date display and local quota
 │   │   │   ├── scrollLock.ts        # Reference-counted body scroll lock for dialogs and drawers
 │   │   │   └── *ShareCard.ts, scoutingReportPdf.ts # Canvas share cards (draft, series, scrim, tier) & printable scouting report
 │   │   └── components/
@@ -399,7 +400,7 @@ ROV/
 │   │   ├── src/combat/duel.rs       # duel(): simulation plus per-side summaries
 │   │   ├── src/combat/runes.rs      # Arcana recommendation for a lane matchup
 │   │   ├── src/analytics/mod.rs     # Analytics module index
-│   │   ├── src/catalog.rs           # Hero catalog for /heroes: role, lanes, tiers, pro rates, ranks
+│   │   ├── src/catalog.rs           # Hero catalog for /heroes: role, lanes, tiers, pro rates, ranks; the one hero other-name table (`HERO_OTHER_NAMES`, `HERO_DATA_ALIASES`)
 │   │   ├── src/seo/mod.rs           # SEO facts: pro pairings, counters, allies, duels, item tips, slugs, data loading
 │   │   ├── src/seo/pages.rs         # /tier, /counter/{slug}, 404 and sitemap HTML
 │   │   ├── src/seo/payloads.rs      # /heroes/{hero}/counters and /tier/stats JSON bodies
@@ -421,7 +422,7 @@ ROV/
 │   │   ├── src/ranked/tips.rs       # Pro 1v1 matchup tips, counter items, lane marginals
 │   │   ├── src/ranked/types.rs      # RankedPredictRequest / RankedPredictResponse
 │   │   ├── src/draft_steps.rs       # 18 tournament draft steps, find_matching_step and last_action (the step that placed the last hero)
-│   │   ├── src/draft_room.rs        # Authoritative live room draft state machine, revision, role permissions, timers and series score
+│   │   ├── src/draft_room.rs        # Authoritative live room draft state machine, revision, role permissions, timers, series score and the Free room rule (`paid_feature_required`)
 │   │   ├── src/draft_room/flow.rs   # Ready-up, five-second start countdown, next game and owner series restart
 │   │   ├── src/encoding.rs          # ModelInput, sequence_events, encode_batch (training layout)
 │   │   ├── src/league.rs            # League id and 4-dim regional vector
@@ -442,6 +443,7 @@ ROV/
 │   │   ├── tests/combat_parity.rs   # Combat parity: stats, duels, terrain, rune recommendations (310 cases)
 │   │   ├── tests/combat_rules.rs    # Combat rules: presets, stage budgets, walls, Yan recast ranks, Skud S2, December patch, item survival effects, hero passives, effect table
 │   │   ├── tests/catalog_parity.rs  # Hero catalog and tier thresholds parity
+│   │   ├── tests/frontend_mirrors.rs # Frontend copies (hero other names, 18 draft steps) match the Rust tables
 │   │   ├── tests/seo_parity.rs      # SEO facts, HTML pages and payloads parity (130 heroes)
 │   │   ├── tests/seo_rules.rs       # SEO page rules on hand-made games: thresholds, ranking, rework cut-offs, escaping
 │   │   ├── tests/sample_analytics_parity.rs # Scrim Analytics sample parity (241 cases, SHA-256 of canonical JSON)

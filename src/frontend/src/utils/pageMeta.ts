@@ -10,7 +10,7 @@ export function usePageMeta(title: string | null, path: string): void {
   }, [title, path]);
 }
 
-/** Removes the server's copy of the page (src/backend/seo_pages.py) once the app shows its own. */
+/** Removes the server's copy of the page (server/rov-core/src/seo/pages.rs) once the app shows its own. */
 export function useDropPrerender(ready: boolean): void {
   useEffect(() => {
     if (ready) document.getElementById("prerender")?.remove();
