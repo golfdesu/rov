@@ -40,6 +40,17 @@ pub(crate) fn py_eq_opt(a: Option<&Value>, b: Option<&Value>) -> bool {
 
 pub(crate) use rov_core::pyjson::{truthy, truthy_opt};
 
+/// Format a Unix epoch (seconds) in Bangkok time.
+pub(crate) fn th(ts: i64, fmt: &str) -> String {
+    use chrono::TimeZone;
+    crate::thailand_tz().timestamp_opt(ts, 0).unwrap().format(fmt).to_string()
+}
+
+/// Truthy field of `r` as a JSON string, else `null`.
+pub(crate) fn opt_str(r: &Obj, k: &str) -> Value {
+    r.get(k).filter(|v| truthy(v)).map_or(Value::Null, |v| py_str(v).into())
+}
+
 /// `d.get(key) or default` for a string field.
 pub(crate) fn str_or<'a>(d: &'a Obj, key: &str, default: &'a str) -> &'a str {
     match d.get(key) {

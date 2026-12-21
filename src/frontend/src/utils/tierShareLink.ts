@@ -2,6 +2,7 @@ import type { Hero } from "../types/draft";
 import {
   type CustomTierListState,
   DEFAULT_TIER_LIST_TITLE,
+  MAX_TIER_ROWS,
   TIER_COLOR_KEYS,
   type TierColorKey,
 } from "./customTierList";
@@ -14,7 +15,6 @@ interface CompactSharePayload {
 }
 
 const MAX_SHARE_PARAM_CHARS = 4096;
-const MAX_SHARE_ROWS = 12;
 
 function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
@@ -37,7 +37,7 @@ function fromBase64Url(raw: string): Uint8Array | null {
 
 export function encodeTierListShareParam(board: CustomTierListState, heroes: readonly Hero[]): string {
   const idByName = new Map(heroes.map((hero) => [hero.name, hero.id]));
-  const rows: CompactSharePayload["r"] = board.rows.slice(0, MAX_SHARE_ROWS).map((row) => {
+  const rows: CompactSharePayload["r"] = board.rows.slice(0, MAX_TIER_ROWS).map((row) => {
     const colorIdx = Math.max(0, TIER_COLOR_KEYS.indexOf(row.color));
     const heroIds = row.heroes
       .map((name) => idByName.get(name))
@@ -64,7 +64,7 @@ export function decodeTierListShareParam(raw: string, heroes: readonly Hero[]): 
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
   const record = parsed as Partial<CompactSharePayload>;
-  if (record.v !== 1 || !Array.isArray(record.r) || record.r.length === 0 || record.r.length > MAX_SHARE_ROWS) {
+  if (record.v !== 1 || !Array.isArray(record.r) || record.r.length === 0 || record.r.length > MAX_TIER_ROWS) {
     return null;
   }
 

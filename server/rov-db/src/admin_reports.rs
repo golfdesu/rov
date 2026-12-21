@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::billing::quota_week;
 use crate::conn::Begin;
 use crate::owner::exclude_owner_activity;
-use crate::util::{Obj, all_obj, get_i64, py_str, truthy};
+use crate::util::{Obj, all_obj, get_i64, opt_str, py_str, th, truthy};
 use crate::{
     ADMIN_GROWTH_PROMO_LIST_LIMIT, DbResult, USER_DAILY_PRACTICE_COMPLETE_CAP, USER_DAILY_RANK_GAME_CAP, UserDatabase,
     epoch_ms, group_capacity, safe_json_loads, thailand_tz,
@@ -28,16 +28,8 @@ const EVENT_KEYS: [&str; 8] = [
     "rank_game_started",
 ];
 
-fn th(ts: i64, fmt: &str) -> String {
-    thailand_tz().timestamp_opt(ts, 0).unwrap().format(fmt).to_string()
-}
-
 fn bkk_date(column: &str) -> String {
     format!("date({column}, 'unixepoch', '+7 hours')")
-}
-
-fn opt_str(r: &Obj, k: &str) -> Value {
-    r.get(k).filter(|v| truthy(v)).map_or(Value::Null, |v| py_str(v).into())
 }
 
 /// Format a stored epoch (seconds, or milliseconds when `is_ms`) in Bangkok time; None for zero or negative.

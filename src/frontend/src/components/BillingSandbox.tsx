@@ -83,7 +83,7 @@ function tierCopy(tier: Tier, limits: PlanLimits): { seats: number; description:
       description: ["สำหรับ {0} บัญชี", seats],
       benefits: [
         ["ประวัติส่วนตัว {0} เกม", limits.paid_history],
-        "กู้คืนเกมที่ลบได้ภายใน 30 วัน",
+        ["กู้คืนเกมที่ลบได้ภายใน {0} วัน", limits.trash_retention_days],
         ["Hero Pools ส่วนตัว {0} ชุด", limits.paid_hero_pools],
         "วิเคราะห์ซ้อมทีมจากข้อมูลตัวเอง",
       ],

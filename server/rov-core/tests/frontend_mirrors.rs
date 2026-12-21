@@ -79,9 +79,13 @@ fn frontend_input_limits_match_openapi() {
             .unwrap_or_else(|| panic!("no maxLength in {v}")) as usize
     };
 
-    let team_name = ts_const_usize("components/GlobalBanModal.tsx", "TEAM_NAME_MAX_LENGTH");
+    let team_name = ts_const_usize("utils/draftSeries.ts", "TEAM_NAME_MAX_LENGTH");
     assert_eq!(team_name, num(&prop("HeroPoolUpsertRequest", "team_name")["maxLength"]));
     assert_eq!(team_name, num(&prop("CreateLiveRoomRequest", "team_a_name")["maxLength"]));
+
+    let history_name = ts_const_usize("utils/draftSeries.ts", "HISTORY_NAME_MAX_LENGTH");
+    assert_eq!(history_name, opt_str_max(prop("TeamHistoryRename", "name")));
+    assert_eq!(history_name, num(&prop("TournamentRefSchema", "name")["maxLength"]));
 
     assert_eq!(
         ts_const_usize("utils/gameNotes.ts", "MAX_GAME_NOTE_LENGTH"),

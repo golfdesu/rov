@@ -11,11 +11,13 @@ import {
   getGameUnlockStatus,
   getMaxUnlockedGame,
   heroOriginGameMap,
+  HISTORY_NAME_MAX_LENGTH,
   MAX_EFFECTIVE_MASKED_BANS,
   resolveSeriesBaseName,
   resolveSeriesKey,
   ROLES,
   syncSeriesGlobalBans,
+  TEAM_NAME_MAX_LENGTH,
 } from "../utils/draft";
 import { displayName, matchesHeroQuery } from "../utils/heroNames";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -49,7 +51,6 @@ const ROLE_LABELS: Record<RoleType, string> = {
 const MAX_TEAM_GLOBAL_BANS = 30;
 const MAX_UNIVERSAL_BANS = 20;
 
-const TEAM_NAME_MAX_LENGTH = 32;
 const HERO_COLLATOR = new Intl.Collator(undefined, { sensitivity: "base" });
 
 export function GlobalBanModal({
@@ -375,7 +376,7 @@ export function GlobalBanModal({
                 onChange={(e) => onChange(globalBans.seriesTitle != null
                   ? { ...globalBans, seriesTitle: e.target.value }
                   : { ...globalBans, seriesName: e.target.value })}
-                maxLength={64}
+                maxLength={HISTORY_NAME_MAX_LENGTH}
                 title={t("ชื่อแมตช์ (เช่น BRU vs FS หรือปล่อยว่างเพื่อใช้ชื่อทีมอัตโนมัติ)")}
                 aria-label={t("ชื่อแมตช์")}
                 className="h-7 min-w-0 flex-1 border border-line bg-bg px-2 font-display text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none sm:w-32 sm:flex-none"

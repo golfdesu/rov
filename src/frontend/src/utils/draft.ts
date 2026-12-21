@@ -21,9 +21,9 @@ export {
 export {
   createDraftGroupId, DRAFT_GROUP_ID, findDuplicateTournament, getGameSeriesBaseName, getGameSeriesGroup,
   getGameSeriesKey, getGameUnlockStatus, getMaxUnlockedGame, getRecordedTeamNames, getSeriesScore,
-  getSeriesWinningHeroes, heroOriginGameMap, listTournaments, MAX_SERIES_ANCHOR_LENGTH, normalizeHistoryName,
+  getSeriesWinningHeroes, heroOriginGameMap, HISTORY_NAME_MAX_LENGTH, listTournaments, MAX_SERIES_ANCHOR_LENGTH, normalizeHistoryName,
   normalizeTournament, resolveSeriesBaseName, resolveSeriesKey, resolveSeriesName, setRecordedTeamNames,
-  syncSeriesGlobalBans, type GameUnlockStatus,
+  syncSeriesGlobalBans, TEAM_NAME_MAX_LENGTH, type GameUnlockStatus,
 } from "./draftSeries";
 
 export function localCalendarDate(date: Date = new Date()): string {

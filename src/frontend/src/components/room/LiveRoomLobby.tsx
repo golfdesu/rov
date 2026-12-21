@@ -15,6 +15,7 @@ import { type Message, translateMessage, useLanguage } from "../../i18n/language
 import type { LeagueCode, TeamId } from "../../types/draft";
 import { type AiMode, BEST_OF_OPTIONS, type BestOfOption, type CreateLiveRoomResponse, type StoredRoomTokens, type TimeoutMode } from "../../types/rooms";
 import { usePlanCatalog } from "../../utils/planCatalog";
+import { TEAM_NAME_MAX_LENGTH } from "../../utils/draft";
 import { forgetLastRoom } from "../../utils/lastLiveRoom";
 import { navigateTo } from "../../utils/navigation";
 import { StableButtonLabel } from "../StableButtonLabel";
@@ -206,7 +207,7 @@ export function LiveRoomLobby({
                   </span>
                   <input
                     type="text"
-                    maxLength={32}
+                    maxLength={TEAM_NAME_MAX_LENGTH}
                     value={teamAName}
                     onChange={(e) => setTeamAName(e.target.value)}
                     className="min-h-10 w-full clip-chamfer-sm border border-line bg-panel-2 px-3 font-brand text-sm text-ink placeholder:text-dim focus:border-gold focus-visible:outline-2 focus-visible:outline-gold"
@@ -218,7 +219,7 @@ export function LiveRoomLobby({
                   </span>
                   <input
                     type="text"
-                    maxLength={32}
+                    maxLength={TEAM_NAME_MAX_LENGTH}
                     value={teamBName}
                     onChange={(e) => setTeamBName(e.target.value)}
                     className="min-h-10 w-full clip-chamfer-sm border border-line bg-panel-2 px-3 font-brand text-sm text-ink placeholder:text-dim focus:border-gold focus-visible:outline-2 focus-visible:outline-gold"

@@ -568,6 +568,13 @@ pub fn dump(m: &Model, v: &Value) -> Option<Value> {
     validate_model(m, v, &Vec::new(), &mut e, false).filter(|_| e.0.is_empty())
 }
 
+/// Validate `value` as the response model and send its dump, or HTTP 500 when invalid.
+pub fn respond(m: &Model, value: &Value) -> crate::error::ApiResult<crate::error::PyJson> {
+    dump(m, value)
+        .map(crate::error::PyJson::ok)
+        .ok_or_else(|| crate::error::ApiError::new(500, "Internal Server Error"))
+}
+
 /// Like `dump`, but returns pydantic's error list (no location prefix) on failure.
 pub fn check(m: &Model, v: &Value) -> Result<Value, Vec<Value>> {
     let mut e = Errors(Vec::new(), false);

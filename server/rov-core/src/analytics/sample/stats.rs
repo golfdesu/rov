@@ -12,10 +12,7 @@ unsafe extern "C" {
     safe fn erfc(x: f64) -> f64;
 }
 
-/// Python `max(a, b)`: keeps `a` unless `b` is strictly greater.
-pub fn py_max(a: f64, b: f64) -> f64 {
-    if b > a { b } else { a }
-}
+pub use crate::pyfloat::py_max;
 
 /// Python `min(a, b)`: keeps `a` unless `b` is strictly smaller.
 pub fn py_min(a: f64, b: f64) -> f64 {

@@ -1,6 +1,7 @@
 import { Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../i18n/language";
+import { TEAM_NAME_MAX_LENGTH } from "../utils/draft";
 
 export function InlineTeamName({ name, side, locked, onRename }: {
   name: string;
@@ -41,7 +42,7 @@ export function InlineTeamName({ name, side, locked, onRename }: {
         event.currentTarget.blur();
         window.requestAnimationFrame(() => buttonRef.current?.focus({ preventScroll: true }));
       }}
-      maxLength={32}
+      maxLength={TEAM_NAME_MAX_LENGTH}
       className={`h-7 w-full min-w-0 border border-current bg-bg px-1 font-display text-base font-bold focus-visible:outline-1 focus-visible:outline-current sm:text-sm ${side === "red" ? "text-right" : ""}`}
     />
   ) : (

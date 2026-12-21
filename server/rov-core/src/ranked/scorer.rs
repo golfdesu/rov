@@ -42,11 +42,7 @@ pub struct RankedScorer {
     pub matchups: MatchupIndex,
 }
 
-use super::clip;
-
-fn b2f(b: bool) -> f64 {
-    if b { 1.0 } else { 0.0 }
-}
+use super::{b2f, clip};
 
 /// Python `str(value).lower()` for a JSON skill field.
 fn py_str_lower(v: Option<&Value>) -> String {

@@ -17,7 +17,7 @@ import {
 } from "../api/heroPools";
 import { type Message, translateMessage, useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
-import { LANE_SHORT } from "../utils/draft";
+import { LANE_SHORT, TEAM_NAME_MAX_LENGTH } from "../utils/draft";
 import { displayName } from "../utils/heroNames";
 import { handleSpaLinkClick } from "../utils/navigation";
 import { usePlanCatalog } from "../utils/planCatalog";
@@ -552,7 +552,7 @@ export function HeroPoolsModal({
                   <input
                     type="text"
                     required
-                    maxLength={32}
+                    maxLength={TEAM_NAME_MAX_LENGTH}
                     value={teamName}
                     aria-invalid={isDuplicateName}
                     onChange={(e) => setTeamName(e.target.value)}

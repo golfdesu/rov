@@ -7,7 +7,7 @@ import { useLanguage } from "../i18n/language";
 import { ChevronDown, Info, PlusCircle, Swords, Users, X } from "lucide-react";
 import { useCallback, useId, useRef, useState } from "react";
 import type { TournamentRef } from "../types/draft";
-import { findDuplicateTournament, normalizeTournament } from "../utils/draft";
+import { findDuplicateTournament, HISTORY_NAME_MAX_LENGTH, normalizeTournament, TEAM_NAME_MAX_LENGTH } from "../utils/draft";
 import { Modal } from "./Modal";
 import { TournamentField } from "./TournamentField";
 import { EMPTY_LIST } from "../utils/emptyDefaults";
@@ -87,7 +87,7 @@ function TeamPoolCombobox({
             setFiltering(true);
             if (savedPoolTeamNames.length > 0) setOpen(true);
           }}
-          maxLength={32}
+          maxLength={TEAM_NAME_MAX_LENGTH}
           placeholder={placeholder}
           required
           className={`h-9 w-full border border-transparent bg-line pl-3 font-display text-sm font-bold text-ink focus:outline-none ${focusClass} ${
@@ -338,7 +338,7 @@ export function NewSeriesModal({
             value={customSeries}
             onChange={(e) => setCustomSeries(e.target.value)}
             placeholder={t("เช่น {0} vs {1} (Playoffs)", teamA || "TEAM A", teamB || "TEAM B")}
-            maxLength={64}
+            maxLength={HISTORY_NAME_MAX_LENGTH}
             className="h-9 border border-line bg-bg px-3 font-display text-xs text-ink placeholder:text-dim focus:border-gold focus:outline-none"
           />
         </div>

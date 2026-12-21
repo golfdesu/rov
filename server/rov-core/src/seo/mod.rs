@@ -15,6 +15,7 @@ use regex::Regex;
 use serde_json::Value;
 
 use crate::dates::{HERO_REWORKS, match_date};
+use crate::pyfloat::py_max;
 use crate::ranked::tips::MatchupIndex;
 
 pub const LANES: [&str; 5] = ["DS_Lane", "Jungle", "Mid", "Dragon_Lane", "Roam"];
@@ -132,10 +133,6 @@ static SLUG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new("[^a-z0-9]+").unwr
 pub fn hero_slug(name: &str) -> String {
     let lowered = name.to_lowercase().replace('\'', "");
     SLUG_RE.replace_all(&lowered, "-").trim_matches('-').to_string()
-}
-
-fn py_max(a: f64, b: f64) -> f64 {
-    if b > a { b } else { a }
 }
 
 fn bt_vs_expected(a: f64, b: f64) -> f64 {

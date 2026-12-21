@@ -11,8 +11,12 @@ import {
 import { filterPickLanes, normalizeShownLanes } from "./draftSession";
 import { normalizeGameNote, normalizeGameTags } from "./gameNotes";
 import { displayName } from "./heroNames";
+import { getPlanLimits } from "./planCatalog";
 
-const MAX_IMPORT_GAMES = 500;
+export function maxImportGames(): number {
+  const limits = getPlanLimits();
+  return Math.max(limits.paid_history, limits.team_history);
+}
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -62,7 +66,7 @@ export function parseImportedDraftGames(
       ? raw.seriesGames
       : null;
   if (!items || items.length === 0) return { ok: false, error: "invalid_format" };
-  if (items.length > MAX_IMPORT_GAMES) return { ok: false, error: "too_many_games" };
+  if (items.length > maxImportGames()) return { ok: false, error: "too_many_games" };
 
   let validLookup: Map<string, string> | null = null;
   if (validHeroNames && validHeroNames.size > 0) {

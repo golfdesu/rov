@@ -98,6 +98,11 @@ pub fn max_f32(v: &[f32]) -> f32 {
     v.iter().copied().fold(f32::NEG_INFINITY, f32::max)
 }
 
+/// Python `max(a, b)`: keeps `a` unless `b` is strictly greater.
+pub fn py_max(a: f64, b: f64) -> f64 {
+    if b > a { b } else { a }
+}
+
 /// Python `repr(float)`: shortest round-trip digits, plain notation for exponents -5 < e < 16, else `1e+16` style.
 pub fn py_repr(x: f64) -> String {
     if x.is_nan() {

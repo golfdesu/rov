@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useLanguage } from "../i18n/language";
 import type { TournamentRef } from "../types/draft";
-import { createDraftGroupId, findDuplicateTournament } from "../utils/draft";
+import { createDraftGroupId, findDuplicateTournament, HISTORY_NAME_MAX_LENGTH } from "../utils/draft";
 import { StableButtonLabel } from "./StableButtonLabel";
 
 const fieldClass = "clip-chamfer-sm w-full min-w-0 border border-line-strong bg-bg px-2.5 text-base text-ink focus-visible:border-gold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold sm:text-sm";
@@ -86,7 +86,7 @@ export function TournamentField({
               document.getElementById(`${listId}-${matches[next].id}`)?.scrollIntoView({ block: "nearest" });
             }
           }}
-          maxLength={64}
+          maxLength={HISTORY_NAME_MAX_LENGTH}
           required={requireTournament}
           role="combobox"
           aria-autocomplete="list"

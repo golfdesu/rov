@@ -36,10 +36,6 @@ static TEAM_ACTION_PATH: Model = Model {
     after: None,
 };
 
-fn respond(m: &Model, v: Value) -> ApiResult<PyJson> {
-    model::dump(m, &v).map(PyJson::ok).ok_or_else(internal)
-}
-
 fn path(name: &str, raw: String) -> Map<String, Value> {
     let mut m = Map::new();
     m.insert(name.into(), Value::String(raw));
@@ -83,7 +79,7 @@ pub async fn team_overview(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResu
     blocking(&st, move |st| {
         require_billing(st)?;
         let user = team_user(st, &ctx, false)?;
-        respond(&TEAM_OVERVIEW, Value::Object(st.db.team_overview(user.id)?))
+        model::respond(&TEAM_OVERVIEW, &Value::Object(st.db.team_overview(user.id)?))
     })
     .await
 }
@@ -321,7 +317,7 @@ pub async fn list_hero_pools(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiRe
     blocking(&st, move |st| {
         require_billing(st)?;
         let user = team_user(st, &ctx, false)?;
-        respond(&HERO_POOL_OVERVIEW, Value::Object(st.db.list_hero_pools(user.id)?))
+        model::respond(&HERO_POOL_OVERVIEW, &Value::Object(st.db.list_hero_pools(user.id)?))
     })
     .await
 }
@@ -345,7 +341,7 @@ pub async fn upsert_hero_pool(State(st): State<Arc<AppState>>, ctx: Ctx, body: B
                 p["base_updated_at"].as_i64(),
             )
             .map_err(|e| team_err(e, true, true))?;
-        respond(&HERO_POOL_ITEM, Value::Object(pool))
+        model::respond(&HERO_POOL_ITEM, &Value::Object(pool))
     })
     .await
 }

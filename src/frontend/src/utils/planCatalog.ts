@@ -39,6 +39,7 @@ export const DEFAULT_PLAN_CATALOG: PlanCatalog = {
     free_ranked_pool_per_lane: 5,
     ranked_pool_per_lane: 10,
     free_rank_hide: 2,
+    trash_retention_days: 30,
   },
 };
 

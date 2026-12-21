@@ -3,6 +3,7 @@ import { useLanguage } from "../../i18n/language";
 import type { LeagueCode } from "../../types/draft";
 import { BEST_OF_OPTIONS, type LiveRoomConfig, type RoomConfigUpdate, type TimeoutMode } from "../../types/rooms";
 import { usePlanCatalog } from "../../utils/planCatalog";
+import { TEAM_NAME_MAX_LENGTH } from "../../utils/draft";
 import { handleSpaLinkClick } from "../../utils/navigation";
 import { ButtonLink } from "../ui/Button";
 import { SegmentedControl } from "../ui/SegmentedControl";
@@ -48,7 +49,7 @@ export function LiveRoomRulesPanel({ config, editable, isPaid, onUpdate }: Props
                 <span className={labelClass}>{key === "team_a_name" ? t("ชื่อทีม A") : t("ชื่อทีม B")}</span>
                 <input
                   defaultValue={config[key]}
-                  maxLength={32}
+                  maxLength={TEAM_NAME_MAX_LENGTH}
                   onBlur={(event) => {
                     const name = event.currentTarget.value.trim();
                     event.currentTarget.value = name || config[key];

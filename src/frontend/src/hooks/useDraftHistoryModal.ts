@@ -16,7 +16,7 @@ import {
   type TeamGame,
 } from "../api/team";
 import { MAX_SERIES_GAMES } from "./useDraft";
-import { parseImportedDraftGames } from "../utils/draftImport";
+import { maxImportGames, parseImportedDraftGames } from "../utils/draftImport";
 import type {
   DraftSessionPayload,
   GameNotesEdit,
@@ -539,8 +539,11 @@ export function useDraftHistoryModal({
       const validHeroNames = new Set(heroMap.keys());
       const parsedResult = parseImportedDraftGames(parsedJson, validHeroNames);
       if (!parsedResult.ok) {
+        if (parsedResult.error === "too_many_games") {
+          setTeamError(t("ไฟล์มีจำนวนเกมเกินกำหนด (สูงสุด {0} เกม)", maxImportGames()));
+          return;
+        }
         const msgMap = {
-          too_many_games: "ไฟล์มีจำนวนเกมเกินกำหนด (สูงสุด 500 เกม)",
           invalid_hero: "พบชื่อฮีโร่ที่ไม่ถูกต้องในไฟล์ JSON",
           duplicate_hero: "พบฮีโร่ซ้ำกันภายในเกมเดียวกันในไฟล์ JSON",
           out_of_bounds: "จำนวนช่องเลือก/แบน หรือค่าตัวเลขในไฟล์เกินขอบเขตที่ระบบรองรับ",

@@ -1,9 +1,9 @@
 //! `RankedScorer.predict`: order-independent Ranked picks.
 
-use super::clip;
 use super::scorer::{COUNTER_SCALE, PRO_COORD_HEROES, RankedScorer};
 use super::tips::{build_matchup_tips, lane_marginals, sort_enemy_picks};
 use super::types::{RankedPredictRequest, RankedPredictResponse, RankedRecommendation};
+use super::{b2f, clip};
 use crate::game_plan::facts::lookup_lane_matchup;
 use crate::predictor::Predictor;
 use crate::predictor::tables::LANE_KEYS;
@@ -14,9 +14,6 @@ use indexmap::IndexMap;
 const FLEX_MIN_LANE_PROB: f32 = 0.04;
 const COMFORT_BOOST: f64 = 0.15;
 
-fn b2f(b: bool) -> f64 {
-    if b { 1.0 } else { 0.0 }
-}
 fn pct(x: f64) -> f64 {
     py_round(x * 100.0, 2) + 0.0
 }

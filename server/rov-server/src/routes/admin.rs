@@ -23,10 +23,6 @@ use crate::validate::read_body;
 const USER_GAME_EVENTS_PER_REQUEST: i64 = 3;
 const CF_STATS_TTL: Duration = Duration::from_secs(300);
 
-fn respond(m: &Model, v: Value) -> ApiResult<PyJson> {
-    model::dump(m, &v).map(PyJson::ok).ok_or_else(|| ApiError::new(500, "Internal Server Error"))
-}
-
 fn too_many(detail: &str) -> ApiError {
     ApiError::new(429, detail)
 }
@@ -140,7 +136,7 @@ pub async fn admin_stats(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult
             "feedback": get("feedback"), "billing": get("billing"), "cloudflare": cloudflare_stats(st),
             "retention": get("retention"),
         });
-        respond(&ADMIN_STATS_RESP, body)
+        model::respond(&ADMIN_STATS_RESP, &body)
     })
     .await
 }
@@ -168,7 +164,7 @@ pub async fn admin_feedback(State(st): State<Arc<AppState>>, ctx: Ctx, RawQuery(
         let p = model::query(&FEEDBACK_QUERY, q.as_deref())?;
         let names = st.config.unreported_usernames();
         let report = st.db.get_admin_feedback(p["limit"].as_i64().unwrap_or(300), &names)?;
-        respond(&ADMIN_FEEDBACK_RESP, Value::Object(report))
+        model::respond(&ADMIN_FEEDBACK_RESP, &Value::Object(report))
     })
     .await
 }
@@ -257,7 +253,7 @@ pub async fn admin_inbox_delete(
 pub async fn admin_users(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResult<PyJson> {
     blocking(&st, move |st| {
         admin_user(st, &ctx)?;
-        respond(&ADMIN_USERS_RESP, Value::Object(st.db.get_admin_users_report()?))
+        model::respond(&ADMIN_USERS_RESP, &Value::Object(st.db.get_admin_users_report()?))
     })
     .await
 }
@@ -266,7 +262,7 @@ pub async fn admin_analytics(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiRe
     blocking(&st, move |st| {
         admin_user(st, &ctx)?;
         let names = st.config.unreported_usernames();
-        respond(&ADMIN_ANALYTICS_RESP, Value::Object(st.db.get_admin_statistical_analytics(&names)?))
+        model::respond(&ADMIN_ANALYTICS_RESP, &Value::Object(st.db.get_admin_statistical_analytics(&names)?))
     })
     .await
 }
@@ -296,7 +292,7 @@ pub async fn admin_history_events(
         let limit = p["limit"].as_i64().unwrap_or(100);
         let (items, unknown) = st.db.get_history_events(p["username"].as_str(), only_unknown, limit)?;
         let items: Vec<Value> = items.into_iter().map(Value::Object).collect();
-        respond(&HISTORY_EVENTS_RESP, json!({"items": items, "unknown_7d": unknown}))
+        model::respond(&HISTORY_EVENTS_RESP, &json!({"items": items, "unknown_7d": unknown}))
     })
     .await
 }
@@ -306,7 +302,7 @@ pub async fn admin_growth(State(st): State<Arc<AppState>>, ctx: Ctx) -> ApiResul
         admin_user(st, &ctx)?;
         let names = st.config.unreported_usernames();
         let report = st.db.get_admin_growth_report(&names, rov_db::ADMIN_GROWTH_WINDOW_DAYS)?;
-        respond(&ADMIN_GROWTH_RESP, Value::Object(report))
+        model::respond(&ADMIN_GROWTH_RESP, &Value::Object(report))
     })
     .await
 }

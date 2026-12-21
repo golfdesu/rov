@@ -42,13 +42,15 @@ export function setRecordedTeamNames(game: RecordedDraftGame, teams: SeriesTeamN
   };
 }
 
+export const TEAM_NAME_MAX_LENGTH = 32;
+export const HISTORY_NAME_MAX_LENGTH = 64;
 export const MAX_SERIES_ANCHOR_LENGTH = 132;
 export const DRAFT_GROUP_ID = /^[a-zA-Z0-9_-]{1,64}$/;
 
 export function normalizeHistoryName(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const name = value.trim();
-  return name.length && name.length <= 64 ? name : null;
+  return name.length && name.length <= HISTORY_NAME_MAX_LENGTH ? name : null;
 }
 
 export function resolveSeriesName(gb: GlobalBanState): string {

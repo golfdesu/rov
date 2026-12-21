@@ -112,7 +112,7 @@ export const STORAGE_KEY = "minidraft_custom_tier_list_v1";
 export const COLLECTION_STORAGE_KEY = "minidraft_custom_tier_lists_v2";
 export const DEFAULT_TIER_LIST_TITLE = "RoV Tier List";
 export const MAX_TIER_LISTS = 30;
-const MAX_TIER_ROWS = 12;
+export const MAX_TIER_ROWS = 12;
 
 let lastTimestamp = 0;
 

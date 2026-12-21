@@ -3,7 +3,7 @@ import { Pencil } from "lucide-react";
 import { teamErrorMessage } from "../api/team";
 import { useLanguage } from "../i18n/language";
 import type { HistorySeriesEdit } from "../types/draft";
-import { findDuplicateTournament, normalizeHistoryName, normalizeTournament } from "../utils/draft";
+import { findDuplicateTournament, HISTORY_NAME_MAX_LENGTH, normalizeHistoryName, normalizeTournament } from "../utils/draft";
 import { Alert } from "./Alert";
 import { Modal } from "./Modal";
 import { StableButtonLabel } from "./StableButtonLabel";
@@ -113,7 +113,7 @@ export function RenameHistoryItemDialog(props: HistoryNameEditor & { onClose: ()
                     setValues((previous) => ({ ...previous, [key]: value }));
                     if (key === "gameName") setGameNameEdited(true);
                   }}
-                  maxLength={64}
+                  maxLength={HISTORY_NAME_MAX_LENGTH}
                   required={key !== "gameName"}
                   disabled={busy}
                 />

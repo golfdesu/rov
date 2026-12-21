@@ -133,6 +133,7 @@ pub static PLAN_LIMITS: Model = Model {
         field("free_ranked_pool_per_lane", Ty::Int(int_c(false, Some(0), None))),
         field("ranked_pool_per_lane", Ty::Int(int_c(false, Some(0), None))),
         field("free_rank_hide", Ty::Int(int_c(false, Some(0), None))),
+        field("trash_retention_days", Ty::Int(int_c(false, Some(1), None))),
     ],
     extra: Extra::Ignore,
     after: None,

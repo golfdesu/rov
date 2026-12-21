@@ -93,9 +93,9 @@ export function PlanComparisonTable() {
     {
       feature: "กู้คืนเกมที่ลบ",
       free: null,
-      pro: t("ภายใน 30 วัน"),
-      duo: t("ภายใน 30 วัน"),
-      business: t("ภายใน 30 วัน"),
+      pro: t("ภายใน {0} วัน", limits.trash_retention_days),
+      duo: t("ภายใน {0} วัน", limits.trash_retention_days),
+      business: t("ภายใน {0} วัน", limits.trash_retention_days),
     },
     {
       feature: "Hero Pools ส่วนตัว",

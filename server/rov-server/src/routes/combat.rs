@@ -28,11 +28,6 @@ fn require_development(st: &AppState) -> ApiResult<()> {
     if st.config.is_production() { Err(ApiError::new(404, "Not Found")) } else { Ok(()) }
 }
 
-/// Validate `value` as the response model and send its dump.
-fn respond(m: &Model, value: &Value) -> ApiResult<PyJson> {
-    model::dump(m, value).map(PyJson::ok).ok_or_else(|| ApiError::new(500, "Internal Server Error"))
-}
-
 fn engine_error(e: impl ToString) -> ApiError {
     ApiError::new(422, e.to_string())
 }
@@ -46,7 +41,7 @@ pub async fn combat_catalog(State(st): State<Arc<AppState>>) -> ApiResult<PyJson
         require_development(st)?;
         let engine = st.combat_engine()?;
         let catalog = st.combat_catalog.get_or_init(|| engine.catalog());
-        respond(&CATALOG_RESP, catalog)
+        model::respond(&CATALOG_RESP, catalog)
     })
     .await
 }
@@ -74,7 +69,7 @@ pub async fn combat_stats(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes
     blocking(&st, move |st| {
         require_development(st)?;
         let req = model::body(&COMBAT_STATS_REQ, read_body(&ctx.headers, &body)?)?;
-        respond(&STATS_RESP, &stats_value(st.combat_engine()?, &req)?)
+        model::respond(&STATS_RESP, &stats_value(st.combat_engine()?, &req)?)
     })
     .await
 }
@@ -87,7 +82,7 @@ pub async fn combat_duel(State(st): State<Arc<AppState>>, ctx: Ctx, body: Bytes)
         let (mut a, mut b) = (build_of(&req["a"])?, build_of(&req["b"])?);
         let scenario = (!req["scenario"].is_null()).then(|| &req["scenario"]);
         let result = engine.duel(&mut a, &mut b, true, scenario).map_err(engine_error)?;
-        respond(&DUEL_RESP, &result)
+        model::respond(&DUEL_RESP, &result)
     })
     .await
 }
@@ -120,7 +115,7 @@ pub async fn rune_recommendation(State(st): State<Arc<AppState>>, RawQuery(q): R
         let engine = st.combat_engine()?;
         let result =
             engine.recommend_matchup_runes(&s("my_hero"), &s("enemy_hero"), &s("lane"), level).map_err(engine_error)?;
-        respond(&RUNE_RESP, &result)
+        model::respond(&RUNE_RESP, &result)
     })
     .await
 }
@@ -375,7 +370,7 @@ pub async fn save_combat_builds(State(st): State<Arc<AppState>>, ctx: Ctx, body:
         let payload = builds.as_object().cloned().unwrap_or_default();
         let updated_at = builds["updatedAt"].as_i64().unwrap_or(0);
         let stored = st.db.save_user_combat_builds(user.id, &payload, updated_at)?;
-        respond(&BUILDS_SYNC, &Value::Object(stored))
+        model::respond(&BUILDS_SYNC, &Value::Object(stored))
     })
     .await
 }

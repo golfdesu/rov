@@ -3560,6 +3560,8 @@ export interface components {
             team_hero_pools: number;
             /** Team History */
             team_history: number;
+            /** Trash Retention Days */
+            trash_retention_days: number;
         };
         /** PracticeHistoryEntrySchema */
         PracticeHistoryEntrySchema: {

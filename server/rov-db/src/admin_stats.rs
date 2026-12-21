@@ -12,12 +12,8 @@ use serde_json::{Value, json};
 
 use crate::conn::Begin;
 use crate::owner::exclude_owner_activity;
-use crate::util::{Obj, all_obj, get_i64, one_obj, py_str, scalar_i64, truthy};
+use crate::util::{Obj, all_obj, get_i64, one_obj, opt_str, py_str, scalar_i64, th, truthy};
 use crate::{DbResult, UserDatabase, group_capacity, thailand_tz};
-
-fn th(ts: i64, fmt: &str) -> String {
-    thailand_tz().timestamp_opt(ts, 0).unwrap().format(fmt).to_string()
-}
 
 fn pct(part: i64, whole: i64) -> f64 {
     if whole > 0 { py_round(part as f64 / whole as f64 * 100.0, 1) } else { 0.0 }
@@ -25,10 +21,6 @@ fn pct(part: i64, whole: i64) -> f64 {
 
 fn thb(satang: i64) -> f64 {
     py_round(satang as f64 / 100.0, 2)
-}
-
-fn opt_str(r: &Obj, k: &str) -> Value {
-    r.get(k).filter(|v| truthy(v)).map_or(Value::Null, |v| py_str(v).into())
 }
 
 fn names(list: &[&str]) -> HashSet<String> {

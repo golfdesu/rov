@@ -11026,6 +11026,11 @@
       "minimum": 0,
       "type": "integer",
       "title": "Free Rank Hide"
+     },
+     "trash_retention_days": {
+      "minimum": 1,
+      "type": "integer",
+      "title": "Trash Retention Days"
      }
     },
     "title": "PlanLimits",
@@ -11052,7 +11057,8 @@
      "room_best_of",
      "free_ranked_pool_per_lane",
      "ranked_pool_per_lane",
-     "free_rank_hide"
+     "free_rank_hide",
+     "trash_retention_days"
     ]
    },
    "PracticeHistoryEntrySchema": {

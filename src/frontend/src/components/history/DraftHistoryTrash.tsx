@@ -8,6 +8,7 @@ import type { components } from "../../api/generated";
 import { useLanguage } from "../../i18n/language";
 import type { DraftSessionPayload, Hero } from "../../types/draft";
 import { handleSpaLinkClick } from "../../utils/navigation";
+import { usePlanCatalog } from "../../utils/planCatalog";
 import { HeroPortrait } from "../HeroPortrait";
 import { Modal } from "../Modal";
 import { StableButtonLabel } from "../StableButtonLabel";
@@ -40,6 +41,7 @@ interface DraftHistoryTrashProps {
 /** Games deleted in the last 30 days. The server decides which of them this account may restore. */
 export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: DraftHistoryTrashProps) {
   const { language, t } = useLanguage();
+  const { limits: planLimits } = usePlanCatalog();
   const titleId = useId();
   const [openedAt] = useState(() => Date.now());
   const [games, setGames] = useState<DeletedGame[] | null>(null);
@@ -124,7 +126,7 @@ export function DraftHistoryTrash({ scope, heroMap, onRestored, onClose }: Draft
           </div>
 
           <p className="shrink-0 border-b border-line bg-panel-2/60 px-4 py-2 text-xs text-muted">
-            {t("เกมที่ลบจะอยู่ที่นี่ 30 วัน แล้วถูกลบถาวร")}
+            {t("เกมที่ลบจะอยู่ที่นี่ {0} วัน แล้วถูกลบถาวร", planLimits.trash_retention_days)}
           </p>
           {games?.some((game) => game.status === "pass_required") && (
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-transparent bg-gold/10 px-4 py-2">

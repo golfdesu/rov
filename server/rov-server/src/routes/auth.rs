@@ -51,6 +51,7 @@ pub fn plan_catalog() -> Value {
             "free_ranked_pool_per_lane": rov_db::FREE_RANKED_POOL_LANE_LIMIT,
             "ranked_pool_per_lane": rov_db::RANKED_POOL_LANE_LIMIT,
             "free_rank_hide": rov_db::FREE_RANK_HIDE_ALLOWANCE,
+            "trash_retention_days": rov_db::DELETED_GAME_RETENTION_DAYS,
         },
     })
 }
