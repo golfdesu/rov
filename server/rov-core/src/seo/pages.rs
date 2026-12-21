@@ -161,10 +161,12 @@ fn layout(shell: &str, l: Layout) -> Vec<u8> {
     }
     let content = format!(
         concat!(
-            r#"<div id="prerender"><header class="top"><div class="wrap">"#,
-            r#"<a class="brand" href="/"><img src="/favicon.svg?v=5" alt="" width="28" height="28">MINI<b>DRAFT</b></a>"#,
-            r#"<nav><a href="/">กระดานดราฟต์</a><a href="/rank">ตัวช่วยลงแร้งก์</a><a href="/tier">Tier List</a></nav>"#,
-            "</div></header>\n<main class=\"wrap\">\n{}\n</main></div>\n"
+            r#"<div id="prerender"><main class="wrap">"#,
+            "\n{}\n",
+            r#"</main><nav class="seo-dock" aria-label="เมนูหลัก">"#,
+            r#"<a href="/">แข่งขัน</a><a href="/rank">แร้งก์</a><a href="/tier">Tier</a>"#,
+            r#"<a href="/practice">บอท</a><a href="/room">ดวล</a><a href="/analytics">วิเคราะห์</a>"#,
+            "</nav></div>\n"
         ),
         l.body
     );
@@ -426,10 +428,15 @@ pub fn render_tier_list(shell: &str, data: &SeoData, css_href: &str, startup_hre
         heroes.len()
     );
     let body = format!(
-        "<h1 id=\"tier-preview-title\">Tier List RoV</h1>\n\
+        "<div class=\"tier-head\"><h1 id=\"tier-preview-title\">Tier List RoV</h1>\
+<nav class=\"mode-switch\" aria-label=\"โหมด Tier List\">\
+<a href=\"/tier\" aria-current=\"page\">Pro Tier</a>\
+<a href=\"/tier\">จัดเอง</a>\
+<a href=\"/meta\">Pro Meta</a>\
+</nav></div>\n\
 <div class=\"tier-resume\">\n  <progress aria-labelledby=\"tier-preview-title\"></progress>\n</div>\n\
 <div class=\"tier-pro-preview\">\n\
-<p>Tier ดูจากเกมโปรลีก และปรับเองบางตัว กดที่ฮีโร่เพื่อดูตัวแก้ทาง</p>\n\
+<p>กดที่ฮีโร่เพื่อดูตัวแก้ทาง</p>\n\
 {rows}\n\
 </div>"
     );
@@ -483,7 +490,7 @@ pub fn render_meta_explorer(shell: &str, data: &SeoData, css_href: &str) -> Vec<
         data.games, data.years.0, data.years.1
     );
     let body = format!(
-        r#"<h1>Pro Meta Explorer RoV</h1><p>{}</p><p><a href="/tier">ดู Tier List</a></p><table><thead><tr><th>ฮีโร่</th><th>Pick</th><th>Ban</th><th>WR</th></tr></thead><tbody>{rows}</tbody></table>"#,
+        r#"<div class="tier-head"><h1>Pro Meta Explorer RoV</h1><nav class="mode-switch" aria-label="โหมด Tier List"><a href="/tier">Pro Tier</a><a href="/tier">จัดเอง</a><a href="/meta" aria-current="page">Pro Meta</a></nav></div><p>{}</p><table><thead><tr><th>ฮีโร่</th><th>Pick</th><th>Ban</th><th>WR</th></tr></thead><tbody>{rows}</tbody></table>"#,
         esc(&description)
     );
     let page = json!({
