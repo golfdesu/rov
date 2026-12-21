@@ -2077,4 +2077,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "ส่งออกประวัติ": "History exports",
   "นำเข้าประวัติ": "History imports",
   "ปรับแต่งธีม/กรอบชื่อ": "Theme & frame saves",
+  "โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1} ({2}% ชอบ)": "Game plan votes: {0} up · {1} down ({2}% liked)",
+  "โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1}": "Game plan votes: {0} up · {1} down",
 };

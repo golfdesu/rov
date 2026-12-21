@@ -443,6 +443,8 @@ fn test_expanded_telemetry_and_server_events() {
         "feat_history_export": 2,
         "feat_history_import": 1,
         "feat_practice_review": 4,
+        "game_plan_vote_up": 3,
+        "game_plan_vote_down": 2,
     });
     let r = user.post("/telemetry/event", json!({"events": events, "client_id": "cid_tel_user1"}));
     assert_eq!(r.status, 200, "{}", r.text());
@@ -499,6 +501,8 @@ fn test_expanded_telemetry_and_server_events() {
         (&fu["tools"]["room_created"], 1, "tools.room_created"),
         (&fu["tools"]["tier_list_save"], 1, "tools.tier_list_save"),
         (&fu["tools"]["appearance_save"], 1, "tools.appearance_save"),
+        (&fu["tools"]["game_plan_vote_up"], 3, "tools.game_plan_vote_up"),
+        (&fu["tools"]["game_plan_vote_down"], 2, "tools.game_plan_vote_down"),
     ] {
         assert_eq!(value, &json!(want), "{label}");
     }

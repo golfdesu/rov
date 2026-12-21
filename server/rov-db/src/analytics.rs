@@ -455,6 +455,7 @@ pub(crate) fn build_statistical_analytics(conn: &Connection, today_str: &str) ->
             "tier_custom": t("feat_tier_custom"), "meta_explorer": t("feat_meta_explorer"),
             "tier_list_save": t("feat_tier_list_save"), "history_export": t("feat_history_export"),
             "history_import": t("feat_history_import"), "appearance_save": t("feat_appearance_save"),
+            "game_plan_vote_up": t("game_plan_vote_up"), "game_plan_vote_down": t("game_plan_vote_down"),
         },
     });
     let guardrails = json!({

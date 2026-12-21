@@ -44,6 +44,8 @@ export type TelemetryMetricKey =
   | "feat_history_import"
   | "feat_practice_history"
   | "feat_practice_review"
+  | "game_plan_vote_up"
+  | "game_plan_vote_down"
   | "draft_started"
   | "practice_started"
   | "auth_skip_guest";

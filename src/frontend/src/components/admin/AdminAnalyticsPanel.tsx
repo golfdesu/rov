@@ -296,6 +296,19 @@ export function AdminAnalyticsPanel({ analytics }: AdminAnalyticsPanelProps) {
             ]}
           />
           <div className="mt-2 border-t border-line/50 pt-2 text-xs text-dim">
+            {(() => {
+              const up = analytics.feature_usage.tools.game_plan_vote_up ?? 0;
+              const down = analytics.feature_usage.tools.game_plan_vote_down ?? 0;
+              const total = up + down;
+              const pct = total > 0 ? Math.round((up / total) * 100) : null;
+              return (
+                <div className="mb-1 text-muted">
+                  {pct !== null
+                    ? t("โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1} ({2}% ชอบ)", up, down, pct)
+                    : t("โหวตแผนการเล่น: ชอบ {0} · ไม่ชอบ {1}", up, down)}
+                </div>
+              );
+            })()}
             มือถือ {analytics.feature_usage.devices.mobile} / คอม {analytics.feature_usage.devices.desktop} · ลีก:{" "}
             {Object.entries(analytics.feature_usage.leagues)
               .map(([k, v]) => `${k}:${v}`)

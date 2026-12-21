@@ -517,6 +517,8 @@ export interface AdminAnalyticsResponse {
       history_export?: number;
       history_import?: number;
       appearance_save?: number;
+      game_plan_vote_up?: number;
+      game_plan_vote_down?: number;
     };
   };
   behavioral_signals?: BehavioralSignalItem[];

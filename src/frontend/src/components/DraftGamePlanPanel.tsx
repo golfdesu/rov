@@ -4,6 +4,7 @@ import { postJson } from "../api/client";
 import { useLanguage } from "../i18n/language";
 import type { Hero, LaneKey } from "../types/draft";
 import { captureAnalyticsEvent } from "../utils/analytics";
+import { trackTelemetryEvent } from "../utils/telemetry";
 import { EMPTY_GLOBAL_BANS, LANE_SHORT } from "../utils/draft";
 import { proStarterBaht, proStarterPackage, usePlanCatalog } from "../utils/planCatalog";
 import { displayName } from "../utils/heroNames";
@@ -227,7 +228,9 @@ export function DraftGamePlanPanel({
 
   const submitFeedback = (rating: "up" | "down") => {
     if (!plan) return;
+    if (feedback?.key === requestKey && feedback.rating === rating) return;
     setFeedback({ key: requestKey, rating });
+    trackTelemetryEvent(rating === "up" ? "game_plan_vote_up" : "game_plan_vote_down");
     captureAnalyticsEvent("game_plan_feedback", {
       rating,
       perspective: side,

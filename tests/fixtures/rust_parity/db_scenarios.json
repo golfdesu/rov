@@ -15229,7 +15229,9 @@
               "tier_list_save": 0,
               "history_export": 0,
               "history_import": 0,
-              "appearance_save": 0
+              "appearance_save": 0,
+              "game_plan_vote_up": 0,
+              "game_plan_vote_down": 0
             }
           },
           "behavioral_signals": [],
@@ -16128,7 +16130,9 @@
               "tier_list_save": 0,
               "history_export": 0,
               "history_import": 0,
-              "appearance_save": 0
+              "appearance_save": 0,
+              "game_plan_vote_up": 0,
+              "game_plan_vote_down": 0
             }
           },
           "behavioral_signals": [
@@ -16878,7 +16882,9 @@
               "tier_list_save": 0,
               "history_export": 0,
               "history_import": 0,
-              "appearance_save": 0
+              "appearance_save": 0,
+              "game_plan_vote_up": 0,
+              "game_plan_vote_down": 0
             }
           },
           "behavioral_signals": [
