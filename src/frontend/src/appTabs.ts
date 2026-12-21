@@ -4,14 +4,14 @@ export type Tab = "draft" | "practice" | "rank" | "tier" | "room" | "profile" | 
 export type DraftToolModal = "pools";
 
 export const TABS: { key: Tab; label: string }[] = [
-  { key: "draft", label: "กระดานดราฟต์" },
-  { key: "practice", label: "ซ้อมดราฟต์บอท" },
-  { key: "rank", label: "ตัวช่วยลงแร้งก์" },
+  { key: "draft", label: "แข่งขัน" },
+  { key: "practice", label: "บอท" },
+  { key: "rank", label: "แร้งก์" },
 ];
 
-const ANALYTICS_TAB: { key: Tab; label: string } = { key: "analytics", label: "วิเคราะห์ซ้อมทีม" };
-const TIER_LIST_TAB: { key: Tab; label: string } = { key: "tier", label: "Tier List" };
-const LIVE_ROOM_TAB: { key: Tab; label: string } = { key: "room", label: "ห้องดราฟต์สด" };
+const ANALYTICS_TAB: { key: Tab; label: string } = { key: "analytics", label: "วิเคราะห์" };
+const TIER_LIST_TAB: { key: Tab; label: string } = { key: "tier", label: "Tier" };
+const LIVE_ROOM_TAB: { key: Tab; label: string } = { key: "room", label: "ดวล" };
 
 // Same order as the mobile menu: board, ranked, Tier List, practice, live room, then team analytics.
 export function visibleTabs(billingEnabled: boolean): { key: Tab; label: string }[] {

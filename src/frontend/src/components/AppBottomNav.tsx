@@ -8,10 +8,10 @@ import { MiniDraftLogo } from "./MiniDraftLogo";
 import { FALLBACK_TAB_ICON, TAB_ICONS } from "./tabIcons";
 
 const BOTTOM_ITEMS: { key: Tab; label: string }[] = [
-  { key: "draft", label: "ดราฟต์" },
+  { key: "draft", label: "แข่งขัน" },
   { key: "rank", label: "แร้งก์" },
   { key: "tier", label: "Tier" },
-  { key: "room", label: "ห้องสด" },
+  { key: "room", label: "ดวล" },
 ];
 
 // Kept apart from the desktop dock's key: a phone and a desktop window often want different choices.
