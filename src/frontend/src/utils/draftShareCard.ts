@@ -78,26 +78,27 @@ interface ShareThemePalette {
   bg: string;
   bgRgb: string;
   surface: string;
+  surfaceHi: string;
   topGlow: string;
   ambientGlow: string;
 }
 
 const THEME_GLOWS: Record<AppTheme, { topGlow: string; ambientGlow: string }> = {
   violet: {
-    topGlow: "rgba(155, 118, 224, 0.13)",
-    ambientGlow: "rgba(130, 92, 210, 0.06)",
+    topGlow: "rgba(150, 104, 240, 0.28)",
+    ambientGlow: "rgba(124, 82, 212, 0.14)",
   },
   onyx: {
-    topGlow: "rgba(212, 176, 106, 0.10)",
-    ambientGlow: "rgba(190, 152, 92, 0.045)",
+    topGlow: "rgba(218, 178, 108, 0.24)",
+    ambientGlow: "rgba(184, 144, 84, 0.11)",
   },
   navy: {
-    topGlow: "rgba(92, 154, 232, 0.13)",
-    ambientGlow: "rgba(64, 124, 214, 0.06)",
+    topGlow: "rgba(72, 148, 245, 0.28)",
+    ambientGlow: "rgba(48, 114, 212, 0.14)",
   },
   crimson: {
-    topGlow: "rgba(214, 84, 108, 0.13)",
-    ambientGlow: "rgba(186, 62, 86, 0.06)",
+    topGlow: "rgba(228, 72, 102, 0.28)",
+    ambientGlow: "rgba(186, 46, 76, 0.15)",
   },
 };
 
@@ -117,6 +118,7 @@ function resolveShareThemePalette(): ShareThemePalette {
     bg: option.swatchBg,
     bgRgb: hexToRgb(option.swatchBg),
     surface: option.swatchPanel,
+    surfaceHi: option.swatchPanel2,
     ...THEME_GLOWS[theme],
   };
 }
@@ -519,15 +521,19 @@ export async function renderDraftShareCard(data: DraftShareCardData): Promise<Bl
 
   const palette = resolveShareThemePalette();
 
-  // Theme-synced dark studio canvas + soft radial glows + vignette + inset frame.
-  ctx.fillStyle = palette.bg;
+  // Theme-synced 3-step studio gradient + radial glows + light vignette + inset frame.
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, palette.surfaceHi);
+  bgGrad.addColorStop(0.42, palette.surface);
+  bgGrad.addColorStop(1, palette.bg);
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
 
   const glows: ReadonlyArray<[number, number, number, string]> = [
-    [W / 2, 100, 560, palette.topGlow],
-    [W / 2, H / 2, 620, palette.ambientGlow],
-    [W * 0.3, 430, 520, "rgba(106, 169, 233, 0.085)"],
-    [W * 0.7, 980, 520, "rgba(217, 107, 120, 0.085)"],
+    [W / 2, 110, 680, palette.topGlow],
+    [W / 2, H * 0.52, 740, palette.ambientGlow],
+    [W * 0.28, 430, 480, "rgba(106, 169, 233, 0.09)"],
+    [W * 0.72, 980, 480, "rgba(217, 107, 120, 0.09)"],
   ];
   for (const [gx, gy, gr, color] of glows) {
     const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
@@ -539,7 +545,7 @@ export async function renderDraftShareCard(data: DraftShareCardData): Promise<Bl
 
   const vignette = ctx.createRadialGradient(W / 2, H / 2, H * 0.26, W / 2, H / 2, H * 0.72);
   vignette.addColorStop(0, "rgba(255, 255, 255, 0.015)");
-  vignette.addColorStop(1, "rgba(0, 0, 0, 0.42)");
+  vignette.addColorStop(1, "rgba(0, 0, 0, 0.28)");
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, W, H);
   drawInnerFrameAndTicks(ctx);
