@@ -20,7 +20,7 @@ import {
   type IconProps,
 } from "@keyline-icons/react/sharp";
 import { type ComponentProps, type ComponentType, useCallback, useEffect, useId, useRef, useState } from "react";
-import type { Tab } from "../appTabs";
+import { DRAWER_TAB_CLASS, type Tab } from "../appTabs";
 import type { AuthUser } from "../types/auth";
 import { accountLabel } from "../utils/auth";
 import { usePwaInstall } from "../utils/pwa";
@@ -191,9 +191,10 @@ export function MobileNavDrawer<T extends string>({
   }, [requestClose]);
 
   function renderTab(item: MobileDrawerTabItem<T>) {
+    const visibilityClass = DRAWER_TAB_CLASS[item.key as Tab] ?? "lg:hidden";
     return (
       <MenuRow
-        className="clip-chamfer-sm"
+        className={`clip-chamfer-sm ${visibilityClass}`}
         key={item.key}
         icon={(TAB_ICONS[item.key as Tab] ?? FALLBACK_TAB_ICON).idle}
         active={activeTab === item.key}
@@ -292,8 +293,8 @@ export function MobileNavDrawer<T extends string>({
               </Button>
             )}
             {(mainTabs.length > 0 || analyticsTab || heroPoolsAction) && (
-              <nav className="mt-1 flex min-w-0 flex-col border-t border-line/60 pt-2 lg:mt-1">
-                <div className="flex min-w-0 flex-col lg:hidden">
+              <nav className={`mt-1 flex min-w-0 flex-col border-t border-line/60 pt-2 ${heroPoolsAction ? "" : "min-[1680px]:hidden"}`}>
+                <div className="flex min-w-0 flex-col">
                   {mainTabs.map(renderTab)}
                   {analyticsTab && renderTab(analyticsTab)}
                 </div>

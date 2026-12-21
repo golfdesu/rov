@@ -1,6 +1,6 @@
 import { ChevronDown, CirclePlay, Crown, Gift, LogIn, Mail, Menu, User } from "@keyline-icons/react/sharp";
 import { useLayoutEffect, useRef, useState } from "react";
-import { tabPath, type Tab } from "../appTabs";
+import { DOCK_TAB_CLASS, tabPath, type Tab } from "../appTabs";
 import { useLanguage } from "../i18n/language";
 import type { AuthUser } from "../types/auth";
 import { handleSpaLinkClick } from "../utils/navigation";
@@ -10,13 +10,6 @@ import { MiniDraftLogo } from "./MiniDraftLogo";
 import { FALLBACK_TAB_ICON, TAB_ICONS } from "./tabIcons";
 
 const DOCK_STORAGE_KEY = "minidraft_dock_minimized_v1";
-
-// Hide lower-priority tabs as the viewport narrows so the full-size dock fits between the Global Ban columns.
-const TAB_RESPONSIVE_CLASS: Partial<Record<Tab, string>> = {
-  practice: "hidden xl:inline-flex",
-  room: "hidden xl:inline-flex",
-  analytics: "hidden min-[1680px]:inline-flex",
-};
 
 
 function readInitialMinimized(): boolean {
@@ -216,7 +209,7 @@ export function AppDock({
                       onClick={(event) => handleSpaLinkClick(event, tabPath(item.key))}
                       aria-current={active ? "page" : undefined}
                       className={`relative z-10 h-9 shrink-0 items-center gap-1.5 clip-chamfer-sm px-3 font-display text-xs whitespace-nowrap transition-[color,background-color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-gold ${
-                        TAB_RESPONSIVE_CLASS[item.key] ?? "inline-flex"
+                        DOCK_TAB_CLASS[item.key] ?? "inline-flex"
                       } ${
                         active
                           ? "font-bold text-bg"

@@ -13,6 +13,19 @@ const ANALYTICS_TAB: { key: Tab; label: string } = { key: "analytics", label: "�
 const TIER_LIST_TAB: { key: Tab; label: string } = { key: "tier", label: "Tier" };
 const LIVE_ROOM_TAB: { key: Tab; label: string } = { key: "room", label: "ดวล" };
 
+// Keep full-size dock buttons inside the gap between Global Ban columns; drawer shows the exact complement.
+export const DOCK_TAB_CLASS: Partial<Record<Tab, string>> = {
+  practice: "hidden xl:inline-flex",
+  room: "hidden xl:inline-flex",
+  analytics: "hidden min-[1680px]:inline-flex",
+};
+
+export const DRAWER_TAB_CLASS: Partial<Record<Tab, string>> = {
+  practice: "xl:hidden",
+  room: "xl:hidden",
+  analytics: "min-[1680px]:hidden",
+};
+
 // Same order as the mobile menu: board, ranked, Tier List, practice, live room, then team analytics.
 export function visibleTabs(billingEnabled: boolean): { key: Tab; label: string }[] {
   const [draft, practice, rank] = TABS;
